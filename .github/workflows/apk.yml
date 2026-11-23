@@ -39,6 +39,13 @@ jobs:
           git commit -m "Journal de compilation ${{ github.run_number }}"
           git push -f origin journal-compilation
       - run: cp projet/app/build/outputs/apk/release/app-release.apk ManetteConfig.apk
+      - name: Déposer l'APK sur la branche apk (accessible même en dépôt privé)
+        run: |
+          mkdir -p /tmp/out && cp ManetteConfig.apk /tmp/out/
+          cd /tmp/out && git init -q && git checkout -q -b apk
+          git add ManetteConfig.apk
+          git -c user.name=build-bot -c user.email=build-bot@users.noreply.github.com commit -qm "APK ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" apk
       - uses: actions/upload-artifact@v4
         with:
           name: ManetteConfig-APK
