@@ -12,19 +12,16 @@ jobs:
         with: {distribution: temurin, java-version: "17"}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: "8.7"}
-      - name: Clé de signature (secret SIGNING_KEY)
+      - name: Clé de signature (secret SIGNING_PASS)
         env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASS: ${{ secrets.SIGNING_PASS }}
         run: |
-          if [ -n "$SIGNING_KEY" ]; then
-            echo "$SIGNING_KEY" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/cle.keystore" || { echo "SECRET SIGNING_KEY ILLISIBLE (base64)" | tee build.log; exit 1; }
-            echo "Taille de la clé : $(wc -c < "$RUNNER_TEMP/cle.keystore") octets"
-            echo "SIGNING_KEY_FILE=$RUNNER_TEMP/cle.keystore" >> "$GITHUB_ENV"
-            echo "SIGNING_PASSWORD=manetteconfig" >> "$GITHUB_ENV"
-          else
-            echo "SECRET SIGNING_KEY ABSENT OU VIDE" | tee build.log
-            exit 1
-          fi
+          if [ -z "$SIGNING_PASS" ]; then echo "SECRET SIGNING_PASS ABSENT OU VIDE" | tee build.log; exit 1; fi
+          printf '%s' "$SIGNING_PASS" | tr -d ' \r\n' > "$RUNNER_TEMP/pass"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in cle-signature.enc -out "$RUNNER_TEMP/cle.keystore" -pass file:"$RUNNER_TEMP/pass" \
+            || { echo "MOT DE PASSE SIGNING_PASS INCORRECT (longueur recue : $(wc -c < "$RUNNER_TEMP/pass"))" | tee build.log; exit 1; }
+          echo "SIGNING_KEY_FILE=$RUNNER_TEMP/cle.keystore" >> "$GITHUB_ENV"
+          echo "SIGNING_PASSWORD=manetteconfig" >> "$GITHUB_ENV"
       - name: Compiler
         working-directory: projet
         run: |
