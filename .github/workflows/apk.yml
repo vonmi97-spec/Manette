@@ -12,8 +12,22 @@ jobs:
         with: {distribution: temurin, java-version: "17"}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: "8.7"}
-      - run: gradle assembleRelease --no-daemon
+      - name: Compiler
         working-directory: projet
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --console=plain 2>&1 | tee ../build.log
+      - name: Publier le journal en cas d'erreur
+        if: failure()
+        run: |
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git checkout --orphan journal-compilation
+          git rm -rf --cached . > /dev/null
+          tail -n 300 build.log > journal.txt || echo "pas de journal" > journal.txt
+          git add journal.txt
+          git commit -m "Journal de compilation ${{ github.run_number }}"
+          git push -f origin journal-compilation
       - run: cp projet/app/build/outputs/apk/release/app-release.apk ManetteConfig.apk
       - uses: actions/upload-artifact@v4
         with:
