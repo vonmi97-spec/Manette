@@ -17,11 +17,13 @@ jobs:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
           if [ -n "$SIGNING_KEY" ]; then
-            echo "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/cle.keystore"
+            echo "$SIGNING_KEY" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/cle.keystore" || { echo "SECRET SIGNING_KEY ILLISIBLE (base64)" | tee build.log; exit 1; }
+            echo "Taille de la clé : $(wc -c < "$RUNNER_TEMP/cle.keystore") octets"
             echo "SIGNING_KEY_FILE=$RUNNER_TEMP/cle.keystore" >> "$GITHUB_ENV"
             echo "SIGNING_PASSWORD=manetteconfig" >> "$GITHUB_ENV"
           else
-            echo "::warning::Secret SIGNING_KEY absent : APK signé avec une clé temporaire"
+            echo "SECRET SIGNING_KEY ABSENT OU VIDE" | tee build.log
+            exit 1
           fi
       - name: Compiler
         working-directory: projet
