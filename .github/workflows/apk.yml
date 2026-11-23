@@ -12,6 +12,17 @@ jobs:
         with: {distribution: temurin, java-version: "17"}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: "8.7"}
+      - name: Clé de signature (secret SIGNING_KEY)
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then
+            echo "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/cle.keystore"
+            echo "SIGNING_KEY_FILE=$RUNNER_TEMP/cle.keystore" >> "$GITHUB_ENV"
+            echo "SIGNING_PASSWORD=manetteconfig" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secret SIGNING_KEY absent : APK signé avec une clé temporaire"
+          fi
       - name: Compiler
         working-directory: projet
         run: |
