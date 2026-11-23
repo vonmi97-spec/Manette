@@ -1,5 +1,7 @@
 name: Compiler l'APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,7 +14,14 @@ jobs:
         with: {gradle-version: "8.7"}
       - run: gradle assembleRelease --no-daemon
         working-directory: projet
+      - run: cp projet/app/build/outputs/apk/release/app-release.apk ManetteConfig.apk
       - uses: actions/upload-artifact@v4
         with:
           name: ManetteConfig-APK
-          path: projet/app/build/outputs/apk/release/app-release.apk
+          path: ManetteConfig.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Manette Config ${{ github.run_number }}
+          files: ManetteConfig.apk
+          make_latest: true
