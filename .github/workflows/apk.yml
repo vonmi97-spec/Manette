@@ -28,7 +28,7 @@ jobs:
           set -o pipefail
           gradle assembleRelease --no-daemon --console=plain 2>&1 | tee ../build.log
       - name: Publier le journal en cas d'erreur
-        if: failure()
+        if: failure() && github.ref == 'refs/heads/fix-compilation-apk'
         run: |
           git config user.name "build-bot"
           git config user.email "build-bot@users.noreply.github.com"
@@ -40,6 +40,7 @@ jobs:
           git push -f origin journal-compilation
       - run: cp projet/app/build/outputs/apk/release/app-release.apk ManetteConfig.apk
       - name: Déposer l'APK sur la branche apk (accessible même en dépôt privé)
+        if: github.ref == 'refs/heads/fix-compilation-apk'
         run: |
           mkdir -p /tmp/out && cp ManetteConfig.apk /tmp/out/
           cd /tmp/out && git init -q && git checkout -q -b apk
@@ -51,6 +52,7 @@ jobs:
           name: ManetteConfig-APK
           path: ManetteConfig.apk
       - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/fix-compilation-apk'
         with:
           tag_name: apk-${{ github.run_number }}
           name: Manette Config ${{ github.run_number }}
