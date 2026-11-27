@@ -1419,7 +1419,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "Très réactive — 140 %" to CurvePoints.sensitivity(140),
         "Maximum — 200 % (100 % à mi-course)" to CurvePoints.sensitivity(200),
         "🔥 Extrême — 100 % à 10 % de course" to CurvePoints.travel(10),
-        "💥 Instantané — 100 % à 1 % de course" to CurvePoints.travel(1)
+        "💥 Instantané — 100 % à 1 % de course" to CurvePoints.travel(1),
+        "🐢 Très lent — 18 % à mi-course" to CurvePoints.slow(2.5),
+        "🐌 Ultra lent — 6 % à mi-course" to CurvePoints.slow(4.0)
     )
 
     private val COURSES = listOf(
@@ -1484,7 +1486,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return card(*(listOf(
             title("🎯 Préréglages de sensibilité" + if (actif) " — actif" else ""),
             body("Choisis le stick, puis active un niveau (un seul par stick). Désactiver remet tes réglages d'avant. " +
-                "Profil ${scufProfile + 1}. En 80 %, la sortie remonte à 100 % en bout de course. " +
+                "Profil ${scufProfile + 1}. En 80 %, la sortie remonte à 100 % en bout de course. En Très lent et Ultra lent (en bas), le stick reste doux et n'atteint 100 % qu'à fond. " +
                 "En Extrême et Instantané, le stick devient presque tout ou rien : un léger décentrage peut faire bouger seul.")
         ) + presetSwitches("sens", listOf("Les deux", "Gauche", "Droit"), SENSIBILITES.map { it.first }, SENSIBILITES.indices.toList(),
             { sensCible }, { sensCible = it })).toTypedArray())

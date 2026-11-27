@@ -46,6 +46,11 @@ object CurvePoints {
         x to (if (x == 0) 0 else if (x == 100) 100 else (x * percent / 100).coerceIn(0, 100))
     }
 
+    /** Stick lent : sortie en x puissance [expo], 100 % seulement à fond. */
+    fun slow(expo: Double): List<Pair<Int, Int>> = EVEN.map { x ->
+        x to (if (x == 0) 0 else maxOf(1, Math.round(100 * Math.pow(x / 100.0, expo)).toInt()))
+    }
+
     /** Sortie de la courbe [p] pour une entrée [x], par interpolation. */
     fun at(p: List<Pair<Int, Int>>, x: Int): Int {
         val b = p.indexOfFirst { it.first >= x }.coerceAtLeast(1)
