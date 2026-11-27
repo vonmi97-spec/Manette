@@ -1,0 +1,328 @@
+package com.vonmi.manetteconfig
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothProfile
+import android.content.Context
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import java.util.UUID
+import kotlin.random.Random
+
+/*
+ * Protocole de configuration SCUF Omega (retrouvé à partir d'une capture Bluetooth de l'appli officielle).
+ *
+ * Trame = [en-tête 2 octets] + COBS( charge utile + CRC16 ) + 0x00
+ *  - en-tête app -> manette : 84 01 (poignée de main) ou 84 11 (commandes)
+ *  - en-tête manette -> app : 30 02 / 30 12 (réponses) / 30 13 (flux d'entrées, ignoré)
+ *  - CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) calculé sur en-tête + charge utile, stocké poids faible d'abord
+ *  - charge utile d'une commande : [cmd][00][arguments...]
+ *  - réponse : [cmd][00][statut 00 = OK][données...]
+ */
+object ScufProtocol {
+    val HDR_HANDSHAKE = byteArrayOf(0x84.toByte(), 0x01)
+    val HDR_CMD = byteArrayOf(0x84.toByte(), 0x11)
+
+    fun crc16(data: ByteArray): Int {
+        var c = 0xFFFF
+        for (b in data) {
+            c = c xor ((b.toInt() and 0xFF) shl 8)
+            repeat(8) { c = if ((c and 0x8000) != 0) ((c shl 1) xor 0x1021) and 0xFFFF else (c shl 1) and 0xFFFF }
+        }
+        return c
+    }
+
+    fun cobsEncode(data: ByteArray): ByteArray {
+        val out = ArrayList<Byte>()
+        var codeIdx = 0; out.add(0); var code = 1
+        for (b in data) {
+            if (b.toInt() == 0) {
+                out[codeIdx] = code.toByte(); codeIdx = out.size; out.add(0); code = 1
+            } else {
+                out.add(b); code++
+                if (code == 0xFF) { out[codeIdx] = code.toByte(); codeIdx = out.size; out.add(0); code = 1 }
+            }
+        }
+        out[codeIdx] = code.toByte()
+        return out.toByteArray()
+    }
+
+    fun cobsDecode(b: ByteArray): ByteArray {
+        val out = ArrayList<Byte>()
+        var i = 0
+        while (i < b.size) {
+            val c = b[i].toInt() and 0xFF
+            if (c == 0) break
+            for (j in i + 1 until minOf(i + c, b.size)) out.add(b[j])
+            i += c
+            if (c < 0xFF && i < b.size && b[i].toInt() != 0) out.add(0)
+        }
+        return out.toByteArray()
+    }
+
+    fun frame(header: ByteArray, payload: ByteArray): ByteArray {
+        val c = crc16(header + payload)
+        return header + cobsEncode(payload + byteArrayOf((c and 0xFF).toByte(), (c shr 8).toByte())) + byteArrayOf(0)
+    }
+
+    /** Retourne (en-tête, charge utile) si la trame est valide, sinon null. */
+    fun parse(raw: ByteArray): Pair<ByteArray, ByteArray>? {
+        if (raw.size < 5) return null
+        val header = raw.copyOfRange(0, 2)
+        val dec = cobsDecode(raw.copyOfRange(2, raw.size))
+        if (dec.size < 2) return null
+        val payload = dec.copyOfRange(0, dec.size - 2)
+        val crc = (dec[dec.size - 2].toInt() and 0xFF) or ((dec[dec.size - 1].toInt() and 0xFF) shl 8)
+        if (crc16(header + payload) != crc) return null
+        return header to payload
+    }
+
+    fun cmd(code: Int, vararg args: Int): ByteArray =
+        byteArrayOf(code.toByte(), 0) + ByteArray(args.size) { args[it].toByte() }
+
+    fun handshake(): ByteArray = frame(HDR_HANDSHAKE, byteArrayOf(0, 0) + Random.nextBytes(4))
+
+    // Commandes connues
+    const val KEEPALIVE = 0x02
+    const val ACTIVE_PROFILE = 0x0D
+    const val BATTERY = 0x1D
+    const val READ_REMAP = 0x19
+    const val WRITE_REMAP = 0x1A
+    const val DEVICE_INFO = 0x0B
+    const val READ_POLLING = 0x20
+    const val WRITE_POLLING = 0x21
+    val POLLING_HZ = listOf(125, 250, 500, 1000)
+
+    /** Commandes de lecture par profil et par côté (0 = gauche, 1 = droite). */
+    val SIDE_READS = listOf(0x63, 0x65, 0x11, 0x13, 0x15, 0x17)
+
+    fun read(code: Int, vararg args: Int) = frame(HDR_CMD, cmd(code, *args))
+
+    fun readRemap(profile: Int) = frame(HDR_CMD, cmd(READ_REMAP, profile, 0))
+
+    /** Assigne l'entrée [input] (palette, SAX, touche G…) à la sortie [output] dans le profil [profile] (0 à 2). */
+    fun writeRemap(profile: Int, input: Int, output: Int) =
+        frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x03, 0x00, 0x01, 0x03, 0x00, input, 0x01, output))
+
+    /** Lit la table d'assignation : liste (entrée, sortie ou null si désactivée). */
+    fun parseRemap(p: ByteArray): List<Pair<Int, Int?>>? {
+        if (p.size < 9 || p[0].toInt() != READ_REMAP || p[2].toInt() != 0) return null
+        var i = 8
+        val count = p[i].toInt() and 0xFF; i++
+        val list = mutableListOf<Pair<Int, Int?>>()
+        repeat(count) {
+            if (i >= p.size) return list
+            val input = p[i].toInt() and 0xFF
+            val enabled = p.getOrNull(i + 1)?.toInt() ?: return list
+            if (enabled == 1) {
+                val out = p.getOrNull(i + 2)?.toInt()?.and(0xFF) ?: return list
+                list.add(input to out); i += 3
+            } else {
+                list.add(input to null); i += 2
+            }
+        }
+        return list
+    }
+
+    fun hex(b: ByteArray) = b.joinToString(" ") { String.format("%02x", it.toInt() and 0xFF) }
+}
+
+@SuppressLint("MissingPermission")
+class ScufBle(private val ctx: Context, var listener: Listener?) {
+
+    interface Listener {
+        fun onLog(line: String)
+        fun onState(state: String)
+        /** [request] = commande envoyée à laquelle cette réponse correspond (cmd, 00, arguments). */
+        fun onPayload(payload: ByteArray, request: ByteArray?)
+        /** Flux en direct (sticks : type 08, gâchettes : type 07). */
+        fun onStream(payload: ByteArray) {}
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private var gatt: BluetoothGatt? = null
+    private var writeChar: BluetoothGattCharacteristic? = null
+    private var notifyChar: BluetoothGattCharacteristic? = null
+    private val queue = ArrayDeque<ByteArray>()
+    private var busy = false
+    private val rxBuffer = ArrayList<Byte>()
+    private val awaiting = ArrayList<ByteArray>()
+    var ready = false
+        private set
+
+    private val keepAlive = object : Runnable {
+        override fun run() {
+            if (ready) send(ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(ScufProtocol.KEEPALIVE)))
+            main.postDelayed(this, 60_000)
+        }
+    }
+
+    private fun log(s: String) = main.post { listener?.onLog(s) }
+    private fun state(s: String) = main.post { listener?.onState(s) }
+
+    private var lastDevice: BluetoothDevice? = null
+    private var userClosed = false
+    private var retries = 0
+
+    fun connect(device: BluetoothDevice) {
+        disconnect()
+        lastDevice = device; userClosed = false; retries = 0
+        open(device)
+    }
+
+    private fun open(device: BluetoothDevice) {
+        state("Connexion à ${device.name ?: device.address}…")
+        gatt = device.connectGatt(ctx, false, callback, BluetoothDevice.TRANSPORT_LE)
+    }
+
+    fun disconnect() {
+        userClosed = true
+        ready = false
+        main.removeCallbacks(keepAlive)
+        gatt?.disconnect(); gatt?.close(); gatt = null
+        queue.clear(); busy = false
+        synchronized(awaiting) { awaiting.clear() }
+    }
+
+    fun send(frame: ByteArray) {
+        main.post {
+            queue.addLast(frame)
+            pump()
+        }
+    }
+
+    private fun pump() {
+        if (busy) return
+        val g = gatt ?: return
+        val c = writeChar ?: return
+        val f = queue.removeFirstOrNull() ?: return
+        busy = true
+        ScufProtocol.parse(f)?.let { synchronized(awaiting) { awaiting.add(it.second); if (awaiting.size > 50) awaiting.removeAt(0) } }
+        log("→ " + describe(f))
+        val ok = if (Build.VERSION.SDK_INT >= 33) {
+            g.writeCharacteristic(c, f, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == 0
+        } else {
+            @Suppress("DEPRECATION")
+            c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+            @Suppress("DEPRECATION")
+            c.value = f
+            @Suppress("DEPRECATION")
+            g.writeCharacteristic(c)
+        }
+        if (!ok) { busy = false; log("Échec d'envoi"); main.postDelayed({ pump() }, 200) }
+    }
+
+    private fun describe(raw: ByteArray): String {
+        val p = ScufProtocol.parse(raw) ?: return ScufProtocol.hex(raw)
+        return ScufProtocol.hex(p.second)
+    }
+
+    private fun isStandard(u: UUID) = u.toString().endsWith("-0000-1000-8000-00805f9b34fb") &&
+        u.toString().substring(4, 8) in setOf("1800", "1801", "180a", "180f", "1812", "1813")
+
+    private val callback = object : BluetoothGattCallback() {
+        override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+            if (newState == BluetoothProfile.STATE_CONNECTED) {
+                state("Connectée, préparation…")
+                g.requestMtu(247)
+            } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                ready = false
+                main.removeCallbacks(keepAlive)
+                val dev = lastDevice
+                if (!userClosed && dev != null && retries < 5) {
+                    retries++
+                    state("Connexion perdue (code $status) — nouvelle tentative $retries/5…")
+                    main.post {
+                        gatt?.close(); gatt = null; queue.clear(); busy = false
+                        synchronized(awaiting) { awaiting.clear() }
+                    }
+                    main.postDelayed({ if (!userClosed) open(dev) }, 2000)
+                } else state(if (userClosed) "Non connectée" else "Déconnectée (code $status). Appuie sur « Connecter la manette ».")
+            }
+        }
+
+        override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+            log("MTU = $mtu")
+            g.discoverServices()
+        }
+
+        override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            var found = false
+            for (s in g.services) {
+                log("Service ${s.uuid}")
+                for (c in s.characteristics) log("   car. ${c.uuid} props=0x${Integer.toHexString(c.properties)}")
+                if (isStandard(s.uuid) || found) continue
+                val n = s.characteristics.firstOrNull { (it.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0 }
+                val w = s.characteristics.firstOrNull {
+                    it !== n && (it.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0
+                }
+                if (n != null && w != null) { notifyChar = n; writeChar = w; found = true }
+            }
+            if (!found) { state("Service de configuration introuvable"); return }
+            log("Canal : notif ${notifyChar!!.uuid} / écriture ${writeChar!!.uuid}")
+            g.setCharacteristicNotification(notifyChar, true)
+            val d = notifyChar!!.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
+            if (d == null) { state("Notification impossible"); return }
+            if (Build.VERSION.SDK_INT >= 33) {
+                g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+            } else {
+                @Suppress("DEPRECATION")
+                d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                @Suppress("DEPRECATION")
+                g.writeDescriptor(d)
+            }
+        }
+
+        override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
+            ready = true
+            retries = 0
+            state("Prête ✔")
+            send(ScufProtocol.handshake())
+            send(ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(ScufProtocol.BATTERY)))
+            send(ScufProtocol.read(ScufProtocol.DEVICE_INFO))
+            send(ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(ScufProtocol.ACTIVE_PROFILE)))
+            main.removeCallbacks(keepAlive)
+            main.postDelayed(keepAlive, 60_000)
+        }
+
+        override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
+            main.post { busy = false; pump() }
+        }
+
+        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
+            handle(value)
+        }
+
+        @Deprecated("Android < 13")
+        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
+            if (Build.VERSION.SDK_INT < 33) {
+                @Suppress("DEPRECATION")
+                handle(c.value ?: return)
+            }
+        }
+    }
+
+    private fun handle(value: ByteArray) {
+        for (b in value) {
+            rxBuffer.add(b)
+            if (b.toInt() == 0 && rxBuffer.size >= 5) {
+                val raw = rxBuffer.toByteArray(); rxBuffer.clear()
+                val p = ScufProtocol.parse(raw)
+                if (p == null) { log("← trame illisible"); continue }
+                if (p.first[1].toInt() == 0x13) { val pl = p.second; main.post { listener?.onStream(pl) }; continue }
+                log("← " + ScufProtocol.hex(p.second))
+                val cmd = p.second.firstOrNull()
+                val req = synchronized(awaiting) {
+                    val idx = awaiting.indexOfFirst { it.firstOrNull() == cmd }
+                    if (idx >= 0) awaiting.removeAt(idx) else null
+                }
+                main.post { listener?.onPayload(p.second, req) }
+            } else if (b.toInt() == 0) rxBuffer.clear()
+        }
+    }
+}

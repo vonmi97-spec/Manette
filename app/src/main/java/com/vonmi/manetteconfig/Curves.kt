@@ -1,0 +1,96 @@
+package com.vonmi.manetteconfig
+
+/** Courbes de 11 points (entrée → sortie, en %) dont les positions d'entrée sont libres. */
+object CurvePoints {
+    val EVEN = (0..10).map { it * 10 }
+
+    /** Extrémités fixées à 0 et 100, entrées strictement croissantes, sorties jamais décroissantes. */
+    fun clean(p: List<Pair<Int, Int>>): List<Pair<Int, Int>>? {
+        if (p.size != 11) return null
+        var lastY = 0
+        val out = p.mapIndexed { i, (x, y) ->
+            lastY = if (i == 0) 0 else if (i == 10) 100 else y.coerceIn(lastY, 100)
+            (if (i == 0) 0 else if (i == 10) 100 else x) to lastY
+        }
+        return out.takeIf { l -> l.zipWithNext().all { (a, b) -> b.first > a.first } }
+    }
+
+    /** Déplace le point [i] (1 à 9) sans qu'il dépasse ses voisins ; les autres sorties suivent si besoin. */
+    fun move(p: List<Pair<Int, Int>>, i: Int, x: Int, y: Int): List<Pair<Int, Int>> {
+        if (i !in 1..9) return p
+        val nx = x.coerceIn(p[i - 1].first + 1, p[i + 1].first - 1)
+        val ny = y.coerceIn(0, 100)
+        return p.mapIndexed { k, (px, py) ->
+            when {
+                k == i -> nx to ny
+                k == 0 || k == 10 -> px to py
+                k < i -> px to minOf(py, ny)
+                else -> px to maxOf(py, ny)
+            }
+        }
+    }
+
+    /** Gâchette qui monte linéairement et donne 100 % à [end] % de la course (1 à 100). */
+    fun travel(end: Int): List<Pair<Int, Int>> {
+        val e = end.coerceIn(1, 100)
+        if (e == 100) return EVEN.map { it to it }
+        // Sous 5 %, pas assez d'entrées entières avant e : un point par 1 %.
+        if (e < 5) return (0..10).map { i -> (if (i == 10) 100 else i) to minOf(100, i * 100 / e) }
+        return (0..10).map { i ->
+            if (i <= 5) e * i / 5 to i * 20 else e + (100 - e) * (i - 5) / 5 to 100
+        }
+    }
+
+    /** Droite multipliée par [percent] % (même calcul que le curseur Sensibilité). */
+    fun sensitivity(percent: Int): List<Pair<Int, Int>> = EVEN.map { x ->
+        x to (if (x == 0) 0 else if (x == 100) 100 else (x * percent / 100).coerceIn(0, 100))
+    }
+
+    /** Sortie de la courbe [p] pour une entrée [x], par interpolation. */
+    fun at(p: List<Pair<Int, Int>>, x: Int): Int {
+        val b = p.indexOfFirst { it.first >= x }.coerceAtLeast(1)
+        val (x0, y0) = p[b - 1]
+        val (x1, y1) = p[b]
+        return Math.round(y0 + (y1 - y0) * (x - x0).toFloat() / (x1 - x0))
+    }
+
+    /** Applique [second] à la sortie de [first]. */
+    fun compose(first: List<Pair<Int, Int>>, second: List<Pair<Int, Int>>) =
+        first.map { (x, y) -> x to at(second, y) }
+
+    /** Courbe finale quand plusieurs modes sont actifs ; null si aucun ne l'est. */
+    fun layered(ultra: Int?, vararg layers: List<Pair<Int, Int>>?): List<Pair<Int, Int>>? =
+        if (ultra != null) travel(ultra) else layers.filterNotNull().reduceOrNull { a, b -> compose(a, b) }
+
+    /** Remet les points tous les 10 % en gardant la forme de la courbe. */
+    fun even(p: List<Pair<Int, Int>>): List<Pair<Int, Int>> = EVEN.map { x ->
+        val b = p.indexOfFirst { it.first >= x }.coerceAtLeast(1)
+        val (x0, y0) = p[b - 1]
+        val (x1, y1) = p[b]
+        x to Math.round(y0 + (y1 - y0) * (x - x0).toFloat() / (x1 - x0))
+    }
+}
+
+/** Zones mortes quand plusieurs modes sont actifs : octet 1 = minimale, octet 3 = maximale. */
+object Zones {
+    private fun u(b: Byte) = b.toInt() and 0xFF
+
+    /** [game] = (min, max) du jeu ; [height] = (min au plus, max) ; [assistMin] = min mesurée par l'assistant. */
+    fun stick(base: ByteArray, game: Pair<Int, Int>?, height: Pair<Int, Int>?, boost: Int?, assistMin: Int?): ByteArray {
+        val d = base.copyOf()
+        if (d.size < 4) return d
+        if (game != null) { d[1] = game.first.toByte(); d[3] = game.second.toByte() }
+        if (height != null) { d[1] = minOf(u(d[1]), height.first).toByte(); d[3] = height.second.toByte() }
+        if (boost != null) d[3] = (if (game != null || height != null) maxOf(u(d[3]), boost) else boost).toByte()
+        if (assistMin != null) d[1] = assistMin.toByte()
+        return d
+    }
+
+    fun trigger(base: ByteArray, game: Pair<Int, Int>?, boost: Int?): ByteArray {
+        val d = base.copyOf()
+        if (d.size < 4) return d
+        if (game != null) { d[1] = game.first.toByte(); d[3] = game.second.toByte() }
+        if (boost != null) d[3] = (if (game != null) maxOf(u(d[3]), boost) else boost).toByte()
+        return d
+    }
+}

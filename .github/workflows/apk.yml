@@ -7,7 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o ManetteConfig-projet.zip -d projet
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17"}
       - uses: gradle/actions/setup-gradle@v4
@@ -23,10 +22,9 @@ jobs:
           echo "SIGNING_KEY_FILE=$RUNNER_TEMP/cle.keystore" >> "$GITHUB_ENV"
           echo "SIGNING_PASSWORD=manetteconfig" >> "$GITHUB_ENV"
       - name: Compiler
-        working-directory: projet
         run: |
           set -o pipefail
-          gradle assembleRelease --no-daemon --console=plain 2>&1 | tee ../build.log
+          gradle assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
       - name: Publier le journal en cas d'erreur
         if: failure() && github.ref == 'refs/heads/fix-compilation-apk'
         run: |
@@ -38,7 +36,7 @@ jobs:
           git add journal.txt
           git commit -m "Journal de compilation ${{ github.run_number }}"
           git push -f origin journal-compilation
-      - run: cp projet/app/build/outputs/apk/release/app-release.apk ManetteConfig.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk ManetteConfig.apk
       - name: Déposer l'APK sur la branche apk (accessible même en dépôt privé)
         if: github.ref == 'refs/heads/fix-compilation-apk'
         run: |
