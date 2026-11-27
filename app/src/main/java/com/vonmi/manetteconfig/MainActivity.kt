@@ -1622,6 +1622,35 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(chipRow(listOf("Retour", "Haut", "Touches G", "Avant"), scufSection, ACCENT) { scufSection = it; showTab(1) })
         content.addView(detectionCard())
         buildLayoutSection(scufSection)
+        content.addView(socdCard())
+    }
+
+    private var socdMode: Int? = null
+
+    /** Les icônes et leur ordre sont ceux de l'appli SCUF officielle. */
+    private val SOCD_MODES = listOf("◁ + ▷", "◁ + ▶", "◀ + ▷", "▲ / ▽", "◀ + ▶")
+
+    private fun socdCard(): View {
+        val actuel = socdMode
+        val nom = actuel?.let { if (it == 0) "Neutre" else "mode ${it + 1} (${SOCD_MODES.getOrNull(it) ?: "?"})" }
+        val v = mutableListOf<View>(
+            title("↔️ SOCD (directions opposées)"),
+            body("Ce que fait la manette quand deux directions opposées de la croix sont pressées ensemble. " +
+                "Réglage commun aux 3 profils.\nActuel : ${nom ?: "pas encore lu"}"),
+            body("Mêmes icônes, dans le même ordre, que l'appli SCUF officielle : touche-les là-bas pour lire leur description. " +
+                "Le premier est Neutre. En compétition, vérifie que le mode choisi est autorisé.")
+        )
+        SOCD_MODES.forEachIndexed { i, icone ->
+            v.add(switchRow(if (i == 0) "Neutre   $icone" else "Mode ${i + 1}   $icone", actuel == i) { on ->
+                if (!scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return@switchRow }
+                // Désactiver un mode revient à Neutre.
+                scuf.send(ScufProtocol.read(ScufProtocol.WRITE_SOCD, if (on) i else 0))
+                scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD))
+                main.postDelayed({ rebuildKeepScroll() }, 1500)
+            })
+        }
+        v.add(button("Relire") { if (scuf.ready) scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD)) else toast("Connecte d'abord la manette") })
+        return card(*v.toTypedArray())
     }
 
     // ----- Détection automatique des touches assignées -----
@@ -2574,6 +2603,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
             ScufProtocol.WRITE_REMAP -> toast(if (ok) "Assignation enregistrée ✔" else "La manette a refusé l'écriture")
             0x64 -> toast(if (ok) "Courbe du stick enregistrée ✔" else "La manette a refusé la courbe")
+            ScufProtocol.READ_SOCD -> if (payload.size > 3 && payload[2].toInt() == 0) {
+                socdMode = payload[3].toInt() and 0xFF
+                if (currentTab == 1) rebuildKeepScroll()
+            }
+            ScufProtocol.WRITE_SOCD -> toast(if (ok) "SOCD enregistré ✔" else "La manette a refusé le réglage SOCD")
             ScufProtocol.READ_POLLING -> if (payload.size > 3) {
                 pollingIdx = payload[3].toInt() and 0xFF
                 if (currentTab == 5 || currentTab == 0) rebuildKeepScroll()
@@ -2593,6 +2627,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun cfgKey(code: Int, profile: Int, side: Int) = "$code:$profile:$side"
 
     private fun readConfig(profile: Int) {
+        scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD))
         scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
         scuf.send(ScufProtocol.readRemap(profile))
         for (side in 0..1) for (c in ScufProtocol.SIDE_READS) scuf.send(ScufProtocol.read(c, profile, side))

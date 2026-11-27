@@ -96,6 +96,9 @@ object ScufProtocol {
     const val DEVICE_INFO = 0x0B
     const val READ_POLLING = 0x20
     const val WRITE_POLLING = 0x21
+    /** Directions opposées sur la croix : réglage global, 0 = Neutre … 4. */
+    const val READ_SOCD = 0x56
+    const val WRITE_SOCD = 0x57
     val POLLING_HZ = listOf(125, 250, 500, 1000)
 
     /** Commandes de lecture par profil et par côté (0 = gauche, 1 = droite). */
