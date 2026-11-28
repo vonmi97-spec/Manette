@@ -541,10 +541,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ----- Mode Boost -----
 
-    private val BOOST = listOf("Léger", "Fort", "Max")
+    private val BOOST = listOf("Léger", "Fort", "Max", "Très lent", "Ultra lent")
+    /** Ordre d'affichage : une ligne pour les niveaux lents, une pour les rapides. */
+    private val BOOST_LIGNES = listOf(listOf(4, 3), listOf(0, 1, 2))
+    private fun boostLent(level: Int) = level >= 3
 
     /** Courbe de boost : réponse forte dès le début, 100 % atteint plus tôt. */
-    private fun boostPoints(stick: Boolean, level: Int): List<Pair<Int, Int>> = (0..10).map { i ->
+    private fun boostPoints(stick: Boolean, level: Int): List<Pair<Int, Int>> =
+        if (boostLent(level)) CurvePoints.slow(if (level == 4) 4.0 else 2.5) else (0..10).map { i ->
         val x = i / 10f
         val y = if (stick) {
             val p = listOf(1.6f, 2.2f, 3.0f)[level]
@@ -729,7 +733,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val cible = boostCible(pr)
         val ultra = ultraCodes(pr)
         val ultraEnd = prefs.getInt("ultraEnd_$pr", 5)
-        val off = listOf(8, 12, 15)[level]
+        val off = listOf(8, 12, 15).getOrElse(level) { 15 }
         val jeu = jeuActif(pr)
         for (side in 0..1) {
             val height = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
@@ -767,8 +771,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val data = bytes.copyOfRange(3, bytes.size)
                 sendBlock(code, side, when (code) {
                     0x11 -> Zones.stick(data, zoneStick, height?.let { it.dzMinMax to it.dzMax },
-                        off.takeIf { stickBoost }, mesure?.dzMin)
-                    0x15 -> Zones.trigger(data, zoneGachette, off.takeIf { triggerBoost })
+                        off.takeIf { stickBoost && !boostLent(level) }, mesure?.dzMin)
+                    0x15 -> Zones.trigger(data, zoneGachette, off.takeIf { triggerBoost && !boostLent(level) })
                     else -> data.also { d ->
                         if (height != null) d[0] = if (height.carre) 2 else 0
                         if (mesure != null && d.size >= 5) { d[3] = (if (mesure.anti) 1 else 0).toByte(); d[4] = mesure.timer.toByte() }
@@ -888,19 +892,23 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
         }
         majApercu()
-        val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun majChips() {
             chips.removeAllViews()
-            BOOST.forEachIndexed { i, n ->
-                chips.addView(Button(this).apply {
-                    text = n; isAllCaps = false
+            for (indices in BOOST_LIGNES) {
+              val ligne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+              chips.addView(ligne)
+              for (i in indices) {
+                ligne.addView(Button(this).apply {
+                    text = BOOST[i]; isAllCaps = false
                     background = rounded(if (i == niveau) ACCENT else 0xFF2A2C31.toInt(), 40f)
                     setTextColor(if (i == niveau) 0xFF000000.toInt() else TEXT)
                     setOnClickListener {
                         niveau = i; majChips(); majApercu()
                         if (boostActive(pr)) activateBoost(niveau, boostCible(pr))
                     }
-                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6); topMargin = dp(6) })
+              }
             }
         }
         majChips()
@@ -913,8 +921,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
         return card(
             title("⚡ Mode Boost" + if (actif) " — actif (${BOOST[prefs.getInt("boostLevel_$pr", 1)]}${listOf("", ", sticks seulement", ", gâchettes seulement")[boostCible(pr)]})" else ""),
-            body("Réponse plus forte dès les petits mouvements et 100 % atteint plus tôt (profil ${pr + 1}). " +
-                "Règle aussi la zone morte maximale (100 % atteint encore plus tôt) et le taux de réponse à 1000 Hz. " +
+            body("Profil ${pr + 1}. Léger, Fort et Max : réponse plus forte dès les petits mouvements, 100 % atteint plus tôt, " +
+                "zone morte maximale réglée aussi. Ultra lent et Très lent : l'inverse, début de course très doux, 100 % seulement à fond. " +
+                "Tous mettent le taux de réponse à 1000 Hz. " +
                 "Désactiver remet tes réglages d'avant.\nLe maximum reste 100 % : la vitesse maximale dépend du jeu."),
             label("Niveau"), chips, apercu,
             switchRow("Boost des sticks", sticksOn) { on -> basculer(on, gachettesOn) },
