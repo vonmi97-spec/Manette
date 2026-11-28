@@ -99,3 +99,18 @@ object Zones {
         return d
     }
 }
+
+/** Choix des sticks et gâchettes d'un mode : « code:côté » (99 = stick, 101 = gâchette ; 0 = gauche). */
+object Cotes {
+    val TOUS = listOf("99:0", "99:1", "101:0", "101:1")
+
+    /** Lit la liste mémorisée ; un code sans côté (ancien format) vaut pour les deux côtés. */
+    fun lire(raw: String?): Set<String> = (raw ?: "").split(",").flatMap { e ->
+        if (":" in e) listOf(e) else listOf("$e:0", "$e:1")
+    }.filter { it in TOUS }.toSet()
+
+    /** Ancien réglage du Boost : 0 = tout, 1 = sticks, 2 = gâchettes. */
+    fun depuisCible(cible: Int): Set<String> = TOUS.filter {
+        if (it.startsWith("99:")) cible != 2 else cible != 1
+    }.toSet()
+}
