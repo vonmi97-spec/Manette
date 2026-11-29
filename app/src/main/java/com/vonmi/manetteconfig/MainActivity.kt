@@ -214,6 +214,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(dp(14), dp(4), dp(14), dp(6))
         }
         root.addView(profileBar)
+        root.addView(TextView(this).apply {
+            text = "© 2026 vonmi97-spec. Tous droits réservés."
+            textSize = 10f; setTextColor(MUTED); gravity = Gravity.CENTER
+        })
         window.navigationBarColor = BG
 
         setContentView(root)
