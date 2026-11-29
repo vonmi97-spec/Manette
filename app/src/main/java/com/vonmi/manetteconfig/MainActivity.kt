@@ -1668,6 +1668,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun buildPresetsTab() {
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
         content.addView(modesCard())
+        content.addView(mesPresetsCard())
         content.addView(title("Jeux"))
         content.addView(gamesCard())
         content.addView(title("Rapidité de réponse"))
@@ -2054,6 +2055,43 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             list.joinToString(";") { "${it.first.replace(";", " ").replace("|", " ")}|${ptsToStr(it.second)}" }).apply()
     }
 
+    /** Demande confirmation puis efface un préréglage enregistré (la manette n'est pas modifiée). */
+    private fun supprimerPreset(stick: Boolean, nom: String) {
+        AlertDialog.Builder(this).setTitle("Supprimer « $nom » ?")
+            .setMessage("Le préréglage est effacé du téléphone. La manette garde sa courbe actuelle.")
+            .setPositiveButton("Supprimer") { _, _ ->
+                val list = savedPresets(stick)
+                val index = list.indexOfFirst { it.first == nom }
+                if (index < 0) return@setPositiveButton
+                list.removeAt(index); storePresets(stick, list)
+                // La liste est commune aux deux côtés : on décale la sélection de chacun
+                val perso = if (stick) Curve.values().size else TRIG_MODES.size
+                for (side in 0..1) {
+                    val key = (if (stick) "s" else "t") + side
+                    val choisi = (presetSel[key] ?: continue) - perso - 1
+                    if (choisi == index) presetSel[key] = perso
+                    else if (choisi > index) presetSel[key] = perso + choisi
+                }
+                toast("« $nom » supprimé"); rebuildKeepScroll()
+            }.setNegativeButton("Annuler", null).show()
+    }
+
+    /** Liste des préréglages enregistrés, avec un bouton de suppression pour chacun. */
+    private fun mesPresetsCard(): View {
+        val v = mutableListOf<View>(title("Mes préréglages"))
+        for (stick in listOf(true, false)) for ((nom, _) in savedPresets(stick)) {
+            v.add(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                addView(label("★ $nom — ${if (stick) "joysticks" else "gâchettes"}"),
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(button("Supprimer") { supprimerPreset(stick, nom) }, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+            })
+        }
+        if (v.size == 1) v.add(body("Aucun préréglage enregistré. Pour en créer un : onglet Joysticks ou Gâchettes → Courbes → « Enregistrer »."))
+        return card(*v.toTypedArray())
+    }
+
     private fun buildPresetEditor(stick: Boolean, side: Int) {
         val key = (if (stick) "s" else "t") + side
         val nom = if (stick) (if (side == 0) "joystick gauche" else "joystick droit") else (if (side == 0) "gâchette gauche (L2)" else "gâchette droite (R2)")
@@ -2066,6 +2104,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         var sel = (presetSel[key] ?: customIdx).coerceIn(0, options.size - 1)
 
         val txt = body("")
+        val suppr = button("") { if (sel > customIdx) supprimerPreset(stick, saved[sel - customIdx - 1].first) }
+        fun majSuppr() {
+            suppr.visibility = if (sel > customIdx) View.VISIBLE else View.GONE
+            if (sel > customIdx) suppr.text = "Supprimer « ${saved[sel - customIdx - 1].first} »"
+        }
         fun fmt(p: List<Pair<Int, Int>>) = "Points (entrée→sortie %) : " + p.joinToString(" ") { "${it.first}→${it.second}" }
         var programmatic = false
         val sp = Spinner(this)
@@ -2081,6 +2124,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             customPts[key] = p; txt.text = fmt(p)
             customBase[key] = p; resetSens()
             if (sel != customIdx) { sel = customIdx; presetSel[key] = customIdx; programmatic = true; sp.setSelection(customIdx); sliders.visibility = View.GONE }
+            majSuppr()
         }
 
         fun generate(i: Int): List<Pair<Int, Int>> = if (stick) { stickType[side] = i; stickPoints(side) } else { trigMode[side] = i; triggerPoints(side) }
@@ -2095,6 +2139,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             sliders.visibility = if (i < customIdx) View.VISIBLE else View.GONE
             sensBox.visibility = if (i >= customIdx) View.VISIBLE else View.GONE
             if (i >= customIdx && (customBase[key] == null || i != customIdx)) { customBase[key] = ed.points(); resetSens() }
+            majSuppr()
         }
 
         // Réglages des préréglages intégrés
@@ -2165,10 +2210,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             }
         )
-        if (sel > customIdx) views.add(button("Supprimer « ${saved[sel - customIdx - 1].first} »") {
-            val list = savedPresets(stick); list.removeAt(sel - customIdx - 1); storePresets(stick, list)
-            presetSel[key] = customIdx; rebuildKeepScroll()
-        })
+        views.add(suppr)
         views.add(button("Écrire dans la manette") {
             if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
             val pts = ed.points()
@@ -3196,9 +3238,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val base = t.text.toString()
             val key = "pli_" + base.substringBefore(" (").substringBefore(" — actif").substringBefore(" — profil")
             val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+            // Déplier rend à chaque élément sa visibilité d'avant : certains sont masqués exprès
+            val avant = mutableMapOf<View, Int>()
             fun appliquer(replie: Boolean) {
                 t.text = (if (replie) "▸  " else "▾  ") + base
-                for (i in 1 until childCount) getChildAt(i).visibility = if (replie) View.GONE else View.VISIBLE
+                for (i in 1 until childCount) {
+                    val c = getChildAt(i)
+                    if (replie) { avant.getOrPut(c) { c.visibility }; c.visibility = View.GONE }
+                    else avant.remove(c)?.let { c.visibility = it }
+                }
             }
             appliquer(prefs.getBoolean(key, false))
             t.setOnClickListener {
