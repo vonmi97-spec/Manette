@@ -921,6 +921,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
         }
         val total = verifyExpect.size
+        val avecCourbes = verifyExpect.keys.any { it.startsWith("${0x63}:") || it.startsWith("${0x65}:") }
         verifyExpect.clear()
         val heure = java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date())
         val res = if (ko.isEmpty()) "✔ Vérifié à $heure : $total/$total réglages confirmés dans la manette"
@@ -928,7 +929,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         getSharedPreferences("etat", MODE_PRIVATE).edit().putString("verif_$pr", res).apply()
         AlertDialog.Builder(this).setTitle(if (ko.isEmpty()) "Réglages appliqués ✔" else "Vérification")
             .setMessage(res + if (ko.isEmpty()) "" else "\n\nRéessaie avec la manette bien connectée (Relire, puis réactive l'interrupteur).")
-            .setPositiveButton("OK", null).show()
+            .setPositiveButton("OK", null)
+            .apply {
+                if (!avecCourbes) return@apply
+                val box = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0)
+                    addView(curvesRow(0x63, "Joystick gauche", "Joystick droit"))
+                    addView(curvesRow(0x65, "Gâchette L2", "Gâchette R2"))
+                }
+                setView(ScrollView(this@MainActivity).apply { addView(box) })
+            }.show()
         rebuildKeepScroll()
     }
 
@@ -1494,6 +1504,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(subTabs(STICK_SUBS, stickSub) { stickSub = it; showTab(2) })
         when (stickSub) {
             0 -> {
+                content.addView(courbesCard(sticks = true, gachettes = false))
                 content.addView(sensitivityCard())
                 for (side in 0..1) content.addView(essentialStickCard(side))
                 content.addView(assistantCard())
@@ -1510,7 +1521,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (trigSub == 0) content.addView(liveTriggersCard())
         content.addView(subTabs(listOf("Essentiel", "Courbes", "Avancé"), trigSub) { trigSub = it; showTab(3) })
         when (trigSub) {
-            0 -> { content.addView(triggerPresetsCard()); content.addView(boostCard()); for (side in 0..1) content.addView(essentialTriggerCard(side)) }
+            0 -> { content.addView(courbesCard(sticks = false, gachettes = true)); content.addView(triggerPresetsCard()); content.addView(boostCard()); for (side in 0..1) content.addView(essentialTriggerCard(side)) }
             1 -> for (side in 0..1) buildPresetEditor(false, side)
             else -> buildAdvanced(false)
         }
@@ -1668,6 +1679,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun buildPresetsTab() {
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
         content.addView(modesCard())
+        content.addView(courbesCard(sticks = true, gachettes = true))
         content.addView(mesPresetsCard())
         content.addView(title("Jeux"))
         content.addView(gamesCard())
@@ -1757,6 +1769,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             col.addView(if (pts != null) PointsView(this@MainActivity).apply { set(pts) } else body("pas encore lue"))
             addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (side == 0) marginEnd = dp(8) })
         }
+    }
+
+    /** Courbes relues dans la manette, modes compris. */
+    private fun courbesCard(sticks: Boolean, gachettes: Boolean): View {
+        val v = mutableListOf<View>(title("Courbes dans la manette"))
+        if (sticks) v.add(curvesRow(0x63, "Joystick gauche", "Joystick droit"))
+        if (gachettes) v.add(curvesRow(0x65, "Gâchette L2", "Gâchette R2"))
+        return card(*v.toTypedArray())
     }
 
     private fun buildButtons() {
