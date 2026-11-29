@@ -24,7 +24,8 @@ private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color =
 class StickView(ctx: Context, private val label: String) : View(ctx) {
     var rawX = 0f; var rawY = 0f; var outX = 0f; var outY = 0f
     var deadzone = 8
-    var square = false
+    /** 0 : cercle, 1 : carré arrondi, 2 : carré. */
+    var forme = 0
         set(v) { field = v; invalidate() }
     private val ring = stroke(MUTED, 3f)
     private val dzPaint = fill(0x33FF6B3D)
@@ -44,7 +45,11 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
     override fun onDraw(c: Canvas) {
         val size = min(width, height - 50).toFloat()
         val cx = width / 2f; val cy = size / 2f; val r = size / 2f - 10f
-        if (square) c.drawRect(cx - r, cy - r, cx + r, cy + r, ring) else c.drawCircle(cx, cy, r, ring)
+        when (forme) {
+            2 -> c.drawRect(cx - r, cy - r, cx + r, cy + r, ring)
+            1 -> c.drawRoundRect(cx - r, cy - r, cx + r, cy + r, r * 0.5f, r * 0.5f, ring)
+            else -> c.drawCircle(cx, cy, r, ring)
+        }
         c.drawCircle(cx, cy, r * deadzone / 100f, dzPaint)
         c.drawLine(cx - r, cy, cx + r, cy, stroke(0x22FFFFFF, 1f))
         c.drawLine(cx, cy - r, cx, cy + r, stroke(0x22FFFFFF, 1f))

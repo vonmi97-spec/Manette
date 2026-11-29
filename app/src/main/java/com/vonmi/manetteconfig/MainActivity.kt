@@ -1324,11 +1324,32 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         liveL = StickView(this, "Stick gauche").also { row.addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }) }
         liveR = StickView(this, "Stick droit").also { row.addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
-        liveL?.square = advByte(0x13, 0, 0) == 2
-        liveR?.square = advByte(0x13, 1, 0) == 2
+        liveL?.forme = advByte(0x13, 0, 0) ?: 0
+        liveR?.forme = advByte(0x13, 1, 0) ?: 0
         liveInfo = body(if (scuf.ready) "Bouge les sticks…" else "Connecte la manette pour voir les mouvements.")
-        return card(title("Mouvements en direct"), row,
+        val formes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        formes.addView(formeSwitches(0), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
+        formes.addView(formeSwitches(1), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val aide = if (advByte(0x13, 0, 0) == null || advByte(0x13, 1, 0) == null)
+            "Forme pas encore lue : connecte la manette puis « Relire »."
+        else "Carré : diagonales plus rapides (carré arrondi : entre les deux). Tout éteint = cercle."
+        return card(title("Mouvements en direct"), row, formes, body(aide),
             body("Point gris : position réelle du stick. Point orange : ce que la manette envoie au jeu après tes réglages."), liveInfo!!)
+    }
+
+    /** Un interrupteur par forme pour un stick ; un seul est allumé à la fois. */
+    private fun formeSwitches(side: Int): View {
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(label(if (side == 0) "Forme gauche" else "Forme droite"))
+        val forme = advByte(0x13, side, 0)
+        // Valeur envoyée à la manette : 0 cercle, 1 carré arrondi, 2 carré
+        listOf("Cercle", "Carré arrondi", "Carré").forEachIndexed { valeur, nom ->
+            col.addView(switchRow(nom, forme?.let { it == valeur }) { on ->
+                writeAdv(0x13, side) { it[0] = (if (on) valeur else 0).toByte() }
+                if (!scuf.ready) rebuildKeepScroll()
+            })
+        }
+        return col
     }
 
     private fun liveTriggersCard(): View {
@@ -1572,18 +1593,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
     }
 
-    /** Réglages essentiels d'un stick : forme et zones mortes. */
+    /** Réglages essentiels d'un stick : zones mortes (la forme est dans « Mouvements en direct »). */
     private fun essentialStickCard(side: Int): View {
         val nom = if (side == 0) "Joystick gauche" else "Joystick droit"
         val v = mutableListOf<View>(title(nom))
-        val forme = advByte(0x13, side, 0)
-        v.add(label("Forme"))
-        // Valeur envoyée à la manette = position du choix : 0 cercle, 1 carré arrondi, 2 carré
-        v.add(chipRow(listOf("Cercle", "Carré arrondi", "Carré"), forme?.takeIf { it in 0..2 } ?: -1, ACCENT2) { i ->
-            writeAdv(0x13, side) { it[0] = i.toByte() } })
         deadzoneSliders(v, 0x11, side)
         if (cfg[cfgKey(0x11, scufProfile, side)] == null) v.add(body("Pas encore lu : connecte la manette puis « Relire »."))
-        else v.add(body("Minimale : plus basse = réagit plus tôt. Maximale : plus haute = 100 % atteint plus tôt. Carré : diagonales plus rapides (carré arrondi : entre les deux)."))
+        else v.add(body("Minimale : plus basse = réagit plus tôt. Maximale : plus haute = 100 % atteint plus tôt."))
         return card(*v.toTypedArray())
     }
 
