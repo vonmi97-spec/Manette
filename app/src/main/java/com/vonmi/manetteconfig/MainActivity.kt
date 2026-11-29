@@ -1578,11 +1578,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val v = mutableListOf<View>(title(nom))
         val forme = advByte(0x13, side, 0)
         v.add(label("Forme"))
-        v.add(chipRow(listOf("Ronde", "Carrée"), when (forme) { 0 -> 0; 2 -> 1; else -> -1 }, ACCENT2) { i ->
-            writeAdv(0x13, side) { it[0] = (if (i == 0) 0 else 2).toByte() } })
+        // Valeur envoyée à la manette = position du choix : 0 cercle, 1 carré arrondi, 2 carré
+        v.add(chipRow(listOf("Cercle", "Carré arrondi", "Carré"), forme?.takeIf { it in 0..2 } ?: -1, ACCENT2) { i ->
+            writeAdv(0x13, side) { it[0] = i.toByte() } })
         deadzoneSliders(v, 0x11, side)
         if (cfg[cfgKey(0x11, scufProfile, side)] == null) v.add(body("Pas encore lu : connecte la manette puis « Relire »."))
-        else v.add(body("Minimale : plus basse = réagit plus tôt. Maximale : plus haute = 100 % atteint plus tôt. Carrée : diagonales plus rapides."))
+        else v.add(body("Minimale : plus basse = réagit plus tôt. Maximale : plus haute = 100 % atteint plus tôt. Carré : diagonales plus rapides (carré arrondi : entre les deux)."))
         return card(*v.toTypedArray())
     }
 
@@ -1606,7 +1607,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         // Résumés
         val extras = (0..2).flatMap { ScufLayout.SLOTS[it] ?: emptyList() }.filter { it.std == null }
         val connus = extras.count { slotText(it) != "?" }
-        val forme = advByte(0x13, 0, 0)?.let { if (it == 2) "carrée" else "ronde" }
+        val forme = advByte(0x13, 0, 0)?.let { when (it) { 2 -> "carrée"; 1 -> "carrée arrondie"; else -> "ronde" } }
         val dzG = advByte(0x11, 0, 1); val dzD = advByte(0x11, 1, 1)
         val courseL = travelType(points(cfg[cfgKey(0x65, pr, 0)])); val courseR = travelType(points(cfg[cfgKey(0x65, pr, 1)]))
         fun c(t: Int) = when (t) { 1 -> "courte"; 0 -> "longue"; 2 -> "perso"; else -> "?" }
