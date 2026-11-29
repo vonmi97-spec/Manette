@@ -76,7 +76,13 @@ class ControllerView(ctx: Context, private val slots: List<Slot>, private val ba
 
     override fun onMeasure(w: Int, h: Int) {
         val s = MeasureSpec.getSize(w)
-        setMeasuredDimension(s, minOf((s * 0.78f).toInt(), (resources.displayMetrics.heightPixels * 0.72f).toInt()))
+        val ecran = resources.displayMetrics.heightPixels
+        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            // Horizontal : le schéma tient dans la hauteur ; plus haut quand une colonne a plus de 4 boutons
+            val longue = maxOf(slots.count { it.left }, slots.count { !it.left })
+            val haut = (ecran * (if (longue > 4) 0.85f else 0.60f)).toInt()
+            setMeasuredDimension(minOf(s, (haut * 2.2f).toInt()), haut)
+        } else setMeasuredDimension(s, minOf((s * 0.78f).toInt(), (ecran * 0.72f).toInt()))
     }
 
     override fun onDraw(c: Canvas) {

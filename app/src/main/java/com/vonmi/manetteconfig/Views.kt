@@ -10,8 +10,9 @@ import kotlin.math.min
 
 const val ACCENT = 0xFFFF8A1F.toInt()
 const val ACCENT2 = 0xFFFFC07A.toInt()
-const val BG = 0xFF111214.toInt()
-const val CARD = 0xFF1C1E22.toInt()
+const val BG = 0xFF222326.toInt()
+const val CARD = 0xFF2E2F33.toInt()
+const val CHIP = 0xFF45474D.toInt()
 const val TEXT = 0xFFECEFF4.toInt()
 const val MUTED = 0xFF9A9CA3.toInt()
 
@@ -27,7 +28,8 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
     /** 0 : cercle, 1 : carré arrondi, 2 : carré. */
     var forme = 0
         set(v) { field = v; invalidate() }
-    private val ring = stroke(MUTED, 3f)
+    private val ring = stroke(0xFFC9CBD0.toInt(), 3f).apply { pathEffect = android.graphics.DashPathEffect(floatArrayOf(14f, 10f), 0f) }
+    private val zone = fill(0xFF55575D.toInt())
     private val dzPaint = fill(0x33FF6B3D)
     private val rawPaint = fill(0xFF5A6273.toInt())
     private val outPaint = fill(ACCENT)
@@ -38,17 +40,18 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
     }
 
     override fun onMeasure(w: Int, h: Int) {
-        val s = minOf(MeasureSpec.getSize(w), (resources.displayMetrics.heightPixels * 0.38f).toInt())
+        val part = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) 0.46f else 0.38f
+        val s = minOf(MeasureSpec.getSize(w), (resources.displayMetrics.heightPixels * part).toInt())
         setMeasuredDimension(MeasureSpec.getSize(w), s + 50)
     }
 
     override fun onDraw(c: Canvas) {
         val size = min(width, height - 50).toFloat()
         val cx = width / 2f; val cy = size / 2f; val r = size / 2f - 10f
-        when (forme) {
-            2 -> c.drawRect(cx - r, cy - r, cx + r, cy + r, ring)
-            1 -> c.drawRoundRect(cx - r, cy - r, cx + r, cy + r, r * 0.5f, r * 0.5f, ring)
-            else -> c.drawCircle(cx, cy, r, ring)
+        for (p in listOf(zone, ring)) when (forme) {
+            2 -> c.drawRect(cx - r, cy - r, cx + r, cy + r, p)
+            1 -> c.drawRoundRect(cx - r, cy - r, cx + r, cy + r, r * 0.5f, r * 0.5f, p)
+            else -> c.drawCircle(cx, cy, r, p)
         }
         c.drawCircle(cx, cy, r * deadzone / 100f, dzPaint)
         c.drawLine(cx - r, cy, cx + r, cy, stroke(0x22FFFFFF, 1f))
@@ -90,18 +93,30 @@ class CurveView(ctx: Context) : View(ctx) {
 }
 
 /** Barre de gâchette : brute (gris) + réglée (couleur). */
-class TriggerView(ctx: Context, private val label: String) : View(ctx) {
+class TriggerView(ctx: Context, private val label: String, private val vertical: Boolean = false) : View(ctx) {
     var raw = 0f; var out = 0f
-    private val bgP = fill(CARD)
+    private val bgP = fill(if (vertical) 0xFF55575D.toInt() else CARD)
     private val rawP = fill(0xFF5A6273.toInt())
-    private val outP = fill(ACCENT2)
-    private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEXT; textSize = 30f }
+    private val outP = fill(if (vertical) ACCENT else ACCENT2)
+    private val trait = fill(Color.WHITE)
+    private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEXT; textSize = 30f; if (vertical) textAlign = Paint.Align.CENTER }
 
     fun set(r: Float, o: Float) { raw = r; out = o; invalidate() }
 
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), 90)
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w),
+        if (vertical) (resources.displayMetrics.heightPixels * 0.45f).toInt() else 90)
 
     override fun onDraw(c: Canvas) {
+        if (vertical) {
+            val bas = height - 45f
+            val g = width * 0.2f; val d = width * 0.8f
+            c.drawRoundRect(g, 4f, d, bas, 30f, 30f, bgP)
+            c.drawRect(g, bas - (bas - 4f) * out.coerceIn(0f, 1f), d, bas, outP)
+            val y = bas - (bas - 4f) * raw.coerceIn(0f, 1f)
+            c.drawRect(g - 8f, y - 3f, d + 8f, y + 3f, trait)
+            c.drawText(label, width / 2f, height - 8f, txt)
+            return
+        }
         val left = 70f; val w = width - left - 10f
         c.drawText(label, 0f, 40f, txt)
         c.drawRect(left, 10f, left + w, 40f, bgP)
