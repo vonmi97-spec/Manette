@@ -74,6 +74,13 @@ class CurveView(ctx: Context) : View(ctx) {
     fun set(dz: Int, s: Int, cv: Curve) { deadzone = dz; sens = s; curve = cv; invalidate() }
 
     override fun onMeasure(w: Int, h: Int) {
+        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            val haut = (resources.displayMetrics.heightPixels * 0.4f).toInt()
+            setMeasuredDimension(minOf(MeasureSpec.getSize(w), (haut * 1.9f).toInt()), haut)
+        } else mesureVerticale(w, h)
+    }
+
+    private fun mesureVerticale(w: Int, h: Int) {
         val s = MeasureSpec.getSize(w)
         setMeasuredDimension(s, minOf((s * 0.55f).toInt(), (resources.displayMetrics.heightPixels * 0.45f).toInt()))
     }
@@ -157,6 +164,13 @@ class PointsView(ctx: Context) : View(ctx) {
     fun set(p: List<Pair<Int, Int>>) { pts = p; invalidate() }
 
     override fun onMeasure(w: Int, h: Int) {
+        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            val haut = (resources.displayMetrics.heightPixels * 0.34f).toInt()
+            setMeasuredDimension(minOf(MeasureSpec.getSize(w), (haut * 1.9f).toInt()), haut)
+        } else mesureVerticale(w, h)
+    }
+
+    private fun mesureVerticale(w: Int, h: Int) {
         val s = MeasureSpec.getSize(w)
         setMeasuredDimension(s, minOf((s * 0.5f).toInt(), (resources.displayMetrics.heightPixels * 0.45f).toInt()))
     }
@@ -199,6 +213,13 @@ class EditablePointsView(ctx: Context, private val freeX: Boolean = false,
     fun points(): List<Pair<Int, Int>> = pts
 
     override fun onMeasure(w: Int, h: Int) {
+        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            val haut = (resources.displayMetrics.heightPixels * 0.52f).toInt()
+            setMeasuredDimension(minOf(MeasureSpec.getSize(w), (haut * 1.9f).toInt()), haut)
+        } else mesureVerticale(w, h)
+    }
+
+    private fun mesureVerticale(w: Int, h: Int) {
         val s = MeasureSpec.getSize(w)
         setMeasuredDimension(s, minOf((s * 0.75f).toInt(), (resources.displayMetrics.heightPixels * 0.6f).toInt()))
     }

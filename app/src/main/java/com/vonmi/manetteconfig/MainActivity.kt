@@ -62,6 +62,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private val topViews = mutableListOf<TextView>()
     private var rootView: LinearLayout? = null
     private var scrollView: ScrollView? = null
+    private var topBar: LinearLayout? = null
 
     /** Hauteur visible en horizontal ; 0 en vertical (les vues gardent alors leur taille habituelle). */
     private fun hauteurUtile(): Int {
@@ -172,20 +173,21 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         rootView = root
 
         // Barre du haut : accueil, onglets, réglages
-        val haut = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(8), dp(8), 0) }
+        val haut = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        topBar = haut
         haut.addView(TextView(this).apply {
             text = "←"; textSize = 22f; setTextColor(TEXT); gravity = Gravity.CENTER; contentDescription = "Accueil"
             setOnClickListener { showTab(0) }
-        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        }, LinearLayout.LayoutParams(dp(36), dp(36)))
         val onglets = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         topViews.clear()
         TOPS.forEachIndexed { i, nom ->
             val t = TextView(this).apply {
-                text = nom; textSize = 14f; gravity = Gravity.CENTER; maxLines = 1
-                setPadding(dp(14), 0, dp(14), 0); setOnClickListener { openTop(i) }
+                text = nom; textSize = 13f; gravity = Gravity.CENTER; maxLines = 1
+                setPadding(dp(6), 0, dp(6), 0); setOnClickListener { openTop(i) }
             }
             topViews.add(t)
-            onglets.addView(t, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(6) })
+            onglets.addView(t, LinearLayout.LayoutParams(0, dp(32), 1f).apply { marginEnd = dp(5) })
         }
         haut.addView(android.widget.HorizontalScrollView(this).apply {
             isFillViewport = true; isHorizontalScrollBarEnabled = false; addView(onglets)
@@ -194,7 +196,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             text = "⚙"; textSize = 22f; setTextColor(TEXT); gravity = Gravity.CENTER; contentDescription = "Réglages"
             setOnClickListener { showTab(5) }
         }
-        haut.addView(gearView, LinearLayout.LayoutParams(dp(44), dp(44)))
+        haut.addView(gearView, LinearLayout.LayoutParams(dp(36), dp(36)))
         root.addView(haut)
         headerState = TextView(this).apply {
             textSize = 12f; setTextColor(MUTED); gravity = Gravity.CENTER; setPadding(dp(16), dp(2), dp(16), dp(2))
@@ -209,7 +211,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
         // Barre du bas : préréglages et profil
         profileBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(dp(16), dp(6), dp(16), dp(8))
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(dp(14), dp(4), dp(14), dp(6))
         }
         root.addView(profileBar)
         window.navigationBarColor = BG
@@ -283,7 +285,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         } else {
             headerState.text = "Connecter la manette  ·  $bleState"
             headerState.setTextColor(0xFF000000.toInt()); headerState.background = rounded(ACCENT, dp(18).toFloat())
-            headerState.setPadding(dp(24), dp(7), dp(24), dp(7))
+            headerState.setPadding(dp(16), dp(4), dp(16), dp(4))
         }
         headerState.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(2) }
@@ -291,6 +293,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         // Marge sur les côtés en horizontal, pour l'encoche de l'écran
         val marge = if (paysage()) dp(24) else 0
         rootView?.setPadding(marge, 0, marge, 0)
+        // En horizontal, laisser la place de l'heure (à gauche) et de la batterie (à droite)
+        if (paysage()) topBar?.setPadding(dp(76), dp(6), dp(98), 0) else topBar?.setPadding(dp(8), dp(28), dp(8), 0)
         val choisi = ongletChoisi()
         topViews.forEachIndexed { i, t ->
             t.background = rounded(if (i == choisi) CHIP else CARD, dp(22).toFloat())
@@ -301,9 +305,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private fun barButton(texte: String, onClick: () -> Unit) = TextView(this).apply {
-        text = texte; textSize = 13f; setTextColor(TEXT); gravity = Gravity.CENTER_VERTICAL; maxLines = 2
+        text = texte; textSize = 12f; setTextColor(TEXT); gravity = Gravity.CENTER_VERTICAL; maxLines = 2
         ellipsize = android.text.TextUtils.TruncateAt.END
-        setPadding(dp(16), dp(6), dp(16), dp(6)); background = rounded(CARD, dp(18).toFloat())
+        setPadding(dp(14), dp(2), dp(14), dp(2)); background = rounded(CARD, dp(14).toFloat())
         setOnClickListener { onClick() }
     }
 
@@ -316,14 +320,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val nom = if (sticks) "Préréglage du joystick ${if (side == 0) "gauche" else "droit"}"
             else "Préréglage de la gâchette ${if (side == 0) "L2" else "R2"}"
             bar.addView(barButton(nom + "\n" + resumePreset(sticks, side)) { showTab(4) },
-                LinearLayout.LayoutParams(0, dp(54), 1f))
+                LinearLayout.LayoutParams(0, dp(42), 1f))
         }
         if (reglages) preset(0)
         val couleur = listOf(0xFF2F5BFF.toInt(), 0xFF9A9CA3.toInt(), 0xFF4CD137.toInt())[scufProfile]
         val pastille = android.text.SpannableString("●  Profil ${scufProfile + 1}")
         pastille.setSpan(android.text.style.ForegroundColorSpan(couleur), 0, 1, 0)
-        bar.addView(barButton("") { choisirProfil() }.apply { text = pastille; textSize = 16f; gravity = Gravity.CENTER },
-            LinearLayout.LayoutParams(dp(140), dp(54)).apply { marginStart = dp(8); marginEnd = dp(8) })
+        bar.addView(barButton("") { choisirProfil() }.apply { text = pastille; textSize = 14f; gravity = Gravity.CENTER },
+            LinearLayout.LayoutParams(dp(120), dp(42)).apply { marginStart = dp(8); marginEnd = dp(8) })
         if (reglages) preset(1)
     }
 
@@ -1413,14 +1417,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun liveSticksCard(): View {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val place = (hauteurUtile() - dp(72)).coerceAtLeast(0)
+        val place = (hauteurUtile() - dp(62)).coerceAtLeast(0)
         val gauche = StickView(this, "Stick gauche").apply { forme = advByte(0x13, 0, 0) ?: 0; hauteurMax = place }
         val droit = StickView(this, "Stick droit").apply { forme = advByte(0x13, 1, 0) ?: 0; hauteurMax = place }
         liveL = gauche; liveR = droit
-        row.addView(formeButton(0), LinearLayout.LayoutParams(dp(88), dp(60)))
+        row.addView(formeButton(0), LinearLayout.LayoutParams(dp(80), dp(46)))
         row.addView(gauche, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(droit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(formeButton(1), LinearLayout.LayoutParams(dp(88), dp(60)))
+        row.addView(formeButton(1), LinearLayout.LayoutParams(dp(80), dp(46)))
         liveInfo = body(if (scuf.ready) "Point gris : le stick. Point orange : ce que reçoit le jeu." else "Connecte la manette pour voir les mouvements.")
             .apply { gravity = Gravity.CENTER }
         return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(row); addView(liveInfo) }
@@ -1443,7 +1447,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun liveTriggersCard(): View {
         val l = TriggerView(this, "L2", true); val r = TriggerView(this, "R2", true)
-        l.hauteurMax = (hauteurUtile() - dp(72)).coerceAtLeast(0); r.hauteurMax = l.hauteurMax
+        l.hauteurMax = (hauteurUtile() - dp(62)).coerceAtLeast(0); r.hauteurMax = l.hauteurMax
         liveT = listOf(l, r)
         liveInfo = body(if (scuf.ready) "Orange : ce que reçoit le jeu. Trait blanc : la gâchette." else "Connecte la manette pour voir les mouvements.")
             .apply { gravity = Gravity.CENTER }
@@ -1487,7 +1491,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun buildSticks() {
         if (stickSub == 0) content.addView(liveSticksCard())
-        content.addView(chipRow(STICK_SUBS, stickSub, ACCENT) { stickSub = it; showTab(2) })
+        content.addView(subTabs(STICK_SUBS, stickSub) { stickSub = it; showTab(2) })
         when (stickSub) {
             0 -> {
                 content.addView(sensitivityCard())
@@ -1504,7 +1508,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun buildTriggers() {
         if (trigSub == 0) content.addView(liveTriggersCard())
-        content.addView(chipRow(listOf("Essentiel", "Courbes", "Avancé"), trigSub, ACCENT) { trigSub = it; showTab(3) })
+        content.addView(subTabs(listOf("Essentiel", "Courbes", "Avancé"), trigSub) { trigSub = it; showTab(3) })
         when (trigSub) {
             0 -> { content.addView(triggerPresetsCard()); content.addView(boostCard()); for (side in 0..1) content.addView(essentialTriggerCard(side)) }
             1 -> for (side in 0..1) buildPresetEditor(false, side)
@@ -1997,12 +2001,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun switchRow(label: String, on: Boolean?, onToggle: (Boolean) -> Unit): View =
         android.widget.Switch(this).apply {
-            text = label; setTextColor(TEXT); textSize = 15f
+            text = label; setTextColor(TEXT); textSize = 13.5f
             val etats = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
             thumbTintList = android.content.res.ColorStateList(etats, intArrayOf(ACCENT, 0xFFBDBDBD.toInt()))
             trackTintList = android.content.res.ColorStateList(etats, intArrayOf(0x88FF8A1F.toInt(), 0x55FFFFFF))
             isChecked = on == true; isEnabled = on != null
-            setPadding(0, dp(6), 0, dp(6))
+            setPadding(0, dp(3), 0, dp(3))
             setOnCheckedChangeListener { _, c -> onToggle(c) }
         }
 
@@ -2233,12 +2237,35 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ))
     }
 
+    private fun compact(b: Button) {
+        b.minHeight = dp(36); b.minimumHeight = dp(36); b.minWidth = dp(64); b.minimumWidth = dp(64)
+        b.setPadding(dp(18), 0, dp(18), 0); b.stateListAnimator = null
+    }
+
+    /** Sous-menu : une barre fine et centrée. */
+    private fun subTabs(items: List<String>, selected: Int, onClick: (Int) -> Unit): View {
+        val barre = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; background = rounded(CARD, dp(18).toFloat()); setPadding(dp(3), dp(3), dp(3), dp(3))
+        }
+        items.forEachIndexed { i, nom ->
+            barre.addView(TextView(this).apply {
+                text = nom; textSize = 13f; gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0)
+                background = rounded(if (i == selected) ACCENT else CARD, dp(15).toFloat())
+                setTextColor(if (i == selected) 0xFF000000.toInt() else TEXT)
+                setOnClickListener { onClick(i) }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(30)))
+        }
+        barre.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(2); bottomMargin = dp(8) }
+        return barre
+    }
+
     private fun chipRow(items: List<String>, selected: Int, color: Int, onClick: (Int) -> Unit): View {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, dp(8)) }
         items.forEachIndexed { i, name ->
             row.addView(Button(this).apply {
-                text = name; isAllCaps = false; textSize = 13f
-                background = rounded(if (i == selected) color else CHIP, 40f)
+                text = name; isAllCaps = false; textSize = 12.5f; compact(this)
+                background = rounded(if (i == selected) color else CHIP, dp(18).toFloat())
                 setTextColor(if (i == selected) 0xFF000000.toInt() else TEXT)
                 setOnClickListener { onClick(i) }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) })
@@ -3154,9 +3181,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun card(vararg children: View): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = rounded(CARD, dp(14).toFloat())
-        setPadding(dp(14), dp(12), dp(14), dp(12))
-        children.forEach { addView(it) }
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        children.forEach {
+            addView(it)
+            // Les courbes ont une largeur limitée : on les centre
+            if (it is EditablePointsView || it is PointsView || it is CurveView)
+                it.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { gravity = Gravity.CENTER_HORIZONTAL }
+        }
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
         // Carte repliable : un appui sur le titre la replie / déplie (état mémorisé)
         val t = children.firstOrNull() as? TextView
         if (t != null && t.tag == "titre" && children.size > 1) {
@@ -3178,22 +3211,26 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun title(s: String) = TextView(this).apply {
         tag = "titre"
-        text = s; textSize = 17f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; setPadding(0, 0, 0, dp(6))
+        text = s; textSize = 15f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; setPadding(0, 0, 0, dp(4))
     }
 
     private fun body(s: String) = TextView(this).apply {
-        text = s; textSize = 14f; setTextColor(MUTED); setPadding(0, dp(2), 0, dp(8)); setLineSpacing(0f, 1.15f)
+        text = s; textSize = 12.5f; setTextColor(MUTED); setPadding(0, dp(1), 0, dp(5)); setLineSpacing(0f, 1.1f)
     }
 
     private fun label(s: String) = TextView(this).apply {
-        text = s; textSize = 14f; setTextColor(TEXT); setPadding(0, dp(8), 0, dp(2))
+        text = s; textSize = 13f; setTextColor(TEXT); setPadding(0, dp(5), 0, dp(1))
     }
 
     private fun button(s: String, onClick: () -> Unit) = Button(this).apply {
-        text = s; isAllCaps = false; setTextColor(0xFF000000.toInt())
-        background = rounded(ACCENT, dp(10).toFloat())
+        text = s; isAllCaps = false; setTextColor(0xFF000000.toInt()); textSize = 13f
+        background = rounded(ACCENT, dp(18).toFloat())
+        compact(this)
         setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
+        // En horizontal, le bouton garde la largeur de son texte au lieu de toute la ligne
+        layoutParams = LinearLayout.LayoutParams(
+            if (paysage()) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6); gravity = Gravity.CENTER_HORIZONTAL }
     }
 
     private fun slider(name: String, min: Int, max: Int, value: Int, suffix: String, onChange: (Int) -> Unit): View {
