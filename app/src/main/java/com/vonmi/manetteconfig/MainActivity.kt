@@ -61,6 +61,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private val TOPS = listOf("Gâchettes", "Joysticks", "Avant", "Retour", "Haut", "Touches G")
     private val topViews = mutableListOf<TextView>()
     private var rootView: LinearLayout? = null
+    private var scrollView: ScrollView? = null
+
+    /** Hauteur visible en horizontal ; 0 en vertical (les vues gardent alors leur taille habituelle). */
+    private fun hauteurUtile(): Int {
+        if (!paysage()) return 0
+        val h = scrollView?.height ?: 0
+        val ecran = resources.displayMetrics.heightPixels
+        return if (h in 1 until ecran) h else ecran - dp(150)
+    }
     private lateinit var headerState: TextView
     private var gearView: TextView? = null
     private var profileBar: LinearLayout? = null
@@ -196,7 +205,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         statusText = TextView(this); profileText = TextView(this)
 
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(4), dp(14), dp(16)) }
-        root.addView(ScrollView(this).apply { addView(content) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(ScrollView(this).apply { addView(content); scrollView = this }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         // Barre du bas : préréglages et profil
         profileBar = LinearLayout(this).apply {
@@ -267,8 +276,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun refreshHeader() {
         if (!::headerState.isInitialized) return
-        headerState.text = if (scuf.ready) "● $bleState  ·  touche pour relire" else "○ $bleState  ·  touche pour connecter"
-        headerState.setTextColor(if (scuf.ready) ACCENT else MUTED)
+        if (scuf.ready) {
+            headerState.text = "● $bleState  ·  touche pour relire"
+            headerState.setTextColor(ACCENT); headerState.background = null
+            headerState.setPadding(dp(16), dp(2), dp(16), dp(2))
+        } else {
+            headerState.text = "Connecter la manette  ·  $bleState"
+            headerState.setTextColor(0xFF000000.toInt()); headerState.background = rounded(ACCENT, dp(18).toFloat())
+            headerState.setPadding(dp(24), dp(7), dp(24), dp(7))
+        }
+        headerState.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(2) }
         gearView?.setTextColor(if (currentTab == 5) ACCENT else TEXT)
         // Marge sur les côtés en horizontal, pour l'encoche de l'écran
         val marge = if (paysage()) dp(24) else 0
@@ -325,7 +343,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             if (cote in boostSel(pr)) l.add("Boost ${BOOST[prefs.getInt("boostLevel_$pr", 1)]}")
             if (cote in ultraSel(pr)) l.add("Ultra-rapide")
         } catch (_: Throwable) { }
-        return if (l.isEmpty()) "Aucun mode" else l.joinToString(" + ")
+        return when (l.size) {
+            0 -> "Aucun mode  ›"
+            1 -> "${l[0]}  ›"
+            else -> "${l.size} modes actifs  ›"
+        }
     }
 
     private fun choisirProfil() {
@@ -1391,8 +1413,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun liveSticksCard(): View {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val gauche = StickView(this, "Stick gauche").apply { forme = advByte(0x13, 0, 0) ?: 0 }
-        val droit = StickView(this, "Stick droit").apply { forme = advByte(0x13, 1, 0) ?: 0 }
+        val place = (hauteurUtile() - dp(72)).coerceAtLeast(0)
+        val gauche = StickView(this, "Stick gauche").apply { forme = advByte(0x13, 0, 0) ?: 0; hauteurMax = place }
+        val droit = StickView(this, "Stick droit").apply { forme = advByte(0x13, 1, 0) ?: 0; hauteurMax = place }
         liveL = gauche; liveR = droit
         row.addView(formeButton(0), LinearLayout.LayoutParams(dp(88), dp(60)))
         row.addView(gauche, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -1420,6 +1443,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun liveTriggersCard(): View {
         val l = TriggerView(this, "L2", true); val r = TriggerView(this, "R2", true)
+        l.hauteurMax = (hauteurUtile() - dp(72)).coerceAtLeast(0); r.hauteurMax = l.hauteurMax
         liveT = listOf(l, r)
         liveInfo = body(if (scuf.ready) "Orange : ce que reçoit le jeu. Trait blanc : la gâchette." else "Connecte la manette pour voir les mouvements.")
             .apply { gravity = Gravity.CENTER }
@@ -1889,7 +1913,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         super.onConfigurationChanged(newConfig)
         try { applyRefresh() } catch (_: Throwable) { }
         refreshHeader()
-        rebuildKeepScroll()
+        // attendre la nouvelle mise en page pour mesurer la hauteur disponible
+        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 250)
     }
 
     private fun buildSettings() {
@@ -2374,8 +2399,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         updateLayout()
         v.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { gravity = Gravity.CENTER_HORIZONTAL }
+        v.hauteurMax = (hauteurUtile() - dp(12)).coerceAtLeast(0)
         content.addView(v)
-        content.addView(body("Touche une étiquette pour changer son action. Blanc : modifié. Pointillés : pas encore identifié.")
+        content.addView(body("Blanc : modifié. Pointillés : pas encore identifié. Autres outils plus bas.")
             .apply { gravity = Gravity.CENTER })
         if (sec == 1) content.addView(inversionCard())
         val inconnus = ScufLayout.ALL_SLOTS.count { slotInput(it) == null }

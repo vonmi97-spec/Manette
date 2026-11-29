@@ -61,6 +61,8 @@ class ControllerView(ctx: Context, private val slots: List<Slot>, private val ba
     var texts: Map<String, String> = emptyMap()
     var modified: Set<String> = emptySet()
     var unknown: Set<String> = emptySet()
+    /** Hauteur à ne pas dépasser en horizontal (0 : pas de limite). */
+    var hauteurMax = 0
     private val boxes = mutableMapOf<String, RectF>()
 
     private val bodyP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2A2F38.toInt() }
@@ -77,12 +79,8 @@ class ControllerView(ctx: Context, private val slots: List<Slot>, private val ba
     override fun onMeasure(w: Int, h: Int) {
         val s = MeasureSpec.getSize(w)
         val ecran = resources.displayMetrics.heightPixels
-        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
-            // Horizontal : le schéma tient dans la hauteur ; plus haut quand une colonne a plus de 4 boutons
-            val longue = maxOf(slots.count { it.left }, slots.count { !it.left })
-            val haut = (ecran * (if (longue > 4) 0.85f else 0.60f)).toInt()
-            setMeasuredDimension(minOf(s, (haut * 2.2f).toInt()), haut)
-        } else setMeasuredDimension(s, minOf((s * 0.78f).toInt(), (ecran * 0.72f).toInt()))
+        if (hauteurMax > 0) setMeasuredDimension(minOf(s, (hauteurMax * 2.8f).toInt()), hauteurMax)
+        else setMeasuredDimension(s, minOf((s * 0.78f).toInt(), (ecran * 0.72f).toInt()))
     }
 
     override fun onDraw(c: Canvas) {
@@ -100,6 +98,10 @@ class ControllerView(ctx: Context, private val slots: List<Slot>, private val ba
             small.textSize = w * 0.028f
             c.drawText("vue de dos", w * 0.5f, h * 0.2f, small)
         }
+
+        // Consigne au centre, en haut du schéma
+        small.textSize = (h * 0.045f).coerceAtMost(w * 0.028f); small.color = MUTED
+        c.drawText("Touche un bouton pour changer son action", w * 0.5f, h * 0.08f, small)
 
         boxes.clear()
         val bw = w * 0.21f

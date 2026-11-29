@@ -25,6 +25,7 @@ private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color =
 class StickView(ctx: Context, private val label: String) : View(ctx) {
     var rawX = 0f; var rawY = 0f; var outX = 0f; var outY = 0f
     var deadzone = 8
+    var hauteurMax = 0
     /** 0 : cercle, 1 : carré arrondi, 2 : carré. */
     var forme = 0
         set(v) { field = v; invalidate() }
@@ -41,7 +42,8 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
 
     override fun onMeasure(w: Int, h: Int) {
         val part = if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) 0.46f else 0.38f
-        val s = minOf(MeasureSpec.getSize(w), (resources.displayMetrics.heightPixels * part).toInt())
+        var s = minOf(MeasureSpec.getSize(w), (resources.displayMetrics.heightPixels * part).toInt())
+        if (hauteurMax > 0) s = minOf(MeasureSpec.getSize(w), (hauteurMax - 50).coerceAtLeast(100))
         setMeasuredDimension(MeasureSpec.getSize(w), s + 50)
     }
 
@@ -95,6 +97,7 @@ class CurveView(ctx: Context) : View(ctx) {
 /** Barre de gâchette : brute (gris) + réglée (couleur). */
 class TriggerView(ctx: Context, private val label: String, private val vertical: Boolean = false) : View(ctx) {
     var raw = 0f; var out = 0f
+    var hauteurMax = 0
     private val bgP = fill(if (vertical) 0xFF55575D.toInt() else CARD)
     private val rawP = fill(0xFF5A6273.toInt())
     private val outP = fill(if (vertical) ACCENT else ACCENT2)
@@ -104,7 +107,7 @@ class TriggerView(ctx: Context, private val label: String, private val vertical:
     fun set(r: Float, o: Float) { raw = r; out = o; invalidate() }
 
     override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w),
-        if (vertical) (resources.displayMetrics.heightPixels * 0.45f).toInt() else 90)
+        if (!vertical) 90 else if (hauteurMax > 0) hauteurMax else (resources.displayMetrics.heightPixels * 0.45f).toInt())
 
     override fun onDraw(c: Canvas) {
         if (vertical) {
