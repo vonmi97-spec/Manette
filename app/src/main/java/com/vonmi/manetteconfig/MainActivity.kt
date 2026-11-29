@@ -2211,7 +2211,60 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return if (s.std != null) e.second != input else e.second != null
     }
 
+    // ----- Inversion des gâchettes -----
+
+    private var inversionSwitch: android.widget.Switch? = null
+    /** Profil de la dernière table d'assignation reçue de la manette (-1 : aucune depuis l'ouverture). */
+    private var remapProfile = -1
+
+    /** L2 et R2 sont-ils croisés ? null tant que la table de ce profil n'a pas été lue. */
+    private fun gachettesInversees(): Boolean? {
+        val l2 = stdCode("L2") ?: return null
+        val r2 = stdCode("R2") ?: return null
+        if (remapProfile != scufProfile) return null
+        val table = lastRemap.toMap()
+        if (!table.containsKey(l2) || !table.containsKey(r2)) return null
+        return table[l2] == r2 && table[r2] == l2
+    }
+
+    private fun inverserGachettes(on: Boolean) {
+        val l2 = stdCode("L2")
+        val r2 = stdCode("R2")
+        if (l2 == null || r2 == null || !scuf.ready) {
+            toast("Connecte d'abord la manette")
+            majInversion()
+            return
+        }
+        val profile = scufProfile
+        scuf.send(ScufProtocol.writeRemap(profile, l2, if (on) r2 else l2))
+        scuf.send(ScufProtocol.writeRemap(profile, r2, if (on) l2 else r2))
+        scuf.send(ScufProtocol.readRemap(profile))
+        // Si la manette ne répond pas, l'interrupteur revient à l'état réellement lu.
+        main.postDelayed({ majInversion() }, 3000)
+    }
+
+    private fun majInversion() {
+        val sw = inversionSwitch ?: return
+        val etat = gachettesInversees()
+        sw.setOnCheckedChangeListener(null)
+        sw.isChecked = etat == true
+        sw.isEnabled = etat != null
+        sw.setOnCheckedChangeListener { _, c -> inverserGachettes(c) }
+    }
+
+    private fun inversionCard(): View {
+        val sw = switchRow("Inverser L2 et R2", false) { inverserGachettes(it) } as android.widget.Switch
+        inversionSwitch = sw
+        majInversion()
+        val aide = if (stdCode("L2") == null || stdCode("R2") == null)
+            "L2 et R2 ne sont pas encore identifiés : utilise « Identifier les boutons » ci-dessous."
+        else "La gâchette gauche envoie R2 et la droite L2, sur ce profil seulement. " +
+            "Éteint : chaque gâchette reprend son action normale. N'active pas en plus l'inversion de la PS5."
+        return card(title("Gâchettes inversées — profil ${scufProfile + 1}"), sw, body(aide))
+    }
+
     private fun updateLayout() {
+        majInversion()
         val v = controllerView ?: return
         val slots = ScufLayout.SLOTS[scufSection] ?: return
         v.texts = slots.associate { it.id to slotText(it) }
@@ -2230,6 +2283,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             v,
             body("Touche une étiquette pour changer l'action du bouton. En blanc : bouton modifié. En pointillés : bouton pas encore identifié.")
         ))
+        if (sec == 1) content.addView(inversionCard())
         val inconnus = ScufLayout.ALL_SLOTS.count { slotInput(it) == null }
         content.addView(card(
             title("Identifier les boutons ($inconnus restants)"),
@@ -2603,6 +2657,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             ScufProtocol.READ_REMAP -> ScufProtocol.parseRemap(payload)?.let {
                 lastRemap = it
                 val prof = request?.getOrNull(2)?.toInt() ?: scufProfile
+                if (request != null) remapProfile = prof
                 checkRestore(prof, it)
                 if (detectPending) { detectPending = false; compareSnapshot(it) }
                 updateLayout()
