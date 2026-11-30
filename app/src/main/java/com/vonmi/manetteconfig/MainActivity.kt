@@ -794,6 +794,21 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return !missing
     }
 
+    /** Courbe obtenue en combinant les modes actifs d'un côté, plus le Boost au niveau [boost] ; null si rien n'agit. */
+    private fun courbeModes(pr: Int, code: Int, side: Int, boost: Int?): List<Pair<Int, Int>>? {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val stick = code == 0x63
+        val ultra = prefs.getInt("ultraEnd_$pr", 5).takeIf { "$code:$side" in ultraSel(pr) }
+        val jeu = jeuActif(pr)
+        val boostPts = boost?.let { boostPoints(stick, it) }
+        if (!stick) return CurvePoints.layered(ultra, jeu?.let { if (side == 0) it.l2 else it.r2 },
+            courseFin(pr, side)?.let { CurvePoints.travel(it) }, boostPts)
+        val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
+        return CurvePoints.layered(ultra, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
+            hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
+            sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }, boostPts)
+    }
+
     /** Recalcule et écrit les réglages du profil courant selon les modes actifs. */
     private fun applyLayers() {
         val pr = scufProfile
@@ -802,31 +817,19 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val boost = boostActive(pr)
         val level = prefs.getInt("boostLevel_$pr", 1)
         val cotesBoost = boostSel(pr)
-        val ultra = ultraSel(pr)
-        val ultraEnd = prefs.getInt("ultraEnd_$pr", 5)
         val off = listOf(8, 12, 15).getOrElse(level) { 15 }
         val jeu = jeuActif(pr)
         for (side in 0..1) {
             val height = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
-            val heightCurve = height?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) }
             val mesure = assistantActif(pr, side)
             val stickBoost = "99:$side" in cotesBoost
             val triggerBoost = "101:$side" in cotesBoost
-            val sens = sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }
-            val course = courseFin(pr, side)?.let { CurvePoints.travel(it) }
-            val jeuStick = jeu?.let { if (side == 0) it.stickL else it.stickR }
-            val jeuGachette = jeu?.let { if (side == 0) it.l2 else it.r2 }
             val zoneStick = jeu?.let { if (side == 0) it.dzStickL else it.dzStickR }
             val zoneGachette = jeu?.let { if (side == 0) it.dzL2 else it.dzR2 }
             for (code in LAYER_CODES) {
                 val key = cfgKey(code, pr, side)
-                val curve = when (code) {
-                    0x63 -> CurvePoints.layered(ultraEnd.takeIf { "99:$side" in ultra }, mesure?.pts, jeuStick, heightCurve, sens,
-                        if (stickBoost) boostPoints(true, level) else null)
-                    0x65 -> CurvePoints.layered(ultraEnd.takeIf { "101:$side" in ultra }, jeuGachette, course,
-                        if (triggerBoost) boostPoints(false, level) else null)
-                    else -> null
-                }
+                val curve = if (code == 0x63 || code == 0x65)
+                    courbeModes(pr, code, side, level.takeIf { if (code == 0x63) stickBoost else triggerBoost }) else null
                 val touched = curve != null ||
                     (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null)) ||
                     (code == 0x13 && (height != null || mesure != null)) ||
@@ -963,14 +966,32 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val actif = boostActive(pr)
         var niveau = prefs.getInt("boostLevel_$pr", 1)
         val sel = boostSel(pr)
-        val apercu = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val apercu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun majApercu() {
             apercu.removeAllViews()
-            for ((stick, nom) in listOf(true to "Sticks", false to "Gâchettes")) {
-                val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                col.addView(label(nom)); col.addView(PointsView(this).apply { set(boostPoints(stick, niveau)) })
-                apercu.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (stick) marginEnd = dp(8) })
+            val base = baseMap(pr)
+            val choisis = boostSel(pr)
+            for ((code, noms) in listOf(0x63 to listOf("Stick gauche", "Stick droit"), 0x65 to listOf("Gâchette L2", "Gâchette R2"))) {
+                val ligne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                for (side in 0..1) {
+                    // Boost éteint : on montre ce que donnerait le niveau choisi sur chaque côté
+                    val avec = choisis.isEmpty() || "$code:$side" in choisis
+                    val cle = cfgKey(code, pr, side)
+                    val origine = base[cle]?.let { h -> points(ByteArray(h.length / 2) { k -> h.substring(k * 2, k * 2 + 2).toInt(16).toByte() }) }
+                        ?: points(cfg[cle])
+                    val pts = courbeModes(pr, code, side, niveau.takeIf { avec }) ?: origine
+                    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                    col.addView(label(noms[side] + if (avec) "" else " (sans Boost)"))
+                    col.addView(if (pts != null) PointsView(this).apply { set(pts) } else body("pas encore lue"))
+                    ligne.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (side == 0) marginEnd = dp(8) })
+                }
+                apercu.addView(ligne)
             }
+            val notes = mutableListOf(if (choisis.isEmpty()) "Aperçu : Boost ${BOOST[niveau]} pas encore activé, combiné aux autres modes actifs."
+                else "Courbes avec tous les modes actifs.")
+            if (!boostLent(niveau)) notes.add("Le Boost règle aussi la zone morte maximale (${listOf(8, 12, 15)[niveau]} %), non dessinée ici.")
+            if (ultraSel(pr).isNotEmpty()) notes.add("Ultra-rapide est prioritaire : sur ses côtés, le niveau de Boost ne change pas la courbe.")
+            apercu.addView(body(notes.joinToString("\n")))
         }
         majApercu()
         val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
