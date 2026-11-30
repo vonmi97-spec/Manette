@@ -57,9 +57,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private var paddleCheckText: TextView? = null
     private val pressed = mutableSetOf<Int>()
 
-    /** Onglets du haut, dans l'ordre de l'écran. */
-    private val TOPS = listOf("Gâchettes", "Joysticks", "Avant", "Retour", "Haut", "Touches G")
-    private val topViews = mutableListOf<TextView>()
     private var rootView: LinearLayout? = null
     private var scrollView: ScrollView? = null
     private var topBar: LinearLayout? = null
@@ -69,11 +66,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (!paysage()) return 0
         val h = scrollView?.height ?: 0
         val ecran = resources.displayMetrics.heightPixels
-        return if (h in 1 until ecran) h else ecran - dp(150)
+        return if (h in 1 until ecran) h else ecran - dp(100)
     }
     private lateinit var headerState: TextView
-    private var gearView: TextView? = null
-    private var profileBar: LinearLayout? = null
+    private var boutonsAvance = false
     private var scufActive: Int? = null
 
     // Liaison directe avec la mémoire de la manette
@@ -172,31 +168,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         rootView = root
 
-        // Barre du haut : accueil, onglets, réglages
+        // Barre du haut : son contenu dépend de l'écran (voir refreshBarre)
         val haut = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         topBar = haut
-        haut.addView(TextView(this).apply {
-            text = "←"; textSize = 22f; setTextColor(TEXT); gravity = Gravity.CENTER; contentDescription = "Accueil"
-            setOnClickListener { showTab(0) }
-        }, LinearLayout.LayoutParams(dp(36), dp(36)))
-        val onglets = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        topViews.clear()
-        TOPS.forEachIndexed { i, nom ->
-            val t = TextView(this).apply {
-                text = nom; textSize = 13f; gravity = Gravity.CENTER; maxLines = 1
-                setPadding(dp(6), 0, dp(6), 0); setOnClickListener { openTop(i) }
-            }
-            topViews.add(t)
-            onglets.addView(t, LinearLayout.LayoutParams(0, dp(32), 1f).apply { marginEnd = dp(5) })
-        }
-        haut.addView(android.widget.HorizontalScrollView(this).apply {
-            isFillViewport = true; isHorizontalScrollBarEnabled = false; addView(onglets)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        gearView = TextView(this).apply {
-            text = "⚙"; textSize = 22f; setTextColor(TEXT); gravity = Gravity.CENTER; contentDescription = "Réglages"
-            setOnClickListener { showTab(5) }
-        }
-        haut.addView(gearView, LinearLayout.LayoutParams(dp(36), dp(36)))
         root.addView(haut)
         headerState = TextView(this).apply {
             textSize = 12f; setTextColor(MUTED); gravity = Gravity.CENTER; setPadding(dp(16), dp(2), dp(16), dp(2))
@@ -209,11 +183,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(4), dp(14), dp(16)) }
         root.addView(ScrollView(this).apply { addView(content); scrollView = this }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        // Barre du bas : préréglages et profil
-        profileBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(dp(14), dp(4), dp(14), dp(6))
-        }
-        root.addView(profileBar)
         root.addView(TextView(this).apply {
             text = "© 2026 vonmi97-spec. Tous droits réservés."
             textSize = 10f; setTextColor(MUTED); gravity = Gravity.CENTER
@@ -265,21 +234,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun paysage() = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
-    private fun openTop(i: Int) {
-        when (i) {
-            0 -> showTab(3)
-            1 -> showTab(2)
-            else -> { scufSection = listOf(3, 0, 1, 2)[i - 2]; showTab(1) }
-        }
-    }
-
-    private fun ongletChoisi(): Int = when (currentTab) {
-        3 -> 0
-        2 -> 1
-        1 -> listOf(3, 4, 5, 2).getOrElse(scufSection) { -1 }
-        else -> -1
-    }
-
     private fun refreshHeader() {
         if (!::headerState.isInitialized) return
         if (scuf.ready) {
@@ -293,19 +247,68 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
         headerState.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(2) }
-        gearView?.setTextColor(if (currentTab == 5) ACCENT else TEXT)
         // Marge sur les côtés en horizontal, pour l'encoche de l'écran
         val marge = if (paysage()) dp(24) else 0
         rootView?.setPadding(marge, 0, marge, 0)
         // En horizontal, laisser la place de l'heure (à gauche) et de la batterie (à droite)
         if (paysage()) topBar?.setPadding(dp(76), dp(6), dp(98), 0) else topBar?.setPadding(dp(8), dp(28), dp(8), 0)
-        val choisi = ongletChoisi()
-        topViews.forEachIndexed { i, t ->
-            t.background = rounded(if (i == choisi) CHIP else CARD, dp(22).toFloat())
-            t.setTextColor(if (i == choisi) ACCENT else TEXT)
-            t.typeface = if (i == choisi) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        refreshBarre()
+    }
+
+    private val TITRES = listOf("Manette Config", "Boutons", "Joysticks", "Gâchettes", "Modes", "Réglages")
+
+    private fun enAvance() = when (currentTab) { 1 -> boutonsAvance; 2 -> stickSub == 1; 3 -> trigSub == 1; else -> false }
+
+    private fun ouvrirAvance(oui: Boolean) {
+        when (currentTab) {
+            1 -> boutonsAvance = oui
+            2 -> stickSub = if (oui) 1 else 0
+            3 -> trigSub = if (oui) 1 else 0
         }
-        refreshBottom()
+        releaseAll()
+        showTab(currentTab)
+    }
+
+    /** Un cran en arrière : Avancé → écran simple → accueil. Faux si on est déjà à l'accueil. */
+    private fun reculer(): Boolean {
+        if (enAvance()) ouvrirAvance(false)
+        else if (currentTab != 0) showTab(0)
+        else return false
+        return true
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        @Suppress("DEPRECATION")
+        if (!reculer()) super.onBackPressed()
+    }
+
+    /** Barre du haut : retour, nom de l'écran, puis Avancé et profil. */
+    private fun refreshBarre() {
+        val bar = topBar ?: return
+        bar.removeAllViews()
+        fun pastille(texte: CharSequence, fond: Int, couleur: Int, onClick: () -> Unit) = TextView(this).apply {
+            text = texte; textSize = 13f; gravity = Gravity.CENTER; setTextColor(couleur); maxLines = 1
+            setPadding(dp(12), 0, dp(12), 0); background = rounded(fond, dp(18).toFloat())
+            setOnClickListener { onClick() }
+        }
+        fun ajouter(v: View) = bar.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34))
+            .apply { marginStart = dp(6) })
+        if (currentTab != 0) bar.addView(pastille(if (enAvance()) "← Retour" else "← Accueil", CHIP, TEXT) { reculer() },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)))
+        bar.addView(TextView(this).apply {
+            text = TITRES[currentTab.coerceIn(0, 5)] + if (enAvance()) " — Avancé" else ""
+            textSize = 17f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(10), 0, dp(4), 0)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (currentTab in 1..3 && !enAvance()) ajouter(pastille("Avancé", CARD, ACCENT) { ouvrirAvance(true) })
+        if (currentTab != 5) {
+            val couleur = listOf(0xFF2F5BFF.toInt(), 0xFF9A9CA3.toInt(), 0xFF4CD137.toInt())[scufProfile]
+            val nom = android.text.SpannableString("●  Profil ${scufProfile + 1} ▾")
+            nom.setSpan(android.text.style.ForegroundColorSpan(couleur), 0, 1, 0)
+            ajouter(pastille(nom, CARD, TEXT) { choisirProfil() })
+        }
+        if (currentTab == 0) ajouter(pastille("⚙ Réglages", CARD, TEXT) { showTab(5) })
     }
 
     private fun barButton(texte: String, onClick: () -> Unit) = TextView(this).apply {
@@ -313,49 +316,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ellipsize = android.text.TextUtils.TruncateAt.END
         setPadding(dp(14), dp(2), dp(14), dp(2)); background = rounded(CARD, dp(14).toFloat())
         setOnClickListener { onClick() }
-    }
-
-    private fun refreshBottom() {
-        val bar = profileBar ?: return
-        bar.removeAllViews()
-        val sticks = currentTab == 2
-        val reglages = currentTab == 2 || currentTab == 3
-        fun preset(side: Int) {
-            val nom = if (sticks) "Préréglage du joystick ${if (side == 0) "gauche" else "droit"}"
-            else "Préréglage de la gâchette ${if (side == 0) "L2" else "R2"}"
-            bar.addView(barButton(nom + "\n" + resumePreset(sticks, side)) { showTab(4) },
-                LinearLayout.LayoutParams(0, dp(42), 1f))
-        }
-        if (reglages) preset(0)
-        val couleur = listOf(0xFF2F5BFF.toInt(), 0xFF9A9CA3.toInt(), 0xFF4CD137.toInt())[scufProfile]
-        val pastille = android.text.SpannableString("●  Profil ${scufProfile + 1}")
-        pastille.setSpan(android.text.style.ForegroundColorSpan(couleur), 0, 1, 0)
-        bar.addView(barButton("") { choisirProfil() }.apply { text = pastille; textSize = 14f; gravity = Gravity.CENTER },
-            LinearLayout.LayoutParams(dp(120), dp(42)).apply { marginStart = dp(8); marginEnd = dp(8) })
-        if (reglages) preset(1)
-    }
-
-    /** Nom court de ce qui agit sur un stick ou une gâchette du profil affiché. */
-    private fun resumePreset(sticks: Boolean, side: Int): String {
-        val pr = scufProfile
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val cote = "${if (sticks) 0x63 else 0x65}:$side"
-        val l = mutableListOf<String>()
-        try {
-            jeuActif(pr)?.let { l.add(it.titre.substringBefore(" —")) }
-            if (sticks) {
-                if (assistantActif(pr, side) != null) l.add("Assistant")
-                hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id }?.let { l.add("Hauteur ${it.nom}") } }
-                sensIndex(pr, side)?.let { i -> SENSIBILITES.getOrNull(i)?.let { l.add(it.first) } }
-            } else courseFin(pr, side)?.let { l.add("100 % à $it %") }
-            if (cote in boostSel(pr)) l.add("Boost ${BOOST[prefs.getInt("boostLevel_$pr", 1)]}")
-            if (cote in ultraSel(pr)) l.add("Ultra-rapide")
-        } catch (_: Throwable) { }
-        return when (l.size) {
-            0 -> "Aucun mode  ›"
-            1 -> "${l[0]}  ›"
-            else -> "${l.size} modes actifs  ›"
-        }
     }
 
     private fun choisirProfil() {
@@ -1499,35 +1459,35 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
-    // ----- Écran Sticks simplifié : 4 sous-onglets -----
+    // ----- Écran Joysticks : page simple + Avancé -----
     private var stickSub = 0
-    private val STICK_SUBS = listOf("Essentiel", "Courbes", "Avancé")
 
     private fun buildSticks() {
-        if (stickSub == 0) content.addView(liveSticksCard())
-        content.addView(subTabs(STICK_SUBS, stickSub) { stickSub = it; showTab(2) })
-        when (stickSub) {
-            0 -> {
-                content.addView(courbesCard(sticks = true, gachettes = false))
-                content.addView(sensitivityCard())
-                for (side in 0..1) content.addView(essentialStickCard(side))
-                content.addView(assistantCard())
-            }
-            1 -> for (side in 0..1) buildPresetEditor(true, side)
-            else -> buildAdvanced(true)
+        if (stickSub == 0) {
+            content.addView(liveSticksCard())
+            content.addView(sensitivityCard())
+            for (side in 0..1) content.addView(essentialStickCard(side))
+            content.addView(courbesCard(sticks = true, gachettes = false))
+        } else {
+            for (side in 0..1) buildPresetEditor(true, side)
+            content.addView(assistantCard())
+            buildAdvanced(true)
         }
     }
 
-    // ----- Écran Gâchettes : 3 sous-onglets -----
+    // ----- Écran Gâchettes : page simple + Avancé -----
     private var trigSub = 0
 
     private fun buildTriggers() {
-        if (trigSub == 0) content.addView(liveTriggersCard())
-        content.addView(subTabs(listOf("Essentiel", "Courbes", "Avancé"), trigSub) { trigSub = it; showTab(3) })
-        when (trigSub) {
-            0 -> { content.addView(courbesCard(sticks = false, gachettes = true)); content.addView(triggerPresetsCard()); content.addView(boostCard()); for (side in 0..1) content.addView(essentialTriggerCard(side)) }
-            1 -> for (side in 0..1) buildPresetEditor(false, side)
-            else -> buildAdvanced(false)
+        if (trigSub == 0) {
+            content.addView(liveTriggersCard())
+            content.addView(triggerPresetsCard())
+            content.addView(boostCard())
+            for (side in 0..1) content.addView(essentialTriggerCard(side))
+            content.addView(courbesCard(sticks = false, gachettes = true))
+        } else {
+            for (side in 0..1) buildPresetEditor(false, side)
+            buildAdvanced(false)
         }
     }
 
@@ -1698,23 +1658,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(backupCard())
     }
 
-    private fun tile(icone: String, titre: String, resume: String, onClick: () -> Unit): View = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = rounded(CARD, dp(16).toFloat())
-        setPadding(dp(14), dp(14), dp(14), dp(14))
-        addView(TextView(this@MainActivity).apply { text = icone; textSize = 26f })
-        addView(TextView(this@MainActivity).apply { text = titre; textSize = 16f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(6), 0, dp(2)) })
-        addView(TextView(this@MainActivity).apply { text = resume; textSize = 12f; setTextColor(MUTED); maxLines = 3 })
-        setOnClickListener { onClick() }
-    }
-
-    private fun tileRow(a: View, b: View): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        addView(a, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(10) })
-        addView(b, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
-    }
-
     /** Réglages essentiels d'un stick : zones mortes (la forme est dans « Mouvements en direct »). */
     private fun essentialStickCard(side: Int): View {
         val nom = if (side == 0) "Joystick gauche" else "Joystick droit"
@@ -1726,42 +1669,38 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private fun buildHome() {
-        val pr = scufProfile
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        // Carte d'état
+        val hauteur = if (paysage()) (hauteurUtile() - dp(52)).coerceIn(dp(120), dp(200)) else dp(150)
+        val actifs = modesActifs(scufProfile).size
+        fun case(icone: String, titre: String, resume: String, onClick: () -> Unit) = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            background = rounded(CARD, dp(18).toFloat()); setPadding(dp(8), dp(8), dp(8), dp(8))
+            fun ligne(t: String, taille: Float, couleur: Int) = TextView(this@MainActivity).apply {
+                text = t; textSize = taille; setTextColor(couleur); gravity = Gravity.CENTER
+            }
+            addView(ligne(icone, 34f, ACCENT))
+            addView(ligne(titre, 18f, TEXT).apply { typeface = Typeface.DEFAULT_BOLD })
+            addView(ligne(resume, 12f, MUTED))
+            setOnClickListener { onClick() }
+        }
+        val cases = listOf(
+            case("◉", "Boutons", "Changer les touches") { boutonsAvance = false; showTab(1) },
+            case("◎", "Joysticks", "Sensibilité, zones mortes") { stickSub = 0; showTab(2) },
+            case("◢", "Gâchettes", "Course, inversion") { trigSub = 0; showTab(3) },
+            case("⚡", "Modes", if (actifs == 0) "Jeux, Boost, préréglages" else "$actifs actif(s)") { showTab(4) })
+        for (rangee in cases.chunked(if (paysage()) 4 else 2)) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            rangee.forEachIndexed { i, c ->
+                row.addView(c, LinearLayout.LayoutParams(0, hauteur, 1f).apply { if (i > 0) marginStart = dp(10) })
+            }
+            content.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(10) })
+        }
         val infos = listOfNotNull(
             scufBattery?.let { "🔋 $it %" },
-            scufActive?.let { "Profil actif : ${it + 1}" },
+            scufActive?.let { "Profil actif sur la manette : ${it + 1}" },
             pollingIdx?.let { "${ScufProtocol.POLLING_HZ.getOrNull(it) ?: "?"} Hz" }
         ).joinToString("   ·   ")
-        content.addView(card(
-            TextView(this).apply {
-                text = if (scuf.ready) "🎮 SCUF Omega connectée" else "🎮 SCUF Omega non connectée"
-                textSize = 18f; typeface = Typeface.DEFAULT_BOLD; setTextColor(if (scuf.ready) ACCENT else TEXT)
-            },
-            body(infos.ifEmpty { "Allume la manette en Bluetooth puis touche « Connecter »." }),
-            if (scuf.ready) button("Relire la configuration") { relire() } else button("Connecter la manette") { pickDevice() }
-        ))
-        // Résumés
-        val extras = (0..2).flatMap { ScufLayout.SLOTS[it] ?: emptyList() }.filter { it.std == null }
-        val connus = extras.count { slotText(it) != "?" }
-        val forme = advByte(0x13, 0, 0)?.let { when (it) { 2 -> "carrée"; 1 -> "carrée arrondie"; else -> "ronde" } }
-        val dzG = advByte(0x11, 0, 1); val dzD = advByte(0x11, 1, 1)
-        val courseL = travelType(points(cfg[cfgKey(0x65, pr, 0)])); val courseR = travelType(points(cfg[cfgKey(0x65, pr, 1)]))
-        fun c(t: Int) = when (t) { 1 -> "courte"; 0 -> "longue"; 2 -> "perso"; else -> "?" }
-        val actifs = modesActifs(pr)
-        content.addView(modesCard())
-        content.addView(tileRow(
-            tile("◉", "Boutons", "Palettes, SAX et touches G\n$connus/${extras.size} identifiés") { showTab(1) },
-            tile("◎", "Sticks", listOfNotNull(forme?.let { "Forme $it" }, if (dzG != null) "Zone morte $dzG % / ${dzD ?: "?"} %" else null).joinToString("\n").ifEmpty { "Courbes, zones mortes, assistant" }) { showTab(2) }
-        ))
-        content.addView(tileRow(
-            tile("◢", "Gâchettes", "L2 : ${c(courseL)}\nR2 : ${c(courseR)}") { showTab(3) },
-            tile("⚡", "Préréglages", if (actifs.isEmpty()) "Jeux, Boost, hauteur des sticks" else "${actifs.size} mode(s) actif(s)") { showTab(4) }
-        ))
-        content.addView(card(title("Courbes du profil ${pr + 1}"),
-            label("Joysticks"), curvesRow(0x63, "Gauche", "Droit"),
-            label("Gâchettes"), curvesRow(0x65, "L2", "R2")))
+        if (infos.isNotEmpty()) content.addView(body(infos).apply { gravity = Gravity.CENTER })
     }
 
     private fun curvesRow(code: Int, a: String, b: String): View = LinearLayout(this).apply {
@@ -1785,9 +1724,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun buildButtons() {
         scufSection = scufSection.coerceIn(0, 3)
+        if (boutonsAvance) {
+            content.addView(identCard())
+            content.addView(detectionCard())
+            content.addView(socdCard())
+            return
+        }
+        val zones = listOf(3, 0, 1, 2)
+        content.addView(subTabs(listOf("Avant", "Arrière", "Dessus", "Touches G"), zones.indexOf(scufSection)) {
+            scufSection = zones[it]; showTab(1)
+        })
         buildLayoutSection(scufSection)
-        content.addView(detectionCard())
-        content.addView(socdCard())
     }
 
     private var socdMode: Int? = null
@@ -2112,7 +2059,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
             })
         }
-        if (v.size == 1) v.add(body("Aucun préréglage enregistré. Pour en créer un : onglet Joysticks ou Gâchettes → Courbes → « Enregistrer »."))
+        if (v.size == 1) v.add(body("Aucun préréglage enregistré. Pour en créer un : Joysticks ou Gâchettes → « Avancé » → « Enregistrer »."))
         return card(*v.toTypedArray())
     }
 
@@ -2492,13 +2439,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         updateLayout()
         v.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { gravity = Gravity.CENTER_HORIZONTAL }
-        v.hauteurMax = (hauteurUtile() - dp(12)).coerceAtLeast(0)
+        v.hauteurMax = (hauteurUtile() - dp(54)).coerceAtLeast(0)
         content.addView(v)
-        content.addView(body("Blanc : modifié. Pointillés : pas encore identifié. Autres outils plus bas.")
+        content.addView(body("Touche un bouton pour le changer. Blanc : modifié. Pointillés : pas encore identifié (voir « Avancé »).")
             .apply { gravity = Gravity.CENTER })
         if (sec == 1) content.addView(inversionCard())
+    }
+
+    private fun identCard(): View {
         val inconnus = ScufLayout.ALL_SLOTS.count { slotInput(it) == null }
-        content.addView(card(
+        return card(
             title("Identifier les boutons ($inconnus restants)"),
             body("La manette désigne les boutons par des codes. Pour relier un code à un bouton, sans risque :\n" +
                 "1. Appuie sur « Mémoriser l'état ».\n" +
@@ -2509,7 +2459,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (!scuf.ready) { toast("Connexion à la manette…"); autoConnect(); return@button }
                 detectPending = true; scuf.send(ScufProtocol.readRemap(scufProfile))
             }
-        ))
+        )
     }
 
     private fun snapshotSave() {
@@ -2733,8 +2683,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun loadState() {
         val pr = getSharedPreferences("etat", MODE_PRIVATE)
         scufSection = pr.getInt("section", 0).coerceIn(0, 3); scufProfile = pr.getInt("profil", 0).coerceIn(0, 2)
-        stickSub = pr.getInt("stickSub", 0).coerceIn(0, 2)
-        trigSub = pr.getInt("trigSub", 0).coerceIn(0, 2)
+        stickSub = pr.getInt("stickSub", 0).coerceIn(0, 1)
+        trigSub = pr.getInt("trigSub", 0).coerceIn(0, 1)
         fun pairs(k: String) = pr.getString(k, "")!!.split(";").mapNotNull { val a = it.split("=", limit = 2); if (a.size == 2) a[0] to a[1] else null }
         pairs("presetSel").forEach { (k, v) -> v.toIntOrNull()?.let { presetSel[k] = it } }
         pairs("customSens").forEach { (k, v) -> v.toIntOrNull()?.let { customSens[k] = it } }
