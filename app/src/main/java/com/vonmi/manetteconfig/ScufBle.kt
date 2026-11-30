@@ -108,14 +108,9 @@ object ScufProtocol {
 
     fun readRemap(profile: Int) = frame(HDR_CMD, cmd(READ_REMAP, profile, 0))
 
-    /**
-     * Assigne l'entrée [input] (palette, SAX, touche G…) à la sortie [output] dans le profil [profile] (0 à 2).
-     * [output] null : aucune action. L'entrée fait alors 2 octets au lieu de 3, comme dans la table lue
-     * (format déduit, vérifié ensuite par relecture).
-     */
-    fun writeRemap(profile: Int, input: Int, output: Int?) = frame(HDR_CMD,
-        if (output != null) cmd(WRITE_REMAP, profile, 0x03, 0x00, 0x01, 0x03, 0x00, input, 0x01, output)
-        else cmd(WRITE_REMAP, profile, 0x02, 0x00, 0x01, 0x02, 0x00, input, 0x00))
+    /** Assigne l'entrée [input] (palette, SAX, touche G…) à la sortie [output] dans le profil [profile] (0 à 2). */
+    fun writeRemap(profile: Int, input: Int, output: Int) =
+        frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x03, 0x00, 0x01, 0x03, 0x00, input, 0x01, output))
 
     /** Lit la table d'assignation : liste (entrée, sortie ou null si désactivée). */
     fun parseRemap(p: ByteArray): List<Pair<Int, Int?>>? {

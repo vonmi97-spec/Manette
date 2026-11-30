@@ -1798,7 +1798,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             .setMessage("1. Allume la manette et appaire-la au téléphone en Bluetooth.\n\n" +
                 "2. Sur l'accueil, touche le bandeau « SCUF OMEGA » pour la connecter.\n\n" +
                 "3. Choisis le profil à régler.\n\n" +
-                "4. « Configurer » : boutons, joysticks et gâchettes. « Avancé » donne les courbes et les réglages fins.\n\n" +
+                "4. « Configurer » : joysticks et gâchettes. « Avancé » donne les courbes et les réglages fins.\n\n" +
                 "5. « Modes et préréglages » : jeux, Boost et tes préréglages.\n\n" +
                 "Avant de faire des essais, enregistre ton profil : « Modes et préréglages » → « Sauvegarde du profil ».")
             .setPositiveButton("OK", null).show()
@@ -1809,7 +1809,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val large = paysage()
         val hauteur = if (large) (resources.displayMetrics.heightPixels - dp(130)).coerceIn(dp(120), dp(220)) else dp(130)
         val cases = listOf(
-            grandeCase("🔘", "Boutons", "Changer les touches", rounded(CARD, dp(10).toFloat())) { boutonsAvance = false; showTab(1) },
             grandeCase("🕹️", "Joysticks", "Sensibilité, zones mortes", rounded(CARD, dp(10).toFloat())) { stickSub = 0; showTab(2) },
             grandeCase("🎯", "Gâchettes", "Course, inversion", rounded(CARD, dp(10).toFloat())) { trigSub = 0; showTab(3) })
         val row = LinearLayout(this).apply { orientation = if (large) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL }
@@ -2011,6 +2010,54 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 250)
     }
 
+    private val BOUTONS_STANDARD = listOf("Croix", "Rond", "Carré", "Triangle", "Haut", "Bas", "Gauche", "Droite",
+        "L1", "R1", "L2", "R2", "L3", "R3", "Options", "Create")
+    /** Dernière table d'assignation reçue, telle quelle (diagnostic). */
+    private var tableBrute = ""
+    /** Profil et boutons à contrôler à la prochaine relecture après une remise en état. */
+    private var attenteStandard: Pair<Int, List<Int>>? = null
+
+    private fun boutonsStandardCard(): View {
+        val pr = scufProfile
+        val codes = BOUTONS_STANDARD.mapNotNull { stdCode(it) }
+        val lue = if (remapProfile == pr) lastRemap.toMap() else null
+        val etat = when {
+            lue == null -> "Table du profil pas encore lue : touche le bandeau en haut ou le bouton « Relire »."
+            else -> "Lu dans la manette : ${codes.count { lue[it] == it }} boutons standard sur ${codes.size}, " +
+                "${codes.count { !lue.containsKey(it) }} absents de la table."
+        }
+        return card(
+            title("Réparer les boutons — profil ${pr + 1}"),
+            body(etat),
+            twoButtons("Relire", { relire() }, "Remettre les boutons standard", {
+                if (!scuf.ready) toast("Connecte d'abord la manette")
+                else AlertDialog.Builder(this).setTitle("Boutons standard sur le profil ${pr + 1} ?")
+                    .setMessage("Croix, Rond, Carré, Triangle, directions, L1, R1, L2, R2, L3, R3, Options et Create " +
+                        "reprendront chacun leur action normale. Les inversions et changements faits sur ces boutons " +
+                        "dans ce profil seront perdus. Les palettes et touches supplémentaires ne sont pas modifiées.")
+                    .setPositiveButton("Remettre") { _, _ ->
+                        attenteStandard = pr to codes
+                        codes.forEach { scuf.send(ScufProtocol.writeRemap(pr, it, it)) }
+                        scuf.send(ScufProtocol.readRemap(pr))
+                    }.setNegativeButton("Annuler", null).show()
+            }),
+            body(if (tableBrute.isEmpty()) "Aucune table reçue." else "Table reçue (pour diagnostic) :\n$tableBrute")
+        )
+    }
+
+    private fun controlerStandard(profil: Int, table: List<Pair<Int, Int?>>) {
+        val (p, codes) = attenteStandard ?: return
+        if (p != profil) return
+        attenteStandard = null
+        val lue = table.toMap()
+        val bons = codes.count { lue[it] == it }
+        AlertDialog.Builder(this).setTitle(if (bons == codes.size) "Boutons remis ✔" else "⚠ Réparation incomplète")
+            .setMessage("$bons boutons sur ${codes.size} relus avec leur action normale (profil ${p + 1})." +
+                if (bons == codes.size) "\nTeste-les sur la console."
+                else "\nEnvoie une capture de la carte « Réparer les boutons » (Paramètres).")
+            .setPositiveButton("OK", null).show()
+    }
+
     private fun buildSettings() {
         content.addView(card(
             title("Orientation de l'écran"),
@@ -2040,6 +2087,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             body("Ferme l'appli SCUF officielle avant d'utiliser celle-ci : la manette n'accepte qu'une appli de réglage à la fois."),
             twoButtons("Choisir la manette", { pickDevice() }, "Déconnecter", { scuf.disconnect(); onState("Non connectée") })
         ))
+        content.addView(boutonsStandardCard())
+        content.addView(socdCard())
         content.addView(card(
             title("Affichage des menus"),
             body("Touche le titre d'une carte pour la replier ou la déplier."),
@@ -2534,7 +2583,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         inversionSwitch = sw
         majInversion()
         val aide = if (stdCode("L2") == null || stdCode("R2") == null)
-            "L2 et R2 ne sont pas encore identifiés : utilise « Identifier les boutons » ci-dessous."
+            "L2 et R2 ne sont pas encore identifiés : donne leurs noms dans Paramètres → « Noms des boutons et actions »."
         else "La gâchette gauche envoie R2 et la droite L2, sur ce profil seulement. " +
             "Éteint : chaque gâchette reprend son action normale. N'active pas en plus l'inversion de la PS5."
         return card(title("Gâchettes inversées — profil ${scufProfile + 1}"), sw, body(aide))
@@ -2633,9 +2682,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         chooseAction(s, input)
     }
 
-    /** (profil, bouton) dont la désactivation doit être confirmée par la prochaine relecture. */
-    private var attenteVide: Pair<Int, Int>? = null
-
     /** Choix de l'action d'un bouton : groupes, couleurs de l'appli, action actuelle mise en évidence. */
     private fun chooseAction(slot: Slot, input: Int) {
         val current = lastRemap.firstOrNull { it.first == input }?.second
@@ -2644,7 +2690,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             "Touches d'action" to listOf("Croix", "Rond", "Carré", "Triangle"),
             "Pavé directionnel" to listOf("Haut", "Droite", "Bas", "Gauche"),
             "Gâchettes" to listOf("L1", "R1", "L2", "R2"),
-            "Sticks et menu" to listOf("L3", "R3", "Options", "Create", "PS", "Pavé tactile", "Muet")
+            "Sticks et menu" to listOf("L3", "R3", "Options", "Create", "PS", "Pavé tactile", "Muet", "Désactivé")
         )
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(6), dp(14), dp(6)) }
         var dialog: AlertDialog? = null
@@ -2678,22 +2724,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 cible.addView(row)
             }
         }
-
-        // « Aucune action » : le bouton ne fait plus rien (réaffecter une action le réactive)
-        val aucune = lastRemap.any { it.first == input && it.second == null }
-        list.addView(Button(this).apply {
-            text = (if (aucune) "✓ " else "") + "Aucune action (bouton désactivé)"; isAllCaps = false; textSize = 15f
-            background = rounded(if (aucune) ACCENT else CHIP, dp(12).toFloat())
-            setTextColor(if (aucune) 0xFF000000.toInt() else TEXT)
-            setOnClickListener {
-                dialog?.dismiss()
-                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@setOnClickListener }
-                attenteVide = profile to input
-                scuf.send(ScufProtocol.writeRemap(profile, input, null))
-                scuf.send(ScufProtocol.readRemap(profile))
-            }
-        }, 0)
-        remaining.removeAll(remaining.filter { outNames[it] == "Désactivé" })
 
         for ((name, actions) in groups) {
             val codes = actions.flatMap { action -> remaining.filter { outNames[it] == action } }
@@ -2965,14 +2995,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 lastRemap = it
                 val prof = request?.getOrNull(2)?.toInt() ?: scufProfile
                 if (request != null) remapProfile = prof
-                attenteVide?.let { (p, entree) ->
-                    if (p == prof) {
-                        attenteVide = null
-                        val vide = it.any { e -> e.first == entree && e.second == null }
-                        toast(if (vide) "Bouton désactivé ✔ (vérifié dans la manette)"
-                              else "⚠ La manette a gardé l'action : désactivation non prise en compte")
-                    }
-                }
+                tableBrute = ScufProtocol.hex(payload)
+                controlerStandard(prof, it)
+                if (currentTab == 5) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
                 checkRestore(prof, it)
                 if (detectPending) { detectPending = false; compareSnapshot(it) }
                 updateLayout()
@@ -2995,7 +3020,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             0x64 -> toast(if (ok) "Courbe du stick enregistrée ✔" else "La manette a refusé la courbe")
             ScufProtocol.READ_SOCD -> if (payload.size > 3 && payload[2].toInt() == 0) {
                 socdMode = payload[3].toInt() and 0xFF
-                if (currentTab == 1) rebuildKeepScroll()
+                if (currentTab == 5) rebuildKeepScroll()
             }
             ScufProtocol.WRITE_SOCD -> toast(if (ok) "SOCD enregistré ✔" else "La manette a refusé le réglage SOCD")
             ScufProtocol.READ_POLLING -> if (payload.size > 3) {
