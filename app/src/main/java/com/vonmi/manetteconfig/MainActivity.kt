@@ -2633,6 +2633,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         chooseAction(s, input)
     }
 
+    /** (profil, bouton) dont la désactivation doit être confirmée par la prochaine relecture. */
+    private var attenteVide: Pair<Int, Int>? = null
+
     /** Choix de l'action d'un bouton : groupes, couleurs de l'appli, action actuelle mise en évidence. */
     private fun chooseAction(slot: Slot, input: Int) {
         val current = lastRemap.firstOrNull { it.first == input }?.second
@@ -2641,7 +2644,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             "Touches d'action" to listOf("Croix", "Rond", "Carré", "Triangle"),
             "Pavé directionnel" to listOf("Haut", "Droite", "Bas", "Gauche"),
             "Gâchettes" to listOf("L1", "R1", "L2", "R2"),
-            "Sticks et menu" to listOf("L3", "R3", "Options", "Create", "PS", "Pavé tactile", "Muet", "Désactivé")
+            "Sticks et menu" to listOf("L3", "R3", "Options", "Create", "PS", "Pavé tactile", "Muet")
         )
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(6), dp(14), dp(6)) }
         var dialog: AlertDialog? = null
@@ -2675,6 +2678,22 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 cible.addView(row)
             }
         }
+
+        // « Aucune action » : le bouton ne fait plus rien (réaffecter une action le réactive)
+        val aucune = lastRemap.any { it.first == input && it.second == null }
+        list.addView(Button(this).apply {
+            text = (if (aucune) "✓ " else "") + "Aucune action (bouton désactivé)"; isAllCaps = false; textSize = 15f
+            background = rounded(if (aucune) ACCENT else CHIP, dp(12).toFloat())
+            setTextColor(if (aucune) 0xFF000000.toInt() else TEXT)
+            setOnClickListener {
+                dialog?.dismiss()
+                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@setOnClickListener }
+                attenteVide = profile to input
+                scuf.send(ScufProtocol.writeRemap(profile, input, null))
+                scuf.send(ScufProtocol.readRemap(profile))
+            }
+        }, 0)
+        remaining.removeAll(remaining.filter { outNames[it] == "Désactivé" })
 
         for ((name, actions) in groups) {
             val codes = actions.flatMap { action -> remaining.filter { outNames[it] == action } }
@@ -2946,6 +2965,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 lastRemap = it
                 val prof = request?.getOrNull(2)?.toInt() ?: scufProfile
                 if (request != null) remapProfile = prof
+                attenteVide?.let { (p, entree) ->
+                    if (p == prof) {
+                        attenteVide = null
+                        val vide = it.any { e -> e.first == entree && e.second == null }
+                        toast(if (vide) "Bouton désactivé ✔ (vérifié dans la manette)"
+                              else "⚠ La manette a gardé l'action : désactivation non prise en compte")
+                    }
+                }
                 checkRestore(prof, it)
                 if (detectPending) { detectPending = false; compareSnapshot(it) }
                 updateLayout()
