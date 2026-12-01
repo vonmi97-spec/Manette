@@ -858,9 +858,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 })
             }
         }
-        if (boost) {
+        // Taux : celui choisi pour le jeu actif, sinon 1000 Hz avec le Boost, sinon celui d'avant
+        val taux = jeu?.let { tauxJeu(it.id) } ?: 3.takeIf { boost }
+        if (taux != null) {
             base.getOrPut("poll") { "${pollingIdx ?: -1}" }
-            scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, 3))
+            scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, taux))
         } else base.remove("poll")?.let { restoreEntry("poll=$it") }
         scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
         val ed = prefs.edit()
@@ -1373,6 +1375,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         toast("Jeu désactivé sur le profil ${pr + 1}")
     }
 
+    /** Taux de réponse choisi pour un jeu (indice dans POLLING_HZ), ou null pour ne rien changer. */
+    private fun tauxJeu(id: String) = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollJeu_$id", -1)
+        .takeIf { it in ScufProtocol.POLLING_HZ.indices }
+
     private fun gamesCard(): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
@@ -1388,9 +1394,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (on) applyGame(g) else restoreGame()
                 main.postDelayed({ rebuildKeepScroll() }, 1700)
             })
+            v.add(label("Taux de réponse pour ce jeu"))
+            v.add(chipRow(listOf("Inchangé") + ScufProtocol.POLLING_HZ.map { "$it Hz" }, (tauxJeu(g.id) ?: -1) + 1, ACCENT2) { i ->
+                if (actif?.id == g.id && !layersReady()) return@chipRow
+                prefs.edit().putInt("pollJeu_${g.id}", i - 1).apply()
+                if (actif?.id == g.id) applyLayers()
+                rebuildKeepScroll()
+            })
             v.add(body(g.description + "\n💡 " + g.astuce))
         }
-        v.add(body("Activer un jeu applique ses réglages tout de suite. Le désactiver remet tes réglages d'avant. Les autres modes actifs se combinent avec lui. L'appli relit ensuite la manette pour vérifier."))
+        v.add(body("Activer un jeu applique ses réglages et son taux tout de suite. Le taux vaut pour toute la manette, pas seulement pour ce profil ; sur PS5, SCUF indique une limite de 250 Hz. Le désactiver remet tes réglages d'avant. Les autres modes actifs se combinent avec lui. L'appli relit ensuite la manette pour vérifier."))
         prefs.getString("verif_$pr", null)?.let { v.add(label(it)) }
         return card(*v.toTypedArray())
     }
