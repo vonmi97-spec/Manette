@@ -838,7 +838,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val touched = curve != null ||
                     (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null)) ||
                     (code == 0x13 && (height != null || mesure != null)) ||
-                    (code == 0x15 && (jeu != null || triggerBoost || gachetteLongue(pr, side)))
+                    (code == 0x15 && (jeu != null || triggerBoost || gachetteLongue(pr, side) || courseFin(pr, side) == 2))
                 if (!touched) {
                     base.remove(key)?.let { restoreEntry("$key=$it") }
                     continue
@@ -853,7 +853,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         off.takeIf { stickBoost && !boostLent(level) }, mesure?.dzMin)
                     0x15 -> Zones.trigger(data, zoneGachette, off.takeIf { triggerBoost && !boostLent(level) }).also { d ->
                         // Gâchette longue : zone morte de départ au plus bas que la manette accepte
-                        if (gachetteLongue(pr, side) && d.size >= 4) d[1] = 1
+                        if ((gachetteLongue(pr, side) || courseFin(pr, side) == 2) && d.size >= 4) d[1] = 1
                     }
                     else -> data.also { d ->
                         if (height != null) d[0] = if (height.carre) 2 else 0
@@ -1596,6 +1596,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private val COURSES = listOf(
         "💥 Instantanée — 100 % à 1 %" to 1,
+        "⚡ Gâchette ultra courte — 100 % à 2 %" to 2,
         "Ultra-courte — 100 % à 5 %" to 5,
         "Très courte — 100 % à 10 %" to 10,
         "Quart de course — 100 % à 25 %" to 25,
