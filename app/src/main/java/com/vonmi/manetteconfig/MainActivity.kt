@@ -1576,7 +1576,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "Demi-course — 100 % à 50 %" to 50,
         "Trois quarts — 100 % à 75 %" to 75,
         "Course complète — progressive" to 100,
-        "🎯 Gâchette longue — progressive, 100 % à 90 %" to CurvePoints.LONGUE
+        "🎯 Gâchette longue — réactive, 100 % à 90 %" to CurvePoints.LONGUE
     )
 
     private var sensCible = 0
