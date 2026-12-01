@@ -704,6 +704,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         for (side in 0..1) sensIndex(pr, side)?.let { i ->
             SENSIBILITES.getOrNull(i)?.let { l.add("🎯 Sensibilité ${if (side == 0) "gauche" else "droite"} : ${it.first}") }
         }
+        for (side in 0..1) anneauFin(pr, side)?.let { l.add("⭕ Anneau ${if (side == 0) "gauche" else "droit"} : 100 % à $it %") }
         for (side in 0..1) courseFin(pr, side)?.let { l.add("⚡ Course ${if (side == 0) "L2" else "R2"} : 100 % à $it %") }
         if (boostActive(pr)) l.add("⚡ Boost ${BOOST[prefs.getInt("boostLevel_$pr", 1)]} (${nomsCotes(boostSel(pr))})")
         val ultra = ultraSel(pr)
@@ -715,7 +716,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun oublierModes(pr: Int) {
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         for (n in listOf("boost_", "boostSticks_", "boostCible_", "boostSel_", "ultra_", "game_", "auto_")) ed.remove("$n$pr")
-        for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_")) ed.remove("$n${pr}_$side")
+        for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_", "anneau_")) ed.remove("$n${pr}_$side")
         ed.apply()
         hautDraft.remove("$pr:0"); hautDraft.remove("$pr:1")
     }
@@ -804,7 +805,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (!stick) return CurvePoints.layered(ultra, jeu?.let { if (side == 0) it.l2 else it.r2 },
             courseFin(pr, side)?.let { if (it == CurvePoints.LONGUE) CurvePoints.longue() else CurvePoints.travel(it) }, boostPts)
         val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
-        return CurvePoints.layered(ultra, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
+        return CurvePoints.layered(ultra, anneauFin(pr, side)?.let { CurvePoints.travel(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
             hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
             sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }, boostPts)
     }
@@ -1493,6 +1494,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun buildSticks() {
         if (stickSub == 0) {
             content.addView(liveSticksCard())
+            content.addView(anneauCard())
             content.addView(sensitivityCard())
             for (side in 0..1) content.addView(essentialStickCard(side))
             content.addView(courbesCard(sticks = true, gachettes = false))
@@ -1629,6 +1631,25 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return listOf(chips, rows)
     }
 
+    /** Anneau posé sur le stick : la course est limitée, 100 % doit être atteint à l'amplitude restante. */
+    private val ANNEAUX = listOf(90, 80, 70, 60)
+    private var anneauCible = 0
+
+    private fun anneauFin(pr: Int, side: Int) =
+        getSharedPreferences("etat", MODE_PRIVATE).getInt("anneau_${pr}_$side", -1).takeIf { it >= 0 }
+
+    private fun anneauCard(): View {
+        val actif = (0..1).any { anneauFin(scufProfile, it) != null }
+        return card(*(listOf(
+            title("⭕ Anneau de précision" + if (actif) " — actif" else ""),
+            body("Avec un anneau posé sur le stick, la course est plus courte. Choisis l'anneau le plus proche : 100 % est " +
+                "atteint plus tôt (anneau fin : 90 %, anneau épais : 60 %). Pour mesurer : « Avancé » → Assistant, il donne " +
+                "l'amplitude atteinte ; prends la valeur égale ou juste en dessous. Ne le cumule pas avec le réglage de " +
+                "l'assistant. Retire le préréglage quand tu enlèves l'anneau. Profil ${scufProfile + 1}.")
+        ) + presetSwitches("anneau", listOf("Les deux", "Gauche", "Droit"), ANNEAUX.map { "100 % à $it % de course" }, ANNEAUX,
+            { anneauCible }, { anneauCible = it })).toTypedArray())
+    }
+
     private fun sensitivityCard(): View {
         val actif = (0..1).any { sensIndex(scufProfile, it) != null }
         return card(*(listOf(
@@ -1678,6 +1699,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(gamesCard())
         content.addView(title("Rapidité de réponse"))
         content.addView(sensitivityCard())
+        content.addView(anneauCard())
         content.addView(triggerPresetsCard())
         content.addView(boostCard())
         content.addView(ultraCard())
