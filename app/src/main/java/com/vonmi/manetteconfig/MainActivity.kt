@@ -604,9 +604,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ----- Mode Boost -----
 
-    private val BOOST = listOf("Léger", "Fort", "Max", "Très lent", "Ultra lent", "Ultra max")
+    private val BOOST = listOf("Léger", "Fort", "Max", "Très lent", "Ultra lent", "Ultra max", "Infini ∞")
     /** Ordre d'affichage : une ligne pour les niveaux lents, une pour les rapides. */
-    private val BOOST_LIGNES = listOf(listOf(4, 3), listOf(0, 1, 2, 5))
+    private val BOOST_LIGNES = listOf(listOf(4, 3), listOf(0, 1, 2, 5, 6))
     private fun boostLent(level: Int) = level == 3 || level == 4
 
     /** Courbe de boost : réponse forte dès le début, 100 % atteint plus tôt. */
@@ -614,9 +614,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (boostLent(level)) CurvePoints.slow(if (level == 4) 4.0 else 2.5) else (0..10).map { i ->
         val x = i / 10f
         val y = if (stick) {
-            val p = listOf(1.6f, 2.2f, 3.0f, 0f, 0f, 5.0f)[level]
+            val p = listOf(1.6f, 2.2f, 3.0f, 0f, 0f, 5.0f, 40f)[level]
             1f - Math.pow((1f - x).toDouble(), p.toDouble()).toFloat()
-        } else (x * listOf(1.5f, 2f, 3f, 0f, 0f, 6f)[level]).coerceAtMost(1f)
+        } else (x * listOf(1.5f, 2f, 3f, 0f, 0f, 6f, 100f)[level]).coerceAtMost(1f)
         i * 10 to if (i == 0) 0 else (y * 100).toInt().coerceIn(0, 100)
     }
 
@@ -822,7 +822,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val boost = boostActive(pr)
         val level = prefs.getInt("boostLevel_$pr", 1)
         val cotesBoost = boostSel(pr)
-        val off = listOf(8, 12, 15, 0, 0, 20).getOrElse(level) { 15 }
+        val off = listOf(8, 12, 15, 0, 0, 20, 25).getOrElse(level) { 15 }
         val jeu = jeuActif(pr)
         for (side in 0..1) {
             val height = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
@@ -999,7 +999,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
             val notes = mutableListOf(if (choisis.isEmpty()) "Aperçu : Boost ${BOOST[niveau]} pas encore activé, combiné aux autres modes actifs."
                 else "Courbes avec tous les modes actifs.")
-            if (!boostLent(niveau)) notes.add("Le Boost règle aussi la zone morte maximale (${listOf(8, 12, 15, 0, 0, 20)[niveau]} %), non dessinée ici.")
+            if (!boostLent(niveau)) notes.add("Le Boost règle aussi la zone morte maximale (${listOf(8, 12, 15, 0, 0, 20, 25)[niveau]} %), non dessinée ici.")
             if (ultraSel(pr).isNotEmpty()) notes.add("Ultra-rapide est prioritaire : sur ses côtés, le niveau de Boost ne change pas la courbe.")
             apercu.addView(body(notes.joinToString("\n")))
         }
