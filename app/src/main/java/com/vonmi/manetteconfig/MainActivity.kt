@@ -2486,6 +2486,43 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
+    /**
+     * Essai d'un code de taux inconnu (4, après 0 à 3 = 125 à 1000 Hz) : envoi, relecture,
+     * puis remise du taux d'avant, lui aussi relu.
+     */
+    private fun essaiPolling() {
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        if (essaiEnCours) { toast("Un essai est déjà en cours"); return }
+        val avant = pollingIdx
+        if (avant == null || avant !in ScufProtocol.POLLING_HZ.indices) { toast("Choisis d'abord un taux connu et touche « Relire »"); return }
+        fun envoyer(code: Int) {
+            pollingIdx = null   // seule une vraie relecture doit remplir la valeur
+            scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, code))
+            scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
+        }
+        essaiEnCours = true
+        toast("Essai en cours, ne touche à rien…")
+        envoyer(4)
+        main.postDelayed({
+            val pendant = pollingIdx
+            envoyer(avant)
+            main.postDelayed({
+                essaiEnCours = false
+                val resultat = when (pendant) {
+                    null -> "Pas de réponse de la manette pendant l'essai."
+                    4 -> "La manette a gardé le code 4. Cela ne prouve pas qu'elle dépasse 1000 Hz."
+                    else -> "La manette a refusé le code 4 : 1000 Hz reste son maximum connu."
+                }
+                val retour = if (pollingIdx == avant) "Taux d'avant (${ScufProtocol.POLLING_HZ[avant]} Hz) remis et vérifié ✔"
+                    else "⚠ Retour non confirmé : touche « Relire » puis choisis ${ScufProtocol.POLLING_HZ[avant]} Hz."
+                if (pollingIdx == null) pollingIdx = avant
+                AlertDialog.Builder(this).setTitle("Résultat de l'essai")
+                    .setMessage("$resultat\n\n$retour").setPositiveButton("OK", null).show()
+                rebuildKeepScroll()
+            }, 2000)
+        }, 2000)
+    }
+
     private fun buildPollingSection() {
         val actuel = pollingIdx?.let { "${ScufProtocol.POLLING_HZ.getOrNull(it) ?: "?"} Hz" } ?: "pas encore lu"
         content.addView(card(
@@ -2498,7 +2535,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, idx))
                 scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
             },
-            button("Relire") { if (scuf.ready) scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING)) else toast("Connecte d'abord la manette") }
+            button("Relire") { if (scuf.ready) scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING)) else toast("Connecte d'abord la manette") },
+            button("Essai expérimental : au-delà de 1000 Hz") {
+                AlertDialog.Builder(this).setTitle("Essai non garanti")
+                    .setMessage("Aucun code au-delà de 1000 Hz n'est connu. L'appli envoie le code suivant, relit la manette, " +
+                        "puis remet ton taux. La manette peut mal réagir : si c'est le cas, éteins-la et rallume-la.")
+                    .setPositiveButton("Essayer") { _, _ -> essaiPolling() }
+                    .setNegativeButton("Annuler", null).show()
+            }
         ))
     }
 
