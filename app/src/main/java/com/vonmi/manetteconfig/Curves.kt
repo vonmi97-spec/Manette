@@ -48,6 +48,13 @@ object CurvePoints {
     fun longue(): List<Pair<Int, Int>> = listOf(0 to 0, 1 to 30, 5 to 38, 10 to 45, 20 to 52, 30 to 60,
         45 to 70, 60 to 80, 75 to 90, LONGUE to 100, 100 to 100)
 
+    /** Anneau de précision : réponse vive dès 2 % de course, 100 % à [end] % (60 à 90). */
+    fun anneau(end: Int): List<Pair<Int, Int>> {
+        fun x(part: Double) = Math.round(end * part).toInt()
+        return listOf(0 to 0, 2 to 15, x(0.1) to 30, x(0.2) to 40, x(0.35) to 55, x(0.5) to 68,
+            x(0.65) to 80, x(0.8) to 90, end to 100, (end + 100) / 2 to 100, 100 to 100)
+    }
+
     /** Droite multipliée par [percent] % (même calcul que le curseur Sensibilité). */
     fun sensitivity(percent: Int): List<Pair<Int, Int>> = EVEN.map { x ->
         x to (if (x == 0) 0 else if (x == 100) 100 else (x * percent / 100).coerceIn(0, 100))

@@ -805,7 +805,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (!stick) return CurvePoints.layered(ultra, jeu?.let { if (side == 0) it.l2 else it.r2 },
             courseFin(pr, side)?.let { if (it == CurvePoints.LONGUE) CurvePoints.longue() else CurvePoints.travel(it) }, boostPts)
         val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
-        return CurvePoints.layered(ultra, anneauFin(pr, side)?.let { CurvePoints.travel(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
+        return CurvePoints.layered(ultra, anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
             hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
             sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }, boostPts)
     }
@@ -1643,7 +1643,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return card(*(listOf(
             title("⭕ Anneau de précision" + if (actif) " — actif" else ""),
             body("Avec un anneau posé sur le stick, la course est plus courte. Choisis l'anneau le plus proche : 100 % est " +
-                "atteint plus tôt (anneau fin : 90 %, anneau épais : 60 %). Pour mesurer : « Avancé » → Assistant, il donne " +
+                "atteint plus tôt et la réponse est vive dès le début du mouvement (anneau fin : 90 %, anneau épais : 60 %). Pour mesurer : « Avancé » → Assistant, il donne " +
                 "l'amplitude atteinte ; prends la valeur égale ou juste en dessous. Ne le cumule pas avec le réglage de " +
                 "l'assistant. Retire le préréglage quand tu enlèves l'anneau. Profil ${scufProfile + 1}.")
         ) + presetSwitches("anneau", listOf("Les deux", "Gauche", "Droit"), ANNEAUX.map { "100 % à $it % de course" }, ANNEAUX,
