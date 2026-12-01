@@ -2400,6 +2400,59 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Paramètres avancés, comme l'écran « Paramètres avancés » de l'appli officielle. */
+    private var essaiEnCours = false
+
+    /**
+     * Essai d'un code de résolution inconnu (3, après 0 = 8, 1 = 10, 2 = 12 bits) : envoi, relecture,
+     * puis remise de la valeur d'avant, elle aussi relue.
+     */
+    private fun essaiResolution(code: Int, side: Int, index: Int) {
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        if (essaiEnCours) { toast("Un essai est déjà en cours"); return }
+        val pr = scufProfile
+        val cle = cfgKey(code, pr, side)
+        val lu = cfg[cle]
+        if (lu == null || lu.size < index + 4 || lu[2].toInt() != 0) { toast("Réglage pas encore lu : appuie sur « Relire »"); return }
+        val avant = lu.copyOfRange(3, lu.size)
+        if (avant[index].toInt() !in 0..2) { toast("Remets d'abord 12 bits"); return }
+        fun envoyer(data: ByteArray) {
+            val args = intArrayOf(pr, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
+            cfg.remove(cle)   // seule une vraie relecture doit remplir la valeur
+            scuf.send(ScufProtocol.read(code + 1, *args))
+            scuf.send(ScufProtocol.read(code, pr, side))
+        }
+        fun relu(): Int? = cfg[cle]?.takeIf { it.size >= index + 4 && it[2].toInt() == 0 }?.get(3 + index)?.toInt()
+        essaiEnCours = true
+        toast("Essai en cours, ne touche à rien…")
+        envoyer(avant.copyOf().also { it[index] = 3 })
+        main.postDelayed({
+            val pendant = relu()
+            envoyer(avant)
+            main.postDelayed({
+                essaiEnCours = false
+                val apres = relu()
+                val resultat = when (pendant) {
+                    null -> "Pas de réponse de la manette pendant l'essai."
+                    3 -> "La manette a gardé le code 3. Cela ne prouve pas qu'elle mesure plus finement que 12 bits."
+                    else -> "La manette a refusé le code 3 : 12 bits reste son maximum connu."
+                }
+                val retour = if (apres == avant[index].toInt()) "Réglage d'avant remis et vérifié ✔"
+                    else "⚠ Retour non confirmé : touche « Relire » puis choisis 12 bits."
+                AlertDialog.Builder(this).setTitle("Résultat de l'essai")
+                    .setMessage("$resultat\n\n$retour").setPositiveButton("OK", null).show()
+                rebuildKeepScroll()
+            }, 2000)
+        }, 2000)
+    }
+
+    private fun boutonEssai(code: Int, side: Int, index: Int) = button("Essai expérimental : au-delà de 12 bits") {
+        AlertDialog.Builder(this).setTitle("Essai non garanti")
+            .setMessage("Aucun code au-delà de 12 bits n'est connu. L'appli envoie le code suivant, relit la manette, " +
+                "puis remet ton réglage. La manette peut mal réagir : si c'est le cas, éteins-la et rallume-la.")
+            .setPositiveButton("Essayer") { _, _ -> essaiResolution(code, side, index) }
+            .setNegativeButton("Annuler", null).show()
+    }
+
     private fun buildAdvanced(stick: Boolean) {
         val resolutions = listOf("8 bits", "10 bits", "12 bits")
         for (side in 0..1) {
@@ -2409,6 +2462,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val res = advByte(0x13, side, 2)
                 v.add(label("Résolution — le plus petit mouvement détecté"))
                 v.add(chipRow(resolutions, res ?: -1, ACCENT2) { i -> writeAdv(0x13, side) { it[2] = i.toByte() } })
+                v.add(boutonEssai(0x13, side, 2))
                 v.add(switchRow("Anti-dérive (recentre le stick s'il dérive)", advByte(0x13, side, 3)?.let { it != 0 }) { c ->
                     writeAdv(0x13, side) { it[3] = (if (c) 1 else 0).toByte() } })
                 val timer = advByte(0x13, side, 4)
@@ -2423,6 +2477,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val res = advByte(0x17, side, 1)
                 v.add(label("Résolution — le plus petit mouvement détecté"))
                 v.add(chipRow(resolutions, res ?: -1, ACCENT2) { i -> writeAdv(0x17, side) { it[1] = i.toByte() } })
+                v.add(boutonEssai(0x17, side, 1))
                 v.add(liveSlider("Actionnement (déclenchement des gâchettes réattribuées)", 0, 100, advByte(0x17, side, 2), "%") { x ->
                     writeAdv(0x17, side) { it[2] = x.toByte() } })
             }
