@@ -947,6 +947,21 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         toast("Boost ${BOOST[level]} activé sur le profil ${pr + 1} ⚡")
     }
 
+    /** Un seul appui : réponse vive partout (Boost « Fort », 1000 Hz) ; un second appui remet les réglages d'avant. */
+    private fun reactiviteCard(): View {
+        val pr = scufProfile
+        val actif = boostActive(pr) && getSharedPreferences("etat", MODE_PRIVATE).getInt("boostLevel_$pr", 1) == 1 &&
+            boostSel(pr).size == 4
+        return card(
+            title("🚀 Réactivité max" + if (actif) " — actif" else ""),
+            body("Sticks et gâchettes réagissent dès le début du mouvement : Boost « Fort » sur les quatre (zone morte max. 12 %) " +
+                "et taux de réponse à 1000 Hz (la PS5 le limite à 250 Hz). Un second appui remet tes réglages d'avant. Profil ${pr + 1}."),
+            button(if (actif) "Désactiver" else "Activer la réactivité max") {
+                if (actif) restoreBoost() else activateBoost(1, Cotes.TOUS.toSet())
+                main.postDelayed({ rebuildKeepScroll() }, 1500)
+            })
+    }
+
     private fun restoreBoost() {
         if (!layersReady()) return
         val pr = scufProfile
@@ -1719,6 +1734,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun buildPresetsTab() {
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
         content.addView(modesCard())
+        content.addView(reactiviteCard())
         content.addView(courbesCard(sticks = true, gachettes = true))
         content.addView(mesPresetsCard())
         content.addView(title("Jeux"))
