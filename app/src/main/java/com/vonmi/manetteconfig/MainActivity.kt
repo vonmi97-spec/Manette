@@ -802,7 +802,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val jeu = jeuActif(pr)
         val boostPts = boost?.let { boostPoints(stick, it) }
         if (!stick) return CurvePoints.layered(ultra, jeu?.let { if (side == 0) it.l2 else it.r2 },
-            courseFin(pr, side)?.let { CurvePoints.travel(it) }, boostPts)
+            courseFin(pr, side)?.let { if (it == CurvePoints.LONGUE) CurvePoints.longue() else CurvePoints.travel(it) }, boostPts)
         val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
         return CurvePoints.layered(ultra, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
             hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
@@ -1575,7 +1575,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "Quart de course — 100 % à 25 %" to 25,
         "Demi-course — 100 % à 50 %" to 50,
         "Trois quarts — 100 % à 75 %" to 75,
-        "Course complète — progressive" to 100
+        "Course complète — progressive" to 100,
+        "🎯 Gâchette longue — progressive, 100 % à 90 %" to CurvePoints.LONGUE
     )
 
     private var sensCible = 0
