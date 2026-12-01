@@ -44,10 +44,9 @@ object CurvePoints {
     /** Fin de course du réglage « Gâchette longue », en % ; sert aussi à l'identifier. */
     const val LONGUE = 90
 
-    /** Gâchette longue : réponse vive dès le début, 100 % à [LONGUE] % de la course. */
-    fun longue(): List<Pair<Int, Int>> = EVEN.map { x ->
-        x to (if (x == 0) 0 else maxOf(1, Math.round(100 * Math.pow(minOf(x, LONGUE) / LONGUE.toDouble(), 0.7)).toInt()))
-    }
+    /** Gâchette longue : 30 % dès le premier pour cent de course, puis montée jusqu'à 100 % à [LONGUE] %. */
+    fun longue(): List<Pair<Int, Int>> = listOf(0 to 0, 1 to 30, 5 to 38, 10 to 45, 20 to 52, 30 to 60,
+        45 to 70, 60 to 80, 75 to 90, LONGUE to 100, 100 to 100)
 
     /** Droite multipliée par [percent] % (même calcul que le curseur Sensibilité). */
     fun sensitivity(percent: Int): List<Pair<Int, Int>> = EVEN.map { x ->

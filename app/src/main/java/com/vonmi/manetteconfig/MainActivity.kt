@@ -833,7 +833,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val touched = curve != null ||
                     (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null)) ||
                     (code == 0x13 && (height != null || mesure != null)) ||
-                    (code == 0x15 && (jeu != null || triggerBoost))
+                    (code == 0x15 && (jeu != null || triggerBoost || courseFin(pr, side) == CurvePoints.LONGUE))
                 if (!touched) {
                     base.remove(key)?.let { restoreEntry("$key=$it") }
                     continue
@@ -846,7 +846,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 sendBlock(code, side, when (code) {
                     0x11 -> Zones.stick(data, zoneStick, height?.let { it.dzMinMax to it.dzMax },
                         off.takeIf { stickBoost && !boostLent(level) }, mesure?.dzMin)
-                    0x15 -> Zones.trigger(data, zoneGachette, off.takeIf { triggerBoost && !boostLent(level) })
+                    0x15 -> Zones.trigger(data, zoneGachette, off.takeIf { triggerBoost && !boostLent(level) }).also { d ->
+                        // Gâchette longue : zone morte de départ au plus bas que la manette accepte
+                        if (courseFin(pr, side) == CurvePoints.LONGUE && d.size >= 4) d[1] = 1
+                    }
                     else -> data.also { d ->
                         if (height != null) d[0] = if (height.carre) 2 else 0
                         if (mesure != null && d.size >= 5) { d[3] = (if (mesure.anti) 1 else 0).toByte(); d[4] = mesure.timer.toByte() }
@@ -1576,7 +1579,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "Demi-course — 100 % à 50 %" to 50,
         "Trois quarts — 100 % à 75 %" to 75,
         "Course complète — progressive" to 100,
-        "🎯 Gâchette longue — réactive, 100 % à 90 %" to CurvePoints.LONGUE
+        "🎯 Gâchette longue — réagit au toucher, 100 % à 90 %" to CurvePoints.LONGUE
     )
 
     private var sensCible = 0
