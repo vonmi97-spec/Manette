@@ -705,7 +705,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             SENSIBILITES.getOrNull(i)?.let { l.add("🎯 Sensibilité ${if (side == 0) "gauche" else "droite"} : ${it.first}") }
         }
         for (side in 0..1) anneauFin(pr, side)?.let { l.add("⭕ Anneau ${if (side == 0) "gauche" else "droit"} : 100 % à $it %") }
-        for (side in 0..1) courseFin(pr, side)?.let { l.add("⚡ Course ${if (side == 0) "L2" else "R2"} : 100 % à $it %") }
+        for (side in 0..1) courseFin(pr, side)?.let { l.add("⚡ Course ${if (side == 0) "L2" else "R2"} : 100 % ${if (it == CurvePoints.ULTRA_LONGUE) "au fond (ultra longue)" else "à $it %"}") }
         if (boostActive(pr)) l.add("⚡ Boost ${BOOST[prefs.getInt("boostLevel_$pr", 1)]} (${nomsCotes(boostSel(pr))})")
         val ultra = ultraSel(pr)
         if (ultra.isNotEmpty()) l.add("🚀 Ultra-rapide ${prefs.getInt("ultraEnd_$pr", 5)} % (${nomsCotes(ultra)})")
@@ -803,7 +803,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val jeu = jeuActif(pr)
         val boostPts = boost?.let { boostPoints(stick, it) }
         if (!stick) return CurvePoints.layered(ultra, jeu?.let { if (side == 0) it.l2 else it.r2 },
-            courseFin(pr, side)?.let { if (it == CurvePoints.LONGUE) CurvePoints.longue() else CurvePoints.travel(it) }, boostPts)
+            courseFin(pr, side)?.let { when (it) {
+                CurvePoints.LONGUE -> CurvePoints.longue()
+                CurvePoints.ULTRA_LONGUE -> CurvePoints.ultraLongue()
+                else -> CurvePoints.travel(it)
+            } }, boostPts)
         val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
         return CurvePoints.layered(ultra, anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
             hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
@@ -834,7 +838,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val touched = curve != null ||
                     (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null)) ||
                     (code == 0x13 && (height != null || mesure != null)) ||
-                    (code == 0x15 && (jeu != null || triggerBoost || courseFin(pr, side) == CurvePoints.LONGUE))
+                    (code == 0x15 && (jeu != null || triggerBoost || gachetteLongue(pr, side)))
                 if (!touched) {
                     base.remove(key)?.let { restoreEntry("$key=$it") }
                     continue
@@ -849,7 +853,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         off.takeIf { stickBoost && !boostLent(level) }, mesure?.dzMin)
                     0x15 -> Zones.trigger(data, zoneGachette, off.takeIf { triggerBoost && !boostLent(level) }).also { d ->
                         // Gâchette longue : zone morte de départ au plus bas que la manette accepte
-                        if (courseFin(pr, side) == CurvePoints.LONGUE && d.size >= 4) d[1] = 1
+                        if (gachetteLongue(pr, side) && d.size >= 4) d[1] = 1
                     }
                     else -> data.also { d ->
                         if (height != null) d[0] = if (height.carre) 2 else 0
@@ -1598,11 +1602,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "Demi-course — 100 % à 50 %" to 50,
         "Trois quarts — 100 % à 75 %" to 75,
         "Course complète — progressive" to 100,
-        "🎯 Gâchette longue — réagit au toucher, 100 % à 90 %" to CurvePoints.LONGUE
+        "🎯 Gâchette longue — réagit au toucher, 100 % à 90 %" to CurvePoints.LONGUE,
+        "🏔️ Gâchette ultra longue — réagit au toucher, 100 % au fond" to CurvePoints.ULTRA_LONGUE
     )
 
     private var sensCible = 0
     private var courseCible = 0
+
+    private fun gachetteLongue(pr: Int, side: Int) =
+        courseFin(pr, side).let { it == CurvePoints.LONGUE || it == CurvePoints.ULTRA_LONGUE }
 
     private fun sensIndex(pr: Int, side: Int) =
         getSharedPreferences("etat", MODE_PRIVATE).getInt("sens_${pr}_$side", -1).takeIf { it >= 0 }

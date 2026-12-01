@@ -55,6 +55,13 @@ object CurvePoints {
             x(0.65) to 80, x(0.8) to 90, end to 100, (end + 100) / 2 to 100, 100 to 100)
     }
 
+    /** Valeur qui identifie « Gâchette ultra longue » (ce n'est pas un pourcentage : 100 % est au fond). */
+    const val ULTRA_LONGUE = 99
+
+    /** Ultra longue : réaction dès 1 %, puis dosage sur toute la course, 100 % seulement tout au fond. */
+    fun ultraLongue(): List<Pair<Int, Int>> = listOf(0 to 0, 1 to 30, 5 to 33, 10 to 37, 20 to 44, 30 to 51,
+        45 to 62, 60 to 72, 75 to 83, 90 to 93, 100 to 100)
+
     /** Droite multipliée par [percent] % (même calcul que le curseur Sensibilité). */
     fun sensitivity(percent: Int): List<Pair<Int, Int>> = EVEN.map { x ->
         x to (if (x == 0) 0 else if (x == 100) 100 else (x * percent / 100).coerceIn(0, 100))
