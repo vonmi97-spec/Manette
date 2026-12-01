@@ -1162,6 +1162,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                                val dzMinMax: Int, val dzMax: Int, val carre: Boolean, val texte: String)
 
     private val HAUTEURS = listOf(
+        Hauteur("ultra", "Sticks ultra hauts", "🚀", 1.8, 2, 15, true,
+            "Très grandes rallonges : le pouce parcourt beaucoup de chemin, la réponse est donc nettement avancée.\n" +
+            "Zone morte max. 15 %, min. 2 % au plus, forme carrée, courbe très relevée."),
         Hauteur("haut", "Sticks hauts", "🗼", 1.4, 3, 12, true,
             "Rallonges hautes : la course du pouce est longue, on atteint 100 % plus tôt sans perdre la précision.\n" +
             "Zone morte max. 12 %, min. 3 % au plus, forme carrée, courbe relevée."),
@@ -1274,7 +1277,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 })
             }
         }
-        if (resume == null) v.add(label("Hauts : max. 12 %, carré · Mi-hauteur : max. 10 %, carré · Bas : max. 8 %, rond, linéaire"))
+        if (resume == null) v.add(label("Ultra hauts : max. 15 %, carré · Hauts : max. 12 %, carré · Mi-hauteur : max. 10 %, carré · Bas : max. 8 %, rond, linéaire"))
         prefs.getString("verif_$pr", null)?.let { v.add(label(it)) }
         return card(*v.toTypedArray())
     }
@@ -1494,6 +1497,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun buildSticks() {
         if (stickSub == 0) {
             content.addView(liveSticksCard())
+            content.addView(hautsCard())
             content.addView(anneauCard())
             content.addView(sensitivityCard())
             for (side in 0..1) content.addView(essentialStickCard(side))
