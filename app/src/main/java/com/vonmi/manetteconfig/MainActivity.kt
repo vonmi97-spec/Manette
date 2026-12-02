@@ -1860,7 +1860,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val hauteur = if (large) (resources.displayMetrics.heightPixels - dp(130)).coerceIn(dp(120), dp(220)) else dp(130)
         val cases = listOf(
             grandeCase("🕹️", "Joysticks", "Sensibilité, zones mortes", rounded(CARD, dp(10).toFloat())) { stickSub = 0; showTab(2) },
-            grandeCase("🎯", "Gâchettes", "Course, inversion", rounded(CARD, dp(10).toFloat())) { trigSub = 0; showTab(3) })
+            grandeCase("🎯", "Gâchettes", "Course, inversion", rounded(CARD, dp(10).toFloat())) { trigSub = 0; showTab(3) },
+            grandeCase("🎮", "Touches", "Assignation, combinaisons, SOCD", rounded(CARD, dp(10).toFloat())) { showTab(1) })
         val row = LinearLayout(this).apply { orientation = if (large) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL }
         cases.forEachIndexed { i, c ->
             row.addView(c, if (large) LinearLayout.LayoutParams(0, hauteur, 1f).apply { if (i > 0) marginStart = dp(10) }
@@ -1897,11 +1898,44 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(socdCard())
             return
         }
-        val zones = listOf(3, 0, 1, 2)
-        content.addView(subTabs(listOf("Avant", "Arrière", "Dessus", "Touches G"), zones.indexOf(scufSection)) {
-            scufSection = zones[it]; showTab(1)
-        })
-        buildLayoutSection(scufSection)
+        content.addView(assignationsCard())
+        content.addView(comboCard())
+        content.addView(palettesCard())
+        content.addView(croixCard())
+        content.addView(toutRemettreCard())
+        content.addView(socdCard())
+    }
+
+    /** Liste de toutes les assignations lues dans la manette ; touche une ligne pour la changer. */
+    private fun assignationsCard(): View {
+        val pr = scufProfile
+        val lue = if (remapProfile == pr) lastRemap else emptyList()
+        val sorties = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
+        val stdCodes = sorties.map { it.second }
+        val v = mutableListOf<View>(title("🎮 Assignation des touches — profil ${pr + 1}"))
+        if (lue.isEmpty()) {
+            v.add(body("Table pas encore lue : connecte la manette puis touche « Relire »."))
+        } else {
+            v.add(body("Touche une ligne pour changer l'action de cette touche (une seule action). Pour deux touches ensemble, utilise la carte plus bas."))
+            for ((code, sortie) in lue) {
+                val nom = inNames[code] ?: outNames[code] ?: physMap().entries.firstOrNull { it.value == code }?.let { "Palette ${it.key}" } ?: "Touche supplémentaire ${hex2(code)}"
+                val actuel = sortie?.let { (listOf(it) + (ScufProtocol.extraSorties[code] ?: emptyList())).joinToString(" + ") { x -> outName(x) } } ?: "désactivée"
+                v.add(button("$nom → $actuel") {
+                    if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
+                    AlertDialog.Builder(this).setTitle("$nom envoie…")
+                        .setItems(sorties.map { it.first }.toTypedArray()) { _, i ->
+                            val cle = "palOrig_${pr}_$code"
+                            val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+                            if (code !in stdCodes && !prefs.contains(cle) && sortie != null) prefs.edit().putInt(cle, sortie).apply()
+                            scuf.send(ScufProtocol.writeRemap(pr, code, sorties[i].second))
+                            scuf.send(ScufProtocol.readRemap(pr))
+                            main.postDelayed({ rebuildKeepScroll() }, 1500)
+                        }.setNegativeButton("Annuler", null).show()
+                })
+            }
+        }
+        v.add(button("Relire") { relire() })
+        return card(*v.toTypedArray())
     }
 
     private var socdMode: Int? = null
@@ -2320,12 +2354,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             body("Ferme l'appli SCUF officielle avant d'utiliser celle-ci : la manette n'accepte qu'une appli de réglage à la fois."),
             twoButtons("Choisir la manette", { pickDevice() }, "Déconnecter", { scuf.disconnect(); onState("Non connectée") })
         ))
-        content.addView(comboCard())
         content.addView(boutonsStandardCard())
-        content.addView(toutRemettreCard())
-        content.addView(palettesCard())
-        content.addView(croixCard())
-        content.addView(socdCard())
         content.addView(card(
             title("Affichage des menus"),
             body("Touche le titre d'une carte pour la replier ou la déplier."),
@@ -3333,7 +3362,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (request != null) remapProfile = prof
                 tableBrute = ScufProtocol.hex(payload)
                 controlerStandard(prof, it)
-                if (currentTab == 5) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
+                if (currentTab == 5 || currentTab == 1) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
                 checkRestore(prof, it)
                 if (detectPending) { detectPending = false; compareSnapshot(it) }
                 updateLayout()
