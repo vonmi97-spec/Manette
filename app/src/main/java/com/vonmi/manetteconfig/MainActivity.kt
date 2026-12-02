@@ -3155,6 +3155,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         setOnClickListener {
                             dialog?.dismiss()
                             if (!scuf.ready) { toast("Connecte d'abord la manette"); return@setOnClickListener }
+                            getSharedPreferences("etat", MODE_PRIVATE).edit().remove("comboOut_${profile}_$input").apply()
                             scuf.send(ScufProtocol.writeRemap(profile, input, code))
                             scuf.send(ScufProtocol.readRemap(profile))
                         }
@@ -3171,6 +3172,28 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             addGroup(name, codes, true)
         }
         addGroup("Autres codes", remaining, false)
+        list.addView(label("Combinaisons (une seule touche)"))
+        val ligneCombos = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for ((nom, paire) in COMBOS_FUSION) {
+            val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+            val actif = prefs.getString("comboOut_${profile}_$input", null) == nom && ScufProtocol.clavier.containsKey(input)
+            ligneCombos.addView(Button(this).apply {
+                text = (if (actif) "✓ " else "") + nom; isAllCaps = false; textSize = 15f
+                background = rounded(if (actif) ACCENT else CHIP, dp(12).toFloat())
+                setTextColor(if (actif) 0xFF000000.toInt() else TEXT)
+                setOnClickListener {
+                    dialog?.dismiss()
+                    val x = stdCode(paire.first); val y = stdCode(paire.second)
+                    if (!scuf.ready) { toast("Connecte d'abord la manette"); return@setOnClickListener }
+                    if (x == null || y == null) { toast("Boutons introuvables"); return@setOnClickListener }
+                    prefs.edit().putString("comboOut_${profile}_$input", nom).apply()
+                    scuf.send(ScufProtocol.writeRemapBrut(profile, input, 2, x, y, 0, 0))
+                    scuf.send(ScufProtocol.readRemap(profile))
+                    verifierEcriture(input, null, clavier = true)
+                }
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
+        }
+        list.addView(ligneCombos)
 
         dialog = AlertDialog.Builder(this).setTitle("${slot.label} — profil ${profile + 1}")
             .setView(ScrollView(this).apply { addView(list) })
