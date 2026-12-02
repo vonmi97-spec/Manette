@@ -1007,20 +1007,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun majChips() {
             chips.removeAllViews()
-            for (indices in BOOST_LIGNES) {
-              val ligne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-              chips.addView(ligne)
-              for (i in indices) {
-                ligne.addView(Button(this).apply {
-                    text = BOOST[i]; isAllCaps = false
-                    background = rounded(if (i == niveau) ACCENT else CHIP, 40f)
-                    setTextColor(if (i == niveau) 0xFF000000.toInt() else TEXT)
-                    setOnClickListener {
-                        niveau = i; majChips(); majApercu()
-                        if (boostActive(pr)) activateBoost(niveau, boostSel(pr))
-                    }
-                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6); topMargin = dp(6) })
-              }
+            for (i in BOOST_LIGNES.flatten()) {
+                chips.addView(switchRow("⚡ " + BOOST[i], actif && niveau == i) { on ->
+                    if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
+                    if (on) {
+                        niveau = i
+                        activateBoost(i, boostSel(pr).ifEmpty { Cotes.TOUS.toSet() })
+                    } else restoreBoost()
+                    main.postDelayed({ rebuildKeepScroll() }, 1500)
+                })
             }
         }
         majChips()
@@ -1037,7 +1032,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 "zone morte maximale réglée aussi. Ultra lent et Très lent : l'inverse, début de course très doux, 100 % seulement à fond. " +
                 "Tous mettent le taux de réponse à 1000 Hz. " +
                 "Désactiver remet tes réglages d'avant.\nLe maximum reste 100 % : la vitesse maximale dépend du jeu."),
-            label("Niveau"), chips, apercu, *interrupteurs.toTypedArray()
+            label("Niveau (un seul à la fois)"), chips, apercu, *interrupteurs.toTypedArray()
         )
     }
 
