@@ -1929,7 +1929,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                             if (code !in stdCodes && !prefs.contains(cle) && sortie != null) prefs.edit().putInt(cle, sortie).apply()
                             scuf.send(ScufProtocol.writeRemap(pr, code, sorties[i].second))
                             scuf.send(ScufProtocol.readRemap(pr))
-                            main.postDelayed({ rebuildKeepScroll() }, 1500)
+                            verifierEcriture(code, sorties[i].second)
                         }.setNegativeButton("Annuler", null).show()
                 })
             }
@@ -2221,8 +2221,18 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             else -> ScufProtocol.writeRemapBrut(pr, i, 1, x, y)
         })
         scuf.send(ScufProtocol.readRemap(pr))
-        toast("Essai $essai écrit : teste sur la console")
+        toast("Essai $essai envoyé")
         main.postDelayed({ rebuildKeepScroll() }, 1500)
+    }
+
+    /** Relit la table après une écriture et dit clairement si la manette a bien gardé le réglage. */
+    private fun verifierEcriture(input: Int, sortie: Int?, clavier: Boolean = false) {
+        main.postDelayed({
+            val lu = lastRemap.firstOrNull { it.first == input }
+            val ok = if (clavier) ScufProtocol.clavier.containsKey(input) else lu != null && lu.second == sortie && !ScufProtocol.clavier.containsKey(input)
+            toast(if (ok) "✔ Écrit dans la manette et relu" else "⚠ La manette n'a pas gardé ce réglage")
+            rebuildKeepScroll()
+        }, 1600)
     }
 
     private fun comboAppliquer() {
@@ -2237,8 +2247,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (avant?.second != null && !prefs.contains(cle)) prefs.edit().putInt(cle, avant.second!!).apply()
         scuf.send(ScufProtocol.writeRemapClavier(pr, i, k, *comboMods.sorted().toIntArray()))
         scuf.send(ScufProtocol.readRemap(pr))
-        toast("Touche de clavier enregistrée")
-        main.postDelayed({ rebuildKeepScroll() }, 1500)
+        verifierEcriture(i, null, clavier = true)
     }
 
     private fun comboRetirer() {
@@ -2280,7 +2289,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (!prefs.contains(cle)) prefs.edit().putInt(cle, sortie ?: -1).apply()
                 scuf.send(ScufProtocol.writeRemap(pr, code, dirs[i].second))
                 scuf.send(ScufProtocol.readRemap(pr))
-                main.postDelayed({ rebuildKeepScroll() }, 1500)
+                verifierEcriture(code, dirs[i].second)
             })
             if (prefs.getInt("palOrig_${pr}_$code", -1) >= 0) v.add(button("Remettre l'ancienne assignation") {
                 val o = prefs.getInt("palOrig_${pr}_$code", -1)
@@ -2314,7 +2323,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     .setItems(sorties.map { it.first }.toTypedArray()) { _, i ->
                         scuf.send(ScufProtocol.writeRemap(pr, code, sorties[i].second))
                         scuf.send(ScufProtocol.readRemap(pr))
-                        main.postDelayed({ rebuildKeepScroll() }, 1500)
+                        verifierEcriture(code, sorties[i].second)
                     }.setNegativeButton("Annuler", null).show()
             })
         }
