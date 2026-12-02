@@ -1898,6 +1898,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(socdCard())
             return
         }
+        val zones = listOf(3, 0, 1, 2)
+        content.addView(subTabs(listOf("Avant", "Arrière", "Dessus", "Touches G"), zones.indexOf(scufSection)) {
+            scufSection = zones[it]; showTab(1)
+        })
+        buildLayoutSection(scufSection)
         content.addView(assignationsCard())
         content.addView(comboCard())
         content.addView(palettesCard())
