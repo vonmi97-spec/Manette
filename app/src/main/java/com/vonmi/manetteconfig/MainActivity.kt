@@ -2103,7 +2103,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun comboEntrees(): List<Pair<String, Int>> {
         val pal = physMap().entries.sortedBy { it.key }.map { "Palette ${it.key}" to it.value }
-        return pal + BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
+        val std = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
+        val connus = (pal + std).map { it.second }.toSet()
+        val extras = (if (remapProfile == scufProfile) lastRemap else emptyList()).map { it.first }
+            .filter { it !in connus }.map { "Palette / touche supplémentaire ${hex2(it)}" to it }
+        return pal + extras + std
     }
 
     private fun comboNom(code: Int?) = code?.let { c -> comboEntrees().firstOrNull { it.second == c }?.first ?: outName(c) } ?: "à choisir"
@@ -2118,14 +2122,29 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val pr = scufProfile
         val sorties = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
         return card(
-            title("🧪 Un bouton, deux touches — essai"),
-            body("Expérimental : la manette n'annonce pas ce réglage et peut le refuser. L'essai sauvegarde l'assignation actuelle, écrit la combinaison, " +
-                "relit la table et te propose de garder ou de tout remettre. Profil ${pr + 1}. Lis d'abord la table (bouton « Relire »)."),
+            title("🔗 Un bouton, deux touches"),
+            body("Choisis une palette (ou un bouton), puis les deux touches qu'elle doit envoyer ensemble. L'assignation actuelle est mémorisée, la combinaison est écrite, " +
+                "puis relue pour vérification. Profil ${pr + 1}. Lis d'abord la table (bouton « Relire »)."),
             button("Bouton à régler : ${comboNom(comboIn)}") { comboChoix("Bouton à régler", comboEntrees()) { comboIn = it } },
             button("Première touche : ${comboNom(comboA)}") { comboChoix("Première touche", sorties) { comboA = it } },
             button("Deuxième touche : ${comboNom(comboB)}") { comboChoix("Deuxième touche", sorties) { comboB = it } },
-            chipRow(listOf("Essai A", "Essai B"), comboVar, ACCENT) { comboVar = it; rebuildKeepScroll() },
-            button("Tester la combinaison") { comboTester() })
+            button("Appliquer la combinaison") { comboTester() },
+            button("Retirer la combinaison de ce bouton") { comboRetirer() })
+    }
+
+    private fun comboRetirer() {
+        val pr = scufProfile
+        val i = comboIn
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        if (i == null) { toast("Choisis d'abord le bouton"); return }
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val cle = "palOrig_${pr}_$i"
+        val o = prefs.getInt(cle, -1)
+        scuf.send(if (o >= 0) ScufProtocol.writeRemap(pr, i, o) else ScufProtocol.writeRemapOff(pr, i))
+        prefs.edit().remove(cle).apply()
+        scuf.send(ScufProtocol.readRemap(pr))
+        toast(if (o >= 0) "Assignation d'avant remise" else "Combinaison retirée (bouton désactivé)")
+        main.postDelayed({ rebuildKeepScroll() }, 1500)
     }
 
     private fun comboTester() {

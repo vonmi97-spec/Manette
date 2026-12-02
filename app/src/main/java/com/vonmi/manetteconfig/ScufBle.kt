@@ -112,6 +112,10 @@ object ScufProtocol {
     fun writeRemap(profile: Int, input: Int, output: Int) =
         frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x03, 0x00, 0x01, 0x03, 0x00, input, 0x01, output))
 
+    /** ESSAI : désactive une entrée (format supposé : entrée + « 0 »). */
+    fun writeRemapOff(profile: Int, input: Int) =
+        frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x02, 0x00, 0x01, 0x02, 0x00, input, 0x00))
+
     /** ESSAI : une entrée avec deux sorties. Variante 0 : « 2 » à la place de « activé » ; variante 1 : activé + sortie en plus. */
     fun writeRemapCombo(profile: Int, input: Int, variant: Int, a: Int, b: Int) =
         frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x04, 0x00, 0x01, 0x04, 0x00, input, if (variant == 0) 0x02 else 0x01, a, b))
