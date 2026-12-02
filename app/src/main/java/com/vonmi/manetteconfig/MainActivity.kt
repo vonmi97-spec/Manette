@@ -2193,8 +2193,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             "teste sur la console, et reviens à « Retirer » si rien ne se passe. La table brute se lit en bas de la page."))
         v.add(button("Premier bouton de manette : ${comboNom(comboA)}") { comboChoix("Premier bouton", BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }) { comboA = it } })
         v.add(button("Deuxième bouton de manette : ${comboNom(comboB)}") { comboChoix("Deuxième bouton", BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }) { comboB = it } })
-        v.add(twoButtons("R1 + Rond", { comboA = stdCode("R1"); comboB = stdCode("Rond"); rebuildKeepScroll() },
-            "R1 + Triangle", { comboA = stdCode("R1"); comboB = stdCode("Triangle"); rebuildKeepScroll() }))
+        v.add(label("Raccourcis : assignés tout de suite au bouton ou à la palette choisi plus haut"))
+        v.add(twoButtons("R1 + Rond", { comboA = stdCode("R1"); comboB = stdCode("Rond"); comboManette(1) },
+            "R1 + Triangle", { comboA = stdCode("R1"); comboB = stdCode("Triangle"); comboManette(1) }))
         v.add(twoButtons("Essai 1", { comboManette(1) }, "Essai 2", { comboManette(2) }))
         v.add(button("Essai 3") { comboManette(3) })
         v.add(button("Retirer la touche de clavier de ce bouton") { comboRetirer() })
