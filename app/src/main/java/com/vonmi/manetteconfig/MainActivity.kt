@@ -2227,6 +2227,35 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return card(*v.toTypedArray())
     }
 
+    /** Remet d'un coup l'assignation d'origine : boutons standard, croix et palettes modifiées par l'appli. */
+    private fun toutRemettreCard(): View {
+        val pr = scufProfile
+        return card(
+            title("↩️ Remettre l'assignation des touches — profil ${pr + 1}"),
+            body("Boutons standard et croix reprennent leur action normale ; les palettes modifiées ici retrouvent l'assignation mémorisée avant ton changement."),
+            button("Tout remettre") {
+                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
+                AlertDialog.Builder(this).setTitle("Remettre les touches du profil ${pr + 1} ?")
+                    .setMessage("Les changements faits sur les boutons standard, la croix et les palettes de ce profil seront annulés.")
+                    .setPositiveButton("Remettre") { _, _ ->
+                        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+                        val codes = BOUTONS_STANDARD.mapNotNull { stdCode(it) }
+                        attenteStandard = pr to codes
+                        codes.forEach { scuf.send(ScufProtocol.writeRemap(pr, it, it)) }
+                        val ed = prefs.edit()
+                        for (k in prefs.all.keys.filter { it.startsWith("palOrig_${pr}_") }) {
+                            val code = k.removePrefix("palOrig_${pr}_").toIntOrNull() ?: continue
+                            val o = prefs.getInt(k, -1)
+                            if (o >= 0) scuf.send(ScufProtocol.writeRemap(pr, code, o))
+                            ed.remove(k)
+                        }
+                        ed.apply()
+                        scuf.send(ScufProtocol.readRemap(pr))
+                        main.postDelayed({ rebuildKeepScroll() }, 1800)
+                    }.setNegativeButton("Annuler", null).show()
+            })
+    }
+
     private fun controlerStandard(profil: Int, table: List<Pair<Int, Int?>>) {
         val (p, codes) = attenteStandard ?: return
         if (p != profil) return
@@ -2271,6 +2300,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ))
         content.addView(comboCard())
         content.addView(boutonsStandardCard())
+        content.addView(toutRemettreCard())
         content.addView(palettesCard())
         content.addView(croixCard())
         content.addView(socdCard())
