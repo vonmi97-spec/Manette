@@ -2137,12 +2137,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val avant = lastRemap.firstOrNull { it.first == i }
         if (avant == null) { toast("Ce bouton est absent de la table, essai annulé"); return }
         val origine = avant.second
+        val cleOrig = "palOrig_${pr}_$i"
+        if (origine != null && !getSharedPreferences("etat", MODE_PRIVATE).contains(cleOrig))
+            getSharedPreferences("etat", MODE_PRIVATE).edit().putInt(cleOrig, origine).apply()
         scuf.send(ScufProtocol.writeRemapCombo(pr, i, comboVar, a, b))
         scuf.send(ScufProtocol.readRemap(pr))
         main.postDelayed({
             val lu = lastRemap.firstOrNull { it.first == i }
             val b = AlertDialog.Builder(this).setTitle("Résultat de l'essai")
-                .setMessage("Lu après écriture : " + (lu?.let { "${comboNom(i)} → " + (it.second?.let { o -> outName(o) } ?: "désactivé") } ?: "bouton absent") +
+                .setMessage("Lu après écriture : " + (lu?.let { "${comboNom(i)} → " + (it.second?.let { o -> (listOf(o) + (ScufProtocol.extraSorties[i] ?: emptyList())).joinToString(" + ") { x -> outName(x) } } ?: "désactivé") } ?: "bouton absent") +
                     "\nTable brute :\n$tableBrute\n\nTeste sur la console. Garder, ou tout remettre comme avant ?")
                 .setPositiveButton("Garder", null)
                 .setNegativeButton("Remettre") { _, _ ->
@@ -2170,7 +2173,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (extras.isEmpty()) v.add(body("Aucune touche supplémentaire lue : connecte la manette puis « Relire »."))
         for ((code, sortie) in extras) {
             val nom = inNames[code] ?: "Touche supplémentaire ${hex2(code)}"
-            val actuel = sortie?.let { outName(it) } ?: "désactivée"
+            val actuel = sortie?.let { (listOf(it) + (ScufProtocol.extraSorties[code] ?: emptyList())).joinToString(" + ") { x -> outName(x) } } ?: "désactivée"
             v.add(label("$nom → $actuel"))
             v.add(chipRow(dirs.map { it.first }, dirs.indexOfFirst { it.second == sortie }, ACCENT) { i ->
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }

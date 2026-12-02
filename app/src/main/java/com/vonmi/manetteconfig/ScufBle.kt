@@ -117,8 +117,12 @@ object ScufProtocol {
         frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x04, 0x00, 0x01, 0x04, 0x00, input, if (variant == 0) 0x02 else 0x01, a, b))
 
     /** Lit la table d'assignation : liste (entrée, sortie ou null si désactivée). */
+    /** Sorties supplémentaires d'une entrée (l'octet « activé » vaut le nombre de sorties : 2 = deux touches). */
+    val extraSorties = mutableMapOf<Int, List<Int>>()
+
     fun parseRemap(p: ByteArray): List<Pair<Int, Int?>>? {
         if (p.size < 9 || p[0].toInt() != READ_REMAP || p[2].toInt() != 0) return null
+        extraSorties.clear()
         var i = 8
         val count = p[i].toInt() and 0xFF; i++
         val list = mutableListOf<Pair<Int, Int?>>()
@@ -126,9 +130,10 @@ object ScufProtocol {
             if (i >= p.size) return list
             val input = p[i].toInt() and 0xFF
             val enabled = p.getOrNull(i + 1)?.toInt() ?: return list
-            if (enabled == 1) {
+            if (enabled >= 1) {
                 val out = p.getOrNull(i + 2)?.toInt()?.and(0xFF) ?: return list
-                list.add(input to out); i += 3
+                if (enabled > 1) extraSorties[input] = (1 until enabled).mapNotNull { p.getOrNull(i + 2 + it)?.toInt()?.and(0xFF) }
+                list.add(input to out); i += 2 + enabled
             } else {
                 list.add(input to null); i += 2
             }
