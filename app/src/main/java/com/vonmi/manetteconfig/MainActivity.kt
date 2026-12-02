@@ -1935,6 +1935,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
         }
         v.add(button("Relire") { relire() })
+        v.add(body(if (tableBrute.isEmpty()) "Aucune table reçue." else "Table brute (pour diagnostic) :\n$tableBrute"))
         return card(*v.toTypedArray())
     }
 
