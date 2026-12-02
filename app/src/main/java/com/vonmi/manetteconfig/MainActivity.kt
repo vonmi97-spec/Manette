@@ -2095,6 +2095,65 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         )
     }
 
+    // ----- ESSAI : un bouton qui déclenche deux touches -----
+    private var comboIn: Int? = null
+    private var comboA: Int? = null
+    private var comboB: Int? = null
+    private var comboVar = 0
+
+    private fun comboEntrees(): List<Pair<String, Int>> {
+        val pal = physMap().entries.sortedBy { it.key }.map { "Palette ${it.key}" to it.value }
+        return pal + BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
+    }
+
+    private fun comboNom(code: Int?) = code?.let { c -> comboEntrees().firstOrNull { it.second == c }?.first ?: outName(c) } ?: "à choisir"
+
+    private fun comboChoix(titre: String, liste: List<Pair<String, Int>>, set: (Int) -> Unit) {
+        AlertDialog.Builder(this).setTitle(titre)
+            .setItems(liste.map { it.first }.toTypedArray()) { _, i -> set(liste[i].second); rebuildKeepScroll() }
+            .setNegativeButton("Annuler", null).show()
+    }
+
+    private fun comboCard(): View {
+        val pr = scufProfile
+        val sorties = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
+        return card(
+            title("🧪 Un bouton, deux touches — essai"),
+            body("Expérimental : la manette n'annonce pas ce réglage et peut le refuser. L'essai sauvegarde l'assignation actuelle, écrit la combinaison, " +
+                "relit la table et te propose de garder ou de tout remettre. Profil ${pr + 1}. Lis d'abord la table (bouton « Relire »)."),
+            button("Bouton à régler : ${comboNom(comboIn)}") { comboChoix("Bouton à régler", comboEntrees()) { comboIn = it } },
+            button("Première touche : ${comboNom(comboA)}") { comboChoix("Première touche", sorties) { comboA = it } },
+            button("Deuxième touche : ${comboNom(comboB)}") { comboChoix("Deuxième touche", sorties) { comboB = it } },
+            chipRow(listOf("Essai A", "Essai B"), comboVar, ACCENT) { comboVar = it; rebuildKeepScroll() },
+            button("Tester la combinaison") { comboTester() })
+    }
+
+    private fun comboTester() {
+        val pr = scufProfile
+        val i = comboIn; val a = comboA; val b = comboB
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        if (i == null || a == null || b == null) { toast("Choisis le bouton et les deux touches"); return }
+        if (remapProfile != pr || lastRemap.isEmpty()) { toast("Lis d'abord la table : bouton « Relire »"); return }
+        val avant = lastRemap.firstOrNull { it.first == i }
+        if (avant == null) { toast("Ce bouton est absent de la table, essai annulé"); return }
+        val origine = avant.second
+        scuf.send(ScufProtocol.writeRemapCombo(pr, i, comboVar, a, b))
+        scuf.send(ScufProtocol.readRemap(pr))
+        main.postDelayed({
+            val lu = lastRemap.firstOrNull { it.first == i }
+            val b = AlertDialog.Builder(this).setTitle("Résultat de l'essai")
+                .setMessage("Lu après écriture : " + (lu?.let { "${comboNom(i)} → " + (it.second?.let { o -> outName(o) } ?: "désactivé") } ?: "bouton absent") +
+                    "\nTable brute :\n$tableBrute\n\nTeste sur la console. Garder, ou tout remettre comme avant ?")
+                .setPositiveButton("Garder", null)
+                .setNegativeButton("Remettre") { _, _ ->
+                    scuf.send(ScufProtocol.writeRemap(pr, i, origine ?: i))
+                    scuf.send(ScufProtocol.readRemap(pr))
+                    toast("Assignation d'avant remise")
+                }
+            b.show()
+        }, 1800)
+    }
+
     private fun controlerStandard(profil: Int, table: List<Pair<Int, Int?>>) {
         val (p, codes) = attenteStandard ?: return
         if (p != profil) return
@@ -2137,6 +2196,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             body("Ferme l'appli SCUF officielle avant d'utiliser celle-ci : la manette n'accepte qu'une appli de réglage à la fois."),
             twoButtons("Choisir la manette", { pickDevice() }, "Déconnecter", { scuf.disconnect(); onState("Non connectée") })
         ))
+        content.addView(comboCard())
         content.addView(boutonsStandardCard())
         content.addView(socdCard())
         content.addView(card(
