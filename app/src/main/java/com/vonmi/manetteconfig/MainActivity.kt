@@ -606,7 +606,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private val BOOST = listOf("Léger", "Fort", "Max", "Très lent", "Ultra lent", "Ultra max", "Infini ∞", "Sans limite ♾️")
     /** Ordre d'affichage : une ligne pour les niveaux lents, une pour les rapides. */
-    private val BOOST_LIGNES = listOf(listOf(4, 3), listOf(0, 1, 2, 5, 6, 7))
+    private val BOOST_LIGNES = listOf(listOf(4, 3), listOf(0, 1, 2), listOf(5, 6, 7))
     private fun boostLent(level: Int) = level == 3 || level == 4
 
     /** Courbe de boost : réponse forte dès le début, 100 % atteint plus tôt. */
