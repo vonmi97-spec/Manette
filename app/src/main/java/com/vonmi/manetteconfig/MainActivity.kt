@@ -2470,6 +2470,41 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             .setPositiveButton("OK", null).show()
     }
 
+    // ----- Diagnostic USB (OTG) : voir si la manette expose une interface de réglage par câble -----
+    private fun usbCard(): View = card(
+        title("🔌 USB (OTG) — diagnostic"),
+        body("Branche la manette au téléphone avec un câble USB-C / OTG, puis touche le bouton. L'appli liste ce que la manette expose par USB " +
+            "(identifiants, interfaces, canaux). Ça ne change rien dans la manette : c'est seulement pour savoir si un réglage par câble est possible."),
+        button("Lister les appareils USB") { usbLister() })
+
+    private fun usbLister() {
+        val um = getSystemService(Context.USB_SERVICE) as android.hardware.usb.UsbManager
+        val appareils = um.deviceList.values.toList()
+        if (appareils.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Aucun appareil USB")
+                .setMessage("Rien n'est détecté. Vérifie le câble (il doit permettre les données, pas seulement la charge), l'adaptateur OTG, et que la manette est allumée.")
+                .setPositiveButton("OK", null).show()
+            return
+        }
+        val sb = StringBuilder()
+        for (dv in appareils) {
+            sb.append("${dv.deviceName}\nVID ${"%04x".format(dv.vendorId)}  PID ${"%04x".format(dv.productId)}  classe ${dv.deviceClass}\n")
+            sb.append("Fabricant : ${try { dv.manufacturerName } catch (_: Exception) { null } ?: "?"}  Produit : ${try { dv.productName } catch (_: Exception) { null } ?: "?"}\n")
+            for (k in 0 until dv.interfaceCount) {
+                val itf = dv.getInterface(k)
+                sb.append("  Interface ${itf.id} : classe ${itf.interfaceClass}, sous-classe ${itf.interfaceSubclass}, protocole ${itf.interfaceProtocol}\n")
+                for (e in 0 until itf.endpointCount) {
+                    val ep = itf.getEndpoint(e)
+                    val sens = if (ep.direction == android.hardware.usb.UsbConstants.USB_DIR_IN) "entrée" else "sortie"
+                    sb.append("    canal ${hex2(ep.address)} : $sens, type ${ep.type}, taille ${ep.maxPacketSize}\n")
+                }
+            }
+            sb.append("\n")
+        }
+        AlertDialog.Builder(this).setTitle("Appareils USB (${appareils.size})")
+            .setMessage(sb.toString().trim()).setPositiveButton("OK", null).show()
+    }
+
     private fun buildSettings() {
         content.addView(card(
             title("Orientation de l'écran"),
@@ -2500,6 +2535,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             twoButtons("Choisir la manette", { pickDevice() }, "Déconnecter", { scuf.disconnect(); onState("Non connectée") })
         ))
         content.addView(boutonsStandardCard())
+        content.addView(usbCard())
         content.addView(card(
             title("Affichage des menus"),
             body("Touche le titre d'une carte pour la replier ou la déplier."),
