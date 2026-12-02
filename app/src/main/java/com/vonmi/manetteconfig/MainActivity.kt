@@ -1937,7 +1937,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                                 val a = stdCode(paire.first); val b = stdCode(paire.second)
                                 if (a == null || b == null) { toast("Boutons introuvables"); return@setItems }
                                 prefs.edit().putString("comboOut_${pr}_$code", nom).apply()
-                                scuf.send(ScufProtocol.writeRemapBrut(pr, code, 2, a, b, 0, 0))
+                                scuf.send(ScufProtocol.writeRemapClavier(pr, code, FUSION_CLAVIER.getValue(nom), 0xE1))
                                 scuf.send(ScufProtocol.readRemap(pr))
                                 verifierEcriture(code, null, clavier = true)
                             } else {
@@ -2164,6 +2164,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val touche = TOUCHES_CLAVIER.firstOrNull { it.second == l[0] }?.first ?: hex2(l[0])
         return "Clavier : " + (mods + touche).joinToString(" + ")
     }
+
+    /** Combinaisons « une touche » envoyées comme touche de clavier (Maj + lettre) : seul format que la manette accepte pour ça. */
+    private val FUSION_CLAVIER = mapOf("R1 + Rond" to 0x12, "R1 + Triangle" to 0x17)   // O et T (codes USB HID)
 
     private val COMBOS_FUSION = listOf("R1 + Rond" to ("R1" to "Rond"), "R1 + Triangle" to ("R1" to "Triangle"))
 
@@ -3188,7 +3191,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             addGroup(name, codes, true)
         }
         addGroup("Autres codes", remaining, false)
-        list.addView(label("Combinaisons (une seule touche)"))
+        list.addView(label("Combinaisons (envoyées comme Maj + O / Maj + T, clavier)"))
         val ligneCombos = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for ((nom, paire) in COMBOS_FUSION) {
             val prefs = getSharedPreferences("etat", MODE_PRIVATE)
@@ -3203,7 +3206,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     if (!scuf.ready) { toast("Connecte d'abord la manette"); return@setOnClickListener }
                     if (x == null || y == null) { toast("Boutons introuvables"); return@setOnClickListener }
                     prefs.edit().putString("comboOut_${profile}_$input", nom).apply()
-                    scuf.send(ScufProtocol.writeRemapBrut(profile, input, 2, x, y, 0, 0))
+                    scuf.send(ScufProtocol.writeRemapClavier(profile, input, FUSION_CLAVIER.getValue(nom), 0xE1))
                     scuf.send(ScufProtocol.readRemap(profile))
                     verifierEcriture(input, null, clavier = true)
                 }
