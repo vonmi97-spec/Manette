@@ -2245,14 +2245,30 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         main.postDelayed({ rebuildKeepScroll() }, 1500)
     }
 
-    /** Relit la table après une écriture et dit clairement si la manette a bien gardé le réglage. */
+    private var verifEnCours: Triple<Int, Int?, Boolean>? = null
+
+    /** Attend la vraie réponse de la manette à la relecture (pas un délai fixe), puis dit si le réglage est gardé. */
     private fun verifierEcriture(input: Int, sortie: Int?, clavier: Boolean = false) {
+        verifEnCours = Triple(input, sortie, clavier)
         main.postDelayed({
-            val lu = lastRemap.firstOrNull { it.first == input }
-            val ok = if (clavier) ScufProtocol.clavier.containsKey(input) else lu != null && lu.second == sortie && !ScufProtocol.clavier.containsKey(input)
-            toast(if (ok) "✔ Écrit dans la manette et relu" else "⚠ La manette n'a pas gardé ce réglage")
-            rebuildKeepScroll()
-        }, 1600)
+            if (verifEnCours != null) {   // aucune réponse reçue
+                verifEnCours = null
+                toast("⚠ Pas de réponse de la manette à la relecture : touche « Relire »")
+            }
+        }, 5000)
+    }
+
+    private fun resultatVerification() {
+        val (input, sortie, clavier) = verifEnCours ?: return
+        verifEnCours = null
+        val lu = lastRemap.firstOrNull { it.first == input }
+        val ok = if (clavier) ScufProtocol.clavier.containsKey(input) else lu != null && lu.second == sortie && !ScufProtocol.clavier.containsKey(input)
+        if (ok) toast("✔ Écrit dans la manette et relu")
+        else AlertDialog.Builder(this).setTitle("⚠ La manette n'a pas gardé ce réglage")
+            .setMessage("Relu : " + (if (lu == null) "entrée absente de la table" else actionTexte(input, lu.second)) +
+                "\n\nTable brute :\n$tableBrute\n\nEnvoie-moi une capture de ce message.")
+            .setPositiveButton("OK", null).show()
+        rebuildKeepScroll()
     }
 
     private fun comboAppliquer() {
@@ -3459,6 +3475,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val prof = request?.getOrNull(2)?.toInt() ?: scufProfile
                 if (request != null) remapProfile = prof
                 tableBrute = ScufProtocol.hex(payload)
+                resultatVerification()
                 controlerStandard(prof, it)
                 if (currentTab == 5 || currentTab == 1) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
                 checkRestore(prof, it)
