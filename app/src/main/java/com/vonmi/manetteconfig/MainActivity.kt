@@ -2188,8 +2188,38 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             })
         }
         v.add(button("Appliquer") { comboAppliquer() })
+        v.add(label("Essais : deux boutons de manette (PS5)"))
+        v.add(body("Expérimental. Choisis le bouton ou la palette ci-dessus, puis deux boutons de manette. Chaque essai écrit un format différent : " +
+            "teste sur la console, et reviens à « Retirer » si rien ne se passe. La table brute se lit en bas de la page."))
+        v.add(button("Premier bouton de manette : ${comboNom(comboA)}") { comboChoix("Premier bouton", BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }) { comboA = it } })
+        v.add(button("Deuxième bouton de manette : ${comboNom(comboB)}") { comboChoix("Deuxième bouton", BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }) { comboB = it } })
+        v.add(twoButtons("Essai 1", { comboManette(1) }, "Essai 2", { comboManette(2) }))
+        v.add(button("Essai 3") { comboManette(3) })
         v.add(button("Retirer la touche de clavier de ce bouton") { comboRetirer() })
         return card(*v.toTypedArray())
+    }
+
+    private var comboA: Int? = null
+    private var comboB: Int? = null
+
+    private fun comboManette(essai: Int) {
+        val pr = scufProfile
+        val i = comboIn; val x = comboA; val y = comboB
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        if (i == null || x == null || y == null) { toast("Choisis le bouton et les deux boutons de manette"); return }
+        if (remapProfile != pr || lastRemap.isEmpty()) { toast("Lis d'abord la table : bouton « Relire »"); return }
+        val avant = lastRemap.firstOrNull { it.first == i }
+        val cle = "palOrig_${pr}_$i"
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        if (avant?.second != null && !prefs.contains(cle)) prefs.edit().putInt(cle, avant.second!!).apply()
+        scuf.send(when (essai) {
+            1 -> ScufProtocol.writeRemapBrut(pr, i, 2, x, y, 0, 0)
+            2 -> ScufProtocol.writeRemapBrut(pr, i, 3, x, y, 0, 0)
+            else -> ScufProtocol.writeRemapBrut(pr, i, 1, x, y)
+        })
+        scuf.send(ScufProtocol.readRemap(pr))
+        toast("Essai $essai écrit : teste sur la console")
+        main.postDelayed({ rebuildKeepScroll() }, 1500)
     }
 
     private fun comboAppliquer() {

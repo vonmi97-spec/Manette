@@ -119,6 +119,12 @@ object ScufProtocol {
     fun writeRemapOff(profile: Int, input: Int) =
         frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x02, 0x00, 0x01, 0x02, 0x00, input, 0x00))
 
+    /** ESSAI : écrit une entrée avec un contenu libre après l'entrée (la longueur suit). */
+    fun writeRemapBrut(profile: Int, input: Int, vararg corps: Int): ByteArray {
+        val n = 1 + corps.size
+        return frame(HDR_CMD, cmd(WRITE_REMAP, profile, n, 0x00, 0x01, n, 0x00, input, *corps))
+    }
+
     /** Assigne à l'entrée une touche de clavier et jusqu'à 3 modificateurs (format relevé dans l'appli officielle). */
     fun writeRemapClavier(profile: Int, input: Int, key: Int, vararg mods: Int): ByteArray {
         val m = IntArray(3) { mods.getOrElse(it) { 0 } }
