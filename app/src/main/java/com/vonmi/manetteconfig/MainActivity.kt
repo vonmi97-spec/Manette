@@ -2192,6 +2192,41 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return card(*v.toTypedArray())
     }
 
+    // ----- Remapper les directions de la croix (touches SOCD) -----
+    private fun croixCard(): View {
+        val pr = scufProfile
+        val lue = (if (remapProfile == pr) lastRemap else emptyList()).toMap()
+        val noms = listOf("Haut", "Bas", "Gauche", "Droite")
+        val sorties = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
+        val v = mutableListOf<View>(
+            title("✚ Remapper la croix (SOCD) — profil ${pr + 1}"),
+            body("Change l'action de chaque direction : par exemple Haut qui envoie Bas, ou Gauche qui envoie un bouton. " +
+                "Le SOCD s'applique ensuite aux directions obtenues.")
+        )
+        for (n in noms) {
+            val code = stdCode(n) ?: continue
+            val actuel = if (code in lue) lue[code]?.let { outName(it) } ?: "désactivée" else "pas encore lue"
+            v.add(button("$n → $actuel") {
+                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
+                AlertDialog.Builder(this).setTitle("$n envoie…")
+                    .setItems(sorties.map { it.first }.toTypedArray()) { _, i ->
+                        scuf.send(ScufProtocol.writeRemap(pr, code, sorties[i].second))
+                        scuf.send(ScufProtocol.readRemap(pr))
+                        main.postDelayed({ rebuildKeepScroll() }, 1500)
+                    }.setNegativeButton("Annuler", null).show()
+            })
+        }
+        v.add(twoButtons("Relire", { relire() }, "Remettre la croix", {
+            if (!scuf.ready) toast("Connecte d'abord la manette")
+            else {
+                noms.forEach { n -> stdCode(n)?.let { scuf.send(ScufProtocol.writeRemap(pr, it, it)) } }
+                scuf.send(ScufProtocol.readRemap(pr))
+                main.postDelayed({ rebuildKeepScroll() }, 1500)
+            }
+        }))
+        return card(*v.toTypedArray())
+    }
+
     private fun controlerStandard(profil: Int, table: List<Pair<Int, Int?>>) {
         val (p, codes) = attenteStandard ?: return
         if (p != profil) return
@@ -2237,6 +2272,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(comboCard())
         content.addView(boutonsStandardCard())
         content.addView(palettesCard())
+        content.addView(croixCard())
         content.addView(socdCard())
         content.addView(card(
             title("Affichage des menus"),
