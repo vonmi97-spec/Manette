@@ -1174,7 +1174,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             "Zone morte max. 10 %, min. 3 % au plus, forme carrée, courbe légèrement relevée."),
         Hauteur("bas", "Sticks bas", "🔘", 1.0, 4, 8, false,
             "Sticks d'origine ou bas : course courte, réponse rapide mais moins précise, donc courbe linéaire pour garder le contrôle au centre.\n" +
-            "Zone morte max. 8 %, min. 4 % au plus, forme ronde.")
+            "Zone morte max. 8 %, min. 4 % au plus, forme ronde."),
+        Hauteur("ultrabas", "Sticks ultra petits", "🔻", 0.8, 5, 6, false,
+            "Rallonges les plus basses (ou stick nu) : la course du pouce est minuscule, donc la réponse est douce près du centre pour garder la précision.\n" +
+            "Zone morte max. 6 %, min. 5 % au plus, forme ronde, courbe légèrement abaissée.")
     )
 
     private fun hauteurPoints(h: Hauteur): List<Pair<Int, Int>> = (0..10).map { i ->
