@@ -1919,7 +1919,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             v.add(body("Touche une ligne pour changer l'action de cette touche (une seule action). Pour deux touches ensemble, utilise la carte plus bas."))
             for ((code, sortie) in lue) {
                 val nom = inNames[code] ?: outNames[code] ?: physMap().entries.firstOrNull { it.value == code }?.let { "Palette ${it.key}" } ?: "Touche supplémentaire ${hex2(code)}"
-                val actuel = sortie?.let { (listOf(it) + (ScufProtocol.extraSorties[code] ?: emptyList())).joinToString(" + ") { x -> outName(x) } } ?: "désactivée"
+                val actuel = actionTexte(code, sortie)
                 v.add(button("$nom → $actuel") {
                     if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
                     AlertDialog.Builder(this).setTitle("$nom envoie…")
@@ -2130,11 +2130,27 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         )
     }
 
-    // ----- ESSAI : un bouton qui déclenche deux touches -----
+    // ----- Touche de clavier (+ modificateurs) sur un bouton ou une palette -----
     private var comboIn: Int? = null
-    private var comboA: Int? = null
-    private var comboB: Int? = null
-    private var comboVar = 0
+    private var comboKey: Int? = null
+    private val comboMods = mutableSetOf<Int>()
+
+    private val MODIFS = listOf("Ctrl" to 0xE0, "Shift" to 0xE1, "Alt" to 0xE2, "Win" to 0xE3)
+    private val TOUCHES_CLAVIER: List<Pair<String, Int>> =
+        ('A'..'Z').mapIndexed { i, c -> c.toString() to 0x04 + i } +
+        ('1'..'9').mapIndexed { i, c -> c.toString() to 0x1E + i } + listOf("0" to 0x27) +
+        (1..12).map { "F$it" to 0x3A + it - 1 } +
+        listOf("Entrée" to 0x28, "Échap" to 0x29, "Retour arrière" to 0x2A, "Tab" to 0x2B, "Espace" to 0x2C,
+            "Flèche droite" to 0x4F, "Flèche gauche" to 0x50, "Flèche bas" to 0x51, "Flèche haut" to 0x52)
+
+    private fun clavierTexte(l: List<Int>): String {
+        val mods = l.drop(1).filter { it != 0 }.map { m -> MODIFS.firstOrNull { it.second == m }?.first ?: hex2(m) }
+        val touche = TOUCHES_CLAVIER.firstOrNull { it.second == l[0] }?.first ?: hex2(l[0])
+        return "Clavier : " + (mods + touche).joinToString(" + ")
+    }
+
+    private fun actionTexte(code: Int, sortie: Int?): String =
+        ScufProtocol.clavier[code]?.let { clavierTexte(it) } ?: sortie?.let { outName(it) } ?: "désactivée"
 
     private fun comboEntrees(): List<Pair<String, Int>> {
         val pal = physMap().entries.sortedBy { it.key }.map { "Palette ${it.key}" to it.value }
@@ -2155,16 +2171,41 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun comboCard(): View {
         val pr = scufProfile
-        val sorties = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
-        return card(
-            title("🔗 Un bouton, deux touches"),
-            body("Choisis une palette (ou un bouton), puis les deux touches qu'elle doit envoyer ensemble. L'assignation actuelle est mémorisée, la combinaison est écrite, " +
-                "puis relue pour vérification. Profil ${pr + 1}. Lis d'abord la table (bouton « Relire »)."),
-            button("Bouton à régler : ${comboNom(comboIn)}") { comboChoix("Bouton à régler", comboEntrees()) { comboIn = it } },
-            button("Première touche : ${comboNom(comboA)}") { comboChoix("Première touche", sorties) { comboA = it } },
-            button("Deuxième touche : ${comboNom(comboB)}") { comboChoix("Deuxième touche", sorties) { comboB = it } },
-            button("Appliquer la combinaison") { comboTester() },
-            button("Retirer la combinaison de ce bouton") { comboRetirer() })
+        val v = mutableListOf<View>(
+            title("⌨️ Touche de clavier — profil ${pr + 1}"),
+            body("Comme « Clavier » dans l'appli SCUF : une touche et jusqu'à 3 modificateurs (Ctrl, Shift, Alt, Win) sur un bouton ou une palette. " +
+                "Utile sur PC ou Android ; sur PS5 une touche de clavier ne fait rien. Lis d'abord la table (bouton « Relire »).")
+        )
+        v.add(button("Bouton ou palette : ${comboNom(comboIn)}") { comboChoix("Bouton ou palette", comboEntrees()) { comboIn = it } })
+        v.add(button("Touche : ${TOUCHES_CLAVIER.firstOrNull { it.second == comboKey }?.first ?: "à choisir"}") {
+            comboChoix("Touche", TOUCHES_CLAVIER) { comboKey = it }
+        })
+        v.add(label("Modificateurs (3 au maximum)"))
+        for ((nom, code) in MODIFS) {
+            v.add(switchRow(nom, code in comboMods) { on ->
+                if (on) { if (comboMods.size >= 3) { toast("3 modificateurs au maximum"); rebuildKeepScroll(); return@switchRow }; comboMods.add(code) }
+                else comboMods.remove(code)
+            })
+        }
+        v.add(button("Appliquer") { comboAppliquer() })
+        v.add(button("Retirer la touche de clavier de ce bouton") { comboRetirer() })
+        return card(*v.toTypedArray())
+    }
+
+    private fun comboAppliquer() {
+        val pr = scufProfile
+        val i = comboIn; val k = comboKey
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        if (i == null || k == null) { toast("Choisis le bouton et la touche"); return }
+        if (remapProfile != pr || lastRemap.isEmpty()) { toast("Lis d'abord la table : bouton « Relire »"); return }
+        val avant = lastRemap.firstOrNull { it.first == i }
+        val cle = "palOrig_${pr}_$i"
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        if (avant?.second != null && !prefs.contains(cle)) prefs.edit().putInt(cle, avant.second!!).apply()
+        scuf.send(ScufProtocol.writeRemapClavier(pr, i, k, *comboMods.sorted().toIntArray()))
+        scuf.send(ScufProtocol.readRemap(pr))
+        toast("Touche de clavier enregistrée")
+        main.postDelayed({ rebuildKeepScroll() }, 1500)
     }
 
     private fun comboRetirer() {
@@ -2178,37 +2219,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scuf.send(if (o >= 0) ScufProtocol.writeRemap(pr, i, o) else ScufProtocol.writeRemapOff(pr, i))
         prefs.edit().remove(cle).apply()
         scuf.send(ScufProtocol.readRemap(pr))
-        toast(if (o >= 0) "Assignation d'avant remise" else "Combinaison retirée (bouton désactivé)")
+        toast(if (o >= 0) "Assignation d'avant remise" else "Touche retirée (bouton désactivé)")
         main.postDelayed({ rebuildKeepScroll() }, 1500)
-    }
-
-    private fun comboTester() {
-        val pr = scufProfile
-        val i = comboIn; val a = comboA; val b = comboB
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        if (i == null || a == null || b == null) { toast("Choisis le bouton et les deux touches"); return }
-        if (remapProfile != pr || lastRemap.isEmpty()) { toast("Lis d'abord la table : bouton « Relire »"); return }
-        val avant = lastRemap.firstOrNull { it.first == i }
-        if (avant == null) { toast("Ce bouton est absent de la table, essai annulé"); return }
-        val origine = avant.second
-        val cleOrig = "palOrig_${pr}_$i"
-        if (origine != null && !getSharedPreferences("etat", MODE_PRIVATE).contains(cleOrig))
-            getSharedPreferences("etat", MODE_PRIVATE).edit().putInt(cleOrig, origine).apply()
-        scuf.send(ScufProtocol.writeRemapCombo(pr, i, comboVar, a, b))
-        scuf.send(ScufProtocol.readRemap(pr))
-        main.postDelayed({
-            val lu = lastRemap.firstOrNull { it.first == i }
-            val b = AlertDialog.Builder(this).setTitle("Résultat de l'essai")
-                .setMessage("Lu après écriture : " + (lu?.let { "${comboNom(i)} → " + (it.second?.let { o -> (listOf(o) + (ScufProtocol.extraSorties[i] ?: emptyList())).joinToString(" + ") { x -> outName(x) } } ?: "désactivé") } ?: "bouton absent") +
-                    "\nTable brute :\n$tableBrute\n\nTeste sur la console. Garder, ou tout remettre comme avant ?")
-                .setPositiveButton("Garder", null)
-                .setNegativeButton("Remettre") { _, _ ->
-                    scuf.send(ScufProtocol.writeRemap(pr, i, origine ?: i))
-                    scuf.send(ScufProtocol.readRemap(pr))
-                    toast("Assignation d'avant remise")
-                }
-            b.show()
-        }, 1800)
     }
 
     // ----- Palettes (touches supplémentaires) assignées aux directions pour le SOCD -----
@@ -2227,7 +2239,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (extras.isEmpty()) v.add(body("Aucune touche supplémentaire lue : connecte la manette puis « Relire »."))
         for ((code, sortie) in extras) {
             val nom = inNames[code] ?: "Touche supplémentaire ${hex2(code)}"
-            val actuel = sortie?.let { (listOf(it) + (ScufProtocol.extraSorties[code] ?: emptyList())).joinToString(" + ") { x -> outName(x) } } ?: "désactivée"
+            val actuel = actionTexte(code, sortie)
             v.add(label("$nom → $actuel"))
             v.add(chipRow(dirs.map { it.first }, dirs.indexOfFirst { it.second == sortie }, ACCENT) { i ->
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }

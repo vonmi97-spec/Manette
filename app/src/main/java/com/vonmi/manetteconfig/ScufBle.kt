@@ -112,21 +112,23 @@ object ScufProtocol {
     fun writeRemap(profile: Int, input: Int, output: Int) =
         frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x03, 0x00, 0x01, 0x03, 0x00, input, 0x01, output))
 
+    /** Entrées assignées à une touche de clavier : [touche, modif1, modif2, modif3] (codes USB HID). */
+    val clavier = mutableMapOf<Int, List<Int>>()
+
     /** ESSAI : désactive une entrée (format supposé : entrée + « 0 »). */
     fun writeRemapOff(profile: Int, input: Int) =
         frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x02, 0x00, 0x01, 0x02, 0x00, input, 0x00))
 
-    /** ESSAI : une entrée avec deux sorties. Variante 0 : « 2 » à la place de « activé » ; variante 1 : activé + sortie en plus. */
-    fun writeRemapCombo(profile: Int, input: Int, variant: Int, a: Int, b: Int) =
-        frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x04, 0x00, 0x01, 0x04, 0x00, input, if (variant == 0) 0x02 else 0x01, a, b))
+    /** Assigne à l'entrée une touche de clavier et jusqu'à 3 modificateurs (format relevé dans l'appli officielle). */
+    fun writeRemapClavier(profile: Int, input: Int, key: Int, vararg mods: Int): ByteArray {
+        val m = IntArray(3) { mods.getOrElse(it) { 0 } }
+        return frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x06, 0x00, 0x01, 0x06, 0x00, input, 0x02, key, m[0], m[1], m[2]))
+    }
 
     /** Lit la table d'assignation : liste (entrée, sortie ou null si désactivée). */
-    /** Sorties supplémentaires d'une entrée (l'octet « activé » vaut le nombre de sorties : 2 = deux touches). */
-    val extraSorties = mutableMapOf<Int, List<Int>>()
-
     fun parseRemap(p: ByteArray): List<Pair<Int, Int?>>? {
         if (p.size < 9 || p[0].toInt() != READ_REMAP || p[2].toInt() != 0) return null
-        extraSorties.clear()
+        clavier.clear()
         var i = 8
         val count = p[i].toInt() and 0xFF; i++
         val list = mutableListOf<Pair<Int, Int?>>()
@@ -134,12 +136,17 @@ object ScufProtocol {
             if (i >= p.size) return list
             val input = p[i].toInt() and 0xFF
             val enabled = p.getOrNull(i + 1)?.toInt() ?: return list
-            if (enabled >= 1) {
-                val out = p.getOrNull(i + 2)?.toInt()?.and(0xFF) ?: return list
-                if (enabled > 1) extraSorties[input] = (1 until enabled).mapNotNull { p.getOrNull(i + 2 + it)?.toInt()?.and(0xFF) }
-                list.add(input to out); i += 2 + enabled
-            } else {
-                list.add(input to null); i += 2
+            when (enabled) {
+                1 -> {
+                    val out = p.getOrNull(i + 2)?.toInt()?.and(0xFF) ?: return list
+                    list.add(input to out); i += 3
+                }
+                2 -> {
+                    if (i + 5 >= p.size) return list
+                    clavier[input] = (2..5).map { p[i + it].toInt() and 0xFF }
+                    list.add(input to null); i += 6
+                }
+                else -> { list.add(input to null); i += 2 }
             }
         }
         return list
