@@ -1928,13 +1928,24 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 v.add(button("$nom → $actuel") {
                     if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
                     AlertDialog.Builder(this).setTitle("$nom envoie…")
-                        .setItems(sorties.map { it.first }.toTypedArray()) { _, i ->
+                        .setItems((sorties.map { it.first } + COMBOS_FUSION.map { it.first + " (combinaison)" }).toTypedArray()) { _, i ->
                             val cle = "palOrig_${pr}_$code"
                             val prefs = getSharedPreferences("etat", MODE_PRIVATE)
                             if (code !in stdCodes && !prefs.contains(cle) && sortie != null) prefs.edit().putInt(cle, sortie).apply()
-                            scuf.send(ScufProtocol.writeRemap(pr, code, sorties[i].second))
-                            scuf.send(ScufProtocol.readRemap(pr))
-                            verifierEcriture(code, sorties[i].second)
+                            if (i >= sorties.size) {
+                                val (nom, paire) = COMBOS_FUSION[i - sorties.size]
+                                val a = stdCode(paire.first); val b = stdCode(paire.second)
+                                if (a == null || b == null) { toast("Boutons introuvables"); return@setItems }
+                                prefs.edit().putString("comboOut_${pr}_$code", nom).apply()
+                                scuf.send(ScufProtocol.writeRemapBrut(pr, code, 2, a, b, 0, 0))
+                                scuf.send(ScufProtocol.readRemap(pr))
+                                verifierEcriture(code, null, clavier = true)
+                            } else {
+                                prefs.edit().remove("comboOut_${pr}_$code").apply()
+                                scuf.send(ScufProtocol.writeRemap(pr, code, sorties[i].second))
+                                scuf.send(ScufProtocol.readRemap(pr))
+                                verifierEcriture(code, sorties[i].second)
+                            }
                         }.setNegativeButton("Annuler", null).show()
                 })
             }
@@ -2154,8 +2165,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return "Clavier : " + (mods + touche).joinToString(" + ")
     }
 
-    private fun actionTexte(code: Int, sortie: Int?): String =
-        ScufProtocol.clavier[code]?.let { clavierTexte(it) } ?: sortie?.let { outName(it) } ?: "désactivée"
+    private val COMBOS_FUSION = listOf("R1 + Rond" to ("R1" to "Rond"), "R1 + Triangle" to ("R1" to "Triangle"))
+
+    private fun actionTexte(code: Int, sortie: Int?): String {
+        val nomFusion = getSharedPreferences("etat", MODE_PRIVATE).getString("comboOut_${scufProfile}_$code", null)
+        return ScufProtocol.clavier[code]?.let { if (nomFusion != null) "$nomFusion (combinaison)" else clavierTexte(it) }
+            ?: sortie?.let { outName(it) } ?: "désactivée"
+    }
 
     private fun comboEntrees(): List<Pair<String, Int>> {
         val pal = physMap().entries.sortedBy { it.key }.map { "Palette ${it.key}" to it.value }
