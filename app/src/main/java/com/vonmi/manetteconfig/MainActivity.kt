@@ -2154,6 +2154,44 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }, 1800)
     }
 
+    // ----- Palettes (touches supplémentaires) assignées aux directions pour le SOCD -----
+    private fun palettesCard(): View {
+        val pr = scufProfile
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val std = BOUTONS_STANDARD.mapNotNull { stdCode(it) }.toSet()
+        val lue = if (remapProfile == pr) lastRemap else emptyList()
+        val extras = lue.filter { it.first !in std }
+        val dirs = listOf("Haut", "Bas", "Gauche", "Droite").mapNotNull { n -> stdCode(n)?.let { n to it } }
+        val v = mutableListOf<View>(
+            title("🕹️ Palettes en directions (SOCD) — profil ${pr + 1}"),
+            body("Assigne une palette ou touche supplémentaire à Haut, Bas, Gauche ou Droite : le mode SOCD choisi plus bas gère alors " +
+                "deux directions opposées pressées ensemble, y compris depuis les palettes. L'ancienne assignation est mémorisée pour pouvoir la remettre.")
+        )
+        if (extras.isEmpty()) v.add(body("Aucune touche supplémentaire lue : connecte la manette puis « Relire »."))
+        for ((code, sortie) in extras) {
+            val nom = inNames[code] ?: "Touche supplémentaire ${hex2(code)}"
+            val actuel = sortie?.let { outName(it) } ?: "désactivée"
+            v.add(label("$nom → $actuel"))
+            v.add(chipRow(dirs.map { it.first }, dirs.indexOfFirst { it.second == sortie }, ACCENT) { i ->
+                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }
+                val cle = "palOrig_${pr}_$code"
+                if (!prefs.contains(cle)) prefs.edit().putInt(cle, sortie ?: -1).apply()
+                scuf.send(ScufProtocol.writeRemap(pr, code, dirs[i].second))
+                scuf.send(ScufProtocol.readRemap(pr))
+                main.postDelayed({ rebuildKeepScroll() }, 1500)
+            })
+            if (prefs.getInt("palOrig_${pr}_$code", -1) >= 0) v.add(button("Remettre l'ancienne assignation") {
+                val o = prefs.getInt("palOrig_${pr}_$code", -1)
+                scuf.send(ScufProtocol.writeRemap(pr, code, o))
+                scuf.send(ScufProtocol.readRemap(pr))
+                prefs.edit().remove("palOrig_${pr}_$code").apply()
+                main.postDelayed({ rebuildKeepScroll() }, 1500)
+            })
+        }
+        v.add(button("Relire") { relire() })
+        return card(*v.toTypedArray())
+    }
+
     private fun controlerStandard(profil: Int, table: List<Pair<Int, Int?>>) {
         val (p, codes) = attenteStandard ?: return
         if (p != profil) return
@@ -2198,6 +2236,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ))
         content.addView(comboCard())
         content.addView(boutonsStandardCard())
+        content.addView(palettesCard())
         content.addView(socdCard())
         content.addView(card(
             title("Affichage des menus"),
