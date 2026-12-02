@@ -1905,6 +1905,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         buildLayoutSection(scufSection)
         content.addView(assignationsCard())
         content.addView(comboCard())
+        content.addView(explorationCard())
         content.addView(palettesCard())
         content.addView(croixCard())
         content.addView(toutRemettreCard())
@@ -2272,6 +2273,56 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 "\n\nTable brute :\n$tableBrute\n\nEnvoie-moi une capture de ce message.")
             .setPositiveButton("OK", null).show()
         rebuildKeepScroll()
+    }
+
+    // ----- Exploration prudente des codes d'action inconnus -----
+    private var explIn: Int? = null
+    private var explCode = 0x11
+
+    private fun explorationCard(): View {
+        val pr = scufProfile
+        val actuel = explIn?.let { i -> lastRemap.firstOrNull { it.first == i }?.second }
+        return card(
+            title("🔬 Explorer les codes d'action — profil ${pr + 1}"),
+            body("Expérimental. Écris un code d'action inconnu sur une palette, puis appuie dessus sur la console pour voir ce qu'il fait. " +
+                "Les codes 0x01 à 0x10 sont les boutons connus ; les autres sont à découvrir. L'assignation d'avant est mémorisée : « Remettre » la rétablit. " +
+                "Essaie sur une palette dont tu peux te passer."),
+            button("Palette ou bouton : ${comboNom(explIn)}") { comboChoix("Palette ou bouton", comboEntrees()) { explIn = it } },
+            label("Code à essayer : ${hex2(explCode)}" + (if (explIn != null) "   (actuel : ${actuel?.let { hex2(it) } ?: "désactivé"})" else "")),
+            twoButtons("− 1", { explCode = (explCode - 1) and 0xFF; rebuildKeepScroll() }, "+ 1", { explCode = (explCode + 1) and 0xFF; rebuildKeepScroll() }),
+            twoButtons("− 16", { explCode = (explCode - 16) and 0xFF; rebuildKeepScroll() }, "+ 16", { explCode = (explCode + 16) and 0xFF; rebuildKeepScroll() }),
+            button("Écrire ce code") { explorerEcrire() },
+            button("Remettre l'assignation d'avant") { explorerRemettre() })
+    }
+
+    private fun explorerEcrire() {
+        val pr = scufProfile
+        val i = explIn
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        if (i == null) { toast("Choisis d'abord la palette"); return }
+        if (remapProfile != pr || lastRemap.isEmpty()) { toast("Lis d'abord la table : bouton « Relire »"); return }
+        val cle = "palOrig_${pr}_$i"
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val avant = lastRemap.firstOrNull { it.first == i }?.second
+        if (avant != null && !prefs.contains(cle)) prefs.edit().putInt(cle, avant).apply()
+        scuf.send(ScufProtocol.writeRemap(pr, i, explCode))
+        scuf.send(ScufProtocol.readRemap(pr))
+        verifierEcriture(i, explCode)
+    }
+
+    private fun explorerRemettre() {
+        val pr = scufProfile
+        val i = explIn
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        if (i == null) { toast("Choisis d'abord la palette"); return }
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val cle = "palOrig_${pr}_$i"
+        val o = prefs.getInt(cle, -1)
+        if (o < 0) { toast("Rien de mémorisé pour cette palette"); return }
+        scuf.send(ScufProtocol.writeRemap(pr, i, o))
+        prefs.edit().remove(cle).apply()
+        scuf.send(ScufProtocol.readRemap(pr))
+        verifierEcriture(i, o)
     }
 
     private fun comboAppliquer() {
