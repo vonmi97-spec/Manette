@@ -3584,6 +3584,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun checkRestore(profile: Int, table: List<Pair<Int, Int?>>) {
         val pr = getSharedPreferences("scuf", MODE_PRIVATE)
         // Réparation unique : l'assistant de la v1.2 a pu assigner toutes les palettes du profil 3 à 0x01.
+        if (profile == 2 && !pr.getBoolean("fix396", false) && ScufProtocol.clavier.containsKey(0x18)) {
+            // La palette 0x18 est restée en touche de clavier (Maj+T) après les essais : retour à son action d'origine.
+            pr.edit().putBoolean("fix396", true).apply()
+            scuf.send(ScufProtocol.writeRemap(2, 0x18, 0x0B))
+            scuf.send(ScufProtocol.readRemap(2))
+            toast("Palette 0x18 remise à l'origine ✔")
+        }
         if (profile == 2 && !pr.getBoolean("fix378", false)) {
             // Remet les palettes 0x18 et 0x1C laissées par des essais (R1+Rond / R1+Triangle).
             pr.edit().putBoolean("fix378", true).apply()
