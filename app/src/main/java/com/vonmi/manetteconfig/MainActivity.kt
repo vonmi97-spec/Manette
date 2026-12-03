@@ -2003,8 +2003,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(fc24Card())
         content.addView(k26Card())
         content.addView(dragonCard())
-        content.addView(palettesCard())
-        content.addView(croixCard())
         content.addView(toutRemettreCard())
     }
 
