@@ -75,12 +75,12 @@ private object Jauges {
     fun hauteur() = (LIGNE * NB + 10f).toInt()
 
     fun dessiner(c: Canvas, largeur: Int, sortie: (Int) -> Int) {
-        val gauche = 150f; val droite = largeur - 110f
+        val gauche = 90f; val droite = largeur - 100f
         for (k in 1..NB) {
             val entree = k * 10
             val y = (k - 1) * LIGNE + 6f
             val s = sortie(entree).coerceIn(0, 100)
-            c.drawText("Entrée $entree %", 0f, y + 29f, txt)
+            c.drawText("$entree %", 0f, y + 29f, txt)
             c.drawRoundRect(gauche, y + 8f, droite, y + 30f, 11f, 11f, fond)
             if (s > 0) c.drawRoundRect(gauche, y + 8f, gauche + (droite - gauche) * s / 100f, y + 30f, 11f, 11f, barre)
             c.drawText("$s %", largeur.toFloat(), y + 29f, txtD)
