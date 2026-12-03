@@ -1909,32 +1909,45 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (gachettes) v.add(curvesRow(0x65, "Gâchette L2", "Gâchette R2"))
         if (sticks) v.addAll(debutMouViews("sticks", 0x63, 0x11, "des deux sticks"))
         if (gachettes) v.addAll(debutMouViews("gachettes", 0x65, 0x15, "des deux gâchettes"))
-        if (gachettes) v.add(button("Copier L2 vers R2 (mêmes réglages)") { copierL2versR2() })
+        if (sticks) v.addAll(boutonsCopie(true))
+        if (gachettes) v.addAll(boutonsCopie(false))
         return card(*v.toTypedArray())
     }
 
-    /** Recopie sur R2 la courbe, les zones mortes, les réglages avancés et la course de L2 (profil actif). */
-    private fun copierL2versR2() {
+    /** Recopie d'un côté sur l'autre la courbe, les zones mortes, les réglages avancés et la course (profil actif). */
+    private fun copierReglages(stick: Boolean, de: Int) {
         if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        val vers = 1 - de
         val pr = scufProfile
-        val pts = points(cfg[cfgKey(0x65, pr, 0)])
-        if (pts == null) { toast("Réglages de L2 pas encore lus : appuie sur « Relire »"); return }
-        AlertDialog.Builder(this).setMessage("Copier tous les réglages de L2 sur R2 (profil ${pr + 1}) ?")
+        val courbe = if (stick) 0x63 else 0x65
+        val blocs = if (stick) listOf(0x11, 0x13) else listOf(0x15, 0x17)
+        val noms = if (stick) listOf("stick gauche", "stick droit") else listOf("L2", "R2")
+        val pts = points(cfg[cfgKey(courbe, pr, de)])
+        if (pts == null) { toast("Réglages de ${noms[de]} pas encore lus : appuie sur « Relire »"); return }
+        AlertDialog.Builder(this).setMessage("Copier tous les réglages de ${noms[de]} sur ${noms[vers]} (profil ${pr + 1}) ?")
             .setPositiveButton("Copier") { _, _ ->
-                sendCurve(0x65, 1, pts)
-                for (code in listOf(0x15, 0x17)) {
-                    val p = cfg[cfgKey(code, pr, 0)]
-                    if (p != null && p.size >= 4 && p[2].toInt() == 0) sendBlock(code, 1, p.copyOfRange(3, p.size))
+                sendCurve(courbe, vers, pts)
+                for (code in blocs) {
+                    val p = cfg[cfgKey(code, pr, de)]
+                    if (p != null && p.size >= 4 && p[2].toInt() == 0) sendBlock(code, vers, p.copyOfRange(3, p.size))
                 }
                 val prefs = getSharedPreferences("etat", MODE_PRIVATE)
                 for (k in listOf("course", "sens")) {
-                    val v = prefs.getInt("${k}_${pr}_0", -1)
-                    if (v >= 0) prefs.edit().putInt("${k}_${pr}_1", v).apply() else prefs.edit().remove("${k}_${pr}_1").apply()
+                    val v = prefs.getInt("${k}_${pr}_$de", -1)
+                    if (v >= 0) prefs.edit().putInt("${k}_${pr}_$vers", v).apply() else prefs.edit().remove("${k}_${pr}_$vers").apply()
                 }
                 startVerify()
-                toast("L2 copiée sur R2 : appuie sur « Relire » pour vérifier")
+                toast("${noms[de]} copié sur ${noms[vers]} : appuie sur « Relire » pour vérifier")
                 rebuildKeepScroll()
             }.setNegativeButton("Annuler", null).show()
+    }
+
+    private fun boutonsCopie(stick: Boolean): List<View> {
+        val n = if (stick) listOf("stick gauche", "stick droit") else listOf("L2", "R2")
+        return listOf(
+            button("Copier ${n[0]} vers ${n[1]}") { copierReglages(stick, 0) },
+            button("Copier ${n[1]} vers ${n[0]}") { copierReglages(stick, 1) }
+        )
     }
 
     /** Réglage en un geste : zone coupée au début de la course (zone morte minimale) + courbe molle (+) ou vive (−) au départ. */
