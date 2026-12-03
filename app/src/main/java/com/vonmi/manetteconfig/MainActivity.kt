@@ -1700,6 +1700,21 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             { courseCible }, { courseCible = it })).toTypedArray())
     }
 
+    /** Renvoie à la manette les réglages affichés d'une gâchette (courbe, zones mortes, avancés) puis les vérifie à la relecture. */
+    private fun ecrireGachette(side: Int) {
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        val pr = scufProfile
+        val pts = points(cfg[cfgKey(0x65, pr, side)])
+        if (pts == null) { toast("Réglages pas encore lus : appuie sur « Relire »"); return }
+        sendCurve(0x65, side, pts)
+        for (code in listOf(0x15, 0x17)) {
+            val p = cfg[cfgKey(code, pr, side)]
+            if (p != null && p.size >= 4 && p[2].toInt() == 0) sendBlock(code, side, p.copyOfRange(3, p.size))
+        }
+        startVerify()
+        toast("Réglages de ${if (side == 0) "L2" else "R2"} envoyés, vérification en cours…")
+    }
+
     /** Réglages essentiels d'une gâchette : course et zones mortes. */
     private fun essentialTriggerCard(side: Int): View {
         val nom = if (side == 0) "Gâchette L2" else "Gâchette R2"
@@ -1713,6 +1728,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             main.postDelayed({ rebuildKeepScroll() }, 1200)
         })
         deadzoneSliders(v, 0x15, side)
+        v.add(button("✔ Écrire ces réglages dans la manette") { ecrireGachette(side) })
         v.add(body("Pour un vrai déclic instantané, bascule aussi l'interrupteur physique au dos de la manette."))
         return card(*v.toTypedArray())
     }
@@ -2957,6 +2973,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 v.add(boutonEssai(0x17, side, 1))
                 v.add(liveSlider("Actionnement (déclenchement des gâchettes réattribuées)", 0, 100, advByte(0x17, side, 2), "%") { x ->
                     writeAdv(0x17, side) { it[2] = x.toByte() } })
+                v.add(button("✔ Écrire ces réglages dans la manette") { ecrireGachette(side) })
             }
             if (cfg[cfgKey(if (stick) 0x13 else 0x17, scufProfile, side)] == null) v.add(body("Pas encore lu : connecte la manette puis « Relire »."))
             content.addView(card(*v.toTypedArray()))
