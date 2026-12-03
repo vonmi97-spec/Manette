@@ -2001,6 +2001,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         })
         buildLayoutSection(scufSection)
         content.addView(assignationsCard())
+        content.addView(fc24Card())
         content.addView(comboCard())
         content.addView(explorationCard())
         content.addView(palettesCard())
@@ -2364,6 +2365,42 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scuf.send(ScufProtocol.readRemap(pr))
         toast("Combinaison envoyée")
         main.postDelayed({ rebuildKeepScroll() }, 1500)
+    }
+
+    /** Réglage en un geste pour FC 24 : R1 sur la palette gauche haute, Triangle sur la palette droite haute (SAX inchangées). */
+    private fun fc24Card(): View = card(
+        title("Réglage FC 24 (palettes)"),
+        body("Met R1 sur la palette arrière gauche haute et Triangle sur la palette arrière droite haute. Tir placé : palette R1 + SAX droit (Rond). Passe de précision : palette R1 + palette Triangle. Les SAX (Croix, Rond) ne sont pas modifiées."),
+        button("Appliquer le réglage FC 24") { appliquerFc24() }
+    )
+
+    private fun appliquerFc24() {
+        val pr = scufProfile
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        if (remapProfile != pr || lastRemap.isEmpty()) { toast("Lis d'abord la table : bouton « Relire »"); return }
+        val p1 = ScufLayout.ALL_SLOTS.first { it.id == "P1" }.let { slotInput(it) }
+        val p3 = ScufLayout.ALL_SLOTS.first { it.id == "P3" }.let { slotInput(it) }
+        val r1 = stdCode("R1"); val tri = stdCode("Triangle")
+        val manque = listOfNotNull(
+            if (p1 == null) "palette gauche haute" else null, if (p3 == null) "palette droite haute" else null,
+            if (r1 == null) "action R1" else null, if (tri == null) "action Triangle" else null)
+        if (manque.isNotEmpty()) {
+            AlertDialog.Builder(this).setTitle("Réglage impossible pour l'instant")
+                .setMessage("L'appli ne connaît pas encore : ${manque.joinToString(", ")}.\n\nOuvre l'onglet Arrière, assigne une fois chaque palette (l'appli la reconnaît alors quand tu la presses) et nomme les actions R1 et Triangle, puis relance ce réglage.")
+                .setPositiveButton("OK", null).show()
+            return
+        }
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        for ((input, sortie) in listOf(p1!! to r1!!, p3!! to tri!!)) {
+            val avant = lastRemap.firstOrNull { it.first == input }?.second
+            val cle = "palOrig_${pr}_$input"
+            if (avant != null && !prefs.contains(cle)) prefs.edit().putInt(cle, avant).apply()
+            prefs.edit().remove("comboOut_${pr}_$input").apply()
+            scuf.send(ScufProtocol.writeRemap(pr, input, sortie))
+        }
+        scuf.send(ScufProtocol.readRemap(pr))
+        verifierEcriture(p3!!, tri!!)
+        toast("Réglage FC 24 envoyé : palette gauche haute = R1, palette droite haute = Triangle")
     }
 
     private var verifEnCours: Triple<Int, Int?, Boolean>? = null
