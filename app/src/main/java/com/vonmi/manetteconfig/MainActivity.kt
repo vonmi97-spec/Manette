@@ -1893,7 +1893,32 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (gachettes) v.add(curvesRow(0x65, "Gâchette L2", "Gâchette R2"))
         if (sticks) v.addAll(debutMouViews("sticks", 0x63, 0x11, "des deux sticks"))
         if (gachettes) v.addAll(debutMouViews("gachettes", 0x65, 0x15, "des deux gâchettes"))
+        if (gachettes) v.add(button("Copier L2 vers R2 (mêmes réglages)") { copierL2versR2() })
         return card(*v.toTypedArray())
+    }
+
+    /** Recopie sur R2 la courbe, les zones mortes, les réglages avancés et la course de L2 (profil actif). */
+    private fun copierL2versR2() {
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        val pr = scufProfile
+        val pts = points(cfg[cfgKey(0x65, pr, 0)])
+        if (pts == null) { toast("Réglages de L2 pas encore lus : appuie sur « Relire »"); return }
+        AlertDialog.Builder(this).setMessage("Copier tous les réglages de L2 sur R2 (profil ${pr + 1}) ?")
+            .setPositiveButton("Copier") { _, _ ->
+                sendCurve(0x65, 1, pts)
+                for (code in listOf(0x15, 0x17)) {
+                    val p = cfg[cfgKey(code, pr, 0)]
+                    if (p != null && p.size >= 4 && p[2].toInt() == 0) sendBlock(code, 1, p.copyOfRange(3, p.size))
+                }
+                val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+                for (k in listOf("course", "sens")) {
+                    val v = prefs.getInt("${k}_${pr}_0", -1)
+                    if (v >= 0) prefs.edit().putInt("${k}_${pr}_1", v).apply() else prefs.edit().remove("${k}_${pr}_1").apply()
+                }
+                startVerify()
+                toast("L2 copiée sur R2 : appuie sur « Relire » pour vérifier")
+                rebuildKeepScroll()
+            }.setNegativeButton("Annuler", null).show()
     }
 
     /** Réglage en un geste : zone coupée au début de la course (zone morte minimale) + courbe molle (+) ou vive (−) au départ. */
