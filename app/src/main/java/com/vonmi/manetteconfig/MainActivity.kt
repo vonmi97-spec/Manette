@@ -1476,13 +1476,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         liveT = listOf(l, r)
         liveInfo = body(if (scuf.ready) "Orange : ce que reçoit le jeu. Trait blanc : la gâchette." else "Connecte la manette pour voir les mouvements.")
             .apply { gravity = Gravity.CENTER }
-        val sw = switchRow("Inverser L2 et R2", false) { inverserGachettes(it) } as android.widget.Switch
-        inversionSwitch = sw
-        majInversion()
-        val milieu = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            addView(sw, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
+        val milieu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         row.addView(l, LinearLayout.LayoutParams(dp(80), ViewGroup.LayoutParams.WRAP_CONTENT))
         row.addView(milieu, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -3313,7 +3307,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(v)
         content.addView(body("Touche un bouton pour le changer. Blanc : modifié. Pointillés : pas encore identifié (voir « Avancé »).")
             .apply { gravity = Gravity.CENTER })
-        if (sec == 1) content.addView(inversionCard())
     }
 
     private fun identCard(): View {
