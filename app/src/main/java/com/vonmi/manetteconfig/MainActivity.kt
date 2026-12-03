@@ -1992,7 +1992,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (boutonsAvance) {
             content.addView(identCard())
             content.addView(detectionCard())
-            content.addView(socdCard())
             return
         }
         val zones = listOf(3, 0, 1, 2)
@@ -2002,12 +2001,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         buildLayoutSection(scufSection)
         content.addView(assignationsCard())
         content.addView(fc24Card())
-        content.addView(comboCard())
-        content.addView(explorationCard())
+        content.addView(k26Card())
         content.addView(palettesCard())
         content.addView(croixCard())
         content.addView(toutRemettreCard())
-        content.addView(socdCard())
     }
 
     /** Liste de toutes les assignations lues dans la manette ; touche une ligne pour la changer. */
@@ -2374,33 +2371,40 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         button("Appliquer le réglage FC 24") { appliquerFc24() }
     )
 
-    private fun appliquerFc24() {
+    private fun appliquerFc24() = appliquerPalettes(listOf("P1" to "R1", "P3" to "Triangle"), "FC 24")
+
+    /** Réglage 2K26 : actions rapides sur les 4 palettes arrière. */
+    private fun k26Card(): View = card(
+        title("Réglage 2K26 (actions rapides)"),
+        body("Met les actions rapides sur les palettes arrière : haute gauche = Carré (tir), basse gauche = Triangle (passe lobée / alley-oop), haute droite = Croix (passe), basse droite = Rond (passe rapide / vol). Tu gardes les pouces sur les sticks."),
+        button("Appliquer le réglage 2K26") { appliquerPalettes(listOf("P1" to "Carré", "P2" to "Triangle", "P3" to "Croix", "P4" to "Rond"), "2K26") }
+    )
+
+    private fun appliquerPalettes(plan: List<Pair<String, String>>, nom: String) {
         val pr = scufProfile
         if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
         if (remapProfile != pr || lastRemap.isEmpty()) { toast("Lis d'abord la table : bouton « Relire »"); return }
-        val p1 = ScufLayout.ALL_SLOTS.first { it.id == "P1" }.let { slotInput(it) }
-        val p3 = ScufLayout.ALL_SLOTS.first { it.id == "P3" }.let { slotInput(it) }
-        val r1 = stdCode("R1"); val tri = stdCode("Triangle")
-        val manque = listOfNotNull(
-            if (p1 == null) "palette gauche haute" else null, if (p3 == null) "palette droite haute" else null,
-            if (r1 == null) "action R1" else null, if (tri == null) "action Triangle" else null)
+        val paires = plan.map { (slot, out) -> Triple(slot, slotInput(ScufLayout.ALL_SLOTS.first { it.id == slot }), stdCode(out)) }
+        val manque = paires.flatMap { (slot, i, o) ->
+            listOfNotNull(if (i == null) "palette $slot" else null, if (o == null) "action ${plan.first { it.first == slot }.second}" else null)
+        }.distinct()
         if (manque.isNotEmpty()) {
             AlertDialog.Builder(this).setTitle("Réglage impossible pour l'instant")
-                .setMessage("L'appli ne connaît pas encore : ${manque.joinToString(", ")}.\n\nOuvre l'onglet Arrière, assigne une fois chaque palette (l'appli la reconnaît alors quand tu la presses) et nomme les actions R1 et Triangle, puis relance ce réglage.")
+                .setMessage("L'appli ne connaît pas encore : ${manque.joinToString(", ")}.\n\nOuvre l'onglet Arrière, assigne une fois chaque palette (l'appli la reconnaît quand tu la presses) et nomme les actions, puis relance ce réglage.")
                 .setPositiveButton("OK", null).show()
             return
         }
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        for ((input, sortie) in listOf(p1!! to r1!!, p3!! to tri!!)) {
-            val avant = lastRemap.firstOrNull { it.first == input }?.second
+        for ((_, input, sortie) in paires) {
+            val avant = lastRemap.firstOrNull { it.first == input!! }?.second
             val cle = "palOrig_${pr}_$input"
             if (avant != null && !prefs.contains(cle)) prefs.edit().putInt(cle, avant).apply()
             prefs.edit().remove("comboOut_${pr}_$input").apply()
-            scuf.send(ScufProtocol.writeRemap(pr, input, sortie))
+            scuf.send(ScufProtocol.writeRemap(pr, input!!, sortie!!))
         }
         scuf.send(ScufProtocol.readRemap(pr))
-        verifierEcriture(p3!!, tri!!)
-        toast("Réglage FC 24 envoyé : palette gauche haute = R1, palette droite haute = Triangle")
+        verifierEcriture(paires.last().second!!, paires.last().third!!)
+        toast("Réglage $nom envoyé")
     }
 
     private var verifEnCours: Triple<Int, Int?, Boolean>? = null
