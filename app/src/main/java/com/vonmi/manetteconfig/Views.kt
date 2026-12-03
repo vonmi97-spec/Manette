@@ -71,14 +71,14 @@ private object Jauges {
     private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEXT; textSize = 26f }
     private val txtD = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEXT; textSize = 26f; textAlign = Paint.Align.RIGHT }
     const val LIGNE = 44f
-    const val NB = 10
+    val ENTREES = listOf(1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100)
+    val NB = ENTREES.size
     fun hauteur() = (LIGNE * NB + 10f).toInt()
 
     fun dessiner(c: Canvas, largeur: Int, sortie: (Int) -> Int) {
         val gauche = 90f; val droite = largeur - 100f
-        for (k in 1..NB) {
-            val entree = k * 10
-            val y = (k - 1) * LIGNE + 6f
+        for ((k0, entree) in ENTREES.withIndex()) {
+            val y = k0 * LIGNE + 6f
             val s = sortie(entree).coerceIn(0, 100)
             c.drawText("$entree %", 0f, y + 29f, txt)
             c.drawRoundRect(gauche, y + 8f, droite, y + 30f, 11f, 11f, fond)
