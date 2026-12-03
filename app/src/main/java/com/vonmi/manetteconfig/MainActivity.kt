@@ -1891,7 +1891,41 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val v = mutableListOf<View>(title("Courbes dans la manette"))
         if (sticks) v.add(curvesRow(0x63, "Joystick gauche", "Joystick droit"))
         if (gachettes) v.add(curvesRow(0x65, "Gâchette L2", "Gâchette R2"))
+        if (sticks) v.addAll(debutMouViews("sticks", 0x63, 0x11, "des deux sticks"))
+        if (gachettes) v.addAll(debutMouViews("gachettes", 0x65, 0x15, "des deux gâchettes"))
         return card(*v.toTypedArray())
+    }
+
+    /** Réglage en un geste : zone coupée au début de la course (zone morte minimale) + courbe molle (+) ou vive (−) au départ. */
+    private fun debutMouViews(famille: String, codeCourbe: Int, codeAdv: Int, nom: String): List<View> {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        var zone = prefs.getInt("mou_${famille}_zone", 2)
+        var doux = prefs.getInt("mou_${famille}_vif", 0)
+        fun appliquer() {
+            if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+            val p = if (doux >= 0) 1.0 + doux / 40.0 else 1.0 / (1.0 + (-doux) / 40.0)
+            val pts = (0..10).map { i -> i * 10 to (if (i == 0) 0 else if (i == 10) 100 else (Math.pow(i / 10.0, p) * 100).toInt().coerceIn(0, 100)) }
+            for (side in 0..1) {
+                sendCurve(codeCourbe, side, pts)
+                writeAdv(codeAdv, side) { it[1] = zone.toByte() }
+            }
+            startVerify()
+            toast("Réglage envoyé : appuie sur « Relire » pour voir ce que la manette a gardé")
+        }
+        return listOf(
+            title("Réponse vive / molle ($nom)"),
+            body("Zone coupée : début de course ignoré (zone morte minimale, 0 à 15 %). " +
+                "Début de course : valeurs négatives = réponse VIVE (forte dès les petits mouvements), positives = molle, 0 = linéaire. " +
+                "Le 100 % est toujours atteint en fin de course."),
+            slider("Zone coupée", 0, 15, zone, "%") { zone = it; prefs.edit().putInt("mou_${famille}_zone", it).apply() },
+            slider("Début de course (− vif / + mou)", -100, 100, doux, "") { doux = it; prefs.edit().putInt("mou_${famille}_vif", it).apply() },
+            button("⚡ Réponse vive (zone 1 %, courbe relevée)") {
+                zone = 1; doux = -60
+                prefs.edit().putInt("mou_${famille}_zone", 1).putInt("mou_${famille}_vif", -60).apply()
+                appliquer(); rebuildKeepScroll()
+            },
+            button("Appliquer les curseurs aux deux côtés") { appliquer() }
+        )
     }
 
     private fun buildButtons() {
