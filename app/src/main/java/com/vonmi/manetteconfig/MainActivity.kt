@@ -2026,10 +2026,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 v.add(button("$nom → $actuel") {
                     if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
                     AlertDialog.Builder(this).setTitle("$nom envoie…")
-                        .setItems(sorties.map { it.first }.toTypedArray()) { _, i ->
+                        .setItems((sorties.map { it.first } + "➕ Deux touches ensemble…").toTypedArray()) { _, i ->
                             val cle = "palOrig_${pr}_$code"
                             val prefs = getSharedPreferences("etat", MODE_PRIVATE)
                             if (code !in stdCodes && !prefs.contains(cle) && sortie != null) prefs.edit().putInt(cle, sortie).apply()
+                            if (i >= sorties.size) { deuxTouches(code, sortie); return@setItems }
                             run {
                                 prefs.edit().remove("comboOut_${pr}_$code").apply()
                                 scuf.send(ScufProtocol.writeRemap(pr, code, sorties[i].second))
@@ -2313,6 +2314,33 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         v.add(button("Valider") { comboManette(1) })
         v.add(button("Retirer la touche de clavier de ce bouton") { comboRetirer() })
         return card(*v.toTypedArray())
+    }
+
+    /** Choix de deux boutons de manette, puis envoi d'une seule entrée « deux touches » pour la touche [code]. */
+    private fun deuxTouches(code: Int, sortieAvant: Int?) {
+        val noms = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
+        val coches = BooleanArray(noms.size)
+        val dlg = AlertDialog.Builder(this).setTitle("Choisis deux touches")
+            .setMultiChoiceItems(noms.map { it.first }.toTypedArray(), coches) { d, i, on ->
+                coches[i] = on
+                if (coches.count { it } > 2) { coches[i] = false; (d as AlertDialog).listView.setItemChecked(i, false) }
+                (d as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = coches.count { c -> c } == 2
+            }
+            .setPositiveButton("Assigner") { _, _ ->
+                val choisis = noms.filterIndexed { k, _ -> coches[k] }
+                if (choisis.size != 2) return@setPositiveButton
+                val pr = scufProfile
+                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@setPositiveButton }
+                val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+                val cle = "palOrig_${pr}_$code"
+                if (!prefs.contains(cle) && sortieAvant != null) prefs.edit().putInt(cle, sortieAvant).apply()
+                prefs.edit().putString("comboOut_${pr}_$code", choisis[0].first + " + " + choisis[1].first).apply()
+                scuf.send(ScufProtocol.writeRemapBrut(pr, code, 2, choisis[0].second, choisis[1].second, 0, 0))
+                scuf.send(ScufProtocol.readRemap(pr))
+                verifierEcriture(code, null, clavier = true)
+            }
+            .setNegativeButton("Annuler", null).show()
+        dlg.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
     }
 
     private var comboA: Int? = null
