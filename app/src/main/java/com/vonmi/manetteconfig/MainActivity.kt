@@ -1268,7 +1268,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val start = hautDraft[key] ?: prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h)
                 val ed = EditablePointsView(this, freeX = true) { p -> hautDraft[key] = p; show(p) }.apply { setPoints(start) }
                 show(ed.points())
-                v.add(body("Fais glisser les points pour ajuster la courbe, puis écris-la."))
+                v.add(body("Fais glisser les jauges pour ajuster la courbe, puis écris-la."))
                 v.add(ed); v.add(txt)
                 v.add(button("Courbe du préréglage") {
                     ed.setPoints(hauteurPoints(h)); hautDraft[key] = ed.points(); show(ed.points())
@@ -2857,7 +2857,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("Préréglage — $nom (profil ${scufProfile + 1})"),
             sp, ed, txt, sliders, sensBox,
 
-            body("Fais glisser les points orange dans tous les sens : rapproche-les là où tu veux plus de précision."),
+            body("Fais glisser chaque jauge : plus elle est remplie, plus la réponse est forte pour cet enfoncement."),
             button("Espacer les points tous les 10 %") {
                 val even = CurvePoints.even(ed.points())
                 customPts[key] = even; customBase[key] = even; resetSens()
@@ -3094,8 +3094,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             txt.text = fmt(ed.points())
             content.addView(card(
                 title("Personnalisé — $nom (profil ${scufProfile + 1})"),
-                body(if (actuelle != null) "Courbe actuelle de la manette. Fais glisser les points orange : à gauche = petit mouvement, en haut = réponse forte."
-                     else "Courbe pas encore lue (connecte la manette puis « Relire »). Fais glisser les points orange."),
+                body(if (actuelle != null) "Courbe actuelle de la manette. Fais glisser les jauges : en haut de la liste = petit enfoncement, jauge pleine = réponse forte."
+                     else "Courbe pas encore lue (connecte la manette puis « Relire »). Fais glisser les jauges."),
                 ed, txt,
                 LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL

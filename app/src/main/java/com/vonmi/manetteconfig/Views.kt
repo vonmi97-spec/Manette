@@ -179,82 +179,56 @@ class PointsView(ctx: Context) : View(ctx) {
     }
 }
 
-/** Courbe modifiable au doigt : 11 points. Avec [freeX], les points 2 à 10 se déplacent aussi horizontalement. */
-class EditablePointsView(ctx: Context, private val freeX: Boolean = false,
+/** Courbe modifiable au doigt, en jauges de pourcentage : une jauge par enfoncement (10 % à 90 %), à faire glisser. */
+class EditablePointsView(ctx: Context, @Suppress("UNUSED_PARAMETER") freeX: Boolean = false,
                          private val onChange: (List<Pair<Int, Int>>) -> Unit) : View(ctx) {
     private var pts = CurvePoints.EVEN.map { it to it }
     private var dragged = -1
-    private val grid = stroke(0x22FFFFFF, 1f)
-    private val axis = stroke(MUTED, 2f)
-    private val ref = stroke(0x44FFFFFF, 2f)
-    private val line = stroke(ACCENT, 6f)
-    private val dot = fill(ACCENT2)
-    private val dotFixed = fill(MUTED)
-    private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEXT; textAlign = Paint.Align.CENTER }
+    private val fond = fill(0xFF45474D.toInt())
+    private val barre = fill(ACCENT)
+    private val barreFixe = fill(MUTED)
+    private val poignee = fill(ACCENT2)
+    private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEXT; textSize = 28f }
+    private val txtD = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEXT; textSize = 28f; textAlign = Paint.Align.RIGHT }
+    private val ligne = 62f
+    private val gauche = 170f
+    private val droite get() = width - 120f
 
     fun setPoints(p: List<Pair<Int, Int>>) {
         val clean = CurvePoints.clean(p) ?: return
-        pts = if (freeX) clean else CurvePoints.even(clean)
+        pts = CurvePoints.even(clean)
         invalidate()
     }
 
     fun points(): List<Pair<Int, Int>> = pts
 
-    override fun onMeasure(w: Int, h: Int) {
-        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
-            val haut = (resources.displayMetrics.heightPixels * 0.52f).toInt()
-            setMeasuredDimension(minOf(MeasureSpec.getSize(w), (haut * 1.9f).toInt()), haut)
-        } else mesureVerticale(w, h)
-    }
-
-    private fun mesureVerticale(w: Int, h: Int) {
-        val s = MeasureSpec.getSize(w)
-        setMeasuredDimension(s, minOf((s * 0.75f).toInt(), (resources.displayMetrics.heightPixels * 0.6f).toInt()))
-    }
-
-    private val pad get() = width * 0.06f
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), (ligne * 10 + 10f).toInt())
 
     override fun onDraw(c: Canvas) {
-        val p = pad
-        val w = width - 2 * p; val h = height - 2 * p
-        for (i in 1..9) {
-            c.drawLine(p + w * i / 10f, p, p + w * i / 10f, p + h, grid)
-            c.drawLine(p, p + h * i / 10f, p + w, p + h * i / 10f, grid)
-        }
-        c.drawRect(p, p, p + w, p + h, axis)
-        c.drawLine(p, p + h, p + w, p, ref)
-        val path = Path()
-        for (i in 0..10) {
-            val x = p + w * pts[i].first / 100f; val y = p + h - pts[i].second / 100f * h
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        c.drawPath(path, line)
-        txt.textSize = width * 0.028f
-        for (i in 0..10) {
-            val x = p + w * pts[i].first / 100f; val y = p + h - pts[i].second / 100f * h
-            c.drawCircle(x, y, if (i in 1..9) width * 0.022f else width * 0.012f, if (i in 1..9) dot else dotFixed)
-            if (i in 1..9) c.drawText("${pts[i].second}", x, (y - width * 0.03f).coerceAtLeast(txt.textSize), txt)
+        for (k in 1..10) {
+            val y = (k - 1) * ligne + 6f
+            val v = pts[k].second.coerceIn(0, 100)
+            val fixe = k == 10
+            c.drawText("Entrée ${k * 10} %", 0f, y + 38f, txt)
+            c.drawRoundRect(gauche, y + 12f, droite, y + 38f, 13f, 13f, fond)
+            val fin = gauche + (droite - gauche) * v / 100f
+            if (v > 0) c.drawRoundRect(gauche, y + 12f, fin, y + 38f, 13f, 13f, if (fixe) barreFixe else barre)
+            if (!fixe) c.drawCircle(fin, y + 25f, 24f, poignee)
+            c.drawText("$v %", width.toFloat(), y + 38f, txtD)
         }
     }
 
     @android.annotation.SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
-        val p = pad
-        val w = width - 2 * p; val h = height - 2 * p
-        val x = Math.round((e.x - p) / w * 100)
-        val y = (((p + h - e.y) / h) * 100).toInt()
         if (e.action == android.view.MotionEvent.ACTION_DOWN) {
             parent?.requestDisallowInterceptTouchEvent(true)
-            // Point le plus proche du doigt (distance à l'écran), ou la colonne touchée si l'entrée est fixe
-            dragged = (1..9).minByOrNull { i ->
-                val dx = p + w * pts[i].first / 100f - e.x
-                val dy = if (freeX) p + h - h * pts[i].second / 100f - e.y else 0f
-                dx * dx + dy * dy
-            } ?: -1
+            val k = (e.y / ligne).toInt() + 1
+            dragged = if (k in 1..9) k else -1
         }
         if (e.action == android.view.MotionEvent.ACTION_DOWN || e.action == android.view.MotionEvent.ACTION_MOVE) {
             if (dragged in 1..9) {
-                pts = CurvePoints.move(pts, dragged, if (freeX) x else pts[dragged].first, y)
+                val y = Math.round((e.x - gauche) / (droite - gauche) * 100f)
+                pts = CurvePoints.move(pts, dragged, pts[dragged].first, y)
                 invalidate()
                 onChange(points())
             }
