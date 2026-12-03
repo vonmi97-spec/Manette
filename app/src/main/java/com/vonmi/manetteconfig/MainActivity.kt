@@ -2002,6 +2002,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(assignationsCard())
         content.addView(fc24Card())
         content.addView(k26Card())
+        content.addView(dragonCard())
         content.addView(palettesCard())
         content.addView(croixCard())
         content.addView(toutRemettreCard())
@@ -2378,6 +2379,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         title("Réglage 2K26 (actions rapides)"),
         body("Met les actions rapides sur les palettes arrière : haute gauche = Carré (tir), basse gauche = Triangle (passe lobée / alley-oop), haute droite = Croix (passe), basse droite = Rond (passe rapide / vol). Tu gardes les pouces sur les sticks."),
         button("Appliquer le réglage 2K26") { appliquerPalettes(listOf("P1" to "Carré", "P2" to "Triangle", "P3" to "Croix", "P4" to "Rond"), "2K26") }
+    )
+
+    /** Réglage Dragon Age: The Veilguard : actions de combat sur les palettes. */
+    private fun dragonCard(): View = card(
+        title("Réglage Dragon Age Veilguard"),
+        body("Met les actions de combat sur les palettes arrière pour garder le stick droit (caméra) libre : haute gauche = Croix (esquive / saut), basse gauche = Rond (parade), haute droite = Carré (attaque légère), basse droite = Triangle (attaque lourde)."),
+        button("Appliquer le réglage Veilguard") { appliquerPalettes(listOf("P1" to "Croix", "P2" to "Rond", "P3" to "Carré", "P4" to "Triangle"), "Veilguard") }
     )
 
     private fun appliquerPalettes(plan: List<Pair<String, String>>, nom: String) {
