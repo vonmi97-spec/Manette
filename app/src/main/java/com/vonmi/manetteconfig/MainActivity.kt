@@ -862,8 +862,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 })
             }
         }
-        // Taux : celui choisi pour le jeu actif, sinon 1000 Hz avec le Boost, sinon celui d'avant
-        val taux = jeu?.let { tauxJeu(it.id) } ?: 3.takeIf { boost }
+        // Taux : celui choisi pour le jeu actif, sinon celui du Boost (250 Hz par défaut, limite PS5), sinon celui d'avant
+        val taux = jeu?.let { tauxJeu(it.id) } ?: tauxBoost().takeIf { boost }
         if (taux != null) {
             base.getOrPut("poll") { "${pollingIdx ?: -1}" }
             scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, taux))
@@ -1030,9 +1030,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("⚡ Mode Boost" + if (actif) " — actif (${BOOST[prefs.getInt("boostLevel_$pr", 1)]})" else ""),
             body("Profil ${pr + 1}. Léger, Fort et Max : réponse plus forte dès les petits mouvements, 100 % atteint plus tôt, " +
                 "zone morte maximale réglée aussi. Ultra lent et Très lent : l'inverse, début de course très doux, 100 % seulement à fond. " +
-                "Tous mettent le taux de réponse à 1000 Hz. " +
+                "Tous mettent le taux de réponse choisi plus bas (250 Hz par défaut, la limite de la PS5 ; 1000 Hz pour le PC). " +
                 "Désactiver remet tes réglages d'avant.\nLe maximum reste 100 % : la vitesse maximale dépend du jeu."),
-            label("Niveau (un seul à la fois)"), chips, apercu, *interrupteurs.toTypedArray()
+            label("Niveau (un seul à la fois)"), chips, apercu,
+            label("Taux de réponse du Boost"),
+            chipRow(ScufProtocol.POLLING_HZ.take(4).map { "$it Hz" }, tauxBoost(), ACCENT2) { i ->
+                getSharedPreferences("etat", MODE_PRIVATE).edit().putInt("pollBoost", i).apply()
+                if (actif && layersReady()) applyLayers()
+                rebuildKeepScroll()
+            },
+            *interrupteurs.toTypedArray()
         )
     }
 
@@ -1380,6 +1387,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Taux de réponse choisi pour un jeu (indice dans POLLING_HZ), ou null pour ne rien changer. */
     private fun tauxJeu(id: String) = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollJeu_$id", -1)
         .takeIf { it in ScufProtocol.POLLING_HZ.indices }
+
+    /** Taux de réponse appliqué par le Boost : indice dans POLLING_HZ, 250 Hz par défaut (limite de la PS5). */
+    private fun tauxBoost() = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollBoost", 1).coerceIn(0, 3)
 
     private fun gamesCard(): View {
         val pr = scufProfile
