@@ -960,7 +960,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun restoreEntry(entry: String) {
         val kv = entry.split("=", limit = 2); if (kv.size != 2) return
         val (k, v) = kv[0] to kv[1]
-        if (k == "poll") { v.toIntOrNull()?.takeIf { it in 0..3 }?.let { scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, it)) }; return }
+        if (k == "poll") { v.toIntOrNull()?.takeIf { it in 0..4 }?.let { scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, it)) }; return }
         val parts = k.split(":")
         if (parts.size != 3 || v.length % 2 != 0) return
         val code = parts[0].toInt(); val side = parts[2].toInt()
@@ -2937,7 +2937,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(card(
             title("Taux de réponse (polling)"),
             body("Nombre de fois par seconde où la manette envoie l'état des touches. Plus il est élevé, plus la réponse est rapide (mais la batterie dure un peu moins).\n\n" +
-                "Selon SCUF, ce réglage s'applique surtout sur PC ; sur PS5 la manette est limitée à 250 Hz."),
+                "Selon SCUF, ce réglage s'applique surtout sur PC ; sur PS5 la manette est limitée à 250 Hz.\n\n2000 Hz est un essai : la manette accepte le code, mais rien ne prouve qu'elle envoie vraiment plus vite qu'à 1000 Hz. Vérifie avec un testeur de fréquence en USB."),
             label("Réglage actuel : $actuel"),
             chipRow(ScufProtocol.POLLING_HZ.map { "$it Hz" }, pollingIdx ?: -1, ACCENT2) { idx ->
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }

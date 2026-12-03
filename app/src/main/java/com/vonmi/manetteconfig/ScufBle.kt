@@ -99,7 +99,7 @@ object ScufProtocol {
     /** Directions opposées sur la croix : réglage global, 0 = Neutre … 4. */
     const val READ_SOCD = 0x56
     const val WRITE_SOCD = 0x57
-    val POLLING_HZ = listOf(125, 250, 500, 1000)
+    val POLLING_HZ = listOf(125, 250, 500, 1000, 2000)
 
     /** Commandes de lecture par profil et par côté (0 = gauche, 1 = droite). */
     val SIDE_READS = listOf(0x63, 0x65, 0x11, 0x13, 0x15, 0x17)
