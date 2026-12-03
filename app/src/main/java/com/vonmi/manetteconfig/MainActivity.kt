@@ -1926,11 +1926,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         var zone = prefs.getInt("mou_${famille}_zone", if (famille == "sticks") 5 else 2)
         var doux = prefs.getInt("mou_${famille}_vif", 0)
-        fun appliquer() {
+        fun appliquer(cotes: IntRange = 0..1) {
             if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
             val p = if (doux >= 0) 1.0 + doux / 40.0 else 1.0 / (1.0 + (-doux) / 40.0)
             val pts = (0..10).map { i -> i * 10 to (if (i == 0) 0 else if (i == 10) 100 else (Math.pow(i / 10.0, p) * 100).toInt().coerceIn(0, 100)) }
-            for (side in 0..1) {
+            for (side in cotes) {
                 sendCurve(codeCourbe, side, pts)
                 writeAdv(codeAdv, side) { it[1] = zone.toByte() }
             }
@@ -1949,6 +1949,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 prefs.edit().putInt("mou_${famille}_zone", zone).putInt("mou_${famille}_vif", -60).apply()
                 appliquer(); rebuildKeepScroll()
             },
+            *(if (famille == "gachettes") arrayOf(button("⚡ Rendre R2 plus vive (R2 seulement, zone 0 %)") {
+                zone = 0; doux = -70
+                prefs.edit().putInt("mou_${famille}_zone", 0).putInt("mou_${famille}_vif", -70).apply()
+                appliquer(1..1); rebuildKeepScroll()
+            }) else emptyArray<View>()),
             button("Appliquer les curseurs aux deux côtés") { appliquer() }
         )
     }
