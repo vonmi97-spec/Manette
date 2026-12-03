@@ -1030,15 +1030,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("⚡ Mode Boost" + if (actif) " — actif (${BOOST[prefs.getInt("boostLevel_$pr", 1)]})" else ""),
             body("Profil ${pr + 1}. Léger, Fort et Max : réponse plus forte dès les petits mouvements, 100 % atteint plus tôt, " +
                 "zone morte maximale réglée aussi. Ultra lent et Très lent : l'inverse, début de course très doux, 100 % seulement à fond. " +
-                "Tous mettent le taux de réponse choisi plus bas (250 Hz par défaut, la limite de la PS5 ; 1000 Hz pour le PC). " +
+                "Tous mettent le taux de réponse à 250 Hz. " +
                 "Désactiver remet tes réglages d'avant.\nLe maximum reste 100 % : la vitesse maximale dépend du jeu."),
             label("Niveau (un seul à la fois)"), chips, apercu,
-            label("Taux de réponse du Boost"),
-            chipRow(ScufProtocol.POLLING_HZ.take(4).map { "$it Hz" }, tauxBoost(), ACCENT2) { i ->
-                getSharedPreferences("etat", MODE_PRIVATE).edit().putInt("pollBoost", i).apply()
-                if (actif && layersReady()) applyLayers()
-                rebuildKeepScroll()
-            },
             *interrupteurs.toTypedArray()
         )
     }
@@ -1386,10 +1380,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Taux de réponse choisi pour un jeu (indice dans POLLING_HZ), ou null pour ne rien changer. */
     private fun tauxJeu(id: String) = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollJeu_$id", -1)
-        .takeIf { it in ScufProtocol.POLLING_HZ.indices }
+        .takeIf { it == 1 }   // seul 250 Hz est proposé
 
     /** Taux de réponse appliqué par le Boost : indice dans POLLING_HZ, 250 Hz par défaut (limite de la PS5). */
-    private fun tauxBoost() = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollBoost", 1).coerceIn(0, 3)
+    private fun tauxBoost() = 1   // 250 Hz, seul taux proposé
 
     private fun gamesCard(): View {
         val pr = scufProfile
@@ -1407,9 +1401,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 main.postDelayed({ rebuildKeepScroll() }, 1700)
             })
             v.add(label("Taux de réponse pour ce jeu"))
-            v.add(chipRow(listOf("Inchangé") + ScufProtocol.POLLING_HZ.map { "$it Hz" }, (tauxJeu(g.id) ?: -1) + 1, ACCENT2) { i ->
+            v.add(chipRow(listOf("Inchangé", "250 Hz"), if (tauxJeu(g.id) == 1) 1 else 0, ACCENT2) { i ->
                 if (actif?.id == g.id && !layersReady()) return@chipRow
-                prefs.edit().putInt("pollJeu_${g.id}", i - 1).apply()
+                prefs.edit().putInt("pollJeu_${g.id}", if (i == 1) 1 else -1).apply()
                 if (actif?.id == g.id) applyLayers()
                 rebuildKeepScroll()
             })
@@ -2946,22 +2940,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val actuel = pollingIdx?.let { "${ScufProtocol.POLLING_HZ.getOrNull(it) ?: "?"} Hz" } ?: "pas encore lu"
         content.addView(card(
             title("Taux de réponse (polling)"),
-            body("Nombre de fois par seconde où la manette envoie l'état des touches. Plus il est élevé, plus la réponse est rapide (mais la batterie dure un peu moins).\n\n" +
-                "Selon SCUF, ce réglage s'applique surtout sur PC ; sur PS5 la manette est limitée à 250 Hz.\n\n2000 Hz est un essai : la manette accepte le code, mais rien ne prouve qu'elle envoie vraiment plus vite qu'à 1000 Hz. Vérifie avec un testeur de fréquence en USB."),
+            body("Nombre de fois par seconde où la manette envoie l'état des touches. Sur PS5, la manette est limitée à 250 Hz : c'est le seul taux proposé."),
             label("Réglage actuel : $actuel"),
-            chipRow(ScufProtocol.POLLING_HZ.map { "$it Hz" }, pollingIdx ?: -1, ACCENT2) { idx ->
+            chipRow(listOf("250 Hz"), if (pollingIdx == 1) 0 else -1, ACCENT2) { _ ->
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }
-                scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, idx))
+                scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, 1))
                 scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
             },
-            button("Relire") { if (scuf.ready) scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING)) else toast("Connecte d'abord la manette") },
-            button("Essai expérimental : au-delà de 1000 Hz") {
-                AlertDialog.Builder(this).setTitle("Essai non garanti")
-                    .setMessage("Aucun code au-delà de 1000 Hz n'est connu. L'appli envoie le code suivant, relit la manette, " +
-                        "puis remet ton taux. La manette peut mal réagir : si c'est le cas, éteins-la et rallume-la.")
-                    .setPositiveButton("Essayer") { _, _ -> essaiPolling() }
-                    .setNegativeButton("Annuler", null).show()
-            }
+            button("Relire") { if (scuf.ready) scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING)) else toast("Connecte d'abord la manette") }
         ))
     }
 
