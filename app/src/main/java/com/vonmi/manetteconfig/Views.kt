@@ -64,40 +64,40 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
     }
 }
 
-/** Courbe de réponse d'un joystick. */
+/** Jauges de pourcentage : pour chaque enfoncement (entrée), la réponse obtenue (sortie). */
+private object Jauges {
+    private val fond = fill(0xFF45474D.toInt())
+    private val barre = fill(ACCENT)
+    private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEXT; textSize = 26f }
+    private val txtD = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEXT; textSize = 26f; textAlign = Paint.Align.RIGHT }
+    const val LIGNE = 44f
+    const val NB = 10
+    fun hauteur() = (LIGNE * NB + 10f).toInt()
+
+    fun dessiner(c: Canvas, largeur: Int, sortie: (Int) -> Int) {
+        val gauche = 150f; val droite = largeur - 110f
+        for (k in 1..NB) {
+            val entree = k * 10
+            val y = (k - 1) * LIGNE + 6f
+            val s = sortie(entree).coerceIn(0, 100)
+            c.drawText("Entrée $entree %", 0f, y + 29f, txt)
+            c.drawRoundRect(gauche, y + 8f, droite, y + 30f, 11f, 11f, fond)
+            if (s > 0) c.drawRoundRect(gauche, y + 8f, gauche + (droite - gauche) * s / 100f, y + 30f, 11f, 11f, barre)
+            c.drawText("$s %", largeur.toFloat(), y + 29f, txtD)
+        }
+    }
+}
+
+/** Réponse d'un joystick, en jauges de pourcentage. */
 class CurveView(ctx: Context) : View(ctx) {
     var deadzone = 8; var sens = 100; var curve = Curve.LINEAR
-    private val axis = stroke(MUTED, 2f)
-    private val ref = stroke(0x44FFFFFF, 2f)
-    private val line = stroke(ACCENT, 6f)
 
     fun set(dz: Int, s: Int, cv: Curve) { deadzone = dz; sens = s; curve = cv; invalidate() }
 
-    override fun onMeasure(w: Int, h: Int) {
-        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
-            val haut = (resources.displayMetrics.heightPixels * 0.4f).toInt()
-            setMeasuredDimension(minOf(MeasureSpec.getSize(w), (haut * 1.9f).toInt()), haut)
-        } else mesureVerticale(w, h)
-    }
-
-    private fun mesureVerticale(w: Int, h: Int) {
-        val s = MeasureSpec.getSize(w)
-        setMeasuredDimension(s, minOf((s * 0.55f).toInt(), (resources.displayMetrics.heightPixels * 0.45f).toInt()))
-    }
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), Jauges.hauteur())
 
     override fun onDraw(c: Canvas) {
-        val pad = 20f
-        val w = width - 2 * pad; val h = height - 2 * pad
-        c.drawRect(pad, pad, pad + w, pad + h, axis)
-        c.drawLine(pad, pad + h, pad + w, pad, ref)
-        val path = Path()
-        for (i in 0..100) {
-            val n = i / 100f
-            val v = curveValue(n, deadzone, sens, curve)
-            val x = pad + n * w; val y = pad + h - v * h
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        c.drawPath(path, line)
+        Jauges.dessiner(c, width) { e -> (curveValue(e / 100f, deadzone, sens, curve) * 100f).toInt() }
     }
 }
 
@@ -153,41 +153,29 @@ class ButtonLamp(ctx: Context, val label: String) : View(ctx) {
     }
 }
 
-/** Courbe définie par des points (x, y) de 0 à 100, telle que stockée dans la manette. */
+/** Courbe définie par des points (x, y) de 0 à 100, telle que stockée dans la manette, affichée en jauges de pourcentage. */
 class PointsView(ctx: Context) : View(ctx) {
     private var pts: List<Pair<Int, Int>> = emptyList()
-    private val axis = stroke(MUTED, 2f)
-    private val ref = stroke(0x44FFFFFF, 2f)
-    private val line = stroke(ACCENT, 6f)
-    private val dot = fill(ACCENT2)
 
     fun set(p: List<Pair<Int, Int>>) { pts = p; invalidate() }
 
-    override fun onMeasure(w: Int, h: Int) {
-        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
-            val haut = (resources.displayMetrics.heightPixels * 0.34f).toInt()
-            setMeasuredDimension(minOf(MeasureSpec.getSize(w), (haut * 1.9f).toInt()), haut)
-        } else mesureVerticale(w, h)
-    }
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), Jauges.hauteur())
 
-    private fun mesureVerticale(w: Int, h: Int) {
-        val s = MeasureSpec.getSize(w)
-        setMeasuredDimension(s, minOf((s * 0.5f).toInt(), (resources.displayMetrics.heightPixels * 0.45f).toInt()))
+    /** Sortie (0 à 100) pour une entrée donnée, par interpolation entre les points. */
+    private fun sortie(e: Int): Int {
+        val p = pts.sortedBy { it.first }
+        if (p.isEmpty()) return 0
+        if (e <= p.first().first) return p.first().second
+        for (i in 1 until p.size) {
+            val (x0, y0) = p[i - 1]; val (x1, y1) = p[i]
+            if (e <= x1) return if (x1 == x0) y1 else y0 + (y1 - y0) * (e - x0) / (x1 - x0)
+        }
+        return p.last().second
     }
 
     override fun onDraw(c: Canvas) {
-        val pad = 20f
-        val w = width - 2 * pad; val h = height - 2 * pad
-        c.drawRect(pad, pad, pad + w, pad + h, axis)
-        c.drawLine(pad, pad + h, pad + w, pad, ref)
         if (pts.isEmpty()) return
-        val path = Path()
-        pts.forEachIndexed { i, (x, y) ->
-            val px = pad + x / 100f * w; val py = pad + h - y / 100f * h
-            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-        }
-        c.drawPath(path, line)
-        pts.forEach { (x, y) -> c.drawCircle(pad + x / 100f * w, pad + h - y / 100f * h, 7f, dot) }
+        Jauges.dessiner(c, width) { e -> sortie(e) }
     }
 }
 
