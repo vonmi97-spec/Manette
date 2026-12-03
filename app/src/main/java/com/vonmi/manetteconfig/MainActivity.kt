@@ -1929,19 +1929,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 v.add(button("$nom → $actuel") {
                     if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
                     AlertDialog.Builder(this).setTitle("$nom envoie…")
-                        .setItems((sorties.map { it.first } + COMBOS_FUSION.map { it.first + " (combinaison)" }).toTypedArray()) { _, i ->
+                        .setItems(sorties.map { it.first }.toTypedArray()) { _, i ->
                             val cle = "palOrig_${pr}_$code"
                             val prefs = getSharedPreferences("etat", MODE_PRIVATE)
                             if (code !in stdCodes && !prefs.contains(cle) && sortie != null) prefs.edit().putInt(cle, sortie).apply()
-                            if (i >= sorties.size) {
-                                val (nom, paire) = COMBOS_FUSION[i - sorties.size]
-                                val a = stdCode(paire.first); val b = stdCode(paire.second)
-                                if (a == null || b == null) { toast("Boutons introuvables"); return@setItems }
-                                prefs.edit().putString("comboOut_${pr}_$code", nom).apply()
-                                scuf.send(ScufProtocol.writeRemapClavier(pr, code, FUSION_CLAVIER.getValue(nom), 0xE1))
-                                scuf.send(ScufProtocol.readRemap(pr))
-                                verifierEcriture(code, null, clavier = true)
-                            } else {
+                            run {
                                 prefs.edit().remove("comboOut_${pr}_$code").apply()
                                 scuf.send(ScufProtocol.writeRemap(pr, code, sorties[i].second))
                                 scuf.send(ScufProtocol.readRemap(pr))
@@ -3278,28 +3270,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             addGroup(name, codes, true)
         }
         addGroup("Autres codes", remaining, false)
-        list.addView(label("Combinaisons (envoyées comme Maj + O / Maj + T, clavier)"))
-        val ligneCombos = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for ((nom, paire) in COMBOS_FUSION) {
-            val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-            val actif = prefs.getString("comboOut_${profile}_$input", null) == nom && ScufProtocol.clavier.containsKey(input)
-            ligneCombos.addView(Button(this).apply {
-                text = (if (actif) "✓ " else "") + nom; isAllCaps = false; textSize = 15f
-                background = rounded(if (actif) ACCENT else CHIP, dp(12).toFloat())
-                setTextColor(if (actif) 0xFF000000.toInt() else TEXT)
-                setOnClickListener {
-                    dialog?.dismiss()
-                    val x = stdCode(paire.first); val y = stdCode(paire.second)
-                    if (!scuf.ready) { toast("Connecte d'abord la manette"); return@setOnClickListener }
-                    if (x == null || y == null) { toast("Boutons introuvables"); return@setOnClickListener }
-                    prefs.edit().putString("comboOut_${profile}_$input", nom).apply()
-                    scuf.send(ScufProtocol.writeRemapClavier(profile, input, FUSION_CLAVIER.getValue(nom), 0xE1))
-                    scuf.send(ScufProtocol.readRemap(profile))
-                    verifierEcriture(input, null, clavier = true)
-                }
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
-        }
-        list.addView(ligneCombos)
 
         dialog = AlertDialog.Builder(this).setTitle("${slot.label} — profil ${profile + 1}")
             .setView(ScrollView(this).apply { addView(list) })
@@ -3491,6 +3461,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun checkRestore(profile: Int, table: List<Pair<Int, Int?>>) {
         val pr = getSharedPreferences("scuf", MODE_PRIVATE)
         // Réparation unique : l'assistant de la v1.2 a pu assigner toutes les palettes du profil 3 à 0x01.
+        if (profile == 2 && !pr.getBoolean("fix378", false)) {
+            // Remet les palettes 0x18 et 0x1C laissées par des essais (R1+Rond / R1+Triangle).
+            pr.edit().putBoolean("fix378", true).apply()
+            val t = table.toMap()
+            var change = false
+            if (t[0x18] == 0x07) { scuf.send(ScufProtocol.writeRemap(2, 0x18, 0x0B)); change = true }
+            if (t[0x1C] == 0x0C) { scuf.send(ScufProtocol.writeRemap(2, 0x1C, 0x10)); change = true }
+            if (change) { scuf.send(ScufProtocol.readRemap(2)); toast("Palettes d'essai remises à l'origine ✔") }
+        }
         if (profile == 2 && !pr.getBoolean("fix12", false)) {
             val extras = table.filter { it.first >= 0x11 && it.second != null }
             if (extras.size >= 3 && extras.all { it.second == 0x01 }) {
