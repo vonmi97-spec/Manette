@@ -1,0 +1,23 @@
+name: ManetteConfig
+options:
+  bundleIdPrefix: com.vonmi
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  ManetteConfig:
+    type: application
+    platform: iOS
+    sources: [ManetteConfig]
+    info:
+      path: ManetteConfig/Info.plist
+      properties:
+        CFBundleDisplayName: Manette Config
+        NSBluetoothAlwaysUsageDescription: "Manette Config se connecte à votre manette SCUF par Bluetooth pour la configurer."
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vonmi.manetteconfig
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"

@@ -1,0 +1,40 @@
+name: Compiler l'app iOS
+on:
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+      - name: Générer le projet Xcode
+        working-directory: ios
+        run: xcodegen generate
+      - name: Compiler (sans signature)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project ManetteConfig.xcodeproj -scheme ManetteConfig -sdk iphoneos -configuration Release \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | tail -n 200
+      - name: Fabriquer l'IPA non signé
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/ManetteConfig.app Payload/
+          zip -qr ManetteConfig.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ManetteConfig-IPA
+          path: ios/ManetteConfig.ipa
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/heads/claude/ios-')
+        with:
+          tag_name: ios-${{ github.run_number }}
+          name: Manette Config iOS ${{ github.ref_name }}
+          files: ios/ManetteConfig.ipa
+          make_latest: false
