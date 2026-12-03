@@ -1899,7 +1899,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Réglage en un geste : zone coupée au début de la course (zone morte minimale) + courbe molle (+) ou vive (−) au départ. */
     private fun debutMouViews(famille: String, codeCourbe: Int, codeAdv: Int, nom: String): List<View> {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        var zone = prefs.getInt("mou_${famille}_zone", 2)
+        var zone = prefs.getInt("mou_${famille}_zone", if (famille == "sticks") 5 else 2)
         var doux = prefs.getInt("mou_${famille}_vif", 0)
         fun appliquer() {
             if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
@@ -1919,9 +1919,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 "Le 100 % est toujours atteint en fin de course."),
             slider("Zone coupée", 0, 15, zone, "%") { zone = it; prefs.edit().putInt("mou_${famille}_zone", it).apply() },
             slider("Début de course (− vif / + mou)", -100, 100, doux, "") { doux = it; prefs.edit().putInt("mou_${famille}_vif", it).apply() },
-            button("⚡ Réponse vive (zone 1 %, courbe relevée)") {
-                zone = 1; doux = -60
-                prefs.edit().putInt("mou_${famille}_zone", 1).putInt("mou_${famille}_vif", -60).apply()
+            button("⚡ Réponse vive (zone ${if (famille == "sticks") 5 else 1} %, courbe relevée)") {
+                zone = if (famille == "sticks") 5 else 1; doux = -60
+                prefs.edit().putInt("mou_${famille}_zone", zone).putInt("mou_${famille}_vif", -60).apply()
                 appliquer(); rebuildKeepScroll()
             },
             button("Appliquer les curseurs aux deux côtés") { appliquer() }
