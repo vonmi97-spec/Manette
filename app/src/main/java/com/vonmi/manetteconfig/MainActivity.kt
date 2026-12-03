@@ -1380,7 +1380,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Taux de réponse choisi pour un jeu (indice dans POLLING_HZ), ou null pour ne rien changer. */
     private fun tauxJeu(id: String) = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollJeu_$id", -1)
-        .takeIf { it == 0 || it == 1 }   // 125 Hz ou 250 Hz
+        .takeIf { it in 0..3 }   // 125, 250, 500 ou 1000 Hz
 
     /** Taux de réponse appliqué par le Boost : indice dans POLLING_HZ, 250 Hz par défaut (limite de la PS5). */
     private fun tauxBoost() = 1   // 250 Hz, seul taux proposé
@@ -1401,7 +1401,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 main.postDelayed({ rebuildKeepScroll() }, 1700)
             })
             v.add(label("Taux de réponse pour ce jeu"))
-            v.add(chipRow(listOf("Inchangé", "125 Hz", "250 Hz"), (tauxJeu(g.id) ?: -1) + 1, ACCENT2) { i ->
+            v.add(chipRow(listOf("Inchangé", "125 Hz", "250 Hz", "500 Hz", "1000 Hz"), (tauxJeu(g.id) ?: -1) + 1, ACCENT2) { i ->
                 if (actif?.id == g.id && !layersReady()) return@chipRow
                 prefs.edit().putInt("pollJeu_${g.id}", i - 1).apply()
                 if (actif?.id == g.id) applyLayers()
@@ -3062,9 +3062,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val actuel = pollingIdx?.let { "${ScufProtocol.POLLING_HZ.getOrNull(it) ?: "?"} Hz" } ?: "pas encore lu"
         content.addView(card(
             title("Taux de réponse (polling)"),
-            body("Nombre de fois par seconde où la manette envoie l'état des touches. Sur PS5, la manette est limitée à 250 Hz ; 125 Hz est le taux le plus économe."),
+            body("Nombre de fois par seconde où la manette envoie l'état des touches. Sur PS5, la manette est limitée à 250 Hz ; 1000 Hz sert surtout sur PC."),
             label("Réglage actuel : $actuel"),
-            chipRow(listOf("125 Hz", "250 Hz"), if (pollingIdx == 0 || pollingIdx == 1) pollingIdx!! else -1, ACCENT2) { idx ->
+            chipRow(listOf("125 Hz", "250 Hz", "500 Hz", "1000 Hz"), if (pollingIdx != null && pollingIdx in 0..3) pollingIdx!! else -1, ACCENT2) { idx ->
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }
                 scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, idx))
                 scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
