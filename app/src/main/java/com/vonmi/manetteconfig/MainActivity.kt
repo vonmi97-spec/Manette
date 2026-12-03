@@ -3388,6 +3388,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             addGroup(name, codes, true)
         }
         addGroup("Autres codes", remaining, false)
+        list.addView(label("Deux touches en même temps"))
+        list.addView(button("➕ Choisir deux touches de manette…") {
+            dialog?.dismiss()
+            deuxTouches(input, current)
+        })
 
         dialog = AlertDialog.Builder(this).setTitle("${slot.label} — profil ${profile + 1}")
             .setView(ScrollView(this).apply { addView(list) })
