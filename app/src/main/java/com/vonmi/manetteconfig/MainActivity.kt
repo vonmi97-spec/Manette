@@ -2822,7 +2822,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             sliders.addView(slider("Sensibilité", 50, 150, stickSens[side], "%") { stickSens[side] = it; if (sel < customIdx) applyPreset(sel) })
         } else {
             sliders.addView(slider("Début de course", 0, 60, trigStart[side], "%") { trigStart[side] = it; if (sel < customIdx) applyPreset(sel) })
-            sliders.addView(slider("100 % atteint à", 30, 100, trigEnd[side], "%") { trigEnd[side] = it; if (sel < customIdx) applyPreset(sel) })
+            sliders.addView(slider("100 % atteint à", 1, 100, trigEnd[side], "%") { trigEnd[side] = it; if (sel < customIdx) applyPreset(sel) })
         }
 
         sp.adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, options) {
@@ -3845,7 +3845,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 label("Comportement"),
                 spinner(TRIG_MODES.toList(), trigMode[side]) { trigMode[side] = it; upd() },
                 slider("Début de course (zone morte)", 0, 60, trigStart[side], "%") { trigStart[side] = it; upd() },
-                slider("Fin de course (100 % atteint à)", 30, 100, trigEnd[side], "%") { trigEnd[side] = it; upd() },
+                slider("Fin de course (100 % atteint à)", 1, 100, trigEnd[side], "%") { trigEnd[side] = it; upd() },
                 button("Écrire dans la manette (profil ${scufProfile + 1})") {
                     if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
                     val pts = triggerPoints(side)

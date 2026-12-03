@@ -180,7 +180,7 @@ class PointsView(ctx: Context) : View(ctx) {
 }
 
 /** Courbe modifiable au doigt, en jauges de pourcentage : une jauge par enfoncement (10 % à 90 %), à faire glisser. */
-class EditablePointsView(ctx: Context, @Suppress("UNUSED_PARAMETER") freeX: Boolean = false,
+class EditablePointsView(ctx: Context, private val freeX: Boolean = false,
                          private val onChange: (List<Pair<Int, Int>>) -> Unit) : View(ctx) {
     private var pts = CurvePoints.EVEN.map { it to it }
     private var dragged = -1
@@ -196,7 +196,7 @@ class EditablePointsView(ctx: Context, @Suppress("UNUSED_PARAMETER") freeX: Bool
 
     fun setPoints(p: List<Pair<Int, Int>>) {
         val clean = CurvePoints.clean(p) ?: return
-        pts = CurvePoints.even(clean)
+        pts = if (freeX) clean else CurvePoints.even(clean)
         invalidate()
     }
 
@@ -209,7 +209,7 @@ class EditablePointsView(ctx: Context, @Suppress("UNUSED_PARAMETER") freeX: Bool
             val y = (k - 1) * ligne + 6f
             val v = pts[k].second.coerceIn(0, 100)
             val fixe = k == 10
-            c.drawText("Entrée ${k * 10} %", 0f, y + 38f, txt)
+            c.drawText("Entrée ${pts[k].first} %", 0f, y + 38f, txt)
             c.drawRoundRect(gauche, y + 12f, droite, y + 38f, 13f, 13f, fond)
             val fin = gauche + (droite - gauche) * v / 100f
             if (v > 0) c.drawRoundRect(gauche, y + 12f, fin, y + 38f, 13f, 13f, if (fixe) barreFixe else barre)
