@@ -56,3 +56,10 @@ jobs:
           name: Manette Config ${{ github.run_number }}
           files: ManetteConfig.apk
           make_latest: true
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/heads/claude/version-')
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Manette Config ${{ github.ref_name }}
+          files: ManetteConfig.apk
+          make_latest: false
