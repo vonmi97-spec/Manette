@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manette Config Web</title>
+<style>
+  :root{--bg:#222326;--card:#2e2f33;--chip:#45474d;--txt:#eceff4;--mut:#9a9ca3;--acc:#ff8a1f;--acc2:#ffc07a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px;max-width:720px;margin:auto}
+  h1{font-size:22px;margin:4px 0 12px}
+  h2{font-size:17px;margin:0 0 8px;color:var(--acc)}
+  .card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
+  button,select{background:var(--acc);color:#000;border:0;border-radius:18px;padding:10px 16px;font-size:15px;margin:4px 4px 4px 0}
+  button.sec{background:var(--chip);color:var(--txt)}
+  button:disabled{opacity:.4}
+  select{background:var(--chip);color:var(--txt)}
+  .mut{color:var(--mut);font-size:14px}
+  .row{display:flex;align-items:center;gap:8px;margin:3px 0}
+  .row label{width:64px;font-size:14px;flex:none}
+  .row input[type=range]{flex:1;accent-color:var(--acc)}
+  .row output{width:52px;text-align:right;font-size:14px;flex:none}
+  .jauge{height:12px;background:var(--chip);border-radius:6px;flex:1;overflow:hidden}
+  .jauge i{display:block;height:100%;background:var(--acc)}
+  pre{white-space:pre-wrap;word-break:break-all;font-size:12px;color:var(--mut);max-height:220px;overflow:auto;margin:6px 0 0}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  td{padding:5px 4px;border-bottom:1px solid #3a3b40}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.cols{grid-template-columns:1fr}}
+  .ok{color:#7ddc8a}.ko{color:#ff7a7a}
+</style>
+</head>
+<body>
+<h1>🎮 Manette Config Web</h1>
+<div class="card" id="cConnexion">
+  <h2>Connexion</h2>
+  <div id="etat" class="mut">Pas connecté.</div>
+  <button id="bConnect">Connecter la manette</button>
+  <button id="bLire" class="sec" disabled>Lire la configuration</button>
+  <button id="bDeco" class="sec" disabled>Déconnecter</button>
+  <div class="mut" id="infoNav"></div>
+</div>
+<div id="app"></div>
+<div class="card">
+  <h2>Journal</h2>
+  <button class="sec" id="bCopier">Copier le journal</button>
+  <pre id="journal"></pre>
+</div>
+
+<script>
+// ---------- Protocole SCUF (identique à l'appli Android) ----------
+const P = {
+  HDR_HANDSHAKE:[0x84,0x01], HDR_CMD:[0x84,0x11],
+  KEEPALIVE:0x02, ACTIVE_PROFILE:0x0D, BATTERY:0x1D, READ_REMAP:0x19, WRITE_REMAP:0x1A, DEVICE_INFO:0x0B,
+  READ_POLLING:0x20, WRITE_POLLING:0x21, READ_SOCD:0x56,
+  SIDE_READS:[0x63,0x65,0x11,0x13,0x15,0x17],
+  crc16(d){let c=0xFFFF;for(const b of d){c^=b<<8;for(let i=0;i<8;i++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c},
+  cobsEncode(data){const out=[0];let ci=0,code=1;for(const b of data){if(b===0){out[ci]=code;ci=out.length;out.push(0);code=1}else{out.push(b);code++;if(code===0xFF){out[ci]=code;ci=out.length;out.push(0);code=1}}}out[ci]=code;return out},
+  cobsDecode(b){const out=[];let i=0;while(i<b.length){const c=b[i];if(c===0)break;const end=Math.min(i+c,b.length);for(let j=i+1;j<end;j++)out.push(b[j]);i+=c;if(c<0xFF&&i<b.length&&b[i]!==0)out.push(0)}return out},
+  frame(h,p){const c=P.crc16([...h,...p]);return [...h,...P.cobsEncode([...p,c&0xFF,c>>8]),0]},
+  parse(raw){if(raw.length<5)return null;const h=raw.slice(0,2);const dec=P.cobsDecode(raw.slice(2));if(dec.length<2)return null;const p=dec.slice(0,dec.length-2);const crc=dec[dec.length-2]|(dec[dec.length-1]<<8);if(P.crc16([...h,...p])!==crc)return null;return {header:h,payload:p}},
+  cmd(code,...a){return [code,0,...a.map(x=>x&0xFF)]},
+  read(code,...a){return P.frame(P.HDR_CMD,P.cmd(code,...a))},
+  handshake(){const r=[0,0,0,0].map(()=>Math.floor(Math.random()*256));return P.frame(P.HDR_HANDSHAKE,[0,0,...r])},
+  readRemap(pr){return P.frame(P.HDR_CMD,P.cmd(P.READ_REMAP,pr,0))},
+  writeRemap(pr,input,out){return P.frame(P.HDR_CMD,P.cmd(P.WRITE_REMAP,pr,3,0,1,3,0,input,1,out))},
+  parseRemap(p){
+    if(p.length<9||p[0]!==P.READ_REMAP||p[2]!==0)return null;
+    let i=8;const count=p[i++];const list=[];
+    for(let k=0;k<count;k++){
+      if(i>=p.length)return list;
+      const input=p[i],en=p[i+1];if(en===undefined)return list;
+      if(en===1){if(p[i+2]===undefined)return list;list.push({input,out:p[i+2]});i+=3}
+      else if(en===2){if(i+5>=p.length)return list;list.push({input,out:null,clavier:p.slice(i+2,i+6)});i+=6}
+      else{list.push({input,out:null});i+=2}
+    }
+    return list;
+  },
+  hex(b){return b.map(x=>x.toString(16).padStart(2,'0')).join(' ')}
+};
+
+// ---------- État ----------
+const SERVICE='a45f43b8-1145-4b84-386b-82d26cdc342b';
+const $=s=>document.querySelector(s);
+const st={dev:null,wr:null,nt:null,ready:false,queue:[],busy:false,rx:[],awaiting:[],profile:0,battery:null,
+  remap:[],cfg:{},polling:null,draft:{}};
+let noms=JSON.parse(localStorage.getItem('noms')||'{}');
+const logs=[];
+function log(s){logs.push(s);if(logs.length>300)logs.shift();$('#journal').textContent=logs.slice(-80).join('\n')}
+function etat(s){$('#etat').textContent=s}
+
+// ---------- Bluetooth ----------
+async function connecter(){
+  if(!navigator.bluetooth){etat('Ce navigateur ne gère pas le Bluetooth Web. Utilise Chrome ou Edge sur PC/Android, ou Bluefy sur iPhone.');return}
+  try{
+    etat('Choisis ta manette dans la fenêtre…');
+    st.dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SERVICE]});
+    st.dev.addEventListener('gattserverdisconnected',()=>{st.ready=false;majBoutons();etat('Déconnectée.')});
+    etat('Connexion…');
+    const srv=await st.dev.gatt.connect();
+    log('GATT connecté à '+(st.dev.name||'?'));
+    const svc=await srv.getPrimaryService(SERVICE);
+    const cars=await svc.getCharacteristics();
+    for(const c of cars)log('car. '+c.uuid+' '+Object.entries(c.properties).filter(([,v])=>v).map(([k])=>k).join(','));
+    st.nt=cars.find(c=>c.properties.notify||c.properties.indicate);
+    st.wr=cars.find(c=>c!==st.nt&&(c.properties.write||c.properties.writeWithoutResponse));
+    if(!st.nt||!st.wr){etat('Canal de configuration introuvable.');return}
+    st.nt.addEventListener('characteristicvaluechanged',e=>recevoir(new Uint8Array(e.target.value.buffer)));
+    await st.nt.startNotifications();
+    st.ready=true;etat('Prête ✔');majBoutons();
+    envoyer(P.handshake());envoyer(P.read(P.BATTERY));envoyer(P.read(P.DEVICE_INFO));envoyer(P.read(P.ACTIVE_PROFILE));
+  }catch(e){etat('Échec : '+e.message);log('Erreur : '+e)}
+}
+function deconnecter(){try{st.dev&&st.dev.gatt.connected&&st.dev.gatt.disconnect()}catch(e){}st.ready=false;majBoutons()}
+function envoyer(f){st.queue.push(f);pomper()}
+async function pomper(){
+  if(st.busy||!st.ready||!st.queue.length)return;
+  st.busy=true;const f=st.queue.shift();
+  const d=P.parse(f);if(d){st.awaiting.push(d.payload);if(st.awaiting.length>50)st.awaiting.shift();log('→ '+P.hex(d.payload))}
+  try{
+    if(st.wr.properties.write)await st.wr.writeValueWithResponse(new Uint8Array(f));
+    else await st.wr.writeValueWithoutResponse(new Uint8Array(f));
+  }catch(e){log('Échec d\'envoi : '+e)}
+  st.busy=false;setTimeout(pomper,20);
+}
+function recevoir(v){
+  for(const b of v){
+    st.rx.push(b);
+    if(b===0&&st.rx.length>=5){
+      const raw=st.rx;st.rx=[];const r=P.parse(raw);
+      if(!r){log('← trame illisible');continue}
+      if(r.header[1]===0x13)continue;
+      log('← '+P.hex(r.payload));
+      const cmd=r.payload[0];const i=st.awaiting.findIndex(x=>x[0]===cmd);
+      const req=i>=0?st.awaiting.splice(i,1)[0]:null;
+      traiter(r.payload,req);
+    }else if(b===0)st.rx=[];
+  }
+}
+function traiter(p,req){
+  const code=p[0],ok=p.length>2&&p[2]===0;
+  if(code===P.BATTERY&&p.length>3)st.battery=p[3];
+  else if(code===P.ACTIVE_PROFILE&&p.length>3){st.profile=Math.min(p[3],2);lireConfig()}
+  else if(code===P.READ_REMAP){const l=P.parseRemap(p);if(l)st.remap=l}
+  else if(code===P.READ_POLLING&&p.length>3)st.polling=p[3];
+  else if(P.SIDE_READS.includes(code)&&req&&req.length>=4){st.cfg[code+':'+req[2]+':'+req[3]]=p;st.draft={...st.draft};delete st.draft[code+':'+req[2]+':'+req[3]]}
+  else if([0x64,0x66,0x12,0x14,0x16,0x18,P.WRITE_REMAP,P.WRITE_POLLING].includes(code))log(ok?'✔ réglage enregistré':'✘ la manette a refusé');
+  rendreSoon();
+}
+function lireConfig(){
+  if(!st.ready)return;const pr=st.profile;
+  envoyer(P.read(P.READ_POLLING));envoyer(P.readRemap(pr));
+  for(let side=0;side<2;side++)for(const c of P.SIDE_READS)envoyer(P.read(c,pr,side));
+}
+function majBoutons(){$('#bLire').disabled=!st.ready;$('#bDeco').disabled=!st.ready;$('#bConnect').disabled=false}
+
+// ---------- Courbes et zones mortes ----------
+function points(p){
+  if(!p||p.length<4||p[2]!==0)return null;
+  const n=p[3],out=[];for(let i=0;i<n;i++){const a=4+i*2;if(a+1>=p.length)break;out.push([p[a],p[a+1]])}return out;
+}
+function sortie(pts,e){
+  const q=[...pts].sort((a,b)=>a[0]-b[0]);if(!q.length)return 0;
+  if(e<=q[0][0])return q[0][1];
+  for(let i=1;i<q.length;i++){const [x0,y0]=q[i-1],[x1,y1]=q[i];if(e<=x1)return x1===x0?y1:y0+(y1-y0)*(e-x0)/(x1-x0)}
+  return q[q.length-1][1];
+}
+function reguliere(pts){return pts&&pts.length===11&&pts.every((p,i)=>p[0]===i*10)}
+function ecrireCourbe(code,side,pts){
+  envoyer(P.read(code+1,st.profile,side,pts.length,...pts.flatMap(p=>p)));
+  envoyer(P.read(code,st.profile,side));
+}
+function ecrireBloc(code,side,mut){
+  const p=st.cfg[code+':'+st.profile+':'+side];
+  if(!p||p.length<4||p[2]!==0){alert('Lis d\'abord la configuration.');return}
+  const d=p.slice(3);mut(d);
+  envoyer(P.read(code+1,st.profile,side,...d));envoyer(P.read(code,st.profile,side));
+}
+function bouger(pts,i,y){
+  y=Math.max(0,Math.min(100,y));
+  return pts.map((p,k)=>k===i?[p[0],y]:(k===0||k===10)?p:k<i?[p[0],Math.min(p[1],y)]:[p[0],Math.max(p[1],y)]);
+}
+
+// ---------- Rendu ----------
+let tRender=null;function rendreSoon(){clearTimeout(tRender);tRender=setTimeout(rendre,120)}
+function jaugesCard(titre,code,side){
+  const key=code+':'+st.profile+':'+side;
+  const lu=points(st.cfg[key]);
+  const div=document.createElement('div');div.className='card';
+  div.innerHTML='<h2>'+titre+'</h2>';
+  if(!lu){div.innerHTML+='<div class="mut">Pas encore lu.</div>';return div}
+  const reg=reguliere(lu);
+  const pts=st.draft[key]||lu;
+  if(reg){
+    for(let i=1;i<=10;i++){
+      const r=document.createElement('div');r.className='row';
+      const v=pts[i][1];
+      r.innerHTML='<label>'+pts[i][0]+' %</label><input type="range" min="0" max="100" value="'+v+'" '+(i===10?'disabled':'')+'><output>'+v+' %</output>';
+      const inp=r.querySelector('input'),out=r.querySelector('output');
+      inp.addEventListener('input',()=>{st.draft[key]=bouger(st.draft[key]||lu,i,+inp.value);rendre(true)});
+      div.appendChild(r);
+    }
+    const b=document.createElement('button');b.textContent='✔ Écrire dans la manette';b.onclick=()=>ecrireCourbe(code,side,st.draft[key]||lu);div.appendChild(b);
+    const l=document.createElement('button');l.className='sec';l.textContent='Linéaire';l.onclick=()=>{st.draft[key]=Array.from({length:11},(_,i)=>[i*10,i*10]);rendre()};div.appendChild(l);
+  }else{
+    for(const e of [1,5,10,20,30,40,50,60,70,80,90,100]){
+      const v=Math.round(sortie(lu,e));
+      const r=document.createElement('div');r.className='row';
+      r.innerHTML='<label>'+e+' %</label><div class="jauge"><i style="width:'+v+'%"></i></div><output>'+v+' %</output>';div.appendChild(r);
+    }
+    const m=document.createElement('div');m.className='mut';m.textContent='Courbe à points libres : lecture seule. Passe-la en 10 niveaux réguliers pour la modifier.';div.appendChild(m);
+    const l=document.createElement('button');l.className='sec';l.textContent='Mettre en 10 niveaux réguliers';
+    l.onclick=()=>{st.draft[key]=Array.from({length:11},(_,i)=>[i*10,i===0?0:Math.round(sortie(lu,i*10))]);rendre()};div.appendChild(l);
+  }
+  return div;
+}
+function zonesCard(titre,code,side){
+  const p=st.cfg[code+':'+st.profile+':'+side];
+  const div=document.createElement('div');div.className='card';div.innerHTML='<h2>'+titre+'</h2>';
+  if(!p||p.length<7||p[2]!==0){div.innerHTML+='<div class="mut">Pas encore lu.</div>';return div}
+  for(const [nom,idx] of [['Zone morte min.',1],['Zone morte max.',3]]){
+    const r=document.createElement('div');r.className='row';
+    r.innerHTML='<label style="width:120px">'+nom+'</label><input type="range" min="0" max="15" value="'+p[3+idx]+'"><output>'+p[3+idx]+' %</output>';
+    const inp=r.querySelector('input'),out=r.querySelector('output');
+    inp.addEventListener('input',()=>out.textContent=inp.value+' %');
+    inp.addEventListener('change',()=>ecrireBloc(code,side,d=>{d[idx]=+inp.value}));
+    div.appendChild(r);
+  }
+  return div;
+}
+function nomSortie(c){return noms[c]||('code '+c.toString(16).padStart(2,'0'))}
+function touchesCard(){
+  const div=document.createElement('div');div.className='card';div.innerHTML='<h2>Touches — profil '+(st.profile+1)+'</h2>';
+  if(!st.remap.length){div.innerHTML+='<div class="mut">Pas encore lue.</div>';return div}
+  div.innerHTML+='<div class="mut">Les noms sont à toi : touche « Nommer » pour appeler un code (ex. 01 = Croix).</div>';
+  const t=document.createElement('table');
+  const codes=[...new Set(st.remap.map(r=>r.out).filter(x=>x!==null&&x!==undefined))].sort((a,b)=>a-b);
+  const tous=[...new Set([...Array.from({length:16},(_,i)=>i+1),...codes])];
+  for(const r of st.remap){
+    const tr=document.createElement('tr');
+    const sel=document.createElement('select');
+    sel.innerHTML=tous.map(c=>'<option value="'+c+'"'+(c===r.out?' selected':'')+'>'+nomSortie(c)+'</option>').join('');
+    if(r.out===null||r.out===undefined){const o=document.createElement('option');o.textContent=r.clavier?'clavier '+P.hex(r.clavier):'désactivée';o.selected=true;sel.prepend(o)}
+    sel.onchange=()=>{envoyer(P.writeRemap(st.profile,r.input,+sel.value));envoyer(P.readRemap(st.profile))};
+    const td1=document.createElement('td');td1.textContent='touche '+r.input.toString(16).padStart(2,'0');
+    const td2=document.createElement('td');td2.appendChild(sel);
+    tr.appendChild(td1);tr.appendChild(td2);t.appendChild(tr);
+  }
+  div.appendChild(t);
+  const n=document.createElement('button');n.className='sec';n.textContent='Nommer un code';
+  n.onclick=()=>{const c=prompt('Code (hexadécimal, ex. 01) :');if(c===null)return;const v=parseInt(c,16);if(isNaN(v))return;const nm=prompt('Nom pour le code '+c+' :');if(nm){noms[v]=nm;localStorage.setItem('noms',JSON.stringify(noms));rendre()}};
+  div.appendChild(n);
+  return div;
+}
+function rendre(garderScroll){
+  const app=$('#app');const y=window.scrollY;app.innerHTML='';
+  if(!st.ready){window.scrollTo(0,y);return}
+  const e=document.createElement('div');e.className='card';
+  e.innerHTML='<h2>Manette</h2><div>Batterie : '+(st.battery??'?')+' % · Profil actif : '+(st.profile+1)+'</div>';
+  const sel=document.createElement('select');sel.innerHTML=[0,1,2].map(i=>'<option value="'+i+'"'+(i===st.profile?' selected':'')+'>Profil '+(i+1)+'</option>').join('');
+  sel.onchange=()=>{st.profile=+sel.value;st.draft={};lireConfig();rendre()};
+  e.appendChild(sel);
+  const b=document.createElement('button');b.textContent='Taux de réponse : 250 Hz'+(st.polling===1?' ✔':'');b.onclick=()=>{envoyer(P.read(P.WRITE_POLLING,1));envoyer(P.read(P.READ_POLLING))};
+  e.appendChild(b);app.appendChild(e);
+  app.appendChild(touchesCard());
+  const c1=document.createElement('div');c1.className='cols';
+  c1.appendChild(jaugesCard('Gâchette L2 — courbe',0x65,0));c1.appendChild(jaugesCard('Gâchette R2 — courbe',0x65,1));app.appendChild(c1);
+  const c2=document.createElement('div');c2.className='cols';
+  c2.appendChild(zonesCard('L2 — zones mortes',0x15,0));c2.appendChild(zonesCard('R2 — zones mortes',0x15,1));app.appendChild(c2);
+  const c3=document.createElement('div');c3.className='cols';
+  c3.appendChild(jaugesCard('Stick gauche — courbe',0x63,0));c3.appendChild(jaugesCard('Stick droit — courbe',0x63,1));app.appendChild(c3);
+  const c4=document.createElement('div');c4.className='cols';
+  c4.appendChild(zonesCard('Stick gauche — zones mortes',0x11,0));c4.appendChild(zonesCard('Stick droit — zones mortes',0x11,1));app.appendChild(c4);
+  window.scrollTo(0,y);
+}
+$('#bConnect').onclick=connecter;$('#bDeco').onclick=deconnecter;$('#bLire').onclick=lireConfig;
+$('#bCopier').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(logs.join('\n')).then(()=>alert('Journal copié'));
+$('#infoNav').textContent=navigator.bluetooth?'Bluetooth Web disponible ✔':'⚠ Bluetooth Web indisponible dans ce navigateur (Chrome/Edge sur PC ou Android, Bluefy sur iPhone).';
+if(typeof module!=='undefined')module.exports={P};
+</script>
+</body>
+</html>
