@@ -196,6 +196,32 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         showTab(0)
         showLastCrash()
         try { autoConnect() } catch (_: Throwable) { }
+        if (savedInstanceState == null) try { animationOuverture() } catch (_: Throwable) { }
+    }
+
+    /** Écran d'ouverture : le titre apparaît en grossissant, un trait orange se déploie, puis tout s'efface. */
+    private fun animationOuverture() {
+        val overlay = android.widget.FrameLayout(this).apply { setBackgroundColor(BG); isClickable = true }
+        val colonne = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        val titre = TextView(this).apply {
+            text = "Manette Config"; textSize = 30f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.DEFAULT_BOLD; alpha = 0f; scaleX = 0.8f; scaleY = 0.8f
+        }
+        val trait = View(this).apply { setBackgroundColor(ACCENT); scaleX = 0f }
+        val sous = TextView(this).apply {
+            text = "SCUF Omega"; textSize = 14f; setTextColor(MUTED); gravity = Gravity.CENTER; alpha = 0f
+        }
+        colonne.addView(titre)
+        colonne.addView(trait, LinearLayout.LayoutParams(dp(140), dp(3)).apply { topMargin = dp(12); bottomMargin = dp(10) })
+        colonne.addView(sous)
+        overlay.addView(colonne, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        addContentView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        titre.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(600).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        trait.animate().scaleX(1f).setStartDelay(300).setDuration(700).start()
+        sous.animate().alpha(1f).setStartDelay(600).setDuration(400).start()
+        overlay.postDelayed({
+            overlay.animate().alpha(0f).setDuration(400).withEndAction { (overlay.parent as? ViewGroup)?.removeView(overlay) }.start()
+        }, 1600)
     }
 
     override fun onResume() {
