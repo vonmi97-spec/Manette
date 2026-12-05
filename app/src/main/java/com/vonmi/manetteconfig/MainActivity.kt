@@ -1409,7 +1409,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         .takeIf { it in 0..3 }   // 125, 250, 500 ou 1000 Hz
 
     /** Taux de réponse appliqué par le Boost : indice dans POLLING_HZ, 250 Hz par défaut (limite de la PS5). */
-    private fun tauxBoost() = 1   // 250 Hz, seul taux proposé
+    private fun tauxBoost() = 3   // 1000 Hz, maximum de la manette
 
     private fun gamesCard(): View {
         val pr = scufProfile
