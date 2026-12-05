@@ -1056,7 +1056,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("⚡ Mode Boost" + if (actif) " — actif (${BOOST[prefs.getInt("boostLevel_$pr", 1)]})" else ""),
             body("Profil ${pr + 1}. Léger, Fort et Max : réponse plus forte dès les petits mouvements, 100 % atteint plus tôt, " +
                 "zone morte maximale réglée aussi. Ultra lent et Très lent : l'inverse, début de course très doux, 100 % seulement à fond. " +
-                "Tous mettent le taux de réponse à 1000 Hz (sur PS5, la console reste limitée à 250 Hz). " +
+                "Tous mettent le taux de réponse à 2000 Hz (la manette peut rester à 1000 Hz ; sur PS5, la console reste limitée à 250 Hz). " +
                 "Désactiver remet tes réglages d'avant.\nLe maximum reste 100 % : la vitesse maximale dépend du jeu."),
             label("Niveau (un seul à la fois)"), chips, apercu,
             *interrupteurs.toTypedArray()
@@ -1406,10 +1406,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Taux de réponse choisi pour un jeu (indice dans POLLING_HZ), ou null pour ne rien changer. */
     private fun tauxJeu(id: String) = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollJeu_$id", -1)
-        .takeIf { it in 0..3 }   // 125, 250, 500 ou 1000 Hz
+        .takeIf { it in 0..4 }
 
     /** Taux de réponse appliqué par le Boost : indice dans POLLING_HZ, 250 Hz par défaut (limite de la PS5). */
-    private fun tauxBoost() = 3   // 1000 Hz, maximum de la manette
+    private fun tauxBoost() = 4   // 2000 Hz (code 4 ; la manette peut rester à 1000 Hz)
 
     private fun gamesCard(): View {
         val pr = scufProfile
@@ -3122,9 +3122,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val actuel = pollingIdx?.let { "${ScufProtocol.POLLING_HZ.getOrNull(it) ?: "?"} Hz" } ?: "pas encore lu"
         content.addView(card(
             title("Taux de réponse (polling)"),
-            body("Nombre de fois par seconde où la manette envoie l'état des touches. Sur PS5, la manette est limitée à 250 Hz ; 1000 Hz sert surtout sur PC."),
+            body("Nombre de fois par seconde où la manette envoie l'état des touches. Sur PS5, la manette est limitée à 250 Hz ; 1000 Hz sert surtout sur PC. 2000 Hz : essai, la manette l'accepte mais peut rester à 1000 Hz."),
             label("Réglage actuel : $actuel"),
-            chipRow(listOf("125 Hz", "250 Hz", "500 Hz", "1000 Hz"), if (pollingIdx != null && pollingIdx in 0..3) pollingIdx!! else -1, ACCENT2) { idx ->
+            chipRow(listOf("125 Hz", "250 Hz", "500 Hz", "1000 Hz", "2000 Hz"), if (pollingIdx != null && pollingIdx in 0..4) pollingIdx!! else -1, ACCENT2) { idx ->
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }
                 scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, idx))
                 scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
