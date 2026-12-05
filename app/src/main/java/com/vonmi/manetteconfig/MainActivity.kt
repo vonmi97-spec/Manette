@@ -889,7 +889,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
         }
         // Taux : celui choisi pour le jeu actif, sinon celui du Boost (250 Hz par défaut, limite PS5), sinon celui d'avant
-        val taux = jeu?.let { tauxJeu(it.id) } ?: tauxBoost().takeIf { boost }
+        val taux = tauxBoost().takeIf { boost }
         if (taux != null) {
             base.getOrPut("poll") { "${pollingIdx ?: -1}" }
             scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, taux))
@@ -1426,16 +1426,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (on) applyGame(g) else restoreGame()
                 main.postDelayed({ rebuildKeepScroll() }, 1700)
             })
-            v.add(label("Taux de réponse pour ce jeu"))
-            v.add(chipRow(listOf("Inchangé", "125 Hz", "250 Hz", "500 Hz", "1000 Hz"), (tauxJeu(g.id) ?: -1) + 1, ACCENT2) { i ->
-                if (actif?.id == g.id && !layersReady()) return@chipRow
-                prefs.edit().putInt("pollJeu_${g.id}", i - 1).apply()
-                if (actif?.id == g.id) applyLayers()
-                rebuildKeepScroll()
-            })
             v.add(body(g.description + "\n💡 " + g.astuce))
         }
-        v.add(body("Activer un jeu applique ses réglages et son taux tout de suite. Le taux vaut pour toute la manette, pas seulement pour ce profil ; sur PS5, SCUF indique une limite de 250 Hz. Le désactiver remet tes réglages d'avant. Les autres modes actifs se combinent avec lui. L'appli relit ensuite la manette pour vérifier."))
+        v.add(body("Activer un jeu applique ses réglages tout de suite ; le taux de réponse (polling) reste celui choisi dans les réglages. Le désactiver remet tes réglages d'avant. Les autres modes actifs se combinent avec lui. L'appli relit ensuite la manette pour vérifier."))
         prefs.getString("verif_$pr", null)?.let { v.add(label(it)) }
         return card(*v.toTypedArray())
     }
