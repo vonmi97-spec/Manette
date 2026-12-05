@@ -1056,7 +1056,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("⚡ Mode Boost" + if (actif) " — actif (${BOOST[prefs.getInt("boostLevel_$pr", 1)]})" else ""),
             body("Profil ${pr + 1}. Léger, Fort et Max : réponse plus forte dès les petits mouvements, 100 % atteint plus tôt, " +
                 "zone morte maximale réglée aussi. Ultra lent et Très lent : l'inverse, début de course très doux, 100 % seulement à fond. " +
-                "Tous mettent le taux de réponse à 250 Hz. " +
+                "Tous mettent le taux de réponse à 1000 Hz (sur PS5, la console reste limitée à 250 Hz). " +
                 "Désactiver remet tes réglages d'avant.\nLe maximum reste 100 % : la vitesse maximale dépend du jeu."),
             label("Niveau (un seul à la fois)"), chips, apercu,
             *interrupteurs.toTypedArray()
