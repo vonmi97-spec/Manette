@@ -1493,16 +1493,18 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private fun setStreams(modeDemande: Int) {
-        val mode = if (modeDemande == 0 && pollAutoOn()) 1 else modeDemande
+        val mode = if (pollAutoOn()) 3 else modeDemande
         if (!scuf.ready) { streaming = 0; return }
         if (streaming == mode) return
         when (streaming) {
             1 -> scuf.send(ScufProtocol.read(0x2c, 0))
             2 -> { scuf.send(ScufProtocol.read(0x2a, 0)); scuf.send(ScufProtocol.read(0x2e, 0)) }
+            3 -> { scuf.send(ScufProtocol.read(0x2c, 0)); scuf.send(ScufProtocol.read(0x2a, 0)); scuf.send(ScufProtocol.read(0x2e, 0)) }
         }
         when (mode) {
             1 -> scuf.send(ScufProtocol.read(0x2c, 1))
             2 -> { scuf.send(ScufProtocol.read(0x2a, 1)); scuf.send(ScufProtocol.read(0x2e, 1)) }
+            3 -> { scuf.send(ScufProtocol.read(0x2c, 1)); scuf.send(ScufProtocol.read(0x2a, 1)); scuf.send(ScufProtocol.read(0x2e, 1)) }
         }
         streaming = mode
     }
@@ -1564,6 +1566,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             7 -> if (liveT.size == 2 && payload.size >= 6) {
                 val b = IntArray(4) { payload[2 + it].toInt() and 0xFF }
                 for (i in 0..3) if (b[i] > trigMax[i]) trigMax[i] = b[i]
+                if (pollAutoOn() && scuf.ready && (0..3).any { b[it] > 25 }) { dernierMouvement = System.currentTimeMillis(); pollAutoEcrire(true) }
                 // Échelle ajustée à l'amplitude reçue (format des gâchettes pas encore confirmé)
                 fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1)
                 liveT[0].set(n(0), n(1)); liveT[1].set(n(2), n(3))
@@ -3174,7 +3177,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             body("Nombre de fois par seconde où la manette envoie l'état des touches. Sur PS5, la manette est limitée à 250 Hz ; 1000 Hz sert surtout sur PC. 2000 Hz : essai, la manette l'accepte mais peut rester à 1000 Hz."),
             label("Réglage actuel : $actuel"),
             switchRow("Automatique selon l'activité", pollAutoOn()) { pollAutoActiver(it) },
-            body("Quand les sticks bougent, la manette passe à 1000 Hz ; après 3 s d'immobilité, elle revient à 250 Hz. Fonctionne tant que l'appli reste connectée à la manette (ne la ferme pas pendant que tu joues)."),
+            body("Quand les sticks ou les gâchettes bougent, la manette passe à 1000 Hz ; après 3 s sans action sur les sticks ni les gâchettes, elle revient à 250 Hz. Fonctionne tant que l'appli reste connectée à la manette (ne la ferme pas pendant que tu joues)."),
             chipRow(listOf("125 Hz", "250 Hz", "500 Hz", "1000 Hz", "2000 Hz"), if (pollingIdx != null && pollingIdx in 0..4) pollingIdx!! else -1, ACCENT2) { idx ->
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }
                 scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, idx))
