@@ -3174,7 +3174,22 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
             if (cfg[cfgKey(if (stick) 0x13 else 0x17, scufProfile, side)] == null) v.add(body("Pas encore lu : connecte la manette puis « Relire »."))
             content.addView(card(*v.toTypedArray()))
+            content.addView(octetsBrutsCard(if (stick) listOf(0x11, 0x13, 0x63) else listOf(0x15, 0x17, 0x65), side, nom))
         }
+    }
+
+    /** Octets bruts des blocs de réglage : sert à chercher des réglages cachés (forme, etc.). */
+    private fun octetsBrutsCard(codes: List<Int>, side: Int, nom: String): View {
+        val v = mutableListOf<View>(title("Octets bruts — $nom"))
+        v.add(body("Contenu complet de chaque bloc lu dans la manette (profil ${scufProfile + 1}). Octet 0 = premier octet de données, après l'en-tête profil/côté. Envoie-moi cet affichage si tu cherches un réglage caché."))
+        for (code in codes) {
+            val p = cfg[cfgKey(code, scufProfile, side)]
+            val hex = if (p == null) "pas encore lu : « Relire »"
+                else p.copyOfRange(minOf(3, p.size), p.size).withIndex().joinToString("  ") { (i, b) -> "[$i]=%02X".format(b.toInt() and 0xFF) }
+            v.add(label("Bloc 0x%02X (%d octets)".format(code, p?.let { maxOf(0, it.size - 3) } ?: 0)))
+            v.add(body(hex).apply { typeface = android.graphics.Typeface.MONOSPACE; setTextIsSelectable(true) })
+        }
+        return card(*v.toTypedArray())
     }
 
     /**
