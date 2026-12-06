@@ -3180,6 +3180,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("Taux de réponse (polling)"),
             body("Nombre de fois par seconde où la manette envoie l'état des touches. Sur PS5, la manette est limitée à 250 Hz ; 1000 Hz sert surtout sur PC."),
             label("Réglage actuel : $actuel"),
+            label("Taux actif"),
             chipRow(listOf("125 Hz", "250 Hz", "500 Hz", "1000 Hz"), if (pollingIdx != null && pollingIdx in 0..3) pollingIdx!! else -1, ACCENT2) { idx ->
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }
                 scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, idx))
