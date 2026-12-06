@@ -1449,12 +1449,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ----- Polling automatique selon l'activité des sticks -----
     private fun pollAutoOn() = getSharedPreferences("etat", MODE_PRIVATE).getBoolean("pollAuto", false)
     private var pollAutoHaut = false
+    private val DELAIS_AUTO = listOf(15, 30, 60, 120)
+    private fun pollAutoIdxHaut() = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollAutoHautIdx", 3).coerceIn(0, 3)
+    private fun pollAutoIdxBas() = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollAutoBasIdx", 1).coerceIn(0, 3)
+    private fun pollAutoDelai() = DELAIS_AUTO[getSharedPreferences("etat", MODE_PRIVATE).getInt("pollAutoDelaiIdx", 2).coerceIn(0, 3)] * 1000L
+    private fun pollAutoPref(cle: String, v: Int) { getSharedPreferences("etat", MODE_PRIVATE).edit().putInt(cle, v).apply(); pollAutoHaut = false; rebuildKeepScroll() }
     private var dernierMouvement = 0L
     private var dernierChangement = 0L
     private val pollAutoTick = object : Runnable {
         override fun run() {
             if (!pollAutoOn()) return
-            if (scuf.ready && pollAutoHaut && System.currentTimeMillis() - dernierMouvement > 60000) pollAutoEcrire(false)
+            if (scuf.ready && pollAutoHaut && System.currentTimeMillis() - dernierMouvement > pollAutoDelai()) pollAutoEcrire(false)
             main.postDelayed(this, 1000)
         }
     }
@@ -1466,7 +1471,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (now - dernierChangement < 15000) return
         dernierChangement = now
         pollAutoHaut = haut
-        scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, if (haut) 3 else 1))
+        scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, if (haut) pollAutoIdxHaut() else pollAutoIdxBas()))
     }
 
     private fun pollAutoMouvement(x1: Float, y1: Float, x2: Float, y2: Float) {
@@ -1486,7 +1491,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             main.post(pollAutoTick)
         } else if (scuf.ready) {
             pollAutoHaut = false
-            scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, 1))
+            scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, pollAutoIdxBas()))
         }
         streaming = -1
         setStreams(modeFor(currentTab))
@@ -3176,7 +3181,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             body("Nombre de fois par seconde où la manette envoie l'état des touches. Sur PS5, la manette est limitée à 250 Hz ; 1000 Hz sert surtout sur PC."),
             label("Réglage actuel : $actuel"),
             switchRow("Automatique selon l'activité", pollAutoOn()) { pollAutoActiver(it) },
-            body("Dès qu'un stick bouge, la manette passe à 1000 Hz et y reste ; elle revient à 250 Hz après 1 minute sans mouvement. Les changements sont espacés d'au moins 15 s pour ne pas couper la liaison. Fonctionne tant que l'appli reste connectée à la manette (ne la ferme pas pendant que tu joues)."),
+            body("Dès qu'un stick bouge, la manette passe au taux « actif » et y reste ; elle revient au taux « repos » après le délai choisi sans mouvement. Les changements sont espacés d'au moins 15 s pour ne pas couper la liaison. Fonctionne tant que l'appli reste connectée à la manette (ne la ferme pas pendant que tu joues)."),
+            label("Taux quand tu joues (actif)"),
+            chipRow(listOf("125 Hz", "250 Hz", "500 Hz", "1000 Hz"), pollAutoIdxHaut(), ACCENT2) { pollAutoPref("pollAutoHautIdx", it) },
+            label("Taux au repos"),
+            chipRow(listOf("125 Hz", "250 Hz", "500 Hz", "1000 Hz"), pollAutoIdxBas(), ACCENT2) { pollAutoPref("pollAutoBasIdx", it) },
+            label("Retour au repos après"),
+            chipRow(DELAIS_AUTO.map { "$it s" }, getSharedPreferences("etat", MODE_PRIVATE).getInt("pollAutoDelaiIdx", 2).coerceIn(0, 3), ACCENT2) { pollAutoPref("pollAutoDelaiIdx", it) },
             chipRow(listOf("125 Hz", "250 Hz", "500 Hz", "1000 Hz"), if (pollingIdx != null && pollingIdx in 0..3) pollingIdx!! else -1, ACCENT2) { idx ->
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }
                 scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, idx))
