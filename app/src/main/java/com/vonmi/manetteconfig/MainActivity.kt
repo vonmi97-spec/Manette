@@ -1830,7 +1830,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val v = mutableListOf<View>(title(nom))
         deadzoneSliders(v, 0x11, side)
         if (cfg[cfgKey(0x11, scufProfile, side)] == null) v.add(body("Pas encore lu : connecte la manette puis « Relire »."))
-        else v.add(body("Minimale : plus basse = réagit plus tôt. Maximale : plus haute = 100 % atteint plus tôt."))
+        else v.add(body("Zone intérieure : plus basse = réagit plus tôt. Zone extérieure : plus haute = 100 % atteint plus tôt."))
         return card(*v.toTypedArray())
     }
 
@@ -3046,9 +3046,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Zones mortes (bloc 0x11 sticks / 0x15 gâchettes) : octet 1 = zone morte minimale, octet 3 = zone morte maximale (0 à 15 %). */
     private fun deadzoneSliders(v: MutableList<View>, code: Int, side: Int) {
-        v.add(liveSlider("Zone morte minimale (début de course ignoré)", 0, 15, advByte(code, side, 1), "%") { x ->
+        v.add(liveSlider("Zone intérieure (zone morte minimale : début de course ignoré)", 0, 15, advByte(code, side, 1), "%") { x ->
             writeAdv(code, side) { it[1] = x.toByte() } })
-        v.add(liveSlider("Zone morte maximale (100 % atteint avant la fin)", 0, 15, advByte(code, side, 3), "%") { x ->
+        v.add(liveSlider("Zone extérieure (zone morte maximale : 100 % atteint avant la fin)", 0, 15, advByte(code, side, 3), "%") { x ->
             writeAdv(code, side) { it[3] = x.toByte() } })
     }
 
