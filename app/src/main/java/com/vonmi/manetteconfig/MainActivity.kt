@@ -2798,7 +2798,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private var pollingIdx: Int? = null
 
     /** Relit le bloc [readCode] (profil, côté), modifie un octet et le renvoie avec la commande d'écriture (readCode + 1). */
-    private fun writeAdv(readCode: Int, side: Int, mutate: (ByteArray) -> Unit) {
+    private fun writeAdv(readCode: Int, side: Int, reconstruire: Boolean = true, mutate: (ByteArray) -> Unit) {
         if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
         val key = cfgKey(readCode, scufProfile, side)
         val p = cfg[key]
@@ -2809,7 +2809,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scuf.send(ScufProtocol.read(readCode + 1, *args))
         scuf.send(ScufProtocol.read(readCode, scufProfile, side))
         cfg[key] = p.copyOfRange(0, 3) + data
-        rebuildKeepScroll()
+        if (reconstruire) rebuildKeepScroll()
     }
 
     private fun rebuildKeepScroll() {
@@ -3065,16 +3065,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             if (a != null && b != null) prefs.edit().putString(cle, "$a,$b").apply()
         }
         val key = cfgKey(code, scufProfile, side)
-        writeAdv(code, side) { it[idx] = x.toByte() }
-        cfg.remove(key)   // seule la relecture de la manette doit remplir la valeur
+        writeAdv(code, side, false) { it[idx] = x.toByte() }
+        val envoye = cfg[key]   // si la relecture de la manette arrive, cette valeur est remplacée par une autre
         main.postDelayed({
             val lu = advByte(code, side, idx)
             toast(when {
-                lu == null -> "⚠ Pas de réponse de la manette : touche « Relire »"
+                cfg[key] === envoye -> "⚠ Pas de réponse de la manette à la relecture : touche « Relire »"
                 lu == x -> "✔ La manette a gardé $x %"
                 else -> "⚠ Demandé $x %, la manette a gardé $lu %"
             })
-            rebuildKeepScroll()
+            main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 100)
         }, 1500)
     }
 
@@ -3083,8 +3083,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val cle = "dzAvant_${scufProfile}_${code}_$side"
         val p = (prefs.getString(cle, null) ?: return).split(",").mapNotNull { it.toIntOrNull() }
         if (p.size != 2) return
-        writeAdv(code, side) { it[1] = p[0].toByte(); it[3] = p[1].toByte() }
+        writeAdv(code, side, false) { it[1] = p[0].toByte(); it[3] = p[1].toByte() }
         prefs.edit().remove(cle).apply()
+        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 300)
         toast("Zones remises : intérieure ${p[0]} %, extérieure ${p[1]} %")
     }
 
