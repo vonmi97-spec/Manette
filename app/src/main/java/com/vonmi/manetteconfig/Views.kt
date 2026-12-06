@@ -25,6 +25,9 @@ private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color =
 class StickView(ctx: Context, private val label: String) : View(ctx) {
     var rawX = 0f; var rawY = 0f; var outX = 0f; var outY = 0f
     var deadzone = 8
+    /** Zones réglées dans la manette (en %) : intérieure en bleu, extérieure en vert. */
+    var zoneInt = 0
+    var zoneExt = 0
     var hauteurMax = 0
     /** 0 : cercle, 1 : carré arrondi, 2 : carré. */
     var forme = 0
@@ -32,6 +35,8 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
     private val ring = stroke(0xFFC9CBD0.toInt(), 3f).apply { pathEffect = android.graphics.DashPathEffect(floatArrayOf(14f, 10f), 0f) }
     private val zone = fill(0xFF55575D.toInt())
     private val dzPaint = fill(0x33FF6B3D)
+    private val intPaint = fill(0x993DA5FF.toInt())
+    private val extPaint = stroke(0xAA36D399.toInt(), 1f)
     private val rawPaint = fill(0xFF5A6273.toInt())
     private val outPaint = fill(ACCENT)
     private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEXT; textSize = 32f; textAlign = Paint.Align.CENTER }
@@ -56,6 +61,12 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
             else -> c.drawCircle(cx, cy, r, p)
         }
         c.drawCircle(cx, cy, r * deadzone / 100f, dzPaint)
+        if (zoneExt > 0) {
+            val e = r * zoneExt / 100f
+            extPaint.strokeWidth = e
+            c.drawCircle(cx, cy, r - e / 2f, extPaint)
+        }
+        if (zoneInt > 0) c.drawCircle(cx, cy, r * zoneInt / 100f, intPaint)
         c.drawLine(cx - r, cy, cx + r, cy, stroke(0x22FFFFFF, 1f))
         c.drawLine(cx, cy - r, cx, cy + r, stroke(0x22FFFFFF, 1f))
         c.drawCircle(cx + rawX * r, cy + rawY * r, 14f, rawPaint)
@@ -104,7 +115,11 @@ class CurveView(ctx: Context) : View(ctx) {
 /** Barre de gâchette : brute (gris) + réglée (couleur). */
 class TriggerView(ctx: Context, private val label: String, private val vertical: Boolean = false) : View(ctx) {
     var raw = 0f; var out = 0f
+    var zoneInt = 0
+    var zoneExt = 0
     var hauteurMax = 0
+    private val intP = fill(0x993DA5FF.toInt())
+    private val extP = fill(0x9936D399.toInt())
     private val bgP = fill(if (vertical) 0xFF55575D.toInt() else CARD)
     private val rawP = fill(0xFF5A6273.toInt())
     private val outP = fill(if (vertical) ACCENT else ACCENT2)
@@ -122,6 +137,8 @@ class TriggerView(ctx: Context, private val label: String, private val vertical:
             val g = width * 0.2f; val d = width * 0.8f
             c.drawRoundRect(g, 4f, d, bas, 30f, 30f, bgP)
             c.drawRect(g, bas - (bas - 4f) * out.coerceIn(0f, 1f), d, bas, outP)
+            if (zoneInt > 0) c.drawRect(g, bas - (bas - 4f) * zoneInt / 100f, d, bas, intP)
+            if (zoneExt > 0) c.drawRect(g, 4f, d, 4f + (bas - 4f) * zoneExt / 100f, extP)
             val y = bas - (bas - 4f) * raw.coerceIn(0f, 1f)
             c.drawRect(g - 8f, y - 3f, d + 8f, y + 3f, trait)
             c.drawText(label, width / 2f, height - 8f, txt)
