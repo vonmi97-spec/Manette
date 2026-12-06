@@ -4067,7 +4067,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             var best = 0
             var j = 0
             for (i in ap.indices) { while (ap[i] - ap[j] >= 1000) j++; best = maxOf(best, i - j + 1) }
-            mesureTexte?.text = "Sticks : $hz Hz (dernière seconde), maximum $mesureMaxHz Hz\n" +
+            val vue = controllers()
+            val etat = if (vue.isEmpty()) "⚠ Le téléphone ne voit AUCUNE manette de jeu : rien ne peut être mesuré. Branche la manette en USB (OTG) ou appaire-la en Bluetooth au téléphone (une manette connectée à la PS5 n'est pas vue).\n\n"
+                else "Manette vue par le téléphone : ${vue.joinToString { it.name }}\n" +
+                    (if (mesureMouv.isEmpty() && ap.isEmpty()) "Aucun signal reçu pour l'instant : bouge un stick ou appuie sur un bouton.\n" else "") + "\n"
+            mesureTexte?.text = etat + "Sticks : $hz Hz (dernière seconde), maximum $mesureMaxHz Hz\n" +
                 "Boutons : ${ap.size} appuis, dernier : $mesureDernier\n" +
                 "Intervalle le plus court : " + (if (minInt == Long.MAX_VALUE) "—" else "$minInt ms") +
                 "\nMeilleur : $best appuis en 1 s"
