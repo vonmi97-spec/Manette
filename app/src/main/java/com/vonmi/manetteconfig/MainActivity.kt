@@ -1730,6 +1730,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Anneau posé sur le stick : la course est limitée, 100 % doit être atteint à l'amplitude restante. */
     private val ANNEAUX = listOf(90, 80, 70, 60)
+    /** Types d'anneau : souple (course peu réduite), moyen, dur (course très réduite). */
+    private val TYPES_ANNEAU = listOf("Anneau souple" to 85, "Anneau moyen" to 75, "Anneau dur" to 65)
     private var anneauCible = 0
 
     private fun anneauFin(pr: Int, side: Int) =
@@ -1740,10 +1742,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return card(*(listOf(
             title("⭕ Anneau de précision" + if (actif) " — actif" else ""),
             body("Avec un anneau posé sur le stick, la course est plus courte. Choisis l'anneau le plus proche : 100 % est " +
-                "atteint plus tôt et la réponse est vive dès le début du mouvement (anneau fin : 90 %, anneau épais : 60 %). Pour mesurer : « Avancé » → Assistant, il donne " +
+                "atteint plus tôt et la réponse est vive dès le début du mouvement (anneau fin : 90 %, anneau épais : 60 %). Types : souple = 85 %, moyen = 75 %, dur = 65 %. Pour mesurer : « Avancé » → Assistant, il donne " +
                 "l'amplitude atteinte ; prends la valeur égale ou juste en dessous. Ne le cumule pas avec le réglage de " +
                 "l'assistant. Retire le préréglage quand tu enlèves l'anneau. Profil ${scufProfile + 1}.")
-        ) + presetSwitches("anneau", listOf("Les deux", "Gauche", "Droit"), ANNEAUX.map { "100 % à $it % de course" }, ANNEAUX,
+        ) + presetSwitches("anneau", listOf("Les deux", "Gauche", "Droit"), TYPES_ANNEAU.map { "${it.first} : 100 % à ${it.second} % de course" } + ANNEAUX.map { "100 % à $it % de course" }, TYPES_ANNEAU.map { it.second } + ANNEAUX,
             { anneauCible }, { anneauCible = it })).toTypedArray())
     }
 
