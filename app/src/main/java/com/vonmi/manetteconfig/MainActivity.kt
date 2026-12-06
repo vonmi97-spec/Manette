@@ -2070,6 +2070,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         buildLayoutSection(scufSection)
         content.addView(assignationsCard())
         content.addView(fc24Card())
+        content.addView(mesureCard())
         content.addView(k26Card())
         content.addView(dragonCard())
         content.addView(toutRemettreCard())
@@ -4047,11 +4048,57 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ---------- Entrées manette ----------
 
+    // ----- Essai de mesure : fréquence réelle et rapidité d'appui -----
+    private var mesureOn = false
+    private val mesureMouv = ArrayList<Long>()
+    private val mesureAppuis = ArrayList<Long>()
+    private var mesureDernier = "—"
+    private var mesureMaxHz = 0
+    private var mesureTexte: TextView? = null
+    private val mesureTick = object : Runnable {
+        override fun run() {
+            if (!mesureOn) return
+            val now = android.os.SystemClock.uptimeMillis()
+            val hz = mesureMouv.count { it >= now - 1000 }
+            if (hz > mesureMaxHz) mesureMaxHz = hz
+            val ap = mesureAppuis
+            var minInt = Long.MAX_VALUE
+            for (i in 1 until ap.size) minInt = minOf(minInt, ap[i] - ap[i - 1])
+            var best = 0
+            var j = 0
+            for (i in ap.indices) { while (ap[i] - ap[j] >= 1000) j++; best = maxOf(best, i - j + 1) }
+            mesureTexte?.text = "Sticks : $hz Hz (dernière seconde), maximum $mesureMaxHz Hz\n" +
+                "Boutons : ${ap.size} appuis, dernier : $mesureDernier\n" +
+                "Intervalle le plus court : " + (if (minInt == Long.MAX_VALUE) "—" else "$minInt ms") +
+                "\nMeilleur : $best appuis en 1 s"
+            main.postDelayed(this, 250)
+        }
+    }
+
+    private fun mesureCard(): View {
+        val t = body("Active l'essai, puis bouge un stick en rond (fréquence réelle) et appuie très vite sur un bouton ou une palette. La manette doit être connectée au téléphone en Bluetooth ou en USB. Change le polling et recommence pour comparer.")
+        val txt = body("Essai arrêté").apply { textSize = 15f }
+        mesureTexte = txt
+        return card(title("📏 Essai de mesure (polling et boutons)"), t,
+            button(if (mesureOn) "Arrêter l'essai" else "Démarrer l'essai") {
+                mesureOn = !mesureOn
+                main.removeCallbacks(mesureTick)
+                if (mesureOn) { mesureMouv.clear(); mesureAppuis.clear(); mesureMaxHz = 0; mesureDernier = "—"; main.post(mesureTick) }
+                rebuildKeepScroll()
+            },
+            button("Remettre à zéro") { mesureMouv.clear(); mesureAppuis.clear(); mesureMaxHz = 0; mesureDernier = "—" },
+            txt)
+    }
+
     private fun isFromController(src: Int) =
         (src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
         (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (mesureOn && isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) {
+            for (h in 0 until ev.historySize) mesureMouv.add(ev.getHistoricalEventTime(h))
+            mesureMouv.add(ev.eventTime)
+        }
         if (isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) {
             handleMotion(ev); return true
         }
@@ -4089,6 +4136,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
+        if (mesureOn && (isFromController(ev.source) || KeyEvent.isGamepadButton(ev.keyCode)) && ev.keyCode != KeyEvent.KEYCODE_BACK) {
+            if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) { mesureAppuis.add(ev.eventTime); mesureDernier = keyName(ev.keyCode) }
+            return true
+        }
         val fromPad = isFromController(ev.source) || KeyEvent.isGamepadButton(ev.keyCode)
         val captureTab = currentTab == 5 || detector != null
         if (fromPad && captureTab && ev.keyCode != KeyEvent.KEYCODE_BACK) {
