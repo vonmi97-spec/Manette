@@ -3049,10 +3049,43 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Zones mortes (bloc 0x11 sticks / 0x15 gâchettes) : octet 1 = zone morte minimale, octet 3 = zone morte maximale (0 à 15 %). */
     private fun deadzoneSliders(v: MutableList<View>, code: Int, side: Int) {
-        v.add(liveSlider("Zone intérieure (zone morte minimale : début de course ignoré)", 0, 15, advByte(code, side, 1), "%") { x ->
-            writeAdv(code, side) { it[1] = x.toByte() } })
-        v.add(liveSlider("Zone extérieure (zone morte maximale : 100 % atteint avant la fin)", 0, 15, advByte(code, side, 3), "%") { x ->
-            writeAdv(code, side) { it[3] = x.toByte() } })
+        v.add(liveSlider("Zone intérieure (zone morte minimale : début de course ignoré)", 0, 50, advByte(code, side, 1), "%") { x -> essaiZone(code, side, 1, x) })
+        v.add(liveSlider("Zone extérieure (zone morte maximale : 100 % atteint avant la fin)", 0, 50, advByte(code, side, 3), "%") { x -> essaiZone(code, side, 3, x) })
+        v.add(body("Essai : l'appli SCUF s'arrête à 15 %. Au-delà, la manette peut garder la valeur, la refuser ou la plafonner : l'appli le vérifie après chaque réglage."))
+        if (getSharedPreferences("etat", MODE_PRIVATE).contains("dzAvant_${scufProfile}_${code}_$side"))
+            v.add(button("↩ Remettre les zones d'avant l'essai") { remettreZones(code, side) })
+    }
+
+    /** Écrit une zone (jusqu'à 50 %), mémorise la valeur d'avant et vérifie ce que la manette a réellement gardé. */
+    private fun essaiZone(code: Int, side: Int, idx: Int, x: Int) {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val cle = "dzAvant_${scufProfile}_${code}_$side"
+        if (!prefs.contains(cle)) {
+            val a = advByte(code, side, 1); val b = advByte(code, side, 3)
+            if (a != null && b != null) prefs.edit().putString(cle, "$a,$b").apply()
+        }
+        val key = cfgKey(code, scufProfile, side)
+        writeAdv(code, side) { it[idx] = x.toByte() }
+        cfg.remove(key)   // seule la relecture de la manette doit remplir la valeur
+        main.postDelayed({
+            val lu = advByte(code, side, idx)
+            toast(when {
+                lu == null -> "⚠ Pas de réponse de la manette : touche « Relire »"
+                lu == x -> "✔ La manette a gardé $x %"
+                else -> "⚠ Demandé $x %, la manette a gardé $lu %"
+            })
+            rebuildKeepScroll()
+        }, 1500)
+    }
+
+    private fun remettreZones(code: Int, side: Int) {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val cle = "dzAvant_${scufProfile}_${code}_$side"
+        val p = (prefs.getString(cle, null) ?: return).split(",").mapNotNull { it.toIntOrNull() }
+        if (p.size != 2) return
+        writeAdv(code, side) { it[1] = p[0].toByte(); it[3] = p[1].toByte() }
+        prefs.edit().remove(cle).apply()
+        toast("Zones remises : intérieure ${p[0]} %, extérieure ${p[1]} %")
     }
 
     /** Paramètres avancés, comme l'écran « Paramètres avancés » de l'appli officielle. */
