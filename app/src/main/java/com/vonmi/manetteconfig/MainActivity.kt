@@ -3170,12 +3170,36 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 v.add(boutonEssai(0x17, side, 1))
                 v.add(liveSlider("Actionnement (déclenchement des gâchettes réattribuées)", 0, 100, advByte(0x17, side, 2), "%") { x ->
                     writeAdv(0x17, side) { it[2] = x.toByte() } })
+                v.add(label("Essai expérimental : octet [0] du bloc 0x17 (rôle inconnu)"))
+                val oct = advByte(0x17, side, 0)
+                v.add(chipRow(listOf("0", "1", "2", "3", "4"), oct ?: -1, ACCENT2) { i -> essaiOctet(0x17, side, 0, i) })
+                val orig = getSharedPreferences("etat", MODE_PRIVATE).getInt("octAvant_${scufProfile}_23_${side}_0", -1)
+                if (orig >= 0) v.add(button("↩ Remettre l'octet [0] à $orig") { essaiOctet(0x17, side, 0, orig); getSharedPreferences("etat", MODE_PRIVATE).edit().remove("octAvant_${scufProfile}_23_${side}_0").apply() })
                 v.add(button("✔ Écrire ces réglages dans la manette") { ecrireGachette(side) })
             }
             if (cfg[cfgKey(if (stick) 0x13 else 0x17, scufProfile, side)] == null) v.add(body("Pas encore lu : connecte la manette puis « Relire »."))
             content.addView(card(*v.toTypedArray()))
             content.addView(octetsBrutsCard(if (stick) listOf(0x11, 0x13, 0x63) else listOf(0x15, 0x17, 0x65), side, nom))
         }
+    }
+
+    /** Écrit un octet inconnu d'un bloc, mémorise l'ancienne valeur et vérifie ce que la manette a gardé. */
+    private fun essaiOctet(code: Int, side: Int, idx: Int, valeur: Int) {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val cle = "octAvant_${scufProfile}_${code}_${side}_$idx"
+        advByte(code, side, idx)?.let { if (!prefs.contains(cle)) prefs.edit().putInt(cle, it).apply() }
+        val key = cfgKey(code, scufProfile, side)
+        writeAdv(code, side, false) { it[idx] = valeur.toByte() }
+        val envoye = cfg[key]
+        main.postDelayed({
+            val lu = advByte(code, side, idx)
+            toast(when {
+                cfg[key] === envoye -> "⚠ Pas de réponse de la manette : touche « Relire »"
+                lu == valeur -> "✔ La manette a gardé $valeur dans l'octet [$idx]"
+                else -> "⚠ Demandé $valeur, la manette a gardé $lu"
+            })
+            main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 100)
+        }, 1500)
     }
 
     /** Octets bruts des blocs de réglage : sert à chercher des réglages cachés (forme, etc.). */
