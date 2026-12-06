@@ -1530,33 +1530,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private val FORMES = arrayOf("Cercle", "Carré arrondi", "Carré")
-    /** Codes de forme inconnus (3 à 7) : essai, la manette peut les refuser. */
-    private val FORMES_ESSAI = arrayOf("Essai : forme 3", "Essai : forme 4", "Essai : forme 5", "Essai : forme 6", "Essai : forme 7")
-
-    private fun essaiForme(side: Int, code: Int) {
-        val key = cfgKey(0x13, scufProfile, side)
-        writeAdv(0x13, side, false) { it[0] = code.toByte() }
-        val envoye = cfg[key]
-        main.postDelayed({
-            val lu = advByte(0x13, side, 0)
-            toast(when {
-                cfg[key] === envoye -> "⚠ Pas de réponse de la manette : touche « Relire »"
-                lu == code -> "✔ La manette a gardé la forme $code : regarde le stick en direct. Pour revenir, choisis Cercle."
-                else -> "⚠ Demandé $code, la manette a gardé ${lu?.let { FORMES.getOrNull(it) ?: "forme $it" } ?: "?"}"
-            })
-            main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 100)
-        }, 1500)
-    }
 
     /** Bouton « Forme » d'un stick ; la valeur envoyée à la manette est la position dans la liste. */
     private fun formeButton(side: Int): View {
         val forme = advByte(0x13, side, 0)
         return barButton("Forme ${if (side == 0) "G" else "D"}\n" + (forme?.let { FORMES.getOrNull(it) } ?: "?")) {
             AlertDialog.Builder(this).setTitle("Forme du joystick ${if (side == 0) "gauche" else "droit"}")
-                .setSingleChoiceItems(FORMES + FORMES_ESSAI, forme ?: -1) { d, i ->
+                .setSingleChoiceItems(FORMES, forme ?: -1) { d, i ->
                     d.dismiss()
-                    if (i < FORMES.size) writeAdv(0x13, side) { it[0] = i.toByte() }
-                    else essaiForme(side, i)
+                    writeAdv(0x13, side) { it[0] = i.toByte() }
                 }
                 .setNegativeButton("Annuler", null).show()
         }.apply { gravity = Gravity.CENTER; setPadding(dp(4), dp(4), dp(4), dp(4)) }
