@@ -987,7 +987,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun restoreEntry(entry: String) {
         val kv = entry.split("=", limit = 2); if (kv.size != 2) return
         val (k, v) = kv[0] to kv[1]
-        if (k == "poll") { v.toIntOrNull()?.takeIf { it in 0..4 }?.let { scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, it)) }; return }
+        if (k == "poll") { v.toIntOrNull()?.takeIf { it in 0..3 }?.let { scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, it)) }; return }
         val parts = k.split(":")
         if (parts.size != 3 || v.length % 2 != 0) return
         val code = parts[0].toInt(); val side = parts[2].toInt()
@@ -1407,7 +1407,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Taux de réponse choisi pour un jeu (indice dans POLLING_HZ), ou null pour ne rien changer. */
     private fun tauxJeu(id: String) = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollJeu_$id", -1)
-        .takeIf { it in 0..4 }
+        .takeIf { it in 0..3 }
 
     /** Taux de réponse appliqué par le Boost : indice dans POLLING_HZ, 250 Hz par défaut (limite de la PS5). */
     private fun tauxBoost() = 1   // 250 Hz
@@ -3173,11 +3173,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val actuel = pollingIdx?.let { "${ScufProtocol.POLLING_HZ.getOrNull(it) ?: "?"} Hz" } ?: "pas encore lu"
         content.addView(card(
             title("Taux de réponse (polling)"),
-            body("Nombre de fois par seconde où la manette envoie l'état des touches. Sur PS5, la manette est limitée à 250 Hz ; 1000 Hz sert surtout sur PC. 2000 Hz : essai, la manette l'accepte mais peut rester à 1000 Hz."),
+            body("Nombre de fois par seconde où la manette envoie l'état des touches. Sur PS5, la manette est limitée à 250 Hz ; 1000 Hz sert surtout sur PC."),
             label("Réglage actuel : $actuel"),
             switchRow("Automatique selon l'activité", pollAutoOn()) { pollAutoActiver(it) },
             body("Dès qu'un stick bouge, la manette passe à 1000 Hz et y reste ; elle revient à 250 Hz après 1 minute sans mouvement. Les changements sont espacés d'au moins 15 s pour ne pas couper la liaison. Fonctionne tant que l'appli reste connectée à la manette (ne la ferme pas pendant que tu joues)."),
-            chipRow(listOf("125 Hz", "250 Hz", "500 Hz", "1000 Hz", "2000 Hz"), if (pollingIdx != null && pollingIdx in 0..4) pollingIdx!! else -1, ACCENT2) { idx ->
+            chipRow(listOf("125 Hz", "250 Hz", "500 Hz", "1000 Hz"), if (pollingIdx != null && pollingIdx in 0..3) pollingIdx!! else -1, ACCENT2) { idx ->
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }
                 scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, idx))
                 scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
