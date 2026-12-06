@@ -3049,8 +3049,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Zones mortes (bloc 0x11 sticks / 0x15 gâchettes) : octet 1 = zone morte minimale, octet 3 = zone morte maximale (0 à 15 %). */
     private fun deadzoneSliders(v: MutableList<View>, code: Int, side: Int) {
-        v.add(liveSlider("Zone intérieure (zone morte minimale : début de course ignoré)", 0, 50, advByte(code, side, 1), "%") { x -> essaiZone(code, side, 1, x) })
-        v.add(liveSlider("Zone extérieure (zone morte maximale : 100 % atteint avant la fin)", 0, 50, advByte(code, side, 3), "%") { x -> essaiZone(code, side, 3, x) })
+        v.add(liveSlider("Zone intérieure (zone morte minimale : début de course ignoré)", 0, 100, advByte(code, side, 1), "%") { x -> essaiZone(code, side, 1, x) })
+        v.add(liveSlider("Zone extérieure (zone morte maximale : 100 % atteint avant la fin)", 0, 100, advByte(code, side, 3), "%") { x -> essaiZone(code, side, 3, x) })
         v.add(body("Essai : l'appli SCUF s'arrête à 15 %. Au-delà, la manette peut garder la valeur, la refuser ou la plafonner : l'appli le vérifie après chaque réglage."))
         if (getSharedPreferences("etat", MODE_PRIVATE).contains("dzAvant_${scufProfile}_${code}_$side"))
             v.add(button("↩ Remettre les zones d'avant l'essai") { remettreZones(code, side) })
