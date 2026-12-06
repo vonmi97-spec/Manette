@@ -1600,6 +1600,29 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
+    // ----- Réglage pour extension de gâchette (levier plus long) -----
+    private fun extensionCard(): View {
+        val niveaux = listOf("Courte (100 % à 65 %)" to 65, "Moyenne (100 % à 50 %)" to 50, "Longue (100 % à 35 %)" to 35)
+        return card(
+            title("Extension de gâchette"),
+            body("Avec une extension, le bout de la gâchette parcourt plus de distance : on atteint donc 100 % plus tôt. Choisis la taille de ton extension : l'appli règle la course sur L2 et R2 (courbe réduite, zone intérieure 2 %, zone extérieure 5 %)."),
+            chipRow(niveaux.map { it.first }, -1, ACCENT2) { i -> appliquerExtension(niveaux[i].second) },
+            button("↩ Revenir à la course normale") { appliquerExtension(100) }
+        )
+    }
+
+    private fun appliquerExtension(fin: Int) {
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        if (!layersReady()) { toast("Lis d'abord les réglages : touche « Relire »"); return }
+        for (side in 0..1) {
+            val pts = (0..100 step 10).map { x -> x to (x * 100 / fin).coerceAtMost(100) }
+            writeTriggerCurve(side, pts)
+            if (fin < 100) writeAdv(0x15, side, false) { it[1] = 2; it[3] = 5 }
+        }
+        toast(if (fin < 100) "Extension réglée : 100 % atteint à $fin % de course" else "Course normale remise (zones inchangées)")
+        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
+    }
+
     // ----- Écran Gâchettes : page simple + Avancé -----
     private var trigSub = 0
 
@@ -1608,6 +1631,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(liveTriggersCard())
             content.addView(triggerPresetsCard())
             content.addView(boostCard())
+            content.addView(extensionCard())
             for (side in 0..1) content.addView(essentialTriggerCard(side))
             content.addView(courbesCard(sticks = false, gachettes = true))
         } else {
