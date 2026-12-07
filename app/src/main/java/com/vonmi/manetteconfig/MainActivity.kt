@@ -3577,6 +3577,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
         }
 
+        list.addView(button("🚫 Ne rien mettre (bouton désactivé)") {
+            dialog?.dismiss()
+            if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
+            val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+            if (current != null && !prefs.contains("palOrig_${profile}_$input")) prefs.edit().putInt("palOrig_${profile}_$input", current).apply()
+            prefs.edit().remove("comboOut_${profile}_$input").apply()
+            scuf.send(ScufProtocol.writeRemapOff(profile, input))
+            scuf.send(ScufProtocol.readRemap(profile))
+            toast("${slot.label} : rien d'assigné")
+        })
         for ((name, actions) in groups) {
             val codes = actions.flatMap { action -> remaining.filter { outNames[it] == action } }
             remaining.removeAll(codes)
