@@ -54,7 +54,10 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
 
     override fun onDraw(c: Canvas) {
         val size = min(width, height - 50).toFloat()
-        val cx = width / 2f; val cy = size / 2f; val r = size / 2f - 10f
+        val cx = width / 2f; val cy = size / 2f; val rMax = size / 2f - 10f
+        // Zones supérieures à 100 % : tout le dessin est réduit pour que les zones tiennent dans la vue.
+        val ech = maxOf(1f, zoneInt / 100f, zoneExt / 100f)
+        val r = rMax / ech
         for (p in listOf(zone, ring)) when (forme) {
             2 -> c.drawRect(cx - r, cy - r, cx + r, cy + r, p)
             1 -> c.drawRoundRect(cx - r, cy - r, cx + r, cy + r, r * 0.5f, r * 0.5f, p)
@@ -62,7 +65,7 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
         }
         c.drawCircle(cx, cy, r * deadzone / 100f, dzPaint)
         if (zoneExt > 0) {
-            val e = r * zoneExt / 100f
+            val e = minOf(r * zoneExt / 100f, r)
             extPaint.strokeWidth = e
             c.drawCircle(cx, cy, r - e / 2f, extPaint)
         }
@@ -71,7 +74,8 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
         c.drawLine(cx, cy - r, cx, cy + r, stroke(0x22FFFFFF, 1f))
         c.drawCircle(cx + rawX * r, cy + rawY * r, 14f, rawPaint)
         c.drawCircle(cx + outX * r, cy + outY * r, 18f, outPaint)
-        c.drawText(label, cx, size + 38f, txt)
+        val info = if (ech > 1f) "$label  (échelle réduite : zone jusqu'à ${(ech * 100).toInt()} %)" else label
+        c.drawText(info, cx, size + 38f, txt)
     }
 }
 
