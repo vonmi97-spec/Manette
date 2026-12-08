@@ -1832,6 +1832,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun buildPresetsTab() {
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
         content.addView(modesCard())
+        content.addView(mesZonesCard())
         content.addView(mesPresetsCard())
         content.addView(title("Jeux"))
         content.addView(gamesCard())
@@ -2094,7 +2095,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         })
         buildLayoutSection(scufSection)
         content.addView(assignationsCard())
-        content.addView(mesZonesCard())
         content.addView(toutRemettreCard())
     }
 
