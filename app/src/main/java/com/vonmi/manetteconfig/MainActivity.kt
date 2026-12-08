@@ -3189,6 +3189,23 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (orig >= 0) v.add(button("↩ Remettre l'octet [1] à $orig") {
                     getSharedPreferences("etat", MODE_PRIVATE).edit().remove("octAvant_${scufProfile}_19_${side}_1").apply()
                     essaiOctet(0x13, side, 1, orig) })
+                val ix = advByte(0x13, side, 5)?.let { it != 0 }
+                val iy = advByte(0x13, side, 6)?.let { it != 0 }
+                v.add(label("Axes inversés — état : " + when {
+                    ix == null || iy == null -> "pas encore lu"
+                    !ix && !iy -> "normal"
+                    !ix && iy -> "haut/bas inversé"
+                    ix && !iy -> "gauche/droite inversé"
+                    else -> "haut/bas et gauche/droite inversés"
+                }))
+                v.add(chipRow(listOf("Normal", "Haut/bas", "Gauche/droite", "Les deux"), when {
+                    ix == null || iy == null -> -1
+                    !ix && !iy -> 0
+                    !ix && iy -> 1
+                    ix && !iy -> 2
+                    else -> 3
+                }, ACCENT2) { i ->
+                    writeAdv(0x13, side) { it[5] = (if (i >= 2) 1 else 0).toByte(); it[6] = (if (i == 1 || i == 3) 1 else 0).toByte() } })
                 v.add(switchRow("Inverser l'axe X", advByte(0x13, side, 5)?.let { it != 0 }) { c ->
                     writeAdv(0x13, side) { it[5] = (if (c) 1 else 0).toByte() } })
                 v.add(switchRow("Inverser l'axe Y", advByte(0x13, side, 6)?.let { it != 0 }) { c ->
