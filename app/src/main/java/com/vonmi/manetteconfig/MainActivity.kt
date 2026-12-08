@@ -3183,6 +3183,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val timers = listOf(5, 10, 15, 20, 25)
                 v.add(label("Minuteur de l'anti-dérive"))
                 v.add(chipRow(timers.map { "$it s" }, timers.indexOf(timer ?: -1), ACCENT2) { i -> writeAdv(0x13, side) { it[4] = timers[i].toByte() } })
+                v.add(label("Essai : octet [1] du bloc 0x13 (rôle inconnu, valeur d'origine 1)"))
+                v.add(chipRow(listOf("0", "1", "2", "3", "4"), advByte(0x13, side, 1) ?: -1, ACCENT2) { i -> essaiOctet(0x13, side, 1, i) })
+                val orig = getSharedPreferences("etat", MODE_PRIVATE).getInt("octAvant_${scufProfile}_19_${side}_1", -1)
+                if (orig >= 0) v.add(button("↩ Remettre l'octet [1] à $orig") {
+                    getSharedPreferences("etat", MODE_PRIVATE).edit().remove("octAvant_${scufProfile}_19_${side}_1").apply()
+                    essaiOctet(0x13, side, 1, orig) })
                 v.add(switchRow("Inverser l'axe X", advByte(0x13, side, 5)?.let { it != 0 }) { c ->
                     writeAdv(0x13, side) { it[5] = (if (c) 1 else 0).toByte() } })
                 v.add(switchRow("Inverser l'axe Y", advByte(0x13, side, 6)?.let { it != 0 }) { c ->
@@ -3200,6 +3206,25 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(card(*v.toTypedArray()))
             content.addView(octetsBrutsCard(if (stick) listOf(0x11, 0x13, 0x63) else listOf(0x15, 0x17, 0x65), side, nom))
         }
+    }
+
+    /** Écrit un octet inconnu d'un bloc, mémorise l'ancienne valeur et vérifie ce que la manette a gardé. */
+    private fun essaiOctet(code: Int, side: Int, idx: Int, valeur: Int) {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val cle = "octAvant_${scufProfile}_${code}_${side}_$idx"
+        advByte(code, side, idx)?.let { if (!prefs.contains(cle)) prefs.edit().putInt(cle, it).apply() }
+        val key = cfgKey(code, scufProfile, side)
+        writeAdv(code, side, false) { it[idx] = valeur.toByte() }
+        val envoye = cfg[key]
+        main.postDelayed({
+            val lu = advByte(code, side, idx)
+            toast(when {
+                cfg[key] === envoye -> "⚠ Pas de réponse de la manette : touche « Relire »"
+                lu == valeur -> "✔ La manette a gardé $valeur dans l'octet [$idx]"
+                else -> "⚠ Demandé $valeur, la manette a gardé $lu"
+            })
+            main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 100)
+        }, 1500)
     }
 
     /** Octets bruts des blocs de réglage : sert à chercher des réglages cachés (forme, etc.). */
