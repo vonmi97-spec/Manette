@@ -37,6 +37,7 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
     private val dzPaint = fill(0x33FF6B3D)
     private val intPaint = fill(0x993DA5FF.toInt())
     private val extPaint = stroke(0xAA36D399.toInt(), 1f)
+    private val extFill = fill(0x9936D399.toInt())
     private val rawPaint = fill(0xFF5A6273.toInt())
     private val outPaint = fill(ACCENT)
     private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEXT; textSize = 32f; textAlign = Paint.Align.CENTER }
@@ -52,29 +53,38 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
         setMeasuredDimension(MeasureSpec.getSize(w), s + 50)
     }
 
+    private fun chemin(cx: Float, cy: Float, r: Float): android.graphics.Path = android.graphics.Path().apply {
+        val rect = android.graphics.RectF(cx - r, cy - r, cx + r, cy + r)
+        when (forme) {
+            2 -> addRect(rect, android.graphics.Path.Direction.CW)
+            1 -> addRoundRect(rect, r * 0.5f, r * 0.5f, android.graphics.Path.Direction.CW)
+            else -> addCircle(cx, cy, r, android.graphics.Path.Direction.CW)
+        }
+    }
+
     override fun onDraw(c: Canvas) {
         val size = min(width, height - 50).toFloat()
-        val cx = width / 2f; val cy = size / 2f; val rMax = size / 2f - 10f
-        // Zones supérieures à 100 % : tout le dessin est réduit pour que les zones tiennent dans la vue.
-        val ech = maxOf(1f, zoneInt / 100f, zoneExt / 100f)
-        val r = rMax / ech
+        val cx = width / 2f; val cy = size / 2f; val r = size / 2f - 10f
         for (p in listOf(zone, ring)) when (forme) {
             2 -> c.drawRect(cx - r, cy - r, cx + r, cy + r, p)
             1 -> c.drawRoundRect(cx - r, cy - r, cx + r, cy + r, r * 0.5f, r * 0.5f, p)
             else -> c.drawCircle(cx, cy, r, p)
         }
-        c.drawCircle(cx, cy, r * deadzone / 100f, dzPaint)
+        // Les zones épousent la forme du stick ; au-delà de 100 %, elles remplissent toute la forme.
         if (zoneExt > 0) {
-            val e = minOf(r * zoneExt / 100f, r)
-            extPaint.strokeWidth = e
-            c.drawCircle(cx, cy, r - e / 2f, extPaint)
+            val e = r * minOf(zoneExt, 100) / 100f
+            val bande = chemin(cx, cy, r)
+            if (e < r) bande.addPath(chemin(cx, cy, r - e))
+            bande.fillType = android.graphics.Path.FillType.EVEN_ODD
+            c.drawPath(bande, extFill)
         }
-        if (zoneInt > 0) c.drawCircle(cx, cy, r * zoneInt / 100f, intPaint)
+        c.drawCircle(cx, cy, r * deadzone / 100f, dzPaint)
+        if (zoneInt > 0) c.drawPath(chemin(cx, cy, r * minOf(zoneInt, 100) / 100f), intPaint)
         c.drawLine(cx - r, cy, cx + r, cy, stroke(0x22FFFFFF, 1f))
         c.drawLine(cx, cy - r, cx, cy + r, stroke(0x22FFFFFF, 1f))
         c.drawCircle(cx + rawX * r, cy + rawY * r, 14f, rawPaint)
         c.drawCircle(cx + outX * r, cy + outY * r, 18f, outPaint)
-        val info = if (ech > 1f) "$label  (échelle réduite : zone jusqu'à ${(ech * 100).toInt()} %)" else label
+        val info = if (zoneInt > 100 || zoneExt > 100) "$label  (zone ${maxOf(zoneInt, zoneExt)} % : remplit toute la forme)" else label
         c.drawText(info, cx, size + 38f, txt)
     }
 }
