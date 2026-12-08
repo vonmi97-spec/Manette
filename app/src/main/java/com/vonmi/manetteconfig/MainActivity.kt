@@ -2095,10 +2095,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         buildLayoutSection(scufSection)
         content.addView(assignationsCard())
         content.addView(mesZonesCard())
-        content.addView(fc24Card())
-        content.addView(mesureCard())
-        content.addView(k26Card())
-        content.addView(dragonCard())
         content.addView(toutRemettreCard())
     }
 
