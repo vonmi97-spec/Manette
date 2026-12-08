@@ -1592,7 +1592,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(anneauCard())
             content.addView(sensitivityCard())
             for (side in 0..1) content.addView(essentialStickCard(side))
-            content.addView(courbesCard(sticks = true, gachettes = false))
         } else {
             for (side in 0..1) buildPresetEditor(true, side)
             content.addView(assistantCard())
@@ -1631,9 +1630,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(liveTriggersCard())
             content.addView(triggerPresetsCard())
             content.addView(boostCard())
-            content.addView(extensionCard())
             for (side in 0..1) content.addView(essentialTriggerCard(side))
-            content.addView(courbesCard(sticks = false, gachettes = true))
         } else {
             for (side in 0..1) buildPresetEditor(false, side)
             buildAdvanced(false)
@@ -1835,7 +1832,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun buildPresetsTab() {
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
         content.addView(modesCard())
-        content.addView(courbesCard(sticks = true, gachettes = true))
         content.addView(mesPresetsCard())
         content.addView(title("Jeux"))
         content.addView(gamesCard())
@@ -3217,7 +3213,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val res = advByte(0x13, side, 2)
                 v.add(label("Résolution — le plus petit mouvement détecté"))
                 v.add(chipRow(resolutions, res ?: -1, ACCENT2) { i -> writeAdv(0x13, side) { it[2] = i.toByte() } })
-                v.add(boutonEssai(0x13, side, 2))
                 v.add(switchRow("Anti-dérive (recentre le stick s'il dérive)", advByte(0x13, side, 3)?.let { it != 0 }) { c ->
                     writeAdv(0x13, side) { it[3] = (if (c) 1 else 0).toByte() } })
                 val timer = advByte(0x13, side, 4)
@@ -3255,14 +3250,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val res = advByte(0x17, side, 1)
                 v.add(label("Résolution — le plus petit mouvement détecté"))
                 v.add(chipRow(resolutions, res ?: -1, ACCENT2) { i -> writeAdv(0x17, side) { it[1] = i.toByte() } })
-                v.add(boutonEssai(0x17, side, 1))
                 v.add(liveSlider("Actionnement (déclenchement des gâchettes réattribuées)", 0, 100, advByte(0x17, side, 2), "%") { x ->
                     writeAdv(0x17, side) { it[2] = x.toByte() } })
                 v.add(button("✔ Écrire ces réglages dans la manette") { ecrireGachette(side) })
             }
             if (cfg[cfgKey(if (stick) 0x13 else 0x17, scufProfile, side)] == null) v.add(body("Pas encore lu : connecte la manette puis « Relire »."))
             content.addView(card(*v.toTypedArray()))
-            content.addView(octetsBrutsCard(if (stick) listOf(0x11, 0x13, 0x63) else listOf(0x15, 0x17, 0x65), side, nom))
         }
     }
 
