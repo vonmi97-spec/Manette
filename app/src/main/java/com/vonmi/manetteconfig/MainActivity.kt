@@ -2098,6 +2098,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         })
         buildLayoutSection(scufSection)
         content.addView(assignationsCard())
+        content.addView(mesZonesCard())
         content.addView(fc24Card())
         content.addView(mesureCard())
         content.addView(k26Card())
@@ -2468,6 +2469,46 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         body("Met R1 sur la palette arrière gauche haute et Triangle sur la palette arrière droite haute. Tir placé : palette R1 + SAX droit (Rond). Passe de précision : palette R1 + palette Triangle. Les SAX (Croix, Rond) ne sont pas modifiées."),
         button("Appliquer le réglage FC 24") { appliquerFc24() }
     )
+
+    // ----- Mémo de mes zones mortes (sticks et gâchettes) -----
+    private val BLOCS_ZONES = listOf(0x11 to 0, 0x11 to 1, 0x15 to 0, 0x15 to 1)
+
+    private fun mesZonesCard(): View {
+        val pr = scufProfile
+        val memo = getSharedPreferences("etat", MODE_PRIVATE).getString("mesZones_$pr", null)
+        val resume = memo?.split(";")?.joinToString("  ·  ") { e ->
+            val p = e.split(",").map { it.toInt() }
+            (if (p[0] == 0x11) "Stick " else "Gâchette ") + (if (p[1] == 0) "G" else "D") + " : ${p[2]} % / ${p[3]} %"
+        } ?: "rien de mémorisé"
+        return card(
+            title("Mes zones mortes (profil ${pr + 1})"),
+            body("Mémorise les zones intérieure / extérieure des deux sticks et des deux gâchettes, puis remets-les en un appui. Mémorisé : $resume"),
+            button("Mémoriser mes zones actuelles") { memoriserZones() },
+            button("Remettre mes zones") { remettreMesZones() }
+        )
+    }
+
+    private fun memoriserZones() {
+        val morceaux = BLOCS_ZONES.map { (code, side) -> Triple(code, side, advByte(code, side, 1) to advByte(code, side, 3)) }
+        if (morceaux.any { it.third.first == null || it.third.second == null }) { toast("Lis d'abord les réglages : touche « Relire »"); return }
+        val txt = morceaux.joinToString(";") { "${it.first},${it.second},${it.third.first},${it.third.second}" }
+        getSharedPreferences("etat", MODE_PRIVATE).edit().putString("mesZones_$scufProfile", txt).apply()
+        toast("Zones mémorisées")
+        rebuildKeepScroll()
+    }
+
+    private fun remettreMesZones() {
+        val memo = getSharedPreferences("etat", MODE_PRIVATE).getString("mesZones_$scufProfile", null)
+        if (memo == null) { toast("Rien de mémorisé : mémorise d'abord tes zones"); return }
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        if (BLOCS_ZONES.any { advByte(it.first, it.second, 1) == null }) { toast("Lis d'abord les réglages : touche « Relire »"); return }
+        for (e in memo.split(";")) {
+            val p = e.split(",").map { it.toInt() }
+            writeAdv(p[0], p[1], false) { it[1] = p[2].toByte(); it[3] = p[3].toByte() }
+        }
+        toast("Tes zones sont remises")
+        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
+    }
 
     private fun appliquerFc24() = appliquerPalettes(listOf("P1" to "R1", "P3" to "Triangle"), "FC 24")
 
