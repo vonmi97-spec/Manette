@@ -3109,17 +3109,64 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         v.add(liveSlider("Zone intérieure (zone morte minimale : début de course ignoré)", 0, 255, advByte(code, side, 1), "%") { x -> essaiZone(code, side, 1, x) })
         v.add(liveSlider("Zone extérieure (zone morte maximale : 100 % atteint avant la fin)", 0, 255, advByte(code, side, 3), "%") { x -> essaiZone(code, side, 3, x) })
         v.add(body("Essai : l'appli SCUF s'arrête à 15 %. Ici jusqu'à 255 % (maximum d'un octet) : au-delà de 100 %, l'effet est inconnu et la manette peut garder, refuser ou plafonner la valeur. L'appli le vérifie après chaque réglage ; « Remettre » rétablit l'ancienne valeur."))
-        // Essai : octets [0] et [2] du bloc de zones, peut-être l'octet de poids fort des deux zones (jusqu'à 65535 ?).
-        for ((idx, nom) in listOf(0 to "zone intérieure", 2 to "zone extérieure")) {
-            v.add(label("Essai au-delà de 255 : octet [$idx] ($nom, valeur d'origine 0)"))
-            v.add(chipRow(listOf("0", "1", "2", "3"), advByte(code, side, idx) ?: -1, ACCENT2) { i -> essaiOctet(code, side, idx, i) })
-            val orig = getSharedPreferences("etat", MODE_PRIVATE).getInt("octAvant_${scufProfile}_${code}_${side}_$idx", -1)
-            if (orig >= 0) v.add(button("↩ Remettre l'octet [$idx] à $orig") {
-                getSharedPreferences("etat", MODE_PRIVATE).edit().remove("octAvant_${scufProfile}_${code}_${side}_$idx").apply()
-                essaiOctet(code, side, idx, orig) })
+        // Saisie directe : valeur sur 16 bits répartie sur deux octets (poids fort [0]/[2], poids faible [1]/[3]).
+        for ((hi, nom) in listOf(0 to "intérieure", 2 to "extérieure")) {
+            val h = advByte(code, side, hi); val l = advByte(code, side, hi + 1)
+            val actuel = if (h != null && l != null) h * 256 + l else null
+            v.add(button("✎ Saisir la zone $nom" + (actuel?.let { " (actuelle : $it %)" } ?: "")) { saisirZone(code, side, hi, actuel ?: 0) })
         }
+        if (getSharedPreferences("etat", MODE_PRIVATE).contains("dz16Avant_${scufProfile}_${code}_$side"))
+            v.add(button("↩ Remettre les 4 octets d'avant la saisie") { remettreZones16(code, side) })
         if (getSharedPreferences("etat", MODE_PRIVATE).contains("dzAvant_${scufProfile}_${code}_$side"))
             v.add(button("↩ Remettre les zones d'avant l'essai") { remettreZones(code, side) })
+    }
+
+    private fun saisirZone(code: Int, side: Int, hi: Int, actuel: Int) {
+        val et = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(actuel.toString()); selectAll()
+        }
+        AlertDialog.Builder(this).setTitle(if (hi == 0) "Zone intérieure (0 à 65535 %)" else "Zone extérieure (0 à 65535 %)")
+            .setMessage("La valeur est répartie sur deux octets : poids fort puis poids faible.")
+            .setView(et)
+            .setPositiveButton("Envoyer") { _, _ ->
+                val x = et.text.toString().toIntOrNull()
+                if (x == null || x !in 0..65535) { toast("Entre un nombre de 0 à 65535"); return@setPositiveButton }
+                ecrireZone16(code, side, hi, x)
+            }.setNegativeButton("Annuler", null).show()
+    }
+
+    private fun ecrireZone16(code: Int, side: Int, hi: Int, x: Int) {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val cle = "dz16Avant_${scufProfile}_${code}_$side"
+        if (!prefs.contains(cle)) {
+            val o = (0..3).map { advByte(code, side, it) }
+            if (o.all { it != null }) prefs.edit().putString(cle, o.joinToString(",")).apply()
+        }
+        val key = cfgKey(code, scufProfile, side)
+        writeAdv(code, side, false) { it[hi] = (x shr 8).toByte(); it[hi + 1] = (x and 0xFF).toByte() }
+        val envoye = cfg[key]
+        main.postDelayed({
+            val h = advByte(code, side, hi); val l = advByte(code, side, hi + 1)
+            val lu = if (h != null && l != null) h * 256 + l else null
+            toast(when {
+                cfg[key] === envoye -> "⚠ Pas de réponse de la manette à la relecture : touche « Relire »"
+                lu == x -> "✔ La manette a gardé $x %"
+                else -> "⚠ Demandé $x %, la manette a gardé $lu %"
+            })
+            main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 100)
+        }, 1500)
+    }
+
+    private fun remettreZones16(code: Int, side: Int) {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val cle = "dz16Avant_${scufProfile}_${code}_$side"
+        val o = (prefs.getString(cle, null) ?: return).split(",").mapNotNull { it.toIntOrNull() }
+        if (o.size != 4) return
+        writeAdv(code, side, false) { for (i in 0..3) it[i] = o[i].toByte() }
+        prefs.edit().remove(cle).apply()
+        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 300)
+        toast("Octets remis : ${o.joinToString(" ")}")
     }
 
     /** Écrit une zone (jusqu'à 50 %), mémorise la valeur d'avant et vérifie ce que la manette a réellement gardé. */
