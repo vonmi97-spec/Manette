@@ -3109,6 +3109,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         v.add(liveSlider("Zone intérieure (zone morte minimale : début de course ignoré)", 0, 255, advByte(code, side, 1), "%") { x -> essaiZone(code, side, 1, x) })
         v.add(liveSlider("Zone extérieure (zone morte maximale : 100 % atteint avant la fin)", 0, 255, advByte(code, side, 3), "%") { x -> essaiZone(code, side, 3, x) })
         v.add(body("Essai : l'appli SCUF s'arrête à 15 %. Ici jusqu'à 255 % (maximum d'un octet) : au-delà de 100 %, l'effet est inconnu et la manette peut garder, refuser ou plafonner la valeur. L'appli le vérifie après chaque réglage ; « Remettre » rétablit l'ancienne valeur."))
+        // Essai : octets [0] et [2] du bloc de zones, peut-être l'octet de poids fort des deux zones (jusqu'à 65535 ?).
+        for ((idx, nom) in listOf(0 to "zone intérieure", 2 to "zone extérieure")) {
+            v.add(label("Essai au-delà de 255 : octet [$idx] ($nom, valeur d'origine 0)"))
+            v.add(chipRow(listOf("0", "1", "2", "3"), advByte(code, side, idx) ?: -1, ACCENT2) { i -> essaiOctet(code, side, idx, i) })
+            val orig = getSharedPreferences("etat", MODE_PRIVATE).getInt("octAvant_${scufProfile}_${code}_${side}_$idx", -1)
+            if (orig >= 0) v.add(button("↩ Remettre l'octet [$idx] à $orig") {
+                getSharedPreferences("etat", MODE_PRIVATE).edit().remove("octAvant_${scufProfile}_${code}_${side}_$idx").apply()
+                essaiOctet(code, side, idx, orig) })
+        }
         if (getSharedPreferences("etat", MODE_PRIVATE).contains("dzAvant_${scufProfile}_${code}_$side"))
             v.add(button("↩ Remettre les zones d'avant l'essai") { remettreZones(code, side) })
     }
