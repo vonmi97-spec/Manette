@@ -28,6 +28,12 @@ fun couleurZone(z: Int, alpha: Int = 0x99): Int {
     return Color.HSVToColor(alpha, floatArrayOf(h, 0.75f, 1f))
 }
 
+/** Zone intérieure : bleu foncé (faible) → bleu ciel (200 % et plus), pour la distinguer de la zone extérieure. */
+fun couleurZoneInt(z: Int, alpha: Int = 0x99): Int {
+    val h = 250f - 50f * minOf(z, 200) / 200f
+    return Color.HSVToColor(alpha, floatArrayOf(h, 0.8f, 1f))
+}
+
 class StickView(ctx: Context, private val label: String) : View(ctx) {
     var rawX = 0f; var rawY = 0f; var outX = 0f; var outY = 0f
     var deadzone = 8
@@ -86,7 +92,7 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
             c.drawPath(bande, extFill)
         }
         c.drawCircle(cx, cy, r * deadzone / 100f, dzPaint)
-        if (zoneInt > 0) intPaint.color = couleurZone(zoneInt)
+        if (zoneInt > 0) intPaint.color = couleurZoneInt(zoneInt)
         if (zoneInt > 0) c.drawPath(chemin(cx, cy, r * minOf(zoneInt, 100) / 100f), intPaint)
         c.drawLine(cx - r, cy, cx + r, cy, stroke(0x22FFFFFF, 1f))
         c.drawLine(cx, cy - r, cx, cy + r, stroke(0x22FFFFFF, 1f))
@@ -159,7 +165,7 @@ class TriggerView(ctx: Context, private val label: String, private val vertical:
             val g = width * 0.2f; val d = width * 0.8f
             c.drawRoundRect(g, 4f, d, bas, 30f, 30f, bgP)
             c.drawRect(g, bas - (bas - 4f) * out.coerceIn(0f, 1f), d, bas, outP)
-            intP.color = couleurZone(zoneInt); extP.color = couleurZone(zoneExt)
+            intP.color = couleurZoneInt(zoneInt); extP.color = couleurZone(zoneExt)
             if (zoneInt > 0) c.drawRect(g, bas - (bas - 4f) * minOf(zoneInt, 100) / 100f, d, bas, intP)
             if (zoneExt > 0) c.drawRect(g, 4f, d, 4f + (bas - 4f) * minOf(zoneExt, 100) / 100f, extP)
             val y = bas - (bas - 4f) * raw.coerceIn(0f, 1f)
