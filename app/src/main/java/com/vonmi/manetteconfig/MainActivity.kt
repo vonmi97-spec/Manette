@@ -1599,6 +1599,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(hautsCard())
             content.addView(anneauCard())
             content.addView(sensitivityCard())
+            content.addView(zonesPlusCard(listOf("stick")))
             for (side in 0..1) content.addView(essentialStickCard(side))
         } else {
             for (side in 0..1) buildPresetEditor(true, side)
@@ -1637,6 +1638,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (trigSub == 0) {
             content.addView(liveTriggersCard())
             content.addView(triggerPresetsCard())
+            content.addView(zonesPlusCard(listOf("trig")))
             content.addView(boostCard())
             for (side in 0..1) content.addView(essentialTriggerCard(side))
         } else {
@@ -2540,15 +2542,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }.setNegativeButton("Annuler", null).show()
     }
 
-    private fun zonesPlusCard(): View {
+    private fun zonesPlusCard(kinds: List<String> = listOf("stick", "trig")): View {
         val pr = scufProfile
         fun b(kind: String, zone: Int, nom: String) =
             button("$nom : +${zonePlus(pr, kind, zone)} %") { saisirPlus(kind, zone, nom) }
         return card(
-            title("➕ Zones ajoutées aux préréglages — profil ${pr + 1}"),
-            body("Ajoute un nombre de % à la zone intérieure ou extérieure, par-dessus le préréglage choisi (sticks et gâchettes). Les 4 zones sont dans l'ordre : stick intérieure, stick extérieure, gâchette intérieure, gâchette extérieure. 0 retire l'ajout."),
-            b("stick", 0, "Stick, zone intérieure"), b("stick", 1, "Stick, zone extérieure"),
-            b("trig", 0, "Gâchette, zone intérieure"), b("trig", 1, "Gâchette, zone extérieure")
+            title("➕ Ajouter aux zones des préréglages — profil ${pr + 1}"),
+            body("Ajoute un nombre de % à la zone intérieure ou extérieure, par-dessus le préréglage choisi. 0 retire l'ajout."),
+            *(kinds.flatMap { k ->
+                val n = if (k == "stick") "Stick" else "Gâchette"
+                listOf(b(k, 0, "$n, zone intérieure"), b(k, 1, "$n, zone extérieure"))
+            }).toTypedArray()
         )
     }
 
