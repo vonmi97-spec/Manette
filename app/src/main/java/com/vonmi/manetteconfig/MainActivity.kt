@@ -2953,6 +2953,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ))
         content.addView(boutonsStandardCard())
         content.addView(usbCard())
+        content.addView(mesureCard())
         content.addView(card(
             title("Affichage des menus"),
             body("Touche le titre d'une carte pour la replier ou la déplier."),
@@ -4429,6 +4430,23 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private var mesureDernier = "—"
     private var mesureMaxHz = 0
     private var mesureTexte: TextView? = null
+    // Résolution réelle : valeurs distinctes vues par axe (X, Y, Z, RZ, gâchette G, gâchette D)
+    private val mesureAxes = listOf(MotionEvent.AXIS_X, MotionEvent.AXIS_Y, MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_RTRIGGER)
+    private val mesureNomsAxes = listOf("Stick gauche X", "Stick gauche Y", "Stick droit X", "Stick droit Y", "Gâchette gauche", "Gâchette droite")
+    private val mesureValeurs = List(6) { java.util.TreeSet<Float>() }
+
+    private fun mesureResolution(): String = mesureValeurs.indices.joinToString("\n") { i ->
+        val v = mesureValeurs[i].toList()
+        if (v.size < 3) "${mesureNomsAxes[i]} : pas assez de valeurs (${v.size})"
+        else {
+            var pas = Float.MAX_VALUE
+            for (k in 1 until v.size) { val d = v[k] - v[k - 1]; if (d > 1e-5f && d < pas) pas = d }
+            val plage = if (i < 4) 2f else 1f
+            val niveaux = (plage / pas + 1).toDouble()
+            val bits = Math.log(niveaux) / Math.log(2.0)
+            "${mesureNomsAxes[i]} : ${v.size} valeurs vues, pas ${"%.5f".format(pas)} ≈ ${niveaux.toInt()} niveaux ≈ ${"%.1f".format(bits)} bits"
+        }
+    }
     private val mesureTick = object : Runnable {
         override fun run() {
             if (!mesureOn) return
@@ -4445,7 +4463,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val etat = if (vue.isEmpty()) "⚠ Le téléphone ne voit AUCUNE manette de jeu : rien ne peut être mesuré. Branche la manette en USB (OTG) ou appaire-la en Bluetooth au téléphone (une manette connectée à la PS5 n'est pas vue).\n\n"
                 else "Manette vue par le téléphone : ${vue.joinToString { it.name }}\n" +
                     (if (mesureMouv.isEmpty() && ap.isEmpty()) "Aucun signal reçu pour l'instant : bouge un stick ou appuie sur un bouton.\n" else "") + "\n"
-            mesureTexte?.text = etat + "Sticks : $hz Hz (dernière seconde), maximum $mesureMaxHz Hz\n" +
+            mesureTexte?.text = etat + "Résolution réelle des axes (tourne chaque stick lentement en grands cercles, appuie à fond et relâche chaque gâchette) :\n" + mesureResolution() + "\n\nSticks : $hz Hz (dernière seconde), maximum $mesureMaxHz Hz\n" +
                 "Boutons : ${ap.size} appuis, dernier : $mesureDernier\n" +
                 "Intervalle le plus court : " + (if (minInt == Long.MAX_VALUE) "—" else "$minInt ms") +
                 "\nMeilleur : $best appuis en 1 s"
@@ -4454,17 +4472,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private fun mesureCard(): View {
-        val t = body("Active l'essai, puis bouge un stick en rond (fréquence réelle) et appuie très vite sur un bouton ou une palette. La manette doit être connectée au téléphone en Bluetooth ou en USB. Change le polling et recommence pour comparer.")
+        val t = body("Branche la manette au téléphone en USB (OTG), en mode PS5, active l'essai et tourne chaque stick lentement en grands cercles : l'appli compte les valeurs différentes de chaque axe pour en déduire la vraie résolution (256 niveaux = 8 bits). Pour la fréquence, bouge vite un stick en rond.")
         val txt = body("Essai arrêté").apply { textSize = 15f }
         mesureTexte = txt
-        return card(title("📏 Essai de mesure (polling et boutons)"), t,
+        return card(title("📏 Essai de mesure (résolution, polling, boutons)"), t,
             button(if (mesureOn) "Arrêter l'essai" else "Démarrer l'essai") {
                 mesureOn = !mesureOn
                 main.removeCallbacks(mesureTick)
-                if (mesureOn) { mesureMouv.clear(); mesureAppuis.clear(); mesureMaxHz = 0; mesureDernier = "—"; main.post(mesureTick) }
+                if (mesureOn) { mesureMouv.clear(); mesureAppuis.clear(); mesureValeurs.forEach { it.clear() }; mesureMaxHz = 0; mesureDernier = "—"; main.post(mesureTick) }
                 rebuildKeepScroll()
             },
-            button("Remettre à zéro") { mesureMouv.clear(); mesureAppuis.clear(); mesureMaxHz = 0; mesureDernier = "—" },
+            button("Remettre à zéro") { mesureMouv.clear(); mesureAppuis.clear(); mesureValeurs.forEach { it.clear() }; mesureMaxHz = 0; mesureDernier = "—" },
             txt)
     }
 
@@ -4474,8 +4492,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         if (mesureOn && isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) {
-            for (h in 0 until ev.historySize) mesureMouv.add(ev.getHistoricalEventTime(h))
+            for (h in 0 until ev.historySize) {
+                mesureMouv.add(ev.getHistoricalEventTime(h))
+                for (i in mesureAxes.indices) mesureValeurs[i].add(ev.getHistoricalAxisValue(mesureAxes[i], h))
+            }
             mesureMouv.add(ev.eventTime)
+            for (i in mesureAxes.indices) mesureValeurs[i].add(ev.getAxisValue(mesureAxes[i]))
         }
         if (isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) {
             handleMotion(ev); return true
