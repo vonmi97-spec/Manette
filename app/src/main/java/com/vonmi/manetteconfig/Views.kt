@@ -22,21 +22,9 @@ private fun stroke(color: Int, w: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.FILL }
 
 /** Affiche un joystick : position brute (gris) et position après réglages (bleu). */
-private val SEUILS = intArrayOf(15, 50, 100, 150, 255)
-
-/** Zone extérieure par paliers : vert ≤15, jaune ≤50, orange ≤100, rouge ≤150, magenta ≤255, violet au-delà. */
-fun couleurZone(z: Int, alpha: Int = 0xCC): Int {
-    val c = intArrayOf(0x2ECC71, 0xF1E04A, 0xFF9A2E, 0xFF3B3B, 0xFF4FD8, 0x9B59FF)
-    val i = SEUILS.indexOfFirst { z <= it }.let { if (it < 0) 5 else it }
-    return (alpha shl 24) or c[i]
-}
-
-/** Zone intérieure par paliers (gamme froide) : cyan ≤15, turquoise ≤50, bleu ≤100, indigo ≤150, blanc ≤255, rose pâle au-delà. */
-fun couleurZoneInt(z: Int, alpha: Int = 0xCC): Int {
-    val c = intArrayOf(0x4FE3F0, 0x1ABC9C, 0x3D8BFF, 0x4B3FD6, 0xFFFFFF, 0xFFB3D9)
-    val i = SEUILS.indexOfFirst { z <= it }.let { if (it < 0) 5 else it }
-    return (alpha shl 24) or c[i]
-}
+/** Deux couleurs fixes : bleu pour la zone intérieure, vert pour la zone extérieure. */
+fun couleurZone(z: Int, alpha: Int = 0x99): Int = 0x36D399 or (alpha shl 24)
+fun couleurZoneInt(z: Int, alpha: Int = 0x99): Int = 0x3DA5FF or (alpha shl 24)
 
 class StickView(ctx: Context, private val label: String) : View(ctx) {
     var rawX = 0f; var rawY = 0f; var outX = 0f; var outY = 0f
@@ -102,7 +90,7 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
         c.drawLine(cx, cy - r, cx, cy + r, stroke(0x22FFFFFF, 1f))
         c.drawCircle(cx + rawX * r, cy + rawY * r, 14f, rawPaint)
         c.drawCircle(cx + outX * r, cy + outY * r, 18f, outPaint)
-        val info = if (zoneInt > 0 || zoneExt > 0) "$label  (int. $zoneInt % · ext. $zoneExt %)" else label
+        val info = if (zoneInt > 100 || zoneExt > 100) "$label  (zone ${maxOf(zoneInt, zoneExt)} % : remplit toute la forme)" else label
         c.drawText(info, cx, size + 38f, txt)
     }
 }
