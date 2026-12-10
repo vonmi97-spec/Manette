@@ -736,6 +736,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (boostActive(pr)) l.add("⚡ Boost ${BOOST[prefs.getInt("boostLevel_$pr", 1)]} (${nomsCotes(boostSel(pr))})")
         val ultra = ultraSel(pr)
         if (ultra.isNotEmpty()) l.add("🚀 Ultra-rapide ${prefs.getInt("ultraEnd_$pr", 5)} % (${nomsCotes(ultra)})")
+        if (neutreActif(pr)) l.add("⏸ Réglages neutralisés (gris = orange)")
         for ((kind, nom) in listOf("stick" to "sticks", "trig" to "gâchettes")) {
             val a = zonePlus(pr, kind, 0); val b = zonePlus(pr, kind, 1)
             if (a > 0 || b > 0) l.add("➕ Zones $nom : intérieure +$a %, extérieure +$b %")
@@ -748,6 +749,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         for (n in listOf("boost_", "boostSticks_", "boostCible_", "boostSel_", "ultra_", "game_", "auto_")) ed.remove("$n$pr")
         for (kind in listOf("stick", "trig")) for (z in 0..1) ed.remove("zonePlus_${pr}_${kind}_$z")
+        ed.remove("neutre_$pr")
         for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_", "anneau_")) ed.remove("$n${pr}_$side")
         ed.apply()
         hautDraft.remove("$pr:0"); hautDraft.remove("$pr:1")
@@ -856,6 +858,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val cotesBoost = boostSel(pr)
         val off = listOf(8, 12, 15, 0, 0, 20, 25, 40).getOrElse(level) { 15 }
         val jeu = jeuActif(pr)
+        val neutre = neutreActif(pr)
         for (side in 0..1) {
             val height = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
             val mesure = assistantActif(pr, side)
@@ -866,8 +869,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             for (code in LAYER_CODES) {
                 val key = cfgKey(code, pr, side)
                 val curve = if (code == 0x63 || code == 0x65)
-                    courbeModes(pr, code, side, level.takeIf { if (code == 0x63) stickBoost else triggerBoost }) else null
-                val touched = curve != null ||
+                    (if (neutre) (0..10).map { it * 10 to it * 10 }
+                     else courbeModes(pr, code, side, level.takeIf { if (code == 0x63) stickBoost else triggerBoost })) else null
+                val touched = neutre || curve != null ||
                     (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null || zonePlusActive(pr, "stick"))) ||
                     (code == 0x13 && (height != null || mesure != null)) ||
                     (code == 0x15 && (jeu != null || triggerBoost || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")))
@@ -880,6 +884,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val bytes = ByteArray(original.length / 2) { i -> original.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
                 if (bytes.size < 4) continue
                 val data = bytes.copyOfRange(3, bytes.size)
+                if (neutre) {
+                    // Mode neutre : zones à 0, anti-dérive coupée ; l'orange suit exactement le gris
+                    val d = data.copyOf()
+                    when (code) {
+                        0x11, 0x15 -> for (i in 0 until minOf(4, d.size)) d[i] = 0
+                        0x13 -> if (d.size >= 4) d[3] = 0
+                    }
+                    sendBlock(code, side, d)
+                    continue
+                }
                 sendBlock(code, side, plusZones(pr, code, when (code) {
                     0x11 -> Zones.stick(data, zoneStick, height?.let { it.dzMinMax to it.dzMax },
                         off.takeIf { stickBoost && !boostLent(level) }, mesure?.dzMin)
@@ -907,6 +921,22 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ed.apply()
         main.postDelayed({ rebuildKeepScroll() }, 1500)
         startVerify()
+    }
+
+    private fun neutreActif(pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).getBoolean("neutre_$pr", false)
+
+    /** Interrupteur « Réglages actifs » : coupé, la manette est mise en neutre (zones à 0, courbe linéaire, anti-dérive coupée). */
+    private fun neutreCard(): View {
+        val pr = scufProfile
+        return card(
+            switchRow("Réglages actifs (zones, courbes, anti-dérive) — profil ${pr + 1}", !neutreActif(pr)) { actifs ->
+                if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
+                getSharedPreferences("etat", MODE_PRIVATE).edit().putBoolean("neutre_$pr", !actifs).apply()
+                applyLayers()
+            },
+            body(if (neutreActif(pr)) "⏸ Réglages neutralisés : zones à 0, courbes linéaires, anti-dérive coupée. Le point orange suit le gris. Rallume l'interrupteur pour retrouver tes réglages."
+                 else "Coupe l'interrupteur pour jouer ou comparer sans aucun réglage ; tes réglages reviennent d'un seul geste en le rallumant.")
+        )
     }
 
     private fun boostActive(pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("boost_$pr")
@@ -1642,6 +1672,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(liveSticksCard())
             content.addView(hautsCard())
             content.addView(anneauCard())
+            content.addView(neutreCard())
             content.addView(sensitivityCard())
             content.addView(gamesCard(setOf("tir", "sport", "aventure")))
             content.addView(zonesPlusCard(listOf("stick")))
@@ -1682,6 +1713,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun buildTriggers() {
         if (trigSub == 0) {
             content.addView(liveTriggersCard())
+            content.addView(neutreCard())
             content.addView(triggerPresetsCard())
             content.addView(zonesPlusCard(listOf("trig")))
             content.addView(boostCard())
