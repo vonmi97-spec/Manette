@@ -1338,6 +1338,24 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     )
 
     private fun gamePresets() = listOf(
+        GamePreset("tir", "Jeux de tir — Visée et réactivité", "🎯",
+            "• Stick droit (visée) : zone morte min. 2 %, max. 6 %, courbe relevée pour tourner vite puis affiner.\n" +
+            "• Stick gauche (déplacements) : zone morte min. 3 %, max. 8 %, courbe légèrement relevée.\n" +
+            "• L2 (viser) et R2 (tirer) en course courte : zone morte min. 1 %, max. 15 %.",
+            "Si le stick droit dérive, monte sa zone intérieure d'un cran à la fois. Une palette arrière sur Cercle ou X (s'accroupir, sauter) évite de lâcher la visée.",
+            curve(1.1), curve(1.25), travelPoints(true), travelPoints(true), 3 to 8, 2 to 6, 1 to 15, 1 to 15),
+        GamePreset("sport", "Jeux de sport — Déplacement et gestes", "🏟️",
+            "• Stick gauche (déplacement / dribble) vif : zone morte min. 3 %, max. 8 %, courbe relevée pour les changements de direction.\n" +
+            "• Stick droit (gestes, défense) : zone morte min. 4 %, max. 10 %, courbe plus relevée pour déclencher sans pousser à fond.\n" +
+            "• L2 en course courte (jockey / posture) ; R2 en course longue (sprint dosé).",
+            "Laisse l'interrupteur de R2 en course standard pour garder un sprint progressif.",
+            curve(1.25), curve(1.5), travelPoints(true), travelPoints(false), 3 to 8, 4 to 10, 1 to 15, 2 to 10),
+        GamePreset("aventure", "Jeux d'aventure — Caméra stable et exploration", "🗺️",
+            "• Stick droit (caméra) stable : zone morte min. 4 %, max. 8 %, courbe douce près du centre.\n" +
+            "• Stick gauche (exploration) linéaire : zone morte min. 3 %, max. 8 %.\n" +
+            "• L2 et R2 en course longue : zone morte min. 2 %, max. 12 %, dosage progressif (viser, courir, esquiver).",
+            "Si la caméra bouge toute seule, monte la zone intérieure du stick droit. Règle ensuite la vitesse de caméra dans le jeu.",
+            curve(1.0), precise(1.15), travelPoints(false), travelPoints(false), 3 to 8, 4 to 8, 2 to 12, 2 to 12),
         GamePreset("2k", "NBA 2K26 — Défense et contres", "🏀",
             "• Stick droit (mains levées / contest) très réactif : zone morte min. 2 %, max. 12 %, courbe forte au début.\n" +
             "• Stick gauche (glissements défensifs) précis : zone morte min. 3 %, max. 10 %.\n" +
@@ -1420,7 +1438,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Taux de réponse appliqué par le Boost : indice dans POLLING_HZ, 250 Hz par défaut (limite de la PS5). */
     private fun tauxBoost() = 1   // 250 Hz
 
-    private fun gamesCard(): View {
+    private fun gamesCard(ids: Set<String>? = null): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         migrateLayers(pr)
@@ -1429,7 +1447,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("🎮 Préréglages de jeux" + (actif?.let { " — actif : ${it.titre.substringBefore(" —")}" } ?: "")),
             body("Réglages automatiques adaptés à chaque jeu, pour les sticks et gâchettes du profil ${pr + 1}.")
         )
-        for (g in gamePresets()) {
+        for (g in gamePresets().filter { ids == null || it.id in ids }) {
             v.add(switchRow("${g.emoji} ${g.titre}", actif?.id == g.id) { on ->
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return@switchRow }
                 if (on) applyGame(g) else restoreGame()
@@ -1599,6 +1617,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(hautsCard())
             content.addView(anneauCard())
             content.addView(sensitivityCard())
+            content.addView(gamesCard(setOf("tir", "sport", "aventure")))
             content.addView(zonesPlusCard(listOf("stick")))
             for (side in 0..1) content.addView(essentialStickCard(side))
         } else {
