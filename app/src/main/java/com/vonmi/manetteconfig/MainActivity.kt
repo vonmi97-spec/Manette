@@ -3461,54 +3461,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 v.add(chipRow(resolutions, res ?: -1, ACCENT2) { i -> writeAdv(0x17, side) { it[1] = i.toByte() } })
                 v.add(liveSlider("Actionnement (déclenchement des gâchettes réattribuées)", 0, 100, advByte(0x17, side, 2), "%") { x ->
                     writeAdv(0x17, side) { it[2] = x.toByte() } })
-                v.add(label("Essai : anti-dérive de gâchette (le bloc des gâchettes n'a que 3 octets connus ; l'essai lui en ajoute 2, comme le bloc des sticks : anti-dérive activée + minuteur 1 s)"))
-                v.add(button("Essai : ajouter l'anti-dérive à cette gâchette") { essaiAntiDeriveGachette(side) })
-                if (getSharedPreferences("etat", MODE_PRIVATE).contains("gaAvant_${scufProfile}_$side"))
-                    v.add(button("↩ Remettre le bloc d'origine de la gâchette") { remettreBlocGachette(side) })
                 v.add(button("✔ Écrire ces réglages dans la manette") { ecrireGachette(side) })
             }
             if (cfg[cfgKey(if (stick) 0x13 else 0x17, scufProfile, side)] == null) v.add(body("Pas encore lu : connecte la manette puis « Relire »."))
             content.addView(card(*v.toTypedArray()))
         }
-    }
-
-    private fun hexBloc(d: ByteArray) = d.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
-
-    /** Essai : envoie le bloc 0x17 d'une gâchette avec 2 octets en plus ([3] anti-dérive, [4] minuteur) puis relit ce que la manette a gardé. */
-    private fun essaiAntiDeriveGachette(side: Int) {
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        val key = cfgKey(0x17, scufProfile, side)
-        val lu = cfg[key]
-        if (lu == null || lu.size < 6) { toast("Réglage pas encore lu : touche « Relire »"); return }
-        val orig = lu.copyOfRange(3, lu.size)
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val pk = "gaAvant_${scufProfile}_$side"
-        if (!prefs.contains(pk)) prefs.edit().putString(pk, hexBloc(orig).replace(" ", "")).apply()
-        val nouveau = if (orig.size >= 5) orig.copyOf().also { it[3] = 1; it[4] = 1 } else orig + byteArrayOf(1, 1)
-        sendBlock(0x17, side, nouveau)
-        val envoye = cfg[key]
-        main.postDelayed({
-            val apres = cfg[key]
-            toast(when {
-                apres === envoye -> "⚠ Pas de réponse de la manette : touche « Relire »"
-                apres == null -> "⚠ Bloc illisible après l'essai"
-                apres.size - 3 >= nouveau.size && (3 until nouveau.size).all { apres[3 + it] == nouveau[it] } ->
-                    "✔ La manette a gardé ${apres.size - 3} octets : ${hexBloc(apres.copyOfRange(3, apres.size))}"
-                else -> "⚠ La manette n'a pas gardé les octets en plus (${apres.size - 3} octets : ${hexBloc(apres.copyOfRange(3, apres.size))})"
-            })
-            main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 100)
-        }, 1800)
-    }
-
-    private fun remettreBlocGachette(side: Int) {
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val pk = "gaAvant_${scufProfile}_$side"
-        val h = prefs.getString(pk, null) ?: return
-        if (h.length % 2 != 0) return
-        sendBlock(0x17, side, ByteArray(h.length / 2) { h.substring(it * 2, it * 2 + 2).toInt(16).toByte() })
-        prefs.edit().remove(pk).apply()
-        toast("Bloc d'origine de la gâchette remis")
-        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
     }
 
     /** Écrit un octet inconnu d'un bloc, mémorise l'ancienne valeur et vérifie ce que la manette a gardé. */
