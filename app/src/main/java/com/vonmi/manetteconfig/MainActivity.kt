@@ -736,6 +736,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (boostActive(pr)) l.add("⚡ Boost ${BOOST[prefs.getInt("boostLevel_$pr", 1)]} (${nomsCotes(boostSel(pr))})")
         val ultra = ultraSel(pr)
         if (ultra.isNotEmpty()) l.add("🚀 Ultra-rapide ${prefs.getInt("ultraEnd_$pr", 5)} % (${nomsCotes(ultra)})")
+        for ((kind, nom) in listOf("stick" to "sticks", "trig" to "gâchettes")) {
+            val a = zonePlus(pr, kind, 0); val b = zonePlus(pr, kind, 1)
+            if (a > 0 || b > 0) l.add("➕ Zones $nom : intérieure +$a %, extérieure +$b %")
+        }
         if (l.isEmpty() && baseMap(pr).isNotEmpty()) l.add("Anciens réglages à remettre")
         return l
     }
@@ -743,6 +747,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun oublierModes(pr: Int) {
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         for (n in listOf("boost_", "boostSticks_", "boostCible_", "boostSel_", "ultra_", "game_", "auto_")) ed.remove("$n$pr")
+        for (kind in listOf("stick", "trig")) for (z in 0..1) ed.remove("zonePlus_${pr}_${kind}_$z")
         for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_", "anneau_")) ed.remove("$n${pr}_$side")
         ed.apply()
         hautDraft.remove("$pr:0"); hautDraft.remove("$pr:1")
@@ -863,9 +868,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val curve = if (code == 0x63 || code == 0x65)
                     courbeModes(pr, code, side, level.takeIf { if (code == 0x63) stickBoost else triggerBoost }) else null
                 val touched = curve != null ||
-                    (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null)) ||
+                    (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null || zonePlusActive(pr, "stick"))) ||
                     (code == 0x13 && (height != null || mesure != null)) ||
-                    (code == 0x15 && (jeu != null || triggerBoost || gachetteLongue(pr, side) || courseFin(pr, side) == 2))
+                    (code == 0x15 && (jeu != null || triggerBoost || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")))
                 if (!touched) {
                     base.remove(key)?.let { restoreEntry("$key=$it") }
                     continue
@@ -875,7 +880,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val bytes = ByteArray(original.length / 2) { i -> original.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
                 if (bytes.size < 4) continue
                 val data = bytes.copyOfRange(3, bytes.size)
-                sendBlock(code, side, when (code) {
+                sendBlock(code, side, plusZones(pr, code, when (code) {
                     0x11 -> Zones.stick(data, zoneStick, height?.let { it.dzMinMax to it.dzMax },
                         off.takeIf { stickBoost && !boostLent(level) }, mesure?.dzMin)
                     0x15 -> Zones.trigger(data, zoneGachette, off.takeIf { triggerBoost && !boostLent(level) }).also { d ->
@@ -886,7 +891,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         if (height != null) d[0] = if (height.carre) 2 else 0
                         if (mesure != null && d.size >= 5) { d[3] = (if (mesure.anti) 1 else 0).toByte(); d[4] = mesure.timer.toByte() }
                     }
-                })
+                }))
             }
         }
         // Taux : celui choisi pour le jeu actif, sinon celui du Boost (250 Hz par défaut, limite PS5), sinon celui d'avant
@@ -960,6 +965,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun sendBlock(read: Int, side: Int, data: ByteArray) {
         verifyExpect[cfgKey(read, scufProfile, side)] = data.copyOf()
+        // La mémoire des zones suit ce qui est envoyé (préréglages compris), sinon la remise automatique l'annulerait
+        if ((read == 0x11 || read == 0x15) && data.size >= 4) getSharedPreferences("etat", MODE_PRIVATE).edit()
+            .putString(cleZone(scufProfile, read, side), (0..3).joinToString(",") { (data[it].toInt() and 0xFF).toString() }).apply()
         val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
         scuf.send(ScufProtocol.read(read + 1, *args))
         scuf.send(ScufProtocol.read(read, scufProfile, side))
@@ -1833,6 +1841,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
         content.addView(modesCard())
         content.addView(mesZonesCard())
+        content.addView(zonesPlusCard())
         content.addView(mesPresetsCard())
         content.addView(title("Jeux"))
         content.addView(gamesCard())
@@ -2493,6 +2502,54 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         writeAdv(code, side, false) { for (i in 0..3) it[i] = m[i].toByte() }
         toast("Tes zones mémorisées sont remises")
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
+    }
+
+    // ----- Zones ajoutées aux préréglages : « +N % » ajouté aux zones calculées par les préréglages -----
+    private fun zonePlus(pr: Int, kind: String, zone: Int) =
+        getSharedPreferences("etat", MODE_PRIVATE).getInt("zonePlus_${pr}_${kind}_$zone", 0)
+
+    private fun zonePlusActive(pr: Int, kind: String) = zonePlus(pr, kind, 0) > 0 || zonePlus(pr, kind, 1) > 0
+
+    /** Ajoute les « + % » aux zones (16 bits) d'un bloc de zones sticks (0x11) ou gâchettes (0x15). */
+    private fun plusZones(pr: Int, code: Int, data: ByteArray): ByteArray {
+        val kind = if (code == 0x11) "stick" else if (code == 0x15) "trig" else return data
+        if (data.size < 4 || !zonePlusActive(pr, kind)) return data
+        val d = data.copyOf()
+        for ((hi, zone) in listOf(0 to 0, 2 to 1)) {
+            val v = minOf(65535, (d[hi].toInt() and 0xFF) * 256 + (d[hi + 1].toInt() and 0xFF) + zonePlus(pr, kind, zone))
+            d[hi] = (v shr 8).toByte(); d[hi + 1] = (v and 0xFF).toByte()
+        }
+        return d
+    }
+
+    private fun saisirPlus(kind: String, zone: Int, nom: String) {
+        val pr = scufProfile
+        val et = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(zonePlus(pr, kind, zone).toString()); selectAll()
+        }
+        AlertDialog.Builder(this).setTitle("$nom : ajouter combien de % ?")
+            .setMessage("Ce nombre est ajouté à la zone calculée par les préréglages actifs (0 = rien ajouté, maximum 65535).")
+            .setView(et)
+            .setPositiveButton("Appliquer") { _, _ ->
+                val x = et.text.toString().toIntOrNull()
+                if (x == null || x !in 0..65535) { toast("Entre un nombre de 0 à 65535"); return@setPositiveButton }
+                if (!layersReady()) return@setPositiveButton
+                getSharedPreferences("etat", MODE_PRIVATE).edit().putInt("zonePlus_${pr}_${kind}_$zone", x).apply()
+                applyLayers()
+            }.setNegativeButton("Annuler", null).show()
+    }
+
+    private fun zonesPlusCard(): View {
+        val pr = scufProfile
+        fun b(kind: String, zone: Int, nom: String) =
+            button("$nom : +${zonePlus(pr, kind, zone)} %") { saisirPlus(kind, zone, nom) }
+        return card(
+            title("➕ Zones ajoutées aux préréglages — profil ${pr + 1}"),
+            body("Ajoute un nombre de % à la zone intérieure ou extérieure, par-dessus le préréglage choisi (sticks et gâchettes). Les 4 zones sont dans l'ordre : stick intérieure, stick extérieure, gâchette intérieure, gâchette extérieure. 0 retire l'ajout."),
+            b("stick", 0, "Stick, zone intérieure"), b("stick", 1, "Stick, zone extérieure"),
+            b("trig", 0, "Gâchette, zone intérieure"), b("trig", 1, "Gâchette, zone extérieure")
+        )
     }
 
     private fun mesZonesCard(): View {
