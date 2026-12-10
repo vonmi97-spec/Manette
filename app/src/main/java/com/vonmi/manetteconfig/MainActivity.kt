@@ -3400,12 +3400,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val timers = listOf(5, 10, 15, 20, 25)
                 v.add(label("Minuteur de l'anti-dérive"))
                 v.add(chipRow(timers.map { "$it s" }, timers.indexOf(timer ?: -1), ACCENT2) { i -> writeAdv(0x13, side) { it[4] = timers[i].toByte() } })
-                v.add(label("Essai : octet [1] du bloc 0x13 (rôle inconnu, valeur d'origine 1)"))
-                v.add(chipRow(listOf("0", "1", "2", "3", "4"), advByte(0x13, side, 1) ?: -1, ACCENT2) { i -> essaiOctet(0x13, side, 1, i) })
-                val orig = getSharedPreferences("etat", MODE_PRIVATE).getInt("octAvant_${scufProfile}_19_${side}_1", -1)
-                if (orig >= 0) v.add(button("↩ Remettre l'octet [1] à $orig") {
-                    getSharedPreferences("etat", MODE_PRIVATE).edit().remove("octAvant_${scufProfile}_19_${side}_1").apply()
-                    essaiOctet(0x13, side, 1, orig) })
                 val ix = advByte(0x13, side, 5)?.let { it != 0 }
                 val iy = advByte(0x13, side, 6)?.let { it != 0 }
                 v.add(label("Axes inversés — état : " + when {
