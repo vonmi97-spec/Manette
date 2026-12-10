@@ -736,7 +736,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (boostActive(pr)) l.add("⚡ Boost ${BOOST[prefs.getInt("boostLevel_$pr", 1)]} (${nomsCotes(boostSel(pr))})")
         val ultra = ultraSel(pr)
         if (ultra.isNotEmpty()) l.add("🚀 Ultra-rapide ${prefs.getInt("ultraEnd_$pr", 5)} % (${nomsCotes(ultra)})")
-        if (neutreActif(pr)) l.add("⏸ Réglages neutralisés (gris = orange)")
+        for ((kind, nom) in listOf("stick" to "sticks", "trig" to "gâchettes")) {
+            val c = NEUTRE_CATS.filter { neutre(pr, kind, it) }
+            if (c.isNotEmpty()) l.add("⏸ Neutralisé sur les $nom : ${c.joinToString { when (it) { "zones" -> "zones"; "courbe" -> "courbe"; else -> "anti-dérive" } }}")
+        }
         for ((kind, nom) in listOf("stick" to "sticks", "trig" to "gâchettes")) {
             val a = zonePlus(pr, kind, 0); val b = zonePlus(pr, kind, 1)
             if (a > 0 || b > 0) l.add("➕ Zones $nom : intérieure +$a %, extérieure +$b %")
@@ -749,7 +752,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         for (n in listOf("boost_", "boostSticks_", "boostCible_", "boostSel_", "ultra_", "game_", "auto_")) ed.remove("$n$pr")
         for (kind in listOf("stick", "trig")) for (z in 0..1) ed.remove("zonePlus_${pr}_${kind}_$z")
-        ed.remove("neutre_$pr")
+        for (kind in listOf("stick", "trig")) for (c in NEUTRE_CATS) ed.remove("neutre_${pr}_${kind}_$c")
         for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_", "anneau_")) ed.remove("$n${pr}_$side")
         ed.apply()
         hautDraft.remove("$pr:0"); hautDraft.remove("$pr:1")
@@ -858,7 +861,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val cotesBoost = boostSel(pr)
         val off = listOf(8, 12, 15, 0, 0, 20, 25, 40).getOrElse(level) { 15 }
         val jeu = jeuActif(pr)
-        val neutre = neutreActif(pr)
         for (side in 0..1) {
             val height = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
             val mesure = assistantActif(pr, side)
@@ -868,10 +870,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val zoneGachette = jeu?.let { if (side == 0) it.dzL2 else it.dzR2 }
             for (code in LAYER_CODES) {
                 val key = cfgKey(code, pr, side)
+                val kind = if (code == 0x63 || code == 0x11 || code == 0x13) "stick" else "trig"
+                val nZones = neutre(pr, kind, "zones"); val nAnti = neutre(pr, kind, "anti")
                 val curve = if (code == 0x63 || code == 0x65)
-                    (if (neutre) (0..10).map { it * 10 to it * 10 }
+                    (if (neutre(pr, kind, "courbe")) (0..10).map { it * 10 to it * 10 }
                      else courbeModes(pr, code, side, level.takeIf { if (code == 0x63) stickBoost else triggerBoost })) else null
-                val touched = neutre || curve != null ||
+                val touched = curve != null || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
                     (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null || zonePlusActive(pr, "stick"))) ||
                     (code == 0x13 && (height != null || mesure != null)) ||
                     (code == 0x15 && (jeu != null || triggerBoost || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")))
@@ -884,17 +888,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val bytes = ByteArray(original.length / 2) { i -> original.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
                 if (bytes.size < 4) continue
                 val data = bytes.copyOfRange(3, bytes.size)
-                if (neutre) {
-                    // Mode neutre : zones à 0, anti-dérive coupée ; l'orange suit exactement le gris
-                    val d = data.copyOf()
-                    when (code) {
-                        0x11, 0x15 -> for (i in 0 until minOf(4, d.size)) d[i] = 0
-                        0x13 -> if (d.size >= 4) d[3] = 0
-                    }
-                    sendBlock(code, side, d)
-                    continue
-                }
-                sendBlock(code, side, plusZones(pr, code, when (code) {
+                val calcule = plusZones(pr, code, when (code) {
                     0x11 -> Zones.stick(data, zoneStick, height?.let { it.dzMinMax to it.dzMax },
                         off.takeIf { stickBoost && !boostLent(level) }, mesure?.dzMin)
                     0x15 -> Zones.trigger(data, zoneGachette, off.takeIf { triggerBoost && !boostLent(level) }).also { d ->
@@ -905,7 +899,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         if (height != null) d[0] = if (height.carre) 2 else 0
                         if (mesure != null && d.size >= 5) { d[3] = (if (mesure.anti) 1 else 0).toByte(); d[4] = mesure.timer.toByte() }
                     }
-                }))
+                })
+                // Neutralisation par catégorie (interrupteurs « Réglages actifs ») : appliquée en dernier
+                val fin = calcule.copyOf()
+                if (nZones && (code == 0x11 || code == 0x15)) for (i in 0 until minOf(4, fin.size)) fin[i] = 0
+                if (nAnti && code == 0x13 && fin.size >= 4) fin[3] = 0
+                sendBlock(code, side, fin)
             }
         }
         // Taux : celui choisi pour le jeu actif, sinon celui du Boost (250 Hz par défaut, limite PS5), sinon celui d'avant
@@ -923,20 +922,34 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         startVerify()
     }
 
-    private fun neutreActif(pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).getBoolean("neutre_$pr", false)
+    private val NEUTRE_CATS = listOf("zones", "courbe", "anti")
 
-    /** Interrupteur « Réglages actifs » : coupé, la manette est mise en neutre (zones à 0, courbe linéaire, anti-dérive coupée). */
-    private fun neutreCard(): View {
+    /** Vrai si la catégorie [cat] (zones, courbe, anti) des sticks ou gâchettes ([kind] : stick, trig) est neutralisée. */
+    private fun neutre(pr: Int, kind: String, cat: String) =
+        getSharedPreferences("etat", MODE_PRIVATE).getBoolean("neutre_${pr}_${kind}_$cat", false)
+
+    private fun neutreActif(pr: Int) = listOf("stick", "trig").any { k -> NEUTRE_CATS.any { neutre(pr, k, it) } }
+
+    /** Interrupteurs « Réglages actifs » : chaque catégorie coupée est mise en neutre (zones à 0, courbe linéaire, anti-dérive coupée). */
+    private fun neutreCard(kind: String): View {
         val pr = scufProfile
-        return card(
-            switchRow("Réglages actifs (zones, courbes, anti-dérive) — profil ${pr + 1}", !neutreActif(pr)) { actifs ->
-                if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
-                getSharedPreferences("etat", MODE_PRIVATE).edit().putBoolean("neutre_$pr", !actifs).apply()
-                applyLayers()
-            },
-            body(if (neutreActif(pr)) "⏸ Réglages neutralisés : zones à 0, courbes linéaires, anti-dérive coupée. Le point orange suit le gris. Rallume l'interrupteur pour retrouver tes réglages."
-                 else "Coupe l'interrupteur pour jouer ou comparer sans aucun réglage ; tes réglages reviennent d'un seul geste en le rallumant.")
-        )
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val cats = if (kind == "stick") NEUTRE_CATS else listOf("zones", "courbe")
+        fun regler(cat: String, actif: Boolean) {
+            if (!layersReady()) { rebuildKeepScroll(); return }
+            prefs.edit().putBoolean("neutre_${pr}_${kind}_$cat", !actif).apply()
+            applyLayers()
+        }
+        val noms = mapOf("zones" to "Zones mortes", "courbe" to "Courbe", "anti" to "Anti-dérive")
+        val v = ArrayList<View>()
+        v.add(title(if (kind == "stick") "Réglages actifs — sticks (profil ${pr + 1})" else "Réglages actifs — gâchettes (profil ${pr + 1})"))
+        v.add(switchRow("Tout : zones, courbe" + (if (kind == "stick") ", anti-dérive" else ""), cats.none { neutre(pr, kind, it) }) { actif ->
+            if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
+            val ed = prefs.edit(); for (c in cats) ed.putBoolean("neutre_${pr}_${kind}_$c", !actif); ed.apply()
+            applyLayers() })
+        for (c in cats) v.add(switchRow("${noms[c]} actives", !neutre(pr, kind, c)) { actif -> regler(c, actif) })
+        v.add(body("Coupé : zones à 0, courbe linéaire, anti-dérive coupée. Le point orange suit alors le gris sur cette partie ; rallume pour retrouver tes réglages."))
+        return card(*v.toTypedArray())
     }
 
     private fun boostActive(pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("boost_$pr")
@@ -1672,7 +1685,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(liveSticksCard())
             content.addView(hautsCard())
             content.addView(anneauCard())
-            content.addView(neutreCard())
+            content.addView(neutreCard("stick"))
             content.addView(sensitivityCard())
             content.addView(gamesCard(setOf("tir", "sport", "aventure")))
             content.addView(zonesPlusCard(listOf("stick")))
@@ -1713,7 +1726,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun buildTriggers() {
         if (trigSub == 0) {
             content.addView(liveTriggersCard())
-            content.addView(neutreCard())
+            content.addView(neutreCard("trig"))
             content.addView(triggerPresetsCard())
             content.addView(zonesPlusCard(listOf("trig")))
             content.addView(boostCard())
