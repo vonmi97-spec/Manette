@@ -1594,7 +1594,20 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         row.addView(l, LinearLayout.LayoutParams(dp(80), ViewGroup.LayoutParams.WRAP_CONTENT))
         row.addView(milieu, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(r, LinearLayout.LayoutParams(dp(80), ViewGroup.LayoutParams.WRAP_CONTENT))
-        return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(row); addView(liveInfo) }
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        fun appliquer() {
+            val g = prefs.getBoolean("gachBlanc", true); val o = prefs.getBoolean("gachOrange", true)
+            for (tv in listOf(l, r)) { tv.showRaw = g; tv.showOut = o; tv.invalidate() }
+        }
+        appliquer()
+        val interrupteurs = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(switchRow("⚪ Trait blanc : la gâchette réelle (mécanique)", prefs.getBoolean("gachBlanc", true)) { on ->
+                prefs.edit().putBoolean("gachBlanc", on).apply(); appliquer() })
+            addView(switchRow("🟠 Barre orange : ce que reçoit le jeu", prefs.getBoolean("gachOrange", true)) { on ->
+                prefs.edit().putBoolean("gachOrange", on).apply(); appliquer() })
+        }
+        return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(row); addView(interrupteurs); addView(liveInfo) }
     }
 
     override fun onStream(payload: ByteArray) {

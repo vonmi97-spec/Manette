@@ -139,6 +139,8 @@ class CurveView(ctx: Context) : View(ctx) {
 /** Barre de gâchette : brute (gris) + réglée (couleur). */
 class TriggerView(ctx: Context, private val label: String, private val vertical: Boolean = false) : View(ctx) {
     var raw = 0f; var out = 0f
+    /** Affichage séparé : trait / barre grise (gâchette réelle) et barre orange (ce que reçoit le jeu). */
+    var showRaw = true; var showOut = true
     var zoneInt = 0
     var zoneExt = 0
     var preset = false
@@ -161,21 +163,21 @@ class TriggerView(ctx: Context, private val label: String, private val vertical:
             val bas = height - 45f
             val g = width * 0.2f; val d = width * 0.8f
             c.drawRoundRect(g, 4f, d, bas, 30f, 30f, bgP)
-            c.drawRect(g, bas - (bas - 4f) * out.coerceIn(0f, 1f), d, bas, outP)
+            if (showOut) c.drawRect(g, bas - (bas - 4f) * out.coerceIn(0f, 1f), d, bas, outP)
             intP.color = couleurZoneInt(zoneInt, preset); extP.color = couleurZone(zoneExt, preset)
             if (zoneInt > 0) c.drawRect(g, bas - (bas - 4f) * minOf(zoneInt, 100) / 100f, d, bas, intP)
             if (zoneExt > 0) c.drawRect(g, 4f, d, 4f + (bas - 4f) * minOf(zoneExt, 100) / 100f, extP)
             val y = bas - (bas - 4f) * raw.coerceIn(0f, 1f)
-            c.drawRect(g - 8f, y - 3f, d + 8f, y + 3f, trait)
+            if (showRaw) c.drawRect(g - 8f, y - 3f, d + 8f, y + 3f, trait)
             c.drawText(label, width / 2f, height - 8f, txt)
             return
         }
         val left = 70f; val w = width - left - 10f
         c.drawText(label, 0f, 40f, txt)
         c.drawRect(left, 10f, left + w, 40f, bgP)
-        c.drawRect(left, 10f, left + w * raw, 40f, rawP)
+        if (showRaw) c.drawRect(left, 10f, left + w * raw, 40f, rawP)
         c.drawRect(left, 50f, left + w, 80f, bgP)
-        c.drawRect(left, 50f, left + w * out, 80f, outP)
+        if (showOut) c.drawRect(left, 50f, left + w * out, 80f, outP)
     }
 }
 
