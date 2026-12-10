@@ -22,14 +22,14 @@ private fun stroke(color: Int, w: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.FILL }
 
 /** Affiche un joystick : position brute (gris) et position après réglages (bleu). */
-/** Deux couleurs fixes : bleu pour la zone intérieure, vert pour la zone extérieure. */
-fun couleurZone(z: Int, alpha: Int = 0x99): Int = 0x36D399 or (alpha shl 24)
-fun couleurZoneInt(z: Int, alpha: Int = 0x99): Int = 0x3DA5FF or (alpha shl 24)
+/** Deux couleurs fixes : rouge pour la zone intérieure, bleu pour la zone extérieure. */
+fun couleurZone(z: Int, alpha: Int = 0x99): Int = 0x3DA5FF or (alpha shl 24)
+fun couleurZoneInt(z: Int, alpha: Int = 0x99): Int = 0xFF4D4D or (alpha shl 24)
 
 class StickView(ctx: Context, private val label: String) : View(ctx) {
     var rawX = 0f; var rawY = 0f; var outX = 0f; var outY = 0f
     var deadzone = 8
-    /** Zones réglées dans la manette (en %) : intérieure en bleu, extérieure en vert. */
+    /** Zones réglées dans la manette (en %) : intérieure en rouge, extérieure en bleu. */
     var zoneInt = 0
     var zoneExt = 0
     var hauteurMax = 0

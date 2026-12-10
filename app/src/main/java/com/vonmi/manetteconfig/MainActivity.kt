@@ -1524,7 +1524,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         row.addView(gauche, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(droit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(formeButton(1), LinearLayout.LayoutParams(dp(80), dp(46)))
-        liveInfo = body(if (scuf.ready) "Point gris : le stick. Point orange : ce que reçoit le jeu. Bleu : zone intérieure. Vert : zone extérieure." else "Connecte la manette pour voir les mouvements.")
+        liveInfo = body(if (scuf.ready) "Point gris : le stick. Point orange : ce que reçoit le jeu. Rouge : zone intérieure. Bleu : zone extérieure." else "Connecte la manette pour voir les mouvements.")
             .apply { gravity = Gravity.CENTER }
         return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(row); addView(liveInfo) }
     }
@@ -1548,7 +1548,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val l = TriggerView(this, "L2", true); val r = TriggerView(this, "R2", true)
         l.hauteurMax = (hauteurUtile() - dp(62)).coerceAtLeast(0); r.hauteurMax = l.hauteurMax
         liveT = listOf(l, r)
-        liveInfo = body(if (scuf.ready) "Orange : ce que reçoit le jeu. Trait blanc : la gâchette. Bleu : zone intérieure. Vert : zone extérieure." else "Connecte la manette pour voir les mouvements.")
+        liveInfo = body(if (scuf.ready) "Orange : ce que reçoit le jeu. Trait blanc : la gâchette. Rouge : zone intérieure. Bleu : zone extérieure." else "Connecte la manette pour voir les mouvements.")
             .apply { gravity = Gravity.CENTER }
         val milieu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
