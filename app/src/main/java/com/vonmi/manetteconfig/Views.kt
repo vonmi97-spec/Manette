@@ -22,6 +22,12 @@ private fun stroke(color: Int, w: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.FILL }
 
 /** Affiche un joystick : position brute (gris) et position après réglages (bleu). */
+/** Couleur d'une zone selon sa valeur : vert (faible) → jaune → rouge (200 %) → violet (400 % et plus). */
+fun couleurZone(z: Int, alpha: Int = 0x99): Int {
+    val h = if (z <= 200) 120f - 0.6f * z else 360f - minOf(z - 200, 200) * 0.3f
+    return Color.HSVToColor(alpha, floatArrayOf(h, 0.75f, 1f))
+}
+
 class StickView(ctx: Context, private val label: String) : View(ctx) {
     var rawX = 0f; var rawY = 0f; var outX = 0f; var outY = 0f
     var deadzone = 8
@@ -76,9 +82,11 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
             val bande = chemin(cx, cy, r)
             if (e < r) bande.addPath(chemin(cx, cy, r - e))
             bande.fillType = android.graphics.Path.FillType.EVEN_ODD
+            extFill.color = couleurZone(zoneExt)
             c.drawPath(bande, extFill)
         }
         c.drawCircle(cx, cy, r * deadzone / 100f, dzPaint)
+        if (zoneInt > 0) intPaint.color = couleurZone(zoneInt)
         if (zoneInt > 0) c.drawPath(chemin(cx, cy, r * minOf(zoneInt, 100) / 100f), intPaint)
         c.drawLine(cx - r, cy, cx + r, cy, stroke(0x22FFFFFF, 1f))
         c.drawLine(cx, cy - r, cx, cy + r, stroke(0x22FFFFFF, 1f))
@@ -151,8 +159,9 @@ class TriggerView(ctx: Context, private val label: String, private val vertical:
             val g = width * 0.2f; val d = width * 0.8f
             c.drawRoundRect(g, 4f, d, bas, 30f, 30f, bgP)
             c.drawRect(g, bas - (bas - 4f) * out.coerceIn(0f, 1f), d, bas, outP)
-            if (zoneInt > 0) c.drawRect(g, bas - (bas - 4f) * zoneInt / 100f, d, bas, intP)
-            if (zoneExt > 0) c.drawRect(g, 4f, d, 4f + (bas - 4f) * zoneExt / 100f, extP)
+            intP.color = couleurZone(zoneInt); extP.color = couleurZone(zoneExt)
+            if (zoneInt > 0) c.drawRect(g, bas - (bas - 4f) * minOf(zoneInt, 100) / 100f, d, bas, intP)
+            if (zoneExt > 0) c.drawRect(g, 4f, d, 4f + (bas - 4f) * minOf(zoneExt, 100) / 100f, extP)
             val y = bas - (bas - 4f) * raw.coerceIn(0f, 1f)
             c.drawRect(g - 8f, y - 3f, d + 8f, y + 3f, trait)
             c.drawText(label, width / 2f, height - 8f, txt)

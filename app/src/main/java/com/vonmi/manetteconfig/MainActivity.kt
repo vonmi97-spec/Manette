@@ -1563,8 +1563,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         when (payload[0].toInt()) {
             8 -> if (payload.size >= 18) {
                 fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f
-                liveL?.let { it.zoneInt = advByte(0x11, 0, 1) ?: 0; it.zoneExt = advByte(0x11, 0, 3) ?: 0 }
-                liveR?.let { it.zoneInt = advByte(0x11, 1, 1) ?: 0; it.zoneExt = advByte(0x11, 1, 3) ?: 0 }
+                liveL?.let { it.zoneInt = zone16(0x11, 0, 0); it.zoneExt = zone16(0x11, 0, 2) }
+                liveR?.let { it.zoneInt = zone16(0x11, 1, 0); it.zoneExt = zone16(0x11, 1, 2) }
                 liveL?.set(v(0), v(1), v(2), v(3), 0)
                 liveR?.set(v(4), v(5), v(6), v(7), 0)
                 pollAutoMouvement(v(0), v(1), v(4), v(5))
@@ -1575,7 +1575,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 for (i in 0..3) if (b[i] > trigMax[i]) trigMax[i] = b[i]
                 // Échelle ajustée à l'amplitude reçue (format des gâchettes pas encore confirmé)
                 fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1)
-                for (k in 0..1) { liveT[k].zoneInt = advByte(0x15, k, 1) ?: 0; liveT[k].zoneExt = advByte(0x15, k, 3) ?: 0 }
+                for (k in 0..1) { liveT[k].zoneInt = zone16(0x15, k, 0); liveT[k].zoneExt = zone16(0x15, k, 2) }
                 liveT[0].set(n(0), n(1)); liveT[1].set(n(2), n(3))
                 liveInfo?.text = "Valeurs reçues : " + b.joinToString(" ")
             }
@@ -3120,6 +3120,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (getSharedPreferences("etat", MODE_PRIVATE).contains("dzAvant_${scufProfile}_${code}_$side"))
             v.add(button("↩ Remettre les zones d'avant l'essai") { remettreZones(code, side) })
     }
+
+    /** Zone sur 16 bits : octet de poids fort [hi], poids faible [hi+1]. */
+    private fun zone16(code: Int, side: Int, hi: Int): Int =
+        (advByte(code, side, hi) ?: 0) * 256 + (advByte(code, side, hi + 1) ?: 0)
 
     private fun saisirZone(code: Int, side: Int, hi: Int, actuel: Int) {
         val et = EditText(this).apply {
