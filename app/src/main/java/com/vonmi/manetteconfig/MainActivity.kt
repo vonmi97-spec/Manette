@@ -738,6 +738,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (ultra.isNotEmpty()) l.add("🚀 Ultra-rapide ${prefs.getInt("ultraEnd_$pr", 5)} % (${nomsCotes(ultra)})")
         for ((kind, nom) in listOf("stick" to "sticks", "trig" to "gâchettes")) {
             val c = NEUTRE_CATS.filter { neutre(pr, kind, it) }
+            val ci = courbeIntensite(pr, kind)
+            if (ci != 0) l.add("🎚️ Courbe réglée à la main sur les $nom : ${if (ci > 0) "+" else ""}$ci")
             if (c.isNotEmpty()) l.add("⏸ Neutralisé sur les $nom : ${c.joinToString { when (it) { "zones" -> "zones"; "courbe" -> "courbe"; else -> "anti-dérive" } }}")
         }
         for ((kind, nom) in listOf("stick" to "sticks", "trig" to "gâchettes")) {
@@ -752,7 +754,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         for (n in listOf("boost_", "boostSticks_", "boostCible_", "boostSel_", "ultra_", "game_", "auto_")) ed.remove("$n$pr")
         for (kind in listOf("stick", "trig")) for (z in 0..1) ed.remove("zonePlus_${pr}_${kind}_$z")
-        for (kind in listOf("stick", "trig")) for (c in NEUTRE_CATS) ed.remove("neutre_${pr}_${kind}_$c")
+        for (kind in listOf("stick", "trig")) { for (c in NEUTRE_CATS) ed.remove("neutre_${pr}_${kind}_$c"); ed.remove("courbeInt_${pr}_$kind") }
         for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_", "anneau_")) ed.remove("$n${pr}_$side")
         ed.apply()
         hautDraft.remove("$pr:0"); hautDraft.remove("$pr:1")
@@ -832,6 +834,18 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return !missing
     }
 
+    /** Intensité de la courbe réglée à la main (−100 doux … +100 vif), 0 = aucune. */
+    private fun courbeIntensite(pr: Int, kind: String) = getSharedPreferences("etat", MODE_PRIVATE).getInt("courbeInt_${pr}_$kind", 0)
+
+    private fun courbePerso(pr: Int, kind: String): List<Pair<Int, Int>>? {
+        val t = courbeIntensite(pr, kind)
+        return when {
+            t > 0 -> curve(1.0 + t / 100.0 * 2.0)
+            t < 0 -> precise(1.0 + (-t) / 100.0 * 1.5)
+            else -> null
+        }
+    }
+
     /** Courbe obtenue en combinant les modes actifs d'un côté, plus le Boost au niveau [boost] ; null si rien n'agit. */
     private fun courbeModes(pr: Int, code: Int, side: Int, boost: Int?): List<Pair<Int, Int>>? {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
@@ -844,11 +858,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 CurvePoints.LONGUE -> CurvePoints.longue()
                 CurvePoints.ULTRA_LONGUE -> CurvePoints.ultraLongue()
                 else -> CurvePoints.travel(it)
-            } }, boostPts)
+            } }, boostPts, courbePerso(pr, "trig"))
         val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
         return CurvePoints.layered(ultra, anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
             hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
-            sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }, boostPts)
+            sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }, boostPts, courbePerso(pr, "stick"))
     }
 
     /** Recalcule et écrit les réglages du profil courant selon les modes actifs. */
@@ -873,7 +887,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val kind = if (code == 0x63 || code == 0x11 || code == 0x13) "stick" else "trig"
                 val nZones = neutre(pr, kind, "zones"); val nAnti = neutre(pr, kind, "anti")
                 val curve = if (code == 0x63 || code == 0x65)
-                    (if (neutre(pr, kind, "courbe")) (0..10).map { it * 10 to it * 10 }
+                    (if (neutre(pr, kind, "courbe")) (courbePerso(pr, kind) ?: (0..10).map { it * 10 to it * 10 })
                      else courbeModes(pr, code, side, level.takeIf { if (code == 0x63) stickBoost else triggerBoost })) else null
                 val touched = curve != null || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
                     (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null || zonePlusActive(pr, "stick"))) ||
@@ -948,7 +962,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val ed = prefs.edit(); for (c in cats) ed.putBoolean("neutre_${pr}_${kind}_$c", !actif); ed.apply()
             applyLayers() })
         for (c in cats) v.add(switchRow("${noms[c]} actives", !neutre(pr, kind, c)) { actif -> regler(c, actif) })
-        v.add(body("Coupé : zones à 0, courbe linéaire, anti-dérive coupée. Le point orange suit alors le gris sur cette partie ; rallume pour retrouver tes réglages."))
+        v.add(liveSlider("Intensité de la courbe (− doux, + vif ; 0 = aucune)", -100, 100, courbeIntensite(pr, kind), "") { x ->
+            if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
+            prefs.edit().putInt("courbeInt_${pr}_$kind", x).apply()
+            applyLayers() })
+        v.add(body("Coupé : zones à 0, courbe linéaire, anti-dérive coupée. Le curseur de courbe s'applique aussi quand la courbe est coupée : tu peux alors régler seulement la courbe. Le point orange suit alors le gris ailleurs."))
         return card(*v.toTypedArray())
     }
 
@@ -3118,7 +3136,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         lbl.setOnClickListener {
             if (value == null) return@setOnClickListener
             val et = EditText(this).apply {
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER or (if (min < 0) android.text.InputType.TYPE_NUMBER_FLAG_SIGNED else 0)
                 setText((sb.progress + min).toString()); selectAll()
             }
             AlertDialog.Builder(this).setTitle(name.substringBefore(" ("))
