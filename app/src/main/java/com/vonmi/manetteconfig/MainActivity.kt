@@ -2465,38 +2465,65 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ----- Mémo de mes zones mortes (sticks et gâchettes) -----
     private val BLOCS_ZONES = listOf(0x11 to 0, 0x11 to 1, 0x15 to 0, 0x15 to 1)
 
+    private fun cleZone(pr: Int, code: Int, side: Int) = "zoneMemo_${pr}_${code}_$side"
+
+    /** Mémorise les 4 octets de zones d'un bloc : ils sont remis automatiquement à chaque connexion. */
+    private fun memoBloc(code: Int, side: Int) {
+        val o = (0..3).map { advByte(code, side, it) }
+        if (o.all { it != null }) getSharedPreferences("etat", MODE_PRIVATE).edit()
+            .putString(cleZone(scufProfile, code, side), o.joinToString(",")).apply()
+    }
+
+    private fun memoDe(pr: Int, code: Int, side: Int): List<Int>? =
+        getSharedPreferences("etat", MODE_PRIVATE).getString(cleZone(pr, code, side), null)
+            ?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 4 }
+
+    private val dernierAppliZone = mutableMapOf<String, Long>()
+
+    /** Après une lecture : si la manette a perdu les zones mémorisées, on les lui renvoie (au plus une fois par 15 s et par bloc). */
+    private fun reappliquerZones(code: Int, side: Int) {
+        if (code != 0x11 && code != 0x15) return
+        val m = memoDe(scufProfile, code, side) ?: return
+        val o = (0..3).map { advByte(code, side, it) }
+        if (o.any { it == null } || o == m) return
+        val cle = cleZone(scufProfile, code, side)
+        val maintenant = System.currentTimeMillis()
+        if (maintenant - (dernierAppliZone[cle] ?: 0L) < 15000) return
+        dernierAppliZone[cle] = maintenant
+        writeAdv(code, side, false) { for (i in 0..3) it[i] = m[i].toByte() }
+        toast("Tes zones mémorisées sont remises")
+        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
+    }
+
     private fun mesZonesCard(): View {
         val pr = scufProfile
-        val memo = getSharedPreferences("etat", MODE_PRIVATE).getString("mesZones_$pr", null)
-        val resume = memo?.split(";")?.joinToString("  ·  ") { e ->
-            val p = e.split(",").map { it.toInt() }
-            (if (p[0] == 0x11) "Stick " else "Gâchette ") + (if (p[1] == 0) "G" else "D") + " : ${p[2]} % / ${p[3]} %"
-        } ?: "rien de mémorisé"
+        val resume = BLOCS_ZONES.mapNotNull { (code, side) ->
+            memoDe(pr, code, side)?.let { m ->
+                (if (code == 0x11) "Stick " else "Gâchette ") + (if (side == 0) "G" else "D") + " : ${m[0] * 256 + m[1]} % / ${m[2] * 256 + m[3]} %"
+            }
+        }.joinToString("  ·  ").ifEmpty { "rien de mémorisé" }
         return card(
             title("Mes zones mortes (profil ${pr + 1})"),
-            body("Mémorise les zones intérieure / extérieure des deux sticks et des deux gâchettes, puis remets-les en un appui. Mémorisé : $resume"),
+            body("Tes zones sont mémorisées automatiquement à chaque changement, et remises toutes seules si la manette les perd (reconnexion, extinction). Mémorisé : $resume"),
             button("Mémoriser mes zones actuelles") { memoriserZones() },
             button("Remettre mes zones") { remettreMesZones() }
         )
     }
 
     private fun memoriserZones() {
-        val morceaux = BLOCS_ZONES.map { (code, side) -> Triple(code, side, advByte(code, side, 1) to advByte(code, side, 3)) }
-        if (morceaux.any { it.third.first == null || it.third.second == null }) { toast("Lis d'abord les réglages : touche « Relire »"); return }
-        val txt = morceaux.joinToString(";") { "${it.first},${it.second},${it.third.first},${it.third.second}" }
-        getSharedPreferences("etat", MODE_PRIVATE).edit().putString("mesZones_$scufProfile", txt).apply()
+        if (BLOCS_ZONES.any { (c, sd) -> (0..3).any { advByte(c, sd, it) == null } }) { toast("Lis d'abord les réglages : touche « Relire »"); return }
+        for ((c, sd) in BLOCS_ZONES) memoBloc(c, sd)
         toast("Zones mémorisées")
         rebuildKeepScroll()
     }
 
     private fun remettreMesZones() {
-        val memo = getSharedPreferences("etat", MODE_PRIVATE).getString("mesZones_$scufProfile", null)
-        if (memo == null) { toast("Rien de mémorisé : mémorise d'abord tes zones"); return }
+        if (BLOCS_ZONES.all { (c, sd) -> memoDe(scufProfile, c, sd) == null }) { toast("Rien de mémorisé : mémorise d'abord tes zones"); return }
         if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
         if (BLOCS_ZONES.any { advByte(it.first, it.second, 1) == null }) { toast("Lis d'abord les réglages : touche « Relire »"); return }
-        for (e in memo.split(";")) {
-            val p = e.split(",").map { it.toInt() }
-            writeAdv(p[0], p[1], false) { it[1] = p[2].toByte(); it[3] = p[3].toByte() }
+        for ((c, sd) in BLOCS_ZONES) {
+            val m = memoDe(scufProfile, c, sd) ?: continue
+            writeAdv(c, sd, false) { for (i in 0..3) it[i] = m[i].toByte() }
         }
         toast("Tes zones sont remises")
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
@@ -3149,6 +3176,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
         val key = cfgKey(code, scufProfile, side)
         writeAdv(code, side, false) { it[hi] = (x shr 8).toByte(); it[hi + 1] = (x and 0xFF).toByte() }
+        memoBloc(code, side)
         val envoye = cfg[key]
         main.postDelayed({
             val h = advByte(code, side, hi); val l = advByte(code, side, hi + 1)
@@ -3168,6 +3196,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val o = (prefs.getString(cle, null) ?: return).split(",").mapNotNull { it.toIntOrNull() }
         if (o.size != 4) return
         writeAdv(code, side, false) { for (i in 0..3) it[i] = o[i].toByte() }
+        memoBloc(code, side)
         prefs.edit().remove(cle).apply()
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 300)
         toast("Octets remis : ${o.joinToString(" ")}")
@@ -3183,6 +3212,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
         val key = cfgKey(code, scufProfile, side)
         writeAdv(code, side, false) { it[idx] = x.toByte() }
+        memoBloc(code, side)
         val envoye = cfg[key]   // si la relecture de la manette arrive, cette valeur est remplacée par une autre
         main.postDelayed({
             val lu = advByte(code, side, idx)
@@ -3201,6 +3231,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val p = (prefs.getString(cle, null) ?: return).split(",").mapNotNull { it.toIntOrNull() }
         if (p.size != 2) return
         writeAdv(code, side, false) { it[1] = p[0].toByte(); it[3] = p[1].toByte() }
+        memoBloc(code, side)
         prefs.edit().remove(cle).apply()
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 300)
         toast("Zones remises : intérieure ${p[0]} %, extérieure ${p[1]} %")
@@ -4049,6 +4080,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val k = cfgKey(code, request[2].toInt(), request[3].toInt())
                 val premiere = cfg[k] == null
                 cfg[k] = payload
+                if (request[2].toInt() == scufProfile) reappliquerZones(code, request[3].toInt())
                 scheduleRefresh()
                 if (premiere && currentTab in 0..4) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
             }
