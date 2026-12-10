@@ -1715,7 +1715,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "🔥 Extrême — 100 % à 10 % de course" to CurvePoints.travel(10),
         "💥 Instantané — 100 % à 1 % de course" to CurvePoints.travel(1),
         "🐢 Très lent — 18 % à mi-course" to CurvePoints.slow(2.5),
-        "🐌 Ultra lent — 6 % à mi-course" to CurvePoints.slow(4.0)
+        "🐌 Ultra lent — 6 % à mi-course" to CurvePoints.slow(4.0),
+        // Courbes maison, ajoutées par l'appli (sans équivalent dans l'appli SCUF)
+        "🎚️ Progressif en S — doux au centre, vif au bord" to (0..10).map { i -> val x = i / 10.0; i * 10 to ((3 * x * x - 2 * x * x * x) * 100).toInt().coerceIn(0, 100) },
+        "🧭 Visée fine — très doux jusqu'à 40 %" to precise(1.8),
+        "🏁 Départ vif — 50 % à 20 % de course" to curve(3.0),
+        "📈 Double pente — lent puis rapide après 60 %" to listOf(0 to 0, 10 to 2, 20 to 4, 30 to 7, 40 to 10, 50 to 14, 60 to 20, 70 to 40, 80 to 65, 90 to 85, 100 to 100),
+        "⚡ Presque tout ou rien — 100 % à 40 % de course" to CurvePoints.travel(40)
     )
 
     private val COURSES = listOf(
