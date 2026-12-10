@@ -23,8 +23,8 @@ private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color =
 
 /** Affiche un joystick : position brute (gris) et position après réglages (bleu). */
 /** Deux couleurs fixes : rouge pour la zone intérieure, bleu pour la zone extérieure. */
-fun couleurZone(z: Int, alpha: Int = 0x99): Int = 0x3DA5FF or (alpha shl 24)
-fun couleurZoneInt(z: Int, alpha: Int = 0x99): Int = 0xFF4D4D or (alpha shl 24)
+fun couleurZone(z: Int, preset: Boolean = false, alpha: Int = 0x99): Int = (if (preset) 0x1FA85A else 0x3DA5FF) or (alpha shl 24)
+fun couleurZoneInt(z: Int, preset: Boolean = false, alpha: Int = 0x99): Int = (if (preset) 0x6EE06E else 0xFF4D4D) or (alpha shl 24)
 
 class StickView(ctx: Context, private val label: String) : View(ctx) {
     var rawX = 0f; var rawY = 0f; var outX = 0f; var outY = 0f
@@ -32,6 +32,8 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
     /** Zones réglées dans la manette (en %) : intérieure en rouge, extérieure en bleu. */
     var zoneInt = 0
     var zoneExt = 0
+    /** Vrai si les zones affichées viennent d'un préréglage (vert) et non des cartes de zones (rouge / bleu). */
+    var preset = false
     var hauteurMax = 0
     /** 0 : cercle, 1 : carré arrondi, 2 : carré. */
     var forme = 0
@@ -80,11 +82,11 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
             val bande = chemin(cx, cy, r)
             if (e < r) bande.addPath(chemin(cx, cy, r - e))
             bande.fillType = android.graphics.Path.FillType.EVEN_ODD
-            extFill.color = couleurZone(zoneExt)
+            extFill.color = couleurZone(zoneExt, preset)
             c.drawPath(bande, extFill)
         }
         c.drawCircle(cx, cy, r * deadzone / 100f, dzPaint)
-        if (zoneInt > 0) intPaint.color = couleurZoneInt(zoneInt)
+        if (zoneInt > 0) intPaint.color = couleurZoneInt(zoneInt, preset)
         if (zoneInt > 0) c.drawPath(chemin(cx, cy, r * minOf(zoneInt, 100) / 100f), intPaint)
         c.drawLine(cx - r, cy, cx + r, cy, stroke(0x22FFFFFF, 1f))
         c.drawLine(cx, cy - r, cx, cy + r, stroke(0x22FFFFFF, 1f))
@@ -137,6 +139,7 @@ class TriggerView(ctx: Context, private val label: String, private val vertical:
     var raw = 0f; var out = 0f
     var zoneInt = 0
     var zoneExt = 0
+    var preset = false
     var hauteurMax = 0
     private val intP = fill(0x993DA5FF.toInt())
     private val extP = fill(0x9936D399.toInt())
@@ -157,7 +160,7 @@ class TriggerView(ctx: Context, private val label: String, private val vertical:
             val g = width * 0.2f; val d = width * 0.8f
             c.drawRoundRect(g, 4f, d, bas, 30f, 30f, bgP)
             c.drawRect(g, bas - (bas - 4f) * out.coerceIn(0f, 1f), d, bas, outP)
-            intP.color = couleurZoneInt(zoneInt); extP.color = couleurZone(zoneExt)
+            intP.color = couleurZoneInt(zoneInt, preset); extP.color = couleurZone(zoneExt, preset)
             if (zoneInt > 0) c.drawRect(g, bas - (bas - 4f) * minOf(zoneInt, 100) / 100f, d, bas, intP)
             if (zoneExt > 0) c.drawRect(g, 4f, d, 4f + (bas - 4f) * minOf(zoneExt, 100) / 100f, extP)
             val y = bas - (bas - 4f) * raw.coerceIn(0f, 1f)

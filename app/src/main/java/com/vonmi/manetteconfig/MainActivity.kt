@@ -1532,7 +1532,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         row.addView(gauche, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(droit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(formeButton(1), LinearLayout.LayoutParams(dp(80), dp(46)))
-        liveInfo = body(if (scuf.ready) "Point gris : le stick. Point orange : ce que reçoit le jeu. Rouge : zone intérieure. Bleu : zone extérieure." else "Connecte la manette pour voir les mouvements.")
+        liveInfo = body(if (scuf.ready) "Point gris : le stick. Point orange : ce que reçoit le jeu. Rouge : zone intérieure. Bleu : zone extérieure. Vert : zones d'un préréglage actif." else "Connecte la manette pour voir les mouvements.")
             .apply { gravity = Gravity.CENTER }
         return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(row); addView(liveInfo) }
     }
@@ -1556,7 +1556,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val l = TriggerView(this, "L2", true); val r = TriggerView(this, "R2", true)
         l.hauteurMax = (hauteurUtile() - dp(62)).coerceAtLeast(0); r.hauteurMax = l.hauteurMax
         liveT = listOf(l, r)
-        liveInfo = body(if (scuf.ready) "Orange : ce que reçoit le jeu. Trait blanc : la gâchette. Rouge : zone intérieure. Bleu : zone extérieure." else "Connecte la manette pour voir les mouvements.")
+        liveInfo = body(if (scuf.ready) "Orange : ce que reçoit le jeu. Trait blanc : la gâchette. Rouge : zone intérieure. Bleu : zone extérieure. Vert : zones d'un préréglage actif." else "Connecte la manette pour voir les mouvements.")
             .apply { gravity = Gravity.CENTER }
         val milieu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
@@ -1571,8 +1571,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         when (payload[0].toInt()) {
             8 -> if (payload.size >= 18) {
                 fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f
-                liveL?.let { it.zoneInt = zone16(0x11, 0, 0); it.zoneExt = zone16(0x11, 0, 2) }
-                liveR?.let { it.zoneInt = zone16(0x11, 1, 0); it.zoneExt = zone16(0x11, 1, 2) }
+                liveL?.let { it.zoneInt = zone16(0x11, 0, 0); it.zoneExt = zone16(0x11, 0, 2); it.preset = zonesDePreset(0x11, 0) }
+                liveR?.let { it.zoneInt = zone16(0x11, 1, 0); it.zoneExt = zone16(0x11, 1, 2); it.preset = zonesDePreset(0x11, 1) }
                 liveL?.set(v(0), v(1), v(2), v(3), 0)
                 liveR?.set(v(4), v(5), v(6), v(7), 0)
                 pollAutoMouvement(v(0), v(1), v(4), v(5))
@@ -1583,7 +1583,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 for (i in 0..3) if (b[i] > trigMax[i]) trigMax[i] = b[i]
                 // Échelle ajustée à l'amplitude reçue (format des gâchettes pas encore confirmé)
                 fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1)
-                for (k in 0..1) { liveT[k].zoneInt = zone16(0x15, k, 0); liveT[k].zoneExt = zone16(0x15, k, 2) }
+                for (k in 0..1) { liveT[k].zoneInt = zone16(0x15, k, 0); liveT[k].zoneExt = zone16(0x15, k, 2); liveT[k].preset = zonesDePreset(0x15, k) }
                 liveT[0].set(n(0), n(1)); liveT[1].set(n(2), n(3))
                 liveInfo?.text = "Valeurs reçues : " + b.joinToString(" ")
             }
@@ -2509,6 +2509,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ----- Zones ajoutées aux préréglages : « +N % » ajouté aux zones calculées par les préréglages -----
     private fun zonePlus(pr: Int, kind: String, zone: Int) =
         getSharedPreferences("etat", MODE_PRIVATE).getInt("zonePlus_${pr}_${kind}_$zone", 0)
+
+    /** Vrai si un préréglage actif écrit les zones de ce bloc (mêmes conditions que dans applyLayers). */
+    private fun zonesDePreset(code: Int, side: Int): Boolean {
+        val pr = scufProfile
+        val boost = boostActive(pr) && "${if (code == 0x11) 99 else 101}:$side" in boostSel(pr)
+        return if (code == 0x11)
+            jeuActif(pr) != null || hauteurActive(pr, side) != null || boost || assistantActif(pr, side) != null || zonePlusActive(pr, "stick")
+        else
+            jeuActif(pr) != null || boost || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")
+    }
 
     private fun zonePlusActive(pr: Int, kind: String) = zonePlus(pr, kind, 0) > 0 || zonePlus(pr, kind, 1) > 0
 
