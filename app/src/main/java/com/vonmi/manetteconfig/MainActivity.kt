@@ -3400,6 +3400,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val timers = listOf(5, 10, 15, 20, 25)
                 v.add(label("Minuteur de l'anti-dérive"))
                 v.add(chipRow(timers.map { "$it s" }, timers.indexOf(timer ?: -1), ACCENT2) { i -> writeAdv(0x13, side) { it[4] = timers[i].toByte() } })
+                v.add(label("Essai : anti-dérive avec un minuteur de 0 à 4 s (actuel : ${timer ?: "?"} s) — active l'anti-dérive ci-dessus"))
+                v.add(chipRow(listOf("0 s", "1 s", "2 s", "3 s", "4 s"), timer?.takeIf { it in 0..4 } ?: -1, ACCENT2) { i -> essaiOctet(0x13, side, 4, i) })
+                val origT = getSharedPreferences("etat", MODE_PRIVATE).getInt("octAvant_${scufProfile}_19_${side}_4", -1)
+                if (origT >= 0) v.add(button("↩ Remettre le minuteur à $origT s") {
+                    getSharedPreferences("etat", MODE_PRIVATE).edit().remove("octAvant_${scufProfile}_19_${side}_4").apply()
+                    essaiOctet(0x13, side, 4, origT) })
                 val ix = advByte(0x13, side, 5)?.let { it != 0 }
                 val iy = advByte(0x13, side, 6)?.let { it != 0 }
                 v.add(label("Axes inversés — état : " + when {
