@@ -1845,8 +1845,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(mesZonesCard())
         content.addView(zonesPlusCard())
         content.addView(mesPresetsCard())
-        content.addView(title("Jeux"))
-        content.addView(gamesCard())
         content.addView(title("Rapidité de réponse"))
         content.addView(sensitivityCard())
         content.addView(anneauCard())
