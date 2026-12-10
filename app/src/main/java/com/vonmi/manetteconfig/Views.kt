@@ -28,6 +28,8 @@ fun couleurZoneInt(z: Int, preset: Boolean = false, alpha: Int = 0x99): Int = (i
 
 class StickView(ctx: Context, private val label: String) : View(ctx) {
     var rawX = 0f; var rawY = 0f; var outX = 0f; var outY = 0f
+    /** Affichage séparé : point gris (stick réel) et point orange (ce que reçoit le jeu). */
+    var showRaw = true; var showOut = true
     var deadzone = 8
     /** Zones réglées dans la manette (en %) : intérieure en rouge, extérieure en bleu. */
     var zoneInt = 0
@@ -90,8 +92,8 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
         if (zoneInt > 0) c.drawPath(chemin(cx, cy, r * minOf(zoneInt, 100) / 100f), intPaint)
         c.drawLine(cx - r, cy, cx + r, cy, stroke(0x22FFFFFF, 1f))
         c.drawLine(cx, cy - r, cx, cy + r, stroke(0x22FFFFFF, 1f))
-        c.drawCircle(cx + rawX * r, cy + rawY * r, 14f, rawPaint)
-        c.drawCircle(cx + outX * r, cy + outY * r, 18f, outPaint)
+        if (showRaw) c.drawCircle(cx + rawX * r, cy + rawY * r, 14f, rawPaint)
+        if (showOut) c.drawCircle(cx + outX * r, cy + outY * r, 18f, outPaint)
         val info = if (zoneInt > 100 || zoneExt > 100) "$label  (zone ${maxOf(zoneInt, zoneExt)} % : remplit toute la forme)" else label
         c.drawText(info, cx, size + 38f, txt)
     }

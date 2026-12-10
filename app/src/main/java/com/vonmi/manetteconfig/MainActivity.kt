@@ -1552,7 +1552,20 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         row.addView(formeButton(1), LinearLayout.LayoutParams(dp(80), dp(46)))
         liveInfo = body(if (scuf.ready) "Point gris : le stick. Point orange : ce que reçoit le jeu. Rouge : zone intérieure. Bleu : zone extérieure. Vert : zones d'un préréglage actif." else "Connecte la manette pour voir les mouvements.")
             .apply { gravity = Gravity.CENTER }
-        return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(row); addView(liveInfo) }
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        fun appliquer() {
+            val g = prefs.getBoolean("pointGris", true); val o = prefs.getBoolean("pointOrange", true)
+            for (sv in listOf(gauche, droit)) { sv.showRaw = g; sv.showOut = o; sv.invalidate() }
+        }
+        appliquer()
+        val interrupteurs = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(switchRow("⚫ Point gris : le stick réel (mécanique)", prefs.getBoolean("pointGris", true)) { on ->
+                prefs.edit().putBoolean("pointGris", on).apply(); appliquer() })
+            addView(switchRow("🟠 Point orange : ce que reçoit le jeu", prefs.getBoolean("pointOrange", true)) { on ->
+                prefs.edit().putBoolean("pointOrange", on).apply(); appliquer() })
+        }
+        return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(row); addView(interrupteurs); addView(liveInfo) }
     }
 
     private val FORMES = arrayOf("Cercle", "Carré arrondi", "Carré")
