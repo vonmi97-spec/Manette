@@ -3015,18 +3015,52 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun liveSlider(name: String, min: Int, max: Int, value: Int?, suffix: String, onDone: (Int) -> Unit): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val lbl = label("$name : ${value ?: "?"} $suffix")
+        val lbl = label("$name : ${value ?: "?"} $suffix  (touche ici pour taper la valeur)")
         val sb = SeekBar(this).apply {
             this.max = max - min
             progress = ((value ?: min) - min).coerceIn(0, max - min)
             isEnabled = value != null
+            minimumHeight = dp(64)
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            thumb = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(ACCENT); setSize(dp(34), dp(34))
+            }
+            thumbOffset = 0
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) { lbl.text = "$name : ${p + min} $suffix" }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
                 override fun onStopTrackingTouch(s: SeekBar?) { onDone((s?.progress ?: 0) + min) }
             })
         }
-        box.addView(lbl); box.addView(sb)
+        fun regler(v: Int) {
+            val x = v.coerceIn(min, max)
+            sb.progress = x - min
+            lbl.text = "$name : $x $suffix"
+            onDone(x)
+        }
+        fun pas(t: String, d: Int) = Button(this).apply {
+            text = t; textSize = 18f; isAllCaps = false; isEnabled = value != null
+            setOnClickListener { regler((sb.progress + min) + d) }
+        }
+        lbl.setOnClickListener {
+            if (value == null) return@setOnClickListener
+            val et = EditText(this).apply {
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                setText((sb.progress + min).toString()); selectAll()
+            }
+            AlertDialog.Builder(this).setTitle(name.substringBefore(" ("))
+                .setMessage("Valeur de $min à $max $suffix")
+                .setView(et)
+                .setPositiveButton("OK") { _, _ ->
+                    et.text.toString().toIntOrNull()?.let { regler(it) } ?: toast("Entre un nombre de $min à $max")
+                }.setNegativeButton("Annuler", null).show()
+        }
+        val ligne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        ligne.addView(pas("−", -1), LinearLayout.LayoutParams(dp(56), dp(52)))
+        ligne.addView(sb, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        ligne.addView(pas("+", 1), LinearLayout.LayoutParams(dp(56), dp(52)))
+        box.addView(lbl); box.addView(ligne)
         return box
     }
 
