@@ -962,7 +962,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val ed = prefs.edit(); for (c in cats) ed.putBoolean("neutre_${pr}_${kind}_$c", !actif); ed.apply()
             applyLayers() })
         for (c in cats) v.add(switchRow("${noms[c]} actives", !neutre(pr, kind, c)) { actif -> regler(c, actif) })
-        v.add(liveSlider("Intensité de la courbe (− doux, + vif ; 0 = aucune ; jusqu'à ±300)", -300, 300, courbeIntensite(pr, kind), "") { x ->
+        v.add(liveSlider("Intensité de la courbe (− doux, + vif ; 0 = aucune ; jusqu'à ±1000)", -1000, 1000, courbeIntensite(pr, kind), "") { x ->
             if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
             prefs.edit().putInt("courbeInt_${pr}_$kind", x).apply()
             applyLayers() })
