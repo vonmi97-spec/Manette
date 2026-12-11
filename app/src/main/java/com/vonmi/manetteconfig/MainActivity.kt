@@ -3484,19 +3484,27 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Zones mortes (bloc 0x11 sticks / 0x15 gâchettes) : octet 1 = zone morte minimale, octet 3 = zone morte maximale (0 à 15 %). */
     private fun deadzoneSliders(v: MutableList<View>, code: Int, side: Int) {
-        v.add(liveSlider("Zone intérieure (zone morte minimale : début de course ignoré)", 0, 255, advByte(code, side, 1), "%") { x -> essaiZone(code, side, 1, x) })
-        v.add(liveSlider("Zone extérieure (zone morte maximale : 100 % atteint avant la fin)", 0, 255, advByte(code, side, 3), "%") { x -> essaiZone(code, side, 3, x) })
-        v.add(body("Essai : l'appli SCUF s'arrête à 15 %. Ici jusqu'à 255 % (maximum d'un octet) : au-delà de 100 %, l'effet est inconnu et la manette peut garder, refuser ou plafonner la valeur. L'appli le vérifie après chaque réglage ; « Remettre » rétablit l'ancienne valeur."))
-        // Saisie directe : valeur sur 16 bits répartie sur deux octets (poids fort [0]/[2], poids faible [1]/[3]).
-        for ((hi, nom) in listOf(0 to "intérieure", 2 to "extérieure")) {
-            val h = advByte(code, side, hi); val l = advByte(code, side, hi + 1)
-            val actuel = if (h != null && l != null) h * 256 + l else null
-            v.add(button("✎ Saisir la zone $nom" + (actuel?.let { " (actuelle : $it %)" } ?: "")) { saisirZone(code, side, hi, actuel ?: 0) })
+        val int16 = zone16(code, side, 0); val ext16 = zone16(code, side, 2)
+        v.add(liveSlider("Zone intérieure", 0, 255, minOf(int16, 255), "%") { x -> ecrireZone16(code, side, 0, x) })
+        v.add(body("Début de course ignoré : plus bas = le stick réagit plus tôt."))
+        v.add(liveSlider("Zone extérieure", 0, 255, minOf(ext16, 255), "%") { x -> ecrireZone16(code, side, 2, x) })
+        v.add(body("100 % atteint avant la fin de course : plus haut = maximum atteint plus tôt."))
+        if (int16 > 255 || ext16 > 255) v.add(body("⚠ Une zone dépasse 255 % : le curseur est au maximum, la vraie valeur est celle du bouton ci-dessous."))
+        // Valeur exacte (jusqu'à 65535) : deux boutons côte à côte
+        val ligne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        for ((hi, nom, val_) in listOf(Triple(0, "Intérieure", int16), Triple(2, "Extérieure", ext16))) {
+            ligne.addView(button("✎ $nom : $val_ %") { saisirZone(code, side, hi, val_) }.apply {
+                textSize = 12.5f
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { topMargin = dp(6); marginEnd = dp(6) }
+            })
         }
-        if (getSharedPreferences("etat", MODE_PRIVATE).contains("dz16Avant_${scufProfile}_${code}_$side"))
-            v.add(button("↩ Remettre les 4 octets d'avant la saisie") { remettreZones16(code, side) })
-        if (getSharedPreferences("etat", MODE_PRIVATE).contains("dzAvant_${scufProfile}_${code}_$side"))
-            v.add(button("↩ Remettre les zones d'avant l'essai") { remettreZones(code, side) })
+        v.add(ligne)
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        if (prefs.contains("dz16Avant_${scufProfile}_${code}_$side") || prefs.contains("dzAvant_${scufProfile}_${code}_$side"))
+            v.add(button("↩ Remettre les zones d'avant") {
+                if (prefs.contains("dz16Avant_${scufProfile}_${code}_$side")) remettreZones16(code, side)
+                else remettreZones(code, side)
+            }.apply { alpha = 0.85f })
     }
 
     /** Zone sur 16 bits : octet de poids fort [hi], poids faible [hi+1]. */
