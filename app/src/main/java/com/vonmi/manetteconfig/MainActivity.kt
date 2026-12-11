@@ -1030,16 +1030,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", versT(c)).apply()
                 applyLayers() })
         }
-        v.add(body("Essai : envoie une courbe dont les valeurs dépassent 100 % (150 % dès 1 % de course). Si la manette l'accepte, le stick part à fond dès le moindre geste. « Remettre » renvoie ta courbe normale."))
-        for (sd in 0..1) {
-            val code = if (kind == "stick") 0x63 else 0x65
-            v.add(button("Essai au-delà de 100 % — ${cotes[sd]}") {
-                if (!layersReady()) return@button
-                sendCurve(code, sd, listOf(0, 1, 2, 3, 5, 8, 12, 20, 40, 70, 100).map { it to (if (it == 0) 0 else 150) })
-                toast("Essai envoyé : bouge le stick, puis dis-moi si la manette a refusé")
-            })
-        }
-        v.add(button("Remettre ma courbe") { if (layersReady()) applyLayers() })
         v.add(body("Coupé : zones à 0, courbe linéaire, anti-dérive coupée. Le curseur de courbe s'applique aussi quand la courbe est coupée : tu peux alors régler seulement la courbe. Le point orange suit alors le gris ailleurs."))
         return card(*v.toTypedArray())
     }
