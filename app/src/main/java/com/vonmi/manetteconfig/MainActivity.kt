@@ -1024,7 +1024,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
             v.add(label("Courbe — ${cotes[sd]}"))
             v.add(vue)
-            v.add(liveSlider("◀ Doux   ·   0 = droite   ·   Raide ▶  (500 = max. ; au-delà : la courbe démarre au-dessus de 0, jusqu'à 90 % dès 1200)", -2000, 2000, versCurseur(courbeIntensite(pr, kind, sd)), "",
+            v.add(liveSlider("◀ Doux   ·   0 = droite   ·   Raide ▶  (500 = max. ; au-delà : la courbe démarre au-dessus de 0, jusqu'à 90 % dès 1200)", -5000, 5000, versCurseur(courbeIntensite(pr, kind, sd)), "",
                 onProgress = { c -> vue.pts = courbeDepuis(versT(c)) ?: (0..10).map { it * 10 to it * 10 }; vue.invalidate() }) { c ->
                 if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
                 prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", versT(c)).apply()
