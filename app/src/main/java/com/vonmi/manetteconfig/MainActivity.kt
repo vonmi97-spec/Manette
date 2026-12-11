@@ -3100,6 +3100,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ))
         content.addView(boutonsStandardCard())
         content.addView(usbCard())
+        content.addView(analyseCard())
         content.addView(mesureCard())
         content.addView(card(
             title("Affichage des menus"),
@@ -4568,6 +4569,90 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
+
+    // ----- Analyse de ton jeu : enregistre l'usage des sticks, puis propose des réglages (calcul sur le téléphone, sans internet) -----
+    private var analyseMode = 0 // 0 arrêté, 1 jeu, 2 repos
+    private val analyseMag = Array(2) { ArrayList<Float>() }
+    private val analyseRepos = Array(2) { ArrayList<Float>() }
+    private var analyseTexte: TextView? = null
+
+    private fun analyseEchantillon(ev: MotionEvent) {
+        val xs = listOf(MotionEvent.AXIS_X to MotionEvent.AXIS_Y, MotionEvent.AXIS_Z to MotionEvent.AXIS_RZ)
+        for (sd in 0..1) {
+            val x = ev.getAxisValue(xs[sd].first); val y = ev.getAxisValue(xs[sd].second)
+            val r = minOf(1.5f, Math.sqrt((x * x + y * y).toDouble()).toFloat())
+            if (analyseMode == 1) { if (analyseMag[sd].size < 200000) analyseMag[sd].add(r) }
+            else if (analyseMode == 2) { if (analyseRepos[sd].size < 20000) analyseRepos[sd].add(r) }
+        }
+    }
+
+    private fun analyseRapport(): String {
+        val nom = listOf("Stick gauche", "Stick droit")
+        val sb = StringBuilder()
+        for (sd in 0..1) {
+            sb.append("• ${nom[sd]}\n")
+            val mv = analyseMag[sd].filter { it > 0.08f }
+            if (mv.size < 200) sb.append("  Pas assez de mouvements enregistrés (${mv.size}). Joue ou bouge le stick plus longtemps.\n")
+            else {
+                val petit = mv.count { it < 0.4f } * 100 / mv.size
+                val grand = mv.count { it > 0.85f } * 100 / mv.size
+                sb.append("  Petits mouvements (moins de 40 % de course) : $petit %\n  Fond de course (plus de 85 %) : $grand %\n")
+                val t = when { petit >= 60 -> 300; grand >= 40 -> -300; else -> 0 }
+                sb.append("  Conseil de courbe : " + when (t) {
+                    300 -> "tu joues surtout en petits mouvements → courbe « raide » (départ vif) pour que ces petits gestes aient plus d'effet."
+                    -300 -> "tu vas souvent à fond → courbe « douce » pour garder du contrôle avant le bout de course."
+                    else -> "ton usage est équilibré → courbe droite, rien à changer."
+                } + "\n")
+            }
+            val rp = analyseRepos[sd]
+            if (rp.size >= 50) {
+                val tri = rp.sorted(); val p99 = tri[(tri.size * 0.99).toInt().coerceAtMost(tri.size - 1)]
+                val pc = Math.ceil(p99 * 100.0).toInt() + 1
+                sb.append("  Au repos, le stick bouge jusqu'à ${"%.1f".format(p99 * 100)} % → zone intérieure conseillée : environ $pc %.\n")
+            } else sb.append("  Repos non mesuré (lâche le stick et appuie sur « Mesurer le repos »).\n")
+        }
+        return sb.toString()
+    }
+
+    private fun analyseConseil(sd: Int): Int? {
+        val mv = analyseMag[sd].filter { it > 0.08f }
+        if (mv.size < 200) return null
+        val petit = mv.count { it < 0.4f } * 100 / mv.size
+        val grand = mv.count { it > 0.85f } * 100 / mv.size
+        return when { petit >= 60 -> 300; grand >= 40 -> -300; else -> 0 }
+    }
+
+    private fun analyseCard(): View {
+        val txt = body(if (analyseMag[0].isEmpty() && analyseMag[1].isEmpty()) "Aucune donnée" else analyseRapport()).apply { textSize = 14f }
+        analyseTexte = txt
+        val tick = object : Runnable { override fun run() {
+            if (analyseMode == 0) return
+            analyseTexte?.text = (if (analyseMode == 1) "Enregistrement du jeu… ${analyseMag[0].size} échantillons\n\n" else "Mesure du repos : ne touche pas les sticks… ${analyseRepos[0].size}\n\n") + analyseRapport()
+            main.postDelayed(this, 500)
+        } }
+        fun appliquer(sd: Int) {
+            val t = analyseConseil(sd)
+            if (t == null) { toast("Pas assez de données"); return }
+            if (!layersReady()) return
+            getSharedPreferences("etat", MODE_PRIVATE).edit().putInt("courbeInt_${scufProfile}_stick_$sd", t).apply()
+            applyLayers(); toast(if (t == 0) "Courbe droite" else "Courbe conseillée appliquée")
+        }
+        return card(title("🧠 Analyse de ton jeu (conseils pour sticks)"),
+            body("Branche la manette au téléphone (USB OTG ou Bluetooth), lance l'enregistrement, puis joue ou bouge les sticks quelques minutes. L'appli calcule ensuite une courbe et une zone morte adaptées. Calcul sur le téléphone : pas d'internet, pas de clé. Ce n'est pas une IA, c'est une statistique ; c'est un conseil, tu gardes la main."),
+            button(if (analyseMode == 1) "Arrêter l'enregistrement" else "Enregistrer mon jeu") {
+                if (analyseMode == 1) analyseMode = 0 else { analyseMode = 1; main.post(tick) }
+                rebuildKeepScroll()
+            },
+            button(if (analyseMode == 2) "Arrêter la mesure du repos" else "Mesurer le repos (mains lâchées)") {
+                if (analyseMode == 2) analyseMode = 0 else { analyseRepos.forEach { it.clear() }; analyseMode = 2; main.post(tick) }
+                rebuildKeepScroll()
+            },
+            txt,
+            button("Appliquer la courbe conseillée : stick gauche") { appliquer(0) },
+            button("Appliquer la courbe conseillée : stick droit") { appliquer(1) },
+            button("Effacer l'analyse") { analyseMode = 0; analyseMag.forEach { it.clear() }; analyseRepos.forEach { it.clear() }; txt.text = "Aucune donnée" })
+    }
+
     // ---------- Entrées manette ----------
 
     // ----- Essai de mesure : fréquence réelle et rapidité d'appui -----
@@ -4638,6 +4723,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (analyseMode != 0 && isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) analyseEchantillon(ev)
         if (mesureOn && isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) {
             for (h in 0 until ev.historySize) {
                 mesureMouv.add(ev.getHistoricalEventTime(h))
