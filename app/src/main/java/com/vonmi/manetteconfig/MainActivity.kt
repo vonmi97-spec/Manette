@@ -1011,7 +1011,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             applyLayers() })
         for (c in cats) v.add(switchRow("${noms[c]} actives", !neutre(pr, kind, c)) { actif -> regler(c, actif) })
         val cotes = if (kind == "stick") listOf("Stick gauche", "Stick droit") else listOf("Gâchette L2", "Gâchette R2")
-        for (sd in 0..1) v.add(liveSlider("Courbe — $nomCote (− doux, + début de course raide ; 0 = aucune)".replace("\$nomCote", cotes[sd]), -1000, 1000, courbeIntensite(pr, kind, sd), "") { x ->
+        for (sd in 0..1) v.add(liveSlider("Courbe — ${cotes[sd]} (− doux, + début de course raide ; 0 = aucune)", -1000, 1000, courbeIntensite(pr, kind, sd), "") { x ->
             if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
             prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", x).apply()
             applyLayers() })
