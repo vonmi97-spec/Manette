@@ -284,3 +284,37 @@ class EditablePointsView(ctx: Context, private val freeX: Boolean = false,
         return true
     }
 }
+
+
+/** Aperçu d'une courbe : course du stick ou de la gâchette (horizontal) → valeur envoyée au jeu (vertical). */
+class CurveView(ctx: Context) : View(ctx) {
+    var pts: List<Pair<Int, Int>> = (0..10).map { it * 10 to it * 10 }
+    private val axe = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55FFFFFF; strokeWidth = 2f; style = Paint.Style.STROKE }
+    private val diag = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66FFFFFF.toInt(); strokeWidth = 2f; pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f, 10f), 0f); style = Paint.Style.STROKE }
+    private val trait = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT; strokeWidth = 6f; style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND }
+    private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFCCCCCC.toInt(); textSize = 30f }
+
+    override fun onMeasure(w: Int, h: Int) {
+        val largeur = MeasureSpec.getSize(w)
+        setMeasuredDimension(largeur, (largeur * 0.42f).toInt().coerceAtLeast(260))
+    }
+
+    private fun sortie(x: Int): Int {
+        val b = pts.indexOfFirst { it.first >= x }.coerceAtLeast(1)
+        val (x0, y0) = pts[b - 1]; val (x1, y1) = pts[b]
+        return if (x1 == x0) y1 else Math.round(y0 + (y1 - y0) * (x - x0).toFloat() / (x1 - x0))
+    }
+
+    override fun onDraw(c: Canvas) {
+        val g = 8f; val d = width - 8f; val h0 = 44f; val bas = height - 8f
+        c.drawRect(g, h0, d, bas, axe)
+        c.drawLine(g, bas, d, h0, diag)
+        val path = Path()
+        pts.forEachIndexed { i, (x, y) ->
+            val px = g + (d - g) * x / 100f; val py = bas - (bas - h0) * y / 100f
+            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+        }
+        c.drawPath(path, trait)
+        if (pts.size >= 2) c.drawText("5 % de course → ${sortie(5)} % envoyé   ·   20 % → ${sortie(20)} %   ·   50 % → ${sortie(50)} %", g, 30f, txt)
+    }
+}

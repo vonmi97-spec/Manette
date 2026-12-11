@@ -841,8 +841,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return prefs.getInt("courbeInt_${pr}_${kind}_$side", prefs.getInt("courbeInt_${pr}_$kind", 0))
     }
 
-    private fun courbePerso(pr: Int, kind: String, side: Int): List<Pair<Int, Int>>? {
-        val t = courbeIntensite(pr, kind, side)
+    private fun courbePerso(pr: Int, kind: String, side: Int): List<Pair<Int, Int>>? = courbeDepuis(courbeIntensite(pr, kind, side))
+
+    /** Courbe pour une intensité [t] (−1000 doux … +1000 départ raide), null si 0. */
+    private fun courbeDepuis(t: Int): List<Pair<Int, Int>>? {
         return when {
             // Points rapprochés au départ (la manette les accepte) : plus t monte, plus le début de course est raide
             t > 0 -> listOf(0, 1, 2, 3, 5, 8, 12, 20, 40, 70, 100).map { x ->
@@ -1011,10 +1013,19 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             applyLayers() })
         for (c in cats) v.add(switchRow("${noms[c]} actives", !neutre(pr, kind, c)) { actif -> regler(c, actif) })
         val cotes = if (kind == "stick") listOf("Stick gauche", "Stick droit") else listOf("Gâchette L2", "Gâchette R2")
-        for (sd in 0..1) v.add(liveSlider("Courbe — ${cotes[sd]} (− doux, + début de course raide ; 0 = aucune)", -1000, 1000, courbeIntensite(pr, kind, sd), "") { x ->
-            if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
-            prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", x).apply()
-            applyLayers() })
+        // Curseur de −100 à +100 ; la valeur envoyée croît au carré, pour régler finement près du centre
+        fun versT(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
+        fun versCurseur(t: Int) = Integer.signum(t) * Math.round(Math.sqrt(Math.abs(t) / 1000.0) * 100.0).toInt()
+        for (sd in 0..1) {
+            val vue = CurveView(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
+            v.add(label("Courbe — ${cotes[sd]}"))
+            v.add(vue)
+            v.add(liveSlider("◀ Doux   ·   0 = droite   ·   Raide ▶", -100, 100, versCurseur(courbeIntensite(pr, kind, sd)), "",
+                onProgress = { c -> vue.pts = courbeDepuis(versT(c)) ?: (0..10).map { it * 10 to it * 10 }; vue.invalidate() }) { c ->
+                if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
+                prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", versT(c)).apply()
+                applyLayers() })
+        }
         v.add(body("Coupé : zones à 0, courbe linéaire, anti-dérive coupée. Le curseur de courbe s'applique aussi quand la courbe est coupée : tu peux alors régler seulement la courbe. Le point orange suit alors le gris ailleurs."))
         return card(*v.toTypedArray())
     }
@@ -3152,7 +3163,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             setOnCheckedChangeListener { _, c -> onToggle(c) }
         }
 
-    private fun liveSlider(name: String, min: Int, max: Int, value: Int?, suffix: String, onDone: (Int) -> Unit): View {
+    private fun liveSlider(name: String, min: Int, max: Int, value: Int?, suffix: String, onProgress: ((Int) -> Unit)? = null, onDone: (Int) -> Unit): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val lbl = label("$name : ${value ?: "?"} $suffix  (touche ici pour taper la valeur)")
         val sb = SeekBar(this).apply {
@@ -3167,7 +3178,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
             thumbOffset = 0
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) { lbl.text = "$name : ${p + min} $suffix" }
+                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) { lbl.text = "$name : ${p + min} $suffix"; onProgress?.invoke(p + min) }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
                 override fun onStopTrackingTouch(s: SeekBar?) { onDone((s?.progress ?: 0) + min) }
             })
