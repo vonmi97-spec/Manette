@@ -1667,6 +1667,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val gauche = StickView(this, "Stick gauche").apply { forme = advByte(0x13, 0, 0) ?: 0; hauteurMax = place }
         val droit = StickView(this, "Stick droit").apply { forme = advByte(0x13, 1, 0) ?: 0; hauteurMax = place }
         liveL = gauche; liveR = droit
+        majZonesLive()
         row.addView(formeButton(0), LinearLayout.LayoutParams(dp(80), dp(46)))
         row.addView(gauche, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(droit, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -1708,6 +1709,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val l = TriggerView(this, "L2", true); val r = TriggerView(this, "R2", true)
         l.hauteurMax = dp(210); r.hauteurMax = l.hauteurMax
         liveT = listOf(l, r)
+        majZonesLive()
         liveInfo = body(if (scuf.ready) "Orange : ce que reçoit le jeu. Trait blanc : la gâchette. Rouge : zone intérieure. Bleu : zone extérieure. Vert : zones d'un préréglage actif." else "Connecte la manette pour voir les mouvements.")
             .apply { gravity = Gravity.CENTER }
         val milieu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
@@ -1729,6 +1731,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 prefs.edit().putBoolean("gachOrange", on).apply(); appliquer() })
         }
         return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(row); addView(interrupteurs); addView(liveInfo) }
+    }
+
+    /** Applique tout de suite les zones connues aux vues en direct (sans attendre le flux de la manette). */
+    private fun majZonesLive() {
+        liveL?.let { it.zoneInt = zone16(0x11, 0, 0); it.zoneExt = zone16(0x11, 0, 2); it.preset = zonesDePreset(0x11, 0); it.invalidate() }
+        liveR?.let { it.zoneInt = zone16(0x11, 1, 0); it.zoneExt = zone16(0x11, 1, 2); it.preset = zonesDePreset(0x11, 1); it.invalidate() }
+        if (liveT.size == 2) for (k in 0..1) { liveT[k].zoneInt = zone16(0x15, k, 0); liveT[k].zoneExt = zone16(0x15, k, 2); liveT[k].preset = zonesDePreset(0x15, k); liveT[k].invalidate() }
     }
 
     override fun onStream(payload: ByteArray) {
@@ -4352,6 +4361,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val premiere = cfg[k] == null
                 cfg[k] = payload
                 if (request[2].toInt() == scufProfile) reappliquerZones(code, request[3].toInt())
+                if (code == 0x11 || code == 0x15) majZonesLive()
                 scheduleRefresh()
                 if (premiere && currentTab in 0..4) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
             }
