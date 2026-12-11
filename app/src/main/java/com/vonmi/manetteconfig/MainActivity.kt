@@ -2078,7 +2078,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 "En Extrême et Instantané, le stick devient presque tout ou rien : un léger décentrage peut faire bouger seul.")
         ) + presetSwitches("sens", listOf("Les deux", "Gauche", "Droit"), SENSIBILITES.map { it.first }, SENSIBILITES.indices.toList(),
             { sensCible }, { sensCible = it },
-            sections = mapOf(0 to "Niveaux de sensibilité", 5 to "Très réactif", 7 to "Lent", 9 to "Courbes maison", 15 to "Très raide")).toTypedArray())
+            sections = mapOf(0 to "Niveaux de sensibilité", 5 to "Très réactif", 7 to "Lent", 9 to "Courbes maison", 15 to "Très raide"))).toTypedArray())
     }
 
     /** Préréglages de course pour L2, R2 ou les deux. */
@@ -2090,7 +2090,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 "Profil ${scufProfile + 1}. En instantanée ou ultra-courte, un doigt posé peut suffire à déclencher.")
         ) + presetSwitches("course", listOf("L2 et R2", "L2", "R2"), COURSES.map { it.first }, COURSES.map { it.second },
             { courseCible }, { courseCible = it },
-            sections = mapOf(0 to "Déclenche très vite", 4 to "Course moyenne", 7 to "Course complète", 8 to "Réagit au toucher")).toTypedArray())
+            sections = mapOf(0 to "Déclenche très vite", 4 to "Course moyenne", 7 to "Course complète", 8 to "Réagit au toucher"))).toTypedArray())
     }
 
     /** Renvoie à la manette les réglages affichés d'une gâchette (courbe, zones mortes, avancés) puis les vérifie à la relecture. */
