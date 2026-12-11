@@ -1227,13 +1227,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun majChips() {
             chips.removeAllViews()
-            for (i in BOOST_LIGNES.flatten()) {
-                chips.addView(switchRow("⚡ " + BOOST[i], actif && niveau == i) { on ->
-                    if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
-                    if (on) {
-                        niveau = i
-                        activateBoost(i, boostSel(pr).ifEmpty { Cotes.TOUS.toSet() })
-                    } else restoreBoost()
+            for (ligne in BOOST_LIGNES) {
+                chips.addView(chipRow(ligne.map { BOOST[it] }, if (actif) ligne.indexOf(niveau) else -1, ACCENT) { k ->
+                    if (!layersReady()) { rebuildKeepScroll(); return@chipRow }
+                    val i = ligne[k]
+                    if (actif && niveau == i) restoreBoost()
+                    else { niveau = i; activateBoost(i, boostSel(pr).ifEmpty { Cotes.TOUS.toSet() }) }
                     main.postDelayed({ rebuildKeepScroll() }, 1500)
                 })
             }
@@ -1248,10 +1247,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
         return card(
             title("⚡ Mode Boost" + if (actif) " — actif (${BOOST[prefs.getInt("boostLevel_$pr", 1)]})" else ""),
-            body("Profil ${pr + 1}. Léger, Fort et Max : réponse plus forte dès les petits mouvements, 100 % atteint plus tôt, " +
-                "zone morte maximale réglée aussi. Ultra lent et Très lent : l'inverse, début de course très doux, 100 % seulement à fond. " +
-                "Ils ne changent pas le taux de réponse : il reste celui choisi dans les réglages. " +
-                "Désactiver remet tes réglages d'avant.\nLe maximum reste 100 % : la vitesse maximale dépend du jeu."),
+            body("Profil ${pr + 1}. Léger → Sans limite : réponse plus forte, 100 % atteint plus tôt. Ultra lent et Très lent : l'inverse. Touche le niveau actif pour le retirer ; tes réglages d'avant reviennent."),
             label("Niveau (un seul à la fois)"), chips, apercu,
             *interrupteurs.toTypedArray()
         )
@@ -1989,20 +1985,30 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     setOnClickListener { setCible(i); maj() }
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
             }
-            noms.forEachIndexed { i, nom ->
-                val v = valeurs[i]
-                rows.addView(switchRow(nom, sides().all { prefs.getInt("${pref}_${pr}_$it", -1) == v }) { on ->
-                    if (!layersReady()) { maj(); return@switchRow }
-                    val ed = prefs.edit()
-                    for (side in sides()) if (on) ed.putInt("${pref}_${pr}_$side", v) else ed.remove("${pref}_${pr}_$side")
-                    ed.apply()
-                    maj()
-                    applyLayers()
-                })
+            fun courant(side: Int) = valeurs.indexOf(prefs.getInt("${pref}_${pr}_$side", -1))
+            val cs = sides().map { courant(it) }
+            val commun = if (cs.all { it == cs[0] }) cs[0] else -2
+            val texte = when {
+                commun >= 0 -> noms[commun]
+                commun == -1 -> "Aucun"
+                else -> "Différents (voir ci-dessous)"
             }
+            rows.addView(button("▾  $texte") {
+                val choix = arrayOf("Aucun (mes réglages d'avant)") + noms.toTypedArray()
+                AlertDialog.Builder(this).setTitle("Choisir (${cibles[cible()]})")
+                    .setSingleChoiceItems(choix, if (commun >= 0) commun + 1 else if (commun == -1) 0 else -1) { d, which ->
+                        d.dismiss()
+                        if (!layersReady()) { maj(); return@setSingleChoiceItems }
+                        val ed = prefs.edit()
+                        for (side in sides()) if (which == 0) ed.remove("${pref}_${pr}_$side") else ed.putInt("${pref}_${pr}_$side", valeurs[which - 1])
+                        ed.apply()
+                        maj()
+                        applyLayers()
+                    }.setNegativeButton("Annuler", null).show()
+            })
             for (side in 0..1) {
-                val i = valeurs.indexOf(prefs.getInt("${pref}_${pr}_$side", -1))
-                if (i >= 0) rows.addView(label("Actif ${cibles[side + 1].lowercase()} : ${noms[i]}"))
+                val i = courant(side)
+                rows.addView(body("${cibles[side + 1]} : " + (if (i >= 0) noms[i] else "aucun")))
             }
         }
         maj()
