@@ -1762,7 +1762,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (stickSub == 0) {
             content.addView(liveSticksCard())
             content.addView(hautsCard())
-            content.addView(anneauCard())
             content.addView(neutreCard("stick"))
             content.addView(sensitivityCard())
             content.addView(gamesCard(setOf("tir", "sport", "aventure")))
@@ -2021,7 +2020,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(mesPresetsCard())
         content.addView(title("Rapidité de réponse"))
         content.addView(sensitivityCard())
-        content.addView(anneauCard())
         content.addView(triggerPresetsCard())
         content.addView(boostCard())
         content.addView(ultraCard())
