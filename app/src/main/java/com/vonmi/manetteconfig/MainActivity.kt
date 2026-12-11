@@ -1039,12 +1039,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
             prefs.edit().putBoolean("neutre_${pr}_${kind}_${c}_$sd", !actif).apply()
             applyLayers() })
-        // Curseur de −100 à +100 ; la valeur envoyée croît au carré, pour régler finement près du centre
-        fun versT(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
-        fun versCurseur(t: Int) = Integer.signum(t) * Math.round(Math.sqrt(Math.abs(t) / 1000.0) * 100.0).toInt()
         for (sd in 0..1) {
-            val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
-            v.add(label("Courbe — ${cotes[sd]}"))
             v.add(switchRow("🚀 Courbe très raide (démarre à 25 %, 100 % dès 1 % de course) — ${cotes[sd]}", tresRaide(pr, kind, sd)) { on ->
                 if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
                 prefs.edit().putBoolean("tresRaide_${pr}_${kind}_$sd", on).apply()
@@ -1053,6 +1048,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
                 prefs.edit().putBoolean("ultraRaide_${pr}_${kind}_$sd", on).apply()
                 applyLayers() })
+        }
+        // Curseur de −100 à +100 ; la valeur envoyée croît au carré, pour régler finement près du centre
+        fun versT(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
+        fun versCurseur(t: Int) = Integer.signum(t) * Math.round(Math.sqrt(Math.abs(t) / 1000.0) * 100.0).toInt()
+        for (sd in 0..1) {
+            val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
+            v.add(label("Courbe — ${cotes[sd]}"))
             v.add(vue)
             v.add(liveSlider("◀ Doux   ·   0 = droite   ·   Raide ▶  (500 = max. ; au-delà : la courbe démarre au-dessus de 0, jusqu'à 90 % dès 1200)", -5000, 5000, versCurseur(courbeIntensite(pr, kind, sd)), "",
                 onProgress = { c -> vue.pts = courbeDepuis(versT(c)) ?: (0..10).map { it * 10 to it * 10 }; vue.invalidate() }) { c ->
