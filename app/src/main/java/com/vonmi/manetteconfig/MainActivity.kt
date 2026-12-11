@@ -841,6 +841,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return prefs.getInt("courbeInt_${pr}_${kind}_$side", prefs.getInt("courbeInt_${pr}_$kind", 0))
     }
 
+    private fun adaptationAuto(pr: Int, kind: String) =
+        getSharedPreferences("etat", MODE_PRIVATE).getBoolean("adapt_${pr}_$kind", false)
+
     private fun tresRaide(pr: Int, kind: String, side: Int) =
         getSharedPreferences("etat", MODE_PRIVATE).getBoolean("tresRaide_${pr}_${kind}_$side", false)
 
@@ -914,7 +917,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val curve = if (code == 0x63 || code == 0x65)
                     (if (neutreS(pr, kind, "courbe", side)) (courbePerso(pr, kind, side) ?: (0..10).map { it * 10 to it * 10 })
                      else courbeModes(pr, code, side, level.takeIf { if (code == 0x63) stickBoost else triggerBoost })) else null
-                val touched = curve != null || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
+                val adapt = adaptationAuto(pr, kind) && (ultraRaide(pr, kind, side) || tresRaide(pr, kind, side))
+                val touched = curve != null || adapt || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
                     (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null || zonePlusActive(pr, "stick"))) ||
                     (code == 0x13 && (height != null || mesure != null)) ||
                     (code == 0x15 && (jeu != null || triggerBoost || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")))
@@ -943,6 +947,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val fin = calcule.copyOf()
                 if (nZones && (code == 0x11 || code == 0x15)) for (i in 0 until minOf(4, fin.size)) fin[i] = 0
                 if (nAnti && code == 0x13 && fin.size >= 4) fin[3] = 0
+                // Adaptation automatique : une courbe raide demande une zone intérieure minimale et l'anti-dérive
+                if (adapt) {
+                    val niveau = if (ultraRaide(pr, kind, side)) 2 else 1
+                    if (!nZones && (code == 0x11 || code == 0x15) && fin.size >= 4) {
+                        val mini = if (code == 0x11) (if (niveau == 2) 15 else 8) else (if (niveau == 2) 4 else 2)
+                        val actuel = (fin[0].toInt() and 0xFF) * 256 + (fin[1].toInt() and 0xFF)
+                        if (actuel < mini) { fin[0] = 0; fin[1] = mini.toByte() }
+                    }
+                    if (!nAnti && code == 0x13 && fin.size >= 5) { fin[3] = 1; if (fin[4].toInt() == 0) fin[4] = 1 }
+                }
                 sendBlock(code, side, fin)
             }
         }
@@ -1028,6 +1042,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         v.add(title(if (kind == "stick") "Réglages actifs — sticks (profil ${pr + 1})" else "Réglages actifs — gâchettes (profil ${pr + 1})"))
         v.add(body("Un bloc par " + (if (kind == "stick") "stick" else "gâchette") + ". Un interrupteur coupé remet ce réglage au neutre (zone 0, courbe droite, pas d'anti-dérive)."))
         val cotes = if (kind == "stick") listOf("Stick gauche", "Stick droit") else listOf("Gâchette L2", "Gâchette R2")
+        v.add(switchRow("🤖 Adaptation automatique des autres réglages", adaptationAuto(pr, kind)) { on ->
+            if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
+            prefs.edit().putBoolean("adapt_${pr}_$kind", on).apply()
+            applyLayers() })
+        v.add(body("Quand une courbe très raide ou ultra raide est choisie, l'appli règle seule la zone intérieure au minimum utile" + (if (kind == "stick") " (8 % très raide, 15 % ultra raide) et active l'anti-dérive" else " (2 % très raide, 4 % ultra raide)") + ". Ce sont des règles fixes, pas une vraie IA ; un réglage coupé reste coupé."))
         fun bascule(cat: String, sd: Int) = { actif: Boolean ->
             if (!layersReady()) rebuildKeepScroll() else {
                 prefs.edit().putBoolean("neutre_${pr}_${kind}_${cat}_$sd", !actif).apply()
