@@ -708,6 +708,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private fun jeuActif(pr: Int): GamePreset? {
+        // Préréglages de jeux retirés de l'appli : plus aucun n'est appliqué
+        if (true) return null
         val id = getSharedPreferences("etat", MODE_PRIVATE).getString("game_$pr", null) ?: return null
         return gamePresets().firstOrNull { it.id == id }
     }
@@ -1825,7 +1827,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(hautsCard())
             content.addView(neutreCard("stick"))
             content.addView(sensitivityCard())
-            content.addView(gamesCard(setOf("tir", "sport", "aventure")))
             content.addView(zonesPlusCard(listOf("stick")))
             for (side in 0..1) content.addView(essentialStickCard(side))
         } else {
