@@ -754,7 +754,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         for (n in listOf("boost_", "boostSticks_", "boostCible_", "boostSel_", "ultra_", "game_", "auto_")) ed.remove("$n$pr")
         for (kind in listOf("stick", "trig")) for (z in 0..1) ed.remove("zonePlus_${pr}_${kind}_$z")
-        for (kind in listOf("stick", "trig")) { for (c in NEUTRE_CATS) ed.remove("neutre_${pr}_${kind}_$c"); ed.remove("courbeInt_${pr}_$kind"); for (sd in 0..1) ed.remove("courbeInt_${pr}_${kind}_$sd") }
+        for (kind in listOf("stick", "trig")) { for (c in NEUTRE_CATS) ed.remove("neutre_${pr}_${kind}_$c"); for (sd in 0..1) ed.remove("neutre_${pr}_${kind}_${c}_$sd"); ed.remove("courbeInt_${pr}_$kind"); for (sd in 0..1) ed.remove("courbeInt_${pr}_${kind}_$sd") }
         for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_", "anneau_")) ed.remove("$n${pr}_$side")
         ed.apply()
         hautDraft.remove("$pr:0"); hautDraft.remove("$pr:1")
@@ -899,9 +899,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             for (code in LAYER_CODES) {
                 val key = cfgKey(code, pr, side)
                 val kind = if (code == 0x63 || code == 0x11 || code == 0x13) "stick" else "trig"
-                val nZones = neutre(pr, kind, "zones"); val nAnti = neutre(pr, kind, "anti")
+                val nZones = neutreS(pr, kind, "zones", side); val nAnti = neutreS(pr, kind, "anti", side)
                 val curve = if (code == 0x63 || code == 0x65)
-                    (if (neutre(pr, kind, "courbe")) (courbePerso(pr, kind, side) ?: (0..10).map { it * 10 to it * 10 })
+                    (if (neutreS(pr, kind, "courbe", side)) (courbePerso(pr, kind, side) ?: (0..10).map { it * 10 to it * 10 })
                      else courbeModes(pr, code, side, level.takeIf { if (code == 0x63) stickBoost else triggerBoost })) else null
                 val touched = curve != null || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
                     (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null || zonePlusActive(pr, "stick"))) ||
@@ -953,8 +953,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private val NEUTRE_CATS = listOf("zones", "courbe", "anti")
 
     /** Vrai si la catégorie [cat] (zones, courbe, anti) des sticks ou gâchettes ([kind] : stick, trig) est neutralisée. */
-    private fun neutre(pr: Int, kind: String, cat: String) =
-        getSharedPreferences("etat", MODE_PRIVATE).getBoolean("neutre_${pr}_${kind}_$cat", false)
+    private fun neutre(pr: Int, kind: String, cat: String) = neutreS(pr, kind, cat, 0) || neutreS(pr, kind, cat, 1)
+
+    /** Même chose pour un seul côté (0 gauche, 1 droit) ; à défaut, l'ancien réglage commun aux deux côtés. */
+    private fun neutreS(pr: Int, kind: String, cat: String, side: Int): Boolean {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        return prefs.getBoolean("neutre_${pr}_${kind}_${cat}_$side", prefs.getBoolean("neutre_${pr}_${kind}_$cat", false))
+    }
 
     /** Courbe très raide au départ avec 11 points rapprochés au début : à 2 % de course ≈ 45 %, à 12 % ≈ 98 %. */
     private fun courbeRaide(): List<Pair<Int, Int>> =
@@ -1005,7 +1010,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val cats = if (kind == "stick") NEUTRE_CATS else listOf("zones", "courbe")
         fun regler(cat: String, actif: Boolean) {
             if (!layersReady()) { rebuildKeepScroll(); return }
-            prefs.edit().putBoolean("neutre_${pr}_${kind}_$cat", !actif).apply()
+            prefs.edit().putBoolean("neutre_${pr}_${kind}_$cat", !actif).putBoolean("neutre_${pr}_${kind}_${cat}_0", !actif).putBoolean("neutre_${pr}_${kind}_${cat}_1", !actif).apply()
             applyLayers()
         }
         val noms = mapOf("zones" to "Zones mortes", "courbe" to "Courbe", "anti" to "Anti-dérive")
@@ -1013,10 +1018,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         v.add(title(if (kind == "stick") "Réglages actifs — sticks (profil ${pr + 1})" else "Réglages actifs — gâchettes (profil ${pr + 1})"))
         v.add(switchRow("Tout : zones, courbe" + (if (kind == "stick") ", anti-dérive" else ""), cats.none { neutre(pr, kind, it) }) { actif ->
             if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
-            val ed = prefs.edit(); for (c in cats) ed.putBoolean("neutre_${pr}_${kind}_$c", !actif); ed.apply()
+            val ed = prefs.edit(); for (c in cats) { ed.putBoolean("neutre_${pr}_${kind}_$c", !actif); for (sd in 0..1) ed.putBoolean("neutre_${pr}_${kind}_${c}_$sd", !actif) }; ed.apply()
             applyLayers() })
         for (c in cats) v.add(switchRow("${noms[c]} actives", !neutre(pr, kind, c)) { actif -> regler(c, actif) })
         val cotes = if (kind == "stick") listOf("Stick gauche", "Stick droit") else listOf("Gâchette L2", "Gâchette R2")
+        // Interrupteurs séparés pour chaque stick / gâchette
+        v.add(label("Par côté (chacun séparément)"))
+        for (c in cats) for (sd in 0..1) v.add(switchRow("${noms[c]} — ${cotes[sd]}", !neutreS(pr, kind, c, sd)) { actif ->
+            if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
+            prefs.edit().putBoolean("neutre_${pr}_${kind}_${c}_$sd", !actif).apply()
+            applyLayers() })
         // Curseur de −100 à +100 ; la valeur envoyée croît au carré, pour régler finement près du centre
         fun versT(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
         fun versCurseur(t: Int) = Integer.signum(t) * Math.round(Math.sqrt(Math.abs(t) / 1000.0) * 100.0).toInt()
@@ -1882,7 +1893,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "🧭 Visée fine — très doux jusqu'à 40 %" to precise(1.8),
         "🏁 Départ vif — 50 % à 20 % de course" to curve(3.0),
         "📈 Double pente — lent puis rapide après 60 %" to listOf(0 to 0, 10 to 2, 20 to 4, 30 to 7, 40 to 10, 50 to 14, 60 to 20, 70 to 40, 80 to 65, 90 to 85, 100 to 100),
-        "⚡ Presque tout ou rien — 100 % à 40 % de course" to CurvePoints.travel(40)
+        "⚡ Presque tout ou rien — 100 % à 40 % de course" to CurvePoints.travel(40),
+        "🚀 Très raide — 90 % dès 1 % de course" to listOf(0 to 0, 1 to 90, 2 to 94, 3 to 96, 5 to 97, 8 to 98, 12 to 99, 20 to 100, 40 to 100, 70 to 100, 100 to 100),
+        "🚀 Très raide décalée — démarre à 60 % (essai)" to listOf(0 to 60, 1 to 90, 2 to 94, 3 to 96, 5 to 97, 8 to 98, 12 to 99, 20 to 100, 40 to 100, 70 to 100, 100 to 100)
     )
 
     private val COURSES = listOf(
