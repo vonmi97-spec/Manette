@@ -4909,8 +4909,27 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val prefs = getSharedPreferences("etat", MODE_PRIVATE)
             // Déplier rend à chaque élément sa visibilité d'avant : certains sont masqués exprès
             val avant = mutableMapOf<View, Int>()
+            // En-tête sur deux lignes : titre en gras, détail (après « — ») en petit et grisé
+            val principal = base.substringBefore(" — ")
+            val detail = if (" — " in base) base.substringAfter(" — ") else ""
+            t.gravity = Gravity.CENTER_VERTICAL
+            t.minHeight = dp(46)
+            t.setPadding(0, dp(6), 0, dp(6))
             fun appliquer(replie: Boolean) {
-                t.text = (if (replie) "▸  " else "▾  ") + base
+                val sb = android.text.SpannableStringBuilder()
+                sb.append(if (replie) "▸  " else "▾  ")
+                sb.setSpan(android.text.style.ForegroundColorSpan(ACCENT), 0, sb.length, 0)
+                val d0 = sb.length
+                sb.append(principal)
+                if (detail.isNotEmpty()) {
+                    sb.append("\n")
+                    val d1 = sb.length
+                    sb.append(detail)
+                    sb.setSpan(android.text.style.RelativeSizeSpan(0.82f), d1, sb.length, 0)
+                    sb.setSpan(android.text.style.StyleSpan(Typeface.NORMAL), d1, sb.length, 0)
+                    sb.setSpan(android.text.style.ForegroundColorSpan(MUTED), d1, sb.length, 0)
+                }
+                t.text = sb
                 for (i in 1 until childCount) {
                     val c = getChildAt(i)
                     if (replie) { avant.getOrPut(c) { c.visibility }; c.visibility = View.GONE }
