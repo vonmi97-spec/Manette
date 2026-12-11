@@ -1017,7 +1017,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         fun versT(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
         fun versCurseur(t: Int) = Integer.signum(t) * Math.round(Math.sqrt(Math.abs(t) / 1000.0) * 100.0).toInt()
         for (sd in 0..1) {
-            val vue = CurveView(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
+            val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
             v.add(label("Courbe — ${cotes[sd]}"))
             v.add(vue)
             v.add(liveSlider("◀ Doux   ·   0 = droite   ·   Raide ▶", -100, 100, versCurseur(courbeIntensite(pr, kind, sd)), "",
