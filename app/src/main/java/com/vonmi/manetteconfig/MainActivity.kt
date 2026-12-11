@@ -1969,7 +1969,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Choix du côté (les deux, gauche, droit) puis un interrupteur par préréglage. */
     private fun presetSwitches(pref: String, cibles: List<String>, noms: List<String>, valeurs: List<Int>,
-                               cible: () -> Int, setCible: (Int) -> Unit): List<View> {
+                               cible: () -> Int, setCible: (Int) -> Unit, sections: Map<Int, String> = emptyMap()): List<View> {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -1994,17 +1994,50 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 else -> "Différents (voir ci-dessous)"
             }
             rows.addView(button("▾  $texte") {
-                val choix = arrayOf("Aucun (mes réglages d'avant)") + noms.toTypedArray()
-                AlertDialog.Builder(this).setTitle("Choisir (${cibles[cible()]})")
-                    .setSingleChoiceItems(choix, if (commun >= 0) commun + 1 else if (commun == -1) 0 else -1) { d, which ->
-                        d.dismiss()
-                        if (!layersReady()) { maj(); return@setSingleChoiceItems }
-                        val ed = prefs.edit()
-                        for (side in sides()) if (which == 0) ed.remove("${pref}_${pr}_$side") else ed.putInt("${pref}_${pr}_$side", valeurs[which - 1])
-                        ed.apply()
-                        maj()
-                        applyLayers()
-                    }.setNegativeButton("Annuler", null).show()
+                val sel = if (commun >= 0) commun else if (commun == -1) -1 else -2
+                lateinit var dlg: AlertDialog
+                fun choisir(which: Int) {
+                    dlg.dismiss()
+                    if (!layersReady()) { maj(); return }
+                    val ed = prefs.edit()
+                    for (side in sides()) if (which < 0) ed.remove("${pref}_${pr}_$side") else ed.putInt("${pref}_${pr}_$side", valeurs[which])
+                    ed.apply()
+                    maj()
+                    applyLayers()
+                }
+                val liste = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(4), dp(8), dp(4)) }
+                fun ligne(texte: String, indice: Int) {
+                    val actifL = indice == sel
+                    val principal = texte.substringBefore(" — ").substringBefore(" : ")
+                    val detail = when { " — " in texte -> texte.substringAfter(" — "); " : " in texte -> texte.substringAfter(" : "); else -> "" }
+                    liste.addView(TextView(this).apply {
+                        val sb = android.text.SpannableStringBuilder((if (actifL) "✓  " else "") + principal)
+                        sb.setSpan(android.text.style.StyleSpan(Typeface.BOLD), 0, sb.length, 0)
+                        if (detail.isNotEmpty()) {
+                            val d0 = sb.length + 1
+                            sb.append("\n").append(detail)
+                            sb.setSpan(android.text.style.RelativeSizeSpan(0.82f), d0, sb.length, 0)
+                            sb.setSpan(android.text.style.ForegroundColorSpan(MUTED), d0, sb.length, 0)
+                        }
+                        text = sb; textSize = 15f; setTextColor(if (actifL) 0xFF000000.toInt() else TEXT)
+                        setPadding(dp(14), dp(9), dp(14), dp(9))
+                        background = rounded(if (actifL) ACCENT else 0x00000000, dp(12).toFloat())
+                        setOnClickListener { choisir(indice) }
+                    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(2) })
+                }
+                ligne("Aucun — retrouve mes réglages d'avant", -1)
+                noms.forEachIndexed { i, nom ->
+                    sections[i]?.let { t ->
+                        liste.addView(TextView(this).apply {
+                            text = t.uppercase(); textSize = 11.5f; setTextColor(ACCENT); typeface = Typeface.DEFAULT_BOLD
+                            setPadding(dp(14), dp(12), dp(14), dp(2))
+                        })
+                    }
+                    ligne(nom, i)
+                }
+                dlg = AlertDialog.Builder(this).setTitle("Choisir (${cibles[cible()]})")
+                    .setView(android.widget.ScrollView(this).apply { addView(liste) })
+                    .setNegativeButton("Annuler", null).show()
             })
             for (side in 0..1) {
                 val i = courant(side)
@@ -2044,7 +2077,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 "Profil ${scufProfile + 1}. En 80 %, la sortie remonte à 100 % en bout de course. En Très lent et Ultra lent (en bas), le stick reste doux et n'atteint 100 % qu'à fond. " +
                 "En Extrême et Instantané, le stick devient presque tout ou rien : un léger décentrage peut faire bouger seul.")
         ) + presetSwitches("sens", listOf("Les deux", "Gauche", "Droit"), SENSIBILITES.map { it.first }, SENSIBILITES.indices.toList(),
-            { sensCible }, { sensCible = it })).toTypedArray())
+            { sensCible }, { sensCible = it },
+            sections = mapOf(0 to "Niveaux de sensibilité", 5 to "Très réactif", 7 to "Lent", 9 to "Courbes maison", 15 to "Très raide")).toTypedArray())
     }
 
     /** Préréglages de course pour L2, R2 ou les deux. */
@@ -2055,7 +2089,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             body("Choisis la gâchette, puis active une course (une seule par gâchette). Désactiver remet tes réglages d'avant. " +
                 "Profil ${scufProfile + 1}. En instantanée ou ultra-courte, un doigt posé peut suffire à déclencher.")
         ) + presetSwitches("course", listOf("L2 et R2", "L2", "R2"), COURSES.map { it.first }, COURSES.map { it.second },
-            { courseCible }, { courseCible = it })).toTypedArray())
+            { courseCible }, { courseCible = it },
+            sections = mapOf(0 to "Déclenche très vite", 4 to "Course moyenne", 7 to "Course complète", 8 to "Réagit au toucher")).toTypedArray())
     }
 
     /** Renvoie à la manette les réglages affichés d'une gâchette (courbe, zones mortes, avancés) puis les vérifie à la relecture. */
