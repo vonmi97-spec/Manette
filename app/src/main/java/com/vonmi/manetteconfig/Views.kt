@@ -94,7 +94,7 @@ class StickView(ctx: Context, private val label: String) : View(ctx) {
         c.drawLine(cx, cy - r, cx, cy + r, stroke(0x22FFFFFF, 1f))
         if (showRaw) c.drawCircle(cx + rawX * r, cy + rawY * r, 14f, rawPaint)
         if (showOut) c.drawCircle(cx + outX * r, cy + outY * r, 18f, outPaint)
-        val info = if (zoneInt > 100 || zoneExt > 100) "$label  (zone ${maxOf(zoneInt, zoneExt)} % : remplit toute la forme)" else label
+        val info = if (zoneInt > 100 || zoneExt > 100) "$label · zone ${maxOf(zoneInt, zoneExt)} %" else label
         c.drawText(info, cx, size + 38f, txt)
     }
 }

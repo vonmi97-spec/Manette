@@ -1024,45 +1024,42 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             prefs.edit().putBoolean("neutre_${pr}_${kind}_$cat", !actif).putBoolean("neutre_${pr}_${kind}_${cat}_0", !actif).putBoolean("neutre_${pr}_${kind}_${cat}_1", !actif).apply()
             applyLayers()
         }
-        val noms = mapOf("zones" to "Zones mortes", "courbe" to "Courbe", "anti" to "Anti-dérive")
         val v = ArrayList<View>()
         v.add(title(if (kind == "stick") "Réglages actifs — sticks (profil ${pr + 1})" else "Réglages actifs — gâchettes (profil ${pr + 1})"))
-        v.add(switchRow("Tout : zones, courbe" + (if (kind == "stick") ", anti-dérive" else ""), cats.none { neutre(pr, kind, it) }) { actif ->
-            if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
-            val ed = prefs.edit(); for (c in cats) { ed.putBoolean("neutre_${pr}_${kind}_$c", !actif); for (sd in 0..1) ed.putBoolean("neutre_${pr}_${kind}_${c}_$sd", !actif) }; ed.apply()
-            applyLayers() })
-        for (c in cats) v.add(switchRow("${noms[c]} actives", !neutre(pr, kind, c)) { actif -> regler(c, actif) })
+        v.add(body("Un bloc par " + (if (kind == "stick") "stick" else "gâchette") + ". Un interrupteur coupé remet ce réglage au neutre (zone 0, courbe droite, pas d'anti-dérive)."))
         val cotes = if (kind == "stick") listOf("Stick gauche", "Stick droit") else listOf("Gâchette L2", "Gâchette R2")
-        // Interrupteurs séparés pour chaque stick / gâchette
-        v.add(label("Par côté (chacun séparément)"))
-        for (c in cats) for (sd in 0..1) v.add(switchRow("${noms[c]} — ${cotes[sd]}", !neutreS(pr, kind, c, sd)) { actif ->
-            if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
-            prefs.edit().putBoolean("neutre_${pr}_${kind}_${c}_$sd", !actif).apply()
-            applyLayers() })
-        for (sd in 0..1) {
-            v.add(switchRow("🚀 Courbe très raide (démarre à 25 %, 100 % dès 1 % de course) — ${cotes[sd]}", tresRaide(pr, kind, sd)) { on ->
-                if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
-                prefs.edit().putBoolean("tresRaide_${pr}_${kind}_$sd", on).apply()
-                applyLayers() })
-            v.add(switchRow("⚡ Courbe ultra raide (démarre à 60 %, 100 % dès 1 %) — ${cotes[sd]}", ultraRaide(pr, kind, sd)) { on ->
-                if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
-                prefs.edit().putBoolean("ultraRaide_${pr}_${kind}_$sd", on).apply()
-                applyLayers() })
+        fun bascule(cat: String, sd: Int) = { actif: Boolean ->
+            if (!layersReady()) rebuildKeepScroll() else {
+                prefs.edit().putBoolean("neutre_${pr}_${kind}_${cat}_$sd", !actif).apply()
+                applyLayers()
+            }
         }
         // Curseur de −100 à +100 ; la valeur envoyée croît au carré, pour régler finement près du centre
         fun versT(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
         fun versCurseur(t: Int) = Integer.signum(t) * Math.round(Math.sqrt(Math.abs(t) / 1000.0) * 100.0).toInt()
         for (sd in 0..1) {
-            val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
-            v.add(label("Courbe — ${cotes[sd]}"))
-            v.add(vue)
-            v.add(liveSlider("◀ Doux   ·   0 = droite   ·   Raide ▶  (500 = max. ; au-delà : la courbe démarre au-dessus de 0, jusqu'à 90 % dès 1200)", -5000, 5000, versCurseur(courbeIntensite(pr, kind, sd)), "",
-                onProgress = { c -> vue.pts = courbeDepuis(versT(c)) ?: (0..10).map { it * 10 to it * 10 }; vue.invalidate() }) { c ->
-                if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
-                prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", versT(c)).apply()
+            v.add(title("🕹 ${cotes[sd]}"))
+            v.add(switchRow("Zones mortes", !neutreS(pr, kind, "zones", sd), bascule("zones", sd)))
+            if (kind == "stick") v.add(switchRow("Anti-dérive", !neutreS(pr, kind, "anti", sd), bascule("anti", sd)))
+            v.add(switchRow("Courbes des préréglages (en plus de la courbe ci-dessous)", !neutreS(pr, kind, "courbe", sd), bascule("courbe", sd)))
+            val mode = if (ultraRaide(pr, kind, sd)) 2 else if (tresRaide(pr, kind, sd)) 1 else 0
+            v.add(label("Ma courbe pour ${cotes[sd].lowercase()}"))
+            v.add(chipRow(listOf("Réglable", "🚀 Très raide", "⚡ Ultra raide"), mode, ACCENT) { i ->
+                if (!layersReady()) { rebuildKeepScroll(); return@chipRow }
+                prefs.edit().putBoolean("tresRaide_${pr}_${kind}_$sd", i == 1).putBoolean("ultraRaide_${pr}_${kind}_$sd", i == 2).apply()
                 applyLayers() })
+            val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
+            v.add(vue)
+            when (mode) {
+                1 -> v.add(body("Très raide : démarre à 25 %, atteint 100 % dès 1 % de course."))
+                2 -> v.add(body("Ultra raide : démarre à 60 %, atteint 100 % dès 1 % de course. Garde la zone morte intérieure."))
+                else -> v.add(liveSlider("◀ Doux · Raide ▶  (0 = droite)", -5000, 5000, versCurseur(courbeIntensite(pr, kind, sd)), "",
+                    onProgress = { c -> vue.pts = courbeDepuis(versT(c)) ?: (0..10).map { it * 10 to it * 10 }; vue.invalidate() }) { c ->
+                    if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
+                    prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", versT(c)).apply()
+                    applyLayers() })
+            }
         }
-        v.add(body("Coupé : zones à 0, courbe linéaire, anti-dérive coupée. Le curseur de courbe s'applique aussi quand la courbe est coupée : tu peux alors régler seulement la courbe. Le point orange suit alors le gris ailleurs."))
         return card(*v.toTypedArray())
     }
 
