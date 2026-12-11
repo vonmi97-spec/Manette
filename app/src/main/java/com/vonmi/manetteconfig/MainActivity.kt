@@ -738,8 +738,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (ultra.isNotEmpty()) l.add("🚀 Ultra-rapide ${prefs.getInt("ultraEnd_$pr", 5)} % (${nomsCotes(ultra)})")
         for ((kind, nom) in listOf("stick" to "sticks", "trig" to "gâchettes")) {
             val c = NEUTRE_CATS.filter { neutre(pr, kind, it) }
-            val ci = courbeIntensite(pr, kind)
-            if (ci != 0) l.add("🎚️ Courbe réglée à la main sur les $nom : ${if (ci > 0) "+" else ""}$ci")
+            val cis = (0..1).map { courbeIntensite(pr, kind, it) }
+            if (cis.any { it != 0 }) l.add("🎚️ Courbe réglée à la main sur les $nom : gauche ${cis[0]}, droite ${cis[1]}")
             if (c.isNotEmpty()) l.add("⏸ Neutralisé sur les $nom : ${c.joinToString { when (it) { "zones" -> "zones"; "courbe" -> "courbe"; else -> "anti-dérive" } }}")
         }
         for ((kind, nom) in listOf("stick" to "sticks", "trig" to "gâchettes")) {
@@ -754,7 +754,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         for (n in listOf("boost_", "boostSticks_", "boostCible_", "boostSel_", "ultra_", "game_", "auto_")) ed.remove("$n$pr")
         for (kind in listOf("stick", "trig")) for (z in 0..1) ed.remove("zonePlus_${pr}_${kind}_$z")
-        for (kind in listOf("stick", "trig")) { for (c in NEUTRE_CATS) ed.remove("neutre_${pr}_${kind}_$c"); ed.remove("courbeInt_${pr}_$kind") }
+        for (kind in listOf("stick", "trig")) { for (c in NEUTRE_CATS) ed.remove("neutre_${pr}_${kind}_$c"); ed.remove("courbeInt_${pr}_$kind"); for (sd in 0..1) ed.remove("courbeInt_${pr}_${kind}_$sd") }
         for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_", "anneau_")) ed.remove("$n${pr}_$side")
         ed.apply()
         hautDraft.remove("$pr:0"); hautDraft.remove("$pr:1")
@@ -835,10 +835,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Intensité de la courbe réglée à la main (−100 doux … +100 vif), 0 = aucune. */
-    private fun courbeIntensite(pr: Int, kind: String) = getSharedPreferences("etat", MODE_PRIVATE).getInt("courbeInt_${pr}_$kind", 0)
+    /** Intensité propre à un côté (gauche 0 / droit 1) ; à défaut, l'ancienne valeur commune aux deux côtés. */
+    private fun courbeIntensite(pr: Int, kind: String, side: Int): Int {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        return prefs.getInt("courbeInt_${pr}_${kind}_$side", prefs.getInt("courbeInt_${pr}_$kind", 0))
+    }
 
-    private fun courbePerso(pr: Int, kind: String): List<Pair<Int, Int>>? {
-        val t = courbeIntensite(pr, kind)
+    private fun courbePerso(pr: Int, kind: String, side: Int): List<Pair<Int, Int>>? {
+        val t = courbeIntensite(pr, kind, side)
         return when {
             // Points rapprochés au départ (la manette les accepte) : plus t monte, plus le début de course est raide
             t > 0 -> listOf(0, 1, 2, 3, 5, 8, 12, 20, 40, 70, 100).map { x ->
@@ -857,14 +861,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val jeu = jeuActif(pr)
         val boostPts = boost?.let { boostPoints(stick, it) }
         // La courbe réglée à la main passe en premier : sa grille de points (rapprochés au départ) est conservée
-        if (!stick) return CurvePoints.layered(ultra, courbePerso(pr, "trig"), jeu?.let { if (side == 0) it.l2 else it.r2 },
+        if (!stick) return CurvePoints.layered(ultra, courbePerso(pr, "trig", side), jeu?.let { if (side == 0) it.l2 else it.r2 },
             courseFin(pr, side)?.let { when (it) {
                 CurvePoints.LONGUE -> CurvePoints.longue()
                 CurvePoints.ULTRA_LONGUE -> CurvePoints.ultraLongue()
                 else -> CurvePoints.travel(it)
             } }, boostPts)
         val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
-        return CurvePoints.layered(ultra, courbePerso(pr, "stick"), anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
+        return CurvePoints.layered(ultra, courbePerso(pr, "stick", side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
             hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
             sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }, boostPts)
     }
@@ -891,7 +895,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val kind = if (code == 0x63 || code == 0x11 || code == 0x13) "stick" else "trig"
                 val nZones = neutre(pr, kind, "zones"); val nAnti = neutre(pr, kind, "anti")
                 val curve = if (code == 0x63 || code == 0x65)
-                    (if (neutre(pr, kind, "courbe")) (courbePerso(pr, kind) ?: (0..10).map { it * 10 to it * 10 })
+                    (if (neutre(pr, kind, "courbe")) (courbePerso(pr, kind, side) ?: (0..10).map { it * 10 to it * 10 })
                      else courbeModes(pr, code, side, level.takeIf { if (code == 0x63) stickBoost else triggerBoost })) else null
                 val touched = curve != null || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
                     (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null || zonePlusActive(pr, "stick"))) ||
@@ -1006,9 +1010,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val ed = prefs.edit(); for (c in cats) ed.putBoolean("neutre_${pr}_${kind}_$c", !actif); ed.apply()
             applyLayers() })
         for (c in cats) v.add(switchRow("${noms[c]} actives", !neutre(pr, kind, c)) { actif -> regler(c, actif) })
-        v.add(liveSlider("Intensité de la courbe (− doux, + début de course raide ; 0 = aucune)", -1000, 1000, courbeIntensite(pr, kind), "") { x ->
+        val cotes = if (kind == "stick") listOf("Stick gauche", "Stick droit") else listOf("Gâchette L2", "Gâchette R2")
+        for (sd in 0..1) v.add(liveSlider("Courbe — $nomCote (− doux, + début de course raide ; 0 = aucune)".replace("\$nomCote", cotes[sd]), -1000, 1000, courbeIntensite(pr, kind, sd), "") { x ->
             if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
-            prefs.edit().putInt("courbeInt_${pr}_$kind", x).apply()
+            prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", x).apply()
             applyLayers() })
         v.add(body("Coupé : zones à 0, courbe linéaire, anti-dérive coupée. Le curseur de courbe s'applique aussi quand la courbe est coupée : tu peux alors régler seulement la courbe. Le point orange suit alors le gris ailleurs."))
         return card(*v.toTypedArray())
