@@ -754,7 +754,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         for (n in listOf("boost_", "boostSticks_", "boostCible_", "boostSel_", "ultra_", "game_", "auto_")) ed.remove("$n$pr")
         for (kind in listOf("stick", "trig")) for (z in 0..1) ed.remove("zonePlus_${pr}_${kind}_$z")
-        for (kind in listOf("stick", "trig")) { for (c in NEUTRE_CATS) { ed.remove("neutre_${pr}_${kind}_$c"); for (sd in 0..1) ed.remove("neutre_${pr}_${kind}_${c}_$sd") }; for (sd in 0..1) ed.remove("tresRaide_${pr}_${kind}_$sd"); ed.remove("courbeInt_${pr}_$kind"); for (sd in 0..1) ed.remove("courbeInt_${pr}_${kind}_$sd") }
+        for (kind in listOf("stick", "trig")) { for (c in NEUTRE_CATS) { ed.remove("neutre_${pr}_${kind}_$c"); for (sd in 0..1) ed.remove("neutre_${pr}_${kind}_${c}_$sd") }; for (sd in 0..1) { ed.remove("tresRaide_${pr}_${kind}_$sd"); ed.remove("ultraRaide_${pr}_${kind}_$sd") }; ed.remove("courbeInt_${pr}_$kind"); for (sd in 0..1) ed.remove("courbeInt_${pr}_${kind}_$sd") }
         for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_", "anneau_")) ed.remove("$n${pr}_$side")
         ed.apply()
         hautDraft.remove("$pr:0"); hautDraft.remove("$pr:1")
@@ -844,10 +844,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun tresRaide(pr: Int, kind: String, side: Int) =
         getSharedPreferences("etat", MODE_PRIVATE).getBoolean("tresRaide_${pr}_${kind}_$side", false)
 
+    private fun ultraRaide(pr: Int, kind: String, side: Int) =
+        getSharedPreferences("etat", MODE_PRIVATE).getBoolean("ultraRaide_${pr}_${kind}_$side", false)
+
+    private val ULTRA_RAIDE = listOf(0 to 60, 1 to 100, 2 to 100, 3 to 100, 5 to 100, 8 to 100, 12 to 100, 20 to 100, 40 to 100, 70 to 100, 100 to 100)
+
     private val TRES_RAIDE = listOf(0 to 25, 1 to 100, 2 to 100, 3 to 100, 5 to 100, 8 to 100, 12 to 100, 20 to 100, 40 to 100, 70 to 100, 100 to 100)
 
     private fun courbePerso(pr: Int, kind: String, side: Int): List<Pair<Int, Int>>? =
-        if (tresRaide(pr, kind, side)) TRES_RAIDE else courbeDepuis(courbeIntensite(pr, kind, side))
+        if (ultraRaide(pr, kind, side)) ULTRA_RAIDE else if (tresRaide(pr, kind, side)) TRES_RAIDE else courbeDepuis(courbeIntensite(pr, kind, side))
 
     /** Courbe pour une intensité [t] (−1000 doux … +1000 départ raide), null si 0. */
     private fun courbeDepuis(t: Int): List<Pair<Int, Int>>? {
@@ -1043,6 +1048,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             v.add(switchRow("🚀 Courbe très raide (démarre à 25 %, 100 % dès 1 % de course) — ${cotes[sd]}", tresRaide(pr, kind, sd)) { on ->
                 if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
                 prefs.edit().putBoolean("tresRaide_${pr}_${kind}_$sd", on).apply()
+                applyLayers() })
+            v.add(switchRow("⚡ Courbe ultra raide (démarre à 60 %, 100 % dès 1 %) — ${cotes[sd]}", ultraRaide(pr, kind, sd)) { on ->
+                if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
+                prefs.edit().putBoolean("ultraRaide_${pr}_${kind}_$sd", on).apply()
                 applyLayers() })
             v.add(vue)
             v.add(liveSlider("◀ Doux   ·   0 = droite   ·   Raide ▶  (500 = max. ; au-delà : la courbe démarre au-dessus de 0, jusqu'à 90 % dès 1200)", -5000, 5000, versCurseur(courbeIntensite(pr, kind, sd)), "",
