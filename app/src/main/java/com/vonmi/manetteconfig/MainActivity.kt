@@ -942,6 +942,46 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun neutre(pr: Int, kind: String, cat: String) =
         getSharedPreferences("etat", MODE_PRIVATE).getBoolean("neutre_${pr}_${kind}_$cat", false)
 
+    /** Courbe très raide au départ, avec 16 points (au lieu de 11) : à 2 % de course ≈ 45 %, à 10 % ≈ 96 %. */
+    private fun courbeRaide(): List<Pair<Int, Int>> =
+        listOf(0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 40, 60, 80, 100).map { x ->
+            x to Math.round(100.0 * (1.0 - Math.pow(1.0 - x / 100.0, 30.0))).toInt().coerceIn(0, 100)
+        }
+
+    private fun essaiCourbeRaide(code: Int) {
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        val pr = scufProfile
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val raide = courbeRaide()
+        for (side in 0..1) {
+            val orig = points(cfg[cfgKey(code, pr, side)])
+            val pk = "cbAvant_${pr}_${code}_$side"
+            if (!prefs.contains(pk) && orig != null && orig.size == 11) prefs.edit().putString(pk, ptsToStr(orig)).apply()
+            sendCurve(code, side, raide)
+        }
+        main.postDelayed({
+            val n = (0..1).map { points(cfg[cfgKey(code, pr, it)])?.size }
+            toast(when {
+                n.all { it == raide.size } -> "✔ La manette a gardé ${raide.size} points : le début de course est raide"
+                n.all { it != null } -> "⚠ La manette n'a gardé que ${n.joinToString(" et ")} points (demandé ${raide.size})"
+                else -> "⚠ Pas de réponse : touche « Relire »"
+            })
+            main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 100)
+        }, 2000)
+    }
+
+    private fun remettreCourbeRaide(code: Int) {
+        val pr = scufProfile
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        for (side in 0..1) {
+            val pk = "cbAvant_${pr}_${code}_$side"
+            prefs.getString(pk, null)?.let { strToPts(it) }?.let { sendCurve(code, side, it) }
+            prefs.edit().remove(pk).apply()
+        }
+        toast("Courbe d'avant l'essai remise")
+        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
+    }
+
     private fun neutreActif(pr: Int) = listOf("stick", "trig").any { k -> NEUTRE_CATS.any { neutre(pr, k, it) } }
 
     /** Interrupteurs « Réglages actifs » : chaque catégorie coupée est mise en neutre (zones à 0, courbe linéaire, anti-dérive coupée). */
@@ -966,6 +1006,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
             prefs.edit().putInt("courbeInt_${pr}_$kind", x).apply()
             applyLayers() })
+        v.add(button("Essai : début de course raide (courbe à 16 points)") { essaiCourbeRaide(if (kind == "stick") 0x63 else 0x65) })
+        if (listOf(0, 1).any { prefs.contains("cbAvant_${pr}_${if (kind == "stick") 0x63 else 0x65}_$it") })
+            v.add(button("↩ Remettre la courbe d'avant l'essai") { remettreCourbeRaide(if (kind == "stick") 0x63 else 0x65) })
         v.add(body("Coupé : zones à 0, courbe linéaire, anti-dérive coupée. Le curseur de courbe s'applique aussi quand la courbe est coupée : tu peux alors régler seulement la courbe. Le point orange suit alors le gris ailleurs."))
         return card(*v.toTypedArray())
     }
