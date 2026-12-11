@@ -1706,14 +1706,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun liveTriggersCard(): View {
         val l = TriggerView(this, "L2", true); val r = TriggerView(this, "R2", true)
-        l.hauteurMax = (hauteurUtile() - dp(62)).coerceAtLeast(0); r.hauteurMax = l.hauteurMax
+        l.hauteurMax = dp(210); r.hauteurMax = l.hauteurMax
         liveT = listOf(l, r)
         liveInfo = body(if (scuf.ready) "Orange : ce que reçoit le jeu. Trait blanc : la gâchette. Rouge : zone intérieure. Bleu : zone extérieure. Vert : zones d'un préréglage actif." else "Connecte la manette pour voir les mouvements.")
             .apply { gravity = Gravity.CENTER }
         val milieu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         row.addView(l, LinearLayout.LayoutParams(dp(80), ViewGroup.LayoutParams.WRAP_CONTENT))
-        row.addView(milieu, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(milieu, LinearLayout.LayoutParams(dp(110), ViewGroup.LayoutParams.WRAP_CONTENT))
         row.addView(r, LinearLayout.LayoutParams(dp(80), ViewGroup.LayoutParams.WRAP_CONTENT))
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         fun appliquer() {
