@@ -849,7 +849,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             // Points rapprochés au départ (la manette les accepte) : plus t monte, plus le début de course est raide
             t > 0 -> {
                 // Au-delà de 25000 (curseur 500) : la courbe démarre au-dessus de zéro (essai, la manette peut refuser)
-                val decal = if (t > 25000) ((t - 25000) / 39000.0 * 50.0).toInt().coerceIn(0, 50) else 0
+                val decal = if (t > 25000) ((t - 25000) / 39000.0 * 50.0).toInt().coerceIn(0, 90) else 0
                 listOf(0, 1, 2, 3, 5, 8, 12, 20, 40, 70, 100).map { x ->
                     x to maxOf(decal, Math.round(100.0 * (1.0 - Math.pow(1.0 - x / 100.0, 1.0 + minOf(t, 25000) / 100.0 * 3.0))).toInt().coerceIn(0, 100))
                 }
@@ -1024,7 +1024,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
             v.add(label("Courbe — ${cotes[sd]}"))
             v.add(vue)
-            v.add(liveSlider("◀ Doux   ·   0 = droite   ·   Raide ▶  (500 = max. ; au-delà : la courbe démarre au-dessus de 0, essai)", -800, 800, versCurseur(courbeIntensite(pr, kind, sd)), "",
+            v.add(liveSlider("◀ Doux   ·   0 = droite   ·   Raide ▶  (500 = max. ; au-delà : la courbe démarre au-dessus de 0, jusqu'à 90 % à 1200)", -1200, 1200, versCurseur(courbeIntensite(pr, kind, sd)), "",
                 onProgress = { c -> vue.pts = courbeDepuis(versT(c)) ?: (0..10).map { it * 10 to it * 10 }; vue.invalidate() }) { c ->
                 if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
                 prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", versT(c)).apply()
