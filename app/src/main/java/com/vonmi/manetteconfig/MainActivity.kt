@@ -844,7 +844,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun tresRaide(pr: Int, kind: String, side: Int) =
         getSharedPreferences("etat", MODE_PRIVATE).getBoolean("tresRaide_${pr}_${kind}_$side", false)
 
-    private val TRES_RAIDE = listOf(0 to 0, 1 to 90, 2 to 94, 3 to 96, 5 to 97, 8 to 98, 12 to 99, 20 to 100, 40 to 100, 70 to 100, 100 to 100)
+    private val TRES_RAIDE = listOf(0 to 25, 1 to 100, 2 to 100, 3 to 100, 5 to 100, 8 to 100, 12 to 100, 20 to 100, 40 to 100, 70 to 100, 100 to 100)
 
     private fun courbePerso(pr: Int, kind: String, side: Int): List<Pair<Int, Int>>? =
         if (tresRaide(pr, kind, side)) TRES_RAIDE else courbeDepuis(courbeIntensite(pr, kind, side))
@@ -1040,7 +1040,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         for (sd in 0..1) {
             val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
             v.add(label("Courbe — ${cotes[sd]}"))
-            v.add(switchRow("🚀 Courbe très raide (90 % dès 1 % de course) — ${cotes[sd]}", tresRaide(pr, kind, sd)) { on ->
+            v.add(switchRow("🚀 Courbe très raide (démarre à 25 %, 100 % dès 1 % de course) — ${cotes[sd]}", tresRaide(pr, kind, sd)) { on ->
                 if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
                 prefs.edit().putBoolean("tresRaide_${pr}_${kind}_$sd", on).apply()
                 applyLayers() })
