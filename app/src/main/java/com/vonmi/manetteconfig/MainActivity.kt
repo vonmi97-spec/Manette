@@ -2134,7 +2134,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ----- Onglet Préréglages : tout ce qui s'applique en un appui -----
     private fun buildPresetsTab() {
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
-        content.addView(fc24Card())
+        content.addView(fc24ReglagesCard())
         content.addView(modesCard())
         content.addView(mesZonesCard())
         content.addView(zonesPlusCard())
@@ -5029,7 +5029,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }, 1800)
     }
 
-    private fun fc24Card(): View {
+    private fun fc24ReglagesCard(): View {
         val pr = scufProfile
         return card(title("⚽ EA FC 24" + if (fc24Actif(pr)) " — actif" else ""),
             switchRow("Appliquer les réglages EA FC 24", fc24Actif(pr)) { on ->
