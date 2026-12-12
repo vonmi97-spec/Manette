@@ -2134,7 +2134,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ----- Onglet Préréglages : tout ce qui s'applique en un appui -----
     private fun buildPresetsTab() {
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
-        JEUX_REGLAGE.forEach { content.addView(jeuReglageCard(it)) }
+        content.addView(jeuxCard())
         content.addView(modesCard())
         content.addView(mesZonesCard())
         content.addView(zonesPlusCard())
@@ -5052,18 +5052,6 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             prefs.edit().putString("${g.id}Avant_$pr", avant.toString()).apply()
         }
         forcerReglages(pr)
-        val cle = (prefs.getString("iaCle", "") ?: "").trim()
-        if (cle.isNotEmpty()) {
-            // L'IA (Gemini) décide des réglages et du type de courbe ; si elle échoue, on prend les valeurs intégrées
-            iaSouhait = g.souhait
-            toast("Gemini règle la manette pour ${g.nom}…")
-            iaGemini(cle, iaDemande()) { rep, err ->
-                if (rep != null) iaLire(rep)
-                if (rep != null && iaProposition != null) { iaAppliquer(); main.postDelayed({ rebuildKeepScroll() }, 2500) }
-                else { toast("Gemini indisponible (${err.take(80)}) : réglages intégrés appliqués"); jeuReglageInterne(g) }
-            }
-            return
-        }
         jeuReglageInterne(g)
     }
 
@@ -5116,14 +5104,20 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }, 1800)
     }
 
-    private fun jeuReglageCard(g: JeuReglage): View {
+    private fun jeuxCard(): View {
         val pr = scufProfile
-        return card(title("${g.emoji} ${g.nom}" + if (jeuReglageActif(g, pr)) " — actif" else ""),
-            switchRow("Appliquer les réglages ${g.nom}", jeuReglageActif(g, pr)) { on ->
+        val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, pr) }
+        val vues = ArrayList<View>()
+        vues.add(title("🎮 Préréglages de jeux" + if (actifs.isNotEmpty()) " — ${actifs.joinToString(", ") { it.nom }}" else ""))
+        JEUX_REGLAGE.forEach { g ->
+            vues.add(switchRow("${g.emoji} ${g.nom}", jeuReglageActif(g, pr)) { on ->
                 if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
                 if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
-            },
-            body("Un seul interrupteur règle tout pour le profil ${pr + 1}. Si une clé Gemini est enregistrée (carte « Assistant IA » dans Réglages), c'est Gemini qui choisit pour ce jeu le type de courbe (réglable, très raide, ultra raide), les courbes, les zones mortes et l'anti-dérive des sticks et des gâchettes, et ses réglages s'ajoutent à tes modes actifs (Boost, sensibilité, course…), qui ne sont plus coupés. Sinon, valeurs intégrées : ${g.resume} Forme ronde et anti-dérive activée. Désactiver remet tes courbes et zones d'avant. Ce sont des réglages que j'ai choisis pour ce jeu, pas un calcul de l'appli : ajuste-les ensuite à ta main."))
+            })
+        }
+        vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1}, les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes (Boost…) restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main."))
+        actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${it.resume}")) }
+        return card(*vues.toTypedArray())
     }
 
     // ---------- Entrées manette ----------
