@@ -4809,6 +4809,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun versTCourbe(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
 
+    /** Force les réglages de l'IA : retire tout préréglage qui modifierait la courbe ou les zones des sticks et gâchettes. */
+    private fun forcerReglages(pr: Int) {
+        val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
+        for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_", "anneau_")) ed.remove("$n${pr}_$side")
+        ed.putBoolean("adapt_${pr}_stick", false).putBoolean("adapt_${pr}_trig", false)
+        ed.apply()
+    }
+
     private fun iaDemande(): String {
         val pr = scufProfile
         val noms = listOf("Stick gauche", "Stick droit", "Gâchette L2", "Gâchette R2")
@@ -4866,6 +4874,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val prop = iaProposition ?: run { toast("Rien à appliquer"); return }
         if (!layersReady()) return
         val pr = scufProfile
+        forcerReglages(pr)
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         val zones = ArrayList<Triple<Int, Int, Int>>()
         for (i in 0..3) {
@@ -4988,6 +4997,25 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             }
             prefs.edit().putString("fc24Avant_$pr", avant.toString()).apply()
         }
+        val cle = (prefs.getString("iaCle", "") ?: "").trim()
+        if (cle.isNotEmpty()) {
+            // L'IA (Gemini) décide des réglages ; si elle échoue, on prend les valeurs intégrées
+            iaSouhait = "EA FC 24 sur PS5 : dribble précis, feintes au stick droit, sprint avec R2, défense réactive"
+            toast("Gemini règle la manette pour EA FC 24…")
+            iaGemini(cle, iaDemande()) { rep, err ->
+                if (rep != null) iaLire(rep)
+                if (rep != null && iaProposition != null) { iaAppliquer(); main.postDelayed({ rebuildKeepScroll() }, 2500) }
+                else { toast("Gemini indisponible (${err.take(80)}) : réglages intégrés appliqués"); fc24Interne() }
+            }
+            return
+        }
+        fc24Interne()
+    }
+
+    private fun fc24Interne() {
+        val pr = scufProfile
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        forcerReglages(pr)
         // courbe (curseur), zone intérieure %, par entrée : stick G, stick D, L2, R2
         val courbes = intArrayOf(20, 12, 0, 60)
         val zones = intArrayOf(8, 6, 3, 2)
@@ -5036,7 +5064,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
                 if (on) fc24Activer() else fc24Retirer()
             },
-            body("Un seul interrupteur règle tout pour le profil ${pr + 1}. Stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 : courbe droite, zone 3 %. R2 (sprint) : départ plus vif, zone 2 %. Forme ronde et anti-dérive activée. Désactiver remet tes réglages d'avant. Ce sont des réglages que j'ai choisis pour le football, pas un calcul de l'appli : ajuste-les ensuite à ta main."))
+            body("Un seul interrupteur règle tout pour le profil ${pr + 1}. Si une clé Gemini est enregistrée (carte « Assistant IA » dans Réglages), c'est Gemini qui choisit les courbes, les zones mortes et l'anti-dérive des sticks et des gâchettes, et ses réglages remplacent les préréglages de courbe et de zone. Sinon, valeurs intégrées : stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 : courbe droite, zone 3 %. R2 (sprint) : départ plus vif, zone 2 %. Forme ronde et anti-dérive activée. Désactiver remet tes réglages d'avant. Ce sont des réglages que j'ai choisis pour le football, pas un calcul de l'appli : ajuste-les ensuite à ta main."))
     }
 
     // ---------- Entrées manette ----------
