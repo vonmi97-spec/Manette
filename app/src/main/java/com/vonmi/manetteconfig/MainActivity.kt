@@ -4832,10 +4832,15 @@ Règles de la manette (à respecter) :
 - courbe : nombre entier de -500 à 500. 0 = courbe droite, positif = plus raide (petits mouvements plus forts, départ vif), négatif = plus douce. 100 est déjà très raide, 300 extrême.
 - zone_int (zone morte intérieure, en %) : entier de 0 à 30 pour un stick, de 0 à 15 pour une gâchette. Trop bas = le stick qui dérive bouge tout seul.
 - anti_derive : true ou false (sticks seulement).
+- preset : numéro du préréglage de courbe à sélectionner, ou -1 pour ne rien choisir. Pour les sticks, un numéro de la liste « sensibilité » ; pour les gâchettes, un numéro de la liste « course ».
+Liste sensibilité (sticks) :
+${SENSIBILITES.mapIndexed { i, x -> "$i = ${x.first}" }.joinToString("\n")}
+Liste course (gâchettes) :
+${COURSES.mapIndexed { i, x -> "$i = ${x.first}" }.joinToString("\n")}
 - type : le type de courbe, adapté au jeu. "reglable" = la courbe est donnée par le nombre "courbe" (jeux de course, simulation, précision). "tres_raide" = réponse quasi immédiate, démarre à 25 % (jeux de tir ou très nerveux). "ultra_raide" = encore plus immédiat, démarre à 60 % (compétitif extrême, à éviter si le stick dérive). Choisis un type par stick et par gâchette.
 
 Réponds UNIQUEMENT avec ce JSON, sans texte autour ni balises :
-{"sticks":[{"type":"reglable","courbe":0,"zone_int":0,"anti_derive":true},{"type":"reglable","courbe":0,"zone_int":0,"anti_derive":true}],"gachettes":[{"type":"reglable","courbe":0,"zone_int":0},{"type":"reglable","courbe":0,"zone_int":0}],"explication":"une ou deux phrases en français"}
+{"sticks":[{"preset":-1,"type":"reglable","courbe":0,"zone_int":0,"anti_derive":true},{"preset":-1,"type":"reglable","courbe":0,"zone_int":0,"anti_derive":true}],"gachettes":[{"preset":-1,"type":"reglable","courbe":0,"zone_int":0},{"preset":-1,"type":"reglable","courbe":0,"zone_int":0}],"explication":"une ou deux phrases en français"}
 Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."""
     }
 
@@ -4857,8 +4862,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 val anti = i < 2 && o.optBoolean("anti_derive", true)
                 val type = o.optString("type", "reglable").let { if (it in listOf("reglable", "tres_raide", "ultra_raide")) it else "reglable" }
                 val r = JSONObject().put("courbe", courbe).put("zone", zone).put("anti", anti).put("type", type)
+                    .put("preset", o.optInt("preset", -1).let { v -> if (v in 0 until (if (i < 2) SENSIBILITES.size else COURSES.size)) v else -1 })
                 (if (i < 2) sticks else gach).put(r)
-                resume.append("• ${noms[i]} : courbe ${type.replace('_', ' ')} $courbe, zone intérieure $zone %" + (if (i < 2) ", anti-dérive " + (if (anti) "oui" else "non") else "") + "\n")
+                resume.append("• ${noms[i]} : " + r.getInt("preset").let { v -> if (v >= 0) "préréglage « " + (if (i < 2) SENSIBILITES[v].first else COURSES[v].first) + " », " else "" } + "courbe ${type.replace('_', ' ')} $courbe, zone intérieure $zone %" + (if (i < 2) ", anti-dérive " + (if (anti) "oui" else "non") else "") + "\n")
             }
             out.put("sticks", sticks).put("gachettes", gach)
             iaProposition = out
@@ -4881,6 +4887,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val kind = if (i < 2) "stick" else "trig"; val sd = i % 2
             ed.putInt("courbeInt_${pr}_${kind}_$sd", versTCourbe(o.getInt("courbe")))
             val type = o.optString("type", "reglable")
+            val pre = o.optInt("preset", -1)
+            if (pre >= 0) {
+                if (i < 2) ed.putInt("sens_${pr}_$sd", pre) else ed.putInt("course_${pr}_$sd", COURSES[pre].second)
+            }
             ed.putBoolean("tresRaide_${pr}_${kind}_$sd", type == "tres_raide").putBoolean("ultraRaide_${pr}_${kind}_$sd", type == "ultra_raide")
             ed.putBoolean("neutre_${pr}_${kind}_courbe_$sd", false).putBoolean("neutre_${pr}_${kind}_zones_$sd", false)
             zones.add(Triple(if (i < 2) 0x11 else 0x15, sd, o.getInt("zone")))
@@ -4995,17 +5005,17 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     // ----- Préréglages de jeu : un interrupteur applique tous les réglages (valeurs choisies pour le jeu, pas un calcul de l'appli) -----
     private class JeuReglage(val id: String, val nom: String, val emoji: String, val souhait: String, val resume: String,
-                             val courbes: IntArray, val zones: IntArray)
+                             val courbes: IntArray, val zones: IntArray, val sens: IntArray, val course: IntArray)
 
     private val JEUX_REGLAGE = listOf(
         JeuReglage("fc24", "EA FC 24", "⚽",
             "EA FC 24 sur PS5 : dribble précis, feintes au stick droit, sprint avec R2, défense réactive",
             "Stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 : courbe droite, zone 3 %. R2 (sprint) : départ plus vif, zone 2 %.",
-            intArrayOf(20, 12, 0, 60), intArrayOf(8, 6, 3, 2)),
+            intArrayOf(20, 12, 0, 60), intArrayOf(8, 6, 3, 2), intArrayOf(2, -1), intArrayOf(-1, 3)),
         JeuReglage("f1", "F1 2025", "🏎️",
             "F1 25 (EA Sports) sur PS5 : direction précise et progressive au stick gauche, accélérateur R2 et frein L2 progressifs et bien modulables, caméra au stick droit",
             "Stick gauche (direction) : courbe douce pour une direction progressive, zone 5 %. Stick droit (caméra) : courbe droite, zone 8 %. L2 (frein) et R2 (accélérateur) : courbe droite pour doser finement, zone 2 %.",
-            intArrayOf(-30, 0, 0, 0), intArrayOf(5, 8, 2, 2))
+            intArrayOf(-30, 0, 0, 0), intArrayOf(5, 8, 2, 2), intArrayOf(9, -1), intArrayOf(7, 7))
     )
 
     private fun jeuReglageActif(g: JeuReglage, pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("${g.id}Avant_$pr")
@@ -5020,7 +5030,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             for (i in 0..3) {
                 val kind = if (i < 2) "stick" else "trig"; val sd = i % 2; val code = if (i < 2) 0x11 else 0x15
                 avant.put(JSONObject().put("courbe", courbeIntensite(pr, kind, sd)).put("zone", zone16(code, sd, 0))
-                    .put("tres", tresRaide(pr, kind, sd)).put("ultra", ultraRaide(pr, kind, sd)))
+                    .put("tres", tresRaide(pr, kind, sd)).put("ultra", ultraRaide(pr, kind, sd))
+                    .put("pre", prefs.getInt(if (i < 2) "sens_${pr}_$sd" else "course_${pr}_$sd", -1)))
             }
             prefs.edit().putString("${g.id}Avant_$pr", avant.toString()).apply()
         }
@@ -5051,6 +5062,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             ed.putBoolean("tresRaide_${pr}_${kind}_$sd", false).putBoolean("ultraRaide_${pr}_${kind}_$sd", false)
             ed.putBoolean("neutre_${pr}_${kind}_courbe_$sd", false).putBoolean("neutre_${pr}_${kind}_zones_$sd", false)
             ed.putBoolean("neutre_${pr}_${kind}_anti_$sd", false)
+            // Préréglage de courbe choisi pour ce jeu : sensibilité des sticks, course des gâchettes
+            val pre = if (i < 2) g.sens[sd] else g.course[sd]
+            if (pre >= 0) { if (i < 2) ed.putInt("sens_${pr}_$sd", pre) else ed.putInt("course_${pr}_$sd", COURSES[pre].second) }
         }
         ed.apply()
         applyLayers()
@@ -5073,6 +5087,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val o = avant.getJSONObject(i); val kind = if (i < 2) "stick" else "trig"; val sd = i % 2
             ed.putInt("courbeInt_${pr}_${kind}_$sd", o.getInt("courbe"))
             ed.putBoolean("tresRaide_${pr}_${kind}_$sd", o.getBoolean("tres")).putBoolean("ultraRaide_${pr}_${kind}_$sd", o.getBoolean("ultra"))
+            val cle = if (i < 2) "sens_${pr}_$sd" else "course_${pr}_$sd"
+            val pre = o.optInt("pre", -1)
+            if (pre >= 0) ed.putInt(cle, pre) else ed.remove(cle)
         }
         ed.remove("${g.id}Avant_$pr").apply()
         applyLayers()
