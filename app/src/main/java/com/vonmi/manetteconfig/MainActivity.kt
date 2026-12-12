@@ -4888,6 +4888,37 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }, 1800)
     }
 
+    /** Appelle Gemini (clé gratuite AI Studio). Essaie plusieurs noms de modèles car ils changent souvent. */
+    private fun iaGemini(cle: String, demande: String, fin: (String?, String) -> Unit) {
+        Thread {
+            val modeles = listOf("gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash")
+            var dernier = "Aucune réponse"
+            for (modele in modeles) {
+                try {
+                    val url = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/$modele:generateContent")
+                    val c = url.openConnection() as java.net.HttpURLConnection
+                    c.requestMethod = "POST"; c.connectTimeout = 15000; c.readTimeout = 60000; c.doOutput = true
+                    c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", cle)
+                    val corps = JSONObject()
+                        .put("contents", org.json.JSONArray().put(JSONObject().put("parts", org.json.JSONArray().put(JSONObject().put("text", demande)))))
+                        .put("generationConfig", JSONObject().put("responseMimeType", "application/json"))
+                    c.outputStream.use { it.write(corps.toString().toByteArray()) }
+                    val code = c.responseCode
+                    val texte = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+                    if (code in 200..299) {
+                        val rep = JSONObject(texte).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
+                        runOnUiThread { fin(rep, "") }
+                        return@Thread
+                    }
+                    val msg = try { JSONObject(texte).getJSONObject("error").getString("message") } catch (e: Exception) { texte.take(200) }
+                    dernier = "Erreur $code ($modele) : $msg"
+                    if (code == 400 || code == 401 || code == 403 || code == 429) break   // clé refusée ou quota : inutile d'essayer un autre modèle
+                } catch (e: Exception) { dernier = "Pas de connexion ou réponse illisible : ${e.message}"; break }
+            }
+            runOnUiThread { fin(null, dernier) }
+        }.start()
+    }
+
     private fun iaCard(): View {
         val champ = { indice: String, lignes: Int -> EditText(this).apply {
             hint = indice; setHintTextColor(MUTED); setTextColor(TEXT); textSize = 14f
@@ -4897,6 +4928,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         } }
         val souhait = champ("Ex. : je joue à Warzone, sticks hauts, visée précise mais départ vif", 2).apply { setText(iaSouhait) }
         val reponse = champ("Colle ici la réponse de l'IA (ou touche « Lire le presse-papiers »)", 3)
+        val cleChamp = champ("Clé Gemini gratuite (aistudio.google.com → Get API key)", 1).apply {
+            setText(getSharedPreferences("etat", MODE_PRIVATE).getString("iaCle", "") ?: "")
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
         val t = body(iaProposition?.let { "Une proposition est prête : appuie sur « Appliquer »." } ?: "Aucune proposition pour l'instant.")
         iaTexte = t
         val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -4912,6 +4947,18 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 iaSouhait = souhait.text.toString()
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, iaDemande()) }, "Envoyer à mon IA"))
             },
+            cleChamp,
+            button("⚡ Demander à Gemini directement") {
+                iaSouhait = souhait.text.toString()
+                val cle = cleChamp.text.toString().trim()
+                if (cle.isEmpty()) { toast("Colle d'abord ta clé Gemini"); return@button }
+                getSharedPreferences("etat", MODE_PRIVATE).edit().putString("iaCle", cle).apply()
+                t.text = "Gemini réfléchit…"
+                iaGemini(cle, iaDemande()) { rep, err ->
+                    if (rep != null) { reponse.setText(rep); iaLire(rep) } else t.text = err
+                }
+            },
+            body("Sinon, méthode manuelle (copier-coller) :"),
             reponse,
             button("2. Lire le presse-papiers et vérifier") {
                 val texte = reponse.text.toString().ifBlank { cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() ?: "" }
