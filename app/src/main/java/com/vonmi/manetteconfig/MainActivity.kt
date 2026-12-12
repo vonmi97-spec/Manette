@@ -5015,7 +5015,23 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         JeuReglage("f1", "F1 2025", "🏎️",
             "F1 25 (EA Sports) sur PS5 : direction précise et progressive au stick gauche, accélérateur R2 et frein L2 progressifs et bien modulables, caméra au stick droit",
             "Stick gauche (direction) : courbe douce pour une direction progressive, zone 5 %. Stick droit (caméra) : courbe droite, zone 8 %. L2 (frein) et R2 (accélérateur) : courbe droite pour doser finement, zone 2 %.",
-            intArrayOf(-30, 0, 0, 0), intArrayOf(5, 8, 2, 2), intArrayOf(9, -1), intArrayOf(7, 7))
+            intArrayOf(-30, 0, 0, 0), intArrayOf(5, 8, 2, 2), intArrayOf(9, -1), intArrayOf(7, 7)),
+        JeuReglage("dav", "Dragon Age: The Veilguard", "🐉",
+            "Dragon Age The Veilguard sur PS5 : jeu d'action-RPG, déplacement fluide, caméra souple au stick droit, combats et compétences avec L2 et R2",
+            "Stick gauche : sensibilité normale, zone 8 %. Stick droit (caméra) : préréglage progressif en S, courbe douce, zone 8 %. Gâchettes : courbe droite, zone 2 %.",
+            intArrayOf(10, -10, 0, 0), intArrayOf(8, 8, 2, 2), intArrayOf(1, 9), intArrayOf(-1, -1)),
+        JeuReglage("w3", "The Witcher 3: Wild Hunt", "🐺",
+            "The Witcher 3 Wild Hunt sur PS5 : déplacement et esquives précis, caméra souple, signes et arbalète avec L2 et R2",
+            "Stick gauche : sensibilité normale, zone 10 % (anti-dérive des vieux sticks). Stick droit (caméra) : progressif en S, courbe douce, zone 8 %. L2/R2 : courbe droite, zone 2 %.",
+            intArrayOf(0, -10, 0, 0), intArrayOf(10, 8, 2, 2), intArrayOf(1, 9), intArrayOf(-1, -1)),
+        JeuReglage("nba2k26", "NBA 2K26", "🏀",
+            "NBA 2K26 sur PS5 : dribble réactif au stick gauche, tir précis au stick droit (Shot Stick), sprint avec R2, défense avec L2",
+            "Stick gauche (dribble) : préréglage réactif, zone 8 %. Stick droit (Shot Stick) : précision, courbe douce, zone 5 %. R2 (sprint) : course courte 10 %, zone 3 %. L2 : zone 3 %.",
+            intArrayOf(20, -10, 0, 40), intArrayOf(8, 5, 3, 3), intArrayOf(2, 0), intArrayOf(-1, 3)),
+        JeuReglage("swo", "Star Wars Outlaws", "🚀",
+            "Star Wars Outlaws sur PS5 : déplacement et couvertures précis, visée fine au stick droit, tir avec R2, visée avec L2",
+            "Stick gauche : sensibilité normale, zone 8 %. Stick droit (visée) : visée fine, courbe douce, zone 6 %. L2 (viser) et R2 (tirer) : courbe droite, zone 3 %.",
+            intArrayOf(0, -15, 0, 0), intArrayOf(8, 6, 3, 3), intArrayOf(1, 10), intArrayOf(-1, -1))
     )
 
     private fun jeuReglageActif(g: JeuReglage, pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("${g.id}Avant_$pr")
