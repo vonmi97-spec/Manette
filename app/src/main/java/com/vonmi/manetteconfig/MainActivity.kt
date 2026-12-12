@@ -2134,6 +2134,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ----- Onglet Préréglages : tout ce qui s'applique en un appui -----
     private fun buildPresetsTab() {
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
+        content.addView(fc24Card())
         content.addView(modesCard())
         content.addView(mesZonesCard())
         content.addView(zonesPlusCard())
@@ -4967,6 +4968,75 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             },
             t,
             button("3. Appliquer à la manette") { iaAppliquer() })
+    }
+
+
+    // ----- EA FC 24 : un interrupteur applique tous les réglages (valeurs choisies pour le football, pas un calcul de l'appli) -----
+    private fun fc24Actif(pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("fc24Avant_$pr")
+
+    private fun fc24Activer() {
+        if (!layersReady()) return
+        val pr = scufProfile
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        if (!prefs.contains("fc24Avant_$pr")) {
+            // On garde l'état d'avant pour pouvoir tout remettre en coupant l'interrupteur
+            val avant = org.json.JSONArray()
+            for (i in 0..3) {
+                val kind = if (i < 2) "stick" else "trig"; val sd = i % 2; val code = if (i < 2) 0x11 else 0x15
+                avant.put(JSONObject().put("courbe", courbeIntensite(pr, kind, sd)).put("zone", zone16(code, sd, 0))
+                    .put("tres", tresRaide(pr, kind, sd)).put("ultra", ultraRaide(pr, kind, sd)))
+            }
+            prefs.edit().putString("fc24Avant_$pr", avant.toString()).apply()
+        }
+        // courbe (curseur), zone intérieure %, par entrée : stick G, stick D, L2, R2
+        val courbes = intArrayOf(20, 12, 0, 60)
+        val zones = intArrayOf(8, 6, 3, 2)
+        val ed = prefs.edit()
+        for (i in 0..3) {
+            val kind = if (i < 2) "stick" else "trig"; val sd = i % 2
+            ed.putInt("courbeInt_${pr}_${kind}_$sd", versTCourbe(courbes[i]))
+            ed.putBoolean("tresRaide_${pr}_${kind}_$sd", false).putBoolean("ultraRaide_${pr}_${kind}_$sd", false)
+            ed.putBoolean("neutre_${pr}_${kind}_courbe_$sd", false).putBoolean("neutre_${pr}_${kind}_zones_$sd", false)
+            ed.putBoolean("neutre_${pr}_${kind}_anti_$sd", false)
+        }
+        ed.apply()
+        applyLayers()
+        main.postDelayed({
+            for (i in 0..3) ecrireZone16(if (i < 2) 0x11 else 0x15, i % 2, 0, zones[i])
+            for (sd in 0..1) writeAdv(0x13, sd) { it[0] = 0; it[3] = 1; it[4] = 2 }   // forme ronde, anti-dérive active, minuteur 2 s
+            toast("EA FC 24 : réglages appliqués")
+            rebuildKeepScroll()
+        }, 1800)
+    }
+
+    private fun fc24Retirer() {
+        if (!layersReady()) return
+        val pr = scufProfile
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val avant = prefs.getString("fc24Avant_$pr", null)?.let { org.json.JSONArray(it) } ?: return
+        val ed = prefs.edit()
+        for (i in 0..3) {
+            val o = avant.getJSONObject(i); val kind = if (i < 2) "stick" else "trig"; val sd = i % 2
+            ed.putInt("courbeInt_${pr}_${kind}_$sd", o.getInt("courbe"))
+            ed.putBoolean("tresRaide_${pr}_${kind}_$sd", o.getBoolean("tres")).putBoolean("ultraRaide_${pr}_${kind}_$sd", o.getBoolean("ultra"))
+        }
+        ed.remove("fc24Avant_$pr").apply()
+        applyLayers()
+        main.postDelayed({
+            for (i in 0..3) ecrireZone16(if (i < 2) 0x11 else 0x15, i % 2, 0, avant.getJSONObject(i).getInt("zone"))
+            toast("EA FC 24 retiré : tes réglages d'avant sont revenus")
+            rebuildKeepScroll()
+        }, 1800)
+    }
+
+    private fun fc24Card(): View {
+        val pr = scufProfile
+        return card(title("⚽ EA FC 24" + if (fc24Actif(pr)) " — actif" else ""),
+            switchRow("Appliquer les réglages EA FC 24", fc24Actif(pr)) { on ->
+                if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
+                if (on) fc24Activer() else fc24Retirer()
+            },
+            body("Un seul interrupteur règle tout pour le profil ${pr + 1}. Stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 : courbe droite, zone 3 %. R2 (sprint) : départ plus vif, zone 2 %. Forme ronde et anti-dérive activée. Désactiver remet tes réglages d'avant. Ce sont des réglages que j'ai choisis pour le football, pas un calcul de l'appli : ajuste-les ensuite à ta main."))
     }
 
     // ---------- Entrées manette ----------
