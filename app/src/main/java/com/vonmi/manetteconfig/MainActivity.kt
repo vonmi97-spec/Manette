@@ -2134,7 +2134,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ----- Onglet Préréglages : tout ce qui s'applique en un appui -----
     private fun buildPresetsTab() {
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
-        content.addView(fc24ReglagesCard())
+        JEUX_REGLAGE.forEach { content.addView(jeuReglageCard(it)) }
         content.addView(modesCard())
         content.addView(mesZonesCard())
         content.addView(zonesPlusCard())
@@ -4835,9 +4835,10 @@ Règles de la manette (à respecter) :
 - courbe : nombre entier de -500 à 500. 0 = courbe droite, positif = plus raide (petits mouvements plus forts, départ vif), négatif = plus douce. 100 est déjà très raide, 300 extrême.
 - zone_int (zone morte intérieure, en %) : entier de 0 à 30 pour un stick, de 0 à 15 pour une gâchette. Trop bas = le stick qui dérive bouge tout seul.
 - anti_derive : true ou false (sticks seulement).
+- type : le type de courbe, adapté au jeu. "reglable" = la courbe est donnée par le nombre "courbe" (jeux de course, simulation, précision). "tres_raide" = réponse quasi immédiate, démarre à 25 % (jeux de tir ou très nerveux). "ultra_raide" = encore plus immédiat, démarre à 60 % (compétitif extrême, à éviter si le stick dérive). Choisis un type par stick et par gâchette.
 
 Réponds UNIQUEMENT avec ce JSON, sans texte autour ni balises :
-{"sticks":[{"courbe":0,"zone_int":0,"anti_derive":true},{"courbe":0,"zone_int":0,"anti_derive":true}],"gachettes":[{"courbe":0,"zone_int":0},{"courbe":0,"zone_int":0}],"explication":"une ou deux phrases en français"}
+{"sticks":[{"type":"reglable","courbe":0,"zone_int":0,"anti_derive":true},{"type":"reglable","courbe":0,"zone_int":0,"anti_derive":true}],"gachettes":[{"type":"reglable","courbe":0,"zone_int":0},{"type":"reglable","courbe":0,"zone_int":0}],"explication":"une ou deux phrases en français"}
 Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."""
     }
 
@@ -4857,9 +4858,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 val courbe = o.getInt("courbe").coerceIn(-500, 500)
                 val zone = o.getInt("zone_int").coerceIn(0, if (i < 2) 30 else 15)
                 val anti = i < 2 && o.optBoolean("anti_derive", true)
-                val r = JSONObject().put("courbe", courbe).put("zone", zone).put("anti", anti)
+                val type = o.optString("type", "reglable").let { if (it in listOf("reglable", "tres_raide", "ultra_raide")) it else "reglable" }
+                val r = JSONObject().put("courbe", courbe).put("zone", zone).put("anti", anti).put("type", type)
                 (if (i < 2) sticks else gach).put(r)
-                resume.append("• ${noms[i]} : courbe $courbe, zone intérieure $zone %" + (if (i < 2) ", anti-dérive " + (if (anti) "oui" else "non") else "") + "\n")
+                resume.append("• ${noms[i]} : courbe ${type.replace('_', ' ')} $courbe, zone intérieure $zone %" + (if (i < 2) ", anti-dérive " + (if (anti) "oui" else "non") else "") + "\n")
             }
             out.put("sticks", sticks).put("gachettes", gach)
             iaProposition = out
@@ -4881,7 +4883,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val o = (if (i < 2) prop.getJSONArray("sticks") else prop.getJSONArray("gachettes")).getJSONObject(i % 2)
             val kind = if (i < 2) "stick" else "trig"; val sd = i % 2
             ed.putInt("courbeInt_${pr}_${kind}_$sd", versTCourbe(o.getInt("courbe")))
-            ed.putBoolean("tresRaide_${pr}_${kind}_$sd", false).putBoolean("ultraRaide_${pr}_${kind}_$sd", false)
+            val type = o.optString("type", "reglable")
+            ed.putBoolean("tresRaide_${pr}_${kind}_$sd", type == "tres_raide").putBoolean("ultraRaide_${pr}_${kind}_$sd", type == "ultra_raide")
             ed.putBoolean("neutre_${pr}_${kind}_courbe_$sd", false).putBoolean("neutre_${pr}_${kind}_zones_$sd", false)
             zones.add(Triple(if (i < 2) 0x11 else 0x15, sd, o.getInt("zone")))
         }
@@ -4993,14 +4996,28 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     }
 
 
-    // ----- EA FC 24 : un interrupteur applique tous les réglages (valeurs choisies pour le football, pas un calcul de l'appli) -----
-    private fun fc24Actif(pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("fc24Avant_$pr")
+    // ----- Préréglages de jeu : un interrupteur applique tous les réglages (valeurs choisies pour le jeu, pas un calcul de l'appli) -----
+    private class JeuReglage(val id: String, val nom: String, val emoji: String, val souhait: String, val resume: String,
+                             val courbes: IntArray, val zones: IntArray)
 
-    private fun fc24Activer() {
+    private val JEUX_REGLAGE = listOf(
+        JeuReglage("fc24", "EA FC 24", "⚽",
+            "EA FC 24 sur PS5 : dribble précis, feintes au stick droit, sprint avec R2, défense réactive",
+            "Stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 : courbe droite, zone 3 %. R2 (sprint) : départ plus vif, zone 2 %.",
+            intArrayOf(20, 12, 0, 60), intArrayOf(8, 6, 3, 2)),
+        JeuReglage("f1", "F1 2025", "🏎️",
+            "F1 25 (EA Sports) sur PS5 : direction précise et progressive au stick gauche, accélérateur R2 et frein L2 progressifs et bien modulables, caméra au stick droit",
+            "Stick gauche (direction) : courbe douce pour une direction progressive, zone 5 %. Stick droit (caméra) : courbe droite, zone 8 %. L2 (frein) et R2 (accélérateur) : courbe droite pour doser finement, zone 2 %.",
+            intArrayOf(-30, 0, 0, 0), intArrayOf(5, 8, 2, 2))
+    )
+
+    private fun jeuReglageActif(g: JeuReglage, pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("${g.id}Avant_$pr")
+
+    private fun jeuReglageActiver(g: JeuReglage) {
         if (!layersReady()) return
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        if (!prefs.contains("fc24Avant_$pr")) {
+        if (!prefs.contains("${g.id}Avant_$pr")) {
             // On garde l'état d'avant pour pouvoir tout remettre en coupant l'interrupteur
             val avant = org.json.JSONArray()
             for (i in 0..3) {
@@ -5008,35 +5025,32 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 avant.put(JSONObject().put("courbe", courbeIntensite(pr, kind, sd)).put("zone", zone16(code, sd, 0))
                     .put("tres", tresRaide(pr, kind, sd)).put("ultra", ultraRaide(pr, kind, sd)))
             }
-            prefs.edit().putString("fc24Avant_$pr", avant.toString()).apply()
+            prefs.edit().putString("${g.id}Avant_$pr", avant.toString()).apply()
         }
         forcerReglages(pr)
         val cle = (prefs.getString("iaCle", "") ?: "").trim()
         if (cle.isNotEmpty()) {
-            // L'IA (Gemini) décide des réglages ; si elle échoue, on prend les valeurs intégrées
-            iaSouhait = "EA FC 24 sur PS5 : dribble précis, feintes au stick droit, sprint avec R2, défense réactive"
-            toast("Gemini règle la manette pour EA FC 24…")
+            // L'IA (Gemini) décide des réglages et du type de courbe ; si elle échoue, on prend les valeurs intégrées
+            iaSouhait = g.souhait
+            toast("Gemini règle la manette pour ${g.nom}…")
             iaGemini(cle, iaDemande()) { rep, err ->
                 if (rep != null) iaLire(rep)
                 if (rep != null && iaProposition != null) { iaAppliquer(); main.postDelayed({ rebuildKeepScroll() }, 2500) }
-                else { toast("Gemini indisponible (${err.take(80)}) : réglages intégrés appliqués"); fc24Interne() }
+                else { toast("Gemini indisponible (${err.take(80)}) : réglages intégrés appliqués"); jeuReglageInterne(g) }
             }
             return
         }
-        fc24Interne()
+        jeuReglageInterne(g)
     }
 
-    private fun fc24Interne() {
+    private fun jeuReglageInterne(g: JeuReglage) {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         forcerReglages(pr)
-        // courbe (curseur), zone intérieure %, par entrée : stick G, stick D, L2, R2
-        val courbes = intArrayOf(20, 12, 0, 60)
-        val zones = intArrayOf(8, 6, 3, 2)
         val ed = prefs.edit()
         for (i in 0..3) {
             val kind = if (i < 2) "stick" else "trig"; val sd = i % 2
-            ed.putInt("courbeInt_${pr}_${kind}_$sd", versTCourbe(courbes[i]))
+            ed.putInt("courbeInt_${pr}_${kind}_$sd", versTCourbe(g.courbes[i]))
             ed.putBoolean("tresRaide_${pr}_${kind}_$sd", false).putBoolean("ultraRaide_${pr}_${kind}_$sd", false)
             ed.putBoolean("neutre_${pr}_${kind}_courbe_$sd", false).putBoolean("neutre_${pr}_${kind}_zones_$sd", false)
             ed.putBoolean("neutre_${pr}_${kind}_anti_$sd", false)
@@ -5044,42 +5058,42 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ed.apply()
         applyLayers()
         main.postDelayed({
-            for (i in 0..3) ecrireZone16(if (i < 2) 0x11 else 0x15, i % 2, 0, zones[i])
+            for (i in 0..3) ecrireZone16(if (i < 2) 0x11 else 0x15, i % 2, 0, g.zones[i])
             for (sd in 0..1) writeAdv(0x13, sd) { it[0] = 0; it[3] = 1; it[4] = 2 }   // forme ronde, anti-dérive active, minuteur 2 s
-            toast("EA FC 24 : réglages appliqués")
+            toast("${g.nom} : réglages appliqués")
             rebuildKeepScroll()
         }, 1800)
-        main.postDelayed({ verifierZones((0..3).map { Triple(if (it < 2) 0x11 else 0x15, it % 2, zones[it]) }, null) }, 4500)
+        main.postDelayed({ verifierZones((0..3).map { Triple(if (it < 2) 0x11 else 0x15, it % 2, g.zones[it]) }, null) }, 4500)
     }
 
-    private fun fc24Retirer() {
+    private fun jeuReglageRetirer(g: JeuReglage) {
         if (!layersReady()) return
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val avant = prefs.getString("fc24Avant_$pr", null)?.let { org.json.JSONArray(it) } ?: return
+        val avant = prefs.getString("${g.id}Avant_$pr", null)?.let { org.json.JSONArray(it) } ?: return
         val ed = prefs.edit()
         for (i in 0..3) {
             val o = avant.getJSONObject(i); val kind = if (i < 2) "stick" else "trig"; val sd = i % 2
             ed.putInt("courbeInt_${pr}_${kind}_$sd", o.getInt("courbe"))
             ed.putBoolean("tresRaide_${pr}_${kind}_$sd", o.getBoolean("tres")).putBoolean("ultraRaide_${pr}_${kind}_$sd", o.getBoolean("ultra"))
         }
-        ed.remove("fc24Avant_$pr").apply()
+        ed.remove("${g.id}Avant_$pr").apply()
         applyLayers()
         main.postDelayed({
             for (i in 0..3) ecrireZone16(if (i < 2) 0x11 else 0x15, i % 2, 0, avant.getJSONObject(i).getInt("zone"))
-            toast("EA FC 24 retiré : tes réglages d'avant sont revenus")
+            toast("${g.nom} retiré : tes réglages d'avant sont revenus")
             rebuildKeepScroll()
         }, 1800)
     }
 
-    private fun fc24ReglagesCard(): View {
+    private fun jeuReglageCard(g: JeuReglage): View {
         val pr = scufProfile
-        return card(title("⚽ EA FC 24" + if (fc24Actif(pr)) " — actif" else ""),
-            switchRow("Appliquer les réglages EA FC 24", fc24Actif(pr)) { on ->
+        return card(title("${g.emoji} ${g.nom}" + if (jeuReglageActif(g, pr)) " — actif" else ""),
+            switchRow("Appliquer les réglages ${g.nom}", jeuReglageActif(g, pr)) { on ->
                 if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
-                if (on) fc24Activer() else fc24Retirer()
+                if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
             },
-            body("Un seul interrupteur règle tout pour le profil ${pr + 1}. Si une clé Gemini est enregistrée (carte « Assistant IA » dans Réglages), c'est Gemini qui choisit les courbes, les zones mortes et l'anti-dérive des sticks et des gâchettes, et ses réglages remplacent les préréglages de courbe et de zone. Sinon, valeurs intégrées : stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 : courbe droite, zone 3 %. R2 (sprint) : départ plus vif, zone 2 %. Forme ronde et anti-dérive activée. Désactiver remet tes réglages d'avant. Ce sont des réglages que j'ai choisis pour le football, pas un calcul de l'appli : ajuste-les ensuite à ta main."))
+            body("Un seul interrupteur règle tout pour le profil ${pr + 1}. Si une clé Gemini est enregistrée (carte « Assistant IA » dans Réglages), c'est Gemini qui choisit pour ce jeu le type de courbe (réglable, très raide, ultra raide), les courbes, les zones mortes et l'anti-dérive des sticks et des gâchettes, et ses réglages remplacent les préréglages de courbe et de zone. Sinon, valeurs intégrées : ${g.resume} Forme ronde et anti-dérive activée. Désactiver remet tes courbes et zones d'avant. Ce sont des réglages que j'ai choisis pour ce jeu, pas un calcul de l'appli : ajuste-les ensuite à ta main."))
     }
 
     // ---------- Entrées manette ----------
