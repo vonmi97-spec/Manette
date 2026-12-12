@@ -1441,10 +1441,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (!layersReady()) return
         val pr = scufProfile
         getSharedPreferences("etat", MODE_PRIVATE).edit()
-            .putString("hauts_${pr}_$side", "on").putString("hauteur_${pr}_$side", h.id).remove("hautCurve_${pr}_$side").apply()
+            .putString("hauts_${pr}_$side", "on").putString("hauteur_${pr}_$side", h.id).remove("hautCurve_${pr}_$side")
+            // Réglage automatique : la hauteur décide de la courbe, de la zone et de l'anti-dérive de ce stick
+            .putInt("courbeInt_${pr}_stick_$side", 0).putBoolean("tresRaide_${pr}_stick_$side", false).putBoolean("ultraRaide_${pr}_stick_$side", false)
+            .putBoolean("neutre_${pr}_stick_courbe_$side", false).putBoolean("neutre_${pr}_stick_zones_$side", false).putBoolean("neutre_${pr}_stick_anti_$side", false)
+            .remove("sens_${pr}_$side").remove("anneau_${pr}_$side").apply()
         hautDraft.remove("$pr:$side")
         applyLayers()
-        toast("« ${h.nom} » appliqué au ${COTES[side].lowercase()} (profil ${pr + 1}) ✔")
+        toast("« ${h.nom} » : courbe, zone et anti-dérive du ${COTES[side].lowercase()} réglées automatiquement ✔")
     }
 
     private fun restoreHauts(side: Int) {
@@ -1463,7 +1467,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val resume = hauteurActive(pr)
         val v = mutableListOf<View>(
             title("🕹️ Hauteur des sticks" + (resume?.let { " — $it" } ?: "")),
-            body("Choisis la hauteur de chaque stick séparément : par exemple stick gauche bas et stick droit haut. " +
+            body("Choisis la hauteur de chaque stick séparément : l'appli règle alors toute seule sa courbe, sa zone morte, sa forme et son anti-dérive (elle remplace les autres courbes de ce stick). " +
                 "Sur un même stick, un seul choix à la fois ; tout désactiver remet ses réglages d'avant. L'appli relit ensuite la manette pour vérifier.")
         )
         for (side in 0..1) {
@@ -3215,7 +3219,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ))
         content.addView(boutonsStandardCard())
         content.addView(usbCard())
-        content.addView(analyseCard())
         content.addView(mesureCard())
         content.addView(card(
             title("Affichage des menus"),
