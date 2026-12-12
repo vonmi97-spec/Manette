@@ -4809,12 +4809,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun versTCourbe(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
 
-    /** Force les réglages de l'IA : retire tout préréglage qui modifierait la courbe ou les zones des sticks et gâchettes. */
+    /** Les réglages d'un jeu ou de l'IA s'ajoutent aux modes déjà actifs (Boost, sensibilité, course, hauteur, anneaux…) : on ne coupe plus rien. */
     private fun forcerReglages(pr: Int) {
-        val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
-        for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_", "anneau_")) ed.remove("$n${pr}_$side")
-        ed.putBoolean("adapt_${pr}_stick", false).putBoolean("adapt_${pr}_trig", false)
-        ed.apply()
+        // volontairement vide : les modes actifs restent actifs
     }
 
     private fun iaDemande(): String {
@@ -5093,7 +5090,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
                 if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
             },
-            body("Un seul interrupteur règle tout pour le profil ${pr + 1}. Si une clé Gemini est enregistrée (carte « Assistant IA » dans Réglages), c'est Gemini qui choisit pour ce jeu le type de courbe (réglable, très raide, ultra raide), les courbes, les zones mortes et l'anti-dérive des sticks et des gâchettes, et ses réglages remplacent les préréglages de courbe et de zone. Sinon, valeurs intégrées : ${g.resume} Forme ronde et anti-dérive activée. Désactiver remet tes courbes et zones d'avant. Ce sont des réglages que j'ai choisis pour ce jeu, pas un calcul de l'appli : ajuste-les ensuite à ta main."))
+            body("Un seul interrupteur règle tout pour le profil ${pr + 1}. Si une clé Gemini est enregistrée (carte « Assistant IA » dans Réglages), c'est Gemini qui choisit pour ce jeu le type de courbe (réglable, très raide, ultra raide), les courbes, les zones mortes et l'anti-dérive des sticks et des gâchettes, et ses réglages s'ajoutent à tes modes actifs (Boost, sensibilité, course…), qui ne sont plus coupés. Sinon, valeurs intégrées : ${g.resume} Forme ronde et anti-dérive activée. Désactiver remet tes courbes et zones d'avant. Ce sont des réglages que j'ai choisis pour ce jeu, pas un calcul de l'appli : ajuste-les ensuite à ta main."))
     }
 
     // ---------- Entrées manette ----------
