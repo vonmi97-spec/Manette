@@ -3220,6 +3220,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ))
         content.addView(boutonsStandardCard())
         content.addView(usbCard())
+        content.addView(iaCard())
         content.addView(mesureCard())
         content.addView(card(
             title("Affichage des menus"),
@@ -4797,6 +4798,128 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             txt,
             button("✔ Régler toutes les courbes automatiquement") { analyseMode = 0; analyseToutRegler() },
             button("Effacer l'analyse") { analyseMode = 0; analyseMag.forEach { it.clear() }; analyseRepos.forEach { it.clear() }; txt.text = "Aucune donnée" })
+    }
+
+
+    // ----- Assistant IA par copier-coller : marche avec n'importe quelle IA (Xiaomi HyperOS IA, Gemini, ChatGPT…), sans clé ni internet dans l'appli -----
+    private var iaSouhait = ""
+    private var iaProposition: JSONObject? = null
+    private var iaTexte: TextView? = null
+
+    private fun versTCourbe(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
+
+    private fun iaDemande(): String {
+        val pr = scufProfile
+        val noms = listOf("Stick gauche", "Stick droit", "Gâchette L2", "Gâchette R2")
+        val actuel = StringBuilder()
+        for (i in 0..3) {
+            val kind = if (i < 2) "stick" else "trig"; val sd = i % 2; val code = if (i < 2) 0x11 else 0x15
+            val c = courbeIntensite(pr, kind, sd)
+            val curseur = Integer.signum(c) * Math.round(Math.sqrt(Math.abs(c) / 1000.0) * 100.0).toInt()
+            actuel.append("- ${noms[i]} : courbe $curseur, zone intérieure ${zone16(code, sd, 0)} %, zone extérieure ${zone16(code, sd, 2)} %\n")
+        }
+        return """Tu règles une manette SCUF (PS5) avec mon appli. Voici ce que je veux : "${iaSouhait.ifBlank { "des réglages équilibrés" }}".
+
+Réglages actuels :
+$actuel
+Règles de la manette (à respecter) :
+- courbe : nombre entier de -500 à 500. 0 = courbe droite, positif = plus raide (petits mouvements plus forts, départ vif), négatif = plus douce. 100 est déjà très raide, 300 extrême.
+- zone_int (zone morte intérieure, en %) : entier de 0 à 30 pour un stick, de 0 à 15 pour une gâchette. Trop bas = le stick qui dérive bouge tout seul.
+- anti_derive : true ou false (sticks seulement).
+
+Réponds UNIQUEMENT avec ce JSON, sans texte autour ni balises :
+{"sticks":[{"courbe":0,"zone_int":0,"anti_derive":true},{"courbe":0,"zone_int":0,"anti_derive":true}],"gachettes":[{"courbe":0,"zone_int":0},{"courbe":0,"zone_int":0}],"explication":"une ou deux phrases en français"}
+Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."""
+    }
+
+    private fun iaLire(reponse: String) {
+        val a = reponse.indexOf('{'); val b = reponse.lastIndexOf('}')
+        val t = iaTexte
+        if (a < 0 || b <= a) { t?.text = "Je ne trouve pas de réglages dans ce texte. Colle la réponse complète de l'IA."; return }
+        try {
+            val j = JSONObject(reponse.substring(a, b + 1))
+            val st = j.getJSONArray("sticks"); val ga = j.getJSONArray("gachettes")
+            val out = JSONObject()
+            val sticks = org.json.JSONArray(); val gach = org.json.JSONArray()
+            val noms = listOf("Stick gauche", "Stick droit", "Gâchette L2", "Gâchette R2")
+            val resume = StringBuilder()
+            for (i in 0..3) {
+                val o = (if (i < 2) st else ga).getJSONObject(i % 2)
+                val courbe = o.getInt("courbe").coerceIn(-500, 500)
+                val zone = o.getInt("zone_int").coerceIn(0, if (i < 2) 30 else 15)
+                val anti = i < 2 && o.optBoolean("anti_derive", true)
+                val r = JSONObject().put("courbe", courbe).put("zone", zone).put("anti", anti)
+                (if (i < 2) sticks else gach).put(r)
+                resume.append("• ${noms[i]} : courbe $courbe, zone intérieure $zone %" + (if (i < 2) ", anti-dérive " + (if (anti) "oui" else "non") else "") + "\n")
+            }
+            out.put("sticks", sticks).put("gachettes", gach)
+            iaProposition = out
+            t?.text = "Proposition de l'IA (valeurs vérifiées) :\n$resume" + j.optString("explication", "").let { if (it.isNotBlank()) "\n$it\n" else "" } + "\nAppuie sur « Appliquer » pour l'envoyer à la manette."
+        } catch (e: Exception) {
+            iaProposition = null
+            t?.text = "Réponse non reconnue (${e.message}). Demande à l'IA de répondre seulement avec le JSON demandé."
+        }
+    }
+
+    private fun iaAppliquer() {
+        val prop = iaProposition ?: run { toast("Rien à appliquer"); return }
+        if (!layersReady()) return
+        val pr = scufProfile
+        val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
+        val zones = ArrayList<Triple<Int, Int, Int>>()
+        for (i in 0..3) {
+            val o = (if (i < 2) prop.getJSONArray("sticks") else prop.getJSONArray("gachettes")).getJSONObject(i % 2)
+            val kind = if (i < 2) "stick" else "trig"; val sd = i % 2
+            ed.putInt("courbeInt_${pr}_${kind}_$sd", versTCourbe(o.getInt("courbe")))
+            ed.putBoolean("tresRaide_${pr}_${kind}_$sd", false).putBoolean("ultraRaide_${pr}_${kind}_$sd", false)
+            ed.putBoolean("neutre_${pr}_${kind}_courbe_$sd", false).putBoolean("neutre_${pr}_${kind}_zones_$sd", false)
+            zones.add(Triple(if (i < 2) 0x11 else 0x15, sd, o.getInt("zone")))
+        }
+        ed.apply()
+        applyLayers()
+        main.postDelayed({
+            for ((code, sd, z) in zones) ecrireZone16(code, sd, 0, z)
+            for (sd in 0..1) {
+                val anti = prop.getJSONArray("sticks").getJSONObject(sd).getBoolean("anti")
+                getSharedPreferences("etat", MODE_PRIVATE).edit().putBoolean("neutre_${pr}_stick_anti_$sd", false).apply()
+                writeAdv(0x13, sd) { it[3] = if (anti) 1 else 0; if (anti && it[4].toInt() == 0) it[4] = 1 }
+            }
+            toast("Réglages de l'IA envoyés")
+        }, 1800)
+    }
+
+    private fun iaCard(): View {
+        val champ = { indice: String, lignes: Int -> EditText(this).apply {
+            hint = indice; setHintTextColor(MUTED); setTextColor(TEXT); textSize = 14f
+            minLines = lignes; gravity = Gravity.TOP or Gravity.START
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            background = rounded(CHIP, dp(12).toFloat()); setPadding(dp(12), dp(10), dp(12), dp(10))
+        } }
+        val souhait = champ("Ex. : je joue à Warzone, sticks hauts, visée précise mais départ vif", 2).apply { setText(iaSouhait) }
+        val reponse = champ("Colle ici la réponse de l'IA (ou touche « Lire le presse-papiers »)", 3)
+        val t = body(iaProposition?.let { "Une proposition est prête : appuie sur « Appliquer »." } ?: "Aucune proposition pour l'instant.")
+        iaTexte = t
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        return card(title("🤖 Assistant IA (avec ton IA Xiaomi)"),
+            body("Aucune clé, aucun internet dans l'appli : tu utilises ton IA habituelle (HyperOS IA, Gemini, ChatGPT…). 1) Décris ce que tu veux, 2) copie la demande dans ton IA, 3) colle sa réponse ici, 4) vérifie et applique. L'appli contrôle les valeurs avant d'envoyer à la manette."),
+            souhait,
+            button("1. Copier la demande pour mon IA") {
+                iaSouhait = souhait.text.toString()
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("demande", iaDemande()))
+                toast("Demande copiée : ouvre ton IA et colle-la")
+            },
+            button("↗ Envoyer la demande à une appli") {
+                iaSouhait = souhait.text.toString()
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, iaDemande()) }, "Envoyer à mon IA"))
+            },
+            reponse,
+            button("2. Lire le presse-papiers et vérifier") {
+                val texte = reponse.text.toString().ifBlank { cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() ?: "" }
+                if (reponse.text.isBlank()) reponse.setText(texte)
+                iaLire(texte)
+            },
+            t,
+            button("3. Appliquer à la manette") { iaAppliquer() })
     }
 
     // ---------- Entrées manette ----------
