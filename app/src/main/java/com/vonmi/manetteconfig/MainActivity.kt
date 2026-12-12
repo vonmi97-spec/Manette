@@ -4694,11 +4694,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
 
-    // ----- Analyse de ton jeu : enregistre l'usage des sticks, puis propose des réglages (calcul sur le téléphone, sans internet) -----
+    // ----- Analyse de ton jeu : enregistre l'usage des sticks et gâchettes, puis règle les courbes (calcul sur le téléphone, sans internet) -----
     private var analyseMode = 0 // 0 arrêté, 1 jeu, 2 repos
-    private val analyseMag = Array(2) { ArrayList<Float>() }
+    private val analyseMag = Array(4) { ArrayList<Float>() }   // 0 stick G, 1 stick D, 2 L2, 3 R2
     private val analyseRepos = Array(2) { ArrayList<Float>() }
     private var analyseTexte: TextView? = null
+    private val NOMS_ANALYSE = listOf("Stick gauche", "Stick droit", "Gâchette L2", "Gâchette R2")
 
     private fun analyseEchantillon(ev: MotionEvent) {
         val xs = listOf(MotionEvent.AXIS_X to MotionEvent.AXIS_Y, MotionEvent.AXIS_Z to MotionEvent.AXIS_RZ)
@@ -4708,72 +4709,89 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             if (analyseMode == 1) { if (analyseMag[sd].size < 200000) analyseMag[sd].add(r) }
             else if (analyseMode == 2) { if (analyseRepos[sd].size < 20000) analyseRepos[sd].add(r) }
         }
-    }
-
-    private fun analyseRapport(): String {
-        val nom = listOf("Stick gauche", "Stick droit")
-        val sb = StringBuilder()
-        for (sd in 0..1) {
-            sb.append("• ${nom[sd]}\n")
-            val mv = analyseMag[sd].filter { it > 0.08f }
-            if (mv.size < 200) sb.append("  Pas assez de mouvements enregistrés (${mv.size}). Joue ou bouge le stick plus longtemps.\n")
-            else {
-                val petit = mv.count { it < 0.4f } * 100 / mv.size
-                val grand = mv.count { it > 0.85f } * 100 / mv.size
-                sb.append("  Petits mouvements (moins de 40 % de course) : $petit %\n  Fond de course (plus de 85 %) : $grand %\n")
-                val t = when { petit >= 60 -> 300; grand >= 40 -> -300; else -> 0 }
-                sb.append("  Conseil de courbe : " + when (t) {
-                    300 -> "tu joues surtout en petits mouvements → courbe « raide » (départ vif) pour que ces petits gestes aient plus d'effet."
-                    -300 -> "tu vas souvent à fond → courbe « douce » pour garder du contrôle avant le bout de course."
-                    else -> "ton usage est équilibré → courbe droite, rien à changer."
-                } + "\n")
-            }
-            val rp = analyseRepos[sd]
-            if (rp.size >= 50) {
-                val tri = rp.sorted(); val p99 = tri[(tri.size * 0.99).toInt().coerceAtMost(tri.size - 1)]
-                val pc = Math.ceil(p99 * 100.0).toInt() + 1
-                sb.append("  Au repos, le stick bouge jusqu'à ${"%.1f".format(p99 * 100)} % → zone intérieure conseillée : environ $pc %.\n")
-            } else sb.append("  Repos non mesuré (lâche le stick et appuie sur « Mesurer le repos »).\n")
+        if (analyseMode == 1) {
+            val l = maxOf(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE))
+            val r = maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS))
+            if (analyseMag[2].size < 200000) analyseMag[2].add(l.coerceIn(0f, 1.5f))
+            if (analyseMag[3].size < 200000) analyseMag[3].add(r.coerceIn(0f, 1.5f))
         }
-        return sb.toString()
     }
 
-    private fun analyseConseil(sd: Int): Int? {
-        val mv = analyseMag[sd].filter { it > 0.08f }
-        if (mv.size < 200) return null
+    /** Niveau conseillé : 300 courbe raide, -300 douce, 0 droite ; null si pas assez de données. */
+    private fun analyseConseil(i: Int): Int? {
+        val mv = analyseMag[i].filter { it > 0.08f }
+        if (mv.size < 100) return null
         val petit = mv.count { it < 0.4f } * 100 / mv.size
         val grand = mv.count { it > 0.85f } * 100 / mv.size
         return when { petit >= 60 -> 300; grand >= 40 -> -300; else -> 0 }
     }
 
+    private fun analyseRapport(): String {
+        val sb = StringBuilder()
+        for (i in 0..3) {
+            sb.append("• ${NOMS_ANALYSE[i]}\n")
+            val mv = analyseMag[i].filter { it > 0.08f }
+            if (mv.size < 100) sb.append("  Pas assez de mouvements enregistrés (${mv.size}).\n")
+            else {
+                val petit = mv.count { it < 0.4f } * 100 / mv.size
+                val grand = mv.count { it > 0.85f } * 100 / mv.size
+                sb.append("  Petits mouvements : $petit %  ·  Fond de course : $grand %\n")
+                sb.append("  Courbe conseillée : " + when (analyseConseil(i)) {
+                    300 -> "raide (départ vif)"
+                    -300 -> "douce (plus de contrôle)"
+                    else -> "droite (rien à changer)"
+                } + "\n")
+            }
+            if (i < 2) {
+                val rp = analyseRepos[i]
+                if (rp.size >= 50) {
+                    val tri = rp.sorted(); val p99 = tri[(tri.size * 0.99).toInt().coerceAtMost(tri.size - 1)]
+                    sb.append("  Repos : bouge jusqu'à ${"%.1f".format(p99 * 100)} % → zone intérieure conseillée : environ ${Math.ceil(p99 * 100.0).toInt() + 1} %.\n")
+                }
+            }
+        }
+        return sb.toString()
+    }
+
+    /** Règle toutes les courbes d'un coup d'après l'analyse ; les côtés sans données prennent la moyenne des autres du même type. */
+    private fun analyseToutRegler() {
+        if (!layersReady()) return
+        val brut = (0..3).map { analyseConseil(it) }
+        if (brut.all { it == null }) { toast("Enregistre d'abord ton jeu (quelques minutes)"); return }
+        val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
+        for (i in 0..3) {
+            val kind = if (i < 2) "stick" else "trig"
+            val sd = i % 2
+            val t = brut[i] ?: brut[if (i < 2) 1 - i else 5 - i] ?: 0
+            ed.putInt("courbeInt_${scufProfile}_${kind}_$sd", t)
+            ed.putBoolean("tresRaide_${scufProfile}_${kind}_$sd", false).putBoolean("ultraRaide_${scufProfile}_${kind}_$sd", false)
+            ed.putBoolean("neutre_${scufProfile}_${kind}_courbe_$sd", false)
+        }
+        ed.apply()
+        applyLayers()
+        toast("Courbes des 2 sticks et des 2 gâchettes réglées")
+    }
+
     private fun analyseCard(): View {
-        val txt = body(if (analyseMag[0].isEmpty() && analyseMag[1].isEmpty()) "Aucune donnée" else analyseRapport()).apply { textSize = 14f }
+        val txt = body(if (analyseMag.all { it.isEmpty() }) "Aucune donnée" else analyseRapport()).apply { textSize = 14f }
         analyseTexte = txt
         val tick = object : Runnable { override fun run() {
             if (analyseMode == 0) return
             analyseTexte?.text = (if (analyseMode == 1) "Enregistrement du jeu… ${analyseMag[0].size} échantillons\n\n" else "Mesure du repos : ne touche pas les sticks… ${analyseRepos[0].size}\n\n") + analyseRapport()
             main.postDelayed(this, 500)
         } }
-        fun appliquer(sd: Int) {
-            val t = analyseConseil(sd)
-            if (t == null) { toast("Pas assez de données"); return }
-            if (!layersReady()) return
-            getSharedPreferences("etat", MODE_PRIVATE).edit().putInt("courbeInt_${scufProfile}_stick_$sd", t).apply()
-            applyLayers(); toast(if (t == 0) "Courbe droite" else "Courbe conseillée appliquée")
-        }
-        return card(title("🧠 Analyse de ton jeu (conseils pour sticks)"),
-            body("Branche la manette au téléphone (USB OTG ou Bluetooth), lance l'enregistrement, puis joue ou bouge les sticks quelques minutes. L'appli calcule ensuite une courbe et une zone morte adaptées. Calcul sur le téléphone : pas d'internet, pas de clé. Ce n'est pas une IA, c'est une statistique ; c'est un conseil, tu gardes la main."),
-            button(if (analyseMode == 1) "Arrêter l'enregistrement" else "Enregistrer mon jeu") {
+        return card(title("🧠 Réglage automatique des courbes"),
+            body("Branche la manette au téléphone (USB OTG ou Bluetooth), lance l'enregistrement, puis joue quelques minutes avec les sticks et les gâchettes. L'appli règle ensuite d'un seul geste la courbe des 2 sticks et des 2 gâchettes. Calcul sur le téléphone : pas d'internet. Ce sont des règles statistiques, pas une vraie IA ; tu peux les corriger après."),
+            button(if (analyseMode == 1) "Arrêter l'enregistrement" else "1. Enregistrer mon jeu") {
                 if (analyseMode == 1) analyseMode = 0 else { analyseMode = 1; main.post(tick) }
                 rebuildKeepScroll()
             },
-            button(if (analyseMode == 2) "Arrêter la mesure du repos" else "Mesurer le repos (mains lâchées)") {
+            button(if (analyseMode == 2) "Arrêter la mesure du repos" else "2. Mesurer le repos (facultatif, mains lâchées)") {
                 if (analyseMode == 2) analyseMode = 0 else { analyseRepos.forEach { it.clear() }; analyseMode = 2; main.post(tick) }
                 rebuildKeepScroll()
             },
             txt,
-            button("Appliquer la courbe conseillée : stick gauche") { appliquer(0) },
-            button("Appliquer la courbe conseillée : stick droit") { appliquer(1) },
+            button("✔ Régler toutes les courbes automatiquement") { analyseMode = 0; analyseToutRegler() },
             button("Effacer l'analyse") { analyseMode = 0; analyseMag.forEach { it.clear() }; analyseRepos.forEach { it.clear() }; txt.text = "Aucune donnée" })
     }
 
