@@ -901,7 +901,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             } }, boostPts)
         val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
         return CurvePoints.layered(ultra, courbePerso(pr, "stick", side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
-            hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
+            // Hauteur ≥ 1 : la raideur passe par le curseur de courbe (réglé automatiquement) ; sinon courbe douce propre à la hauteur
+            hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: (if (h.expo >= 1.0) null else hauteurPoints(h)) },
             sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }, boostPts)
     }
 
@@ -1443,12 +1444,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         getSharedPreferences("etat", MODE_PRIVATE).edit()
             .putString("hauts_${pr}_$side", "on").putString("hauteur_${pr}_$side", h.id).remove("hautCurve_${pr}_$side")
             // Réglage automatique : la hauteur décide de la courbe, de la zone et de l'anti-dérive de ce stick
-            .putInt("courbeInt_${pr}_stick_$side", 0).putBoolean("tresRaide_${pr}_stick_$side", false).putBoolean("ultraRaide_${pr}_stick_$side", false)
+            .putInt("courbeInt_${pr}_stick_$side", if (h.expo > 1.0) Math.round((h.expo - 1.0) * 100.0 / 3.0).toInt() else 0).putBoolean("tresRaide_${pr}_stick_$side", false).putBoolean("ultraRaide_${pr}_stick_$side", false)
             .putBoolean("neutre_${pr}_stick_courbe_$side", false).putBoolean("neutre_${pr}_stick_zones_$side", false).putBoolean("neutre_${pr}_stick_anti_$side", false)
             .remove("sens_${pr}_$side").remove("anneau_${pr}_$side").apply()
         hautDraft.remove("$pr:$side")
         applyLayers()
-        toast("« ${h.nom} » : courbe, zone et anti-dérive du ${COTES[side].lowercase()} réglées automatiquement ✔")
+        toast("« ${h.nom} » : curseur de courbe, zones mortes et anti-dérive du ${COTES[side].lowercase()} réglés automatiquement ✔")
     }
 
     private fun restoreHauts(side: Int) {
