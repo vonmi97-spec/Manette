@@ -4896,6 +4896,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             }
             toast("Réglages de l'IA envoyés")
         }, 1800)
+        main.postDelayed({ verifierZones(zones, prop) }, 4500)
     }
 
     /** Appelle Gemini (clé gratuite AI Studio). Essaie plusieurs noms de modèles car ils changent souvent. */
@@ -4927,6 +4928,18 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             }
             runOnUiThread { fin(null, dernier) }
         }.start()
+    }
+
+    /** Relit les zones et l'anti-dérive après l'application ; ce qui n'a pas été gardé est renvoyé une fois, puis l'écran est rafraîchi. */
+    private fun verifierZones(zones: List<Triple<Int, Int, Int>>, prop: JSONObject?) {
+        var repris = 0
+        for ((code, sd, z) in zones) if (zone16(code, sd, 0) != z) { ecrireZone16(code, sd, 0, z); repris++ }
+        if (prop != null) for (sd in 0..1) {
+            val voulu = prop.getJSONArray("sticks").getJSONObject(sd).getBoolean("anti")
+            if ((advByte(0x13, sd, 3) == 1) != voulu) { writeAdv(0x13, sd) { it[3] = if (voulu) 1 else 0; if (voulu && it[4].toInt() == 0) it[4] = 1 }; repris++ }
+        }
+        if (repris > 0) toast("$repris réglage(s) renvoyé(s) à la manette")
+        main.postDelayed({ rebuildKeepScroll() }, 1800)
     }
 
     private fun iaCard(): View {
@@ -4997,6 +5010,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             }
             prefs.edit().putString("fc24Avant_$pr", avant.toString()).apply()
         }
+        forcerReglages(pr)
         val cle = (prefs.getString("iaCle", "") ?: "").trim()
         if (cle.isNotEmpty()) {
             // L'IA (Gemini) décide des réglages ; si elle échoue, on prend les valeurs intégrées
@@ -5035,6 +5049,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             toast("EA FC 24 : réglages appliqués")
             rebuildKeepScroll()
         }, 1800)
+        main.postDelayed({ verifierZones((0..3).map { Triple(if (it < 2) 0x11 else 0x15, it % 2, zones[it]) }, null) }, 4500)
     }
 
     private fun fc24Retirer() {
