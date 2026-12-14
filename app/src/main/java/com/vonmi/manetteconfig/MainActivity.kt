@@ -160,8 +160,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun controllers(): List<InputDevice> = inputManager.inputDeviceIds.mapNotNull { InputDevice.getDevice(it) }
         .filter { d ->
-            !d.isVirtual && (d.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
-                d.sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK)
+            !d.isVirtual && ((d.sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                (d.sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)
         }
 
     private fun refreshHeader() {
@@ -528,8 +528,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ---------- Entrées manette ----------
 
     private fun isFromController(src: Int) =
-        src and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
-        src and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
+        (src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+        (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         if (isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) {
