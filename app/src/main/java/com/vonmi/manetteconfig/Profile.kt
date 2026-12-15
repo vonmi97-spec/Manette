@@ -7,6 +7,7 @@ import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.ln
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -18,7 +19,14 @@ enum class Curve(val label: String) {
     AGGRESSIVE("Agressive (réactive)"),
     SINUSOIDAL("Sinusoïdale (rapide au début, ralentit en fin de course)"),
     LOGARITHMIC("Logarithmique (réactive, puis plus douce)"),
-    STEPPED("Par paliers (5 niveaux fixes)");
+    STEPPED("Par paliers (5 niveaux fixes)"),
+    // Essais : formes non publiées par Coda, choisies pour tester. Ne pas considérer comme identiques.
+    ENHANCED("Enhanced (essai, forme non officielle)"),
+    ENHANCED_PLUS("Enhanced + (essai, forme non officielle)"),
+    ENHANCED_PRO("Enhanced Pro (essai, forme non officielle)"),
+    CODA("Coda (essai, forme non officielle)"),
+    XBOX_DELAYED("Xbox Delayed (approximation)"),
+    XBOX_INSTANT("Xbox Instant (approximation)");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -29,6 +37,12 @@ enum class Curve(val label: String) {
         SINUSOIDAL -> sin(x * PI.toFloat() / 2f)
         LOGARITHMIC -> ln(1f + LOG_K * x) / ln(1f + LOG_K)
         STEPPED -> floor(x * STEPS) / STEPS
+        ENHANCED -> x * sqrt(x)
+        ENHANCED_PLUS -> x * x * sqrt(x)
+        ENHANCED_PRO -> 0.5f * x + 0.5f * x.toDouble().pow(2.5).toFloat()
+        CODA -> 0.5f * x + 0.5f * x * x * (3f - 2f * x)
+        XBOX_DELAYED -> x.toDouble().pow(1.8).toFloat()
+        XBOX_INSTANT -> minOf(1f, x * 1.5f)
     }
 
     private companion object {

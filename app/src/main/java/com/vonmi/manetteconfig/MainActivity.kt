@@ -4261,13 +4261,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val a = it.split(":"); if (a.size == 2) a[0].toIntOrNull()?.let { x -> a[1].toIntOrNull()?.let { y -> x to y } } else null
     }.takeIf { it.size == 11 }
 
-    private val ANCIENNES_COURBES = 5
-
     private fun saveState() {
         val e = getSharedPreferences("etat", MODE_PRIVATE).edit()
         e.putInt("section", scufSection).putInt("profil", scufProfile).putInt("stickSub", stickSub).putInt("trigSub", trigSub)
         e.putString("presetSel", presetSel.entries.joinToString(";") { "${it.key}=${it.value}" })
-        e.putInt("curveVer", 2)
+        e.putInt("curveCount", Curve.values().size)
         e.putString("customSens", customSens.entries.joinToString(";") { "${it.key}=${it.value}" })
         e.putString("customPts", customPts.entries.joinToString(";") { "${it.key}=${ptsToStr(it.value)}" })
         e.putString("customBase", customBase.entries.joinToString(";") { "${it.key}=${ptsToStr(it.value)}" })
@@ -4287,12 +4285,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         trigSub = pr.getInt("trigSub", 0).coerceIn(0, 1)
         fun pairs(k: String) = pr.getString(k, "")!!.split(";").mapNotNull { val a = it.split("=", limit = 2); if (a.size == 2) a[0] to a[1] else null }
         // Anciennes sauvegardes (avant les courbes ajoutées) : l'index « Personnalisé » des sticks est décalé
-        val ancienneVersion = pr.getInt("curveVer", 1)
-        val ajoutees = Curve.values().size - ANCIENNES_COURBES
+        val nbSauvees = pr.getInt("curveCount", if (pr.getInt("curveVer", 1) >= 2) 8 else 5)
+        val ajoutees = Curve.values().size - nbSauvees
         pairs("presetSel").forEach { (k, v) ->
-            v.toIntOrNull()?.let { n ->
-                presetSel[k] = if (ancienneVersion < 2 && k.startsWith("s") && n >= ANCIENNES_COURBES) n + ajoutees else n
-            }
+            v.toIntOrNull()?.let { n -> presetSel[k] = if (k.startsWith("s") && n >= nbSauvees) n + ajoutees else n }
         }
         pairs("customSens").forEach { (k, v) -> v.toIntOrNull()?.let { customSens[k] = it } }
         pairs("customPts").forEach { (k, v) -> strToPts(v)?.let { customPts[k] = it } }
