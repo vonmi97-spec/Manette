@@ -2373,9 +2373,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val kind = if (stick) "" else "trig"
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val pr = scufProfile
-        // Courbes classées par rapidité (sortie à 50 %), avec sensibilité (sortie à 25 %) et rapidité affichées
-        val ordre = Curve.values().sortedBy { it.apply(0.5f) }
-        val labels = ordre.map { c -> "${c.label} — sens. ${Math.round(c.apply(0.25f) * 100)} %, rap. ${Math.round(c.apply(0.5f) * 100)} %" }
+        val ordre = Curve.values().toList()
+        val labels = ordre.map { it.label }
         val v = mutableListOf<View>(
             title(if (stick) "Courbes par stick" else "Courbes par gâchette"),
             body("Chaque ${if (stick) "stick" else "gâchette"} peut avoir jusqu'à quatre couches. Interrupteur allumé = la couche s'applique. Les couches allumées s'associent en une seule courbe, envoyée à la manette. Aucune allumée = linéaire.")
