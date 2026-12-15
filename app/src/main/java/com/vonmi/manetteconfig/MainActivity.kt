@@ -2367,14 +2367,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun courbeTest(c: Curve): List<Pair<Int, Int>> =
         (0..10).map { it * 10 to (c.apply(it / 10f) * 100).toInt().coerceIn(0, 100) }
 
-    /** Deux courbes mémorisées par stick ; une seule est active à la fois. Chaque courbe a son interrupteur ; une courbe coupée ramène le stick en linéaire. */
+    /** Deux courbes mémorisées par stick ; une seule est active à la fois. Une courbe coupée disparaît et ne peut plus être choisie. */
     private fun dualCurveCard(): View {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val pr = scufProfile
         val labels = Curve.values().map { it.label }
         val v = mutableListOf<View>(
             title("Deux courbes par stick"),
-            body("Chaque stick garde deux courbes. Une seule est active : la courbe choisie est envoyée à la manette, puis relue. Un interrupteur coupé ramène le stick en linéaire quand cette courbe est active.")
+            body("Chaque stick garde deux courbes. Une seule est active : la courbe choisie est envoyée à la manette, puis relue. Une courbe dont l'interrupteur est coupé est désactivée : elle n'apparaît plus et ne peut pas être choisie. Si aucune n'est activée, le stick est en linéaire.")
         )
         for (side in 0..1) {
             val nom = if (side == 0) "Joystick gauche" else "Joystick droit"
@@ -2385,47 +2385,58 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             var onB = prefs.getBoolean("curveOnB_${pr}_$side", true)
             val apercuA = CourbeApercu(this).apply { pts = courbeTest(Curve.values()[a]) }
             val apercuB = CourbeApercu(this).apply { pts = courbeTest(Curve.values()[b]) }
+            fun allumee(k: Int) = if (k == 0) onA else onB
             fun activer(k: Int) {
                 if (!layersReady()) return
                 actif = k
+                val allume = allumee(k)
                 val choisie = if (k == 0) a else b
-                val allumee = if (k == 0) onA else onB
                 getSharedPreferences("etat", MODE_PRIVATE).edit().putInt("curveSel_${scufProfile}_$side", k).apply()
-                saveStickPreset(side, courbeTest(Curve.values()[if (allumee) choisie else Curve.LINEAR.ordinal]))
+                saveStickPreset(side, courbeTest(Curve.values()[if (allume) choisie else Curve.LINEAR.ordinal]))
                 applyLayers()
-                toast("$nom : courbe ${k + 1} " + (if (allumee) "active" else "coupée (linéaire)") + ", envoyée à la manette")
+                toast("$nom : " + (if (allume) "courbe ${k + 1} active" else "aucune courbe active (linéaire)") + ", envoyée à la manette")
                 main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
             }
-            v.add(label("$nom — courbe 1"))
+            v.add(label(nom))
             v.add(switchRow("Courbe 1 activée", onA) { on ->
                 onA = on
                 prefs.edit().putBoolean("curveOnA_${pr}_$side", on).apply()
-                if (actif == 0) activer(0)
+                if (!on && actif == 0) activer(if (onB) 1 else 0)
+                else if (on && !allumee(actif)) activer(0)
+                rebuildKeepScroll()
             })
-            v.add(spinner(labels, a) { i ->
-                if (i == a) return@spinner
-                a = i
-                prefs.edit().putInt("curveA_${pr}_$side", i).apply()
-                apercuA.pts = courbeTest(Curve.values()[i])
-                if (actif == 0) activer(0)
-            })
-            v.add(apercuA)
-            v.add(label("$nom — courbe 2"))
+            if (onA) {
+                v.add(spinner(labels, a) { i ->
+                    if (i == a) return@spinner
+                    a = i
+                    prefs.edit().putInt("curveA_${pr}_$side", i).apply()
+                    apercuA.pts = courbeTest(Curve.values()[i])
+                    if (actif == 0) activer(0)
+                })
+                v.add(apercuA)
+            }
             v.add(switchRow("Courbe 2 activée", onB) { on ->
                 onB = on
                 prefs.edit().putBoolean("curveOnB_${pr}_$side", on).apply()
-                if (actif == 1) activer(1)
+                if (!on && actif == 1) activer(if (onA) 0 else 1)
+                else if (on && !allumee(actif)) activer(1)
+                rebuildKeepScroll()
             })
-            v.add(spinner(labels, b) { i ->
-                if (i == b) return@spinner
-                b = i
-                prefs.edit().putInt("curveB_${pr}_$side", i).apply()
-                apercuB.pts = courbeTest(Curve.values()[i])
-                if (actif == 1) activer(1)
-            })
-            v.add(apercuB)
-            v.add(label("Courbe active"))
-            v.add(chipRow(listOf("Courbe 1", "Courbe 2"), actif, ACCENT2) { k -> activer(k) })
+            if (onB) {
+                v.add(spinner(labels, b) { i ->
+                    if (i == b) return@spinner
+                    b = i
+                    prefs.edit().putInt("curveB_${pr}_$side", i).apply()
+                    apercuB.pts = courbeTest(Curve.values()[i])
+                    if (actif == 1) activer(1)
+                })
+                v.add(apercuB)
+            }
+            val ouvertes = listOfNotNull(if (onA) 0 else null, if (onB) 1 else null)
+            if (ouvertes.isNotEmpty()) {
+                v.add(label("Courbe active"))
+                v.add(chipRow(ouvertes.map { "Courbe ${it + 1}" }, ouvertes.indexOf(actif), ACCENT2) { i -> activer(ouvertes[i]) })
+            } else v.add(body("Aucune courbe activée : le stick est en linéaire."))
         }
         return card(*v.toTypedArray())
     }
