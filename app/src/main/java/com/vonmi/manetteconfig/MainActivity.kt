@@ -856,6 +856,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         else -> 0
     }
 
+    /** Course adaptée à une forme de gâchette : 100 % atteint à ce pourcentage (au moins 10 % imposé par l'appli). */
+    private fun formeCourse(c: Curve): Int = when (c) {
+        Curve.AGGRESSIVE, Curve.XBOX_INSTANT, Curve.ENHANCED_PLUS, Curve.ENHANCED_PRO, Curve.CODA -> 10
+        Curve.LINEAR, Curve.SMOOTH -> 100
+        else -> 25
+    }
+
     /** Préréglage de stick choisi, mémorisé pour qu'il s'applique automatiquement. */
     private fun saveStickPreset(side: Int, pts: List<Pair<Int, Int>>?) {
         val pr = scufProfile
@@ -3506,12 +3513,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
 
         // Réglages des préréglages intégrés
+        var refreshTrigSliders: () -> Unit = {}
         if (stick) {
             sliders.addView(slider("Zone morte", 0, 30, stickDz[side], "%") { stickDz[side] = it; if (sel < customIdx) applyPreset(sel) })
             sliders.addView(slider("Sensibilité", 50, 150, stickSens[side], "%") { stickSens[side] = it; if (sel < customIdx) applyPreset(sel) })
         } else {
-            sliders.addView(slider("Début de course", 0, 60, trigStart[side], "%") { trigStart[side] = it; if (sel < customIdx) applyPreset(sel) })
-            sliders.addView(slider("100 % atteint à", 1, 100, trigEnd[side], "%") { trigEnd[side] = it; if (sel < customIdx) applyPreset(sel) })
+            refreshTrigSliders = {
+                sliders.removeAllViews()
+                sliders.addView(slider("Début de course", 0, 60, trigStart[side], "%") { trigStart[side] = it; if (sel < customIdx) applyPreset(sel) })
+                sliders.addView(slider("100 % atteint à", 1, 100, trigEnd[side], "%") { trigEnd[side] = it; if (sel < customIdx) applyPreset(sel) })
+            }
+            refreshTrigSliders()
         }
 
         sp.adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, options) {
@@ -3524,7 +3536,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (first) { first = false; return }
                 if (programmatic) { programmatic = false; return }
-                sel = position; presetSel[key] = position; applyPreset(position)
+                sel = position; presetSel[key] = position
+                // Une forme de gâchette règle sa course automatiquement, les curseurs suivent
+                if (!stick && position >= TRIG_MODES.size && position < customIdx) {
+                    trigStart[side] = 0; trigEnd[side] = formeCourse(Curve.values()[position - TRIG_MODES.size])
+                    refreshTrigSliders()
+                }
+                applyPreset(position)
                 // Le préréglage de gâchette s'applique tout de suite, adapté à la course et à la raideur
                 if (scuf.ready && layersReady()) applyLayers()
             }
