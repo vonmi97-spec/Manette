@@ -856,6 +856,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         else -> 0
     }
 
+    /** Préréglage de stick choisi, mémorisé pour qu'il s'applique automatiquement. */
+    private fun saveStickPreset(side: Int, pts: List<Pair<Int, Int>>?) {
+        val pr = scufProfile
+        val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
+        if (pts == null) ed.remove("stickPre_${pr}_$side") else ed.putString("stickPre_${pr}_$side", ptsToStr(pts))
+        ed.apply()
+    }
+
+    private fun stickPreset(pr: Int, side: Int): List<Pair<Int, Int>>? =
+        getSharedPreferences("etat", MODE_PRIVATE).getString("stickPre_${pr}_$side", null)?.let { strToPts(it) }
+
     /** Préréglage de gâchette choisi, mémorisé pour qu'il s'applique automatiquement. */
     private fun saveTrigPreset(side: Int, pts: List<Pair<Int, Int>>?) {
         val pr = scufProfile
@@ -932,7 +943,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 else -> CurvePoints.travel(it)
             } }, boostPts)
         val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
-        return CurvePoints.layered(ultra, courbePerso(pr, "stick", side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
+        return CurvePoints.layered(ultra, courbePerso(pr, "stick", side), stickPreset(pr, side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
             // Hauteur ≥ 1 : la raideur passe par le curseur de courbe (réglé automatiquement) ; sinon courbe douce propre à la hauteur
             hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
             sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }, boostPts)
@@ -3486,7 +3497,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 else -> saved[i - customIdx - 1].second
             }
             ed.setPoints(pts); txt.text = fmt(ed.points())
-            if (!stick) saveTrigPreset(side, if (i < customIdx) triggerBase(side) else pts)
+            if (stick) saveStickPreset(side, if (i < customIdx) stickBase(side) else pts)
+            else saveTrigPreset(side, if (i < customIdx) triggerBase(side) else pts)
             sliders.visibility = if (i < customIdx) View.VISIBLE else View.GONE
             sensBox.visibility = if (i >= customIdx) View.VISIBLE else View.GONE
             if (i >= customIdx && (customBase[key] == null || i != customIdx)) { customBase[key] = ed.points(); resetSens() }
@@ -3514,7 +3526,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (programmatic) { programmatic = false; return }
                 sel = position; presetSel[key] = position; applyPreset(position)
                 // Le préréglage de gâchette s'applique tout de suite, adapté à la course et à la raideur
-                if (!stick && scuf.ready && layersReady()) applyLayers()
+                if (scuf.ready && layersReady()) applyLayers()
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
@@ -4628,7 +4640,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         box.addView(body(formatRemap()))
     }
 
-    private fun stickPoints(side: Int): List<Pair<Int, Int>> {
+    private fun stickPoints(side: Int): List<Pair<Int, Int>> = adapterRaideur(stickBase(side), "stick", side)
+
+    /** Forme du stick sans adaptation à la raideur. */
+    private fun stickBase(side: Int): List<Pair<Int, Int>> {
         val curve = Curve.values()[stickType[side]]
         val pts = mutableListOf(0 to 0)
         var prev = 0
@@ -4639,7 +4654,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             pts.add(x to y)
         }
         pts.add(100 to 100)
-        return adapterRaideur(pts, "stick", side)
+        return pts
     }
 
     /** Adapte une forme de préréglage à la raideur réglée du côté (Réglable, Très raide, Ultra raide) : la raideur agit d'abord, puis la forme. */
