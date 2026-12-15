@@ -13,20 +13,20 @@ import kotlin.math.sqrt
 
 enum class Curve(val label: String) {
     LINEAR("Linéaire"),
-    DYNAMIC("Dynamique (courbe en S)"),
-    EXPO("Exponentielle (précise au centre)"),
-    SMOOTH("Douce (très précise)"),
-    AGGRESSIVE("Agressive (réactive)"),
-    SINUSOIDAL("Sinusoïdale (rapide au début, ralentit en fin de course)"),
-    LOGARITHMIC("Logarithmique (réactive, puis plus douce)"),
-    STEPPED("Par paliers (5 niveaux fixes)"),
+    DYNAMIC("Dynamique"),
+    EXPO("Exponentielle"),
+    SMOOTH("Douce"),
+    AGGRESSIVE("Agressive"),
+    SINUSOIDAL("Sinusoïdale"),
+    LOGARITHMIC("Logarithmique"),
+    STEPPED("Par paliers"),
     // Essais : formes non publiées par Coda, choisies pour tester. Ne pas considérer comme identiques.
-    ENHANCED("Enhanced (forme non officielle)"),
-    ENHANCED_PLUS("Enhanced + (forme non officielle)"),
-    ENHANCED_PRO("Enhanced Pro (forme non officielle)"),
-    CODA("Coda (forme non officielle)"),
-    XBOX_DELAYED("Xbox Delayed (approximation)"),
-    XBOX_INSTANT("Xbox Instant (approximation)");
+    ENHANCED("Enhanced"),
+    ENHANCED_PLUS("Enhanced +"),
+    ENHANCED_PRO("Enhanced Pro"),
+    CODA("Coda"),
+    XBOX_DELAYED("Xbox Delayed"),
+    XBOX_INSTANT("Xbox Instant");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
