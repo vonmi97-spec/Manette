@@ -973,6 +973,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val triggerBoost = "101:$side" in cotesBoost
             val zoneStick = jeu?.let { if (side == 0) it.dzStickL else it.dzStickR }
             val zoneGachette = jeu?.let { if (side == 0) it.dzL2 else it.dzR2 }
+            // Forme du stick choisie à l'activation d'un préréglage de jeu (0 cercle, 1 carré arrondi, 2 carré)
+            val formeJeu = prefs.getInt("formeStick_${pr}_$side", -1).takeIf { it in 0..2 }
             for (code in LAYER_CODES) {
                 val key = cfgKey(code, pr, side)
                 val kind = if (code == 0x63 || code == 0x11 || code == 0x13) "stick" else "trig"
@@ -983,7 +985,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val adapt = adaptationAuto(pr, kind) && niveauRaide(pr, kind, side) > 0
                 val touched = curve != null || adapt || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
                     (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null || zonePlusActive(pr, "stick"))) ||
-                    (code == 0x13 && (height != null || mesure != null)) ||
+                    (code == 0x13 && (height != null || mesure != null || formeJeu != null)) ||
                     (code == 0x15 && (jeu != null || triggerBoost || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")))
                 if (!touched) {
                     base.remove(key)?.let { restoreEntry("$key=$it") }
@@ -1003,6 +1005,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     }
                     else -> data.also { d ->
                         if (height != null) d[0] = if (height.carre) 2 else 0
+                        else if (formeJeu != null) d[0] = formeJeu.toByte()
                         if (mesure != null && d.size >= 5) { d[3] = (if (mesure.anti) 1 else 0).toByte(); d[4] = mesure.timer.toByte() }
                     }
                 })
@@ -5417,6 +5420,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             for (side in 0..1) {
                 val objectif = if (side == 0) objectifs.first else objectifs.second
                 val (seq, pts) = combinaisonPour(objectif)
+                // Forme du stick adaptée à l'action : précis = cercle, équilibré = carré arrondi, réactif = carré
+                if (stick) ed.putInt("formeStick_${pr}_$side", formePour(objectif))
                 for (i in 0..3) {
                     val l = lettres[i]
                     ed.putInt("${kind}curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
@@ -5446,6 +5451,13 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ed.apply()
         // Redessine la carte pour que les interrupteurs suivent les courbes choisies
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1900)
+    }
+
+    /** Forme du stick dans la manette selon l'objectif : 0 cercle, 1 carré arrondi, 2 carré. */
+    private fun formePour(objectif: String): Int = when (objectif) {
+        "reactif" -> 2
+        "precis" -> 0
+        else -> 1
     }
 
     /** Hauteur de la courbe (−20 à +20) selon l'objectif : réactif monte la courbe, précis la baisse. */
@@ -5569,6 +5581,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val pre = o.optInt("pre", -1)
             if (pre >= 0) ed.putInt(cle, pre) else ed.remove(cle)
         }
+        for (sd in 0..1) ed.remove("formeStick_${pr}_$sd")
         ed.remove("${g.id}Avant_$pr").apply()
         applyLayers()
         main.postDelayed({
