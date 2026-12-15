@@ -856,6 +856,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         else -> 0
     }
 
+    /** Préréglage de gâchette choisi, mémorisé pour qu'il s'applique automatiquement. */
+    private fun saveTrigPreset(side: Int, pts: List<Pair<Int, Int>>?) {
+        val pr = scufProfile
+        val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
+        if (pts == null) ed.remove("trigPre_${pr}_$side") else ed.putString("trigPre_${pr}_$side", ptsToStr(pts))
+        ed.apply()
+    }
+
+    private fun trigPreset(pr: Int, side: Int): List<Pair<Int, Int>>? =
+        getSharedPreferences("etat", MODE_PRIVATE).getString("trigPre_${pr}_$side", null)?.let { strToPts(it) }
+
     /** Type de courbe imposé par la hauteur du stick (ou la course de la gâchette), si l'adaptation automatique est active : 2 ultra raide, 1 très raide, 0 réglable ; null si pas de règle. */
     private fun raideurHauteur(pr: Int, kind: String, side: Int): Int? {
         if (!adaptationAuto(pr, kind)) return null
@@ -914,7 +925,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val jeu = jeuActif(pr)
         val boostPts = boost?.let { boostPoints(stick, it) }
         // La courbe réglée à la main passe en premier : sa grille de points (rapprochés au départ) est conservée
-        if (!stick) return CurvePoints.layered(ultra, courbePerso(pr, "trig", side), jeu?.let { if (side == 0) it.l2 else it.r2 },
+        if (!stick) return CurvePoints.layered(ultra, courbePerso(pr, "trig", side), trigPreset(pr, side), jeu?.let { if (side == 0) it.l2 else it.r2 },
             courseFin(pr, side)?.let { when (it) {
                 CurvePoints.LONGUE -> CurvePoints.longue()
                 CurvePoints.ULTRA_LONGUE -> CurvePoints.ultraLongue()
@@ -3475,6 +3486,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 else -> saved[i - customIdx - 1].second
             }
             ed.setPoints(pts); txt.text = fmt(ed.points())
+            if (!stick) saveTrigPreset(side, if (i < customIdx) triggerBase(side) else pts)
             sliders.visibility = if (i < customIdx) View.VISIBLE else View.GONE
             sensBox.visibility = if (i >= customIdx) View.VISIBLE else View.GONE
             if (i >= customIdx && (customBase[key] == null || i != customIdx)) { customBase[key] = ed.points(); resetSens() }
@@ -3501,6 +3513,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (first) { first = false; return }
                 if (programmatic) { programmatic = false; return }
                 sel = position; presetSel[key] = position; applyPreset(position)
+                // Le préréglage de gâchette s'applique tout de suite, adapté à la course et à la raideur
+                if (!stick && scuf.ready && layersReady()) applyLayers()
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
@@ -4641,7 +4655,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // Modes de gâchette puis mêmes formes que les sticks (indices >= TRIG_MODES.size)
     private val TRIG_ALL: List<String> = TRIG_MODES.toList() + Curve.values().map { "Forme : " + it.label }
 
-    private fun triggerPoints(side: Int): List<Pair<Int, Int>> {
+    private fun triggerPoints(side: Int): List<Pair<Int, Int>> = adapterRaideur(triggerBase(side), "trig", side)
+
+    /** Forme de la gâchette sans adaptation à la raideur. */
+    private fun triggerBase(side: Int): List<Pair<Int, Int>> {
         val pts = mutableListOf(0 to 0)
         var prev = 0
         for (x in 10..90 step 10) {
@@ -4660,7 +4677,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             pts.add(x to y)
         }
         pts.add(100 to 100)
-        return adapterRaideur(pts, "trig", side)
+        return pts
     }
 
     private fun writeTriggerCurve(side: Int, pts: List<Pair<Int, Int>>) {
