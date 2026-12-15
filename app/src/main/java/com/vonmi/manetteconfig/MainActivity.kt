@@ -2445,10 +2445,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 }
             }
             v.add(button("Enregistrer comme préréglage") {
-                val et = EditText(this@MainActivity).apply { hint = "Nom du préréglage"; setText("Associé") }
+                // Nom par défaut : côté + couches allumées, ex. « Gauche : Douce + Linéaire »
+                val cote = if (stick) (if (side == 0) "Gauche" else "Droit") else (if (side == 0) "L2" else "R2")
+                val couches = (0..3).filter { allumees[it] }.map { Curve.values()[formes[it]].label.substringBefore(" (") }
+                val nomDefaut = "$cote : " + couches.ifEmpty { listOf("Linéaire") }.joinToString(" + ")
+                val et = EditText(this@MainActivity).apply { hint = "Nom du préréglage"; setText(nomDefaut) }
                 AlertDialog.Builder(this@MainActivity).setTitle("Enregistrer ce préréglage").setView(et)
                     .setPositiveButton("Enregistrer") { _, _ ->
-                        val n = et.text.toString().trim().ifEmpty { "Associé" }
+                        val n = et.text.toString().trim().ifEmpty { nomDefaut }
                         val liste = savedPresets(stick); liste.removeAll { it.first == n }
                         liste.add(n to courbeFinale()); storePresets(stick, liste)
                         toast("« $n » enregistré ✔"); rebuildKeepScroll()
