@@ -1,5 +1,7 @@
 name: Compiler l'APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,7 +14,12 @@ jobs:
         with: {gradle-version: "8.7"}
       - run: gradle assembleRelease --no-daemon
         working-directory: projet
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ManetteConfig-APK
-          path: projet/app/build/outputs/apk/release/app-release.apk
+      - name: Publier l'APK dans une version GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-${{ github.run_number }}"
+          gh release create "$TAG" projet/app/build/outputs/apk/release/app-release.apk \
+            --repo "${{ github.repository }}" \
+            --title "APK ${TAG} (${{ github.ref_name }})" \
+            --notes "Compilation du commit ${{ github.sha }} sur la branche ${{ github.ref_name }}."
