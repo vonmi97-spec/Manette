@@ -2386,14 +2386,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             var onB = prefs.getBoolean("${kind}curveOnB_${pr}_$side", true)
             val apercuA = CourbeApercu(this).apply { pts = courbeTest(Curve.values()[a]) }
             val apercuB = CourbeApercu(this).apply { pts = courbeTest(Curve.values()[b]) }
+            fun courbeFinale(): List<Pair<Int, Int>> = when {
+                onA && onB -> CurvePoints.even(CurvePoints.compose(courbeTest(Curve.values()[a]), courbeTest(Curve.values()[b])))
+                onA -> courbeTest(Curve.values()[a])
+                onB -> courbeTest(Curve.values()[b])
+                else -> courbeTest(Curve.LINEAR)
+            }
             fun appliquer() {
                 if (!layersReady()) return
-                val pts = when {
-                    onA && onB -> CurvePoints.even(CurvePoints.compose(courbeTest(Curve.values()[a]), courbeTest(Curve.values()[b])))
-                    onA -> courbeTest(Curve.values()[a])
-                    onB -> courbeTest(Curve.values()[b])
-                    else -> courbeTest(Curve.LINEAR)
-                }
+                val pts = courbeFinale()
                 if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
                 applyLayers()
                 toast("$nom : " + when {
@@ -2437,6 +2438,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 })
                 v.add(apercuB)
             }
+            v.add(button("Enregistrer comme préréglage") {
+                val et = EditText(this@MainActivity).apply { hint = "Nom du préréglage"; setText("Associé") }
+                AlertDialog.Builder(this@MainActivity).setTitle("Enregistrer ce préréglage").setView(et)
+                    .setPositiveButton("Enregistrer") { _, _ ->
+                        val n = et.text.toString().trim().ifEmpty { "Associé" }
+                        val liste = savedPresets(stick); liste.removeAll { it.first == n }
+                        liste.add(n to courbeFinale()); storePresets(stick, liste)
+                        toast("« $n » enregistré ✔"); rebuildKeepScroll()
+                    }.setNegativeButton("Annuler", null).show()
+            })
         }
         return card(*v.toTypedArray())
     }
