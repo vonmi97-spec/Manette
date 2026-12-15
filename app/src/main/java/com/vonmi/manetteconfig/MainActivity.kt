@@ -5374,10 +5374,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         for (a in formes) tester(listOf(a))
         for (a in formes) for (b in formes) { if (a == b) continue; tester(listOf(a, b)) }
         for (a in formes) for (b in formes) for (c in formes) { if (a == b || b == c || a == c) continue; tester(listOf(a, b, c)) }
-        for (a in formes) for (b in formes) for (c in formes) for (d in formes) {
-            if (a == b || a == c || a == d || b == c || b == d || c == d) continue
-            tester(listOf(a, b, c, d))
-        }
+        // Recherche limitée à 3 couches maximum (plus de 4 : trop lent sur le téléphone)
         // Points envoyés : 11 points tous les 10 %, comme avant
         var p = courbeTest(meilleur[0])
         for (c in meilleur.drop(1)) p = CurvePoints.even(CurvePoints.compose(p, courbeTest(c)))
