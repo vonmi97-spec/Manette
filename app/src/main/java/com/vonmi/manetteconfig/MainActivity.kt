@@ -5341,13 +5341,14 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     /** Meilleure association (1 à 4 couches, sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
     private fun combinaisonPour(objectif: String): Pair<List<Curve>, List<Pair<Int, Int>>> {
-        val cible = when (objectif) { "precis" -> listOf(5, 20, 50); "reactif" -> listOf(50, 75, 90); else -> listOf(20, 50, 80) }
+        // Cibles de réponse à 10, 25, 50, 75 et 90 % de course (5 points, au lieu de 3 : les nouvelles courbes peuvent alors être choisies)
+        val cible = when (objectif) { "precis" -> listOf(2, 5, 20, 50, 85); "reactif" -> listOf(30, 50, 75, 90, 97); else -> listOf(10, 20, 50, 80, 92) }
         val formes = Curve.values().filter { it != Curve.STEPPED }
         val points = formes.associateWith { courbeTest(it) }
         var meilleur: Pair<List<Curve>, List<Pair<Int, Int>>>? = null
         var score = Int.MAX_VALUE
         fun tester(seq: List<Curve>, p: List<Pair<Int, Int>>) {
-            val s = listOf(25, 50, 75).zip(cible).sumOf { (x, c) -> val d = CurvePoints.at(p, x) - c; d * d }
+            val s = listOf(10, 25, 50, 75, 90).zip(cible).sumOf { (x, c) -> val d = CurvePoints.at(p, x) - c; d * d }
             if (s < score) { score = s; meilleur = seq to p }
         }
         for (a in formes) tester(listOf(a), points[a]!!)
