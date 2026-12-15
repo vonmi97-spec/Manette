@@ -2385,14 +2385,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val formes = IntArray(3)
             val allumees = BooleanArray(3)
             val apercus = Array(3) { CourbeApercu(this) }
+            val place = IntArray(3)
             val defauts = intArrayOf(Curve.AGGRESSIVE.ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.ordinal)
             for (i in 0..2) {
                 formes[i] = prefs.getInt("${kind}curve${'A' + i}_${pr}_$side", defauts[i])
                 allumees[i] = prefs.getBoolean("${kind}curveOn${'A' + i}_${pr}_$side", i < 2)
-                apercus[i].pts = courbeTest(Curve.values()[formes[i]])
+                place[i] = prefs.getInt("${kind}curveH${'A' + i}_${pr}_$side", 0).coerceIn(-20, 20)
+                apercus[i].pts = decaler(courbeTest(Curve.values()[formes[i]]), place[i])
             }
             fun courbeFinale(): List<Pair<Int, Int>> {
-                val actives = (0..2).filter { allumees[it] }.map { courbeTest(Curve.values()[formes[it]]) }
+                val actives = (0..2).filter { allumees[it] }.map { decaler(courbeTest(Curve.values()[formes[it]]), place[it]) }
                 return when (actives.size) {
                     0 -> courbeTest(Curve.LINEAR)
                     1 -> actives[0]
@@ -2423,7 +2425,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         if (ord == formes[i]) return@spinner
                         formes[i] = ord
                         prefs.edit().putInt("${kind}curve${lettre}_${pr}_$side", ord).apply()
-                        apercus[i].pts = courbeTest(Curve.values()[ord])
+                        apercus[i].pts = decaler(courbeTest(Curve.values()[ord]), place[i])
+                        appliquer()
+                    })
+                    v.add(slider("Place de la courbe (− bas, + haut)", -20, 20, place[i], " %") { d ->
+                        place[i] = d
+                        prefs.edit().putInt("${kind}curveH${lettre}_${pr}_$side", d).apply()
+                        apercus[i].pts = decaler(courbeTest(Curve.values()[formes[i]]), d)
                         appliquer()
                     })
                     v.add(apercus[i])
@@ -2442,6 +2450,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
         return card(*v.toTypedArray())
     }
+
+    /** Monte (+) ou baisse (−) la courbe au milieu, sans toucher aux extrémités (0 et 100). */
+    private fun decaler(p: List<Pair<Int, Int>>, d: Int): List<Pair<Int, Int>> =
+        if (d == 0) p else p.map { (x, y) -> x to Math.round(y + d * Math.sin(Math.PI * x / 100.0)).toInt().coerceIn(0, 100) }
 
     /** Test : deux courbes, une par sens du stick. Aperçu seulement, rien n'est envoyé à la manette. */
     private fun deuxCourbesTest(): View {
