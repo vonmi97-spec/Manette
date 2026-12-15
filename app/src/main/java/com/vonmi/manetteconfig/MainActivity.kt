@@ -973,8 +973,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val triggerBoost = "101:$side" in cotesBoost
             val zoneStick = jeu?.let { if (side == 0) it.dzStickL else it.dzStickR }
             val zoneGachette = jeu?.let { if (side == 0) it.dzL2 else it.dzR2 }
-            // Forme du stick choisie à l'activation d'un préréglage de jeu (0 cercle, 1 carré arrondi, 2 carré)
-            val formeJeu = prefs.getInt("formeStick_${pr}_$side", -1).takeIf { it in 0..2 }
+            // Forme du stick : la plus ouverte entre celle du jeu actif et celles des couches allumées (0 cercle, 1 carré arrondi, 2 carré)
+            val formeJeu = formeFinale(pr, side)
             for (code in LAYER_CODES) {
                 val key = cfgKey(code, pr, side)
                 val kind = if (code == 0x63 || code == 0x11 || code == 0x13) "stick" else "trig"
@@ -2410,6 +2410,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 }
             }
             fun appliquer() {
+                if (stick) majDiagonale(side)
                 if (!layersReady()) return
                 val pts = courbeFinale()
                 if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
@@ -2455,6 +2456,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         apercus[i].pts = decaler(courbeTest(Curve.values()[formes[i]]), d)
                         appliquer()
                     })
+                    if (stick) {
+                        // Forme du stick propre à cette couche : les formes des couches allumées se combinent en une seule (la plus ouverte)
+                        bloc.add(spinner(listOf("Forme : aucune", "Forme : Cercle", "Forme : Carré arrondi", "Forme : Carré"),
+                            prefs.getInt("curveForme${lettre}_${pr}_$side", 0).coerceIn(0, 3)) { k ->
+                            if (k == prefs.getInt("curveForme${lettre}_${pr}_$side", 0)) return@spinner
+                            prefs.edit().putInt("curveForme${lettre}_${pr}_$side", k).apply()
+                            appliquer()
+                        })
+                    }
                     bloc.add(apercus[i])
                 }
             }
@@ -5474,6 +5484,26 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         side == 0 -> 2
         objectif == "reactif" -> 2
         else -> 1
+    }
+
+    /** Forme finale d'un stick : la plus ouverte (carré > carré arrondi > cercle) entre le jeu actif et les couches de courbe allumées ; null si aucune n'en impose. */
+    private fun formeFinale(pr: Int, side: Int): Int? {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val jeu = prefs.getInt("formeStick_${pr}_$side", -1).takeIf { it in 0..2 }
+        val couches = (0..3).mapNotNull { i ->
+            if (!prefs.getBoolean("curveOn${'A' + i}_${pr}_$side", i < 2)) null
+            else prefs.getInt("curveForme${'A' + i}_${pr}_$side", 0).takeIf { it in 1..3 }?.minus(1)
+        }
+        return (listOfNotNull(jeu) + couches).maxOrNull()
+    }
+
+    /** Aligne le type de diagonale de l'appli (axiale, pentagone, radiale) sur la forme finale du stick. */
+    private fun majDiagonale(side: Int) {
+        val f = formeFinale(scufProfile, side) ?: return
+        val t = diagonalePour(f)
+        val prof = store.active
+        if (side == 0) { prof.leftAxial = t == 1; prof.leftPenta = t == 2 } else { prof.rightAxial = t == 1; prof.rightPenta = t == 2 }
+        store.save()
     }
 
     /** Type de diagonale du stick (calcul de l'appli) qui suit la forme : 0 radiale, 1 axiale, 2 pentagone. */
