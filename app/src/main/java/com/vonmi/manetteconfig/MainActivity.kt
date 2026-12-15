@@ -2361,11 +2361,35 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
+    /** Points d'une forme de courbe pour l'aperçu (sans envoi à la manette). */
+    private fun courbeTest(c: Curve): List<Pair<Int, Int>> =
+        (0..10).map { it * 10 to (c.apply(it / 10f) * 100).toInt().coerceIn(0, 100) }
+
+    /** Test : deux courbes, une par sens du stick. Aperçu seulement, rien n'est envoyé à la manette. */
+    private fun deuxCourbesTest(): View {
+        val labels = Curve.values().map { it.label }
+        var positif = Curve.AGGRESSIVE.ordinal
+        var negatif = Curve.SMOOTH.ordinal
+        val apercuPos = CourbeApercu(this).apply { pts = courbeTest(Curve.values()[positif]) }
+        val apercuNeg = CourbeApercu(this).apply { pts = courbeTest(Curve.values()[negatif]) }
+        return card(
+            title("Deux courbes — test"),
+            body("Aperçu seulement : rien n'est envoyé à la manette, qui n'accepte pour l'instant qu'une courbe par stick."),
+            label("Sens positif (vers le haut ou la droite)"),
+            spinner(labels, positif) { positif = it; apercuPos.pts = courbeTest(Curve.values()[it]) },
+            apercuPos,
+            label("Sens négatif (vers le bas ou la gauche)"),
+            spinner(labels, negatif) { negatif = it; apercuNeg.pts = courbeTest(Curve.values()[it]) },
+            apercuNeg
+        )
+    }
+
     /** Courbes relues dans la manette, modes compris. */
     private fun courbesCard(sticks: Boolean, gachettes: Boolean): View {
         val v = mutableListOf<View>(title("Courbes dans la manette"))
         if (sticks) v.add(curvesRow(0x63, "Joystick gauche", "Joystick droit"))
         if (gachettes) v.add(curvesRow(0x65, "Gâchette L2", "Gâchette R2"))
+        if (sticks) v.add(deuxCourbesTest())
         if (sticks) v.addAll(debutMouViews("sticks", 0x63, 0x11, "des deux sticks"))
         if (gachettes) v.addAll(debutMouViews("gachettes", 0x65, 0x15, "des deux gâchettes"))
         if (sticks) v.addAll(boutonsCopie(true))
