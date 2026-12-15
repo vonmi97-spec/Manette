@@ -5439,11 +5439,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         else -> 0
     }
 
-    /** Poids (17 formes dans l'ordre de Curve, STEPPED à 0) : moyenne pondérée qui se rapproche de chaque objectif. Calculés par simulation, à vérifier sur la manette. */
+    /** Poids (20 formes dans l'ordre de Curve, STEPPED à 0) : moyenne pondérée qui se rapproche de chaque objectif. Calculés par simulation, à vérifier sur la manette. */
     private val MELANGE_POIDS: Map<String, DoubleArray> = mapOf(
-        "precis" to doubleArrayOf(0.0, 0.1002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.8842, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0157, 0.0),
-        "equilibre" to doubleArrayOf(0.0095, 0.0, 0.0, 0.0, 0.0848, 0.1181, 0.1237, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1775, 0.016, 0.4704),
-        "reactif" to doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0387, 0.7933, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.053, 0.0, 0.0893, 0.0257)
+        "precis" to doubleArrayOf(0.0, 0.1002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.8842, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0157, 0.0, 0.0, 0.0, 0.0),
+        "equilibre" to doubleArrayOf(0.0087, 0.0939, 0.0239, 0.0035, 0.0904, 0.0233, 0.1359, 0.0, 0.0087, 0.0112, 0.01, 0.0513, 0.0211, 0.0, 0.0567, 0.0201, 0.3772, 0.0427, 0.0031, 0.0183),
+        "reactif" to doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5963, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0406, 0.0, 0.1108, 0.0427, 0.0, 0.2097, 0.0)
     )
 
     /** Courbe de 11 points : moyenne pondérée des 17 formes pour un objectif. */
