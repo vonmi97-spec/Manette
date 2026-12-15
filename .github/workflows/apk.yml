@@ -46,6 +46,7 @@ jobs:
           git -c user.name=build-bot -c user.email=build-bot@users.noreply.github.com commit -qm "APK ${{ github.run_number }}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" apk
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: ManetteConfig-APK
           path: ManetteConfig.apk
