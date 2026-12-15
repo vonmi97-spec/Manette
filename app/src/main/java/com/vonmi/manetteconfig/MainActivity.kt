@@ -5386,7 +5386,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 for (i in 0..3) {
                     val l = lettres[i]
                     ed.putInt("${kind}curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
-                        .putBoolean("${kind}curveOn${l}_${pr}_$side", i < seq.size)
+                        // Les quatre interrupteurs sont allumés ; les couches en trop sont linéaires (sans effet sur le résultat)
+                        .putBoolean("${kind}curveOn${l}_${pr}_$side", true)
                         .putInt("${kind}curveH${l}_${pr}_$side", 0)
                 }
                 ed.apply()
