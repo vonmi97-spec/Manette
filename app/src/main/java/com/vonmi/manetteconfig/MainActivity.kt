@@ -3742,7 +3742,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             sp, sliders, sensBox,
             // Type de zone : radiale (envoyée à la manette), axiale ou pentagone (calcul de l'appli seulement)
             *(if (stick) arrayOf<View>(
-                label("Type de zone (axiale et pentagone : calcul de l'appli seulement)"),
                 spinner(listOf("Radiale (manette)", "Axiale (appli)", "Pentagone (appli)"),
                     if (side == 0) (if (store.active.leftAxial) 1 else if (store.active.leftPenta) 2 else 0)
                     else (if (store.active.rightAxial) 1 else if (store.active.rightPenta) 2 else 0)
