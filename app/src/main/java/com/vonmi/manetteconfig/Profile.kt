@@ -3,7 +3,11 @@ package com.vonmi.manetteconfig
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.PI
+import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.ln
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 enum class Curve(val label: String) {
@@ -11,7 +15,10 @@ enum class Curve(val label: String) {
     DYNAMIC("Dynamique (courbe en S)"),
     EXPO("Exponentielle (précise au centre)"),
     SMOOTH("Douce (très précise)"),
-    AGGRESSIVE("Agressive (réactive)");
+    AGGRESSIVE("Agressive (réactive)"),
+    SINUSOIDAL("Sinusoïdale (rapide au début, ralentit en fin de course)"),
+    LOGARITHMIC("Logarithmique (réactive, puis plus douce)"),
+    STEPPED("Par paliers (5 niveaux fixes)");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -19,6 +26,14 @@ enum class Curve(val label: String) {
         EXPO -> x * x
         SMOOTH -> x * x * x
         AGGRESSIVE -> sqrt(x)
+        SINUSOIDAL -> sin(x * PI.toFloat() / 2f)
+        LOGARITHMIC -> ln(1f + LOG_K * x) / ln(1f + LOG_K)
+        STEPPED -> floor(x * STEPS) / STEPS
+    }
+
+    private companion object {
+        const val LOG_K = 9f
+        const val STEPS = 5f
     }
 }
 
