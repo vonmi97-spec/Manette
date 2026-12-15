@@ -5404,6 +5404,23 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1900)
     }
 
+    /** Recalcule, pour tous les jeux, la combinaison de chaque côté avec toutes les courbes et l'enregistre en préréglage nommé (sans l'activer). */
+    private fun refairePreReglagesJeux(): Int {
+        var n = 0
+        for (g in JEUX_REGLAGE) for (stick in listOf(true, false)) {
+            val objectifs = (if (stick) OBJECTIFS_JEU else OBJECTIFS_GACHETTES)[g.id] ?: continue
+            for (side in 0..1) {
+                val (_, pts) = combinaisonPour(if (side == 0) objectifs.first else objectifs.second)
+                val cote = if (stick) (if (side == 0) "Gauche" else "Droit") else (if (side == 0) "L2" else "R2")
+                val nom = "${g.nom} · $cote"
+                val liste = savedPresets(stick); liste.removeAll { it.first == nom }
+                liste.add(nom to pts); storePresets(stick, liste)
+                n++
+            }
+        }
+        return n
+    }
+
     private fun jeuReglageActif(g: JeuReglage, pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("${g.id}Avant_$pr")
 
     private fun jeuReglageActiver(g: JeuReglage) {
@@ -5491,6 +5508,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1}, les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes (Boost…) restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main."))
         actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${it.resume}")) }
+        vues.add(button("Refaire les préréglages de tous les jeux") {
+            val n = refairePreReglagesJeux()
+            toast("$n préréglages de jeux refaits avec toutes les courbes")
+            rebuildKeepScroll()
+        })
         return card(*vues.toTypedArray())
     }
 
