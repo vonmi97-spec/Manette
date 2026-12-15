@@ -1141,7 +1141,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", versT(c)).apply()
                     applyLayers() })
             }
-            v.add(repliable(cotes[sd], bloc))
+            v.add(repliable(cotes[sd], bloc, couleur = if (kind == "stick") COULEUR_STICK else COULEUR_GACHETTE))
         }
         v.add(dualCurveCard(kind == "stick"))
         return card(*v.toTypedArray())
@@ -2377,7 +2377,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val labels = ordre.map { it.label }
         val v = mutableListOf<View>(
             title(if (stick) "Courbes par stick" else "Courbes par gâchette"),
-            body("Chaque ${if (stick) "stick" else "gâchette"} peut avoir jusqu'à quatre couches. Interrupteur allumé = la couche s'applique. Les couches allumées s'associent en une seule courbe, envoyée à la manette. Aucune allumée = linéaire.")
+            body("Chaque ${if (stick) "stick" else "gâchette"} peut avoir jusqu'à quatre couches. Interrupteur allumé = la couche s'applique. Les couches allumées s'associent en une seule courbe, envoyée à la manette. Aucune allumée = linéaire."),
+            body("Repères : sticks en bleu, gâchettes en violet. Courbe 1 en orange, courbe 2 en vert, courbe 3 en jaune, courbe 4 en blanc.")
         )
         for (side in 0..1) {
             val bloc = ArrayList<View>()
@@ -2392,6 +2393,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 allumees[i] = prefs.getBoolean("${kind}curveOn${'A' + i}_${pr}_$side", i < 2)
                 place[i] = prefs.getInt("${kind}curveH${'A' + i}_${pr}_$side", 0).coerceIn(-20, 20)
                 apercus[i].pts = decaler(courbeTest(Curve.values()[formes[i]]), place[i])
+                apercus[i].couleur = COULEURS_COURBES[i]
             }
             fun courbeFinale(): List<Pair<Int, Int>> {
                 val actives = (0..3).filter { allumees[it] }.map { decaler(courbeTest(Curve.values()[formes[it]]), place[it]) }
@@ -2418,7 +2420,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     nbAllumees >= 2 -> "● Courbe ${i + 1} — associée"
                     else -> "● Courbe ${i + 1} — active seule"
                 }
-                bloc.add(texte(etat, 14f, if (allumees[i]) ACCENT else MUTED, allumees[i]))
+                bloc.add(texte(etat, 14f, if (allumees[i]) COULEURS_COURBES[i] else MUTED, allumees[i]))
                 bloc.add(switchRow("Courbe ${i + 1} activée", allumees[i]) { on ->
                     allumees[i] = on
                     prefs.edit().putBoolean("${kind}curveOn${lettre}_${pr}_$side", on).apply()
@@ -2457,7 +2459,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         toast("« $n » enregistré ✔"); rebuildKeepScroll()
                     }.setNegativeButton("Annuler", null).show()
             })
-            v.add(repliable(nom, bloc))
+            v.add(repliable(nom, bloc, couleur = if (stick) COULEUR_STICK else COULEUR_GACHETTE))
         }
         return card(*v.toTypedArray())
     }
@@ -5668,7 +5670,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private fun rounded(color: Int, r: Float) = GradientDrawable().apply { setColor(color); cornerRadius = r }
 
     /** Sous-menu repliable : toucher le titre déplie ou replie son contenu. */
-    private fun repliable(titre: String, contenu: List<View>, ouvert: Boolean = true): View {
+    private fun repliable(titre: String, contenu: List<View>, ouvert: Boolean = true, couleur: Int = ACCENT): View {
         val corps = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = if (ouvert) View.VISIBLE else View.GONE
@@ -5676,7 +5678,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         val entete = TextView(this).apply {
             text = (if (ouvert) "▾ " else "▸ ") + titre
-            textSize = 15f; setTextColor(ACCENT); typeface = Typeface.DEFAULT_BOLD
+            textSize = 15f; setTextColor(couleur); typeface = Typeface.DEFAULT_BOLD
             setPadding(0, dp(8), 0, dp(8))
         }
         entete.setOnClickListener {

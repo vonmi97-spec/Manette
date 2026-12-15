@@ -10,6 +10,10 @@ import kotlin.math.min
 
 const val ACCENT = 0xFFFF8A1F.toInt()
 const val ACCENT2 = 0xFFFFC07A.toInt()
+/** Repères de couleur : sticks en bleu, gâchettes en violet, courbes 1 à 4 dans cet ordre. */
+const val COULEUR_STICK = 0xFF4FC3F7.toInt()
+const val COULEUR_GACHETTE = 0xFFC070FF.toInt()
+val COULEURS_COURBES = intArrayOf(0xFFFF8A1F.toInt(), 0xFF66BB6A.toInt(), 0xFFFFD54F.toInt(), 0xFFFFFFFF.toInt())
 const val BG = 0xFF222326.toInt()
 const val CARD = 0xFF2E2F33.toInt()
 const val CHIP = 0xFF45474D.toInt()
@@ -289,6 +293,7 @@ class EditablePointsView(ctx: Context, private val freeX: Boolean = false,
 /** Aperçu d'une courbe : course du stick ou de la gâchette (horizontal) → valeur envoyée au jeu (vertical). */
 class CourbeApercu(ctx: Context) : View(ctx) {
     var pts: List<Pair<Int, Int>> = (0..10).map { it * 10 to it * 10 }
+    var couleur: Int = ACCENT
     private val axe = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55FFFFFF; strokeWidth = 2f; style = Paint.Style.STROKE }
     private val diag = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66FFFFFF.toInt(); strokeWidth = 2f; pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f, 10f), 0f); style = Paint.Style.STROKE }
     private val trait = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT; strokeWidth = 6f; style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND }
@@ -314,6 +319,7 @@ class CourbeApercu(ctx: Context) : View(ctx) {
             val px = g + (d - g) * x / 100f; val py = bas - (bas - h0) * y / 100f
             if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
         }
+        trait.color = couleur
         c.drawPath(path, trait)
         if (pts.size >= 2) c.drawText("5 % de course → ${sortie(5)} % envoyé   ·   20 % → ${sortie(20)} %   ·   50 % → ${sortie(50)} %", g, 30f, txt)
     }
