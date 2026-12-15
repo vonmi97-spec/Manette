@@ -856,9 +856,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         else -> 0
     }
 
-    /** Type de courbe imposé par la hauteur du stick, si l'adaptation automatique est active : 2 ultra raide, 1 très raide, 0 réglable ; null si pas de règle. */
+    /** Type de courbe imposé par la hauteur du stick (ou la course de la gâchette), si l'adaptation automatique est active : 2 ultra raide, 1 très raide, 0 réglable ; null si pas de règle. */
     private fun raideurHauteur(pr: Int, kind: String, side: Int): Int? {
-        if (kind != "stick" || !adaptationAuto(pr, kind)) return null
+        if (!adaptationAuto(pr, kind)) return null
+        // Gâchettes : la course choisie fait le même travail que la hauteur des sticks (course courte = réponse vive)
+        if (kind == "trig") return when (courseFin(pr, side)) {
+            1, 2 -> 2
+            5, 10 -> 1
+            null -> null
+            else -> 0
+        }
+        if (kind != "stick") return null
         return when (hauteurActive(pr, side)) {
             "ultra" -> 2
             "haut" -> 1
@@ -1072,7 +1080,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
             prefs.edit().putBoolean("adapt_${pr}_$kind", on).apply()
             applyLayers() })
-        v.add(body("Active par défaut. Quand une courbe raide est choisie (très raide, ultra raide, ou curseur à 100 ou plus), l'appli règle seule la zone intérieure au minimum utile" + (if (kind == "stick") " (8 % très raide, 15 % ultra raide) et active l'anti-dérive" else " (2 % très raide, 4 % ultra raide)") + ". Ce sont des règles fixes, pas une vraie IA ; un réglage coupé reste coupé." + (if (kind == "stick") " Pour les sticks, la hauteur choisit aussi le type : ultra hauts → ultra raide, hauts → très raide, mi-hauteur et plus bas → réglable." else "")))
+        v.add(body("Active par défaut. Quand une courbe raide est choisie (très raide, ultra raide, ou curseur à 100 ou plus), l'appli règle seule la zone intérieure au minimum utile" + (if (kind == "stick") " (8 % très raide, 15 % ultra raide) et active l'anti-dérive" else " (2 % très raide, 4 % ultra raide)") + ". Ce sont des règles fixes, pas une vraie IA ; un réglage coupé reste coupé." + (if (kind == "stick") " Pour les sticks, la hauteur choisit aussi le type : ultra hauts → ultra raide, hauts → très raide, mi-hauteur et plus bas → réglable." else " Pour les gâchettes, la course choisit aussi le type : 100 % à 2 % ou moins → ultra raide, 100 % à 5 % ou 10 % → très raide, sinon réglable.")))
         fun bascule(cat: String, sd: Int) = { actif: Boolean ->
             if (!layersReady()) rebuildKeepScroll() else {
                 prefs.edit().putBoolean("neutre_${pr}_${kind}_${cat}_$sd", !actif).apply()
