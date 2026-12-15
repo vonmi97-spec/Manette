@@ -241,7 +241,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onPause() {
         super.onPause()
         releaseAll()
-        setStreams(0)
+        setStreams(if (gachettesSuiviActif()) 2 else 0)
         saveState()
         inputManager.unregisterInputDeviceListener(this)
         store.save()
@@ -1722,7 +1722,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private var streaming = 0
     private val trigMax = IntArray(4) { 1 }
 
-    private fun modeFor(tab: Int) = when (tab) { 2 -> if (stickSub == 0) 1 else 0; 3 -> if (trigSub == 0) 2 else 0; else -> 0 }
+    private fun gachettesSuiviActif(): Boolean {
+        val p = getSharedPreferences("etat", MODE_PRIVATE); val pr = scufProfile
+        return (0..1).any { p.contains("tient_${pr}_$it") || p.contains("relache_${pr}_$it") }
+    }
+
+    /** Flux demandé : 0 aucun, 1 sticks, 2 gâchettes, 3 les deux (les gâchettes sont ajoutées tant qu'un réglage tenue / lâchée existe). */
+    private fun modeFor(tab: Int): Int {
+        val base = when (tab) { 2 -> if (stickSub == 0) 1 else 0; 3 -> if (trigSub == 0) 2 else 0; else -> 0 }
+        return if (!gachettesSuiviActif()) base else when (base) { 0 -> 2; 1 -> 3; else -> base }
+    }
 
     /** 0 = aucun flux, 1 = sticks, 2 = gâchettes. */
     // ----- Polling automatique selon l'activité des sticks -----
@@ -1884,9 +1893,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 pollAutoMouvement(v(0), v(1), v(4), v(5))
                 if (assistPhase in 1..2) assistFeed(v(0), v(1), v(4), v(5))
             }
-            7 -> if (liveT.size == 2 && payload.size >= 6) {
+            7 -> if (payload.size >= 6) {
                 val b = IntArray(4) { payload[2 + it].toInt() and 0xFF }
                 for (i in 0..3) if (b[i] > trigMax[i]) trigMax[i] = b[i]
+                // Suivi tenue / lâchée : position réelle de chaque gâchette (octets 0 et 2), échelle connue une fois enfoncée à fond (au moins 20)
+                gachetteVal[0] = if (trigMax[0] >= 20) b[0].toFloat() / trigMax[0] else 0f
+                gachetteVal[1] = if (trigMax[2] >= 20) b[2].toFloat() / trigMax[2] else 0f
+                dernierSignal = System.currentTimeMillis()
+                suiviGachettes(); majInfoSuivi()
+                if (liveT.size != 2) return
                 // Échelle ajustée à l'amplitude reçue (format des gâchettes pas encore confirmé)
                 fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1)
                 for (k in 0..1) { liveT[k].zoneInt = zone16(0x15, k, 0); liveT[k].zoneExt = zone16(0x15, k, 2); liveT[k].preset = zonesDePreset(0x15, k) }
@@ -2381,7 +2396,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("🎯 Action de chaque gâchette"),
             body("Choisis ce que fait chaque gâchette : la courbe et la course s'adaptent et sont écrites dans la manette tout de suite. Version $version.")
         )
-        val info = body("En attente d'un signal des gâchettes : appuie sur L2 ou R2 (appli au premier plan, manette connectée au téléphone).")
+        val info = body("En attente d'un signal des gâchettes : appuie sur L2 ou R2 (la manette doit être connectée à l'appli).")
         suiviInfo = info
         v.add(info)
         main.removeCallbacks(infoTick); main.postDelayed(infoTick, 500)
@@ -2405,13 +2420,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     val nouveau = if (k == 0) null else ACTIONS_GACHETTE[k - 1].id
                     if (nouveau == prefs.getString(clePref, null)) return@spinner
                     prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
+                    setStreams(modeFor(currentTab))
                     toast(if (nouveau == null) "Plus de changement quand je $quand $cote"
                         else "Quand je $quand $cote : $autre passera à ${ACTIONS_GACHETTE.first { it.id == nouveau }.nom}")
                 })
             }
             v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
         }
-        v.add(body("Le suivi au relâchement ne marche que si l'appli est au premier plan et la manette connectée au téléphone. Sur console ou PC, ou avec un jeu devant l'appli, la manette garde la dernière action écrite."))
+        v.add(body("Le suivi passe par la connexion Bluetooth de l'appli avec la manette, la même que les barres : il ne dépend pas de l'endroit où tu joues. Il reste actif appli en arrière-plan, mais Android peut la fermer au bout d'un moment : l'appli doit rester connectée."))
         return card(*v.toTypedArray())
     }
 
@@ -5443,7 +5459,6 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     private val gachetteTenue = BooleanArray(2)
     private val gachetteVal = FloatArray(2)
-    private val gachetteCle = BooleanArray(2)
     private var dernierAuto = 0L
     private var dernierSignal = 0L
     private var infoMaj = 0L
@@ -5468,21 +5483,21 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val now = System.currentTimeMillis()
         if (!force && now - infoMaj < 150) return
         infoMaj = now
-        val etat = if (now - dernierSignal < 3000) "manette vue par le téléphone"
-            else "aucun signal de la manette : l'appli n'est pas au premier plan, ou la manette n'est pas connectée au téléphone"
+        val etat = if (now - dernierSignal < 3000) "signal des gâchettes reçu"
+            else "aucun signal des gâchettes : la manette n'est pas connectée à l'appli (Bluetooth)"
         t.text = "L2 ${(gachetteVal[0] * 100).toInt()} % · R2 ${(gachetteVal[1] * 100).toInt()} % — $etat\nDernier changement : $dernierChangementGachette"
     }
 
     /**
-     * Suit L2 et R2 (appli au premier plan, manette connectée au téléphone), en axes comme en boutons.
+     * Suit L2 et R2 par le flux Bluetooth de l'appli avec la manette (celui des barres de la page Gâchettes).
      * Tenue : l'autre gâchette passe à l'action « quand je tiens » ; lâchée : à l'action « quand je lâche ».
      * Seuils 35 % (tenue) et 10 % (lâchée) pour éviter les rebonds.
      */
     private fun suiviGachettes() {
         for (s in 0..1) {
             val v = gachetteVal[s]
-            val tenue = v > 0.35f || gachetteCle[s]
-            val lachee = v < 0.10f && !gachetteCle[s]
+            val tenue = v > 0.35f
+            val lachee = v < 0.10f
             val prefs = getSharedPreferences("etat", MODE_PRIVATE)
             val pr = scufProfile
             if (!gachetteTenue[s]) {
@@ -5993,9 +6008,6 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val rx = ev.getAxisValue(MotionEvent.AXIS_Z); val ry = ev.getAxisValue(MotionEvent.AXIS_RZ)
         val lt = maxOf(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE))
         val rt = maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS))
-        gachetteVal[0] = lt; gachetteVal[1] = rt
-        dernierSignal = System.currentTimeMillis()
-        suiviGachettes(); majInfoSuivi()
 
         leftStick?.let {
             val (ox, oy) = if (p.leftAxial) processStickAxial(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
@@ -6025,12 +6037,6 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     }
 
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
-        if ((ev.keyCode == KeyEvent.KEYCODE_BUTTON_L2 || ev.keyCode == KeyEvent.KEYCODE_BUTTON_R2) && (isFromController(ev.source) || KeyEvent.isGamepadButton(ev.keyCode))
-            && ev.action != KeyEvent.ACTION_MULTIPLE) {
-            gachetteCle[if (ev.keyCode == KeyEvent.KEYCODE_BUTTON_L2) 0 else 1] = ev.action == KeyEvent.ACTION_DOWN
-            dernierSignal = System.currentTimeMillis()
-            suiviGachettes(); majInfoSuivi()
-        }
         if (mesureOn && (isFromController(ev.source) || KeyEvent.isGamepadButton(ev.keyCode)) && ev.keyCode != KeyEvent.KEYCODE_BACK) {
             if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) { mesureAppuis.add(ev.eventTime); mesureDernier = keyName(ev.keyCode) }
             return true
