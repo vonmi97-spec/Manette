@@ -2413,6 +2413,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             v.add(label(nom))
             for (i in 0..2) {
                 val lettre = 'A' + i
+                val nbAllumees = allumees.count { it }
+                val etat = when {
+                    !allumees[i] -> "○ Courbe ${i + 1} — coupée"
+                    nbAllumees >= 2 -> "● Courbe ${i + 1} — associée"
+                    else -> "● Courbe ${i + 1} — active seule"
+                }
+                v.add(texte(etat, 14f, if (allumees[i]) ACCENT else MUTED, allumees[i]))
                 v.add(switchRow("Courbe ${i + 1} activée", allumees[i]) { on ->
                     allumees[i] = on
                     prefs.edit().putBoolean("${kind}curveOn${lettre}_${pr}_$side", on).apply()
