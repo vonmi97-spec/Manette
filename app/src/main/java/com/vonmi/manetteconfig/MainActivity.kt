@@ -5422,13 +5422,14 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 val (seq, pts) = combinaisonPour(objectif)
                 // Forme du stick adaptée à l'action : précis = cercle, équilibré = carré arrondi, réactif = carré
                 if (stick) {
-                    ed.putInt("formeStick_${pr}_$side", formePour(objectif))
+                    val forme = formePour(objectif, side)
+                    ed.putInt("formeStick_${pr}_$side", forme)
                     // Type de diagonale (calcul de l'appli) : on garde le choix d'avant pour le remettre au retrait du jeu
                     val prof = store.active
                     val cleDiag = "diagAvant_${pr}_$side"
                     if (!getSharedPreferences("etat", MODE_PRIVATE).contains(cleDiag))
                         ed.putInt(cleDiag, if (side == 0) (if (prof.leftAxial) 1 else if (prof.leftPenta) 2 else 0) else (if (prof.rightAxial) 1 else if (prof.rightPenta) 2 else 0))
-                    val t = diagonalePour(objectif)
+                    val t = diagonalePour(forme)
                     if (side == 0) { prof.leftAxial = t == 1; prof.leftPenta = t == 2 } else { prof.rightAxial = t == 1; prof.rightPenta = t == 2 }
                     store.save()
                 }
@@ -5463,18 +5464,23 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1900)
     }
 
-    /** Forme du stick dans la manette selon l'objectif : 0 cercle, 1 carré arrondi, 2 carré. */
-    private fun formePour(objectif: String): Int = when (objectif) {
-        "reactif" -> 2
-        "precis" -> 0
+    /**
+     * Forme du stick dans la manette : 0 cercle, 1 carré arrondi, 2 carré.
+     * En diagonale, à même poussée, le cercle donne 71 % de la force d'un axe, le carré arrondi 84 %, le carré 100 % (modèle de simulation).
+     * Stick gauche (déplacement) : carré, sauf objectif précis. Stick droit (caméra, visée) : suit l'objectif.
+     */
+    private fun formePour(objectif: String, side: Int): Int = when {
+        objectif == "precis" -> 0
+        side == 0 -> 2
+        objectif == "reactif" -> 2
         else -> 1
     }
 
-    /** Type de diagonale du stick (calcul de l'appli) selon l'objectif : 0 radiale, 1 axiale, 2 pentagone. */
-    private fun diagonalePour(objectif: String): Int = when (objectif) {
-        "reactif" -> 1
-        "precis" -> 0
-        else -> 2
+    /** Type de diagonale du stick (calcul de l'appli) qui suit la forme : 0 radiale, 1 axiale, 2 pentagone. */
+    private fun diagonalePour(forme: Int): Int = when (forme) {
+        2 -> 1
+        1 -> 2
+        else -> 0
     }
 
     /** Hauteur de la courbe (−20 à +20) selon l'objectif : réactif monte la courbe, précis la baisse. */
