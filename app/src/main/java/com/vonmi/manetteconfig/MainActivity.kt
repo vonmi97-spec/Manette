@@ -5349,20 +5349,30 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         return meilleur ?: (listOf(Curve.LINEAR) to courbeTest(Curve.LINEAR))
     }
 
-    /** Remplit les quatre couches des sticks du jeu avec l'association adaptée à son objectif. */
+    /** Objectif des gâchettes (L2, R2) selon le jeu. */
+    private val OBJECTIFS_GACHETTES = mapOf(
+        "fc24" to ("equilibre" to "reactif"), "f1" to ("precis" to "precis"),
+        "dav" to ("equilibre" to "equilibre"), "w3" to ("equilibre" to "equilibre"),
+        "nba2k26" to ("equilibre" to "reactif"), "swo" to ("precis" to "equilibre"))
+
+    /** Remplit les quatre couches des sticks et des gâchettes du jeu avec l'association adaptée à leur objectif. */
     private fun combinerPourJeu(g: JeuReglage, pr: Int) {
-        val objectifs = OBJECTIFS_JEU[g.id] ?: return
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         val lettres = listOf("A", "B", "C", "D")
-        for (side in 0..1) {
-            val (seq, pts) = combinaisonPour(if (side == 0) objectifs.first else objectifs.second)
-            for (i in 0..3) {
-                val l = lettres[i]
-                ed.putInt("curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
-                    .putBoolean("curveOn${l}_${pr}_$side", i < seq.size)
-                    .putInt("curveH${l}_${pr}_$side", 0)
+        for (stick in listOf(true, false)) {
+            val objectifs = (if (stick) OBJECTIFS_JEU else OBJECTIFS_GACHETTES)[g.id] ?: continue
+            val kind = if (stick) "" else "trig"
+            for (side in 0..1) {
+                val (seq, pts) = combinaisonPour(if (side == 0) objectifs.first else objectifs.second)
+                for (i in 0..3) {
+                    val l = lettres[i]
+                    ed.putInt("${kind}curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
+                        .putBoolean("${kind}curveOn${l}_${pr}_$side", i < seq.size)
+                        .putInt("${kind}curveH${l}_${pr}_$side", 0)
+                }
+                ed.apply()
+                if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
             }
-            saveStickPreset(side, pts)
         }
         ed.apply()
     }
