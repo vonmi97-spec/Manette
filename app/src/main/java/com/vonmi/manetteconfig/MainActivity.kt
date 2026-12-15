@@ -5413,6 +5413,12 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                         .putInt("${kind}curveH${l}_${pr}_$side", if (i == 0) hauteurPour(objectif) else 0)
                 }
                 ed.apply()
+                // Gâchette : la course suit la première couche choisie pour le jeu (préréglage de course adapté)
+                if (!stick) {
+                    val pct = formeCourse(seq.firstOrNull() ?: Curve.LINEAR)
+                    ed.putInt("course_${pr}_$side", pct).apply()
+                    trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
+                }
                 if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
                 // Chaque côté devient aussi un préréglage nommé, à part (ex. « EA FC 24 · Gauche »)
                 val cote = if (stick) (if (side == 0) "Gauche" else "Droit") else (if (side == 0) "L2" else "R2")
