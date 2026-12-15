@@ -2449,6 +2449,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         prefs.edit().putInt("${kind}curve${lettre}_${pr}_$side", ord).apply()
                         apercus[i].pts = decaler(courbeTest(Curve.values()[ord]), place[i])
                         appliquer()
+                        if (stick) main.post { rebuildKeepScroll() }
                     })
                     bloc.add(slider("Place de la courbe (− bas, + haut)", -20, 20, place[i], " %") { d ->
                         place[i] = d
@@ -2457,9 +2458,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         appliquer()
                     })
                     if (stick) {
-                        // Forme du stick propre à cette couche : les formes des couches allumées se combinent en une seule (la plus ouverte)
-                        bloc.add(spinner(listOf("Forme : aucune", "Forme : Cercle", "Forme : Carré arrondi", "Forme : Carré"),
-                            prefs.getInt("curveForme${lettre}_${pr}_$side", 0).coerceIn(0, 3)) { k ->
+                        // Forme du stick de cette couche : automatique (suit la courbe), choisie ou aucune. Les couches allumées se combinent (la plus ouverte).
+                        val auto = formeAutoPour(Curve.values()[formes[i]])
+                        bloc.add(spinner(listOf("Forme : automatique — " + (auto?.let { FORMES[it] } ?: "aucune pour cette courbe"),
+                            "Forme : Cercle", "Forme : Carré arrondi", "Forme : Carré", "Forme : aucune"),
+                            prefs.getInt("curveForme${lettre}_${pr}_$side", 0).coerceIn(0, 4)) { k ->
                             if (k == prefs.getInt("curveForme${lettre}_${pr}_$side", 0)) return@spinner
                             prefs.edit().putInt("curveForme${lettre}_${pr}_$side", k).apply()
                             appliquer()
@@ -3805,6 +3808,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 .setPositiveButton("Écrire") { _, _ ->
                     sendCurve(read, side, pts)
                     startVerify()
+                    if (stick) {
+                        val f = if (sel < customIdx) formeAutoPour(Curve.values()[sel])
+                            else if (sel > customIdx) getSharedPreferences("etat", MODE_PRIVATE).getInt("presetForme_${saved[sel - customIdx - 1].first}", -1).takeIf { it in 0..2 }
+                            else null
+                        if (f != null) {
+                            majDiagonale(side, f)
+                            main.postDelayed({ writeAdv(0x13, side) { it[0] = f.toByte() } }, 800)
+                        }
+                    }
                 }.setNegativeButton("Annuler", null).show()
         })
         content.addView(card(*views.toTypedArray()))
@@ -5466,6 +5478,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 liste.add(nom to pts); storePresets(stick, liste)
                 // Ce préréglage devient celui affiché et choisi dans l'éditeur pour ce côté
                 ed.putString("presetNom_${pr}_${if (stick) "s" else "t"}$side", nom)
+                if (stick) ed.putInt("presetForme_$nom", formePour(objectif, side))
                 presetSel.remove((if (stick) "s" else "t") + side)
             }
         }
@@ -5486,20 +5499,41 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         else -> 1
     }
 
-    /** Forme finale d'un stick : la plus ouverte (carré > carré arrondi > cercle) entre le jeu actif et les couches de courbe allumées ; null si aucune n'en impose. */
+    private val COUCHES_DEFAUT = intArrayOf(Curve.AGGRESSIVE.ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.ordinal, Curve.LINEAR.ordinal)
+
+    /**
+     * Forme automatique d'une courbe d'après sa réactivité (sortie moyenne) : sous 38 % cercle, jusqu'à 60 % carré arrondi, au-delà carré.
+     * La courbe linéaire n'impose aucune forme (null). Seuils issus de la simulation, à vérifier à la main.
+     */
+    private fun formeAutoPour(c: Curve): Int? {
+        if (c == Curve.LINEAR) return null
+        val e = (0..100).map { c.apply(it / 100f).toDouble() }.average()
+        return when { e < 0.38 -> 0; e < 0.60 -> 1; else -> 2 }
+    }
+
+    /**
+     * Forme finale d'un stick : la plus ouverte (carré > carré arrondi > cercle) entre le jeu actif et les couches de courbe allumées ; null si rien n'en impose.
+     * Chaque couche suit sa courbe (automatique), une forme choisie, ou aucune. Sans réglage de couche enregistré pour ce stick, les couches par défaut n'imposent rien.
+     */
     private fun formeFinale(pr: Int, side: Int): Int? {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val jeu = prefs.getInt("formeStick_${pr}_$side", -1).takeIf { it in 0..2 }
-        val couches = (0..3).mapNotNull { i ->
-            if (!prefs.getBoolean("curveOn${'A' + i}_${pr}_$side", i < 2)) null
-            else prefs.getInt("curveForme${'A' + i}_${pr}_$side", 0).takeIf { it in 1..3 }?.minus(1)
+        val utilisee = (0..3).any { prefs.contains("curve${'A' + it}_${pr}_$side") || prefs.contains("curveOn${'A' + it}_${pr}_$side") }
+        val couches: List<Int> = if (!utilisee) emptyList() else (0..3).mapNotNull { i ->
+            if (!prefs.getBoolean("curveOn${'A' + i}_${pr}_$side", i < 2)) return@mapNotNull null
+            // 0 automatique (suit la courbe), 1 à 3 forme choisie, 4 aucune
+            when (val v = prefs.getInt("curveForme${'A' + i}_${pr}_$side", 0)) {
+                0 -> formeAutoPour(Curve.values()[prefs.getInt("curve${'A' + i}_${pr}_$side", COUCHES_DEFAUT[i]).coerceIn(0, Curve.values().size - 1)])
+                in 1..3 -> v - 1
+                else -> null
+            }
         }
         return (listOfNotNull(jeu) + couches).maxOrNull()
     }
 
     /** Aligne le type de diagonale de l'appli (axiale, pentagone, radiale) sur la forme finale du stick. */
-    private fun majDiagonale(side: Int) {
-        val f = formeFinale(scufProfile, side) ?: return
+    private fun majDiagonale(side: Int, forme: Int? = formeFinale(scufProfile, side)) {
+        val f = forme ?: return
         val t = diagonalePour(f)
         val prof = store.active
         if (side == 0) { prof.leftAxial = t == 1; prof.leftPenta = t == 2 } else { prof.rightAxial = t == 1; prof.rightPenta = t == 2 }
@@ -5613,7 +5647,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         applyLayers()
         main.postDelayed({
             for (i in 0..3) ecrireZone16(if (i < 2) 0x11 else 0x15, i % 2, 0, g.zones[i])
-            for (sd in 0..1) writeAdv(0x13, sd) { it[0] = 0; it[3] = 1; it[4] = 2 }   // forme ronde, anti-dérive active, minuteur 2 s
+            for (sd in 0..1) { val f = (formeFinale(pr, sd) ?: 0).toByte(); writeAdv(0x13, sd) { it[0] = f; it[3] = 1; it[4] = 2 } }   // forme du jeu et des courbes, anti-dérive active, minuteur 2 s
             toast("${g.nom} : réglages appliqués")
             rebuildKeepScroll()
         }, 1800)
