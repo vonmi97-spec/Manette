@@ -2381,8 +2381,43 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             apercuPos,
             label("Sens négatif (vers le bas ou la gauche)"),
             spinner(labels, negatif) { negatif = it; apercuNeg.pts = courbeTest(Curve.values()[it]) },
-            apercuNeg
+            apercuNeg,
+            body("Test d'écriture sûr : écrit une courbe de test avec les codes connus, la relit, puis remet la courbe d'origine."),
+            button("Test d'écriture : stick gauche") { testEcritureSure(0) },
+            button("Test d'écriture : stick droit") { testEcritureSure(1) }
         )
+    }
+
+    private fun pareilCourbe(a: List<Pair<Int, Int>>, b: List<Pair<Int, Int>>) =
+        a.size == b.size && a.zip(b).all { (x, y) -> kotlin.math.abs(x.second - y.second) <= 2 }
+
+    /** Écrit une courbe de test, la relit, puis remet la courbe d'origine (codes connus uniquement). */
+    private fun testEcritureSure(side: Int) {
+        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+        val pr = scufProfile
+        val orig = points(cfg[cfgKey(0x63, pr, side)])?.takeIf { it.size == 11 }
+            ?: run { toast("Relis d'abord les courbes (touche « Relire »)"); return }
+        val nom = if (side == 0) "gauche" else "droit"
+        AlertDialog.Builder(this)
+            .setMessage("Test sur le stick $nom : la courbe sera remplacée par une courbe de test, relue, puis remise à l'identique. Continuer ?")
+            .setPositiveButton("Lancer") { _, _ ->
+                val test = courbeTest(if (orig == courbeTest(Curve.EXPO)) Curve.LINEAR else Curve.EXPO)
+                getSharedPreferences("etat", MODE_PRIVATE).edit().putString("testOrig_${pr}_$side", ptsToStr(orig)).apply()
+                sendCurve(0x63, side, test)
+                main.postDelayed({
+                    val ecrit = points(cfg[cfgKey(0x63, pr, side)])?.let { pareilCourbe(it, test) } ?: false
+                    sendCurve(0x63, side, orig)
+                    main.postDelayed({
+                        val remis = points(cfg[cfgKey(0x63, pr, side)])?.let { pareilCourbe(it, orig) } ?: false
+                        if (remis) getSharedPreferences("etat", MODE_PRIVATE).edit().remove("testOrig_${pr}_$side").apply()
+                        AlertDialog.Builder(this)
+                            .setTitle("Résultat du test (stick $nom)")
+                            .setMessage("Courbe de test relue par la manette : ${if (ecrit) "oui" else "non"}\nCourbe d'origine remise : ${if (remis) "oui" else "non, relis les courbes et vérifie le stick"}")
+                            .setPositiveButton("OK", null).show()
+                    }, 2500)
+                }, 2500)
+            }
+            .setNegativeButton("Annuler", null).show()
     }
 
     /** Courbes relues dans la manette, modes compris. */
