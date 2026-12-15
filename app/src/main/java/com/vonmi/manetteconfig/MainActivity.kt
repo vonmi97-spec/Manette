@@ -5183,8 +5183,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             // Préréglage de courbe choisi pour ce jeu : sensibilité des sticks, course des gâchettes
             val pre = if (i < 2) g.sens[sd] else g.course[sd]
             if (pre >= 0) { if (i < 2) ed.putInt("sens_${pr}_$sd", pre) else ed.putInt("course_${pr}_$sd", COURSES[pre].second) }
+            // Gâchette : l'éditeur avancé suit la course du jeu (100 % atteint à ce pourcentage, début à 0 %)
+            if (i >= 2 && pre >= 0) { trigMode[sd] = 0; trigStart[sd] = 0; trigEnd[sd] = COURSES[pre].second; saveTrigPreset(sd, null) }
         }
         ed.apply()
+        saveState()
         applyLayers()
         main.postDelayed({
             for (i in 0..3) ecrireZone16(if (i < 2) 0x11 else 0x15, i % 2, 0, g.zones[i])
