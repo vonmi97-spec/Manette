@@ -5347,32 +5347,41 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     /** Meilleure association (1 à 4 couches, sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
     private fun combinaisonPour(objectif: String): Pair<List<Curve>, List<Pair<Int, Int>>> {
-        // Cibles de réponse à 10, 25, 50, 75 et 90 % de course (5 points, au lieu de 3 : les nouvelles courbes peuvent alors être choisies)
-        val cible = when (objectif) { "precis" -> listOf(2, 5, 20, 50, 85); "reactif" -> listOf(30, 50, 75, 90, 97); else -> listOf(10, 20, 50, 80, 92) }
+        // Courbe cible complète (0 à 100 %) : chaque combinaison est jugée sur les 101 valeurs de sortie, pas sur quelques points
+        val points = when (objectif) {
+            "precis" -> listOf(0 to 0, 10 to 2, 25 to 5, 50 to 20, 75 to 50, 90 to 85, 100 to 100)
+            "reactif" -> listOf(0 to 0, 10 to 30, 25 to 50, 50 to 75, 75 to 90, 90 to 97, 100 to 100)
+            else -> listOf(0 to 0, 10 to 10, 25 to 20, 50 to 50, 75 to 80, 90 to 92, 100 to 100)
+        }
+        val cible = IntArray(101) { x ->
+            val (a, b) = points.zipWithNext().first { (a, b) -> x >= a.first && x <= b.first }
+            Math.round(a.second + (b.second - a.second).toFloat() * (x - a.first) / (b.first - a.first))
+        }
+        fun reponse(seq: List<Curve>): IntArray = IntArray(101) { x ->
+            var y = x / 100f
+            for (c in seq) y = c.apply(y)
+            Math.round(y * 100f).coerceIn(0, 100)
+        }
         val formes = Curve.values().filter { it != Curve.STEPPED }
-        val points = formes.associateWith { courbeTest(it) }
-        var meilleur: Pair<List<Curve>, List<Pair<Int, Int>>>? = null
-        var score = Int.MAX_VALUE
-        fun tester(seq: List<Curve>, p: List<Pair<Int, Int>>) {
-            val s = listOf(10, 25, 50, 75, 90).zip(cible).sumOf { (x, c) -> val d = CurvePoints.at(p, x) - c; d * d }
-            if (s < score) { score = s; meilleur = seq to p }
+        var meilleur: List<Curve> = listOf(Curve.LINEAR)
+        var score = Long.MAX_VALUE
+        fun tester(seq: List<Curve>) {
+            val r = reponse(seq)
+            var s = 0L
+            for (x in 0..100) { val d = (r[x] - cible[x]).toLong(); s += d * d }
+            if (s < score) { score = s; meilleur = seq }
         }
-        for (a in formes) tester(listOf(a), points[a]!!)
-        for (a in formes) for (b in formes) {
-            if (a == b) continue
-            tester(listOf(a, b), CurvePoints.even(CurvePoints.compose(points[a]!!, points[b]!!)))
-        }
-        for (a in formes) for (b in formes) for (c in formes) {
-            if (a == b || b == c || a == c) continue
-            val p = CurvePoints.even(CurvePoints.compose(CurvePoints.compose(points[a]!!, points[b]!!), points[c]!!))
-            tester(listOf(a, b, c), p)
-        }
+        for (a in formes) tester(listOf(a))
+        for (a in formes) for (b in formes) { if (a == b) continue; tester(listOf(a, b)) }
+        for (a in formes) for (b in formes) for (c in formes) { if (a == b || b == c || a == c) continue; tester(listOf(a, b, c)) }
         for (a in formes) for (b in formes) for (c in formes) for (d in formes) {
             if (a == b || a == c || a == d || b == c || b == d || c == d) continue
-            val p = CurvePoints.even(CurvePoints.compose(CurvePoints.compose(CurvePoints.compose(points[a]!!, points[b]!!), points[c]!!), points[d]!!))
-            tester(listOf(a, b, c, d), p)
+            tester(listOf(a, b, c, d))
         }
-        return meilleur ?: (listOf(Curve.LINEAR) to courbeTest(Curve.LINEAR))
+        // Points envoyés : 11 points tous les 10 %, comme avant
+        var p = courbeTest(meilleur[0])
+        for (c in meilleur.drop(1)) p = CurvePoints.even(CurvePoints.compose(p, courbeTest(c)))
+        return meilleur to p
     }
 
     /** Objectif des gâchettes (L2, R2) selon le jeu. */
