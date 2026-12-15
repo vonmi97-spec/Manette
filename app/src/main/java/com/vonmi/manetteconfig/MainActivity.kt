@@ -3740,15 +3740,18 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("Préréglage — $nom (profil ${scufProfile + 1})"),
             label("1. Choisis une courbe de base"),
             sp, sliders, sensBox,
-            // Type de zone : radiale (envoyée à la manette), axiale ou pentagone (calcul de l'appli seulement)
+            // Type de zone : forme réelle du stick dans la manette (cercle, carré arrondi, carré) ou axiale / pentagone (calcul de l'appli seulement)
             *(if (stick) arrayOf<View>(
-                spinner(listOf("Radiale (manette)", "Axiale (appli)", "Pentagone (appli)"),
-                    if (side == 0) (if (store.active.leftAxial) 1 else if (store.active.leftPenta) 2 else 0)
-                    else (if (store.active.rightAxial) 1 else if (store.active.rightPenta) 2 else 0)
+                spinner(listOf("Cercle (manette)", "Carré arrondi (manette)", "Carré (manette)", "Axiale (appli)", "Pentagone (appli)"),
+                    if (if (side == 0) store.active.leftAxial else store.active.rightAxial) 3
+                    else if (if (side == 0) store.active.leftPenta else store.active.rightPenta) 4
+                    else (advByte(0x13, side, 0) ?: 0).coerceIn(0, 2)
                 ) { idx ->
-                    val ax = idx == 1; val pe = idx == 2
+                    val ax = idx == 3; val pe = idx == 4
                     if (side == 0) { store.active.leftAxial = ax; store.active.leftPenta = pe } else { store.active.rightAxial = ax; store.active.rightPenta = pe }
                     store.save()
+                    // Cercle, carré arrondi, carré : réglage connu de la manette (code 0x13, octet 0), écrit seulement sur ton choix
+                    if (idx in 0..2) writeAdv(0x13, side) { it[0] = idx.toByte() }
                 }
             ) else arrayOf<View>()),
             label("2. Ajuste les points si besoin"),
