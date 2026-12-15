@@ -2368,75 +2368,63 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun courbeTest(c: Curve): List<Pair<Int, Int>> =
         (0..10).map { it * 10 to (c.apply(it / 10f) * 100).toInt().coerceIn(0, 100) }
 
-    /** Deux courbes mémorisées par élément ; chaque interrupteur allume une courbe. Les courbes allumées s'associent en une seule, envoyée à la manette. */
+    /** Trois couches de courbe par élément ; chaque interrupteur allume une couche. Les couches allumées s'associent en une seule, envoyée à la manette. */
     private fun dualCurveCard(stick: Boolean): View {
         val kind = if (stick) "" else "trig"
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val pr = scufProfile
         val labels = Curve.values().map { it.label }
         val v = mutableListOf<View>(
-            title(if (stick) "Deux courbes par stick" else "Deux courbes par gâchette"),
-            body("Chaque ${if (stick) "stick" else "gâchette"} garde deux courbes. Interrupteur allumé = la courbe s'applique. Les deux allumées s'associent : la manette reçoit la combinaison. Aucune allumée = linéaire.")
+            title(if (stick) "Courbes par stick" else "Courbes par gâchette"),
+            body("Chaque ${if (stick) "stick" else "gâchette"} peut avoir jusqu'à trois couches. Interrupteur allumé = la couche s'applique. Les couches allumées s'associent en une seule courbe, envoyée à la manette. Aucune allumée = linéaire.")
         )
         for (side in 0..1) {
             val nom = if (stick) (if (side == 0) "Joystick gauche" else "Joystick droit") else (if (side == 0) "Gâchette L2" else "Gâchette R2")
-            var a = prefs.getInt("${kind}curveA_${pr}_$side", Curve.AGGRESSIVE.ordinal)
-            var b = prefs.getInt("${kind}curveB_${pr}_$side", Curve.SMOOTH.ordinal)
-            var onA = prefs.getBoolean("${kind}curveOnA_${pr}_$side", true)
-            var onB = prefs.getBoolean("${kind}curveOnB_${pr}_$side", true)
-            val apercuA = CourbeApercu(this).apply { pts = courbeTest(Curve.values()[a]) }
-            val apercuB = CourbeApercu(this).apply { pts = courbeTest(Curve.values()[b]) }
-            fun courbeFinale(): List<Pair<Int, Int>> = when {
-                onA && onB -> CurvePoints.even(CurvePoints.compose(courbeTest(Curve.values()[a]), courbeTest(Curve.values()[b])))
-                onA -> courbeTest(Curve.values()[a])
-                onB -> courbeTest(Curve.values()[b])
-                else -> courbeTest(Curve.LINEAR)
+            val formes = IntArray(3)
+            val allumees = BooleanArray(3)
+            val apercus = Array(3) { CourbeApercu(this) }
+            val defauts = intArrayOf(Curve.AGGRESSIVE.ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.ordinal)
+            for (i in 0..2) {
+                formes[i] = prefs.getInt("${kind}curve${'A' + i}_${pr}_$side", defauts[i])
+                allumees[i] = prefs.getBoolean("${kind}curveOn${'A' + i}_${pr}_$side", i < 2)
+                apercus[i].pts = courbeTest(Curve.values()[formes[i]])
+            }
+            fun courbeFinale(): List<Pair<Int, Int>> {
+                val actives = (0..2).filter { allumees[it] }.map { courbeTest(Curve.values()[formes[it]]) }
+                return when (actives.size) {
+                    0 -> courbeTest(Curve.LINEAR)
+                    1 -> actives[0]
+                    else -> CurvePoints.even(actives.reduce { x, y -> CurvePoints.compose(x, y) })
+                }
             }
             fun appliquer() {
                 if (!layersReady()) return
                 val pts = courbeFinale()
                 if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
                 applyLayers()
-                toast("$nom : " + when {
-                    onA && onB -> "courbes 1 et 2 associées"
-                    onA -> "courbe 1 seule"
-                    onB -> "courbe 2 seule"
-                    else -> "linéaire"
-                } + ", envoyé à la manette")
+                val nb = allumees.count { it }
+                toast("$nom : " + (if (nb == 0) "linéaire" else "$nb couche(s) associée(s)") + ", envoyé à la manette")
                 main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
             }
             v.add(label(nom))
-            v.add(switchRow("Courbe 1 activée", onA) { on ->
-                onA = on
-                prefs.edit().putBoolean("${kind}curveOnA_${pr}_$side", on).apply()
-                appliquer()
-                rebuildKeepScroll()
-            })
-            if (onA) {
-                v.add(spinner(labels, a) { i ->
-                    if (i == a) return@spinner
-                    a = i
-                    prefs.edit().putInt("${kind}curveA_${pr}_$side", i).apply()
-                    apercuA.pts = courbeTest(Curve.values()[i])
+            for (i in 0..2) {
+                val lettre = 'A' + i
+                v.add(switchRow("Courbe ${i + 1} activée", allumees[i]) { on ->
+                    allumees[i] = on
+                    prefs.edit().putBoolean("${kind}curveOn${lettre}_${pr}_$side", on).apply()
                     appliquer()
+                    rebuildKeepScroll()
                 })
-                v.add(apercuA)
-            }
-            v.add(switchRow("Courbe 2 activée", onB) { on ->
-                onB = on
-                prefs.edit().putBoolean("${kind}curveOnB_${pr}_$side", on).apply()
-                appliquer()
-                rebuildKeepScroll()
-            })
-            if (onB) {
-                v.add(spinner(labels, b) { i ->
-                    if (i == b) return@spinner
-                    b = i
-                    prefs.edit().putInt("${kind}curveB_${pr}_$side", i).apply()
-                    apercuB.pts = courbeTest(Curve.values()[i])
-                    appliquer()
-                })
-                v.add(apercuB)
+                if (allumees[i]) {
+                    v.add(spinner(labels, formes[i]) { k ->
+                        if (k == formes[i]) return@spinner
+                        formes[i] = k
+                        prefs.edit().putInt("${kind}curve${lettre}_${pr}_$side", k).apply()
+                        apercus[i].pts = courbeTest(Curve.values()[k])
+                        appliquer()
+                    })
+                    v.add(apercus[i])
+                }
             }
             v.add(button("Enregistrer comme préréglage") {
                 val et = EditText(this@MainActivity).apply { hint = "Nom du préréglage"; setText("Associé") }
