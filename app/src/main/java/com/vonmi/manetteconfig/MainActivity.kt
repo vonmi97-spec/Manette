@@ -2368,7 +2368,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun courbeTest(c: Curve): List<Pair<Int, Int>> =
         (0..10).map { it * 10 to (c.apply(it / 10f) * 100).toInt().coerceIn(0, 100) }
 
-    /** Trois couches de courbe par élément ; chaque interrupteur allume une couche. Les couches allumées s'associent en une seule, envoyée à la manette. */
+    /** Quatre couches de courbe par élément ; chaque interrupteur allume une couche. Les couches allumées s'associent en une seule, envoyée à la manette. */
     private fun dualCurveCard(stick: Boolean): View {
         val kind = if (stick) "" else "trig"
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
@@ -2378,23 +2378,23 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val labels = ordre.map { c -> "${c.label} — sens. ${Math.round(c.apply(0.25f) * 100)} %, rap. ${Math.round(c.apply(0.5f) * 100)} %" }
         val v = mutableListOf<View>(
             title(if (stick) "Courbes par stick" else "Courbes par gâchette"),
-            body("Chaque ${if (stick) "stick" else "gâchette"} peut avoir jusqu'à trois couches. Interrupteur allumé = la couche s'applique. Les couches allumées s'associent en une seule courbe, envoyée à la manette. Aucune allumée = linéaire.")
+            body("Chaque ${if (stick) "stick" else "gâchette"} peut avoir jusqu'à quatre couches. Interrupteur allumé = la couche s'applique. Les couches allumées s'associent en une seule courbe, envoyée à la manette. Aucune allumée = linéaire.")
         )
         for (side in 0..1) {
             val nom = if (stick) (if (side == 0) "Joystick gauche" else "Joystick droit") else (if (side == 0) "Gâchette L2" else "Gâchette R2")
-            val formes = IntArray(3)
-            val allumees = BooleanArray(3)
-            val apercus = Array(3) { CourbeApercu(this) }
-            val place = IntArray(3)
-            val defauts = intArrayOf(Curve.AGGRESSIVE.ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.ordinal)
-            for (i in 0..2) {
+            val formes = IntArray(4)
+            val allumees = BooleanArray(4)
+            val apercus = Array(4) { CourbeApercu(this) }
+            val place = IntArray(4)
+            val defauts = intArrayOf(Curve.AGGRESSIVE.ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.ordinal, Curve.LINEAR.ordinal)
+            for (i in 0..3) {
                 formes[i] = prefs.getInt("${kind}curve${'A' + i}_${pr}_$side", defauts[i])
                 allumees[i] = prefs.getBoolean("${kind}curveOn${'A' + i}_${pr}_$side", i < 2)
                 place[i] = prefs.getInt("${kind}curveH${'A' + i}_${pr}_$side", 0).coerceIn(-20, 20)
                 apercus[i].pts = decaler(courbeTest(Curve.values()[formes[i]]), place[i])
             }
             fun courbeFinale(): List<Pair<Int, Int>> {
-                val actives = (0..2).filter { allumees[it] }.map { decaler(courbeTest(Curve.values()[formes[it]]), place[it]) }
+                val actives = (0..3).filter { allumees[it] }.map { decaler(courbeTest(Curve.values()[formes[it]]), place[it]) }
                 return when (actives.size) {
                     0 -> courbeTest(Curve.LINEAR)
                     1 -> actives[0]
@@ -2411,7 +2411,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
             }
             v.add(label(nom))
-            for (i in 0..2) {
+            for (i in 0..3) {
                 val lettre = 'A' + i
                 val nbAllumees = allumees.count { it }
                 val etat = when {
@@ -5320,7 +5320,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "dav" to ("equilibre" to "precis"), "w3" to ("equilibre" to "precis"),
         "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"))
 
-    /** Meilleure association (1 à 3 couches, sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
+    /** Meilleure association (1 à 4 couches, sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
     private fun combinaisonPour(objectif: String): Pair<List<Curve>, List<Pair<Int, Int>>> {
         val cible = when (objectif) { "precis" -> listOf(5, 20, 50); "reactif" -> listOf(50, 75, 90); else -> listOf(20, 50, 80) }
         val formes = Curve.values().filter { it != Curve.STEPPED }
@@ -5341,17 +5341,22 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val p = CurvePoints.even(CurvePoints.compose(CurvePoints.compose(points[a]!!, points[b]!!), points[c]!!))
             tester(listOf(a, b, c), p)
         }
+        for (a in formes) for (b in formes) for (c in formes) for (d in formes) {
+            if (a == b || a == c || a == d || b == c || b == d || c == d) continue
+            val p = CurvePoints.even(CurvePoints.compose(CurvePoints.compose(CurvePoints.compose(points[a]!!, points[b]!!), points[c]!!), points[d]!!))
+            tester(listOf(a, b, c, d), p)
+        }
         return meilleur ?: (listOf(Curve.LINEAR) to courbeTest(Curve.LINEAR))
     }
 
-    /** Remplit les trois couches des sticks du jeu avec l'association adaptée à son objectif. */
+    /** Remplit les quatre couches des sticks du jeu avec l'association adaptée à son objectif. */
     private fun combinerPourJeu(g: JeuReglage, pr: Int) {
         val objectifs = OBJECTIFS_JEU[g.id] ?: return
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
-        val lettres = listOf("A", "B", "C")
+        val lettres = listOf("A", "B", "C", "D")
         for (side in 0..1) {
             val (seq, pts) = combinaisonPour(if (side == 0) objectifs.first else objectifs.second)
-            for (i in 0..2) {
+            for (i in 0..3) {
                 val l = lettres[i]
                 ed.putInt("curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
                     .putBoolean("curveOn${l}_${pr}_$side", i < seq.size)
