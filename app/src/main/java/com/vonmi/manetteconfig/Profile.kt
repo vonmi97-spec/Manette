@@ -21,10 +21,10 @@ enum class Curve(val label: String) {
     LOGARITHMIC("Logarithmique (réactive, puis plus douce)"),
     STEPPED("Par paliers (5 niveaux fixes)"),
     // Essais : formes non publiées par Coda, choisies pour tester. Ne pas considérer comme identiques.
-    ENHANCED("Enhanced (essai, forme non officielle)"),
-    ENHANCED_PLUS("Enhanced + (essai, forme non officielle)"),
-    ENHANCED_PRO("Enhanced Pro (essai, forme non officielle)"),
-    CODA("Coda (essai, forme non officielle)"),
+    ENHANCED("Enhanced (forme non officielle)"),
+    ENHANCED_PLUS("Enhanced + (forme non officielle)"),
+    ENHANCED_PRO("Enhanced Pro (forme non officielle)"),
+    CODA("Coda (forme non officielle)"),
     XBOX_DELAYED("Xbox Delayed (approximation)"),
     XBOX_INSTANT("Xbox Instant (approximation)");
 
