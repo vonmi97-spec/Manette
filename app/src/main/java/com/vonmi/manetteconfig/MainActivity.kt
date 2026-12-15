@@ -3690,14 +3690,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         var refreshTrigSliders: () -> Unit = {}
         if (stick) {
             sliders.addView(slider("Zone morte", 0, 30, stickDz[side], "%") { stickDz[side] = it; if (sel < customIdx) applyPreset(sel) })
-            // Zone axiale : chaque axe séparé. Calcul de l'appli seulement, la manette garde la zone radiale.
-            sliders.addView(switchRow("Zone axiale (calcul de l'appli seulement)", if (side == 0) store.active.leftAxial else store.active.rightAxial) { on ->
-                if (side == 0) store.active.leftAxial = on else store.active.rightAxial = on; store.save()
-            })
-            // Forme en pentagone : calcul de l'appli seulement, la manette garde la zone radiale.
-            sliders.addView(switchRow("Forme en pentagone (calcul de l'appli seulement)", if (side == 0) store.active.leftPenta else store.active.rightPenta) { on ->
-                if (side == 0) store.active.leftPenta = on else store.active.rightPenta = on; store.save()
-            })
             sliders.addView(slider("Sensibilité", 50, 150, stickSens[side], "%") { stickSens[side] = it; if (sel < customIdx) applyPreset(sel) })
         } else {
             refreshTrigSliders = {
@@ -3748,6 +3740,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("Préréglage — $nom (profil ${scufProfile + 1})"),
             label("1. Choisis une courbe de base"),
             sp, sliders, sensBox,
+            // Zone axiale et pentagone : toujours visibles (calcul de l'appli seulement)
+            *(if (stick) arrayOf<View>(
+                switchRow("Zone axiale (calcul de l'appli seulement)", if (side == 0) store.active.leftAxial else store.active.rightAxial) { on ->
+                    if (side == 0) store.active.leftAxial = on else store.active.rightAxial = on; store.save()
+                },
+                switchRow("Forme en pentagone (calcul de l'appli seulement)", if (side == 0) store.active.leftPenta else store.active.rightPenta) { on ->
+                    if (side == 0) store.active.leftPenta = on else store.active.rightPenta = on; store.save()
+                }
+            ) else arrayOf<View>()),
             label("2. Ajuste les points si besoin"),
             body("Glisse chaque barre vers le haut pour une réponse plus forte à ce niveau de course, vers le bas pour une réponse plus douce."),
             ed, txt,
