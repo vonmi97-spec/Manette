@@ -177,6 +177,26 @@ fun processStick(x: Float, y: Float, deadzonePct: Int, sensPct: Int, curve: Curv
     return (x / mag * out) to (yy / mag * out)
 }
 
+/** Zone morte axiale : chaque axe est traité séparément (haut-bas, gauche-droite). Ne passe pas par la manette, seulement par le calcul de l'appli. */
+fun axialDeadzone(v: Float, deadzonePct: Int): Float {
+    val dz = deadzonePct / 100f
+    val a = kotlin.math.abs(v)
+    if (a <= dz) return 0f
+    val n = ((a - dz) / (1f - dz)).coerceIn(0f, 1f)
+    return if (v < 0f) -n else n
+}
+
+/** Stick avec zone morte axiale, puis courbe radiale. */
+fun processStickAxial(x: Float, y: Float, deadzonePct: Int, sensPct: Int, curve: Curve, invertY: Boolean): Pair<Float, Float> {
+    val yy = if (invertY) -y else y
+    val ax = axialDeadzone(x, deadzonePct)
+    val ay = axialDeadzone(yy, deadzonePct)
+    val mag = hypot(ax, ay).coerceAtMost(1f)
+    if (mag == 0f) return 0f to 0f
+    val out = (curve.apply(mag) * sensPct / 100f).coerceIn(0f, 1f)
+    return (ax / mag * out) to (ay / mag * out)
+}
+
 fun curveValue(n: Float, deadzonePct: Int, sensPct: Int, curve: Curve): Float {
     val dz = deadzonePct / 100f
     if (n <= dz) return 0f
