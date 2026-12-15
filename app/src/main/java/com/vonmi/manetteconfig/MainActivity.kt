@@ -4301,6 +4301,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             paddleCheckText!!
         ))
 
+        // Sonde en lecture seule : demande à la manette des codes de courbe inconnus, sans rien écrire
+        content.addView(card(title("Sonde (lecture seule)"),
+            body("Demande à la manette les codes 0x67 à 0x6A pour chaque stick, sans rien modifier. Les réponses apparaissent dans le journal ci-dessous."),
+            button("Lire les codes 0x67 à 0x6A") {
+                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
+                for (c in 0x67..0x6A) for (sd in 0..1) scuf.send(ScufProtocol.read(c, scufProfile, sd))
+                toast("Lecture envoyée : voir le journal")
+            }
+        ))
+
         bleLogText = TextView(this).apply {
             textSize = 11f; setTextColor(MUTED); typeface = Typeface.MONOSPACE
             text = bleLog.joinToString("\n")
