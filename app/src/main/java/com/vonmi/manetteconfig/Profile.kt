@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.PI
+import kotlin.math.cosh
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.ln
@@ -30,7 +31,11 @@ enum class Curve(val label: String) {
     // Ajoutées en fin de liste : l'ordre sert de numéro enregistré, ne pas réordonner.
     QUARTIQUE("Quartique"),
     RACINE_CUBIQUE("Racine cubique"),
-    SMOOTHERSTEP("Smootherstep");
+    SMOOTHERSTEP("Smootherstep"),
+    // Essais 3.273 : quart de cercle, hyperbole et caténaire (formes d'essai, à valider sur la manette).
+    QUART_CERCLE("Quart de cercle"),
+    HYPERBOLE("Hyperbole"),
+    CATENAIRE("Caténaire");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -50,6 +55,9 @@ enum class Curve(val label: String) {
         QUARTIQUE -> x * x * x * x
         RACINE_CUBIQUE -> x.toDouble().pow(1.0 / 3.0).toFloat()
         SMOOTHERSTEP -> x * x * x * (x * (6f * x - 15f) + 10f)
+        QUART_CERCLE -> 1f - sqrt(1f - x * x)
+        HYPERBOLE -> 1.5f * x / (x + 0.5f)
+        CATENAIRE -> (cosh(2.0 * x.toDouble()) - 1.0).toFloat() / 2.7622f
     }
 
     private companion object {

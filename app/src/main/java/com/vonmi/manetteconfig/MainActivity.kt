@@ -5452,7 +5452,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val formes = Curve.values()
         return (0..10).map { i ->
             val x = i / 10f
-            val y = formes.indices.sumOf { k -> poids[k] * formes[k].apply(x).toDouble() }
+            val y = poids.indices.sumOf { k -> poids[k] * formes[k].apply(x).toDouble() }
             (i * 10) to (y * 100).toInt().coerceIn(0, 100)
         }
     }
