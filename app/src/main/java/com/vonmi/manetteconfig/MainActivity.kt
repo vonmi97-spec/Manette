@@ -5421,7 +5421,17 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 val objectif = if (side == 0) objectifs.first else objectifs.second
                 val (seq, pts) = combinaisonPour(objectif)
                 // Forme du stick adaptée à l'action : précis = cercle, équilibré = carré arrondi, réactif = carré
-                if (stick) ed.putInt("formeStick_${pr}_$side", formePour(objectif))
+                if (stick) {
+                    ed.putInt("formeStick_${pr}_$side", formePour(objectif))
+                    // Type de diagonale (calcul de l'appli) : on garde le choix d'avant pour le remettre au retrait du jeu
+                    val prof = store.active
+                    val cleDiag = "diagAvant_${pr}_$side"
+                    if (!getSharedPreferences("etat", MODE_PRIVATE).contains(cleDiag))
+                        ed.putInt(cleDiag, if (side == 0) (if (prof.leftAxial) 1 else if (prof.leftPenta) 2 else 0) else (if (prof.rightAxial) 1 else if (prof.rightPenta) 2 else 0))
+                    val t = diagonalePour(objectif)
+                    if (side == 0) { prof.leftAxial = t == 1; prof.leftPenta = t == 2 } else { prof.rightAxial = t == 1; prof.rightPenta = t == 2 }
+                    store.save()
+                }
                 for (i in 0..3) {
                     val l = lettres[i]
                     ed.putInt("${kind}curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
@@ -5458,6 +5468,13 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "reactif" -> 2
         "precis" -> 0
         else -> 1
+    }
+
+    /** Type de diagonale du stick (calcul de l'appli) selon l'objectif : 0 radiale, 1 axiale, 2 pentagone. */
+    private fun diagonalePour(objectif: String): Int = when (objectif) {
+        "reactif" -> 1
+        "precis" -> 0
+        else -> 2
     }
 
     /** Hauteur de la courbe (−20 à +20) selon l'objectif : réactif monte la courbe, précis la baisse. */
@@ -5582,6 +5599,17 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             if (pre >= 0) ed.putInt(cle, pre) else ed.remove(cle)
         }
         for (sd in 0..1) ed.remove("formeStick_${pr}_$sd")
+        // Type de diagonale d'avant (zone axiale ou pentagone) remis tel qu'il était
+        val profil = store.active
+        for (sd in 0..1) {
+            val cleDiag = "diagAvant_${pr}_$sd"
+            if (prefs.contains(cleDiag)) {
+                val v = prefs.getInt(cleDiag, 0)
+                if (sd == 0) { profil.leftAxial = v == 1; profil.leftPenta = v == 2 } else { profil.rightAxial = v == 1; profil.rightPenta = v == 2 }
+                ed.remove(cleDiag)
+            }
+        }
+        store.save()
         ed.remove("${g.id}Avant_$pr").apply()
         applyLayers()
         main.postDelayed({
