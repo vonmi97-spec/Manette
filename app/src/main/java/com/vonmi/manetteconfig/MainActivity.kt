@@ -5307,6 +5307,42 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             intArrayOf(0, -15, 0, 0), intArrayOf(8, 6, 3, 3), intArrayOf(1, 10), intArrayOf(8, 4))
     )
 
+    /** Objectif de la courbe pour (stick gauche, stick droit) selon le jeu : précis, équilibré ou réactif. */
+    private val OBJECTIFS_JEU = mapOf(
+        "fc24" to ("reactif" to "equilibre"), "f1" to ("precis" to "equilibre"),
+        "dav" to ("equilibre" to "precis"), "w3" to ("equilibre" to "precis"),
+        "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"))
+
+    /** Meilleure association de deux courbes (sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
+    private fun combinaisonPour(objectif: String): Triple<Curve, Curve, List<Pair<Int, Int>>> {
+        val cible = when (objectif) { "precis" -> listOf(5, 20, 50); "reactif" -> listOf(50, 75, 90); else -> listOf(20, 50, 80) }
+        val formes = Curve.values().filter { it != Curve.STEPPED }
+        var meilleur: Triple<Curve, Curve, List<Pair<Int, Int>>>? = null
+        var score = Int.MAX_VALUE
+        for (a in formes) for (b in formes) {
+            if (a == b) continue
+            val p = CurvePoints.even(CurvePoints.compose(courbeTest(a), courbeTest(b)))
+            val s = listOf(25, 50, 75).zip(cible).sumOf { (x, c) -> val d = CurvePoints.at(p, x) - c; d * d }
+            if (s < score) { score = s; meilleur = Triple(a, b, p) }
+        }
+        return meilleur ?: Triple(Curve.LINEAR, Curve.LINEAR, courbeTest(Curve.LINEAR))
+    }
+
+    /** Remplit les deux courbes des sticks du jeu avec l'association adaptée à son objectif. */
+    private fun combinerPourJeu(g: JeuReglage, pr: Int) {
+        val objectifs = OBJECTIFS_JEU[g.id] ?: return
+        val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
+        for (side in 0..1) {
+            val (a, b, pts) = combinaisonPour(if (side == 0) objectifs.first else objectifs.second)
+            ed.putInt("curveA_${pr}_$side", a.ordinal).putInt("curveB_${pr}_$side", b.ordinal)
+                .putBoolean("curveOnA_${pr}_$side", true).putBoolean("curveOnB_${pr}_$side", true)
+                .putBoolean("curveOnC_${pr}_$side", false)
+                .putInt("curveHA_${pr}_$side", 0).putInt("curveHB_${pr}_$side", 0)
+            saveStickPreset(side, pts)
+        }
+        ed.apply()
+    }
+
     private fun jeuReglageActif(g: JeuReglage, pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("${g.id}Avant_$pr")
 
     private fun jeuReglageActiver(g: JeuReglage) {
@@ -5346,6 +5382,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             if (i >= 2 && pre >= 0) { trigMode[sd] = 0; trigStart[sd] = 0; trigEnd[sd] = COURSES[pre].second; saveTrigPreset(sd, null) }
         }
         ed.apply()
+        combinerPourJeu(g, pr)
         saveState()
         applyLayers()
         main.postDelayed({
