@@ -5439,6 +5439,37 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         else -> 0
     }
 
+    /** Poids (17 formes dans l'ordre de Curve, STEPPED à 0) : moyenne pondérée qui se rapproche de chaque objectif. Calculés par simulation, à vérifier sur la manette. */
+    private val MELANGE_POIDS: Map<String, DoubleArray> = mapOf(
+        "precis" to doubleArrayOf(0.0, 0.1002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.8842, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0157, 0.0),
+        "equilibre" to doubleArrayOf(0.0095, 0.0, 0.0, 0.0, 0.0848, 0.1181, 0.1237, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1775, 0.016, 0.4704),
+        "reactif" to doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0387, 0.7933, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.053, 0.0, 0.0893, 0.0257)
+    )
+
+    /** Courbe de 11 points : moyenne pondérée des 17 formes pour un objectif. */
+    private fun melangePour(objectif: String): List<Pair<Int, Int>> {
+        val poids = MELANGE_POIDS[objectif] ?: return (0..10).map { it * 10 to it * 10 }
+        val formes = Curve.values()
+        return (0..10).map { i ->
+            val x = i / 10f
+            val y = formes.indices.sumOf { k -> poids[k] * formes[k].apply(x).toDouble() }
+            (i * 10) to (y * 100).toInt().coerceIn(0, 100)
+        }
+    }
+
+    /** Ajoute trois préréglages « Mélange · précis/équilibré/réactif » pour joysticks et gâchettes. */
+    private fun ajouterMelanges() {
+        for (stick in listOf(true, false)) {
+            val liste = savedPresets(stick)
+            for (obj in listOf("precis", "equilibre", "reactif")) {
+                val nom = "Mélange 17 courbes · $obj"
+                liste.removeAll { it.first == nom }
+                liste.add(nom to melangePour(obj))
+            }
+            storePresets(stick, liste)
+        }
+    }
+
     /** Recalcule, pour tous les jeux, la combinaison de chaque côté avec toutes les courbes et l'enregistre en préréglage nommé (sans l'activer). */
     private fun refairePreReglagesJeux(): Int {
         var n = 0
@@ -5453,6 +5484,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 n++
             }
         }
+        ajouterMelanges()
         return n
     }
 
