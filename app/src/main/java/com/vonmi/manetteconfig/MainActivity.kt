@@ -2387,6 +2387,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val allumees = BooleanArray(4)
             val apercus = Array(4) { CourbeApercu(this) }
             val place = IntArray(4)
+            var lisse = prefs.getBoolean("${kind}lisse_${pr}_$side", false)
             val defauts = intArrayOf(Curve.AGGRESSIVE.ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.ordinal, Curve.LINEAR.ordinal)
             for (i in 0..3) {
                 formes[i] = prefs.getInt("${kind}curve${'A' + i}_${pr}_$side", defauts[i])
@@ -2394,13 +2395,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 place[i] = prefs.getInt("${kind}curveH${'A' + i}_${pr}_$side", 0).coerceIn(-20, 20)
                 apercus[i].pts = decaler(courbeTest(Curve.values()[formes[i]]), place[i])
                 apercus[i].couleur = COULEURS_COURBES[i]
+                apercus[i].lisse = lisse
             }
             fun courbeFinale(): List<Pair<Int, Int>> {
                 val actives = (0..3).filter { allumees[it] }.map { decaler(courbeTest(Curve.values()[formes[it]]), place[it]) }
                 return when (actives.size) {
                     0 -> courbeTest(Curve.LINEAR)
                     1 -> actives[0]
-                    else -> CurvePoints.even(actives.reduce { x, y -> CurvePoints.compose(x, y) })
+                    else -> if (lisse) CurvePoints.evenLisse(actives.reduce { x, y -> CurvePoints.composeLisse(x, y) })
+                        else CurvePoints.even(actives.reduce { x, y -> CurvePoints.compose(x, y) })
                 }
             }
             fun appliquer() {
@@ -2412,6 +2415,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 toast("$nom : " + (if (nb == 0) "linéaire" else "$nb couche(s) associée(s)") + ", envoyé à la manette")
                 main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
             }
+            bloc.add(switchRow("Lissage entre les couches (courbe plus douce)", lisse) { on ->
+                lisse = on
+                prefs.edit().putBoolean("${kind}lisse_${pr}_$side", on).apply()
+                apercus.forEach { it.lisse = on; it.invalidate() }
+                appliquer()
+                rebuildKeepScroll()
+            })
             for (i in 0..3) {
                 val lettre = 'A' + i
                 val nbAllumees = allumees.count { it }

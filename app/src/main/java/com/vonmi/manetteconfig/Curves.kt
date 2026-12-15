@@ -80,6 +80,41 @@ object CurvePoints {
         return Math.round(y0 + (y1 - y0) * (x - x0).toFloat() / (x1 - x0))
     }
 
+    /** Sortie lissée pour une entrée [x] : courbe monotone (Fritsch-Carlson) qui passe par chaque point sans le dépasser. */
+    fun atLisse(p: List<Pair<Int, Int>>, x: Int): Int {
+        if (p.size < 2) return p.firstOrNull()?.second ?: 0
+        if (x <= p.first().first) return p.first().second
+        if (x >= p.last().first) return p.last().second
+        val n = p.size
+        val xs = DoubleArray(n) { p[it].first.toDouble() }
+        val ys = DoubleArray(n) { p[it].second.toDouble() }
+        val d = DoubleArray(n - 1) { (ys[it + 1] - ys[it]) / (xs[it + 1] - xs[it]) }
+        val m = DoubleArray(n)
+        m[0] = d[0]; m[n - 1] = d[n - 2]
+        for (k in 1 until n - 1) m[k] = if (d[k - 1] * d[k] <= 0) 0.0 else (d[k - 1] + d[k]) / 2
+        for (k in 0 until n - 1) {
+            if (d[k] == 0.0) { m[k] = 0.0; m[k + 1] = 0.0 } else {
+                val a = m[k] / d[k]; val b = m[k + 1] / d[k]; val s = a * a + b * b
+                if (s > 9) { val t = 3 / Math.sqrt(s); m[k] = t * a * d[k]; m[k + 1] = t * b * d[k] }
+            }
+        }
+        var i = 0
+        while (i < n - 2 && x > xs[i + 1]) i++
+        val h = xs[i + 1] - xs[i]
+        val t = (x - xs[i]) / h
+        val t2 = t * t; val t3 = t2 * t
+        val y = (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] +
+            (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1]
+        return Math.round(y).toInt().coerceIn(0, 100)
+    }
+
+    /** Comme [compose], avec interpolation lissée. */
+    fun composeLisse(first: List<Pair<Int, Int>>, second: List<Pair<Int, Int>>) =
+        first.map { (x, y) -> x to atLisse(second, y) }
+
+    /** Comme [even], avec interpolation lissée. */
+    fun evenLisse(p: List<Pair<Int, Int>>): List<Pair<Int, Int>> = EVEN.map { x -> x to atLisse(p, x) }
+
     /** Applique [second] à la sortie de [first]. */
     fun compose(first: List<Pair<Int, Int>>, second: List<Pair<Int, Int>>) =
         first.map { (x, y) -> x to at(second, y) }

@@ -295,6 +295,7 @@ class EditablePointsView(ctx: Context, private val freeX: Boolean = false,
 class CourbeApercu(ctx: Context) : View(ctx) {
     var pts: List<Pair<Int, Int>> = (0..10).map { it * 10 to it * 10 }
     var couleur: Int = ACCENT
+    var lisse: Boolean = false
     private val axe = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55FFFFFF; strokeWidth = 2f; style = Paint.Style.STROKE }
     private val diag = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x66FFFFFF.toInt(); strokeWidth = 2f; pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f, 10f), 0f); style = Paint.Style.STROKE }
     private val trait = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT; strokeWidth = 6f; style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND }
@@ -320,8 +321,17 @@ class CourbeApercu(ctx: Context) : View(ctx) {
             val px = g + (d - g) * x / 100f; val py = bas - (bas - h0) * y / 100f
             if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
         }
-        trait.color = couleur
-        c.drawPath(path, trait)
+        if (lisse) {
+            val doux = Path()
+            for (x in 0..100) {
+                val px = g + (d - g) * x / 100f; val py = bas - (bas - h0) * CurvePoints.atLisse(pts, x) / 100f
+                if (x == 0) doux.moveTo(px, py) else doux.lineTo(px, py)
+            }
+            c.drawPath(doux, trait.apply { color = couleur })
+        } else {
+            trait.color = couleur
+            c.drawPath(path, trait)
+        }
         if (pts.size >= 2) c.drawText("5 % de course → ${sortie(5)} % envoyé   ·   20 % → ${sortie(20)} %   ·   50 % → ${sortie(50)} %", g, 30f, txt)
     }
 }
