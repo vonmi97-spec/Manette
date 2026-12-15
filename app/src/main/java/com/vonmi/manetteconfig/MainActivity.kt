@@ -5447,7 +5447,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private var dernierAuto = 0L
     private var dernierSignal = 0L
     private var infoMaj = 0L
-    private var dernierChangement = "aucun pour l'instant"
+    private var dernierChangementGachette = "aucun pour l'instant"
     private var suiviInfo: TextView? = null
     private val actionVoulue = arrayOfNulls<String>(2)
     private val autoPlanifie = Runnable { appliquerVoulues() }
@@ -5470,7 +5470,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         infoMaj = now
         val etat = if (now - dernierSignal < 3000) "manette vue par le téléphone"
             else "aucun signal de la manette : l'appli n'est pas au premier plan, ou la manette n'est pas connectée au téléphone"
-        t.text = "L2 ${(gachetteVal[0] * 100).toInt()} % · R2 ${(gachetteVal[1] * 100).toInt()} % — $etat\nDernier changement : $dernierChangement"
+        t.text = "L2 ${(gachetteVal[0] * 100).toInt()} % · R2 ${(gachetteVal[1] * 100).toInt()} % — $etat\nDernier changement : $dernierChangementGachette"
     }
 
     /**
@@ -5570,7 +5570,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         presetSel.remove("t$side")
         saveState()
         applyLayers()
-        dernierChangement = "$cote → ${a.nom} à ${heure()}" + (raison?.let { " ($it)" } ?: "")
+        dernierChangementGachette = "$cote → ${a.nom} à ${heure()}" + (raison?.let { " ($it)" } ?: "")
         majInfoSuivi(true)
         toast("$cote : ${a.nom} appliqué (${objectifTexte(a.objectif)}, 100 % à $pct %)")
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
