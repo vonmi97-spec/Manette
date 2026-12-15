@@ -5378,6 +5378,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             }
         }
         ed.apply()
+        // Redessine la carte pour que les interrupteurs suivent les courbes choisies
+        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1900)
     }
 
     private fun jeuReglageActif(g: JeuReglage, pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("${g.id}Avant_$pr")
