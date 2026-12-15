@@ -3371,7 +3371,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (index < 0) return@setPositiveButton
                 list.removeAt(index); storePresets(stick, list)
                 // La liste est commune aux deux côtés : on décale la sélection de chacun
-                val perso = if (stick) Curve.values().size else TRIG_MODES.size
+                val perso = if (stick) Curve.values().size else TRIG_ALL.size
                 for (side in 0..1) {
                     val key = (if (stick) "s" else "t") + side
                     val choisi = (presetSel[key] ?: continue) - perso - 1
@@ -3402,7 +3402,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val key = (if (stick) "s" else "t") + side
         val nom = if (stick) (if (side == 0) "joystick gauche" else "joystick droit") else (if (side == 0) "gâchette gauche (L2)" else "gâchette droite (R2)")
         val read = if (stick) 0x63 else 0x65
-        val builtins: List<String> = if (stick) Curve.values().map { it.label } else TRIG_MODES.toList()
+        val builtins: List<String> = if (stick) Curve.values().map { it.label } else TRIG_ALL
         val saved = savedPresets(stick)
         val customIdx = builtins.size
         val options = builtins + listOf("Personnalisé") + saved.map { "★ " + it.first }
@@ -4266,6 +4266,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         e.putInt("section", scufSection).putInt("profil", scufProfile).putInt("stickSub", stickSub).putInt("trigSub", trigSub)
         e.putString("presetSel", presetSel.entries.joinToString(";") { "${it.key}=${it.value}" })
         e.putInt("curveCount", Curve.values().size)
+        e.putInt("trigCount", TRIG_ALL.size)
         e.putString("customSens", customSens.entries.joinToString(";") { "${it.key}=${it.value}" })
         e.putString("customPts", customPts.entries.joinToString(";") { "${it.key}=${ptsToStr(it.value)}" })
         e.putString("customBase", customBase.entries.joinToString(";") { "${it.key}=${ptsToStr(it.value)}" })
@@ -4287,8 +4288,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         // Anciennes sauvegardes (avant les courbes ajoutées) : l'index « Personnalisé » des sticks est décalé
         val nbSauvees = pr.getInt("curveCount", if (pr.getInt("curveVer", 1) >= 2) 8 else 5)
         val ajoutees = Curve.values().size - nbSauvees
+        // Idem pour les gâchettes : les formes des sticks ont été ajoutées après les modes
+        val nbTrig = pr.getInt("trigCount", TRIG_MODES.size)
+        val ajouteesTrig = TRIG_ALL.size - nbTrig
         pairs("presetSel").forEach { (k, v) ->
-            v.toIntOrNull()?.let { n -> presetSel[k] = if (k.startsWith("s") && n >= nbSauvees) n + ajoutees else n }
+            v.toIntOrNull()?.let { n ->
+                presetSel[k] = when {
+                    k.startsWith("s") && n >= nbSauvees -> n + ajoutees
+                    k.startsWith("t") && n >= nbTrig -> n + ajouteesTrig
+                    else -> n
+                }
+            }
         }
         pairs("customSens").forEach { (k, v) -> v.toIntOrNull()?.let { customSens[k] = it } }
         pairs("customPts").forEach { (k, v) -> strToPts(v)?.let { customPts[k] = it } }
@@ -4583,6 +4593,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private val trigStart = intArrayOf(0, 0)
     private val trigEnd = intArrayOf(100, 100)
     private val TRIG_MODES = arrayOf("Linéaire", "Course courte (100 % à mi-course)", "Instantanée (hair trigger)", "Progressive (précise au début)")
+    // Modes de gâchette puis mêmes formes que les sticks (indices >= TRIG_MODES.size)
+    private val TRIG_ALL: List<String> = TRIG_MODES.toList() + Curve.values().map { "Forme : " + it.label }
 
     private fun triggerPoints(side: Int): List<Pair<Int, Int>> {
         val pts = mutableListOf(0 to 0)
@@ -4590,7 +4602,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         for (x in 10..90 step 10) {
             val start = trigStart[side]; val end = trigEnd[side].coerceAtLeast(start + 10)
             val n = ((x - start).toFloat() / (end - start)).coerceIn(0f, 1f)
-            val v = when (trigMode[side]) {
+            val mode = trigMode[side]
+            val v = if (mode >= TRIG_MODES.size) Curve.values()[mode - TRIG_MODES.size].apply(n) else when (mode) {
                 1 -> (n * 2f).coerceAtMost(1f)
                 2 -> if (x > start) 1f else 0f
                 3 -> n * n
@@ -4659,7 +4672,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 title("Régler la gâchette $nom"),
                 preview, txt,
                 label("Comportement"),
-                spinner(TRIG_MODES.toList(), trigMode[side]) { trigMode[side] = it; upd() },
+                spinner(TRIG_ALL, trigMode[side]) { trigMode[side] = it; upd() },
                 slider("Début de course (zone morte)", 0, 60, trigStart[side], "%") { trigStart[side] = it; upd() },
                 slider("Fin de course (100 % atteint à)", 1, 100, trigEnd[side], "%") { trigEnd[side] = it; upd() },
                 button("Écrire dans la manette (profil ${scufProfile + 1})") {
