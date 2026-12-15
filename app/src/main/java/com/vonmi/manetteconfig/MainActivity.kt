@@ -475,10 +475,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 slider("Zone morte", 0, 30, if (left) p.leftDeadzone else p.rightDeadzone, "%") {
                     if (left) p.leftDeadzone = it else p.rightDeadzone = it; upd(); store.save()
                 },
-                // Zone axiale : chaque axe séparé. Calcul de l'appli seulement, la manette garde la zone radiale.
-                switchRow("Zone axiale (calcul de l'appli seulement)", if (left) p.leftAxial else p.rightAxial) { on ->
-                    if (left) p.leftAxial = on else p.rightAxial = on; upd(); store.save()
-                },
                 slider("Sensibilité", 50, 150, if (left) p.leftSensitivity else p.rightSensitivity, "%") {
                     if (left) p.leftSensitivity = it else p.rightSensitivity = it; upd(); store.save()
                 },
@@ -3694,6 +3690,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         var refreshTrigSliders: () -> Unit = {}
         if (stick) {
             sliders.addView(slider("Zone morte", 0, 30, stickDz[side], "%") { stickDz[side] = it; if (sel < customIdx) applyPreset(sel) })
+            // Zone axiale : chaque axe séparé. Calcul de l'appli seulement, la manette garde la zone radiale.
+            sliders.addView(switchRow("Zone axiale (calcul de l'appli seulement)", if (side == 0) store.active.leftAxial else store.active.rightAxial) { on ->
+                if (side == 0) store.active.leftAxial = on else store.active.rightAxial = on; store.save()
+            })
             sliders.addView(slider("Sensibilité", 50, 150, stickSens[side], "%") { stickSens[side] = it; if (sel < customIdx) applyPreset(sel) })
         } else {
             refreshTrigSliders = {
