@@ -2411,6 +2411,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
             fun appliquer() {
                 if (stick) majDiagonale(side)
+                // Réglage fait à la main : la gâchette n'est plus rattachée à une action prédéfinie
+                if (!stick) prefs.edit().remove("actionGachette_${pr}_$side").apply()
                 if (!layersReady()) return
                 val pts = courbeFinale()
                 if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
@@ -2418,6 +2420,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val nb = allumees.count { it }
                 toast("$nom : " + (if (nb == 0) "linéaire" else "$nb couche(s) associée(s)") + ", envoyé à la manette")
                 main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
+            }
+            if (!stick) {
+                // Action prédéfinie : choisie, elle règle tout de suite les couches de courbe et la course de cette gâchette
+                val actuelle = prefs.getString("actionGachette_${pr}_$side", null)
+                val idx = ACTIONS_GACHETTE.indexOfFirst { it.id == actuelle } + 1
+                bloc.add(label("Action de la gâchette (courbe et course appliquées automatiquement)"))
+                bloc.add(spinner(listOf("Aucune — réglages libres") + ACTIONS_GACHETTE.map { "${it.emoji} ${it.nom} — ${objectifTexte(it.objectif)}" }, idx) { k ->
+                    if (k == idx) return@spinner
+                    actionGachetteAppliquer(side, if (k == 0) null else ACTIONS_GACHETTE[k - 1].id)
+                })
             }
             bloc.add(switchRow("Lissage entre les couches (courbe plus douce)", lisse) { on ->
                 lisse = on
@@ -5384,6 +5396,65 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "dav" to ("equilibre" to "precis"), "w3" to ("equilibre" to "precis"),
         "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"))
 
+    /** Action prédéfinie d'une gâchette : un objectif de courbe (précis, équilibré, réactif) dont découlent les couches de courbe et la course. */
+    private class ActionGachette(val id: String, val emoji: String, val nom: String, val objectif: String)
+
+    private val ACTIONS_GACHETTE = listOf(
+        ActionGachette("tir", "🔫", "Tir", "reactif"),
+        ActionGachette("visee", "🎯", "Visée / zoom", "precis"),
+        ActionGachette("accel", "🏎️", "Accélérateur", "equilibre"),
+        ActionGachette("frein", "🛑", "Frein", "precis"),
+        ActionGachette("sprint", "🏃", "Sprint / action", "equilibre")
+    )
+
+    /** Course de la gâchette selon l'objectif : réactif court (100 % à 10 %), précis progressif (course complète), équilibré au quart. */
+    private fun courseObjectif(objectif: String): Int = when (objectif) { "reactif" -> 10; "precis" -> 100; else -> 25 }
+
+    private fun objectifTexte(objectif: String): String = when (objectif) { "reactif" -> "réactif"; "precis" -> "précis"; else -> "équilibré" }
+
+    /** Action associée à une gâchette dans un jeu : frein et accélérateur pour F1, sinon selon l'objectif. */
+    private fun actionPourJeu(jeuId: String, side: Int, objectif: String): String = when {
+        jeuId == "f1" -> if (side == 0) "frein" else "accel"
+        objectif == "reactif" -> "tir"
+        objectif == "precis" -> "visee"
+        else -> "sprint"
+    }
+
+    /**
+     * Applique à une gâchette l'action choisie : couches de courbe, course et préréglage nommé, puis écrit dans la manette (codes connus seulement).
+     * id = null : l'action est détachée, les réglages actuels restent et se modifient à la main.
+     */
+    private fun actionGachetteAppliquer(side: Int, id: String?) {
+        val pr = scufProfile
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val a = ACTIONS_GACHETTE.firstOrNull { it.id == id }
+        if (a == null) { prefs.edit().remove("actionGachette_${pr}_$side").apply(); return }
+        if (!layersReady()) { main.post { rebuildKeepScroll() }; return }
+        val (seq, pts) = combinaisonPour(a.objectif)
+        val lettres = listOf("A", "B", "C", "D")
+        val ed = prefs.edit()
+        for (i in 0..3) {
+            val l = lettres[i]
+            ed.putInt("trigcurve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
+                .putBoolean("trigcurveOn${l}_${pr}_$side", true)
+                .putInt("trigcurveH${l}_${pr}_$side", 0)
+        }
+        val pct = courseObjectif(a.objectif)
+        val cote = if (side == 0) "L2" else "R2"
+        val nom = "${a.nom} · $cote"
+        ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", a.id)
+            .putString("presetNom_${pr}_t$side", nom).apply()
+        trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
+        saveTrigPreset(side, pts)
+        val liste = savedPresets(false); liste.removeAll { it.first == nom }
+        liste.add(nom to pts); storePresets(false, liste)
+        presetSel.remove("t$side")
+        saveState()
+        applyLayers()
+        toast("$cote : ${a.nom} appliqué (${objectifTexte(a.objectif)}, 100 % à $pct %)")
+        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
+    }
+
     /** Meilleure association (1 à 4 couches, sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
     private fun combinaisonPour(objectif: String): Pair<List<Curve>, List<Pair<Int, Int>>> {
         // Courbe cible complète (0 à 100 %) : chaque combinaison est jugée sur les 101 valeurs de sortie, pas sur quelques points
@@ -5467,7 +5538,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 // Gâchette : la course suit l'action de la gâchette dans le jeu (réactif court, précis progressif)
                 if (!stick) {
                     val pct = when (objectif) { "reactif" -> 10; "precis" -> 100; else -> 25 }
-                    ed.putInt("course_${pr}_$side", pct).apply()
+                    ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", actionPourJeu(g.id, side, objectif)).apply()
                     trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
                 }
                 if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
@@ -5668,7 +5739,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val pre = o.optInt("pre", -1)
             if (pre >= 0) ed.putInt(cle, pre) else ed.remove(cle)
         }
-        for (sd in 0..1) ed.remove("formeStick_${pr}_$sd")
+        for (sd in 0..1) ed.remove("formeStick_${pr}_$sd").remove("actionGachette_${pr}_$sd")
         // Type de diagonale d'avant (zone axiale ou pentagone) remis tel qu'il était
         val profil = store.active
         for (sd in 0..1) {
