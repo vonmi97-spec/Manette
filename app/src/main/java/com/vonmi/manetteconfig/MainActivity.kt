@@ -5405,13 +5405,15 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val objectifs = (if (stick) OBJECTIFS_JEU else OBJECTIFS_GACHETTES)[g.id] ?: continue
             val kind = if (stick) "" else "trig"
             for (side in 0..1) {
-                val (seq, pts) = combinaisonPour(if (side == 0) objectifs.first else objectifs.second)
+                val objectif = if (side == 0) objectifs.first else objectifs.second
+                val (seq, pts) = combinaisonPour(objectif)
                 for (i in 0..3) {
                     val l = lettres[i]
                     ed.putInt("${kind}curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
                         // Les quatre interrupteurs sont allumés ; les couches en trop sont linéaires (sans effet sur le résultat)
                         .putBoolean("${kind}curveOn${l}_${pr}_$side", true)
-                        .putInt("${kind}curveH${l}_${pr}_$side", 0)
+                        // Hauteur réglée automatiquement pour le jeu : sur la première couche seulement
+                        .putInt("${kind}curveH${l}_${pr}_$side", if (i == 0) hauteurPour(objectif) else 0)
                 }
                 ed.apply()
                 if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
@@ -5428,6 +5430,13 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ed.apply()
         // Redessine la carte pour que les interrupteurs suivent les courbes choisies
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1900)
+    }
+
+    /** Hauteur de la courbe (−20 à +20) selon l'objectif : réactif monte la courbe, précis la baisse. */
+    private fun hauteurPour(objectif: String): Int = when (objectif) {
+        "reactif" -> 10
+        "precis" -> -10
+        else -> 0
     }
 
     /** Recalcule, pour tous les jeux, la combinaison de chaque côté avec toutes les courbes et l'enregistre en préréglage nommé (sans l'activer). */
