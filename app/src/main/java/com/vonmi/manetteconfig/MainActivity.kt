@@ -2373,7 +2373,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val kind = if (stick) "" else "trig"
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val pr = scufProfile
-        val labels = Curve.values().map { it.label }
+        // Courbes classées par rapidité (sortie à 50 %), avec sensibilité (sortie à 25 %) et rapidité affichées
+        val ordre = Curve.values().sortedBy { it.apply(0.5f) }
+        val labels = ordre.map { c -> "${c.label} — sens. ${Math.round(c.apply(0.25f) * 100)} %, rap. ${Math.round(c.apply(0.5f) * 100)} %" }
         val v = mutableListOf<View>(
             title(if (stick) "Courbes par stick" else "Courbes par gâchette"),
             body("Chaque ${if (stick) "stick" else "gâchette"} peut avoir jusqu'à trois couches. Interrupteur allumé = la couche s'applique. Les couches allumées s'associent en une seule courbe, envoyée à la manette. Aucune allumée = linéaire.")
@@ -2416,11 +2418,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     rebuildKeepScroll()
                 })
                 if (allumees[i]) {
-                    v.add(spinner(labels, formes[i]) { k ->
-                        if (k == formes[i]) return@spinner
-                        formes[i] = k
-                        prefs.edit().putInt("${kind}curve${lettre}_${pr}_$side", k).apply()
-                        apercus[i].pts = courbeTest(Curve.values()[k])
+                    v.add(spinner(labels, ordre.indexOf(Curve.values()[formes[i]])) { k ->
+                        val ord = ordre[k].ordinal
+                        if (ord == formes[i]) return@spinner
+                        formes[i] = ord
+                        prefs.edit().putInt("${kind}curve${lettre}_${pr}_$side", ord).apply()
+                        apercus[i].pts = courbeTest(Curve.values()[ord])
                         appliquer()
                     })
                     v.add(apercus[i])
