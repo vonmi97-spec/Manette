@@ -1942,6 +1942,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private var trigSub = 0
 
     private fun buildTriggers() {
+        content.addView(actionsGachettesCard())
         if (trigSub == 0) {
             content.addView(liveTriggersCard())
             content.addView(neutreCard("trig"))
@@ -2371,6 +2372,43 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun courbeTest(c: Curve): List<Pair<Int, Int>> =
         (0..10).map { it * 10 to (c.apply(it / 10f) * 100).toInt().coerceIn(0, 100) }
 
+    /** Carte en haut de la page Gâchettes : action de chaque gâchette, et ce qui change quand on la lâche. */
+    private fun actionsGachettesCard(): View {
+        val pr = scufProfile
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Throwable) { "?" }
+        val v = mutableListOf<View>(
+            title("🎯 Action de chaque gâchette"),
+            body("Choisis ce que fait chaque gâchette : la courbe et la course s'adaptent et sont écrites dans la manette tout de suite. Version $version.")
+        )
+        val libelles = listOf("Aucune — réglages libres") + ACTIONS_GACHETTE.map { "${it.emoji} ${it.nom} — ${objectifTexte(it.objectif)}" }
+        for (side in 0..1) {
+            val cote = if (side == 0) "L2" else "R2"
+            val autre = if (side == 0) "R2" else "L2"
+            val bloc = ArrayList<View>()
+            val idx = ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString("actionGachette_${pr}_$side", null) } + 1
+            bloc.add(label("Action de $cote (courbe et course appliquées automatiquement)"))
+            bloc.add(spinner(libelles, idx) { k ->
+                if (k == idx) return@spinner
+                actionGachetteAppliquer(side, if (k == 0) null else ACTIONS_GACHETTE[k - 1].id)
+            })
+            // Au relâchement : cette gâchette lâchée fait passer l'autre à l'action choisie (suivi en direct, voir suiviGachettes)
+            val cleRel = "relache_${pr}_$side"
+            val idxRel = ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString(cleRel, null) } + 1
+            bloc.add(label("Quand je lâche $cote, $autre passe à"))
+            bloc.add(spinner(listOf("Rien") + libelles.drop(1), idxRel) { k ->
+                val nouveau = if (k == 0) null else ACTIONS_GACHETTE[k - 1].id
+                if (nouveau == prefs.getString(cleRel, null)) return@spinner
+                prefs.edit().apply { if (nouveau == null) remove(cleRel) else putString(cleRel, nouveau) }.apply()
+                toast(if (nouveau == null) "Plus de changement au relâchement de $cote"
+                    else "Relâcher $cote : $autre passera à ${ACTIONS_GACHETTE.first { it.id == nouveau }.nom}")
+            })
+            v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
+        }
+        v.add(body("Le suivi au relâchement ne marche que si l'appli est au premier plan et la manette connectée au téléphone. Sur console ou PC, ou avec un jeu devant l'appli, la manette garde la dernière action écrite."))
+        return card(*v.toTypedArray())
+    }
+
     /** Quatre couches de courbe par élément ; chaque interrupteur allume une couche. Les couches allumées s'associent en une seule, envoyée à la manette. */
     private fun dualCurveCard(stick: Boolean): View {
         val kind = if (stick) "" else "trig"
@@ -2420,29 +2458,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val nb = allumees.count { it }
                 toast("$nom : " + (if (nb == 0) "linéaire" else "$nb couche(s) associée(s)") + ", envoyé à la manette")
                 main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
-            }
-            if (!stick) {
-                // Action prédéfinie : choisie, elle règle tout de suite les couches de courbe et la course de cette gâchette
-                val actuelle = prefs.getString("actionGachette_${pr}_$side", null)
-                val idx = ACTIONS_GACHETTE.indexOfFirst { it.id == actuelle } + 1
-                bloc.add(label("Action de la gâchette (courbe et course appliquées automatiquement)"))
-                bloc.add(spinner(listOf("Aucune — réglages libres") + ACTIONS_GACHETTE.map { "${it.emoji} ${it.nom} — ${objectifTexte(it.objectif)}" }, idx) { k ->
-                    if (k == idx) return@spinner
-                    actionGachetteAppliquer(side, if (k == 0) null else ACTIONS_GACHETTE[k - 1].id)
-                })
-                // Au relâchement : cette gâchette lâchée fait passer l'autre à l'action choisie (suivi en direct, voir suiviGachettes)
-                val cleRel = "relache_${pr}_$side"
-                val idxRel = ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString(cleRel, null) } + 1
-                val autreNom = if (side == 0) "R2" else "L2"
-                bloc.add(label("Quand je lâche cette gâchette, $autreNom passe à"))
-                bloc.add(spinner(listOf("Rien") + ACTIONS_GACHETTE.map { "${it.emoji} ${it.nom} — ${objectifTexte(it.objectif)}" }, idxRel) { k ->
-                    val nouveau = if (k == 0) null else ACTIONS_GACHETTE[k - 1].id
-                    if (nouveau == prefs.getString(cleRel, null)) return@spinner
-                    prefs.edit().apply { if (nouveau == null) remove(cleRel) else putString(cleRel, nouveau) }.apply()
-                    toast(if (nouveau == null) "Plus de changement au relâchement de ${if (side == 0) "L2" else "R2"}"
-                        else "Relâcher ${if (side == 0) "L2" else "R2"} : $autreNom passera à ${ACTIONS_GACHETTE.first { it.id == nouveau }.nom}")
-                })
-                bloc.add(body("Le suivi des gâchettes ne marche que si l'appli est au premier plan et la manette connectée au téléphone. Sur console ou PC, ou avec un jeu devant l'appli, la manette garde la dernière action écrite."))
             }
             bloc.add(switchRow("Lissage entre les couches (courbe plus douce)", lisse) { on ->
                 lisse = on
