@@ -1904,6 +1904,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             for (side in 0..1) content.addView(essentialStickCard(side))
         } else {
             for (side in 0..1) buildPresetEditor(true, side)
+            content.addView(deuxCourbesTest())
             content.addView(assistantCard())
             buildAdvanced(true)
         }
