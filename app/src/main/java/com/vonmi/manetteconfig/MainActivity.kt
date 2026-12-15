@@ -1120,28 +1120,30 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         fun versT(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
         fun versCurseur(t: Int) = Integer.signum(t) * Math.round(Math.sqrt(Math.abs(t) / 1000.0) * 100.0).toInt()
         for (sd in 0..1) {
-            v.add(title("🕹 ${cotes[sd]}"))
-            v.add(switchRow("Zones mortes", !neutreS(pr, kind, "zones", sd), bascule("zones", sd)))
-            if (kind == "stick") v.add(switchRow("Anti-dérive", !neutreS(pr, kind, "anti", sd), bascule("anti", sd)))
-            v.add(switchRow("Courbes des préréglages (en plus de la courbe ci-dessous)", !neutreS(pr, kind, "courbe", sd), bascule("courbe", sd)))
+            val bloc = ArrayList<View>()
+            bloc.add(switchRow("Zones mortes", !neutreS(pr, kind, "zones", sd), bascule("zones", sd)))
+            if (kind == "stick") bloc.add(switchRow("Anti-dérive", !neutreS(pr, kind, "anti", sd), bascule("anti", sd)))
+            bloc.add(switchRow("Courbes des préréglages (en plus de la courbe ci-dessous)", !neutreS(pr, kind, "courbe", sd), bascule("courbe", sd)))
             val mode = if (ultraRaide(pr, kind, sd)) 2 else if (tresRaide(pr, kind, sd)) 1 else 0
-            v.add(label("Ma courbe pour ${cotes[sd].lowercase()}"))
-            v.add(chipRow(listOf("Réglable", "🚀 Très raide", "⚡ Ultra raide"), mode, ACCENT) { i ->
+            bloc.add(label("Ma courbe pour ${cotes[sd].lowercase()}"))
+            bloc.add(chipRow(listOf("Réglable", "🚀 Très raide", "⚡ Ultra raide"), mode, ACCENT) { i ->
                 if (!layersReady()) { rebuildKeepScroll(); return@chipRow }
                 prefs.edit().putBoolean("tresRaide_${pr}_${kind}_$sd", i == 1).putBoolean("ultraRaide_${pr}_${kind}_$sd", i == 2).apply()
                 applyLayers() })
             val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
-            v.add(vue)
+            bloc.add(vue)
             when (mode) {
-                1 -> v.add(body("Très raide : démarre à 25 %, atteint 100 % dès 1 % de course."))
-                2 -> v.add(body("Ultra raide : démarre à 60 %, atteint 100 % dès 1 % de course. Garde la zone morte intérieure."))
-                else -> v.add(liveSlider("◀ Doux · Raide ▶  (0 = droite)", -5000, 5000, versCurseur(courbeIntensite(pr, kind, sd)), "",
+                1 -> bloc.add(body("Très raide : démarre à 25 %, atteint 100 % dès 1 % de course."))
+                2 -> bloc.add(body("Ultra raide : démarre à 60 %, atteint 100 % dès 1 % de course. Garde la zone morte intérieure."))
+                else -> bloc.add(liveSlider("◀ Doux · Raide ▶  (0 = droite)", -5000, 5000, versCurseur(courbeIntensite(pr, kind, sd)), "",
                     onProgress = { c -> vue.pts = courbeDepuis(versT(c)) ?: (0..10).map { it * 10 to it * 10 }; vue.invalidate() }) { c ->
                     if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
                     prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", versT(c)).apply()
                     applyLayers() })
             }
+            v.add(repliable(cotes[sd], bloc))
         }
+        v.add(dualCurveCard(kind == "stick"))
         return card(*v.toTypedArray())
     }
 
@@ -1904,7 +1906,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             for (side in 0..1) content.addView(essentialStickCard(side))
         } else {
             for (side in 0..1) buildPresetEditor(true, side)
-            content.addView(dualCurveCard(true))
             content.addView(deuxCourbesTest())
             content.addView(assistantCard())
             buildAdvanced(true)
@@ -1946,7 +1947,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(boostCard())
             for (side in 0..1) content.addView(essentialTriggerCard(side))
         } else {
-            content.addView(dualCurveCard(false))
             for (side in 0..1) buildPresetEditor(false, side)
             buildAdvanced(false)
         }
@@ -2380,6 +2380,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             body("Chaque ${if (stick) "stick" else "gâchette"} peut avoir jusqu'à quatre couches. Interrupteur allumé = la couche s'applique. Les couches allumées s'associent en une seule courbe, envoyée à la manette. Aucune allumée = linéaire.")
         )
         for (side in 0..1) {
+            val bloc = ArrayList<View>()
             val nom = if (stick) (if (side == 0) "Joystick gauche" else "Joystick droit") else (if (side == 0) "Gâchette L2" else "Gâchette R2")
             val formes = IntArray(4)
             val allumees = BooleanArray(4)
@@ -2409,7 +2410,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 toast("$nom : " + (if (nb == 0) "linéaire" else "$nb couche(s) associée(s)") + ", envoyé à la manette")
                 main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
             }
-            v.add(label(nom))
             for (i in 0..3) {
                 val lettre = 'A' + i
                 val nbAllumees = allumees.count { it }
@@ -2418,15 +2418,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     nbAllumees >= 2 -> "● Courbe ${i + 1} — associée"
                     else -> "● Courbe ${i + 1} — active seule"
                 }
-                v.add(texte(etat, 14f, if (allumees[i]) ACCENT else MUTED, allumees[i]))
-                v.add(switchRow("Courbe ${i + 1} activée", allumees[i]) { on ->
+                bloc.add(texte(etat, 14f, if (allumees[i]) ACCENT else MUTED, allumees[i]))
+                bloc.add(switchRow("Courbe ${i + 1} activée", allumees[i]) { on ->
                     allumees[i] = on
                     prefs.edit().putBoolean("${kind}curveOn${lettre}_${pr}_$side", on).apply()
                     appliquer()
                     rebuildKeepScroll()
                 })
                 if (allumees[i]) {
-                    v.add(spinner(labels, ordre.indexOf(Curve.values()[formes[i]])) { k ->
+                    bloc.add(spinner(labels, ordre.indexOf(Curve.values()[formes[i]])) { k ->
                         val ord = ordre[k].ordinal
                         if (ord == formes[i]) return@spinner
                         formes[i] = ord
@@ -2434,16 +2434,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         apercus[i].pts = decaler(courbeTest(Curve.values()[ord]), place[i])
                         appliquer()
                     })
-                    v.add(slider("Place de la courbe (− bas, + haut)", -20, 20, place[i], " %") { d ->
+                    bloc.add(slider("Place de la courbe (− bas, + haut)", -20, 20, place[i], " %") { d ->
                         place[i] = d
                         prefs.edit().putInt("${kind}curveH${lettre}_${pr}_$side", d).apply()
                         apercus[i].pts = decaler(courbeTest(Curve.values()[formes[i]]), d)
                         appliquer()
                     })
-                    v.add(apercus[i])
+                    bloc.add(apercus[i])
                 }
             }
-            v.add(button("Enregistrer comme préréglage") {
+            bloc.add(button("Enregistrer comme préréglage") {
                 // Nom par défaut : côté + couches allumées, ex. « Gauche : Douce + Linéaire »
                 val cote = if (stick) (if (side == 0) "Gauche" else "Droit") else (if (side == 0) "L2" else "R2")
                 val couches = (0..3).filter { allumees[it] }.map { Curve.values()[formes[it]].label.substringBefore(" (") }
@@ -2457,6 +2457,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         toast("« $n » enregistré ✔"); rebuildKeepScroll()
                     }.setNegativeButton("Annuler", null).show()
             })
+            v.add(repliable(nom, bloc))
         }
         return card(*v.toTypedArray())
     }
@@ -5662,6 +5663,26 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 
     private fun rounded(color: Int, r: Float) = GradientDrawable().apply { setColor(color); cornerRadius = r }
+
+    /** Sous-menu repliable : toucher le titre déplie ou replie son contenu. */
+    private fun repliable(titre: String, contenu: List<View>, ouvert: Boolean = true): View {
+        val corps = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (ouvert) View.VISIBLE else View.GONE
+            contenu.forEach { addView(it) }
+        }
+        val entete = TextView(this).apply {
+            text = (if (ouvert) "▾ " else "▸ ") + titre
+            textSize = 15f; setTextColor(ACCENT); typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        entete.setOnClickListener {
+            val voir = corps.visibility != View.VISIBLE
+            corps.visibility = if (voir) View.VISIBLE else View.GONE
+            entete.text = (if (voir) "▾ " else "▸ ") + titre
+        }
+        return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(entete); addView(corps) }
+    }
 
     private fun card(vararg children: View): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
