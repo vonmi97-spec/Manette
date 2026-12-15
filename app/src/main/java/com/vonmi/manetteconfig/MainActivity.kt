@@ -3637,7 +3637,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             suppr.visibility = if (sel > customIdx) View.VISIBLE else View.GONE
             if (sel > customIdx) suppr.text = "Supprimer « ${saved[sel - customIdx - 1].first} »"
         }
-        fun fmt(p: List<Pair<Int, Int>>) = "Points (entrée→sortie %) : " + p.joinToString(" ") { "${it.first}→${it.second}" }
+        fun fmt(p: List<Pair<Int, Int>>) = "Réponse : " + listOf(25, 50, 75).joinToString("  ·  ") { x -> "à $x % de course → ${CurvePoints.at(p, x)} %" }
         var programmatic = false
         val sp = Spinner(this)
         val sliders = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -3724,10 +3724,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
         val views = mutableListOf<View>(
             title("Préréglage — $nom (profil ${scufProfile + 1})"),
-            sp, ed, txt, sliders, sensBox,
-
-            body("Fais glisser chaque jauge : plus elle est remplie, plus la réponse est forte pour cet enfoncement."),
-            button("Espacer les points tous les 10 %") {
+            label("1. Choisis une courbe de base"),
+            sp, sliders, sensBox,
+            label("2. Ajuste les points si besoin"),
+            body("Glisse chaque barre vers le haut pour une réponse plus forte à ce niveau de course, vers le bas pour une réponse plus douce."),
+            ed, txt,
+            label("3. Garde ou enregistre ta courbe"),
+            button("Remettre les points tous les 10 %") {
                 val even = CurvePoints.even(ed.points())
                 customPts[key] = even; customBase[key] = even; resetSens()
                 sel = customIdx; presetSel[key] = customIdx; programmatic = sp.selectedItemPosition != customIdx
@@ -4111,7 +4114,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         for (side in 0..1) {
             val nom = if (stick) (if (side == 0) "joystick gauche" else "joystick droit") else (if (side == 0) "gâchette L2" else "gâchette R2")
             val txt = body("")
-            fun fmt(p: List<Pair<Int, Int>>) = "Points (entrée→sortie %) : " + p.joinToString(" ") { "${it.first}→${it.second}" }
+            fun fmt(p: List<Pair<Int, Int>>) = "Réponse : " + listOf(25, 50, 75).joinToString("  ·  ") { x -> "à $x % de course → ${CurvePoints.at(p, x)} %" }
             val ed = EditablePointsView(this) { p -> txt.text = fmt(p) }
             val actuelle = points(cfg[cfgKey(read, scufProfile, side)])
             if (actuelle != null && actuelle.size == 11) ed.setPoints(actuelle)
