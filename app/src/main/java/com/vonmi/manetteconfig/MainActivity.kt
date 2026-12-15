@@ -5454,7 +5454,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ActionGachette("visee", "🎯", "Visée / zoom", "precis"),
         ActionGachette("accel", "🏎️", "Accélérateur", "equilibre"),
         ActionGachette("frein", "🛑", "Frein", "precis"),
-        ActionGachette("sprint", "🏃", "Sprint / action", "equilibre")
+        ActionGachette("sprint", "🏃", "Sprint / action", "equilibre"),
+        ActionGachette("accelfin", "🏎️", "Accélérateur fin", "precis")
     )
 
     private val gachetteTenue = BooleanArray(2)
@@ -5543,7 +5544,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     /** Action associée à une gâchette dans un jeu : frein et accélérateur pour F1, sinon selon l'objectif. */
     private fun actionPourJeu(jeuId: String, side: Int, objectif: String): String = when {
-        jeuId == "f1" -> if (side == 0) "frein" else "accel"
+        jeuId == "f1" && side == 0 -> "frein"
+        jeuId == "f1" -> when (objectif) { "precis" -> "accelfin"; "reactif" -> "tir"; else -> "accel" }
         objectif == "reactif" -> "tir"
         objectif == "precis" -> "visee"
         else -> "sprint"
@@ -5688,8 +5690,18 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 if (stick) ed.putInt("presetForme_$nom", formePour(objectif, side))
                 presetSel.remove((if (stick) "s" else "t") + side)
             }
+            if (!stick) {
+                // L2 tenue (visée, garde, frein : le jeu demande du contrôle) rend R2 plus précise ; L2 lâchée rend R2 à son action de base
+                val base = objectifs.second
+                val tient = actionPourJeu(g.id, 1, if (base == "reactif") "equilibre" else "precis")
+                val relache = actionPourJeu(g.id, 1, base)
+                if (tient != relache) ed.putString("tient_${pr}_0", tient).putString("relache_${pr}_0", relache)
+                else ed.remove("tient_${pr}_0").remove("relache_${pr}_0")
+                ed.remove("tient_${pr}_1").remove("relache_${pr}_1")
+            }
         }
         ed.apply()
+        setStreams(modeFor(currentTab))
         // Redessine la carte pour que les interrupteurs suivent les courbes choisies
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1900)
     }
@@ -5875,7 +5887,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val pre = o.optInt("pre", -1)
             if (pre >= 0) ed.putInt(cle, pre) else ed.remove(cle)
         }
-        for (sd in 0..1) ed.remove("formeStick_${pr}_$sd").remove("actionGachette_${pr}_$sd")
+        for (sd in 0..1) ed.remove("formeStick_${pr}_$sd").remove("actionGachette_${pr}_$sd").remove("tient_${pr}_$sd").remove("relache_${pr}_$sd")
         // Type de diagonale d'avant (zone axiale ou pentagone) remis tel qu'il était
         val profil = store.active
         for (sd in 0..1) {
@@ -5888,6 +5900,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         store.save()
         ed.remove("${g.id}Avant_$pr").apply()
+        setStreams(modeFor(currentTab))
         applyLayers()
         main.postDelayed({
             for (i in 0..3) ecrireZone16(if (i < 2) 0x11 else 0x15, i % 2, 0, avant.getJSONObject(i).getInt("zone"))
