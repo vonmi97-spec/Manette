@@ -26,7 +26,11 @@ enum class Curve(val label: String) {
     ENHANCED_PRO("Enhanced Pro"),
     CODA("Coda"),
     XBOX_DELAYED("Xbox Delayed"),
-    XBOX_INSTANT("Xbox Instant");
+    XBOX_INSTANT("Xbox Instant"),
+    // Ajoutées en fin de liste : l'ordre sert de numéro enregistré, ne pas réordonner.
+    QUARTIQUE("Quartique"),
+    RACINE_CUBIQUE("Racine cubique"),
+    SMOOTHERSTEP("Smootherstep");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -43,6 +47,9 @@ enum class Curve(val label: String) {
         CODA -> 0.5f * x + 0.5f * x * x * (3f - 2f * x)
         XBOX_DELAYED -> x.toDouble().pow(1.8).toFloat()
         XBOX_INSTANT -> minOf(1f, x * 1.5f)
+        QUARTIQUE -> x * x * x * x
+        RACINE_CUBIQUE -> x.toDouble().pow(1.0 / 3.0).toFloat()
+        SMOOTHERSTEP -> x * x * x * (x * (6f * x - 15f) + 10f)
     }
 
     private companion object {
