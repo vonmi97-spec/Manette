@@ -2381,6 +2381,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("🎯 Action de chaque gâchette"),
             body("Choisis ce que fait chaque gâchette : la courbe et la course s'adaptent et sont écrites dans la manette tout de suite. Version $version.")
         )
+        val info = body("En attente d'un signal des gâchettes : appuie sur L2 ou R2 (appli au premier plan, manette connectée au téléphone).")
+        suiviInfo = info
+        v.add(info)
+        main.removeCallbacks(infoTick); main.postDelayed(infoTick, 500)
         val libelles = listOf("Aucune — réglages libres") + ACTIONS_GACHETTE.map { "${it.emoji} ${it.nom} — ${objectifTexte(it.objectif)}" }
         for (side in 0..1) {
             val cote = if (side == 0) "L2" else "R2"
@@ -2392,17 +2396,19 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (k == idx) return@spinner
                 actionGachetteAppliquer(side, if (k == 0) null else ACTIONS_GACHETTE[k - 1].id)
             })
-            // Au relâchement : cette gâchette lâchée fait passer l'autre à l'action choisie (suivi en direct, voir suiviGachettes)
-            val cleRel = "relache_${pr}_$side"
-            val idxRel = ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString(cleRel, null) } + 1
-            bloc.add(label("Quand je lâche $cote, $autre passe à"))
-            bloc.add(spinner(listOf("Rien") + libelles.drop(1), idxRel) { k ->
-                val nouveau = if (k == 0) null else ACTIONS_GACHETTE[k - 1].id
-                if (nouveau == prefs.getString(cleRel, null)) return@spinner
-                prefs.edit().apply { if (nouveau == null) remove(cleRel) else putString(cleRel, nouveau) }.apply()
-                toast(if (nouveau == null) "Plus de changement au relâchement de $cote"
-                    else "Relâcher $cote : $autre passera à ${ACTIONS_GACHETTE.first { it.id == nouveau }.nom}")
-            })
+            // Tenue / lâchée : cette gâchette fait passer l'autre à l'action choisie (suivi en direct, voir suiviGachettes)
+            for ((cle, quand) in listOf("tient" to "tiens", "relache" to "lâche")) {
+                val clePref = "${cle}_${pr}_$side"
+                val idxQ = ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString(clePref, null) } + 1
+                bloc.add(label("Quand je $quand $cote, $autre passe à"))
+                bloc.add(spinner(listOf("Rien") + libelles.drop(1), idxQ) { k ->
+                    val nouveau = if (k == 0) null else ACTIONS_GACHETTE[k - 1].id
+                    if (nouveau == prefs.getString(clePref, null)) return@spinner
+                    prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
+                    toast(if (nouveau == null) "Plus de changement quand je $quand $cote"
+                        else "Quand je $quand $cote : $autre passera à ${ACTIONS_GACHETTE.first { it.id == nouveau }.nom}")
+                })
+            }
             v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
         }
         v.add(body("Le suivi au relâchement ne marche que si l'appli est au premier plan et la manette connectée au téléphone. Sur console ou PC, ou avec un jeu devant l'appli, la manette garde la dernière action écrite."))
@@ -5436,27 +5442,82 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     )
 
     private val gachetteTenue = BooleanArray(2)
+    private val gachetteVal = FloatArray(2)
+    private val gachetteCle = BooleanArray(2)
     private var dernierAuto = 0L
+    private var dernierSignal = 0L
+    private var infoMaj = 0L
+    private var dernierChangement = "aucun pour l'instant"
+    private var suiviInfo: TextView? = null
+    private val actionVoulue = arrayOfNulls<String>(2)
+    private val autoPlanifie = Runnable { appliquerVoulues() }
+    private val infoTick = object : Runnable {
+        override fun run() {
+            val t = suiviInfo ?: return
+            if (!t.isAttachedToWindow) return
+            majInfoSuivi(true)
+            main.postDelayed(this, 500)
+        }
+    }
+
+    private fun heure(): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.FRANCE).format(java.util.Date())
+
+    /** Ligne d'état de la carte « Action de chaque gâchette » : valeurs en direct et dernier changement automatique. */
+    private fun majInfoSuivi(force: Boolean = false) {
+        val t = suiviInfo ?: return
+        val now = System.currentTimeMillis()
+        if (!force && now - infoMaj < 150) return
+        infoMaj = now
+        val etat = if (now - dernierSignal < 3000) "manette vue par le téléphone"
+            else "aucun signal de la manette : l'appli n'est pas au premier plan, ou la manette n'est pas connectée au téléphone"
+        t.text = "L2 ${(gachetteVal[0] * 100).toInt()} % · R2 ${(gachetteVal[1] * 100).toInt()} % — $etat\nDernier changement : $dernierChangement"
+    }
 
     /**
-     * Suit L2 et R2 (appli au premier plan, manette connectée au téléphone) : quand l'une est lâchée, l'autre passe à l'action choisie.
-     * Seuils 35 % (tenue) et 10 % (lâchée) pour éviter les rebonds ; un seul changement toutes les 2,5 s pour ménager la manette.
+     * Suit L2 et R2 (appli au premier plan, manette connectée au téléphone), en axes comme en boutons.
+     * Tenue : l'autre gâchette passe à l'action « quand je tiens » ; lâchée : à l'action « quand je lâche ».
+     * Seuils 35 % (tenue) et 10 % (lâchée) pour éviter les rebonds.
      */
-    private fun suiviGachettes(lt: Float, rt: Float) {
-        val vals = floatArrayOf(lt, rt)
+    private fun suiviGachettes() {
         for (s in 0..1) {
-            if (!gachetteTenue[s]) { if (vals[s] > 0.35f) gachetteTenue[s] = true; continue }
-            if (vals[s] >= 0.10f) continue
-            gachetteTenue[s] = false
+            val v = gachetteVal[s]
+            val tenue = v > 0.35f || gachetteCle[s]
+            val lachee = v < 0.10f && !gachetteCle[s]
             val prefs = getSharedPreferences("etat", MODE_PRIVATE)
             val pr = scufProfile
-            val id = prefs.getString("relache_${pr}_$s", null) ?: continue
-            val autre = 1 - s
-            val now = System.currentTimeMillis()
-            if (!scuf.ready || now - dernierAuto < 2500) continue
-            if (prefs.getString("actionGachette_${pr}_$autre", null) == id) continue
+            if (!gachetteTenue[s]) {
+                if (!tenue) continue
+                gachetteTenue[s] = true
+                prefs.getString("tient_${pr}_$s", null)?.let { demanderAction(1 - s, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
+            } else if (lachee) {
+                gachetteTenue[s] = false
+                prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
+            }
+        }
+    }
+
+    private val raisonAuto = arrayOfNulls<String>(2)
+
+    /** Demande l'action pour une gâchette ; un changement toutes les 2,5 s au plus (ménage la manette), le dernier demandé est gardé. */
+    private fun demanderAction(side: Int, id: String, raison: String) {
+        actionVoulue[side] = id; raisonAuto[side] = raison
+        appliquerVoulues()
+    }
+
+    private fun appliquerVoulues() {
+        val now = System.currentTimeMillis()
+        val attente = 2500 - (now - dernierAuto)
+        if (attente > 0) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, attente); return }
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        for (s in 0..1) {
+            val id = actionVoulue[s] ?: continue
+            actionVoulue[s] = null
+            if (!scuf.ready || prefs.getString("actionGachette_${scufProfile}_$s", null) == id) continue
             dernierAuto = now
-            main.post { actionGachetteAppliquer(autre, id) }
+            actionGachetteAppliquer(s, id, raison = raisonAuto[s])
+            // Une seule écriture à la fois : l'autre gâchette attend le prochain créneau
+            if (actionVoulue.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 2500) }
+            return
         }
     }
 
@@ -5477,12 +5538,17 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      * Applique à une gâchette l'action choisie : couches de courbe, course et préréglage nommé, puis écrit dans la manette (codes connus seulement).
      * id = null : l'action est détachée, les réglages actuels restent et se modifient à la main.
      */
-    private fun actionGachetteAppliquer(side: Int, id: String?) {
+    private fun actionGachetteAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null) {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_GACHETTE.firstOrNull { it.id == id }
         if (a == null) { prefs.edit().remove("actionGachette_${pr}_$side").apply(); return }
-        if (!layersReady()) { main.post { rebuildKeepScroll() }; return }
+        if (!layersReady()) {
+            // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
+            if (scuf.ready && essai < 3) main.postDelayed({ actionGachetteAppliquer(side, id, essai + 1, raison) }, 3000)
+            else main.post { rebuildKeepScroll() }
+            return
+        }
         val (seq, pts) = combinaisonPour(a.objectif)
         val lettres = listOf("A", "B", "C", "D")
         val ed = prefs.edit()
@@ -5504,6 +5570,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         presetSel.remove("t$side")
         saveState()
         applyLayers()
+        dernierChangement = "$cote → ${a.nom} à ${heure()}" + (raison?.let { " ($it)" } ?: "")
+        majInfoSuivi(true)
         toast("$cote : ${a.nom} appliqué (${objectifTexte(a.objectif)}, 100 % à $pct %)")
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
     }
@@ -5925,7 +5993,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val rx = ev.getAxisValue(MotionEvent.AXIS_Z); val ry = ev.getAxisValue(MotionEvent.AXIS_RZ)
         val lt = maxOf(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE))
         val rt = maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS))
-        suiviGachettes(lt, rt)
+        gachetteVal[0] = lt; gachetteVal[1] = rt
+        dernierSignal = System.currentTimeMillis()
+        suiviGachettes(); majInfoSuivi()
 
         leftStick?.let {
             val (ox, oy) = if (p.leftAxial) processStickAxial(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
@@ -5955,6 +6025,12 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     }
 
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
+        if ((ev.keyCode == KeyEvent.KEYCODE_BUTTON_L2 || ev.keyCode == KeyEvent.KEYCODE_BUTTON_R2) && (isFromController(ev.source) || KeyEvent.isGamepadButton(ev.keyCode))
+            && ev.action != KeyEvent.ACTION_MULTIPLE) {
+            gachetteCle[if (ev.keyCode == KeyEvent.KEYCODE_BUTTON_L2) 0 else 1] = ev.action == KeyEvent.ACTION_DOWN
+            dernierSignal = System.currentTimeMillis()
+            suiviGachettes(); majInfoSuivi()
+        }
         if (mesureOn && (isFromController(ev.source) || KeyEvent.isGamepadButton(ev.keyCode)) && ev.keyCode != KeyEvent.KEYCODE_BACK) {
             if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) { mesureAppuis.add(ev.eventTime); mesureDernier = keyName(ev.keyCode) }
             return true
