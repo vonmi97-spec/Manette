@@ -3641,7 +3641,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val customIdx = builtins.size
         val options = builtins + listOf("Personnalisé") + saved.map { "★ " + it.first }
         val actuelle = points(cfg[cfgKey(read, scufProfile, side)])?.takeIf { it.size == 11 }
-        var sel = (presetSel[key] ?: customIdx).coerceIn(0, options.size - 1)
+        val nomActif = getSharedPreferences("etat", MODE_PRIVATE).getString("presetNom_${scufProfile}_$key", null)
+        val indexActif = nomActif?.let { n -> saved.indexOfFirst { it.first == n }.takeIf { it >= 0 }?.let { customIdx + 1 + it } }
+        var sel = (presetSel[key] ?: indexActif ?: customIdx).coerceIn(0, options.size - 1)
 
         val txt = body("")
         val suppr = button("") { if (sel > customIdx) supprimerPreset(stick, saved[sel - customIdx - 1].first) }
@@ -5398,6 +5400,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 val nom = "${g.nom} · $cote"
                 val liste = savedPresets(stick); liste.removeAll { it.first == nom }
                 liste.add(nom to pts); storePresets(stick, liste)
+                // Ce préréglage devient celui affiché et choisi dans l'éditeur pour ce côté
+                ed.putString("presetNom_${pr}_${if (stick) "s" else "t"}$side", nom)
+                presetSel.remove((if (stick) "s" else "t") + side)
             }
         }
         ed.apply()
