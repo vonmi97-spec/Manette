@@ -5392,6 +5392,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 }
                 ed.apply()
                 if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
+                // Chaque côté devient aussi un préréglage nommé, à part (ex. « EA FC 24 · Gauche »)
+                val cote = if (stick) (if (side == 0) "Gauche" else "Droit") else (if (side == 0) "L2" else "R2")
+                val nom = "${g.nom} · $cote"
+                val liste = savedPresets(stick); liste.removeAll { it.first == nom }
+                liste.add(nom to pts); storePresets(stick, liste)
             }
         }
         ed.apply()
