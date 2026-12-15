@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.PI
 import kotlin.math.cosh
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.ln
@@ -35,7 +36,11 @@ enum class Curve(val label: String) {
     // Essais 3.273 : quart de cercle, hyperbole et caténaire (formes d'essai, à valider sur la manette).
     QUART_CERCLE("Quart de cercle"),
     HYPERBOLE("Hyperbole"),
-    CATENAIRE("Caténaire");
+    CATENAIRE("Caténaire"),
+    // Essais 3.276 : sigmoïde logistique, Rayleigh et Gauss cumulée, normalisées de 0 à 1.
+    LOGISTIQUE("Logistique"),
+    RAYLEIGH("Rayleigh"),
+    GAUSS_CUMULEE("Gauss cumulée");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -58,9 +63,19 @@ enum class Curve(val label: String) {
         QUART_CERCLE -> 1f - sqrt(1f - x * x)
         HYPERBOLE -> 1.5f * x / (x + 0.5f)
         CATENAIRE -> (cosh(2.0 * x.toDouble()) - 1.0).toFloat() / 2.7622f
+        LOGISTIQUE -> (1f / (1f + exp(-8f * (x - 0.5f))) - 0.0179862f) / 0.9640276f
+        RAYLEIGH -> (1f - exp(-2f * x * x)) / 0.8646647f
+        GAUSS_CUMULEE -> erfApprox(x / (0.3f * sqrt(2f))) / erfApprox(1f / (0.3f * sqrt(2f)))
     }
 
     private companion object {
+        /** Fonction d'erreur (approximation d'Abramowitz et Stegun, précision ~1e-7). */
+        fun erfApprox(z: Float): Float {
+            val t = 1.0 / (1.0 + 0.3275911 * kotlin.math.abs(z))
+            val poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))))
+            val r = (1.0 - poly * exp(-(z * z).toDouble())).toFloat()
+            return if (z < 0f) -r else r
+        }
         const val LOG_K = 9f
         const val STEPS = 5f
     }
