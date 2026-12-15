@@ -3694,6 +3694,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             sliders.addView(switchRow("Zone axiale (calcul de l'appli seulement)", if (side == 0) store.active.leftAxial else store.active.rightAxial) { on ->
                 if (side == 0) store.active.leftAxial = on else store.active.rightAxial = on; store.save()
             })
+            // Forme en pentagone : calcul de l'appli seulement, la manette garde la zone radiale.
+            sliders.addView(switchRow("Forme en pentagone (calcul de l'appli seulement)", if (side == 0) store.active.leftPenta else store.active.rightPenta) { on ->
+                if (side == 0) store.active.leftPenta = on else store.active.rightPenta = on; store.save()
+            })
             sliders.addView(slider("Sensibilité", 50, 150, stickSens[side], "%") { stickSens[side] = it; if (sel < customIdx) applyPreset(sel) })
         } else {
             refreshTrigSliders = {
@@ -5684,11 +5688,13 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
         leftStick?.let {
             val (ox, oy) = if (p.leftAxial) processStickAxial(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
+                else if (p.leftPenta) processStickPenta(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
                 else processStick(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
             it.set(lx, ly, ox, oy, p.leftDeadzone)
         }
         rightStick?.let {
             val (ox, oy) = if (p.rightAxial) processStickAxial(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
+                else if (p.rightPenta) processStickPenta(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
                 else processStick(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
             it.set(rx, ry, ox, oy, p.rightDeadzone)
         }

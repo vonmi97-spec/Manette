@@ -4,6 +4,8 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.cosh
 import kotlin.math.exp
 import kotlin.math.floor
@@ -111,6 +113,8 @@ data class Profile(
     var rightDeadzone: Int = 8,
     var leftAxial: Boolean = false,
     var rightAxial: Boolean = false,
+    var leftPenta: Boolean = false,
+    var rightPenta: Boolean = false,
     var leftSensitivity: Int = 100,
     var rightSensitivity: Int = 100,
     var leftCurve: Curve = Curve.LINEAR,
@@ -128,6 +132,7 @@ data class Profile(
         put("name", name)
         put("leftDeadzone", leftDeadzone); put("rightDeadzone", rightDeadzone)
         put("leftAxial", leftAxial); put("rightAxial", rightAxial)
+        put("leftPenta", leftPenta); put("rightPenta", rightPenta)
         put("leftSensitivity", leftSensitivity); put("rightSensitivity", rightSensitivity)
         put("leftCurve", leftCurve.name); put("rightCurve", rightCurve.name)
         put("invertLeftY", invertLeftY); put("invertRightY", invertRightY)
@@ -145,6 +150,7 @@ data class Profile(
             p.leftDeadzone = o.optInt("leftDeadzone", 8)
             p.rightDeadzone = o.optInt("rightDeadzone", 8)
             p.leftAxial = o.optBoolean("leftAxial", false); p.rightAxial = o.optBoolean("rightAxial", false)
+            p.leftPenta = o.optBoolean("leftPenta", false); p.rightPenta = o.optBoolean("rightPenta", false)
             p.leftSensitivity = o.optInt("leftSensitivity", 100)
             p.rightSensitivity = o.optInt("rightSensitivity", 100)
             p.leftCurve = enumOr(o.optString("leftCurve"), Curve.LINEAR)
@@ -199,6 +205,24 @@ fun processStickAxial(x: Float, y: Float, deadzonePct: Int, sensPct: Int, curve:
     if (mag == 0f) return 0f to 0f
     val out = (curve.apply(mag) * sensPct / 100f).coerceIn(0f, 1f)
     return (ax / mag * out) to (ay / mag * out)
+}
+
+/** Zone morte en forme de pentagone (sommets à la distance de la zone morte). Calcul de l'appli seulement. */
+fun processStickPenta(x: Float, y: Float, deadzonePct: Int, sensPct: Int, curve: Curve, invertY: Boolean): Pair<Float, Float> {
+    val yy = if (invertY) -y else y
+    val mag = hypot(x, yy).coerceAtMost(1f)
+    if (mag == 0f) return 0f to 0f
+    val dz = deadzonePct / 100f
+    val theta = atan2(yy, x).toDouble()
+    val step = 2.0 * PI / 5.0
+    val tm = ((theta % step) + step) % step
+    val t = tm - step / 2.0
+    // Distance du bord du pentagone dans cette direction : au milieu d'un côté, plus près que le sommet
+    val bord = (dz * kotlin.math.cos(PI / 5.0) / kotlin.math.cos(t)).toFloat()
+    if (mag <= bord) return 0f to 0f
+    val n = ((mag - bord) / (1f - bord)).coerceIn(0f, 1f)
+    val out = (curve.apply(n) * sensPct / 100f).coerceIn(0f, 1f)
+    return (cos(theta).toFloat() * out) to (kotlin.math.sin(theta).toFloat() * out)
 }
 
 fun curveValue(n: Float, deadzonePct: Int, sensPct: Int, curve: Curve): Float {
