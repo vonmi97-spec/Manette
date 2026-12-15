@@ -5413,9 +5413,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                         .putInt("${kind}curveH${l}_${pr}_$side", if (i == 0) hauteurPour(objectif) else 0)
                 }
                 ed.apply()
-                // Gâchette : la course suit la première couche choisie pour le jeu (préréglage de course adapté)
+                // Gâchette : la course suit l'action de la gâchette dans le jeu (réactif court, précis progressif)
                 if (!stick) {
-                    val pct = formeCourse(seq.firstOrNull() ?: Curve.LINEAR)
+                    val pct = when (objectif) { "reactif" -> 10; "precis" -> 100; else -> 25 }
                     ed.putInt("course_${pr}_$side", pct).apply()
                     trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
                 }
