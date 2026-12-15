@@ -902,7 +902,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
         return CurvePoints.layered(ultra, courbePerso(pr, "stick", side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
             // Hauteur ≥ 1 : la raideur passe par le curseur de courbe (réglé automatiquement) ; sinon courbe douce propre à la hauteur
-            hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: (if (h.expo >= 1.0) null else hauteurPoints(h)) },
+            hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
             sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }, boostPts)
     }
 
@@ -1398,9 +1398,21 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             "Zone morte max. 6 %, min. 5 % au plus, forme ronde, courbe légèrement abaissée.")
     )
 
-    private fun hauteurPoints(h: Hauteur): List<Pair<Int, Int>> = (0..10).map { i ->
-        val x = i / 10.0
-        i * 10 to if (i == 0) 0 else ((1.0 - Math.pow(1.0 - x, h.expo)) * 100).toInt().coerceIn(0, 100)
+    /** Forme de courbe propre à chaque hauteur : réponse plus vive pour les rallonges, plus fine pour les sticks bas. */
+    private fun formeHauteur(h: Hauteur): Curve = when (h.id) {
+        "ultra" -> Curve.XBOX_INSTANT
+        "haut" -> Curve.ENHANCED_PRO
+        "mi" -> Curve.SINUSOIDAL
+        "bas" -> Curve.LOGARITHMIC
+        else -> Curve.CODA
+    }
+
+    private fun hauteurPoints(h: Hauteur): List<Pair<Int, Int>> {
+        val forme = formeHauteur(h)
+        return (0..10).map { i ->
+            val x = i / 10f
+            i * 10 to if (i == 0) 0 else (forme.apply(x) * 100).toInt().coerceIn(0, 100)
+        }
     }
 
     /** Courbes en cours de modification, conservées quand l'écran se reconstruit. */
@@ -4281,6 +4293,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun loadState() {
         val pr = getSharedPreferences("etat", MODE_PRIVATE)
+        // Une seule fois : les courbes de hauteur enregistrées avant les nouvelles formes sont recalculées
+        if (pr.getInt("hautVer", 1) < 2) {
+            val ed = pr.edit()
+            pr.all.keys.filter { it.startsWith("hautCurve_") }.forEach { ed.remove(it) }
+            ed.putInt("hautVer", 2).apply()
+        }
         scufSection = pr.getInt("section", 0).coerceIn(0, 3); scufProfile = pr.getInt("profil", 0).coerceIn(0, 2)
         stickSub = pr.getInt("stickSub", 0).coerceIn(0, 1)
         trigSub = pr.getInt("trigSub", 0).coerceIn(0, 1)
