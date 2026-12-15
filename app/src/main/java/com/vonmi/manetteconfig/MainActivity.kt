@@ -475,6 +475,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 slider("Zone morte", 0, 30, if (left) p.leftDeadzone else p.rightDeadzone, "%") {
                     if (left) p.leftDeadzone = it else p.rightDeadzone = it; upd(); store.save()
                 },
+                // Zone axiale : chaque axe séparé. Calcul de l'appli seulement, la manette garde la zone radiale.
+                switchRow("Zone axiale (calcul de l'appli seulement)", if (left) p.leftAxial else p.rightAxial) { on ->
+                    if (left) p.leftAxial = on else p.rightAxial = on; upd(); store.save()
+                },
                 slider("Sensibilité", 50, 150, if (left) p.leftSensitivity else p.rightSensitivity, "%") {
                     if (left) p.leftSensitivity = it else p.rightSensitivity = it; upd(); store.save()
                 },
@@ -5679,11 +5683,13 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val rt = maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS))
 
         leftStick?.let {
-            val (ox, oy) = processStick(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
+            val (ox, oy) = if (p.leftAxial) processStickAxial(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
+                else processStick(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
             it.set(lx, ly, ox, oy, p.leftDeadzone)
         }
         rightStick?.let {
-            val (ox, oy) = processStick(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
+            val (ox, oy) = if (p.rightAxial) processStickAxial(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
+                else processStick(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
             it.set(rx, ry, ox, oy, p.rightDeadzone)
         }
         l2View?.set(lt, processTrigger(lt, p.l2Mode, p.l2Threshold))

@@ -109,6 +109,8 @@ data class Profile(
     var name: String,
     var leftDeadzone: Int = 8,
     var rightDeadzone: Int = 8,
+    var leftAxial: Boolean = false,
+    var rightAxial: Boolean = false,
     var leftSensitivity: Int = 100,
     var rightSensitivity: Int = 100,
     var leftCurve: Curve = Curve.LINEAR,
@@ -125,6 +127,7 @@ data class Profile(
     fun toJson(): JSONObject = JSONObject().apply {
         put("name", name)
         put("leftDeadzone", leftDeadzone); put("rightDeadzone", rightDeadzone)
+        put("leftAxial", leftAxial); put("rightAxial", rightAxial)
         put("leftSensitivity", leftSensitivity); put("rightSensitivity", rightSensitivity)
         put("leftCurve", leftCurve.name); put("rightCurve", rightCurve.name)
         put("invertLeftY", invertLeftY); put("invertRightY", invertRightY)
@@ -141,6 +144,7 @@ data class Profile(
             val p = Profile(o.optString("name", "Profil"))
             p.leftDeadzone = o.optInt("leftDeadzone", 8)
             p.rightDeadzone = o.optInt("rightDeadzone", 8)
+            p.leftAxial = o.optBoolean("leftAxial", false); p.rightAxial = o.optBoolean("rightAxial", false)
             p.leftSensitivity = o.optInt("leftSensitivity", 100)
             p.rightSensitivity = o.optInt("rightSensitivity", 100)
             p.leftCurve = enumOr(o.optString("leftCurve"), Curve.LINEAR)
