@@ -5386,9 +5386,16 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     /** Objectif des gâchettes (L2, R2) selon le jeu. */
     private val OBJECTIFS_GACHETTES = mapOf(
-        "fc24" to ("equilibre" to "reactif"), "f1" to ("precis" to "precis"),
-        "dav" to ("equilibre" to "equilibre"), "w3" to ("equilibre" to "equilibre"),
-        "nba2k26" to ("equilibre" to "reactif"), "swo" to ("precis" to "equilibre"), "horizon" to ("precis" to "precis"))
+        "fc24" to ("equilibre" to "reactif"),
+        // Frein L2 fin, accélérateur R2 plus souple : deux objectifs différents
+        "f1" to ("precis" to "equilibre"),
+        // Garde L2 posée, attaque R2 vive
+        "dav" to ("equilibre" to "reactif"),
+        // Maniement de l'épée L2 équilibré, R2 vif
+        "w3" to ("equilibre" to "reactif"),
+        "nba2k26" to ("equilibre" to "reactif"), "swo" to ("precis" to "equilibre"),
+        // Visée L2 fine, tir R2 équilibré
+        "horizon" to ("precis" to "equilibre"))
 
     /** Remplit les quatre couches des sticks et des gâchettes du jeu avec l'association adaptée à leur objectif. */
     private fun combinerPourJeu(g: JeuReglage, pr: Int) {
