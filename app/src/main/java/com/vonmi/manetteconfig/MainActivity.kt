@@ -1141,7 +1141,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", versT(c)).apply()
                     applyLayers() })
             }
-            v.add(repliable(cotes[sd], bloc, couleur = if (kind == "stick") COULEUR_STICK else COULEUR_GACHETTE))
+            v.add(repliable(cotes[sd], bloc, couleur = couleurCote(kind == "stick", sd)))
         }
         v.add(dualCurveCard(kind == "stick"))
         return card(*v.toTypedArray())
@@ -2378,7 +2378,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val v = mutableListOf<View>(
             title(if (stick) "Courbes par stick" else "Courbes par gâchette"),
             body("Chaque ${if (stick) "stick" else "gâchette"} peut avoir jusqu'à quatre couches. Interrupteur allumé = la couche s'applique. Les couches allumées s'associent en une seule courbe, envoyée à la manette. Aucune allumée = linéaire."),
-            body("Repères : sticks en bleu, gâchettes en violet. Courbe 1 en orange, courbe 2 en vert, courbe 3 en jaune, courbe 4 en blanc.")
+            body("Repères : stick gauche en bleu, stick droit en turquoise, L2 en violet, R2 en rose. Courbe 1 en orange, courbe 2 en vert, courbe 3 en jaune, courbe 4 en blanc.")
         )
         for (side in 0..1) {
             val bloc = ArrayList<View>()
@@ -2459,7 +2459,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         toast("« $n » enregistré ✔"); rebuildKeepScroll()
                     }.setNegativeButton("Annuler", null).show()
             })
-            v.add(repliable(nom, bloc, couleur = if (stick) COULEUR_STICK else COULEUR_GACHETTE))
+            v.add(repliable(nom, bloc, couleur = couleurCote(stick, side)))
         }
         return card(*v.toTypedArray())
     }

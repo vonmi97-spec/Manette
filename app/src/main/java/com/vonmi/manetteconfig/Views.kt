@@ -10,9 +10,10 @@ import kotlin.math.min
 
 const val ACCENT = 0xFFFF8A1F.toInt()
 const val ACCENT2 = 0xFFFFC07A.toInt()
-/** Repères de couleur : sticks en bleu, gâchettes en violet, courbes 1 à 4 dans cet ordre. */
-const val COULEUR_STICK = 0xFF4FC3F7.toInt()
-const val COULEUR_GACHETTE = 0xFFC070FF.toInt()
+/** Repères de couleur : un par élément (stick gauche, stick droit, L2, R2) et un par courbe (1 à 4). */
+val COULEURS_COTES = intArrayOf(0xFF42A5F5.toInt(), 0xFF26C6DA.toInt(), 0xFFAB47BC.toInt(), 0xFFF06292.toInt())
+/** Index : 0 stick gauche, 1 stick droit, 2 L2, 3 R2. */
+fun couleurCote(stick: Boolean, side: Int): Int = COULEURS_COTES[if (stick) side else 2 + side]
 val COULEURS_COURBES = intArrayOf(0xFFFF8A1F.toInt(), 0xFF66BB6A.toInt(), 0xFFFFD54F.toInt(), 0xFFFFFFFF.toInt())
 const val BG = 0xFF222326.toInt()
 const val CARD = 0xFF2E2F33.toInt()
