@@ -5313,31 +5313,43 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "dav" to ("equilibre" to "precis"), "w3" to ("equilibre" to "precis"),
         "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"))
 
-    /** Meilleure association de deux courbes (sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
-    private fun combinaisonPour(objectif: String): Triple<Curve, Curve, List<Pair<Int, Int>>> {
+    /** Meilleure association (1 à 3 couches, sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
+    private fun combinaisonPour(objectif: String): Pair<List<Curve>, List<Pair<Int, Int>>> {
         val cible = when (objectif) { "precis" -> listOf(5, 20, 50); "reactif" -> listOf(50, 75, 90); else -> listOf(20, 50, 80) }
         val formes = Curve.values().filter { it != Curve.STEPPED }
-        var meilleur: Triple<Curve, Curve, List<Pair<Int, Int>>>? = null
+        val points = formes.associateWith { courbeTest(it) }
+        var meilleur: Pair<List<Curve>, List<Pair<Int, Int>>>? = null
         var score = Int.MAX_VALUE
+        fun tester(seq: List<Curve>, p: List<Pair<Int, Int>>) {
+            val s = listOf(25, 50, 75).zip(cible).sumOf { (x, c) -> val d = CurvePoints.at(p, x) - c; d * d }
+            if (s < score) { score = s; meilleur = seq to p }
+        }
+        for (a in formes) tester(listOf(a), points[a]!!)
         for (a in formes) for (b in formes) {
             if (a == b) continue
-            val p = CurvePoints.even(CurvePoints.compose(courbeTest(a), courbeTest(b)))
-            val s = listOf(25, 50, 75).zip(cible).sumOf { (x, c) -> val d = CurvePoints.at(p, x) - c; d * d }
-            if (s < score) { score = s; meilleur = Triple(a, b, p) }
+            tester(listOf(a, b), CurvePoints.even(CurvePoints.compose(points[a]!!, points[b]!!)))
         }
-        return meilleur ?: Triple(Curve.LINEAR, Curve.LINEAR, courbeTest(Curve.LINEAR))
+        for (a in formes) for (b in formes) for (c in formes) {
+            if (a == b || b == c || a == c) continue
+            val p = CurvePoints.even(CurvePoints.compose(CurvePoints.compose(points[a]!!, points[b]!!), points[c]!!))
+            tester(listOf(a, b, c), p)
+        }
+        return meilleur ?: (listOf(Curve.LINEAR) to courbeTest(Curve.LINEAR))
     }
 
-    /** Remplit les deux courbes des sticks du jeu avec l'association adaptée à son objectif. */
+    /** Remplit les trois couches des sticks du jeu avec l'association adaptée à son objectif. */
     private fun combinerPourJeu(g: JeuReglage, pr: Int) {
         val objectifs = OBJECTIFS_JEU[g.id] ?: return
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
+        val lettres = listOf("A", "B", "C")
         for (side in 0..1) {
-            val (a, b, pts) = combinaisonPour(if (side == 0) objectifs.first else objectifs.second)
-            ed.putInt("curveA_${pr}_$side", a.ordinal).putInt("curveB_${pr}_$side", b.ordinal)
-                .putBoolean("curveOnA_${pr}_$side", true).putBoolean("curveOnB_${pr}_$side", true)
-                .putBoolean("curveOnC_${pr}_$side", false)
-                .putInt("curveHA_${pr}_$side", 0).putInt("curveHB_${pr}_$side", 0)
+            val (seq, pts) = combinaisonPour(if (side == 0) objectifs.first else objectifs.second)
+            for (i in 0..2) {
+                val l = lettres[i]
+                ed.putInt("curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
+                    .putBoolean("curveOn${l}_${pr}_$side", i < seq.size)
+                    .putInt("curveH${l}_${pr}_$side", 0)
+            }
             saveStickPreset(side, pts)
         }
         ed.apply()
