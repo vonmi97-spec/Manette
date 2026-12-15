@@ -5332,14 +5332,18 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         JeuReglage("swo", "Star Wars Outlaws", "🚀",
             "Star Wars Outlaws sur PS5 : déplacement et couvertures précis, visée fine au stick droit, tir avec R2, visée avec L2",
             "Stick gauche : sensibilité normale, zone 8 %. Stick droit (visée) : visée fine, courbe douce, zone 6 %. L2 (viser) : gâchette longue, R2 (tirer) : quart de course, zone 3 %.",
-            intArrayOf(0, -15, 0, 0), intArrayOf(8, 6, 3, 3), intArrayOf(1, 10), intArrayOf(8, 4))
+            intArrayOf(0, -15, 0, 0), intArrayOf(8, 6, 3, 3), intArrayOf(1, 10), intArrayOf(8, 4)),
+        JeuReglage("horizon", "Horizon Forbidden West", "🏹",
+            "Horizon Forbidden West sur PS5 : visée à l'arc au stick droit précis, L2 pour viser (arc qui se lève dès l'appui), R2 pour tirer en course courte",
+            "Stick gauche (déplacement) : sensibilité normale, zone 8 %. Stick droit (visée) : précision, courbe douce, zone 6 %. L2 (viser) : course instantanée, réaction vive, zone 2 %. R2 (tirer) : 5 % de course, zone 1 %.",
+            intArrayOf(0, -15, 20, 0), intArrayOf(8, 6, 2, 1), intArrayOf(1, 0), intArrayOf(0, 2))
     )
 
     /** Objectif de la courbe pour (stick gauche, stick droit) selon le jeu : précis, équilibré ou réactif. */
     private val OBJECTIFS_JEU = mapOf(
         "fc24" to ("reactif" to "equilibre"), "f1" to ("precis" to "equilibre"),
         "dav" to ("equilibre" to "precis"), "w3" to ("equilibre" to "precis"),
-        "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"))
+        "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"))
 
     /** Meilleure association (1 à 4 couches, sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
     private fun combinaisonPour(objectif: String): Pair<List<Curve>, List<Pair<Int, Int>>> {
@@ -5375,7 +5379,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private val OBJECTIFS_GACHETTES = mapOf(
         "fc24" to ("equilibre" to "reactif"), "f1" to ("precis" to "precis"),
         "dav" to ("equilibre" to "equilibre"), "w3" to ("equilibre" to "equilibre"),
-        "nba2k26" to ("equilibre" to "reactif"), "swo" to ("precis" to "equilibre"))
+        "nba2k26" to ("equilibre" to "reactif"), "swo" to ("precis" to "equilibre"), "horizon" to ("precis" to "precis"))
 
     /** Remplit les quatre couches des sticks et des gâchettes du jeu avec l'association adaptée à leur objectif. */
     private fun combinerPourJeu(g: JeuReglage, pr: Int) {
