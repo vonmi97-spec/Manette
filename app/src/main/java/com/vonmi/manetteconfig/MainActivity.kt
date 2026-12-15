@@ -4604,7 +4604,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             pts.add(x to y)
         }
         pts.add(100 to 100)
-        return pts
+        return adapterRaideur(pts, "stick", side)
+    }
+
+    /** Adapte une forme de préréglage à la raideur réglée du côté (Réglable, Très raide, Ultra raide) : la raideur agit d'abord, puis la forme. */
+    private fun adapterRaideur(pts: List<Pair<Int, Int>>, kind: String, side: Int): List<Pair<Int, Int>> {
+        val raide = courbePerso(scufProfile, kind, side) ?: return pts
+        return CurvePoints.even(CurvePoints.compose(raide, pts))
     }
 
     private val trigMode = intArrayOf(0, 0)
@@ -4633,7 +4639,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             pts.add(x to y)
         }
         pts.add(100 to 100)
-        return pts
+        return adapterRaideur(pts, "trig", side)
     }
 
     private fun writeTriggerCurve(side: Int, pts: List<Pair<Int, Int>>) {
