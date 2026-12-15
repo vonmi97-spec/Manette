@@ -3740,13 +3740,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             title("Préréglage — $nom (profil ${scufProfile + 1})"),
             label("1. Choisis une courbe de base"),
             sp, sliders, sensBox,
-            // Zone axiale et pentagone : toujours visibles (calcul de l'appli seulement)
+            // Type de zone : radiale (envoyée à la manette), axiale ou pentagone (calcul de l'appli seulement)
             *(if (stick) arrayOf<View>(
-                switchRow("Zone axiale (calcul de l'appli seulement)", if (side == 0) store.active.leftAxial else store.active.rightAxial) { on ->
-                    if (side == 0) store.active.leftAxial = on else store.active.rightAxial = on; store.save()
-                },
-                switchRow("Forme en pentagone (calcul de l'appli seulement)", if (side == 0) store.active.leftPenta else store.active.rightPenta) { on ->
-                    if (side == 0) store.active.leftPenta = on else store.active.rightPenta = on; store.save()
+                label("Type de zone (axiale et pentagone : calcul de l'appli seulement)"),
+                spinner(listOf("Radiale (manette)", "Axiale (appli)", "Pentagone (appli)"),
+                    if (side == 0) (if (store.active.leftAxial) 1 else if (store.active.leftPenta) 2 else 0)
+                    else (if (store.active.rightAxial) 1 else if (store.active.rightPenta) 2 else 0)
+                ) { idx ->
+                    val ax = idx == 1; val pe = idx == 2
+                    if (side == 0) { store.active.leftAxial = ax; store.active.leftPenta = pe } else { store.active.rightAxial = ax; store.active.rightPenta = pe }
+                    store.save()
                 }
             ) else arrayOf<View>()),
             label("2. Ajuste les points si besoin"),
