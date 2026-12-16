@@ -5640,6 +5640,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     private fun nomType(type: String?): String = when (type) { "concave" -> "concave"; "dome" -> "dôme"; "creux" -> "creux"; else -> "" }
 
+    /** Préréglage d'un jeu avec son changement automatique (id « auto ») : la base du jeu, et une variante quand L2 / R2 est tenue ou que l'autre stick est poussé. Remplit les menus « Quand je… passe à ». */
+    private fun autoJeu(jeu: String, side: Int, desc: String, base: String, declencheur: Int, variante: String) =
+        ReglageStick(jeu, side, "auto", "préréglage du jeu, $desc", base, declencheur, variante)
+
     /** Préréglage d'un jeu pour un type de capuchon (id « cap_concave », « cap_dome » ou « cap_creux ») : objectif et variante propres au jeu, décalage de courbe propre au type. */
     private fun capJeu(jeu: String, side: Int, type: String, desc: String, base: String, declencheur: Int? = null, variante: String? = null) =
         ReglageStick(jeu, side, "cap_$type", "stick ${nomType(type)} : $desc", base, declencheur, variante, ajusteType(type))
@@ -5811,7 +5815,22 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         capJeu("horizon", 0, "creux", "déplacement équilibré, précis à l'arc (L2)", "equilibre", 0, "precis"),
         capJeu("horizon", 1, "concave", "visée équilibrée, précise à l'arc (L2)", "equilibre", 0, "precis"),
         capJeu("horizon", 1, "dome", "visée à l'arc très précise", "precis"),
-        capJeu("horizon", 1, "creux", "visée précise, équilibrée en course (stick gauche)", "precis", 2, "equilibre")
+        capJeu("horizon", 1, "creux", "visée précise, équilibrée en course (stick gauche)", "precis", 2, "equilibre"),
+        // Préréglage du jeu avec changement automatique : appliqué à l'activation du jeu quand aucun type de capuchon n'est choisi pour le stick
+        autoJeu("fc24", 0, "précis en jockey (L2)", "reactif", 0, "precis"),
+        autoJeu("fc24", 1, "vif au sprint (R2)", "equilibre", 1, "reactif"),
+        autoJeu("f1", 0, "équilibré au freinage (L2)", "precis", 0, "equilibre"),
+        autoJeu("f1", 1, "précise quand le stick gauche est poussé", "equilibre", 2, "precis"),
+        autoJeu("dav", 0, "précis en visée (L2)", "equilibre", 0, "precis"),
+        autoJeu("dav", 1, "équilibrée quand le stick gauche est poussé", "precis", 2, "equilibre"),
+        autoJeu("w3", 0, "précis aux signes (L2)", "equilibre", 0, "precis"),
+        autoJeu("w3", 1, "équilibrée quand le stick gauche est poussé", "precis", 2, "equilibre"),
+        autoJeu("nba2k26", 0, "équilibré en défense (L2)", "reactif", 0, "equilibre"),
+        autoJeu("nba2k26", 1, "vive en dribble (stick gauche poussé)", "precis", 2, "reactif"),
+        autoJeu("swo", 0, "précis en visée (L2)", "equilibre", 0, "precis"),
+        autoJeu("swo", 1, "équilibrée quand le stick gauche est poussé", "precis", 2, "equilibre"),
+        autoJeu("horizon", 0, "précis à l'arc (L2)", "equilibre", 0, "precis"),
+        autoJeu("horizon", 1, "équilibrée en course (stick gauche poussé)", "precis", 2, "equilibre")
     )
 
     private val stickVoulu = arrayOfNulls<String>(2)
@@ -5911,8 +5930,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             if (choisi != null) {
                 val g = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == choisi.substringBefore(":") } ?: return
                 val rid0 = if (choisi.contains(":")) choisi.substringAfter(":") else null
-                // Pour un jeu, le préréglage de base ou celui d'un type de capuchon suit le type choisi maintenant
-                val rid = if (JEUX_REGLAGE.any { it.id == g.id } && (rid0 == null || rid0.startsWith("cap_"))) "cap" else rid0
+                // Pour un jeu, « auto » et les préréglages de type suivent le type choisi maintenant (sans type : le changement automatique du jeu)
+                val rid = if (JEUX_REGLAGE.any { it.id == g.id } && (rid0 == "auto" || rid0?.startsWith("cap_") == true)) (if (capuchonType(pr, s) != null) "cap" else "auto") else rid0
                 val r = rid?.let { reglageDe(g.id, s, it) }
                 if (r == null && rid != null && TYPES_STICK.any { it.id == g.id }) return
                 actionStickAppliquer(s, r?.base ?: baseDuJeu(g, s), jeuId = g.id, reglageId = r?.id)
@@ -5927,7 +5946,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         val v = mutableListOf<View>(
             title("🕹️ Action de chaque stick"),
-            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon. Chaque jeu a un réglage 🎮 « stick concave », « stick dôme » et « stick creux » : tant que le type n'est pas choisi les trois sont listés, ensuite seul le tien reste. Quand tu actives un jeu dans Préréglages, chaque stick prend tout seul le réglage de son type, après les réglages de base du jeu (sauf si le pack choisi fixe déjà ce stick). La hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
+            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon. Chaque jeu a un réglage 🎮 « stick concave », « stick dôme » et « stick creux » : tant que le type n'est pas choisi les trois sont listés, ensuite seul le tien reste. Quand tu actives un jeu dans Préréglages, chaque stick prend tout seul, après les réglages de base du jeu, le réglage 🎮 de son type de capuchon ou, à défaut, le « préréglage du jeu » avec son changement automatique (sauf si le pack choisi fixe déjà ce stick) : c'est ce qui remplit les menus « Quand je… passe à ». « Rien » veut dire qu'aucune règle n'est réglée ; chaque réglage ne remplit qu'une paire (L2, R2 ou l'autre stick). La hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
             body("Dernier changement : $dernierChangementStick")
         )
         for (side in 0..1) {
@@ -6463,10 +6482,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         forcerReglages(pr)
         jeuReglageInterne(g)
-        // Adaptation automatique : le pack choisi pour ce jeu et le capuchon de chaque stick s'appliquent une fois les réglages de base écrits
+        // Adaptation automatique : le pack choisi pour ce jeu, le capuchon de chaque stick et leurs changements automatiques s'appliquent une fois les réglages de base écrits
         val pk = packChoisi(g)
-        if (pk != null || capuchonType(pr, 0) != null || capuchonType(pr, 1) != null)
-            main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500)
+        main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500)
     }
 
     private fun jeuReglageInterne(g: JeuReglage) {
@@ -6547,7 +6565,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private class PackJeu(val jeu: String, val id: String, val nom: String, val sg: String, val sd: String, val l2: String, val r2: String)
 
     private val RESUMES_PACKS = mapOf(
-        "jeu" to "tout vient du préréglage du jeu, avec pour chaque stick le réglage de son type de capuchon (carte « Action de chaque stick ») quand il est choisi.",
+        "jeu" to "tout vient du préréglage du jeu : chaque stick avec le réglage de son type de capuchon quand il est choisi, sinon avec le changement automatique du jeu (carte « Action de chaque stick »).",
         "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
         "confort" to "équilibré : courbes moyennes, avec plus de précision quand L2 ou R2 est tenue.",
         "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
@@ -6603,8 +6621,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         for (side in 0..1) {
             val rid0 = (if (side == 0) pack?.sg else pack?.sd).orEmpty()
-            // Un stick que le pack ne fixe pas suit le préréglage du jeu, adapté au type de capuchon quand il est choisi
-            val rid = if (rid0.isEmpty() && capuchonType(scufProfile, side) != null) "cap" else rid0
+            // Un stick que le pack ne fixe pas suit le préréglage du jeu : réglage de son type de capuchon s'il est choisi, sinon préréglage du jeu avec son changement automatique
+            val rid = if (rid0.isEmpty()) (if (capuchonType(scufProfile, side) != null) "cap" else "auto") else rid0
             val r = reglageDe(g.id, side, rid)
             val base = r?.base ?: OBJECTIFS_JEU[g.id]?.let { if (side == 0) it.first else it.second } ?: "equilibre"
             actionStickAppliquer(side, base, jeuId = g.id, reglageId = r?.id, sansEcriture = true)
