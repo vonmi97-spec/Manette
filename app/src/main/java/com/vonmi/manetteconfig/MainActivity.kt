@@ -5458,9 +5458,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ActionGachette("tir", "🔫", "Tir", "reactif"),
         ActionGachette("visee", "🎯", "Visée / zoom", "precis"),
         ActionGachette("accel", "🏎️", "Accélérateur", "equilibre"),
-        ActionGachette("frein", "🛑", "Frein", "precis"),
+        ActionGachette("frein", "🛑", "Frein", "equilibre"),
         ActionGachette("sprint", "🏃", "Sprint / action", "equilibre"),
-        ActionGachette("accelfin", "🏎️", "Accélérateur fin", "precis")
+        ActionGachette("accelfin", "🏎️", "Accélérateur fin", "precis"),
+        ActionGachette("freinfin", "🛑", "Freinage précis", "precis")
     )
 
     private val gachetteTenue = BooleanArray(2)
@@ -5549,7 +5550,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      */
     private val NOMS_ACTIONS_JEU = mapOf(
         "fc24|0|sprint" to "Bouclier / jockey", "fc24|1|tir" to "Sprint vif", "fc24|1|sprint" to "Sprint contrôlé (en jockey)",
-        "f1|0|frein" to "Frein", "f1|1|accel" to "Accélérateur", "f1|1|accelfin" to "Accélérateur fin (sous freinage)",
+        "f1|0|frein" to "Frein", "f1|0|freinfin" to "Freinage précis (sous accélération)", "f1|1|accel" to "Accélérateur", "f1|1|accelfin" to "Accélérateur fin (sous freinage)",
         "dav|0|sprint" to "Compétences (L2 + touche)", "dav|1|tir" to "Tir / lancer vif", "dav|1|sprint" to "Tir / lancer contrôlé",
         "w3|0|sprint" to "Parade / contre", "w3|1|tir" to "Signe vif", "w3|1|sprint" to "Signe contrôlé (en parade)",
         "nba2k26|0|sprint" to "Protection / défense intense", "nba2k26|1|tir" to "Sprint vif", "nba2k26|1|sprint" to "Sprint contrôlé (en protection)",
@@ -5571,7 +5572,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     /** Action associée à une gâchette dans un jeu : frein et accélérateur pour F1, sinon selon l'objectif. */
     private fun actionPourJeu(jeuId: String, side: Int, objectif: String): String = when {
-        jeuId == "f1" && side == 0 -> "frein"
+        jeuId == "f1" && side == 0 -> if (objectif == "precis") "freinfin" else "frein"
         jeuId == "f1" -> when (objectif) { "precis" -> "accelfin"; "reactif" -> "tir"; else -> "accel" }
         objectif == "reactif" -> "tir"
         objectif == "precis" -> "visee"
@@ -5658,8 +5659,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     /** Objectif des gâchettes (L2, R2) selon le jeu. */
     private val OBJECTIFS_GACHETTES = mapOf(
         "fc24" to ("equilibre" to "reactif"),
-        // Frein L2 fin, accélérateur R2 plus souple : deux objectifs différents
-        "f1" to ("precis" to "equilibre"),
+        // Frein L2 direct (précis seulement quand R2 est tenue), accélérateur R2 plus souple
+        "f1" to ("equilibre" to "equilibre"),
         // Garde L2 posée, attaque R2 vive
         "dav" to ("equilibre" to "reactif"),
         // Maniement de l'épée L2 équilibré, R2 vif
@@ -5725,7 +5726,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 val relache = actionPourJeu(g.id, 1, base)
                 if (tient != relache) ed.putString("tient_${pr}_0", tient).putString("relache_${pr}_0", relache)
                 else ed.remove("tient_${pr}_0").remove("relache_${pr}_0")
-                ed.remove("tient_${pr}_1").remove("relache_${pr}_1")
+                // F1 : R2 tenue (on accélère) rend L2 précise ; R2 lâchée rend L2 à son frein de base
+                if (g.id == "f1") ed.putString("tient_${pr}_1", actionPourJeu(g.id, 0, "precis")).putString("relache_${pr}_1", actionPourJeu(g.id, 0, objectifs.first))
+                else ed.remove("tient_${pr}_1").remove("relache_${pr}_1")
             }
         }
         ed.apply()
