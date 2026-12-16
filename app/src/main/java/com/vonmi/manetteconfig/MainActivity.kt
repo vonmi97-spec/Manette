@@ -2436,7 +2436,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Throwable) { "?" }
         val v = mutableListOf<View>(
             title("🎯 Action de chaque gâchette"),
-            body("Choisis ce que fait chaque gâchette : la courbe et la course s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer (avec une variante quand l'autre gâchette est tenue). Version $version.")
+            body("Choisis ce que fait chaque gâchette : la courbe et la course sont écrites dans la manette tout de suite. Version $version."),
+            repliable("ℹ️ Comment lire ces menus", listOf(body(
+                "• Une section par jeu (🎮) : « Préréglage du jeu » vient de son préréglage, les autres sont d'autres façons de jouer (avec une variante quand l'autre gâchette est tenue).\n" +
+                "• « Quand je tiens ou lâche… passe à » : une gâchette peut changer l'autre. « Rien » = aucune règle.")),
+                ouvert = false, couleur = MUTED)
         )
         val info = body("En attente d'un signal des gâchettes : appuie sur L2 ou R2 (la manette doit être connectée à l'appli).")
         suiviInfo = info
@@ -2457,6 +2461,20 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 "🎮 ${g.nom} — " + (base?.let { nomActionJeu(g.id, s, it) } ?: "?") + (variante?.let { " + " + nomActionJeu(g.id, s, it) } ?: "")
             }
         }
+        // Liste groupée : les actions de base, puis une section par jeu avec des sous-titres (rien = true pour les menus « passe à »)
+        fun choixItemsG(s: Int, rien: Boolean): List<ChoixItem> {
+            val bases = libellesPour(s).let { if (rien) listOf("Rien") + it.drop(1) else it }
+            val entrees = entreesJeux(s)
+            val complets = libellesAction(s).drop(libellesPour(s).size)
+            return bases.map { ChoixItem(it, "Actions de base", it) } + entrees.mapIndexed { i, (g, r) ->
+                val sous = when {
+                    r == null -> "Préréglage du jeu"
+                    r.id.startsWith("n_") || r.id.endsWith("_v") -> "Autres combinaisons"
+                    else -> "Réglages du jeu"
+                }
+                ChoixItem(complets[i], "${g.emoji} ${g.nom}", complets[i].removePrefix("🎮 ${g.nom} — ").replaceFirstChar { c -> c.uppercaseChar() }, sous)
+            }
+        }
         prefs.getString("jeuGachettes_$pr", null)?.let { id -> JEUX_REGLAGE.firstOrNull { it.id == id } }
             ?.let { v.add(body("Noms des actions adaptés au jeu : ${it.emoji} ${it.nom}.")) }
         for (side in 0..1) {
@@ -2466,9 +2484,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val jeuChoisi = entreesJeux(side).indexOfFirst { (g, r) -> choisi == g.id + (r?.let { ":" + it.id } ?: "") }
             val idx = if (jeuChoisi >= 0) 1 + ACTIONS_GACHETTE.size + jeuChoisi
                 else ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString("actionGachette_${pr}_$side", null) } + 1
-            bloc.add(label("Action de $cote (courbe et course appliquées automatiquement)"))
-            bloc.add(spinner(libellesAction(side), idx) { k ->
-                if (k == idx) return@spinner
+            bloc.add(label("Action de $cote"))
+            bloc.add(choixGroupe("Action de $cote", choixItemsG(side, false), idx) { k ->
+                if (k == idx) return@choixGroupe
                 when {
                     k == 0 -> actionGachetteAppliquer(side, null)
                     k <= ACTIONS_GACHETTE.size -> actionGachetteAppliquer(side, ACTIONS_GACHETTE[k - 1].id)
@@ -2480,26 +2498,36 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             })
             // Tenue / lâchée (suivi en direct, voir suiviGachettes). D'abord ce qui change CETTE gâchette quand on tient ou lâche l'autre,
             // puis ce que cette gâchette fait changer à l'autre. Chaque réglage figure donc dans la section des deux gâchettes.
+            val regBloc = ArrayList<View>()
+            regBloc.add(body("Une gâchette peut changer l'autre quand tu la tiens ou la lâches. « Rien » = aucune règle."))
+            var nbRegles = 0
             for (source in listOf(1 - side, side)) {
                 val coteS = if (source == 0) "L2" else "R2"
                 val cible = 1 - source
                 val coteC = if (cible == 0) "L2" else "R2"
                 for ((cle, quand) in listOf("tient" to "tiens", "relache" to "lâche")) {
                     val clePref = "${cle}_${pr}_$source"
-                    bloc.add(label("Quand je $quand $coteS, $coteC passe à"))
+                    if (prefs.getString(clePref, null) != null) nbRegles++
+                    val q = "Quand je $quand $coteS, $coteC passe à"
+                    regBloc.add(label(q))
                     // Rien, les actions, puis les réglages 🎮 des jeux pour cette gâchette
                     val vals = (listOf<String?>(null) + ACTIONS_GACHETTE.map { it.id } + entreesJeux(cible).map { (g, r) -> g.id + ":" + (r?.id ?: "base") }).toMutableList()
-                    val libs = libellesAction(cible).toMutableList().also { it[0] = "Rien" }
+                    val items = choixItemsG(cible, true).toMutableList()
                     val courant = prefs.getString(clePref, null)
-                    if (courant != null && courant !in vals) { vals.add(courant); libs.add(regleGachetteDe(courant, cible)?.let { "🎮 ${it.nom}" } ?: courant) }
-                    bloc.add(spinner(libs, vals.indexOf(courant).coerceAtLeast(0)) { k ->
+                    if (courant != null && courant !in vals) {
+                        vals.add(courant)
+                        val l = regleGachetteDe(courant, cible)?.let { "🎮 ${it.nom}" } ?: courant
+                        items.add(ChoixItem(l, "Autre", l))
+                    }
+                    regBloc.add(choixGroupe(q, items, vals.indexOf(courant).coerceAtLeast(0)) { k ->
                         val nouveau = vals[k]
-                        if (nouveau == prefs.getString(clePref, null)) return@spinner
+                        if (nouveau == prefs.getString(clePref, null)) return@choixGroupe
                         prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
                         setStreams(modeFor(currentTab))
                     })
                 }
             }
+            bloc.add(repliable("⚡ Changements automatiques — " + (if (nbRegles == 0) "aucune règle" else if (nbRegles == 1) "1 règle" else "$nbRegles règles"), regBloc, ouvert = nbRegles > 0, couleur = TEXT))
             v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
         }
         v.addAll(vitesseAutoViews())
@@ -6150,24 +6178,49 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val generiques = ACTIONS_STICK.map { "${it.emoji} ${it.nom}" }
         fun libEntree(g: JeuReglage, r: ReglageStick?, s: Int) =
             if (r != null) "${if (TYPES_STICK.any { it.id == g.id }) "🕹️" else "🎮"} ${g.nom} — ${r.nom}" else "🎮 ${g.nom} — préréglage du jeu (${nomObjectif(baseDuJeu(g, s))})"
-        fun libelles(s: Int) = listOf("Aucune — réglages libres") + generiques + entreesJeux(s).map { (g, r) -> libEntree(g, r, s) }
+        fun sousStick(g: JeuReglage, r: ReglageStick?): String = when {
+            TYPES_STICK.any { it.id == g.id } -> ""
+            r == null -> "Préréglage du jeu"
+            r.id.startsWith("cap_") -> "Selon ton capuchon"
+            r.id.startsWith("auto") -> "Changements automatiques"
+            r.id.startsWith("src") || r.id.startsWith("solo_") -> "Autres façons de jouer"
+            else -> "Réglages du jeu"
+        }
+        // Liste groupée : les actions de base, puis une section par jeu (ou par type de capuchon) avec des sous-titres
+        fun choixItems(premiers: List<String>, s: Int, entrees: List<Pair<JeuReglage, ReglageStick?>>): List<ChoixItem> =
+            premiers.map { ChoixItem(it, "Actions de base", it) } + entrees.map { (g, r) ->
+                ChoixItem(libEntree(g, r, s), "${g.emoji} ${g.nom}",
+                    (r?.nom ?: "Préréglage complet (${nomObjectif(baseDuJeu(g, s))})").replaceFirstChar { c -> c.uppercaseChar() }, sousStick(g, r))
+            }
         // Menus « Quand je… passe à » : Rien, les trois actions, puis les réglages 🎮 des jeux (sauf « changements automatiques », qui n'est pas une action)
-        fun menuRegle(bloc: ArrayList<View>, s: Int, clePref: String) {
+        fun menuRegle(bloc: ArrayList<View>, s: Int, clePref: String, titre: String) {
             val entrees = entreesJeux(s).filter { (_, r) -> r?.id?.startsWith("auto") != true }
             val vals = (listOf<String?>(null) + ACTIONS_STICK.map { it.id } + entrees.map { (g, r) -> cleStick(g.id, r) }).toMutableList()
-            val libs = (listOf("Rien") + generiques + entrees.map { (g, r) -> libEntree(g, r, s) }).toMutableList()
+            val items = choixItems(listOf("Rien") + generiques, s, entrees).toMutableList()
             val courant = prefs.getString(clePref, null)
-            if (courant != null && courant !in vals) { vals.add(courant); libs.add(regleStickDe(courant, s)?.let { "🎮 ${it.nom}" } ?: courant) }
-            bloc.add(spinner(libs, vals.indexOf(courant).coerceAtLeast(0)) { k ->
+            if (courant != null && courant !in vals) {
+                vals.add(courant)
+                val l = regleStickDe(courant, s)?.let { "🎮 ${it.nom}" } ?: courant
+                items.add(ChoixItem(l, "Autre", l))
+            }
+            bloc.add(choixGroupe(titre, items, vals.indexOf(courant).coerceAtLeast(0)) { k ->
                 val nouveau = vals[k]
-                if (nouveau == prefs.getString(clePref, null)) return@spinner
+                if (nouveau == prefs.getString(clePref, null)) return@choixGroupe
                 prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
                 setStreams(modeFor(currentTab))
             })
         }
         val v = mutableListOf<View>(
             title("🕹️ Action de chaque stick"),
-            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon. Chaque jeu a un réglage 🎮 « stick concave », « stick dôme » et « stick creux » : tant que le type n'est pas choisi les trois sont listés, ensuite seul le tien reste. Quand tu actives un jeu dans Préréglages, chaque stick prend tout seul, après les réglages de base du jeu, le réglage 🎮 de son type de capuchon ou, à défaut, le « préréglage du jeu » avec son changement automatique (si le pack choisi fixe déjà ce stick, ce sont ses réglages, complétés par les changements automatiques du jeu) : c'est ce qui remplit les menus « Quand je… passe à » (L2, R2 et l'autre stick, tenus ou relâchés) ; si tu tiens L2 et R2 ensemble, le stick garde la règle de celle qui reste tenue. Chaque menu propose aussi les réglages 🎮 des jeux, et ce sont eux qui s'y mettent à l'activation d'un jeu. Chaque jeu a en plus des réglages créés à partir de ses propres données : changements automatiques plus vifs ou plus fins, une variante pour chaque source (L2, R2, autre stick) et un réglage seul pour chaque objectif. « Rien » veut dire qu'aucune règle n'est réglée. La hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
+            body("Choisis ce que fait chaque stick : la courbe et la forme sont écrites dans la manette tout de suite."),
+            repliable("ℹ️ Comment lire ces menus", listOf(body(
+                "• Précis (cercle, courbe douce), Équilibré ou Vif (carré, courbe réactive) : les trois actions de base.\n" +
+                "• Une section par jeu (🎮) : « Préréglage du jeu » vient de son préréglage, les autres sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé.\n" +
+                "• 🕹️ Selon ton capuchon : réglages par type de stick (concave, dôme, creux). Indique ton type et ta hauteur dans « Capuchon » : tant que le type n'est pas choisi, les trois sont listés.\n" +
+                "• Activer un jeu dans Préréglages remplit tout seul chaque stick (réglage de son capuchon, sinon préréglage du jeu avec ses changements automatiques) et les règles « Quand je… passe à ».\n" +
+                "• « Rien » = aucune règle. Si tu tiens L2 et R2 ensemble, le stick garde la règle de celle qui reste tenue.\n" +
+                "• La hauteur ajuste toutes les courbes du stick : court = un peu plus bas (il est déjà nerveux), long = un peu plus haut.")),
+                ouvert = false, couleur = MUTED),
             body("Dernier changement : $dernierChangementStick")
         )
         for (side in 0..1) {
@@ -6181,23 +6234,27 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val hautCap = listOf("court", "long")
             val idxType = typesCap.indexOf(capuchonType(pr, side)) + 1
             val idxHaut = hautCap.indexOf(capuchonHauteur(pr, side)) + 1
-            bloc.add(label("Type du capuchon du stick $cote"))
-            bloc.add(spinner(listOf("Non précisé", "Concave", "Dôme", "Creux"), idxType) { k ->
+            // Capuchon : type et hauteur, repliés avec un résumé dans le titre
+            val capBloc = ArrayList<View>()
+            capBloc.add(label("Type du capuchon"))
+            capBloc.add(spinner(listOf("Non précisé", "Concave", "Dôme", "Creux"), idxType) { k ->
                 if (k == idxType) return@spinner
                 prefs.edit().apply { if (k == 0) remove("capType_${pr}_$side") else putString("capType_${pr}_$side", typesCap[k - 1]) }.apply()
                 reappliquer(side)
                 rebuildKeepScroll()
             })
-            bloc.add(label("Hauteur du capuchon du stick $cote"))
-            bloc.add(spinner(listOf("Non précisée", "Court", "Long"), idxHaut) { k ->
+            capBloc.add(label("Hauteur du capuchon"))
+            capBloc.add(spinner(listOf("Non précisée", "Court", "Long"), idxHaut) { k ->
                 if (k == idxHaut) return@spinner
                 prefs.edit().apply { if (k == 0) remove("capHaut_${pr}_$side") else putString("capHaut_${pr}_$side", hautCap[k - 1]) }.apply()
                 reappliquer(side)
                 rebuildKeepScroll()
             })
-            bloc.add(label("Action du stick $cote (courbe et forme appliquées automatiquement)"))
-            bloc.add(spinner(libelles(side), idx) { k ->
-                if (k == idx) return@spinner
+            val resumeCap = listOfNotNull(listOf("concave", "dôme", "creux").getOrNull(idxType - 1), hautCap.getOrNull(idxHaut - 1)).joinToString(", ").ifEmpty { "non précisé" }
+            bloc.add(repliable("🧢 Capuchon — $resumeCap", capBloc, ouvert = false, couleur = TEXT))
+            bloc.add(label("Action du stick $cote"))
+            bloc.add(choixGroupe("Action du stick $cote", choixItems(listOf("Aucune — réglages libres") + generiques, side, entreesJeux(side)), idx) { k ->
+                if (k == idx) return@choixGroupe
                 when {
                     k == 0 -> actionStickAppliquer(side, null)
                     k <= ACTIONS_STICK.size -> actionStickAppliquer(side, ACTIONS_STICK[k - 1].id)
@@ -6207,19 +6264,28 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                     }
                 }
             })
+            // Règles automatiques, repliées avec le nombre de règles réglées
+            val regBloc = ArrayList<View>()
+            regBloc.add(body("Ce stick change tout seul d'action quand tu tiens ou lâches L2 ou R2, ou quand tu pousses ou relâches l'autre stick. « Rien » = aucune règle."))
+            var nbRegles = 0
             // Tenue / lâchée : L2 ou R2 fait passer ce stick à l'action choisie (suivi en direct, voir suiviGachettes)
             for (src in 0..1) for ((cle, quand) in listOf("sTient" to "tiens", "sRelache" to "lâche")) {
                 val clePref = "${cle}_${pr}_${src}_$side"
-                bloc.add(label("Quand je $quand ${if (src == 0) "L2" else "R2"}, ce stick passe à"))
-                menuRegle(bloc, side, clePref)
+                if (prefs.getString(clePref, null) != null) nbRegles++
+                val q = "Quand je $quand ${if (src == 0) "L2" else "R2"}, ce stick passe à"
+                regBloc.add(label(q))
+                menuRegle(regBloc, side, clePref, q)
             }
             // Quand l'autre stick est poussé (plus de 50 % pendant 0,3 s) ou relâché : ce stick passe à l'action choisie (suivi en direct des deux sticks)
             val autre = if (side == 0) "droit" else "gauche"
             for ((cle, quand) in listOf("sPousse" to "pousse", "sRepos" to "relâche")) {
                 val clePref = "${cle}_${pr}_$side"
-                bloc.add(label("Quand je $quand le stick $autre, ce stick passe à"))
-                menuRegle(bloc, side, clePref)
+                if (prefs.getString(clePref, null) != null) nbRegles++
+                val q = "Quand je $quand le stick $autre, ce stick passe à"
+                regBloc.add(label(q))
+                menuRegle(regBloc, side, clePref, q)
             }
+            bloc.add(repliable("⚡ Changements automatiques — " + (if (nbRegles == 0) "aucune règle" else if (nbRegles == 1) "1 règle" else "$nbRegles règles"), regBloc, ouvert = nbRegles > 0, couleur = TEXT))
             v.add(repliable("Stick $cote", bloc, couleur = couleurCote(true, side)))
         }
         v.addAll(vitesseAutoViews())
@@ -7331,6 +7397,94 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
+    }
+
+    /** Un choix d'une liste longue : libellé complet (dans le champ), section, libellé court (dans la fenêtre) et sous-titre. */
+    private class ChoixItem(val complet: String, val groupe: String, val court: String, val sous: String = "")
+
+    /**
+     * Remplace un menu déroulant trop long : un champ qui ouvre une fenêtre avec une section repliable par jeu, des sous-titres et le choix actuel coché.
+     * L'indice renvoyé est celui de la liste d'origine : les appelants gardent leur logique.
+     */
+    private fun choixGroupe(titre: String, items: List<ChoixItem>, selected: Int, onSelect: (Int) -> Unit): View {
+        var courant = selected.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+        fun texteDe(i: Int) = items.getOrNull(i)?.complet ?: ""
+        fun couleurDe(i: Int) = if (items.getOrNull(i)?.complet == "Rien") MUTED else ACCENT
+        val texte = TextView(this).apply {
+            text = texteDe(courant); textSize = 14f; setTextColor(couleurDe(courant))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val fleche = TextView(this).apply { text = "▾"; textSize = 16f; setTextColor(MUTED); setPadding(dp(8), 0, 0, 0) }
+        val champ = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(BG, dp(10).toFloat())
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            minimumHeight = dp(48)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2); bottomMargin = dp(4) }
+            addView(texte); addView(fleche)
+        }
+        champ.setOnClickListener {
+            ouvrirChoixGroupe(titre, items, courant) { i ->
+                courant = i
+                texte.text = texteDe(i); texte.setTextColor(couleurDe(i))
+                onSelect(i)
+            }
+        }
+        return champ
+    }
+
+    private fun ouvrirChoixGroupe(titre: String, items: List<ChoixItem>, sel: Int, onChoix: (Int) -> Unit) {
+        val groupes = LinkedHashMap<String, MutableList<Int>>()
+        items.forEachIndexed { i, x -> groupes.getOrPut(x.groupe) { ArrayList() }.add(i) }
+        val liste = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(4), dp(14), dp(10)) }
+        var dialog: AlertDialog? = null
+        var ligneChoisie: View? = null
+        val groupeChoisi = items.getOrNull(sel)?.groupe
+        val premier = groupes.keys.firstOrNull()
+        for ((nom, indices) in groupes) {
+            val corps = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            // Sous-titres : les entrées de même sorte sont regroupées, dans l'ordre où elles apparaissent
+            for (rang in indices.map { items[it].sous }.distinct()) {
+                if (rang.isNotEmpty()) corps.addView(TextView(this).apply {
+                    text = rang; textSize = 12f; setTextColor(MUTED); typeface = Typeface.DEFAULT_BOLD
+                    setPadding(dp(4), dp(10), 0, dp(2))
+                })
+                for (i in indices.filter { items[it].sous == rang }) {
+                    val choisi = i == sel
+                    val ligne = TextView(this).apply {
+                        text = (if (choisi) "✓  " else "") + items[i].court
+                        textSize = 14f; setTextColor(if (choisi) ACCENT else TEXT)
+                        if (choisi) typeface = Typeface.DEFAULT_BOLD
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(12), dp(10), dp(8), dp(10)); minimumHeight = dp(44)
+                        setOnClickListener { dialog?.dismiss(); onChoix(i) }
+                    }
+                    if (choisi) ligneChoisie = ligne
+                    corps.addView(ligne)
+                }
+            }
+            // Ouvertes : les actions de base et la section du choix actuel ; les autres jeux restent repliés
+            corps.visibility = if (nom == groupeChoisi || nom == premier) View.VISIBLE else View.GONE
+            val entete = TextView(this).apply {
+                textSize = 15f; setTextColor(ACCENT); typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(44)
+                setPadding(0, dp(8), 0, dp(4))
+            }
+            fun majEntete() { entete.text = (if (corps.visibility == View.VISIBLE) "▾  " else "▸  ") + nom + "  (" + indices.size + ")" }
+            majEntete()
+            entete.setOnClickListener { corps.visibility = if (corps.visibility == View.VISIBLE) View.GONE else View.VISIBLE; majEntete() }
+            liste.addView(entete); liste.addView(corps)
+        }
+        val defil = ScrollView(this).apply { addView(liste) }
+        val vue = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = rounded(CARD, dp(14).toFloat()) }
+        vue.addView(TextView(this).apply { text = titre; textSize = 15f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; setPadding(dp(18), dp(14), dp(18), dp(4)) })
+        vue.addView(defil)
+        val d = AlertDialog.Builder(this).setView(vue).create()
+        dialog = d
+        d.show()
+        d.window?.setBackgroundDrawable(rounded(CARD, dp(14).toFloat()))
+        defil.post { ligneChoisie?.let { r -> defil.scrollTo(0, ((r.parent as? View)?.top ?: 0) + r.top - dp(90)) } }
     }
 
     private fun check(s: String, value: Boolean, onChange: (Boolean) -> Unit) = CheckBox(this).apply {
