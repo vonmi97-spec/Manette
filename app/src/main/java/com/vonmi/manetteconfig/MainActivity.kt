@@ -2399,7 +2399,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Throwable) { "?" }
         val v = mutableListOf<View>(
             title("🎯 Action de chaque gâchette"),
-            body("Choisis ce que fait chaque gâchette : la courbe et la course s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont le réglage de chaque jeu, créé à partir de son préréglage (avec la variante quand l'autre gâchette est tenue). Version $version.")
+            body("Choisis ce que fait chaque gâchette : la courbe et la course s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer (avec une variante quand l'autre gâchette est tenue). Version $version.")
         )
         val info = body("En attente d'un signal des gâchettes : appuie sur L2 ou R2 (la manette doit être connectée à l'appli).")
         suiviInfo = info
@@ -2408,18 +2408,25 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         fun libellesPour(s: Int) = listOf("Aucune — réglages libres") + ACTIONS_GACHETTE.map { "${it.emoji} ${nomAction(s, it)} — ${objectifTexte(it.objectif)}" }
         // Un réglage par jeu et par gâchette, créé à partir du préréglage du jeu : action de base + variante quand l'autre gâchette est tenue
         val jeuxGachettes = JEUX_REGLAGE.filter { OBJECTIFS_GACHETTES[it.id] != null }
-        fun libellesAction(s: Int) = libellesPour(s) + jeuxGachettes.map { g ->
-            val o = reglagesOrigine(g)
-            val base = ACTIONS_GACHETTE.firstOrNull { it.id == o["act$s"] }
-            val variante = ACTIONS_GACHETTE.firstOrNull { it.id == o["tient${1 - s}"] }
-            "🎮 ${g.nom} — " + (base?.let { nomActionJeu(g.id, s, it) } ?: "?") + (variante?.let { " + " + nomActionJeu(g.id, s, it) } ?: "")
+        // Pour chaque jeu : d'abord le réglage de son préréglage, puis d'autres façons de jouer (REGLAGES_GACHETTES)
+        fun entreesJeux(s: Int): List<Pair<JeuReglage, ReglageGachette?>> = jeuxGachettes.flatMap { g ->
+            listOf<Pair<JeuReglage, ReglageGachette?>>(g to null) + REGLAGES_GACHETTES.filter { it.jeu == g.id && it.side == s }.map { g to it }
+        }
+        fun libellesAction(s: Int) = libellesPour(s) + entreesJeux(s).map { (g, r) ->
+            if (r != null) "🎮 ${g.nom} — ${r.nom}" else {
+                val o = reglagesOrigine(g)
+                val base = ACTIONS_GACHETTE.firstOrNull { it.id == o["act$s"] }
+                val variante = ACTIONS_GACHETTE.firstOrNull { it.id == o["tient${1 - s}"] }
+                "🎮 ${g.nom} — " + (base?.let { nomActionJeu(g.id, s, it) } ?: "?") + (variante?.let { " + " + nomActionJeu(g.id, s, it) } ?: "")
+            }
         }
         prefs.getString("jeuGachettes_$pr", null)?.let { id -> JEUX_REGLAGE.firstOrNull { it.id == id } }
             ?.let { v.add(body("Noms des actions adaptés au jeu : ${it.emoji} ${it.nom}.")) }
         for (side in 0..1) {
             val cote = if (side == 0) "L2" else "R2"
             val bloc = ArrayList<View>()
-            val jeuChoisi = jeuxGachettes.indexOfFirst { it.id == prefs.getString("reglageGachette_${pr}_$side", null) }
+            val choisi = prefs.getString("reglageGachette_${pr}_$side", null)
+            val jeuChoisi = entreesJeux(side).indexOfFirst { (g, r) -> choisi == g.id + (r?.let { ":" + it.id } ?: "") }
             val idx = if (jeuChoisi >= 0) 1 + ACTIONS_GACHETTE.size + jeuChoisi
                 else ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString("actionGachette_${pr}_$side", null) } + 1
             bloc.add(label("Action de $cote (courbe et course appliquées automatiquement)"))
@@ -2428,7 +2435,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 when {
                     k == 0 -> actionGachetteAppliquer(side, null)
                     k <= ACTIONS_GACHETTE.size -> actionGachetteAppliquer(side, ACTIONS_GACHETTE[k - 1].id)
-                    else -> { val g = jeuxGachettes[k - 1 - ACTIONS_GACHETTE.size]; actionGachetteAppliquer(side, reglagesOrigine(g)["act$side"], jeuId = g.id) }
+                    else -> {
+                        val (g, r) = entreesJeux(side)[k - 1 - ACTIONS_GACHETTE.size]
+                        actionGachetteAppliquer(side, r?.base ?: reglagesOrigine(g)["act$side"], jeuId = g.id, reglageId = r?.id)
+                    }
                 }
             })
             // Tenue / lâchée (suivi en direct, voir suiviGachettes). D'abord ce qui change CETTE gâchette quand on tient ou lâche l'autre,
@@ -5574,14 +5584,58 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "w3|0|sprint" to "Parade / contre", "w3|1|tir" to "Signe vif", "w3|1|sprint" to "Signe contrôlé (en parade)",
         "nba2k26|0|sprint" to "Protection / défense intense", "nba2k26|1|tir" to "Sprint vif", "nba2k26|1|sprint" to "Sprint contrôlé (en protection)",
         "swo|0|visee" to "Visée", "swo|1|sprint" to "Tir", "swo|1|visee" to "Tir ajusté (en visée)",
-        "horizon|0|visee" to "Visée à l'arc", "horizon|1|sprint" to "Tir / attaque", "horizon|1|visee" to "Tir ajusté (arc tendu)"
+        "horizon|0|visee" to "Visée à l'arc", "horizon|1|sprint" to "Tir / attaque", "horizon|1|visee" to "Tir ajusté (arc tendu)",
+        // Noms des autres réglages de chaque jeu (REGLAGES_GACHETTES)
+        "fc24|0|visee" to "Jockey précis", "fc24|0|tir" to "Pression vive", "fc24|1|accel" to "Sprint progressif",
+        "fc24|1|visee" to "Sprint fin (en jockey)", "fc24|1|accelfin" to "Dribble fin (sprint dosé)",
+        "f1|0|visee" to "Frein précis (continu)", "f1|0|tir" to "Frein vif", "f1|1|visee" to "Accélérateur doux (pluie)", "f1|1|tir" to "Accélérateur vif",
+        "dav|0|tir" to "Compétences rapides", "dav|0|visee" to "Compétences sans faux départ", "dav|1|visee" to "Tir / lancer tendu (arc, sorts)", "dav|1|accel" to "Tir / lancer progressif",
+        "w3|0|tir" to "Parade vive", "w3|0|visee" to "Sens de sorceleur (tenue longue)", "w3|1|visee" to "Signe dosé", "w3|1|accel" to "Signe progressif",
+        "nba2k26|0|tir" to "Défense intense vive", "nba2k26|0|visee" to "Protection fine (dos au panier)", "nba2k26|1|accel" to "Sprint progressif", "nba2k26|1|visee" to "Sprint dosé (dribble)",
+        "swo|0|tir" to "Visée vive", "swo|0|accel" to "Visée progressive", "swo|1|tir" to "Tir vif", "swo|1|accelfin" to "Tir de précision",
+        "horizon|0|tir" to "Visée vive (machines proches)", "horizon|0|accel" to "Visée progressive", "horizon|1|tir" to "Tir rapide / attaque légère", "horizon|1|accelfin" to "Tir de précision (points faibles)"
+    )
+
+    /** Autre réglage de gâchette propre à un jeu : action de base, et variante prise quand l'autre gâchette est tenue (L2 tenue pour R2, R2 tenue pour L2). */
+    private class ReglageGachette(val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val variante: String? = null)
+
+    /** Les réglages « de base » de chaque jeu viennent de son préréglage (reglagesOrigine) ; ceux-ci sont d'autres façons de jouer, chacun avec un objectif de courbe différent. */
+    private val REGLAGES_GACHETTES = listOf(
+        ReglageGachette("fc24", 0, "jockey", "Jockey précis", "visee"),
+        ReglageGachette("fc24", 0, "pression", "Pression vive", "tir"),
+        ReglageGachette("fc24", 1, "progressif", "Sprint progressif + fin en jockey", "accel", "visee"),
+        ReglageGachette("fc24", 1, "dribble", "Dribble fin (sprint dosé)", "accelfin"),
+        ReglageGachette("f1", 0, "continu", "Frein précis en continu (pluie)", "visee"),
+        ReglageGachette("f1", 0, "vif", "Frein vif (qualification)", "tir"),
+        ReglageGachette("f1", 1, "pluie", "Accélérateur doux (pluie)", "visee"),
+        ReglageGachette("f1", 1, "quali", "Accélérateur vif + fin sous freinage", "tir", "accelfin"),
+        ReglageGachette("dav", 0, "rapide", "Compétences rapides", "tir"),
+        ReglageGachette("dav", 0, "sansfaux", "Compétences sans faux départ", "visee"),
+        ReglageGachette("dav", 1, "tendu", "Tir / lancer tendu (arc, sorts)", "visee"),
+        ReglageGachette("dav", 1, "progressif", "Tir / lancer progressif", "accel"),
+        ReglageGachette("w3", 0, "vive", "Parade vive", "tir"),
+        ReglageGachette("w3", 0, "sens", "Sens de sorceleur (tenue longue)", "visee"),
+        ReglageGachette("w3", 1, "dose", "Signe dosé", "visee"),
+        ReglageGachette("w3", 1, "progressif", "Signe progressif", "accel"),
+        ReglageGachette("nba2k26", 0, "vive", "Défense intense vive", "tir"),
+        ReglageGachette("nba2k26", 0, "dos", "Protection fine (dos au panier)", "visee"),
+        ReglageGachette("nba2k26", 1, "progressif", "Sprint progressif", "accel"),
+        ReglageGachette("nba2k26", 1, "dribble", "Sprint dosé (dribble)", "visee"),
+        ReglageGachette("swo", 0, "vive", "Visée vive", "tir"),
+        ReglageGachette("swo", 0, "progressive", "Visée progressive", "accel"),
+        ReglageGachette("swo", 1, "vif", "Tir vif (corps à corps)", "tir", "sprint"),
+        ReglageGachette("swo", 1, "precision", "Tir de précision", "accelfin"),
+        ReglageGachette("horizon", 0, "vive", "Visée vive (machines proches)", "tir"),
+        ReglageGachette("horizon", 0, "progressive", "Visée progressive", "accel"),
+        ReglageGachette("horizon", 1, "rapide", "Tir rapide / attaque légère", "tir", "sprint"),
+        ReglageGachette("horizon", 1, "precision", "Tir de précision (points faibles)", "accelfin")
     )
 
     /** Nom d'une action pour une gâchette : celui du dernier jeu activé s'il en a un, sinon le nom général. */
     private fun nomAction(side: Int, a: ActionGachette): String {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         // Le réglage de jeu choisi pour cette gâchette, sinon le dernier jeu activé
-        val jeu = prefs.getString("reglageGachette_${scufProfile}_$side", null) ?: prefs.getString("jeuGachettes_$scufProfile", null)
+        val jeu = (prefs.getString("reglageGachette_${scufProfile}_$side", null) ?: prefs.getString("jeuGachettes_$scufProfile", null))?.substringBefore(":")
         return nomActionJeu(jeu, side, a)
     }
 
@@ -5624,15 +5678,16 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      * Applique à une gâchette l'action choisie : couches de courbe, course et préréglage nommé, puis écrit dans la manette (codes connus seulement).
      * id = null : l'action est détachée, les réglages actuels restent et se modifient à la main.
      */
-    private fun actionGachetteAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null) {
+    private fun actionGachetteAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null) {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_GACHETTE.firstOrNull { it.id == id }
         if (a == null) { prefs.edit().remove("actionGachette_${pr}_$side").also { if (raison == null) it.remove("reglageGachette_${pr}_$side") }.apply(); return }
         val jeu = JEUX_REGLAGE.firstOrNull { it.id == jeuId }
+        val reglage = if (jeu != null && reglageId != null) REGLAGES_GACHETTES.firstOrNull { it.jeu == jeu.id && it.side == side && it.id == reglageId } else null
         if (!layersReady(avertir = raison == null)) {
             // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
-            if (scuf.ready && essai < 3) main.postDelayed({ actionGachetteAppliquer(side, id, essai + 1, raison, jeuId) }, 3000)
+            if (scuf.ready && essai < 3) main.postDelayed({ actionGachetteAppliquer(side, id, essai + 1, raison, jeuId, reglageId) }, 3000)
             else main.post { rebuildKeepScroll() }
             return
         }
@@ -5647,16 +5702,19 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         // Choix explicite : le réglage de jeu est retenu pour cette gâchette, avec les règles du préréglage qui la font changer (l'autre gâchette tenue ou lâchée)
         if (raison == null) {
-            if (jeu != null) ed.putString("reglageGachette_${pr}_$side", jeu.id) else ed.remove("reglageGachette_${pr}_$side")
+            if (jeu != null) ed.putString("reglageGachette_${pr}_$side", jeu.id + (reglage?.let { ":" + it.id } ?: "")) else ed.remove("reglageGachette_${pr}_$side")
             if (jeu != null) {
+                // Règles qui font changer cette gâchette quand l'autre est tenue ou lâchée : celles du réglage choisi, sinon celles du préréglage du jeu
                 val o = reglagesOrigine(jeu)
-                for (c in listOf("tient", "relache")) { val k = "${c}_${pr}_${1 - side}"; o["$c${1 - side}"]?.let { ed.putString(k, it) } ?: ed.remove(k) }
+                val tientR = if (reglage != null) reglage.variante else o["tient${1 - side}"]
+                val relacheR = if (reglage != null) reglage.variante?.let { reglage.base } else o["relache${1 - side}"]
+                for ((c, v) in listOf("tient" to tientR, "relache" to relacheR)) { val k = "${c}_${pr}_${1 - side}"; if (v != null) ed.putString(k, v) else ed.remove(k) }
             }
         }
         val pct = courseObjectif(a.objectif)
         val cote = if (side == 0) "L2" else "R2"
-        val nomA = if (jeu != null && raison == null) nomActionJeu(jeu.id, side, a) else nomAction(side, a)
-        val nom = if (jeu != null && raison == null) "${jeu.nom} · $cote" else "$nomA · $cote"
+        val nomA = if (jeu != null && raison == null) (reglage?.nom ?: nomActionJeu(jeu.id, side, a)) else nomAction(side, a)
+        val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else "${jeu.nom} · $cote") else "$nomA · $cote"
         ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", a.id)
             .putString("presetNom_${pr}_t$side", nom).apply()
         trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
@@ -5969,7 +6027,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         for (sd in 0..1) ed.remove("formeStick_${pr}_$sd").remove("actionGachette_${pr}_$sd").remove("tient_${pr}_$sd").remove("relache_${pr}_$sd")
         if (prefs.getString("jeuGachettes_$pr", null) == g.id) ed.remove("jeuGachettes_$pr")
-        for (sd in 0..1) if (prefs.getString("reglageGachette_${pr}_$sd", null) == g.id) ed.remove("reglageGachette_${pr}_$sd")
+        for (sd in 0..1) if (prefs.getString("reglageGachette_${pr}_$sd", null)?.substringBefore(":") == g.id) ed.remove("reglageGachette_${pr}_$sd")
         // Type de diagonale d'avant (zone axiale ou pentagone) remis tel qu'il était
         val profil = store.active
         for (sd in 0..1) {
