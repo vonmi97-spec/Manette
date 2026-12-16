@@ -2410,7 +2410,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             ?.let { v.add(body("Noms des actions adaptés au jeu : ${it.emoji} ${it.nom}.")) }
         for (side in 0..1) {
             val cote = if (side == 0) "L2" else "R2"
-            val autre = if (side == 0) "R2" else "L2"
             val bloc = ArrayList<View>()
             val idx = ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString("actionGachette_${pr}_$side", null) } + 1
             bloc.add(label("Action de $cote (courbe et course appliquées automatiquement)"))
@@ -2418,17 +2417,23 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (k == idx) return@spinner
                 actionGachetteAppliquer(side, if (k == 0) null else ACTIONS_GACHETTE[k - 1].id)
             })
-            // Tenue / lâchée : cette gâchette fait passer l'autre à l'action choisie (suivi en direct, voir suiviGachettes)
-            for ((cle, quand) in listOf("tient" to "tiens", "relache" to "lâche")) {
-                val clePref = "${cle}_${pr}_$side"
-                val idxQ = ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString(clePref, null) } + 1
-                bloc.add(label("Quand je $quand $cote, $autre passe à"))
-                bloc.add(spinner(listOf("Rien") + libellesPour(1 - side).drop(1), idxQ) { k ->
-                    val nouveau = if (k == 0) null else ACTIONS_GACHETTE[k - 1].id
-                    if (nouveau == prefs.getString(clePref, null)) return@spinner
-                    prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
-                    setStreams(modeFor(currentTab))
-                })
+            // Tenue / lâchée (suivi en direct, voir suiviGachettes). D'abord ce qui change CETTE gâchette quand on tient ou lâche l'autre,
+            // puis ce que cette gâchette fait changer à l'autre. Chaque réglage figure donc dans la section des deux gâchettes.
+            for (source in listOf(1 - side, side)) {
+                val coteS = if (source == 0) "L2" else "R2"
+                val cible = 1 - source
+                val coteC = if (cible == 0) "L2" else "R2"
+                for ((cle, quand) in listOf("tient" to "tiens", "relache" to "lâche")) {
+                    val clePref = "${cle}_${pr}_$source"
+                    val idxQ = ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString(clePref, null) } + 1
+                    bloc.add(label("Quand je $quand $coteS, $coteC passe à"))
+                    bloc.add(spinner(listOf("Rien") + libellesPour(cible).drop(1), idxQ) { k ->
+                        val nouveau = if (k == 0) null else ACTIONS_GACHETTE[k - 1].id
+                        if (nouveau == prefs.getString(clePref, null)) return@spinner
+                        prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
+                        setStreams(modeFor(currentTab))
+                    })
+                }
             }
             v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
         }
