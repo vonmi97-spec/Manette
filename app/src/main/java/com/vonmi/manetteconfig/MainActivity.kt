@@ -183,7 +183,77 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         showTab(0)
         showLastCrash()
         try { autoConnect() } catch (_: Throwable) { }
+        try { publierRaccourcis() } catch (_: Throwable) { }
+        if (savedInstanceState == null) jeuDemandeDepuis(intent)
     }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        jeuDemandeDepuis(intent)
+    }
+
+    // ----- Raccourcis d'accueil : appui long sur l'icône de l'appli = un raccourci par jeu ; un tap ouvre l'appli et applique le préréglage une fois la manette prête -----
+    private var jeuDemande: String? = null
+
+    private fun jeuDemandeDepuis(i: android.content.Intent?) {
+        val id = i?.getStringExtra("jeu") ?: return
+        i?.removeExtra("jeu")
+        val g = JEUX_REGLAGE.firstOrNull { it.id == id } ?: return
+        jeuDemande = g.id
+        toast("${g.nom} : j'attends la manette…")
+        main.postDelayed({ essaiJeuDemande(0) }, 800)
+    }
+
+    /** Attend que la manette soit connectée et ses réglages lus (jusqu'à 45 s), puis applique le jeu demandé. */
+    private fun essaiJeuDemande(essai: Int) {
+        val g = JEUX_REGLAGE.firstOrNull { it.id == jeuDemande } ?: return
+        if (!layersReady(avertir = false)) {
+            if (essai < 15) main.postDelayed({ essaiJeuDemande(essai + 1) }, 3000)
+            else { jeuDemande = null; toast("${g.nom} : la manette ne répond pas, vérifie qu'elle est allumée et connectée") }
+            return
+        }
+        jeuDemande = null
+        val pr = scufProfile
+        val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, pr) }
+        if (actifs.size == 1 && actifs[0].id == g.id) { toast("${g.nom} est déjà appliqué sur le profil ${pr + 1}"); return }
+        // Les autres jeux actifs sont retirés un par un (leurs réglages d'avant reviennent), puis celui-ci s'applique sur une base propre
+        var delai = 0L
+        for (o in actifs) { main.postDelayed({ jeuReglageRetirer(o) }, delai); delai += 2600L }
+        main.postDelayed({ jeuReglageActiver(g) }, delai)
+    }
+
+    private fun noterJeuRecent(id: String) {
+        val pf = getSharedPreferences("etat", MODE_PRIVATE)
+        val liste = (listOf(id) + pf.getString("jeuxRecents", "")!!.split(",").filter { it.isNotEmpty() && it != id }).take(8)
+        pf.edit().putString("jeuxRecents", liste.joinToString(",")).apply()
+        publierRaccourcis()
+    }
+
+    /** Un raccourci par jeu, les derniers utilisés en premier (le lanceur n'en montre que 4 ou 5). */
+    private fun publierRaccourcis() {
+        val sm = getSystemService(android.content.pm.ShortcutManager::class.java) ?: return
+        val recents = getSharedPreferences("etat", MODE_PRIVATE).getString("jeuxRecents", "")!!.split(",")
+        val tries = JEUX_REGLAGE.sortedBy { g -> recents.indexOf(g.id).let { if (it < 0) 99 else it } }
+        val liste = tries.take(sm.maxShortcutCountPerActivity).mapIndexed { i, g ->
+            android.content.pm.ShortcutInfo.Builder(this, "jeu_" + g.id)
+                .setShortLabel(g.nom.take(16)).setLongLabel(g.nom)
+                .setIcon(iconeEmoji(g.emoji))
+                .setIntent(android.content.Intent(this, MainActivity::class.java).setAction("com.vonmi.manetteconfig.JEU").putExtra("jeu", g.id))
+                .setRank(i).build()
+        }
+        sm.setDynamicShortcuts(liste)
+    }
+
+    private fun iconeEmoji(emoji: String): android.graphics.drawable.Icon = try {
+        val t = 192
+        val bmp = android.graphics.Bitmap.createBitmap(t, t, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        c.drawCircle(t / 2f, t / 2f, t / 2f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = BG })
+        val pt = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = t * 0.5f; textAlign = android.graphics.Paint.Align.CENTER }
+        c.drawText(emoji, t / 2f, t / 2f - (pt.fontMetrics.ascent + pt.fontMetrics.descent) / 2f, pt)
+        android.graphics.drawable.Icon.createWithBitmap(bmp)
+    } catch (_: Throwable) { android.graphics.drawable.Icon.createWithResource(this, applicationInfo.icon) }
 
     override fun onResume() {
         super.onResume()
@@ -4512,6 +4582,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         remplirReglesSticks(g, pk)
         // Adaptation automatique : le pack choisi pour ce jeu, le capuchon de chaque stick et leurs changements automatiques s'appliquent une fois les réglages de base écrits
         main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500)
+        try { noterJeuRecent(g.id) } catch (_: Throwable) { }
     }
 
     private fun jeuReglageInterne(g: JeuReglage) {
@@ -4707,7 +4778,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
             })
         }
-        vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1}, les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main."))
+        vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1}, les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main. Appui long sur l'icône de l'appli : un raccourci par jeu (les derniers utilisés en premier), qui ouvre l'appli et applique le jeu dès que la manette est prête."))
         actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${it.resume}")) }
         vues.add(button("Refaire les préréglages de tous les jeux") {
             val n = refairePreReglagesJeux()
