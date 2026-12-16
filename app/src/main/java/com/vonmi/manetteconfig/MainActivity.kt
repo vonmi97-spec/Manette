@@ -2496,6 +2496,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
             v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
         }
+        v.addAll(vitesseAutoViews())
         v.add(body("Le suivi passe par la connexion Bluetooth de l'appli avec la manette, la même que les barres : il ne dépend pas de l'endroit où tu joues. Il reste actif appli en arrière-plan, mais Android peut la fermer au bout d'un moment : l'appli doit rester connectée."))
         return card(*v.toTypedArray())
     }
@@ -5614,7 +5615,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val franchi = if (!autreStickPousse[src]) amplitude[src] > 0.5f else amplitude[src] < 0.15f
             if (!franchi) { autreStickDepuis[src] = 0L; continue }
             if (autreStickDepuis[src] == 0L) autreStickDepuis[src] = maintenant
-            if (maintenant - autreStickDepuis[src] < (if (autreStickPousse[src]) 500L else 300L)) continue
+            val delais = delaisSticksMs()
+            if (maintenant - autreStickDepuis[src] < (if (autreStickPousse[src]) delais.second else delais.first)) continue
             autreStickDepuis[src] = 0L
             autreStickPousse[src] = !autreStickPousse[src]
             if (autreStickPousse[src]) prefs.getString("sPousse_${pr}_$cible", null)?.let { demanderStick(cible, it, "stick $nom poussé") }
@@ -6185,7 +6187,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             }
             v.add(repliable("Stick $cote", bloc, couleur = couleurCote(true, side)))
         }
-        v.add(body("Le suivi de L2, R2 et des sticks passe par la connexion Bluetooth de l'appli avec la manette. Deux changements se suivent d'au moins 1 s, et seuls les réglages qui changent sont écrits : un stick poussé moins de 0,3 s ne déclenche rien, et l'appli doit rester connectée."))
+        v.addAll(vitesseAutoViews())
+        v.add(body("Le suivi de L2, R2 et des sticks passe par la connexion Bluetooth de l'appli avec la manette. Deux changements se suivent au plus vite selon la vitesse choisie, une fois que la manette a fini d'écrire le précédent, et seuls les réglages qui changent sont écrits : un stick doit rester poussé un court instant pour déclencher quelque chose, et l'appli doit rester connectée. Plus c'est rapide, plus la manette reçoit d'écritures : si elle se comporte mal, reviens à Normal ou Prudent."))
         return card(*v.toTypedArray())
     }
 
@@ -6197,13 +6200,29 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         appliquerVoulues()
     }
 
-    /** Pause minimale entre deux changements automatiques (gâchettes et sticks), pour ne pas saturer la manette. */
-    private val PAUSE_AUTO_MS = 1000L
+    /** Vitesse des changements automatiques : 0 prudent, 1 normal, 2 rapide (par défaut), 3 maximum. Se règle dans les cartes Sticks et Gâchettes. */
+    private fun vitesseAuto(): Int = getSharedPreferences("etat", MODE_PRIVATE).getInt("vitesseAuto", 2).coerceIn(0, 3)
+
+    /** Pause minimale entre deux changements automatiques (gâchettes et sticks) ; en plus, la manette doit avoir fini d'écrire le changement précédent. */
+    private fun pauseAutoMs(): Long = longArrayOf(1000L, 500L, 250L, 80L)[vitesseAuto()]
+
+    /** Temps qu'un stick doit rester poussé, puis relâché, pour être pris en compte (évite de changer à chaque va-et-vient). */
+    private fun delaisSticksMs(): Pair<Long, Long> = when (vitesseAuto()) { 0 -> 300L to 500L; 1 -> 200L to 350L; 2 -> 120L to 250L; else -> 60L to 150L }
+
+    private fun vitesseAutoViews(): List<View> {
+        val niveaux = listOf("Prudent : 1 s entre deux changements", "Normal : 0,5 s", "Rapide : 0,25 s", "Maximum : dès que la manette a fini")
+        return listOf(label("Vitesse des changements automatiques"), spinner(niveaux, vitesseAuto()) { k ->
+            if (k == vitesseAuto()) return@spinner
+            getSharedPreferences("etat", MODE_PRIVATE).edit().putInt("vitesseAuto", k).apply()
+        })
+    }
 
     private fun appliquerVoulues() {
         val now = System.currentTimeMillis()
-        val attente = PAUSE_AUTO_MS - (now - dernierAuto)
+        val attente = pauseAutoMs() - (now - dernierAuto)
         if (attente > 0) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, attente); return }
+        // La manette doit avoir fini d'écrire le changement précédent (1,5 s d'attente au plus, au cas où l'envoi resterait bloqué)
+        if (!scuf.inactif() && now - dernierAuto < 1500L) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 40); return }
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         for (s in 0..1) {
             val valeur = actionVoulue[s] ?: continue
@@ -6214,7 +6233,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             dernierAuto = now
             actionGachetteAppliquer(s, rg.action, raison = raisonAuto[s], jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
             // Une seule écriture à la fois : l'autre gâchette attend le prochain créneau
-            if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, PAUSE_AUTO_MS) }
+            if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, pauseAutoMs()) }
             return
         }
         for (s in 0..1) {
@@ -6225,7 +6244,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             if (!scuf.ready || rg == null || (prefs.getString("actionStick_${scufProfile}_$s", null) == rg.action && (derniere == null || derniere == valeur))) continue
             dernierAuto = now
             actionStickAppliquer(s, rg.action, raison = raisonStick[s], jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
-            if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, PAUSE_AUTO_MS) }
+            if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, pauseAutoMs()) }
             return
         }
     }
@@ -6791,7 +6810,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
         "confort" to "équilibré : courbes moyennes, avec plus de précision quand L2 ou R2 est tenue.",
         "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
-        "dynamique" to "tout change tout seul : R2 à fond, sticks et gâchettes qui passent en précis selon L2, R2 ou l'autre stick (1 s au plus entre deux changements)."
+        "dynamique" to "tout change tout seul : R2 à fond, sticks et gâchettes qui passent en précis selon L2, R2 ou l'autre stick (deux changements se suivent au plus vite selon la vitesse choisie dans les cartes Sticks et Gâchettes)."
     )
 
     /** Quatre packs par jeu (compétitif, confort, précision, dynamique), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */

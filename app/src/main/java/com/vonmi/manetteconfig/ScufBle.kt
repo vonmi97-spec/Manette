@@ -218,6 +218,9 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         synchronized(awaiting) { awaiting.clear() }
     }
 
+    /** Vrai quand plus rien n'attend d'être écrit dans la manette : le changement précédent est fini. */
+    fun inactif(): Boolean = !busy && queue.isEmpty()
+
     fun send(frame: ByteArray) {
         main.post {
             queue.addLast(frame)
