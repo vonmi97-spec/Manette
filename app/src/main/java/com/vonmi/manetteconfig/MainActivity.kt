@@ -5729,7 +5729,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private fun cleStickPourAction(jeuId: String, side: Int, action: String?, source: Int): String? {
         if (action == null) return null
         if (baseStickDuJeu(jeuId, side) == action) return "$jeuId:base"
-        val candidats = REGLAGES_STICKS.filter { it.jeu == jeuId && it.side == side && it.base == action && it.id != "auto" && !it.id.startsWith("cap_") }
+        val candidats = REGLAGES_STICKS.filter { it.jeu == jeuId && it.side == side && it.base == action && !it.id.startsWith("auto") && !it.id.startsWith("cap_") }
         val r = candidats.firstOrNull { it.declencheur == source } ?: candidats.firstOrNull { it.declencheur == null } ?: candidats.firstOrNull()
         return if (r != null) "$jeuId:${r.id}" else action
     }
@@ -5751,7 +5751,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private fun cleGachettePourAction(jeu: JeuReglage, cible: Int, action: String?): String? {
         if (action == null) return null
         if (reglagesOrigine(jeu)["act$cible"] == action) return "${jeu.id}:base"
-        return REGLAGES_GACHETTES.firstOrNull { it.jeu == jeu.id && it.side == cible && it.base == action }?.let { "${jeu.id}:${it.id}" } ?: action
+        val candidats = REGLAGES_GACHETTES.filter { it.jeu == jeu.id && it.side == cible && it.base == action }
+        return (candidats.firstOrNull { it.variante == null } ?: candidats.firstOrNull())?.let { "${jeu.id}:${it.id}" } ?: action
     }
 
     /** Remplit tout de suite les menus « Quand je… passe à » des sticks pour un jeu et un pack : préférences seulement, sans attendre la lecture de la manette. */
@@ -5789,7 +5790,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     }
 
     /** Le premier réglage de chaque stick vient du préréglage du jeu (OBJECTIFS_JEU) ; ceux-ci sont d'autres façons de jouer (hypothèses d'après les commandes des jeux, à vérifier en jeu). */
-    private val REGLAGES_STICKS = listOf(
+    private val REGLAGES_STICKS_BASE = listOf(
         ReglageStick("fc24", 0, "dribble", "Dribble fin, vif au sprint (R2)", "precis", 1, "reactif"),
         ReglageStick("fc24", 0, "defense", "Défense contrôlée, précise en jockey (L2)", "equilibre", 0, "precis"),
         ReglageStick("fc24", 1, "feintes", "Feintes vives", "reactif"),
@@ -5961,6 +5962,54 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         autoJeu("horizon", 1)
     )
 
+    /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
+    private val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() }
+
+    /** Rôle de chaque stick dans chaque jeu (d'après les noms des réglages), pour nommer les réglages créés. */
+    private val ROLES_STICK = mapOf(
+        "fc24|0" to "Dribble / déplacement", "fc24|1" to "Feintes", "f1|0" to "Direction", "f1|1" to "Caméra",
+        "dav|0" to "Déplacement", "dav|1" to "Caméra", "w3|0" to "Déplacement", "w3|1" to "Caméra",
+        "nba2k26|0" to "Dribble / défense", "nba2k26|1" to "Tir / feinte", "swo|0" to "Déplacement", "swo|1" to "Caméra",
+        "horizon|0" to "Déplacement", "horizon|1" to "Caméra"
+    )
+
+    private fun plusVifStick(x: String) = if (x == "precis") "equilibre" else "reactif"
+    private fun plusFinStick(x: String) = if (x == "reactif") "equilibre" else "precis"
+
+    /**
+     * Réglages de stick créés à partir des données déjà là (objectif, changements automatiques et réglages de chaque jeu), pas copiés d'ailleurs : hypothèses à vérifier en jeu.
+     * 1. changements automatiques complets plus vifs ou plus fins que ceux du jeu (L2, R2 et l'autre stick tous réglés) ;
+     * 2. une variante pour chaque source (L2, R2, autre stick) qui n'en avait pas encore dans ce jeu ;
+     * 3. un réglage seul pour chaque objectif (précis, équilibré, vif) qui n'en avait pas.
+     */
+    private fun reglagesSticksPlus(): List<ReglageStick> {
+        val plus = ArrayList<ReglageStick>()
+        val sources = listOf("quand L2 est tenue", "quand R2 est tenue", "quand l'autre stick est poussé")
+        for (jeu in OBJECTIFS_JEU.keys) for (side in 0..1) {
+            val b0 = baseStickDuJeu(jeu, side) ?: continue
+            val role = ROLES_STICK["$jeu|$side"] ?: (if (side == 0) "Déplacement" else "Caméra")
+            val d = reglesDefaut(jeu, side)
+            val propres = REGLAGES_STICKS_BASE.filter { it.jeu == jeu && it.side == side && !it.id.startsWith("cap_") && it.id != "auto" }
+            fun automatique(id: String, qualite: String, f: (String) -> String) {
+                val regles = d.map(f); val base = f(b0)
+                if (base == b0 && regles == d) return
+                plus.add(ReglageStick(jeu, side, id, "changements automatiques $qualite (L2 : ${nomStickObj(regles[0])}, R2 : ${nomStickObj(regles[1])}, autre stick : ${nomStickObj(regles[2])})", base, null, null, 0, regles))
+            }
+            automatique("auto_comp", "plus vifs") { plusVifStick(it) }
+            automatique("auto_fin", "plus fins") { plusFinStick(it) }
+            for (s in 0..2) {
+                if (propres.any { it.declencheur == s }) continue
+                val v = d[s].takeIf { it != b0 } ?: (if (b0 == "precis") "equilibre" else "precis")
+                plus.add(ReglageStick(jeu, side, "src$s", "$role ${nomStickObj(b0)}, ${nomStickObj(v)} ${sources[s]}", b0, s, v))
+            }
+            for (x in listOf("precis", "equilibre", "reactif")) {
+                if (x == b0 || propres.any { it.declencheur == null && it.base == x }) continue
+                plus.add(ReglageStick(jeu, side, "solo_$x", "$role ${nomStickObj(x)}", x))
+            }
+        }
+        return plus
+    }
+
     private val stickVoulu = arrayOfNulls<String>(2)
     private val raisonStick = arrayOfNulls<String>(2)
     private var dernierChangementStick = "aucun pour l'instant"
@@ -6067,7 +6116,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         fun libelles(s: Int) = listOf("Aucune — réglages libres") + generiques + entreesJeux(s).map { (g, r) -> libEntree(g, r, s) }
         // Menus « Quand je… passe à » : Rien, les trois actions, puis les réglages 🎮 des jeux (sauf « changements automatiques », qui n'est pas une action)
         fun menuRegle(bloc: ArrayList<View>, s: Int, clePref: String) {
-            val entrees = entreesJeux(s).filter { (_, r) -> r?.id != "auto" }
+            val entrees = entreesJeux(s).filter { (_, r) -> r?.id?.startsWith("auto") != true }
             val vals = (listOf<String?>(null) + ACTIONS_STICK.map { it.id } + entrees.map { (g, r) -> cleStick(g.id, r) }).toMutableList()
             val libs = (listOf("Rien") + generiques + entrees.map { (g, r) -> libEntree(g, r, s) }).toMutableList()
             val courant = prefs.getString(clePref, null)
@@ -6081,7 +6130,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         val v = mutableListOf<View>(
             title("🕹️ Action de chaque stick"),
-            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon. Chaque jeu a un réglage 🎮 « stick concave », « stick dôme » et « stick creux » : tant que le type n'est pas choisi les trois sont listés, ensuite seul le tien reste. Quand tu actives un jeu dans Préréglages, chaque stick prend tout seul, après les réglages de base du jeu, le réglage 🎮 de son type de capuchon ou, à défaut, le « préréglage du jeu » avec son changement automatique (si le pack choisi fixe déjà ce stick, ce sont ses réglages, complétés par les changements automatiques du jeu) : c'est ce qui remplit les menus « Quand je… passe à » (L2, R2 et l'autre stick, tenus ou relâchés) ; si tu tiens L2 et R2 ensemble, le stick garde la règle de celle qui reste tenue. Chaque menu propose aussi les réglages 🎮 des jeux, et ce sont eux qui s'y mettent à l'activation d'un jeu. « Rien » veut dire qu'aucune règle n'est réglée. La hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
+            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon. Chaque jeu a un réglage 🎮 « stick concave », « stick dôme » et « stick creux » : tant que le type n'est pas choisi les trois sont listés, ensuite seul le tien reste. Quand tu actives un jeu dans Préréglages, chaque stick prend tout seul, après les réglages de base du jeu, le réglage 🎮 de son type de capuchon ou, à défaut, le « préréglage du jeu » avec son changement automatique (si le pack choisi fixe déjà ce stick, ce sont ses réglages, complétés par les changements automatiques du jeu) : c'est ce qui remplit les menus « Quand je… passe à » (L2, R2 et l'autre stick, tenus ou relâchés) ; si tu tiens L2 et R2 ensemble, le stick garde la règle de celle qui reste tenue. Chaque menu propose aussi les réglages 🎮 des jeux, et ce sont eux qui s'y mettent à l'activation d'un jeu. Chaque jeu a en plus des réglages créés à partir de ses propres données : changements automatiques plus vifs ou plus fins, une variante pour chaque source (L2, R2, autre stick) et un réglage seul pour chaque objectif. « Rien » veut dire qu'aucune règle n'est réglée. La hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
             body("Dernier changement : $dernierChangementStick")
         )
         for (side in 0..1) {
@@ -6213,7 +6262,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private class ReglageGachette(val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val variante: String? = null)
 
     /** Les réglages « de base » de chaque jeu viennent de son préréglage (reglagesOrigine) ; ceux-ci sont d'autres façons de jouer, chacun avec un objectif de courbe différent. */
-    private val REGLAGES_GACHETTES = listOf(
+    private val REGLAGES_GACHETTES_BASE = listOf(
         ReglageGachette("fc24", 0, "jockey", "Jockey précis", "visee"),
         ReglageGachette("fc24", 0, "pression", "Pression vive", "tir"),
         ReglageGachette("fc24", 1, "progressif", "Sprint progressif + fin en jockey", "accel", "visee"),
@@ -6251,6 +6300,39 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageGachette("swo", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee"),
         ReglageGachette("horizon", 1, "fond", "Tir instantané + ajusté à l'arc tendu", "accelmax", "visee")
     )
+
+    /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
+    private val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() }
+
+    /**
+     * Réglages de gâchette créés à partir des données déjà là (actions nommées dans chaque jeu, préréglage et règles du jeu) : hypothèses à vérifier en jeu.
+     * 1. chaque action que le jeu nomme pour une gâchette et qui n'avait pas de réglage devient un réglage, avec la variante du jeu quand l'autre gâchette est tenue ;
+     * 2. chaque réglage sans variante en reçoit une, celle du préréglage du jeu.
+     */
+    private fun reglagesGachettesPlus(): List<ReglageGachette> {
+        val plus = ArrayList<ReglageGachette>()
+        for (g in JEUX_REGLAGE) {
+            if (OBJECTIFS_GACHETTES[g.id] == null) continue
+            val o = reglagesOrigine(g)
+            for (side in 0..1) {
+                val vJeu = o["tient${1 - side}"]
+                val autre = if (side == 0) "R2" else "L2"
+                fun nomDe(id: String) = ACTIONS_GACHETTE.firstOrNull { it.id == id }?.let { nomActionJeu(g.id, side, it) } ?: id
+                val propres = REGLAGES_GACHETTES_BASE.filter { it.jeu == g.id && it.side == side }
+                val bases = HashSet<String>()
+                o["act$side"]?.let { bases.add(it) }
+                propres.forEach { bases.add(it.base) }
+                for (a in ACTIONS_GACHETTE) {
+                    if (a.id in bases || NOMS_ACTIONS_JEU["${g.id}|$side|${a.id}"] == null) continue
+                    val v = vJeu?.takeIf { it != a.id }
+                    plus.add(ReglageGachette(g.id, side, "n_${a.id}", nomDe(a.id) + (v?.let { " + ${nomDe(it)} quand $autre est tenue" } ?: ""), a.id, v))
+                }
+                for (r in propres) if (r.variante == null && vJeu != null && vJeu != r.base)
+                    plus.add(ReglageGachette(g.id, side, r.id + "_v", "${r.nom} + ${nomDe(vJeu)} quand $autre est tenue", r.base, vJeu))
+            }
+        }
+        return plus
+    }
 
     /** Nom d'une action pour une gâchette : celui du dernier jeu activé s'il en a un, sinon le nom général. */
     private fun nomAction(side: Int, a: ActionGachette): String {
