@@ -1670,9 +1670,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         GamePreset("f1", "F1 2026 — Pilotage précis", "🏎️",
             "• Stick gauche (direction) linéaire : zone morte min. 1 %, max. 3 % pour atteindre le braquage complet.\n" +
             "• L2 (frein) et R2 (accélérateur) en course longue et linéaire : zone morte min. 1 %, max. 3 % pour doser finement.\n" +
-            "• La manette reste neutre : la linéarité se règle dans le menu Calibration du jeu.",
-            "Laisse les interrupteurs physiques des gâchettes en course standard. Dans le jeu (Commandes > Calibration), valeurs courantes sur manette : Steering Deadzone 0, Steering Linearity 30 à 40, Steering Saturation 0 à 20 si le stick n'atteint pas le braquage maximal, Brake Linearity 25, Throttle Linearity 0 à 30.",
-            curve(1.0), curve(1.0), travelPoints(false), travelPoints(false), 1 to 3, 5 to 10, 1 to 3, 1 to 3),
+            "• Stick droit (passage des rapports : haut = monter, bas = rétrograder) franc : courbe forte au début, zone morte min. 5 %, max. 10 %.\n" +
+            "• La manette reste neutre pour la direction et les pédales : la linéarité se règle dans le menu Calibration du jeu.",
+            "Dans le jeu (Commandes), associe le stick droit vers le haut au rapport supérieur et vers le bas à la rétrogradation. Laisse les interrupteurs physiques des gâchettes en course standard. Dans le jeu (Commandes > Calibration), valeurs courantes sur manette : Steering Deadzone 0, Steering Linearity 30 à 40, Steering Saturation 0 à 20 si le stick n'atteint pas le braquage maximal, Brake Linearity 25, Throttle Linearity 0 à 30.",
+            curve(1.0), curve(1.8), travelPoints(false), travelPoints(false), 1 to 3, 5 to 10, 1 to 3, 1 to 3),
         GamePreset("outlaws", "Star Wars Outlaws — Blaster et speeder", "🔫",
             "• Stick droit (visée au blaster) précis : zone morte min. 3 %, max. 6 %, courbe douce au centre.\n" +
             "• Stick gauche (déplacements, speeder) linéaire : zone morte min. 3 %, max. 8 %.\n" +
@@ -5522,9 +5523,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             "Stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 (jockey, tenu) : quart de course, courbe droite, zone 3 %. R2 (sprint) : 10 % de course, départ plus vif, zone 2 %.",
             intArrayOf(20, 12, 0, 60), intArrayOf(8, 6, 3, 2), intArrayOf(2, 1), intArrayOf(4, 3)),
         JeuReglage("f1", "F1 2025", "🏎️",
-            "F1 25 (EA Sports) sur PS5 : direction précise et progressive au stick gauche, accélérateur R2 et frein L2 progressifs et bien modulables, caméra au stick droit",
-            "Stick gauche (direction) : progressif en S, courbe très légère, zone 3 % (si tu règles Steering Linearity dans le jeu, passe ce stick en Normale 100 % pour ne pas adoucir deux fois). Stick droit (caméra) : courbe droite, zone 8 %. L2 (frein) et R2 (accélérateur) : courbe droite pour doser finement, zone 2 %.",
-            intArrayOf(-15, 0, 0, 0), intArrayOf(3, 8, 2, 2), intArrayOf(9, 0), intArrayOf(7, 7)),
+            "F1 25 (EA Sports) sur PS5 : direction précise et progressive au stick gauche, accélérateur R2 et frein L2 progressifs et bien modulables, passage des rapports au stick droit (haut = rapport supérieur, bas = rétrogradation)",
+            "Stick gauche (direction) : progressif en S, courbe très légère, zone 3 % (si tu règles Steering Linearity dans le jeu, passe ce stick en Normale 100 % pour ne pas adoucir deux fois). Stick droit (rapports : haut = monter, bas = rétrograder) : franc, 100 % dès la moitié de la course, zone 10 %. L2 (frein) et R2 (accélérateur) : courbe droite pour doser finement, zone 2 %.",
+            intArrayOf(-15, 30, 0, 0), intArrayOf(3, 10, 2, 2), intArrayOf(9, 4), intArrayOf(7, 7)),
         JeuReglage("dav", "Dragon Age: The Veilguard", "🐉",
             "Dragon Age The Veilguard sur PS5 : jeu d'action-RPG, déplacement fluide, caméra souple au stick droit, combats et compétences avec L2 et R2",
             "Stick gauche : sensibilité normale, zone 8 %. Stick droit (caméra) : préréglage progressif en S, courbe douce, zone 8 %. L2 (raccourcis de compétences) et R2 (viser, tirer) : course de 10 %, zone 2 %.",
@@ -5553,7 +5554,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     /** Objectif de la courbe pour (stick gauche, stick droit) selon le jeu : précis, équilibré ou réactif. */
     private val OBJECTIFS_JEU = mapOf(
-        "fc24" to ("reactif" to "equilibre"), "f1" to ("precis" to "equilibre"),
+        "fc24" to ("reactif" to "equilibre"), "f1" to ("precis" to "reactif"),
         "dav" to ("equilibre" to "precis"), "w3" to ("equilibre" to "precis"),
         "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"), "cp2077" to ("equilibre" to "precis"))
 
@@ -5678,6 +5679,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     /** Autre réglage de stick propre à un jeu ; variante prise quand « declencheur » (0 = L2 tenue, 1 = R2 tenue, 2 = l'autre stick poussé) est vrai, base sinon. */
     private class ReglageStick(val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val declencheur: Int? = null, val variante: String? = null, val ajuste: Int = 0, val regles: List<String>? = null)
 
+    /** Sticks qui ne changent jamais d'action tout seuls (le stick droit de F1 25 sert aux rapports) : aucune règle « Quand je… passe à » n'y est écrite. */
+    private val STICKS_SANS_REGLES = setOf("f1|1")
+
     /**
      * Changements automatiques complets d'un jeu pour un stick : l'action quand L2 est tenue, quand R2 est tenue, quand l'autre stick est poussé (relâché : retour à la base du jeu).
      * Ils remplissent tous les menus « Quand je… passe à » à l'activation du jeu. Hypothèses d'après les commandes des jeux, à vérifier en jeu.
@@ -5685,7 +5689,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      */
     private val REGLES_DEFAUT: Map<String, List<String>> = mapOf(
         "fc24|0" to listOf("precis", "equilibre", "equilibre"), "fc24|1" to listOf("precis", "reactif", "reactif"),
-        "f1|0" to listOf("equilibre", "equilibre", "equilibre"), "f1|1" to listOf("precis", "reactif", "precis"),
+        "f1|0" to listOf("equilibre", "equilibre", "equilibre"), "f1|1" to listOf("reactif", "reactif", "reactif"),
         "dav|0" to listOf("precis", "reactif", "reactif"), "dav|1" to listOf("precis", "reactif", "equilibre"),
         "w3|0" to listOf("precis", "reactif", "reactif"), "w3|1" to listOf("precis", "reactif", "equilibre"),
         "nba2k26|0" to listOf("equilibre", "reactif", "equilibre"), "nba2k26|1" to listOf("equilibre", "precis", "reactif"),
@@ -5813,6 +5817,12 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      * « completer » remplit les sources que le réglage ne prévoit pas avec les changements automatiques du jeu : aucun menu ne reste à « Rien » à l'activation d'un jeu.
      */
     private fun ecrireReglesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, reglage: ReglageStick?, completer: Boolean) {
+        // Stick sans règles (ex. les rapports de F1) : les menus « Quand je… passe à » sont vidés
+        if ("$jeuId|$side" in STICKS_SANS_REGLES) {
+            for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
+            ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side")
+            return
+        }
         val rg = reglage?.regles
         val defaut = if (completer && reglage != null && REGLES_DEFAUT.containsKey("$jeuId|$side")) reglesDefaut(jeuId, side) else null
         fun varianteDe(src: Int): String? = (rg?.getOrNull(src) ?: (if (reglage != null && reglage.declencheur == src) reglage.variante else null) ?: defaut?.getOrNull(src))
@@ -5838,8 +5848,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageStick("fc24", 1, "fines", "Feintes précises", "precis"),
         ReglageStick("f1", 0, "freinage", "Direction équilibrée, précise au freinage (L2)", "equilibre", 0, "precis"),
         ReglageStick("f1", 0, "vive", "Direction vive (circuit sinueux)", "reactif"),
-        ReglageStick("f1", 1, "douce", "Caméra douce", "precis"),
-        ReglageStick("f1", 1, "vive", "Caméra vive", "reactif"),
+        ReglageStick("f1", 1, "vive", "Passage des rapports franc (haut = monter, bas = rétrograder)", "reactif"),
+        ReglageStick("f1", 1, "douce", "Passage des rapports sans faux départ (poussée plus nette)", "equilibre"),
         ReglageStick("dav", 0, "vif", "Déplacement vif (esquive)", "reactif"),
         ReglageStick("dav", 0, "furtif", "Déplacement précis (furtivité)", "precis"),
         ReglageStick("dav", 1, "visee", "Caméra équilibrée, précise en visée (R2)", "equilibre", 1, "precis"),
@@ -5867,8 +5877,6 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageStick("fc24", 1, "equisprint", "Feintes équilibrées, vives au sprint (R2)", "equilibre", 1, "reactif"),
         ReglageStick("f1", 0, "vifbrake", "Direction vive, précise au freinage (L2)", "reactif", 0, "precis"),
         ReglageStick("f1", 0, "precisaccel", "Direction précise, plus vive à l'accélération (R2)", "precis", 1, "equilibre"),
-        ReglageStick("f1", 1, "equibrake", "Caméra équilibrée, précise au freinage (L2)", "equilibre", 0, "precis"),
-        ReglageStick("f1", 1, "vifdouce", "Caméra vive, douce à l'accélération (R2)", "reactif", 1, "precis"),
         ReglageStick("dav", 0, "vifvisee", "Déplacement vif, précis en visée (R2)", "reactif", 1, "precis"),
         ReglageStick("dav", 0, "equivisee", "Déplacement équilibré, précis en visée (R2)", "equilibre", 1, "precis"),
         ReglageStick("dav", 1, "vifvisee", "Caméra vive, précise en visée (R2)", "reactif", 1, "precis"),
@@ -5894,10 +5902,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageStick("fc24", 0, "feinteequi", "Course équilibrée, précise pendant les feintes (stick droit)", "equilibre", 2, "precis"),
         ReglageStick("fc24", 1, "feintecourse", "Feintes précises à l'arrêt, vives en course (stick gauche)", "precis", 2, "reactif"),
         ReglageStick("fc24", 1, "feintecourseq", "Feintes équilibrées à l'arrêt, vives en course (stick gauche)", "equilibre", 2, "reactif"),
-        ReglageStick("f1", 0, "regard", "Direction équilibrée, précise quand je regarde autour (stick droit)", "equilibre", 2, "precis"),
-        ReglageStick("f1", 0, "regardvif", "Direction vive, précise quand je regarde autour (stick droit)", "reactif", 2, "precis"),
-        ReglageStick("f1", 1, "virage", "Caméra équilibrée, douce en virage (stick gauche)", "equilibre", 2, "precis"),
-        ReglageStick("f1", 1, "virageviv", "Caméra vive, douce en virage (stick gauche)", "reactif", 2, "precis"),
+        ReglageStick("f1", 0, "regard", "Direction équilibrée, précise pendant un passage de rapport (stick droit poussé)", "equilibre", 2, "precis"),
+        ReglageStick("f1", 0, "regardvif", "Direction vive, précise pendant un passage de rapport (stick droit poussé)", "reactif", 2, "precis"),
         ReglageStick("dav", 0, "strafe", "Déplacement équilibré, précis quand je tourne la caméra (stick droit)", "equilibre", 2, "precis"),
         ReglageStick("dav", 0, "strafevif", "Déplacement vif, précis quand je tourne la caméra (stick droit)", "reactif", 2, "precis"),
         ReglageStick("dav", 1, "enmarche", "Caméra vive à l'arrêt, équilibrée en marche (stick gauche)", "reactif", 2, "equilibre"),
@@ -5968,9 +5974,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         capJeu("f1", 0, "concave", "direction équilibrée, précise à fond sur R2", "equilibre", 1, "precis"),
         capJeu("f1", 0, "dome", "direction très précise", "precis"),
         capJeu("f1", 0, "creux", "direction précise, équilibrée au freinage (L2)", "precis", 0, "equilibre"),
-        capJeu("f1", 1, "concave", "caméra vive", "reactif"),
-        capJeu("f1", 1, "dome", "caméra douce", "precis"),
-        capJeu("f1", 1, "creux", "caméra équilibrée", "equilibre"),
+        capJeu("f1", 1, "concave", "rapports francs, pouce centré", "reactif"),
+        capJeu("f1", 1, "dome", "rapports francs, pouce qui glisse", "reactif"),
+        capJeu("f1", 1, "creux", "rapports francs, pouce bien calé", "reactif"),
         capJeu("dav", 0, "concave", "déplacement vif, équilibré en visée (L2)", "reactif", 0, "equilibre"),
         capJeu("dav", 0, "dome", "déplacement doux, équilibré quand le stick droit est poussé", "precis", 2, "equilibre"),
         capJeu("dav", 0, "creux", "déplacement équilibré, précis en visée (L2)", "equilibre", 0, "precis"),
@@ -6011,7 +6017,6 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         autoJeu("fc24", 0),
         autoJeu("fc24", 1),
         autoJeu("f1", 0),
-        autoJeu("f1", 1),
         autoJeu("dav", 0),
         autoJeu("dav", 1),
         autoJeu("w3", 0),
@@ -6031,7 +6036,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     /** Rôle de chaque stick dans chaque jeu (d'après les noms des réglages), pour nommer les réglages créés. */
     private val ROLES_STICK = mapOf(
-        "fc24|0" to "Dribble / déplacement", "fc24|1" to "Feintes", "f1|0" to "Direction", "f1|1" to "Caméra",
+        "fc24|0" to "Dribble / déplacement", "fc24|1" to "Feintes", "f1|0" to "Direction", "f1|1" to "Rapports",
         "dav|0" to "Déplacement", "dav|1" to "Caméra", "w3|0" to "Déplacement", "w3|1" to "Caméra",
         "nba2k26|0" to "Dribble / défense", "nba2k26|1" to "Tir / feinte", "swo|0" to "Déplacement", "swo|1" to "Caméra",
         "horizon|0" to "Déplacement", "horizon|1" to "Caméra",
@@ -6052,6 +6057,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val sources = listOf("quand L2 est tenue", "quand R2 est tenue", "quand l'autre stick est poussé")
         for (jeu in OBJECTIFS_JEU.keys) for (side in 0..1) {
             val b0 = baseStickDuJeu(jeu, side) ?: continue
+            if ("$jeu|$side" in STICKS_SANS_REGLES) continue
             val role = ROLES_STICK["$jeu|$side"] ?: (if (side == 0) "Déplacement" else "Caméra")
             val d = reglesDefaut(jeu, side)
             val propres = REGLAGES_STICKS_BASE.filter { it.jeu == jeu && it.side == side && !it.id.startsWith("cap_") && it.id != "auto" }
@@ -6974,7 +6980,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         PackJeu("horizon", "precision", "Précision", "furtif", "", "", "precision"),
         // Dynamique : changements automatiques rapides (L2, R2, autre stick) ; R2 à fond avec la variante du jeu quand L2 est tenue
         PackJeu("fc24", "dynamique", "Dynamique", "feintefine", "feintecourse", "pression", "fond"),
-        PackJeu("f1", "dynamique", "Dynamique", "vifbrake", "vifdouce", "", "fond"),
+        PackJeu("f1", "dynamique", "Dynamique", "vifbrake", "vive", "", "fond"),
         PackJeu("dav", "dynamique", "Dynamique", "strafevif", "vifvisee", "rapide", "fond"),
         PackJeu("w3", "dynamique", "Dynamique", "combatcam", "vifparade", "vive", "fond"),
         PackJeu("nba2k26", "dynamique", "Dynamique", "mouvfin", "mouvdrib", "vive", "fond"),
