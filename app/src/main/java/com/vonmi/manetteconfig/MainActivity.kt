@@ -5536,7 +5536,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             intArrayOf(0, -10, 0, 0), intArrayOf(10, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 3)),
         JeuReglage("nba2k26", "NBA 2K26", "🏀",
             "NBA 2K26 sur PS5 : dribble réactif au stick gauche, tir précis au stick droit (Shot Stick), sprint avec R2, défense avec L2",
-            "Stick gauche (dribble) : préréglage réactif, zone 8 %. Stick droit (Shot Stick) : précision, courbe douce, zone 5 %. R2 (sprint) : course 10 %, L2 (protection, défense) : quart de course, zone 3 %.",
+            "Stick gauche (dribble) : préréglage réactif, zone 8 %. Stick droit (Shot Stick) : précision, courbe douce, zone 5 % ; l'option « Tir ultra précis » de sa carte d'action garde ce réglage fixe, avec une courbe un cran plus douce. R2 (sprint) : course 10 %, L2 (protection, défense) : quart de course, zone 3 %.",
             intArrayOf(20, -10, 0, 40), intArrayOf(8, 5, 3, 3), intArrayOf(2, 0), intArrayOf(4, 3)),
         JeuReglage("swo", "Star Wars Outlaws", "🚀",
             "Star Wars Outlaws sur PS5 : déplacement et couvertures précis, visée fine au stick droit, tir avec R2, visée avec L2",
@@ -5682,6 +5682,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     /** Sticks qui ne changent jamais d'action tout seuls (le stick droit de F1 25 sert aux rapports) : aucune règle « Quand je… passe à » n'y est écrite. */
     private val STICKS_SANS_REGLES = setOf("f1|1")
 
+    /** Réglages précis qui ne changent jamais d'action tout seuls (« jeu|stick|réglage ») : le tir ultra précis du stick droit de 2K26. */
+    private val REGLAGES_SANS_REGLES = setOf("nba2k26|1|tirultra")
+
     /**
      * Changements automatiques complets d'un jeu pour un stick : l'action quand L2 est tenue, quand R2 est tenue, quand l'autre stick est poussé (relâché : retour à la base du jeu).
      * Ils remplissent tous les menus « Quand je… passe à » à l'activation du jeu. Hypothèses d'après les commandes des jeux, à vérifier en jeu.
@@ -5818,7 +5821,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      */
     private fun ecrireReglesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, reglage: ReglageStick?, completer: Boolean) {
         // Stick sans règles (ex. les rapports de F1) : les menus « Quand je… passe à » sont vidés
-        if ("$jeuId|$side" in STICKS_SANS_REGLES) {
+        if ("$jeuId|$side" in STICKS_SANS_REGLES || (reglage != null && "$jeuId|$side|${reglage.id}" in REGLAGES_SANS_REGLES)) {
             for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
             ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side")
             return
@@ -5862,6 +5865,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageStick("nba2k26", 0, "defense", "Défense équilibrée, vive en intense (L2)", "equilibre", 0, "reactif"),
         ReglageStick("nba2k26", 1, "equilibre", "Tir / feinte équilibré", "equilibre"),
         ReglageStick("nba2k26", 1, "vif", "Tir / feinte vif", "reactif"),
+        ReglageStick("nba2k26", 1, "tirultra", "Tir ultra précis (courbe plus douce, rien ne change pendant le tir)", "precis", ajuste = -6),
         ReglageStick("swo", 0, "vif", "Déplacement vif (esquive)", "reactif"),
         ReglageStick("swo", 0, "furtif", "Déplacement précis (furtivité)", "precis"),
         ReglageStick("swo", 1, "vise", "Caméra équilibrée, précise en visée (L2)", "equilibre", 0, "precis"),
@@ -6971,7 +6975,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         PackJeu("w3", "precision", "Précision", "precis", "", "sens", "dose"),
         PackJeu("nba2k26", "competitif", "Compétitif", "vifprotec", "vif", "vive", ""),
         PackJeu("nba2k26", "confort", "Confort", "dribble", "equilibre", "", "progressif"),
-        PackJeu("nba2k26", "precision", "Précision", "defense", "", "dos", "dribble"),
+        PackJeu("nba2k26", "precision", "Précision", "defense", "tirultra", "dos", "dribble"),
         PackJeu("swo", "competitif", "Compétitif", "vif", "vive", "vive", "vif"),
         PackJeu("swo", "confort", "Confort", "", "vise", "progressive", ""),
         PackJeu("swo", "precision", "Précision", "furtif", "", "", "precision"),
