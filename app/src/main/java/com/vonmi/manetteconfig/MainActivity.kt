@@ -1685,7 +1685,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             "• L2 et R2 (viser / tirer) en course courte : zone morte min. 1 %, max. 15 %.",
             "La parade est sur L1 et l'esquive sur Cercle : mets chacune sur une palette arrière pour garder le pouce sur la caméra. " +
             "Dans le jeu, tu peux aussi baisser les zones mortes des sticks et des gâchettes.",
-            curve(1.15), precise(1.2), travelPoints(true), travelPoints(true), 3 to 8, 3 to 8, 1 to 15, 1 to 15)
+            curve(1.15), precise(1.2), travelPoints(true), travelPoints(true), 3 to 8, 3 to 8, 1 to 15, 1 to 15),
+        GamePreset("cyberpunk", "Cyberpunk 2077 — Gunfights, esquives et conduite", "🌃",
+            "• Stick droit (visée) précis au centre : zone morte min. 3 %, max. 6 %, courbe douce pour viser tête et points faibles.\n" +
+            "• Stick gauche (déplacements, glissade, conduite) légèrement vif : zone morte min. 3 %, max. 8 %.\n" +
+            "• L2 (viser, bloquer, freiner) et R2 (tirer, accélérer) en course courte : zone morte min. 1 %, max. 15 %.",
+            "Assigne une palette à Cercle (glisser, se mettre à couvert) et une à R3 (corps à corps rapide) pour garder le pouce sur la visée. En voiture, L2 freine et R2 accélère : si tu conduis beaucoup, choisis une course plus longue pour L2 et R2.",
+            curve(1.1), precise(1.25), travelPoints(true), travelPoints(true), 3 to 8, 3 to 6, 1 to 15, 1 to 15)
     )
 
     /** Courbe « précise » : réponse plus douce au centre (visée fine). */
@@ -5510,14 +5516,18 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         JeuReglage("horizon", "Horizon Forbidden West", "🏹",
             "Horizon Forbidden West sur PS5 : visée à l'arc au stick droit précis, L2 pour viser (arc qui se lève dès l'appui), R2 pour tirer en course courte",
             "Stick gauche (déplacement) : sensibilité normale, zone 8 %. Stick droit (visée) : précision, courbe douce, zone 6 %. L2 (viser) : course instantanée, réaction vive, zone 2 %. R2 (tirer) : 5 % de course, zone 1 %.",
-            intArrayOf(0, -15, 20, 0), intArrayOf(8, 6, 2, 1), intArrayOf(1, 0), intArrayOf(0, 2))
+            intArrayOf(0, -15, 20, 0), intArrayOf(8, 6, 2, 1), intArrayOf(1, 0), intArrayOf(0, 2)),
+        JeuReglage("cp2077", "Cyberpunk 2077", "🌃",
+            "Cyberpunk 2077 sur PS5 : déplacement vif au stick gauche, visée précise au stick droit, L2 pour viser (ou freiner en voiture), R2 pour tirer (ou accélérer)",
+            "Stick gauche (déplacement, conduite) : sensibilité normale, courbe un peu vive, zone 8 %. Stick droit (visée) : progressif en S, courbe douce, zone 6 %. L2 (viser, freiner) : demi-course, zone 2 %. R2 (tirer, accélérer) : quart de course, zone 2 %.",
+            intArrayOf(10, -12, 0, 10), intArrayOf(8, 6, 2, 2), intArrayOf(1, 9), intArrayOf(5, 4))
     )
 
     /** Objectif de la courbe pour (stick gauche, stick droit) selon le jeu : précis, équilibré ou réactif. */
     private val OBJECTIFS_JEU = mapOf(
         "fc24" to ("reactif" to "equilibre"), "f1" to ("precis" to "equilibre"),
         "dav" to ("equilibre" to "precis"), "w3" to ("equilibre" to "precis"),
-        "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"))
+        "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"), "cp2077" to ("equilibre" to "precis"))
 
     /** Action prédéfinie d'une gâchette : un objectif de courbe (précis, équilibré, réactif) dont découlent les couches de courbe et la course. */
     private class ActionGachette(val id: String, val emoji: String, val nom: String, val objectif: String)
@@ -5652,7 +5662,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "w3|0" to listOf("precis", "reactif", "reactif"), "w3|1" to listOf("precis", "reactif", "equilibre"),
         "nba2k26|0" to listOf("equilibre", "reactif", "equilibre"), "nba2k26|1" to listOf("equilibre", "precis", "reactif"),
         "swo|0" to listOf("precis", "equilibre", "reactif"), "swo|1" to listOf("precis", "precis", "equilibre"),
-        "horizon|0" to listOf("precis", "equilibre", "reactif"), "horizon|1" to listOf("precis", "precis", "equilibre")
+        "horizon|0" to listOf("precis", "equilibre", "reactif"), "horizon|1" to listOf("precis", "precis", "equilibre"),
+        "cp2077|0" to listOf("precis", "equilibre", "reactif"), "cp2077|1" to listOf("precis", "precis", "equilibre")
     )
 
     private fun reglesDefaut(jeu: String, side: Int): List<String> = REGLES_DEFAUT["$jeu|$side"] ?: listOf("equilibre", "equilibre", "equilibre")
@@ -5879,6 +5890,21 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageStick("horizon", 0, "equicam", "Déplacement équilibré, précis quand je vise (stick droit)", "equilibre", 2, "precis"),
         ReglageStick("horizon", 1, "marche", "Caméra précise à l'arrêt, vive en déplacement (stick gauche)", "precis", 2, "reactif"),
         ReglageStick("horizon", 1, "marcheequi", "Caméra équilibrée à l'arrêt, vive en déplacement (stick gauche)", "equilibre", 2, "reactif"),
+        // Cyberpunk 2077 : déplacement et conduite au stick gauche, visée et caméra au stick droit (L2 viser ou freiner, R2 tirer ou accélérer)
+        ReglageStick("cp2077", 0, "vif", "Déplacement vif (esquive, glissade)", "reactif"),
+        ReglageStick("cp2077", 0, "furtif", "Déplacement précis (infiltration)", "precis"),
+        ReglageStick("cp2077", 0, "equivisee", "Déplacement et conduite équilibrés, précis en visée ou au freinage (L2)", "equilibre", 0, "precis"),
+        ReglageStick("cp2077", 0, "vifvisee", "Déplacement vif, précis en visée (L2)", "reactif", 0, "precis"),
+        ReglageStick("cp2077", 0, "equitir", "Déplacement équilibré, précis au tir (R2)", "equilibre", 1, "precis"),
+        ReglageStick("cp2077", 0, "visecam", "Déplacement vif, précis quand je vise (stick droit)", "reactif", 2, "precis"),
+        ReglageStick("cp2077", 0, "equicam", "Déplacement équilibré, précis quand je vise (stick droit)", "equilibre", 2, "precis"),
+        ReglageStick("cp2077", 1, "visee", "Visée équilibrée, précise en visée (L2)", "equilibre", 0, "precis"),
+        ReglageStick("cp2077", 1, "vive", "Caméra vive (combat rapproché, shotguns)", "reactif"),
+        ReglageStick("cp2077", 1, "fine", "Visée très précise (snipers)", "precis"),
+        ReglageStick("cp2077", 1, "vifvisee", "Visée vive, précise en visée (L2)", "reactif", 0, "precis"),
+        ReglageStick("cp2077", 1, "precistir", "Visée précise, équilibrée au tir (R2)", "precis", 1, "equilibre"),
+        ReglageStick("cp2077", 1, "marche", "Caméra précise à l'arrêt, vive en déplacement (stick gauche)", "precis", 2, "reactif"),
+        ReglageStick("cp2077", 1, "marcheequi", "Caméra équilibrée à l'arrêt, vive en déplacement (stick gauche)", "equilibre", 2, "reactif"),
         // Types de capuchon. Concave : pouce centré, mouvements et rotations rapides. Dôme : pouce qui glisse, micro-corrections et visée fine. Creux : pouce bien calé.
         ReglageStick("concave", 0, "mouvvif", "Mouvement vif (pouce centré)", "reactif"),
         ReglageStick("concave", 0, "mouvvise", "Mouvement équilibré, précis en visée (L2)", "equilibre", 0, "precis"),
@@ -5947,6 +5973,12 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         capJeu("horizon", 1, "concave", "visée équilibrée, précise à l'arc (L2)", "equilibre", 0, "precis"),
         capJeu("horizon", 1, "dome", "visée à l'arc très précise", "precis"),
         capJeu("horizon", 1, "creux", "visée précise, équilibrée en course (stick gauche)", "precis", 2, "equilibre"),
+        capJeu("cp2077", 0, "concave", "déplacement vif, précis en visée (L2)", "reactif", 0, "precis"),
+        capJeu("cp2077", 0, "dome", "déplacement doux, équilibré quand le stick droit est poussé", "precis", 2, "equilibre"),
+        capJeu("cp2077", 0, "creux", "déplacement équilibré, précis en visée (L2)", "equilibre", 0, "precis"),
+        capJeu("cp2077", 1, "concave", "visée équilibrée, précise en visée (L2)", "equilibre", 0, "precis"),
+        capJeu("cp2077", 1, "dome", "visée très précise (snipers)", "precis"),
+        capJeu("cp2077", 1, "creux", "visée précise, équilibrée en déplacement (stick gauche)", "precis", 2, "equilibre"),
         // Préréglage du jeu avec changements automatiques (L2, R2, autre stick) : appliqué à l'activation du jeu quand aucun type de capuchon n'est choisi pour le stick
         autoJeu("fc24", 0),
         autoJeu("fc24", 1),
@@ -5961,7 +5993,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         autoJeu("swo", 0),
         autoJeu("swo", 1),
         autoJeu("horizon", 0),
-        autoJeu("horizon", 1)
+        autoJeu("horizon", 1),
+        autoJeu("cp2077", 0),
+        autoJeu("cp2077", 1)
     )
 
     /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
@@ -5972,7 +6006,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "fc24|0" to "Dribble / déplacement", "fc24|1" to "Feintes", "f1|0" to "Direction", "f1|1" to "Caméra",
         "dav|0" to "Déplacement", "dav|1" to "Caméra", "w3|0" to "Déplacement", "w3|1" to "Caméra",
         "nba2k26|0" to "Dribble / défense", "nba2k26|1" to "Tir / feinte", "swo|0" to "Déplacement", "swo|1" to "Caméra",
-        "horizon|0" to "Déplacement", "horizon|1" to "Caméra"
+        "horizon|0" to "Déplacement", "horizon|1" to "Caméra",
+        "cp2077|0" to "Déplacement / conduite", "cp2077|1" to "Visée / caméra"
     )
 
     private fun plusVifStick(x: String) = if (x == "precis") "equilibre" else "reactif"
@@ -6204,7 +6239,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      * Vitesse conseillée par jeu (0 prudent, 1 normal, 2 rapide, 3 maximum), d'après le rythme de ses actions : course et sport enchaînent très vite
      * les changements (freinage et accélération, sprint et jockey, dribble et défense) ; les jeux d'action et d'aventure un peu moins. Hypothèses à vérifier en jeu.
      */
-    private val VITESSE_JEU = mapOf("f1" to 3, "fc24" to 3, "nba2k26" to 3, "dav" to 2, "w3" to 2, "swo" to 2, "horizon" to 2)
+    private val VITESSE_JEU = mapOf("f1" to 3, "fc24" to 3, "nba2k26" to 3, "dav" to 2, "w3" to 2, "swo" to 2, "horizon" to 2, "cp2077" to 2)
     private val NOMS_VITESSE = listOf("Prudent", "Normal", "Rapide", "Maximum")
 
     /** Jeux activés pour ce profil, avec leur vitesse conseillée. */
@@ -6296,7 +6331,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         // R2 à fond : 100 % dès 2 % de course
         "fc24|1|accelmax" to "Sprint à fond", "f1|1|accelmax" to "Accélérateur à fond", "dav|1|accelmax" to "Tir / lancer instantané",
         "w3|1|accelmax" to "Signe instantané", "nba2k26|1|accelmax" to "Sprint à fond", "swo|1|accelmax" to "Tir instantané",
-        "horizon|1|accelmax" to "Tir instantané"
+        "horizon|1|accelmax" to "Tir instantané",
+        // Cyberpunk 2077 : L2 viser (blocage au corps à corps, frein en voiture), R2 tirer ou attaquer (accélérateur en voiture)
+        "cp2077|0|visee" to "Visée / blocage", "cp2077|0|tir" to "Visée vive (combat rapproché)", "cp2077|0|accel" to "Visée progressive / frein progressif (véhicule)",
+        "cp2077|1|tir" to "Tir / attaque rapide", "cp2077|1|sprint" to "Tir ajusté (en visée)", "cp2077|1|visee" to "Tir précis (snipers, armes tech chargées)",
+        "cp2077|1|accel" to "Accélérateur progressif (véhicule)", "cp2077|1|accelfin" to "Tir de précision (snipers)", "cp2077|1|accelmax" to "Tir instantané"
     )
 
     /** Autre réglage de gâchette propre à un jeu : action de base, et variante prise quand l'autre gâchette est tenue (L2 tenue pour R2, R2 tenue pour L2). */
@@ -6339,7 +6378,14 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageGachette("w3", 1, "fond", "Signe instantané + contrôlé en parade", "accelmax", "sprint"),
         ReglageGachette("nba2k26", 1, "fond", "Sprint à fond + contrôlé en protection", "accelmax", "sprint"),
         ReglageGachette("swo", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee"),
-        ReglageGachette("horizon", 1, "fond", "Tir instantané + ajusté à l'arc tendu", "accelmax", "visee")
+        ReglageGachette("horizon", 1, "fond", "Tir instantané + ajusté à l'arc tendu", "accelmax", "visee"),
+        // Cyberpunk 2077
+        ReglageGachette("cp2077", 0, "vive", "Visée vive (combat rapproché)", "tir"),
+        ReglageGachette("cp2077", 0, "progressive", "Visée progressive / frein progressif (véhicule)", "accel"),
+        ReglageGachette("cp2077", 1, "rapide", "Tir rapide / attaque légère", "tir", "sprint"),
+        ReglageGachette("cp2077", 1, "precision", "Tir de précision (snipers)", "accelfin"),
+        ReglageGachette("cp2077", 1, "vehicule", "Accélérateur progressif (véhicule)", "accel"),
+        ReglageGachette("cp2077", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee")
     )
 
     /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
@@ -6532,7 +6578,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "w3" to ("equilibre" to "reactif"),
         "nba2k26" to ("equilibre" to "reactif"), "swo" to ("precis" to "equilibre"),
         // Visée L2 fine, tir R2 équilibré
-        "horizon" to ("precis" to "equilibre"))
+        "horizon" to ("precis" to "equilibre"),
+        // Visée L2 fine (blocage au corps à corps, frein en voiture), tir R2 vif
+        "cp2077" to ("precis" to "reactif"))
 
     /** Remplit les quatre couches des sticks et des gâchettes du jeu avec l'association adaptée à leur objectif. */
     private fun combinerPourJeu(g: JeuReglage, pr: Int) {
@@ -6865,7 +6913,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         PackJeu("w3", "dynamique", "Dynamique", "combatcam", "vifparade", "vive", "fond"),
         PackJeu("nba2k26", "dynamique", "Dynamique", "mouvfin", "mouvdrib", "vive", "fond"),
         PackJeu("swo", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
-        PackJeu("horizon", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond")
+        PackJeu("horizon", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
+        PackJeu("cp2077", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
+        PackJeu("cp2077", "confort", "Confort", "", "visee", "progressive", ""),
+        PackJeu("cp2077", "precision", "Précision", "furtif", "fine", "", "precision"),
+        PackJeu("cp2077", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond")
     )
 
     private fun packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
