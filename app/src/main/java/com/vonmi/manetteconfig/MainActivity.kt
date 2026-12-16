@@ -929,7 +929,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Vrai tant qu'un stick a un réglage « quand l'autre stick est poussé ou relâché » : le flux des sticks est alors demandé. */
     private fun sticksSuiviActif(): Boolean {
         val p = getSharedPreferences("etat", MODE_PRIVATE); val pr = scufProfile
-        return (0..1).any { p.contains("sPousse_${pr}_$it") || p.contains("sRepos_${pr}_$it") }
+        return (0..1).any { p.contains("sPousse_${pr}_$it") || p.contains("sRepos_${pr}_$it") ||
+            (0..1).any { c -> p.contains("gPousse_${pr}_${it}_$c") || p.contains("gRepos_${pr}_${it}_$c") } }
     }
 
     /** Flux demandé : 0 aucun, 1 sticks, 2 gâchettes, 3 les deux (les gâchettes sont ajoutées tant qu'un réglage tenue / lâchée existe, les sticks tant qu'un réglage « autre stick » existe). */
@@ -1459,7 +1460,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             body("Choisis ce que fait chaque gâchette : la courbe et la course sont écrites dans la manette tout de suite. Version $version."),
             repliable("ℹ️ Comment lire ces menus", listOf(body(
                 "• Une section par jeu (🎮) : « Préréglage du jeu » vient de son préréglage, les autres sont d'autres façons de jouer (avec une variante quand l'autre gâchette est tenue).\n" +
-                "• « Quand je tiens ou lâche… passe à » : une gâchette peut changer l'autre. « Rien » = aucune règle.")),
+                "• « Quand je tiens ou lâche… passe à » : une gâchette peut changer l'autre. « Quand je pousse ou relâche le stick… » : un stick peut changer la gâchette. « Rien » = aucune règle.")),
                 ouvert = false, couleur = MUTED)
         )
         val info = body("En attente d'un signal des gâchettes : appuie sur L2 ou R2 (la manette doit être connectée à l'appli).")
@@ -1519,33 +1520,38 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             // Tenue / lâchée (suivi en direct, voir suiviGachettes). D'abord ce qui change CETTE gâchette quand on tient ou lâche l'autre,
             // puis ce que cette gâchette fait changer à l'autre. Chaque réglage figure donc dans la section des deux gâchettes.
             val regBloc = ArrayList<View>()
-            regBloc.add(body("Une gâchette peut changer l'autre quand tu la tiens ou la lâches. « Rien » = aucune règle."))
+            regBloc.add(body("Une gâchette peut changer l'autre quand tu la tiens ou la lâches, et un stick poussé ou relâché peut la changer aussi. « Rien » = aucune règle."))
             var nbRegles = 0
+            // Un menu « Quand je… passe à » : Rien, les actions, puis les réglages 🎮 des jeux pour la gâchette visée
+            fun menuRegle(clePref: String, q: String, cible: Int) {
+                if (prefs.getString(clePref, null) != null) nbRegles++
+                regBloc.add(label(q))
+                val vals = (listOf<String?>(null) + ACTIONS_GACHETTE.map { it.id } + entreesJeux(cible).map { (g, r) -> g.id + ":" + (r?.id ?: "base") }).toMutableList()
+                val items = choixItemsG(cible, true).toMutableList()
+                val courant = prefs.getString(clePref, null)
+                if (courant != null && courant !in vals) {
+                    vals.add(courant)
+                    val l = regleGachetteDe(courant, cible)?.let { "🎮 ${it.nom}" } ?: courant
+                    items.add(ChoixItem(l, "Autre", l))
+                }
+                regBloc.add(choixGroupe(q, items, vals.indexOf(courant).coerceAtLeast(0)) { k ->
+                    val nouveau = vals[k]
+                    if (nouveau == prefs.getString(clePref, null)) return@choixGroupe
+                    prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
+                    setStreams(modeFor(currentTab))
+                })
+            }
             for (source in listOf(1 - side, side)) {
                 val coteS = if (source == 0) "L2" else "R2"
                 val cible = 1 - source
                 val coteC = if (cible == 0) "L2" else "R2"
                 for ((cle, quand) in listOf("tient" to "tiens", "relache" to "lâche")) {
-                    val clePref = "${cle}_${pr}_$source"
-                    if (prefs.getString(clePref, null) != null) nbRegles++
-                    val q = "Quand je $quand $coteS, $coteC passe à"
-                    regBloc.add(label(q))
-                    // Rien, les actions, puis les réglages 🎮 des jeux pour cette gâchette
-                    val vals = (listOf<String?>(null) + ACTIONS_GACHETTE.map { it.id } + entreesJeux(cible).map { (g, r) -> g.id + ":" + (r?.id ?: "base") }).toMutableList()
-                    val items = choixItemsG(cible, true).toMutableList()
-                    val courant = prefs.getString(clePref, null)
-                    if (courant != null && courant !in vals) {
-                        vals.add(courant)
-                        val l = regleGachetteDe(courant, cible)?.let { "🎮 ${it.nom}" } ?: courant
-                        items.add(ChoixItem(l, "Autre", l))
-                    }
-                    regBloc.add(choixGroupe(q, items, vals.indexOf(courant).coerceAtLeast(0)) { k ->
-                        val nouveau = vals[k]
-                        if (nouveau == prefs.getString(clePref, null)) return@choixGroupe
-                        prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
-                        setStreams(modeFor(currentTab))
-                    })
+                    menuRegle("${cle}_${pr}_$source", "Quand je $quand $coteS, $coteC passe à", cible)
                 }
+            }
+            // Stick poussé ou relâché : cette gâchette change
+            for (src in 0..1) for ((cle, quand) in listOf("gPousse" to "pousse", "gRepos" to "relâche")) {
+                menuRegle("${cle}_${pr}_${src}_$side", "Quand je $quand le stick ${if (src == 0) "gauche" else "droit"}, $cote passe à", side)
             }
             bloc.add(repliable("⚡ Changements automatiques — " + (if (nbRegles == 0) "aucune règle" else if (nbRegles == 1) "1 règle" else "$nbRegles règles"), regBloc, ouvert = nbRegles > 0, couleur = TEXT))
             v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
@@ -3365,7 +3371,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
             } else if (lachee) {
                 gachetteTenue[s] = false
-                prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
+                prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, gachetteGardee(1 - s) ?: it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
                 for (st in 0..1) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> demanderStick(st, regleEncoreTenue(st) ?: rel, "relâchement de ${if (s == 0) "L2" else "R2"}") }
             }
         }
@@ -3382,6 +3388,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return null
     }
     private val autreStickDepuis = LongArray(2)
+
+    /** Action qu'une gâchette garde parce qu'une autre source est encore active (l'autre gâchette tenue, ou un stick poussé qui a une règle pour elle) ; null si aucune. */
+    private fun gachetteGardee(c: Int): String? {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val pr = scufProfile
+        if (gachetteTenue[1 - c]) prefs.getString("tient_${pr}_${1 - c}", null)?.let { return it }
+        for (src in 0..1) if (autreStickPousse[src]) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { return it }
+        return null
+    }
 
     /**
      * Suivi du mouvement des sticks : quand un stick est poussé (plus de 50 % pendant 0,3 s) ou revient au repos (moins de 15 % pendant 0,5 s),
@@ -3401,8 +3416,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             if (maintenant - autreStickDepuis[src] < (if (autreStickPousse[src]) delais.second else delais.first)) continue
             autreStickDepuis[src] = 0L
             autreStickPousse[src] = !autreStickPousse[src]
-            if (autreStickPousse[src]) prefs.getString("sPousse_${pr}_$cible", null)?.let { demanderStick(cible, it, "stick $nom poussé") }
-            else prefs.getString("sRepos_${pr}_$cible", null)?.let { rep -> demanderStick(cible, regleEncoreTenue(cible) ?: rep, "stick $nom relâché") }
+            if (autreStickPousse[src]) {
+                prefs.getString("sPousse_${pr}_$cible", null)?.let { demanderStick(cible, it, "stick $nom poussé") }
+                for (c in 0..1) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { if (!(gachetteTenue[1 - c] && prefs.contains("tient_${pr}_${1 - c}"))) demanderAction(c, it, "stick $nom poussé") }
+            } else {
+                prefs.getString("sRepos_${pr}_$cible", null)?.let { rep -> demanderStick(cible, regleEncoreTenue(cible) ?: rep, "stick $nom relâché") }
+                for (c in 0..1) prefs.getString("gRepos_${pr}_${src}_$c", null)?.let { rep -> demanderAction(c, gachetteGardee(c) ?: rep, "stick $nom relâché") }
+            }
         }
     }
 
@@ -4260,6 +4280,24 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (jeuId == null) a.nom else NOMS_ACTIONS_JEU["$jeuId|$side|${a.id}"] ?: a.nom
 
     /**
+     * Gâchette qui change quand le stick gauche est poussé (déplacement, braquage) ; stick relâché, elle revient à son réglage de base. Valeur = objectif pris stick poussé.
+     * Sports : R2 plus vive en déplacement. Jeux d'action et de tir : R2 plus vive qu'à l'arrêt (où elle est précise). F1 : R2 plus fine quand on braque.
+     * Hypothèses d'après les commandes des jeux, à vérifier en jeu.
+     */
+    private val GACHETTE_STICK_JEU = mapOf(
+        "fc24|1" to "reactif", "nba2k26|1" to "reactif", "f1|1" to "precis",
+        "dav|1" to "equilibre", "w3|1" to "equilibre", "swo|1" to "equilibre", "horizon|1" to "equilibre", "cp2077|1" to "equilibre"
+    )
+
+    /** Règle d'un jeu pour une gâchette : (valeur stick poussé, valeur stick relâché) ; null si le jeu n'en prévoit pas. */
+    private fun stickGachetteJeu(jeu: JeuReglage, side: Int): Pair<String, String>? {
+        val obj = GACHETTE_STICK_JEU["${jeu.id}|$side"] ?: return null
+        val pousse = cleGachettePourAction(jeu, side, actionPourJeu(jeu.id, side, obj)) ?: return null
+        val repos = cleGachettePourAction(jeu, side, reglagesOrigine(jeu)["act$side"]) ?: return null
+        return if (pousse == repos) null else pousse to repos
+    }
+
+    /**
      * Réglage de chaque gâchette dans un jeu, créé à partir de son préréglage : action de L2 (act0) et de R2 (act1), et l'action prise par l'autre gâchette
      * quand on tient (tient0, tient1) ou lâche (relache0, relache1) L2 (0) ou R2 (1). Valeur absente = rien.
      */
@@ -4332,6 +4370,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 // Relâché : retour à l'entrée elle-même quand le réglage a une variante, sinon à l'action de base du jeu
                 val relacheC = if (reglage != null && propre != null) "${jeu.id}:${reglage.id}" else cleGachettePourAction(jeu, side, relacheR)
                 for ((c, v) in listOf("tient" to tientC, "relache" to relacheC)) { val k = "${c}_${pr}_${1 - side}"; if (v != null) ed.putString(k, v) else ed.remove(k) }
+                // Stick gauche poussé : la règle du jeu (préréglage seulement : un réglage propre garde ses règles à lui, donc aucune ici)
+                val dep = if (reglage == null) stickGachetteJeu(jeu, side) else null
+                for (src in 0..1) {
+                    val kP = "gPousse_${pr}_${src}_$side"; val kR = "gRepos_${pr}_${src}_$side"
+                    if (src == 0 && dep != null) ed.putString(kP, dep.first).putString(kR, dep.second) else ed.remove(kP).remove(kR)
+                }
             }
         }
         val pct = courseObjectif(a.objectif)
@@ -4668,6 +4712,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             if (pre >= 0) ed.putInt(cle, pre) else ed.remove(cle)
         }
         for (sd in 0..1) ed.remove("formeStick_${pr}_$sd").remove("actionGachette_${pr}_$sd").remove("valeurGachette_${pr}_$sd").remove("tient_${pr}_$sd").remove("relache_${pr}_$sd")
+            .remove("gPousse_${pr}_0_$sd").remove("gRepos_${pr}_0_$sd").remove("gPousse_${pr}_1_$sd").remove("gRepos_${pr}_1_$sd")
         if (prefs.getString("jeuGachettes_$pr", null) == g.id) ed.remove("jeuGachettes_$pr")
         for (sd in 0..1) if (prefs.getString("reglageGachette_${pr}_$sd", null)?.substringBefore(":") == g.id) ed.remove("reglageGachette_${pr}_$sd")
         for (sd in 0..1) if (prefs.getString("reglageStick_${pr}_$sd", null)?.substringBefore(":") == g.id) {
