@@ -5590,7 +5590,36 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageStick("horizon", 0, "vif", "Déplacement vif (esquive)", "reactif"),
         ReglageStick("horizon", 0, "furtif", "Déplacement précis (approche furtive)", "precis"),
         ReglageStick("horizon", 1, "arc", "Caméra équilibrée, précise à l'arc (L2)", "equilibre", 0, "precis"),
-        ReglageStick("horizon", 1, "vive", "Caméra vive (machines rapides)", "reactif")
+        ReglageStick("horizon", 1, "vive", "Caméra vive (machines rapides)", "reactif"),
+        // Autres façons de jouer : chaque stick change selon L2 ou R2 tenue (variante), puis revient à sa base quand elle est lâchée
+        ReglageStick("fc24", 0, "vifjockey", "Course vive, fine en jockey (L2)", "reactif", 0, "precis"),
+        ReglageStick("fc24", 0, "equisprint", "Contrôle équilibré, vif au sprint (R2)", "equilibre", 1, "reactif"),
+        ReglageStick("fc24", 1, "vifjockey", "Feintes vives, fines en jockey (L2)", "reactif", 0, "precis"),
+        ReglageStick("fc24", 1, "equisprint", "Feintes équilibrées, vives au sprint (R2)", "equilibre", 1, "reactif"),
+        ReglageStick("f1", 0, "vifbrake", "Direction vive, précise au freinage (L2)", "reactif", 0, "precis"),
+        ReglageStick("f1", 0, "precisaccel", "Direction précise, plus vive à l'accélération (R2)", "precis", 1, "equilibre"),
+        ReglageStick("f1", 1, "equibrake", "Caméra équilibrée, précise au freinage (L2)", "equilibre", 0, "precis"),
+        ReglageStick("f1", 1, "vifdouce", "Caméra vive, douce à l'accélération (R2)", "reactif", 1, "precis"),
+        ReglageStick("dav", 0, "vifvisee", "Déplacement vif, précis en visée (R2)", "reactif", 1, "precis"),
+        ReglageStick("dav", 0, "equivisee", "Déplacement équilibré, précis en visée (R2)", "equilibre", 1, "precis"),
+        ReglageStick("dav", 1, "vifvisee", "Caméra vive, précise en visée (R2)", "reactif", 1, "precis"),
+        ReglageStick("dav", 1, "precisecomp", "Caméra précise, équilibrée avec compétences (L2)", "precis", 0, "equilibre"),
+        ReglageStick("w3", 0, "vifparade", "Déplacement vif, précis en parade (L2)", "reactif", 0, "precis"),
+        ReglageStick("w3", 0, "equisigne", "Déplacement équilibré, précis en signe (R2)", "equilibre", 1, "precis"),
+        ReglageStick("w3", 1, "vifparade", "Caméra vive, précise en parade (L2)", "reactif", 0, "precis"),
+        ReglageStick("w3", 1, "equiparade", "Caméra équilibrée, précise en parade (L2)", "equilibre", 0, "precis"),
+        ReglageStick("nba2k26", 0, "vifprotec", "Dribble vif, précis en protection (L2)", "reactif", 0, "precis"),
+        ReglageStick("nba2k26", 0, "precissprint", "Dribble précis, vif au sprint (R2)", "precis", 1, "reactif"),
+        ReglageStick("nba2k26", 1, "precissprint", "Tir précis, vif au sprint (R2)", "precis", 1, "reactif"),
+        ReglageStick("nba2k26", 1, "vifprotec", "Feinte vive, précise en protection (L2)", "reactif", 0, "precis"),
+        ReglageStick("swo", 0, "vifvisee", "Déplacement vif, précis en visée (L2)", "reactif", 0, "precis"),
+        ReglageStick("swo", 0, "equivisee", "Déplacement équilibré, précis en visée (L2)", "equilibre", 0, "precis"),
+        ReglageStick("swo", 1, "vifvisee", "Caméra vive, précise en visée (L2)", "reactif", 0, "precis"),
+        ReglageStick("swo", 1, "precistir", "Caméra précise, équilibrée au tir (R2)", "precis", 1, "equilibre"),
+        ReglageStick("horizon", 0, "vifarc", "Déplacement vif, précis à l'arc (L2)", "reactif", 0, "precis"),
+        ReglageStick("horizon", 0, "equiarc", "Déplacement équilibré, précis à l'arc (L2)", "equilibre", 0, "precis"),
+        ReglageStick("horizon", 1, "vifarc", "Caméra vive, précise à l'arc (L2)", "reactif", 0, "precis"),
+        ReglageStick("horizon", 1, "precistir", "Caméra précise, équilibrée au tir (R2)", "precis", 1, "equilibre")
     )
 
     private val stickVoulu = arrayOfNulls<String>(2)
