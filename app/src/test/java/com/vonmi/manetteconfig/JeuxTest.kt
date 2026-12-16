@@ -185,6 +185,13 @@ class JeuxTest {
     }
 
     @Test
+    fun chaqueJeuAUneRegleStickVersR2SurSonPrereglageDeBase() {
+        for (j in JEUX_REGLAGE) {
+            assertNotNull("${j.id} : le préréglage de base n'a pas de règle stick vers R2", stickGachetteJeu(j, 1, null))
+        }
+    }
+
+    @Test
     fun lesObjectifsDesSticksSuiventLesTables() {
         for (j in JEUX_REGLAGE) {
             assertEquals(OBJECTIFS_JEU[j.id]?.first, baseStickDuJeu(j.id, 0))

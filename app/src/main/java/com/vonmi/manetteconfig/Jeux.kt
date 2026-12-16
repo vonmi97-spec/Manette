@@ -9,24 +9,24 @@ internal class JeuReglage(val id: String, val nom: String, val emoji: String, va
 internal val JEUX_REGLAGE = listOf(
     JeuReglage("fc24", "EA FC 24", "⚽",
         "EA FC 24 sur PS5 : dribble précis, feintes au stick droit, sprint avec R2, défense réactive",
-        "Stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 (jockey, tenu) : quart de course, courbe droite, zone 3 %. R2 (sprint) : 10 % de course, départ plus vif, zone 2 %.",
-        intArrayOf(20, 12, 0, 60), intArrayOf(8, 6, 3, 2), intArrayOf(2, 1), intArrayOf(4, 3)),
+        "Stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 (jockey, tenu) : quart de course, courbe droite, zone 3 %. R2 (sprint) : quart de course au repos, 10 % de course avec départ vif dès que tu pousses le stick gauche, zone 2 %.",
+        intArrayOf(20, 12, 0, 60), intArrayOf(8, 6, 3, 2), intArrayOf(2, 1), intArrayOf(4, 4)),
     JeuReglage("f1", "F1 2025", "🏎️",
         "F1 25 (EA Sports) sur PS5 : direction précise et progressive au stick gauche, accélérateur R2 et frein L2 progressifs et bien modulables, passage des rapports au stick droit (haut = rapport supérieur, bas = rétrogradation)",
         "Stick gauche (direction) : progressif en S, courbe très légère, zone 3 % (si tu règles Steering Linearity dans le jeu, passe ce stick en Normale 100 % pour ne pas adoucir deux fois). Stick droit (rapports : haut = monter, bas = rétrograder) : franc, 100 % dès la moitié de la course, zone 10 %. L2 (frein) et R2 (accélérateur) : courbe droite pour doser finement, zone 2 %.",
         intArrayOf(-15, 30, 0, 0), intArrayOf(3, 10, 2, 2), intArrayOf(9, 4), intArrayOf(7, 7)),
     JeuReglage("dav", "Dragon Age: The Veilguard", "🐉",
         "Dragon Age The Veilguard sur PS5 : jeu d'action-RPG, déplacement fluide, caméra souple au stick droit, combats et compétences avec L2 et R2",
-        "Stick gauche : sensibilité normale, zone 8 %. Stick droit (caméra) : préréglage progressif en S, courbe douce, zone 8 %. L2 (raccourcis de compétences) et R2 (viser, tirer) : course de 10 %, zone 2 %.",
-        intArrayOf(10, -10, 0, 0), intArrayOf(8, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 3)),
+        "Stick gauche : sensibilité normale, zone 8 %. Stick droit (caméra) : préréglage progressif en S, courbe douce, zone 8 %. L2 (raccourcis de compétences) : course de 10 %, zone 2 %. R2 (viser, tirer) : quart de course au repos, 10 % dès que tu pousses le stick gauche, zone 2 %.",
+        intArrayOf(10, -10, 0, 0), intArrayOf(8, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 4)),
     JeuReglage("w3", "The Witcher 3: Wild Hunt", "🐺",
         "The Witcher 3 Wild Hunt sur PS5 : déplacement et esquives précis, caméra souple, signes et arbalète avec L2 et R2",
-        "Stick gauche : sensibilité normale, zone 10 % (anti-dérive des vieux sticks). Stick droit (caméra) : progressif en S, courbe douce, zone 8 %. L2 (parade, sens de sorceleur) et R2 (signes) : course de 10 %, zone 2 %.",
-        intArrayOf(0, -10, 0, 0), intArrayOf(10, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 3)),
+        "Stick gauche : sensibilité normale, zone 10 % (anti-dérive des vieux sticks). Stick droit (caméra) : progressif en S, courbe douce, zone 8 %. L2 (parade, sens de sorceleur) : course de 10 %, zone 2 %. R2 (signes) : quart de course au repos, 10 % dès que tu pousses le stick gauche, zone 2 %.",
+        intArrayOf(0, -10, 0, 0), intArrayOf(10, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 4)),
     JeuReglage("nba2k26", "NBA 2K26", "🏀",
         "NBA 2K26 sur PS5 : dribble réactif au stick gauche, tir précis au stick droit (Shot Stick), sprint avec R2, défense avec L2",
-        "Stick gauche (dribble) : préréglage réactif, zone 8 %. Stick droit (Shot Stick) : précision, courbe douce, zone 5 % . À l'activation du jeu, le stick droit prend « Tir ultra précis » : courbe un cran plus douce, aucun changement automatique pendant le tir. R2 (sprint) : course 10 %, L2 (protection, défense) : quart de course, zone 3 %.",
-        intArrayOf(20, -10, 0, 40), intArrayOf(8, 5, 3, 3), intArrayOf(2, 0), intArrayOf(4, 3)),
+        "Stick gauche (dribble) : préréglage réactif, zone 8 %. Stick droit (Shot Stick) : précision, courbe douce, zone 5 % . À l'activation du jeu, le stick droit prend « Tir ultra précis » : courbe un cran plus douce, aucun changement automatique pendant le tir. R2 (sprint) : quart de course au repos, 10 % dès que tu pousses le stick gauche, L2 (protection, défense) : quart de course, zone 3 %.",
+        intArrayOf(20, -10, 0, 40), intArrayOf(8, 5, 3, 3), intArrayOf(2, 0), intArrayOf(4, 4)),
     JeuReglage("swo", "Star Wars Outlaws", "🚀",
         "Star Wars Outlaws sur PS5 : déplacement et couvertures précis, visée fine au stick droit, tir avec R2, visée avec L2",
         "Stick gauche : sensibilité normale, zone 8 %. Stick droit (visée) : visée fine, courbe douce, zone 6 %. L2 (viser) : gâchette longue, R2 (tirer) : quart de course, zone 3 %.",
@@ -37,7 +37,7 @@ internal val JEUX_REGLAGE = listOf(
         intArrayOf(0, -15, 20, 0), intArrayOf(8, 6, 2, 1), intArrayOf(1, 0), intArrayOf(0, 2)),
     JeuReglage("cp2077", "Cyberpunk 2077", "🌃",
         "Cyberpunk 2077 sur PS5 : déplacement vif au stick gauche, visée précise au stick droit, L2 pour viser (ou freiner en voiture), R2 pour tirer (ou accélérer)",
-        "Stick gauche (déplacement, conduite) : sensibilité normale, courbe un peu vive, zone 8 %. Stick droit (visée) : progressif en S, courbe douce, zone 6 %. L2 (viser, freiner) : demi-course, zone 2 %. R2 (tirer, accélérer) : quart de course, zone 2 %.",
+        "Stick gauche (déplacement, conduite) : sensibilité normale, courbe un peu vive, zone 8 %. Stick droit (visée) : progressif en S, courbe douce, zone 6 %. L2 (viser, freiner) : demi-course, zone 2 %. R2 (tirer, accélérer) : quart de course au repos, 10 % dès que tu pousses le stick gauche, zone 2 %.",
         intArrayOf(10, -12, 0, 10), intArrayOf(8, 6, 2, 2), intArrayOf(1, 9), intArrayOf(5, 4))
 )
 
@@ -130,11 +130,11 @@ internal val NOMS_VITESSE = listOf("Prudent", "Normal", "Rapide", "Maximum")
  * NBA 2K : L2 protection / défense, R2 sprint. Outlaws et Horizon : L2 viser, R2 tirer.
  */
 internal val NOMS_ACTIONS_JEU = mapOf(
-    "fc24|0|sprint" to "Bouclier / jockey", "fc24|1|tir" to "Sprint vif", "fc24|1|sprint" to "Sprint contrôlé (en jockey)",
+    "fc24|0|sprint" to "Bouclier / jockey", "fc24|1|tir" to "Sprint vif", "fc24|1|sprint" to "Sprint contrôlé",
     "f1|0|frein" to "Frein", "f1|0|freinfin" to "Freinage précis (sous accélération)", "f1|1|accel" to "Accélérateur", "f1|1|accelfin" to "Accélérateur fin (sous freinage)",
     "dav|0|sprint" to "Compétences (L2 + touche)", "dav|1|tir" to "Tir / lancer vif", "dav|1|sprint" to "Tir / lancer contrôlé",
-    "w3|0|sprint" to "Parade / contre", "w3|1|tir" to "Signe vif", "w3|1|sprint" to "Signe contrôlé (en parade)",
-    "nba2k26|0|sprint" to "Protection / défense intense", "nba2k26|1|tir" to "Sprint vif", "nba2k26|1|sprint" to "Sprint contrôlé (en protection)",
+    "w3|0|sprint" to "Parade / contre", "w3|1|tir" to "Signe vif", "w3|1|sprint" to "Signe contrôlé",
+    "nba2k26|0|sprint" to "Protection / défense intense", "nba2k26|1|tir" to "Sprint vif", "nba2k26|1|sprint" to "Sprint contrôlé",
     "swo|0|visee" to "Visée", "swo|1|sprint" to "Tir", "swo|1|visee" to "Tir ajusté (en visée)",
     "horizon|0|visee" to "Visée à l'arc", "horizon|1|sprint" to "Tir / attaque", "horizon|1|visee" to "Tir ajusté (arc tendu)",
     // Noms des autres réglages de chaque jeu (REGLAGES_GACHETTES)
@@ -152,7 +152,7 @@ internal val NOMS_ACTIONS_JEU = mapOf(
     "horizon|1|accelmax" to "Tir instantané",
     // Cyberpunk 2077 : L2 viser (blocage au corps à corps, frein en voiture), R2 tirer ou attaquer (accélérateur en voiture)
     "cp2077|0|visee" to "Visée / blocage", "cp2077|0|tir" to "Visée vive (combat rapproché)", "cp2077|0|accel" to "Visée progressive / frein progressif (véhicule)",
-    "cp2077|1|tir" to "Tir / attaque rapide", "cp2077|1|sprint" to "Tir ajusté (en visée)", "cp2077|1|visee" to "Tir précis (snipers, armes tech chargées)",
+    "cp2077|1|tir" to "Tir / attaque rapide", "cp2077|1|sprint" to "Tir ajusté", "cp2077|1|visee" to "Tir précis (snipers, armes tech chargées)",
     "cp2077|1|accel" to "Accélérateur progressif (véhicule)", "cp2077|1|accelfin" to "Tir de précision (snipers)", "cp2077|1|accelmax" to "Tir instantané"
 )
 
@@ -303,18 +303,20 @@ internal fun actionPourJeu(jeuId: String, side: Int, objectif: String): String =
 
 /** Objectif des gâchettes (L2, R2) selon le jeu. */
 internal val OBJECTIFS_GACHETTES = mapOf(
-    "fc24" to ("equilibre" to "reactif"),
+    // Jockey L2 équilibré ; sprint R2 équilibré au repos, vif dès que le stick gauche est poussé (GACHETTE_STICK_JEU)
+    "fc24" to ("equilibre" to "equilibre"),
     // Frein L2 direct (précis seulement quand R2 est tenue), accélérateur R2 plus souple
     "f1" to ("equilibre" to "equilibre"),
-    // Garde L2 posée, attaque R2 vive
-    "dav" to ("equilibre" to "reactif"),
-    // Maniement de l'épée L2 équilibré, R2 vif
-    "w3" to ("equilibre" to "reactif"),
-    "nba2k26" to ("equilibre" to "reactif"), "swo" to ("precis" to "equilibre"),
+    // Garde L2 posée ; R2 (tir, lancer) équilibré au repos, vif dès que le stick gauche est poussé
+    "dav" to ("equilibre" to "equilibre"),
+    // Maniement de l'épée L2 équilibré ; R2 (signes) équilibré au repos, vif dès que le stick gauche est poussé
+    "w3" to ("equilibre" to "equilibre"),
+    // Protection L2 équilibrée ; sprint R2 équilibré au repos, vif dès que le stick gauche est poussé
+    "nba2k26" to ("equilibre" to "equilibre"), "swo" to ("precis" to "equilibre"),
     // Visée L2 fine, tir R2 équilibré
     "horizon" to ("precis" to "equilibre"),
-    // Visée L2 fine (blocage au corps à corps, frein en voiture), tir R2 vif
-    "cp2077" to ("precis" to "reactif"))
+    // Visée L2 fine (blocage au corps à corps, frein en voiture) ; tir R2 équilibré au repos, vif dès que le stick gauche est poussé
+    "cp2077" to ("precis" to "equilibre"))
 
 /** Pack d'un jeu : le réglage de chaque stick (sg, sd) et de chaque gâchette (l2, r2), par identifiant ; vide = celui du préréglage du jeu. */
 internal class PackJeu(val jeu: String, val id: String, val nom: String, val sg: String, val sd: String, val l2: String, val r2: String)
