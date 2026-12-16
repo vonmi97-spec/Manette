@@ -5493,7 +5493,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ActionGachette("frein", "🛑", "Frein", "equilibre"),
         ActionGachette("sprint", "🏃", "Sprint / action", "equilibre"),
         ActionGachette("accelfin", "🏎️", "Accélérateur fin", "precis"),
-        ActionGachette("freinfin", "🛑", "Freinage précis", "precis")
+        ActionGachette("freinfin", "🛑", "Freinage précis", "precis"),
+        ActionGachette("accelmax", "🚀", "Accélération à fond", "fond")
     )
 
     private val gachetteTenue = BooleanArray(2)
@@ -5795,7 +5796,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "w3|0|tir" to "Parade vive", "w3|0|visee" to "Sens de sorceleur (tenue longue)", "w3|1|visee" to "Signe dosé", "w3|1|accel" to "Signe progressif",
         "nba2k26|0|tir" to "Défense intense vive", "nba2k26|0|visee" to "Protection fine (dos au panier)", "nba2k26|1|accel" to "Sprint progressif", "nba2k26|1|visee" to "Sprint dosé (dribble)",
         "swo|0|tir" to "Visée vive", "swo|0|accel" to "Visée progressive", "swo|1|tir" to "Tir vif", "swo|1|accelfin" to "Tir de précision",
-        "horizon|0|tir" to "Visée vive (machines proches)", "horizon|0|accel" to "Visée progressive", "horizon|1|tir" to "Tir rapide / attaque légère", "horizon|1|accelfin" to "Tir de précision (points faibles)"
+        "horizon|0|tir" to "Visée vive (machines proches)", "horizon|0|accel" to "Visée progressive", "horizon|1|tir" to "Tir rapide / attaque légère", "horizon|1|accelfin" to "Tir de précision (points faibles)",
+        // R2 à fond : 100 % dès 2 % de course
+        "fc24|1|accelmax" to "Sprint à fond", "f1|1|accelmax" to "Accélérateur à fond", "dav|1|accelmax" to "Tir / lancer instantané",
+        "w3|1|accelmax" to "Signe instantané", "nba2k26|1|accelmax" to "Sprint à fond", "swo|1|accelmax" to "Tir instantané",
+        "horizon|1|accelmax" to "Tir instantané"
     )
 
     /** Autre réglage de gâchette propre à un jeu : action de base, et variante prise quand l'autre gâchette est tenue (L2 tenue pour R2, R2 tenue pour L2). */
@@ -5830,7 +5835,15 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageGachette("horizon", 0, "vive", "Visée vive (machines proches)", "tir"),
         ReglageGachette("horizon", 0, "progressive", "Visée progressive", "accel"),
         ReglageGachette("horizon", 1, "rapide", "Tir rapide / attaque légère", "tir", "sprint"),
-        ReglageGachette("horizon", 1, "precision", "Tir de précision (points faibles)", "accelfin")
+        ReglageGachette("horizon", 1, "precision", "Tir de précision (points faibles)", "accelfin"),
+        // R2 à fond (100 % dès 2 % de course), avec la variante habituelle du jeu quand L2 est tenue
+        ReglageGachette("fc24", 1, "fond", "Sprint à fond + contrôlé en jockey", "accelmax", "sprint"),
+        ReglageGachette("f1", 1, "fond", "Accélérateur à fond + fin sous freinage", "accelmax", "accelfin"),
+        ReglageGachette("dav", 1, "fond", "Tir / lancer instantané + contrôlé", "accelmax", "sprint"),
+        ReglageGachette("w3", 1, "fond", "Signe instantané + contrôlé en parade", "accelmax", "sprint"),
+        ReglageGachette("nba2k26", 1, "fond", "Sprint à fond + contrôlé en protection", "accelmax", "sprint"),
+        ReglageGachette("swo", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee"),
+        ReglageGachette("horizon", 1, "fond", "Tir instantané + ajusté à l'arc tendu", "accelmax", "visee")
     )
 
     /** Nom d'une action pour une gâchette : celui du dernier jeu activé s'il en a un, sinon le nom général. */
@@ -5863,9 +5876,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     }
 
     /** Course de la gâchette selon l'objectif : réactif court (100 % à 10 %), précis progressif (course complète), équilibré au quart. */
-    private fun courseObjectif(objectif: String): Int = when (objectif) { "reactif" -> 10; "precis" -> 100; else -> 25 }
+    private fun courseObjectif(objectif: String): Int = when (objectif) { "fond" -> 2; "reactif" -> 10; "precis" -> 100; else -> 25 }
 
-    private fun objectifTexte(objectif: String): String = when (objectif) { "reactif" -> "réactif"; "precis" -> "précis"; else -> "équilibré" }
+    private fun objectifTexte(objectif: String): String = when (objectif) { "fond" -> "100 % dès 2 % de course"; "reactif" -> "réactif"; "precis" -> "précis"; else -> "équilibré" }
 
     /** Action associée à une gâchette dans un jeu : frein et accélérateur pour F1, sinon selon l'objectif. */
     private fun actionPourJeu(jeuId: String, side: Int, objectif: String): String = when {
@@ -5937,6 +5950,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val points = when (objectif) {
             "precis" -> listOf(0 to 0, 10 to 2, 25 to 5, 50 to 20, 75 to 50, 90 to 85, 100 to 100)
             "reactif" -> listOf(0 to 0, 10 to 30, 25 to 50, 50 to 75, 75 to 90, 90 to 97, 100 to 100)
+            "fond" -> listOf(0 to 0, 5 to 70, 10 to 90, 25 to 97, 100 to 100)
             else -> listOf(0 to 0, 10 to 10, 25 to 20, 50 to 50, 75 to 80, 90 to 92, 100 to 100)
         }
         val cible = IntArray(101) { x ->
