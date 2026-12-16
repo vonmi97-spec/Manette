@@ -5536,7 +5536,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             intArrayOf(0, -10, 0, 0), intArrayOf(10, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 3)),
         JeuReglage("nba2k26", "NBA 2K26", "🏀",
             "NBA 2K26 sur PS5 : dribble réactif au stick gauche, tir précis au stick droit (Shot Stick), sprint avec R2, défense avec L2",
-            "Stick gauche (dribble) : préréglage réactif, zone 8 %. Stick droit (Shot Stick) : précision, courbe douce, zone 5 % ; l'option « Tir ultra précis » de sa carte d'action garde ce réglage fixe, avec une courbe un cran plus douce. R2 (sprint) : course 10 %, L2 (protection, défense) : quart de course, zone 3 %.",
+            "Stick gauche (dribble) : préréglage réactif, zone 8 %. Stick droit (Shot Stick) : précision, courbe douce, zone 5 % . À l'activation du jeu, le stick droit prend « Tir ultra précis » : courbe un cran plus douce, aucun changement automatique pendant le tir. R2 (sprint) : course 10 %, L2 (protection, défense) : quart de course, zone 3 %.",
             intArrayOf(20, -10, 0, 40), intArrayOf(8, 5, 3, 3), intArrayOf(2, 0), intArrayOf(4, 3)),
         JeuReglage("swo", "Star Wars Outlaws", "🚀",
             "Star Wars Outlaws sur PS5 : déplacement et couvertures précis, visée fine au stick droit, tir avec R2, visée avec L2",
@@ -5683,7 +5683,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private val STICKS_SANS_REGLES = setOf("f1|1")
 
     /** Réglages précis qui ne changent jamais d'action tout seuls (« jeu|stick|réglage ») : le tir ultra précis du stick droit de 2K26. */
-    private val REGLAGES_SANS_REGLES = setOf("nba2k26|1|tirultra")
+    private val REGLAGES_SANS_REGLES = setOf("nba2k26|1|tirultra", "nba2k26|1|cap_concave", "nba2k26|1|cap_dome", "nba2k26|1|cap_creux")
+
+    /** Réglage de stick pris d'office à l'activation d'un jeu quand aucun pack ni type de capuchon ne le fixe (« jeu|stick » → réglage) : le tir ultra précis de 2K26. */
+    private val STICK_DEFAUT_JEU = mapOf("nba2k26|1" to "tirultra")
 
     /**
      * Changements automatiques complets d'un jeu pour un stick : l'action quand L2 est tenue, quand R2 est tenue, quand l'autre stick est poussé (relâché : retour à la base du jeu).
@@ -5732,6 +5735,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageStick(jeu, side, "cap_$type", "stick ${nomType(type)} : $desc", base, declencheur, variante, ajusteType(type),
             (0..2).map { d -> if (d == declencheur && variante != null) variante else reglesDefaut(jeu, side)[d] })
 
+    /** Tir ultra précis pour un type de capuchon : courbe un cran plus douce que « Précis » (en plus du décalage du type), aucun changement automatique. */
+    private fun capUltra(jeu: String, side: Int, type: String) =
+        ReglageStick(jeu, side, "cap_$type", "stick ${nomType(type)} : tir ultra précis, rien ne change pendant le tir", "precis", null, null, ajusteType(type) - 6, null)
+
     /**
      * Réglage de stick par identifiant : celui de la liste, ou « cap » = le préréglage du jeu adapté au type de capuchon choisi pour ce stick (null tant que le type n'est pas choisi).
      */
@@ -5747,7 +5754,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     /** Réglage de stick d'un jeu pour un pack (null = préréglage du jeu) : celui du pack, sinon celui du type de capuchon, sinon les changements automatiques du jeu. */
     private fun reglageStickPack(g: JeuReglage, side: Int, pack: PackJeu?): ReglageStick? {
         val rid0 = (if (side == 0) pack?.sg else pack?.sd).orEmpty()
-        val rid = if (rid0.isEmpty()) (if (capuchonType(scufProfile, side) != null) "cap" else "auto") else rid0
+        val rid = if (rid0.isEmpty()) (if (capuchonType(scufProfile, side) != null) "cap" else (STICK_DEFAUT_JEU["${g.id}|$side"] ?: "auto")) else rid0
         return reglageDe(g.id, side, rid)
     }
 
@@ -5996,9 +6003,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         capJeu("nba2k26", 0, "concave", "dribble vif, équilibré en défense (L2)", "reactif", 0, "equilibre"),
         capJeu("nba2k26", 0, "dome", "dribble équilibré, vif au sprint (R2)", "equilibre", 1, "reactif"),
         capJeu("nba2k26", 0, "creux", "dribble précis, vif au sprint (R2)", "precis", 1, "reactif"),
-        capJeu("nba2k26", 1, "concave", "Shot Stick précis, vif en dribble (stick gauche poussé)", "precis", 2, "reactif"),
-        capJeu("nba2k26", 1, "dome", "Shot Stick très précis", "precis"),
-        capJeu("nba2k26", 1, "creux", "Shot Stick précis, équilibré en dribble (stick gauche poussé)", "precis", 2, "equilibre"),
+        capUltra("nba2k26", 1, "concave"),
+        capUltra("nba2k26", 1, "dome"),
+        capUltra("nba2k26", 1, "creux"),
         capJeu("swo", 0, "concave", "déplacement vif, précis en couverture (L2)", "reactif", 0, "precis"),
         capJeu("swo", 0, "dome", "déplacement doux, équilibré au tir (R2)", "precis", 1, "equilibre"),
         capJeu("swo", 0, "creux", "déplacement équilibré, précis en visée (L2)", "equilibre", 0, "precis"),
@@ -6952,7 +6959,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private class PackJeu(val jeu: String, val id: String, val nom: String, val sg: String, val sd: String, val l2: String, val r2: String)
 
     private val RESUMES_PACKS = mapOf(
-        "jeu" to "tout vient du préréglage du jeu : chaque stick avec le réglage de son type de capuchon quand il est choisi, sinon avec les changements automatiques du jeu ; L2 et R2 avec leurs règles (cartes « Action de chaque stick » et « Action de chaque gâchette »).",
+        "jeu" to "tout vient du préréglage du jeu : chaque stick avec le réglage de son type de capuchon quand il est choisi, sinon avec les changements automatiques du jeu (sauf le stick droit de 2K26 : tir ultra précis, fixe) ; L2 et R2 avec leurs règles (cartes « Action de chaque stick » et « Action de chaque gâchette »).",
         "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
         "confort" to "équilibré : courbes moyennes, avec plus de précision quand L2 ou R2 est tenue.",
         "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
