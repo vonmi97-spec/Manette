@@ -418,46 +418,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun relire() { if (scuf.ready) readConfig(scufProfile) else { toast("Connexion à la manette…"); autoConnect() } }
 
-    // ----- Mode Boost -----
-
-    private val BOOST = listOf("Léger", "Fort", "Max", "Très lent", "Ultra lent", "Ultra max", "Infini ∞", "Sans limite ♾️")
-    /** Ordre d'affichage : une ligne pour les niveaux lents, une pour les rapides. */
-    private val BOOST_LIGNES = listOf(listOf(4, 3), listOf(0, 1, 2), listOf(5, 6, 7))
-    private fun boostLent(level: Int) = level == 3 || level == 4
-
-    /** Courbe de boost : réponse forte dès le début, 100 % atteint plus tôt. */
-    private fun boostPoints(stick: Boolean, level: Int): List<Pair<Int, Int>> =
-        if (boostLent(level)) CurvePoints.slow(if (level == 4) 4.0 else 2.5) else (0..10).map { i ->
-        val x = i / 10f
-        val y = if (stick) {
-            val p = listOf(1.6f, 2.2f, 3.0f, 0f, 0f, 5.0f, 40f, 400f)[level]
-            1f - Math.pow((1f - x).toDouble(), p.toDouble()).toFloat()
-        } else (x * listOf(1.5f, 2f, 3f, 0f, 0f, 6f, 100f, 1000f)[level]).coerceAtMost(1f)
-        i * 10 to if (i == 0) 0 else (y * 100).toInt().coerceIn(0, 100)
-    }
-
-    private val NOMS_COTES = listOf("Stick gauche", "Stick droit", "Gâchette L2", "Gâchette R2")
-
-    /** Sticks et gâchettes concernés par le Boost. */
-    private fun boostSel(pr: Int): Set<String> {
-        if (!boostActive(pr)) return emptySet()
-        val raw = getSharedPreferences("etat", MODE_PRIVATE).getString("boostSel_$pr", null)
-        return if (raw != null) Cotes.lire(raw) else Cotes.depuisCible(boostCible(pr))
-    }
-
-    private fun ultraSel(pr: Int): Set<String> = Cotes.lire(getSharedPreferences("etat", MODE_PRIVATE).getString("ultra_$pr", null))
-
-    private fun nomsCotes(sel: Set<String>) =
-        if (sel.size == 4) "partout" else Cotes.TOUS.indices.filter { Cotes.TOUS[it] in sel }.joinToString { NOMS_COTES[it].lowercase() }
-
-    /** Réglages modifiés par le boost : 0 = sticks et gâchettes, 1 = sticks, 2 = gâchettes. */
-    private fun boostCible(pr: Int): Int {
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        // Ancienne option « sticks seulement » (v3.8 à v3.10)
-        return prefs.getInt("boostCible_$pr", if (prefs.getBoolean("boostSticks_$pr", false)) 1 else 0)
-    }
-
-    // ----- Modes combinables : assistant, jeux, Hauteur, sensibilité, course, Boost, Ultra-rapide -----
+    // ----- Modes combinables : jeux, sensibilité, course, anneaux, zones -----
     // Une seule sauvegarde des réglages d'origine (base_<profil>) ; la manette reçoit toujours
     // le résultat recalculé à partir de cette base et de tous les modes actifs.
 
@@ -467,28 +428,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         (getSharedPreferences("etat", MODE_PRIVATE).getString("base_$pr", "") ?: "").split(";")
             .filter { it.contains("=") }.associate { it.substringBefore("=") to it.substringAfter("=") }.toMutableMap()
 
-    /** Reprend les sauvegardes séparées des versions précédentes dans la base commune. */
+    /** Reprend la sauvegarde séparée d'un ancien préréglage de jeu dans la base commune. */
     private fun migrateLayers(pr: Int) {
-        migrerHauteur(pr)
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val names = listOf("hauts_${pr}_0", "hauts_${pr}_1", "boost_$pr", "ultra_$pr")
-        val old = names.filter { prefs.getString(it, "")?.contains("=") == true }
-        val ancienJeu = gamePresets().firstOrNull { prefs.getString("${it.id}_$pr", "")?.contains("=") == true }
-        if (old.isEmpty() && ancienJeu == null) return
+        val ancienJeu = gamePresets().firstOrNull { prefs.getString("${it.id}_$pr", "")?.contains("=") == true } ?: return
         val base = baseMap(pr)
-        val ed = prefs.edit()
-        for (name in old) {
-            val entries = prefs.getString(name, "")!!.split(";").filter { it.contains("=") }
-            entries.forEach { e -> base.getOrPut(e.substringBefore("=")) { e.substringAfter("=") } }
-            ed.putString(name, if (name.startsWith("ultra_")) entries.map { it.substringBefore(":") }.distinct().joinToString(",") else "on")
-        }
-        fun reprendre(name: String) {
-            prefs.getString(name, "")!!.split(";").filter { it.contains("=") }
-                .forEach { e -> base.getOrPut(e.substringBefore("=")) { e.substringAfter("=") } }
-            ed.remove(name)
-        }
-        if (ancienJeu != null) { reprendre("${ancienJeu.id}_$pr"); ed.putString("game_$pr", ancienJeu.id) }
-        ed.putString("base_$pr", base.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
+        prefs.getString("${ancienJeu.id}_$pr", "")!!.split(";").filter { it.contains("=") }
+            .forEach { e -> base.getOrPut(e.substringBefore("=")) { e.substringAfter("=") } }
+        prefs.edit().remove("${ancienJeu.id}_$pr").putString("game_$pr", ancienJeu.id)
+            .putString("base_$pr", base.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
     }
 
     private fun jeuActif(pr: Int): GamePreset? {
@@ -500,18 +448,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun modesActifs(pr: Int): List<String> {
         migrateLayers(pr)
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val l = mutableListOf<String>()
         jeuActif(pr)?.let { l.add("🎮 ${it.titre.substringBefore(" —")}") }
-        hauteurActive(pr)?.let { l.add("🕹️ Hauteur : $it") }
         for (side in 0..1) sensIndex(pr, side)?.let { i ->
             SENSIBILITES.getOrNull(i)?.let { l.add("🎯 Sensibilité ${if (side == 0) "gauche" else "droite"} : ${it.first}") }
         }
         for (side in 0..1) anneauFin(pr, side)?.let { l.add("⭕ Anneau ${if (side == 0) "gauche" else "droit"} : 100 % à $it %") }
         for (side in 0..1) courseFin(pr, side)?.let { l.add("⚡ Course ${if (side == 0) "L2" else "R2"} : 100 % ${if (it == CurvePoints.ULTRA_LONGUE) "au fond (ultra longue)" else "à $it %"}") }
-        if (boostActive(pr)) l.add("⚡ Boost ${BOOST[prefs.getInt("boostLevel_$pr", 1)]} (${nomsCotes(boostSel(pr))})")
-        val ultra = ultraSel(pr)
-        if (ultra.isNotEmpty()) l.add("🚀 Ultra-rapide ${prefs.getInt("ultraEnd_$pr", 5)} % (${nomsCotes(ultra)})")
         for ((kind, nom) in listOf("stick" to "sticks", "trig" to "gâchettes")) {
             val c = NEUTRE_CATS.filter { neutre(pr, kind, it) }
             val cis = (0..1).map { courbeIntensite(pr, kind, it) }
@@ -533,7 +476,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         for (kind in listOf("stick", "trig")) { for (c in NEUTRE_CATS) { ed.remove("neutre_${pr}_${kind}_$c"); for (sd in 0..1) ed.remove("neutre_${pr}_${kind}_${c}_$sd") }; for (sd in 0..1) { ed.remove("tresRaide_${pr}_${kind}_$sd"); ed.remove("ultraRaide_${pr}_${kind}_$sd") }; ed.remove("courbeInt_${pr}_$kind"); for (sd in 0..1) ed.remove("courbeInt_${pr}_${kind}_$sd") }
         for (side in 0..1) for (n in listOf("hauts_", "hauteur_", "hautCurve_", "sens_", "course_", "assist_", "anneau_")) ed.remove("$n${pr}_$side")
         ed.apply()
-        hautDraft.remove("$pr:0"); hautDraft.remove("$pr:1")
     }
 
     private fun modesCard(): View {
@@ -659,23 +601,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun trigPreset(pr: Int, side: Int): List<Pair<Int, Int>>? =
         getSharedPreferences("etat", MODE_PRIVATE).getString("trigPre_${pr}_$side", null)?.let { strToPts(it) }
 
-    /** Type de courbe imposé par la hauteur du stick (ou la course de la gâchette), si l'adaptation automatique est active : 2 ultra raide, 1 très raide, 0 réglable ; null si pas de règle. */
+    /** Type de courbe imposé par la course de la gâchette, si l'adaptation automatique est active : 2 ultra raide, 1 très raide, 0 réglable ; null si pas de règle. */
     private fun raideurHauteur(pr: Int, kind: String, side: Int): Int? {
         if (!adaptationAuto(pr, kind)) return null
-        // Gâchettes : la course choisie fait le même travail que la hauteur des sticks (course courte = réponse vive)
+        // Gâchettes : la course choisie décide du type (course courte = réponse vive)
         if (kind == "trig") return when (courseFin(pr, side)) {
             1, 2 -> 2
             5, 10 -> 1
             null -> null
             else -> 0
         }
-        if (kind != "stick") return null
-        return when (hauteurActive(pr, side)) {
-            "ultra" -> 2
-            "haut" -> 1
-            null -> null
-            else -> 0
-        }
+        return null
     }
 
     private fun tresRaide(pr: Int, kind: String, side: Int): Boolean =
@@ -709,25 +645,19 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
-    /** Courbe obtenue en combinant les modes actifs d'un côté, plus le Boost au niveau [boost] ; null si rien n'agit. */
-    private fun courbeModes(pr: Int, code: Int, side: Int, boost: Int?): List<Pair<Int, Int>>? {
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+    /** Courbe obtenue en combinant les modes actifs d'un côté ; null si rien n'agit. */
+    private fun courbeModes(pr: Int, code: Int, side: Int): List<Pair<Int, Int>>? {
         val stick = code == 0x63
-        val ultra = prefs.getInt("ultraEnd_$pr", 5).takeIf { "$code:$side" in ultraSel(pr) }
         val jeu = jeuActif(pr)
-        val boostPts = boost?.let { boostPoints(stick, it) }
         // La courbe réglée à la main passe en premier : sa grille de points (rapprochés au départ) est conservée
-        if (!stick) return CurvePoints.layered(ultra, courbePerso(pr, "trig", side), trigPreset(pr, side), jeu?.let { if (side == 0) it.l2 else it.r2 },
+        if (!stick) return CurvePoints.layered(courbePerso(pr, "trig", side), trigPreset(pr, side), jeu?.let { if (side == 0) it.l2 else it.r2 },
             courseFin(pr, side)?.let { when (it) {
                 CurvePoints.LONGUE -> CurvePoints.longue()
                 CurvePoints.ULTRA_LONGUE -> CurvePoints.ultraLongue()
                 else -> CurvePoints.travel(it)
-            } }, boostPts)
-        val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
-        return CurvePoints.layered(ultra, courbePerso(pr, "stick", side), stickPreset(pr, side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, jeu?.let { if (side == 0) it.stickL else it.stickR },
-            // Hauteur ≥ 1 : la raideur passe par le curseur de courbe (réglé automatiquement) ; sinon courbe douce propre à la hauteur
-            hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
-            sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }, boostPts)
+            } })
+        return CurvePoints.layered(courbePerso(pr, "stick", side), stickPreset(pr, side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, jeu?.let { if (side == 0) it.stickL else it.stickR },
+            sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second })
     }
 
     /** Recalcule et écrit les réglages du profil courant selon les modes actifs. */
@@ -735,15 +665,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val base = baseMap(pr)
-        val boost = boostActive(pr)
-        val level = prefs.getInt("boostLevel_$pr", 1)
-        val cotesBoost = boostSel(pr)
-        val off = listOf(8, 12, 15, 0, 0, 20, 25, 40).getOrElse(level) { 15 }
         val jeu = jeuActif(pr)
         for (side in 0..1) {
-            val height = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
-            val stickBoost = "99:$side" in cotesBoost
-            val triggerBoost = "101:$side" in cotesBoost
             val zoneStick = jeu?.let { if (side == 0) it.dzStickL else it.dzStickR }
             val zoneGachette = jeu?.let { if (side == 0) it.dzL2 else it.dzR2 }
             // Forme du stick : la plus ouverte entre celle du jeu actif et celles des couches allumées (0 cercle, 1 carré arrondi, 2 carré)
@@ -754,12 +677,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val nZones = neutreS(pr, kind, "zones", side); val nAnti = neutreS(pr, kind, "anti", side)
                 val curve = if (code == 0x63 || code == 0x65)
                     (if (neutreS(pr, kind, "courbe", side)) (courbePerso(pr, kind, side) ?: (0..10).map { it * 10 to it * 10 })
-                     else courbeModes(pr, code, side, level.takeIf { if (code == 0x63) stickBoost else triggerBoost })) else null
+                     else courbeModes(pr, code, side)) else null
                 val adapt = adaptationAuto(pr, kind) && niveauRaide(pr, kind, side) > 0
                 val touched = curve != null || adapt || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
-                    (code == 0x11 && (jeu != null || height != null || stickBoost || zonePlusActive(pr, "stick"))) ||
-                    (code == 0x13 && (height != null || formeJeu != null)) ||
-                    (code == 0x15 && (jeu != null || triggerBoost || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")))
+                    (code == 0x11 && (jeu != null || zonePlusActive(pr, "stick"))) ||
+                    (code == 0x13 && formeJeu != null) ||
+                    (code == 0x15 && (jeu != null || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")))
                 if (!touched) {
                     base.remove(key)?.let { restoreEntry("$key=$it") }
                     continue
@@ -770,15 +693,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (bytes.size < 4) continue
                 val data = bytes.copyOfRange(3, bytes.size)
                 val calcule = plusZones(pr, code, when (code) {
-                    0x11 -> Zones.stick(data, zoneStick, height?.let { it.dzMinMax to it.dzMax },
-                        off.takeIf { stickBoost && !boostLent(level) })
-                    0x15 -> Zones.trigger(data, zoneGachette, off.takeIf { triggerBoost && !boostLent(level) }).also { d ->
+                    0x11 -> Zones.stick(data, zoneStick)
+                    0x15 -> Zones.trigger(data, zoneGachette).also { d ->
                         // Gâchette longue : zone morte de départ au plus bas que la manette accepte
                         if ((gachetteLongue(pr, side) || courseFin(pr, side) == 2) && d.size >= 4) d[1] = 1
                     }
                     else -> data.also { d ->
-                        if (height != null) d[0] = if (height.carre) 2 else 0
-                        else if (formeJeu != null) d[0] = formeJeu.toByte()
+                        if (formeJeu != null) d[0] = formeJeu.toByte()
                     }
                 })
                 // Neutralisation par catégorie (interrupteurs « Réglages actifs ») : appliquée en dernier
@@ -798,12 +719,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 sendBlock(code, side, fin)
             }
         }
-        // Taux : celui choisi pour le jeu actif, sinon celui du Boost (250 Hz par défaut, limite PS5), sinon celui d'avant
-        val taux: Int? = null   // le Boost ne force plus de taux : le polling reste celui choisi
-        if (taux != null) {
-            base.getOrPut("poll") { "${pollingIdx ?: -1}" }
-            scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, taux))
-        } else base.remove("poll")?.let { restoreEntry("poll=$it") }
+        // Le taux d'interrogation n'est plus forcé : un ancien taux sauvegardé éventuel est remis
+        base.remove("poll")?.let { restoreEntry("poll=$it") }
         scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
         val ed = prefs.edit()
         if (base.isEmpty()) ed.remove("base_$pr")
@@ -879,8 +796,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         v.add(dualCurveCard(kind == "stick"))
         return card(*v.toTypedArray())
     }
-
-    private fun boostActive(pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("boost_$pr")
 
     // ----- Vérification : relecture de la manette et comparaison avec ce qui a été envoyé -----
     private val verifyExpect = mutableMapOf<String, ByteArray>()
@@ -970,25 +885,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scuf.send(ScufProtocol.read(read, scufProfile, side))
     }
 
-    private fun activateBoost(level: Int, cotes: Set<String>) {
-        if (!layersReady()) return
-        val pr = scufProfile
-        getSharedPreferences("etat", MODE_PRIVATE).edit()
-            .putString("boost_$pr", "on").putInt("boostLevel_$pr", level).putString("boostSel_$pr", cotes.joinToString(",")).apply()
-        applyLayers()
-        toast("Boost ${BOOST[level]} activé sur le profil ${pr + 1} ⚡")
-    }
-
-    private fun restoreBoost() {
-        if (!layersReady()) return
-        val pr = scufProfile
-        getSharedPreferences("etat", MODE_PRIVATE).edit()
-            .remove("boost_$pr").remove("boostLevel_$pr").remove("boostSticks_$pr").remove("boostCible_$pr").remove("boostSel_$pr").apply()
-        applyLayers()
-        toast("Boost retiré du profil ${pr + 1}")
-    }
-
-    /** Remet dans la manette un réglage sauvegardé avant le boost (« clé=octets » ou « poll=n »). */
+    /** Remet dans la manette un réglage sauvegardé avant les modes (« clé=octets » ou « poll=n »). */
     private fun restoreEntry(entry: String) {
         val kv = entry.split("=", limit = 2); if (kv.size != 2) return
         val (k, v) = kv[0] to kv[1]
@@ -1000,216 +897,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (bytes.size < 4) return
         if (code == 0x63 || code == 0x65) points(bytes)?.let { sendCurve(code, side, it) }
         else sendBlock(code, side, bytes.copyOfRange(3, bytes.size))
-    }
-
-    private fun boostCard(): View {
-        val pr = scufProfile
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val actif = boostActive(pr)
-        var niveau = prefs.getInt("boostLevel_$pr", 1)
-        val sel = boostSel(pr)
-        val apercu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun majApercu() {
-            apercu.removeAllViews()
-            val base = baseMap(pr)
-            val choisis = boostSel(pr)
-            for ((code, noms) in listOf(0x63 to listOf("Stick gauche", "Stick droit"), 0x65 to listOf("Gâchette L2", "Gâchette R2"))) {
-                val ligne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                for (side in 0..1) {
-                    // Boost éteint : on montre ce que donnerait le niveau choisi sur chaque côté
-                    val avec = choisis.isEmpty() || "$code:$side" in choisis
-                    val cle = cfgKey(code, pr, side)
-                    val origine = base[cle]?.let { h -> points(ByteArray(h.length / 2) { k -> h.substring(k * 2, k * 2 + 2).toInt(16).toByte() }) }
-                        ?: points(cfg[cle])
-                    val pts = courbeModes(pr, code, side, niveau.takeIf { avec }) ?: origine
-                    val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                    col.addView(label(noms[side] + if (avec) "" else " (sans Boost)"))
-                    col.addView(if (pts != null) PointsView(this).apply { set(pts) } else body("pas encore lue"))
-                    ligne.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (side == 0) marginEnd = dp(8) })
-                }
-                apercu.addView(ligne)
-            }
-            val notes = mutableListOf(if (choisis.isEmpty()) "Aperçu : Boost ${BOOST[niveau]} pas encore activé, combiné aux autres modes actifs."
-                else "Courbes avec tous les modes actifs.")
-            if (!boostLent(niveau)) notes.add("Le Boost règle aussi la zone morte maximale (${listOf(8, 12, 15, 0, 0, 20, 25, 40)[niveau]} %), non dessinée ici.")
-            if (ultraSel(pr).isNotEmpty()) notes.add("Ultra-rapide est prioritaire : sur ses côtés, le niveau de Boost ne change pas la courbe.")
-            apercu.addView(body(notes.joinToString("\n")))
-        }
-        majApercu()
-        val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun majChips() {
-            chips.removeAllViews()
-            for (ligne in BOOST_LIGNES) {
-                chips.addView(chipRow(ligne.map { BOOST[it] }, if (actif) ligne.indexOf(niveau) else -1, ACCENT) { k ->
-                    if (!layersReady()) { rebuildKeepScroll(); return@chipRow }
-                    val i = ligne[k]
-                    if (actif && niveau == i) restoreBoost()
-                    else { niveau = i; activateBoost(i, boostSel(pr).ifEmpty { Cotes.TOUS.toSet() }) }
-                    main.postDelayed({ rebuildKeepScroll() }, 1500)
-                })
-            }
-        }
-        majChips()
-        val interrupteurs = Cotes.TOUS.mapIndexed { i, cote ->
-            switchRow("Boost : ${NOMS_COTES[i]}", cote in sel) { on ->
-                if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
-                val nouveau = if (on) boostSel(pr) + cote else boostSel(pr) - cote
-                if (nouveau.isEmpty()) restoreBoost() else activateBoost(niveau, nouveau)
-            }
-        }
-        return card(
-            title("⚡ Mode Boost" + if (actif) " — actif (${BOOST[prefs.getInt("boostLevel_$pr", 1)]})" else ""),
-            body("Profil ${pr + 1}. Léger → Sans limite : réponse plus forte, 100 % atteint plus tôt. Ultra lent et Très lent : l'inverse. Touche le niveau actif pour le retirer ; tes réglages d'avant reviennent."),
-            label("Niveau (un seul à la fois)"), chips, apercu,
-            *interrupteurs.toTypedArray()
-        )
-    }
-
-    // ----- Assistant de réglage automatique des sticks -----
-
-    // ----- Préréglages selon la hauteur des sticks (haut / mi-hauteur / bas) -----
-
-    private data class Hauteur(val id: String, val nom: String, val emoji: String, val expo: Double,
-                               val dzMinMax: Int, val dzMax: Int, val carre: Boolean, val texte: String)
-
-    private val HAUTEURS = listOf(
-        Hauteur("ultra", "Sticks ultra hauts", "🚀", 1.8, 2, 15, true,
-            "Très grandes rallonges : le pouce parcourt beaucoup de chemin, la réponse est donc nettement avancée.\n" +
-            "Zone morte max. 15 %, min. 2 % au plus, forme carrée, courbe très relevée."),
-        Hauteur("haut", "Sticks hauts", "🗼", 1.4, 3, 12, true,
-            "Rallonges hautes : la course du pouce est longue, on atteint 100 % plus tôt sans perdre la précision.\n" +
-            "Zone morte max. 12 %, min. 3 % au plus, forme carrée, courbe relevée."),
-        Hauteur("mi", "Sticks mi-hauteur", "🕹️", 1.2, 3, 10, true,
-            "Rallonges moyennes : compromis entre vitesse et précision.\n" +
-            "Zone morte max. 10 %, min. 3 % au plus, forme carrée, courbe légèrement relevée."),
-        Hauteur("bas", "Sticks bas", "🔘", 1.0, 4, 8, false,
-            "Sticks d'origine ou bas : course courte, réponse rapide mais moins précise, donc courbe linéaire pour garder le contrôle au centre.\n" +
-            "Zone morte max. 8 %, min. 4 % au plus, forme ronde."),
-        Hauteur("ultrabas", "Sticks ultra petits", "🔻", 0.8, 5, 6, false,
-            "Rallonges les plus basses (ou stick nu) : la course du pouce est minuscule, donc la réponse est douce près du centre pour garder la précision.\n" +
-            "Zone morte max. 6 %, min. 5 % au plus, forme ronde, courbe légèrement abaissée.")
-    )
-
-    /** Forme de courbe propre à chaque hauteur : réponse plus vive pour les rallonges, plus fine pour les sticks bas. */
-    private fun formeHauteur(h: Hauteur): Curve = when (h.id) {
-        "ultra" -> Curve.XBOX_INSTANT
-        "haut" -> Curve.ENHANCED_PRO
-        "mi" -> Curve.SINUSOIDAL
-        "bas" -> Curve.LOGARITHMIC
-        else -> Curve.CODA
-    }
-
-    private fun hauteurPoints(h: Hauteur): List<Pair<Int, Int>> {
-        val forme = formeHauteur(h)
-        return (0..10).map { i ->
-            val x = i / 10f
-            i * 10 to if (i == 0) 0 else (forme.apply(x) * 100).toInt().coerceIn(0, 100)
-        }
-    }
-
-    /** Courbes en cours de modification, conservées quand l'écran se reconstruit. */
-    private val hautDraft = mutableMapOf<String, List<Pair<Int, Int>>>()
-
-    private val COTES = listOf("Stick gauche", "Stick droit")
-
-    /** Ancienne sauvegarde commune aux deux sticks (≤ v3.3) → une sauvegarde par stick. */
-    private fun migrerHauteur(pr: Int) {
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val raw = prefs.getString("hauts_$pr", null) ?: return
-        val id = prefs.getString("hauteur_$pr", "haut")
-        val ed = prefs.edit()
-        for (side in 0..1) {
-            val part = raw.split(";").filter { it.split("=")[0].split(":").getOrNull(2) == side.toString() }
-            ed.putString("hauts_${pr}_$side", part.joinToString(";")).putString("hauteur_${pr}_$side", id)
-        }
-        ed.remove("hauts_$pr").remove("hauteur_$pr").apply()
-    }
-
-    private fun hauteurActive(pr: Int, side: Int): String? {
-        migrerHauteur(pr)
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        if (!prefs.contains("hauts_${pr}_$side")) return null
-        return prefs.getString("hauteur_${pr}_$side", "haut")
-    }
-
-    private fun hauteurActive(pr: Int): String? {
-        val g = hauteurActive(pr, 0)?.let { id -> HAUTEURS.firstOrNull { it.id == id }?.nom }
-        val d = hauteurActive(pr, 1)?.let { id -> HAUTEURS.firstOrNull { it.id == id }?.nom }
-        return when {
-            g == null && d == null -> null
-            g == d -> g
-            else -> "G : ${g ?: "—"} · D : ${d ?: "—"}"
-        }
-    }
-
-    private fun applyHauteur(h: Hauteur, side: Int) {
-        if (!layersReady()) return
-        val pr = scufProfile
-        getSharedPreferences("etat", MODE_PRIVATE).edit()
-            .putString("hauts_${pr}_$side", "on").putString("hauteur_${pr}_$side", h.id).remove("hautCurve_${pr}_$side")
-            // Réglage automatique : la hauteur décide de la courbe, de la zone et de l'anti-dérive de ce stick
-            .putInt("courbeInt_${pr}_stick_$side", if (h.expo > 1.0) Math.round((h.expo - 1.0) * 100.0 / 3.0).toInt() else 0).putBoolean("tresRaide_${pr}_stick_$side", false).putBoolean("ultraRaide_${pr}_stick_$side", false)
-            .putBoolean("neutre_${pr}_stick_courbe_$side", false).putBoolean("neutre_${pr}_stick_zones_$side", false).putBoolean("neutre_${pr}_stick_anti_$side", false)
-            .remove("sens_${pr}_$side").remove("anneau_${pr}_$side").apply()
-        hautDraft.remove("$pr:$side")
-        applyLayers()
-        toast("« ${h.nom} » : curseur de courbe, zones mortes et anti-dérive du ${COTES[side].lowercase()} réglés automatiquement ✔")
-    }
-
-    private fun restoreHauts(side: Int) {
-        if (!layersReady()) return
-        val pr = scufProfile
-        getSharedPreferences("etat", MODE_PRIVATE).edit()
-            .remove("hauts_${pr}_$side").remove("hauteur_${pr}_$side").remove("hautCurve_${pr}_$side").apply()
-        hautDraft.remove("$pr:$side")
-        applyLayers()
-        toast("Hauteur retirée du ${COTES[side].lowercase()} (profil ${pr + 1})")
-    }
-
-    private fun hautsCard(): View {
-        val pr = scufProfile
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val resume = hauteurActive(pr)
-        val v = mutableListOf<View>(
-            title("🕹️ Hauteur des sticks" + (resume?.let { " — $it" } ?: "")),
-            body("Choisis la hauteur de chaque stick séparément : l'appli règle alors toute seule sa courbe, sa zone morte, sa forme et son anti-dérive (elle remplace les autres courbes de ce stick). " +
-                "Sur un même stick, un seul choix à la fois ; tout désactiver remet ses réglages d'avant. L'appli relit ensuite la manette pour vérifier.")
-        )
-        for (side in 0..1) {
-            val actif = hauteurActive(pr, side)
-            v.add(label((if (side == 0) "◀ " else "▶ ") + COTES[side].uppercase()))
-            for (h in HAUTEURS) {
-                v.add(switchRow("${h.emoji} ${h.nom}", actif == h.id) { on ->
-                    if (!scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return@switchRow }
-                    if (on) applyHauteur(h, side) else restoreHauts(side)
-                    main.postDelayed({ rebuildKeepScroll() }, 1700)
-                })
-            }
-            HAUTEURS.firstOrNull { it.id == actif }?.let { h ->
-                v.add(body(h.texte))
-                val key = "$pr:$side"
-                val txt = body("")
-                fun show(p: List<Pair<Int, Int>>) { txt.text = "Points (entrée→sortie %) : " + p.joinToString("  ") { "${it.first}→${it.second}" } }
-                val start = hautDraft[key] ?: prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h)
-                val ed = EditablePointsView(this, freeX = true) { p -> hautDraft[key] = p; show(p) }.apply { setPoints(start) }
-                show(ed.points())
-                v.add(body("Fais glisser les jauges pour ajuster la courbe, puis écris-la."))
-                v.add(ed); v.add(txt)
-                v.add(button("Courbe du préréglage") {
-                    ed.setPoints(hauteurPoints(h)); hautDraft[key] = ed.points(); show(ed.points())
-                })
-                v.add(button("Écrire cette courbe (${COTES[side].lowercase()})") {
-                    if (!layersReady()) return@button
-                    val p = ed.points()
-                    hautDraft[key] = p
-                    prefs.edit().putString("hautCurve_${pr}_$side", ptsToStr(p)).apply()
-                    applyLayers()
-                })
-            }
-        }
-        if (resume == null) v.add(label("Ultra hauts : max. 15 %, carré · Hauts : max. 12 %, carré · Mi-hauteur : max. 10 %, carré · Bas : max. 8 %, rond, linéaire"))
-        prefs.getString("verif_$pr", null)?.let { v.add(label(it)) }
-        return card(*v.toTypedArray())
     }
 
     // ----- Préréglage de jeu : NBA 2K26 (défense / contres) -----
@@ -1472,7 +1159,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(actionsSticksCard())
         if (stickSub == 0) {
             content.addView(liveSticksCard())
-            content.addView(hautsCard())
             content.addView(neutreCard("stick"))
             content.addView(sensitivityCard())
             content.addView(zonesPlusCard(listOf("stick")))
@@ -1494,52 +1180,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(neutreCard("trig"))
             content.addView(triggerPresetsCard())
             content.addView(zonesPlusCard(listOf("trig")))
-            content.addView(boostCard())
             for (side in 0..1) content.addView(essentialTriggerCard(side))
         } else {
             for (side in 0..1) buildPresetEditor(false, side)
             buildAdvanced(false)
         }
-    }
-
-    /** 100 % à 1–5 % de course sur les sticks et/ou les gâchettes, avec retour aux courbes d'avant. */
-    private fun ultraCard(): View {
-        val pr = scufProfile
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val sel = ultraSel(pr)
-        var end = prefs.getInt("ultraEnd_$pr", 5)
-        fun ecrire(nouveaux: Set<String>) {
-            if (!layersReady()) { rebuildKeepScroll(); return }
-            if (nouveaux.isEmpty()) prefs.edit().remove("ultra_$pr").putInt("ultraEnd_$pr", end).apply()
-            else prefs.edit().putString("ultra_$pr", nouveaux.joinToString(",")).putInt("ultraEnd_$pr", end).apply()
-            applyLayers()
-        }
-        val choix = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fun majChoix() {
-            choix.removeAllViews()
-            for (n in listOf(1, 2, 3, 5)) choix.addView(Button(this).apply {
-                text = "$n %"; isAllCaps = false
-                background = rounded(if (n == end) ACCENT else CHIP, 40f)
-                setTextColor(if (n == end) 0xFF000000.toInt() else TEXT)
-                setOnClickListener {
-                    end = n; prefs.edit().putInt("ultraEnd_$pr", n).apply(); majChoix()
-                    if (ultraSel(pr).isNotEmpty()) ecrire(ultraSel(pr))
-                }
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
-        }
-        majChoix()
-        return card(
-            title("🚀 Ultra-rapide" + if (sel.isNotEmpty()) " — actif ($end %)" else ""),
-            body("100 % atteint entre 1 et 5 % de la course, sur le profil ${pr + 1}. C'est presque du tout ou rien : un stick légèrement décentré " +
-                "ou un doigt posé sur une gâchette peut déclencher l'action. Tant qu'il est actif, sa courbe passe devant celles des autres modes, " +
-                "qui reviennent quand tu le désactives."),
-            label("100 % atteint à"), choix,
-            *Cotes.TOUS.mapIndexed { i, cote ->
-                switchRow("Ultra-rapide : ${NOMS_COTES[i]}", cote in sel) { on ->
-                    ecrire(if (on) ultraSel(pr) + cote else ultraSel(pr) - cote)
-                }
-            }.toTypedArray()
-        )
     }
 
     private val SENSIBILITES = listOf(
@@ -1740,10 +1385,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(title("Rapidité de réponse"))
         content.addView(sensitivityCard())
         content.addView(triggerPresetsCard())
-        content.addView(boostCard())
-        content.addView(ultraCard())
-        content.addView(title("Forme des sticks"))
-        content.addView(hautsCard())
         content.addView(title("Sécurité"))
         content.addView(backupCard())
     }
@@ -1802,7 +1443,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val parametres = grandeCase("⚙️", "Paramètres", null, rounded(CARD, dp(10).toFloat())) { showTab(5) }
         val guide = grandeCase("📘", "GUIDE DE DÉMARRAGE", "Les premiers pas",
             degrade(0xFF5A6472.toInt(), 0xFF2A2F37.toInt())) { montrerGuide() }
-        val modes = grandeCase("⚡", "MODES ET PRÉRÉGLAGES", if (actifs == 0) "Jeux, Boost" else "$actifs mode(s) actif(s)",
+        val modes = grandeCase("⚡", "MODES ET PRÉRÉGLAGES", if (actifs == 0) "Jeux, préréglages" else "$actifs mode(s) actif(s)",
             degrade(0xFF6B3A12.toInt(), 0xFF1E1E20.toInt())) { showTab(4) }
         val etat = carteManette()
 
@@ -1864,7 +1505,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 "2. Sur l'accueil, touche le bandeau « SCUF OMEGA » pour la connecter.\n\n" +
                 "3. Choisis le profil à régler.\n\n" +
                 "4. « Configurer » : joysticks et gâchettes. « Avancé » donne les courbes et les réglages fins.\n\n" +
-                "5. « Modes et préréglages » : jeux, Boost et tes préréglages.\n\n" +
+                "5. « Modes et préréglages » : jeux et tes préréglages.\n\n" +
                 "Avant de faire des essais, enregistre ton profil : « Modes et préréglages » → « Sauvegarde du profil ».")
             .setPositiveButton("OK", null).show()
     }
@@ -2491,11 +2132,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Vrai si un préréglage actif écrit les zones de ce bloc (mêmes conditions que dans applyLayers). */
     private fun zonesDePreset(code: Int, side: Int): Boolean {
         val pr = scufProfile
-        val boost = boostActive(pr) && "${if (code == 0x11) 99 else 101}:$side" in boostSel(pr)
         return if (code == 0x11)
-            jeuActif(pr) != null || hauteurActive(pr, side) != null || boost || zonePlusActive(pr, "stick")
+            jeuActif(pr) != null || zonePlusActive(pr, "stick")
         else
-            jeuActif(pr) != null || boost || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")
+            jeuActif(pr) != null || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")
     }
 
     private fun zonePlusActive(pr: Int, kind: String) = zonePlus(pr, kind, 0) > 0 || zonePlus(pr, kind, 1) > 0
@@ -3572,12 +3212,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun loadState() {
         val pr = getSharedPreferences("etat", MODE_PRIVATE)
-        // Une seule fois : les courbes de hauteur enregistrées avant les nouvelles formes sont recalculées
-        if (pr.getInt("hautVer", 1) < 2) {
-            val ed = pr.edit()
-            pr.all.keys.filter { it.startsWith("hautCurve_") }.forEach { ed.remove(it) }
-            ed.putInt("hautVer", 2).apply()
-        }
         scufSection = pr.getInt("section", 0).coerceIn(0, 3); scufProfile = pr.getInt("profil", 0).coerceIn(0, 2)
         stickSub = pr.getInt("stickSub", 0).coerceIn(0, 1)
         trigSub = pr.getInt("trigSub", 0).coerceIn(0, 1)
@@ -3950,7 +3584,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun versTCourbe(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
 
-    /** Les réglages d'un jeu ou de l'IA s'ajoutent aux modes déjà actifs (Boost, sensibilité, course, hauteur, anneaux…) : on ne coupe plus rien. */
+    /** Les réglages d'un jeu ou de l'IA s'ajoutent aux modes déjà actifs (sensibilité, course, anneaux…) : on ne coupe plus rien. */
     private fun forcerReglages(pr: Int) {
         // volontairement vide : les modes actifs restent actifs
     }
@@ -5529,7 +5163,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
             })
         }
-        vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1}, les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes (Boost…) restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main."))
+        vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1}, les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main."))
         actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${it.resume}")) }
         vues.add(button("Refaire les préréglages de tous les jeux") {
             val n = refairePreReglagesJeux()

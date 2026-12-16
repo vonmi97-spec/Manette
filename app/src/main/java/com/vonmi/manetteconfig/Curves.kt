@@ -120,8 +120,8 @@ object CurvePoints {
         first.map { (x, y) -> x to at(second, y) }
 
     /** Courbe finale quand plusieurs modes sont actifs ; null si aucun ne l'est. */
-    fun layered(ultra: Int?, vararg layers: List<Pair<Int, Int>>?): List<Pair<Int, Int>>? =
-        if (ultra != null) travel(ultra) else layers.filterNotNull().reduceOrNull { a, b -> compose(a, b) }
+    fun layered(vararg layers: List<Pair<Int, Int>>?): List<Pair<Int, Int>>? =
+        layers.filterNotNull().reduceOrNull { a, b -> compose(a, b) }
 
     /** Remet les points tous les 10 % en gardant la forme de la courbe. */
     fun even(p: List<Pair<Int, Int>>): List<Pair<Int, Int>> = EVEN.map { x ->
@@ -134,38 +134,19 @@ object CurvePoints {
 
 /** Zones mortes quand plusieurs modes sont actifs : octet 1 = minimale, octet 3 = maximale. */
 object Zones {
-    private fun u(b: Byte) = b.toInt() and 0xFF
-
-    /** [game] = (min, max) du jeu ; [height] = (min au plus, max). */
-    fun stick(base: ByteArray, game: Pair<Int, Int>?, height: Pair<Int, Int>?, boost: Int?): ByteArray {
+    /** [game] = (min, max) du jeu. */
+    fun stick(base: ByteArray, game: Pair<Int, Int>?): ByteArray {
         val d = base.copyOf()
         if (d.size < 4) return d
         if (game != null) { d[1] = game.first.toByte(); d[3] = game.second.toByte() }
-        if (height != null) { d[1] = minOf(u(d[1]), height.first).toByte(); d[3] = height.second.toByte() }
-        if (boost != null) d[3] = (if (game != null || height != null) maxOf(u(d[3]), boost) else boost).toByte()
         return d
     }
 
-    fun trigger(base: ByteArray, game: Pair<Int, Int>?, boost: Int?): ByteArray {
+    fun trigger(base: ByteArray, game: Pair<Int, Int>?): ByteArray {
         val d = base.copyOf()
         if (d.size < 4) return d
         if (game != null) { d[1] = game.first.toByte(); d[3] = game.second.toByte() }
-        if (boost != null) d[3] = (if (game != null) maxOf(u(d[3]), boost) else boost).toByte()
         return d
     }
 }
 
-/** Choix des sticks et gâchettes d'un mode : « code:côté » (99 = stick, 101 = gâchette ; 0 = gauche). */
-object Cotes {
-    val TOUS = listOf("99:0", "99:1", "101:0", "101:1")
-
-    /** Lit la liste mémorisée ; un code sans côté (ancien format) vaut pour les deux côtés. */
-    fun lire(raw: String?): Set<String> = (raw ?: "").split(",").flatMap { e ->
-        if (":" in e) listOf(e) else listOf("$e:0", "$e:1")
-    }.filter { it in TOUS }.toSet()
-
-    /** Ancien réglage du Boost : 0 = tout, 1 = sticks, 2 = gâchettes. */
-    fun depuisCible(cible: Int): Set<String> = TOUS.filter {
-        if (it.startsWith("99:")) cible != 2 else cible != 1
-    }.toSet()
-}
