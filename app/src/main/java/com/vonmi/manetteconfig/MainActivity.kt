@@ -4280,20 +4280,27 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (jeuId == null) a.nom else NOMS_ACTIONS_JEU["$jeuId|$side|${a.id}"] ?: a.nom
 
     /**
-     * Gâchette qui change quand le stick gauche est poussé (déplacement, braquage) ; stick relâché, elle revient à son réglage de base. Valeur = objectif pris stick poussé.
-     * Sports : R2 plus vive en déplacement. Jeux d'action et de tir : R2 plus vive qu'à l'arrêt (où elle est précise). F1 : R2 plus fine quand on braque.
+     * Gâchette qui change quand le stick gauche est poussé (déplacement, braquage) ; stick relâché, elle revient à son réglage. Valeur = nombre de crans pris stick poussé
+     * sur l'échelle précis, équilibré, vif (positif = plus vif, négatif = plus fin). La règle s'applique à tous les réglages et packs du jeu, chacun partant de son propre cran.
+     * Sports : R2 plus vive en déplacement (2K26 : de précis à vif). Jeux d'action et de tir : R2 plus vive qu'à l'arrêt, où elle est précise. F1 : R2 plus fine quand on braque.
      * Hypothèses d'après les commandes des jeux, à vérifier en jeu.
      */
     private val GACHETTE_STICK_JEU = mapOf(
-        "fc24|1" to "reactif", "nba2k26|1" to "reactif", "f1|1" to "precis",
-        "dav|1" to "equilibre", "w3|1" to "equilibre", "swo|1" to "equilibre", "horizon|1" to "equilibre", "cp2077|1" to "equilibre"
+        "fc24|1" to 1, "nba2k26|1" to 2, "f1|1" to -2,
+        "dav|1" to 1, "w3|1" to 1, "swo|1" to 1, "horizon|1" to 1, "cp2077|1" to 1
     )
 
-    /** Règle d'un jeu pour une gâchette : (valeur stick poussé, valeur stick relâché) ; null si le jeu n'en prévoit pas. */
-    private fun stickGachetteJeu(jeu: JeuReglage, side: Int): Pair<String, String>? {
-        val obj = GACHETTE_STICK_JEU["${jeu.id}|$side"] ?: return null
-        val pousse = cleGachettePourAction(jeu, side, actionPourJeu(jeu.id, side, obj)) ?: return null
-        val repos = cleGachettePourAction(jeu, side, reglagesOrigine(jeu)["act$side"]) ?: return null
+    /** Règle d'un jeu pour une gâchette : (valeur stick poussé, valeur stick relâché) ; null si le jeu n'en prévoit pas ou si le réglage est déjà au bout de l'échelle (ou à fond). */
+    private fun stickGachetteJeu(jeu: JeuReglage, side: Int, reglage: ReglageGachette?): Pair<String, String>? {
+        val pas = GACHETTE_STICK_JEU["${jeu.id}|$side"] ?: return null
+        val base = reglage?.base ?: reglagesOrigine(jeu)["act$side"] ?: return null
+        val obj = ACTIONS_GACHETTE.firstOrNull { it.id == base }?.objectif ?: return null
+        if (obj == "fond") return null
+        val echelle = listOf("precis", "equilibre", "reactif")
+        val nouveau = echelle[(echelle.indexOf(obj) + pas).coerceIn(0, 2)]
+        if (nouveau == obj) return null
+        val pousse = cleGachettePourAction(jeu, side, actionPourJeu(jeu.id, side, nouveau)) ?: return null
+        val repos = if (reglage != null) "${jeu.id}:${reglage.id}" else cleGachettePourAction(jeu, side, base) ?: return null
         return if (pousse == repos) null else pousse to repos
     }
 
@@ -4370,8 +4377,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 // Relâché : retour à l'entrée elle-même quand le réglage a une variante, sinon à l'action de base du jeu
                 val relacheC = if (reglage != null && propre != null) "${jeu.id}:${reglage.id}" else cleGachettePourAction(jeu, side, relacheR)
                 for ((c, v) in listOf("tient" to tientC, "relache" to relacheC)) { val k = "${c}_${pr}_${1 - side}"; if (v != null) ed.putString(k, v) else ed.remove(k) }
-                // Stick gauche poussé : la règle du jeu (préréglage seulement : un réglage propre garde ses règles à lui, donc aucune ici)
-                val dep = if (reglage == null) stickGachetteJeu(jeu, side) else null
+                // Stick gauche poussé : la règle du jeu, pour le préréglage comme pour chaque autre réglage et pack (chacun part de son propre cran)
+                val dep = stickGachetteJeu(jeu, side, reglage)
                 for (src in 0..1) {
                     val kP = "gPousse_${pr}_${src}_$side"; val kR = "gRepos_${pr}_${src}_$side"
                     if (src == 0 && dep != null) ed.putString(kP, dep.first).putString(kR, dep.second) else ed.remove(kP).remove(kR)
