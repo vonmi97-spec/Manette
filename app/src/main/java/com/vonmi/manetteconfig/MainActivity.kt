@@ -1639,27 +1639,27 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             "• Stick droit (mains levées / contest) très réactif : zone morte min. 2 %, max. 12 %, courbe forte au début.\n" +
             "• Stick gauche (glissements défensifs) précis : zone morte min. 3 %, max. 10 %.\n" +
             "• L2 (posture défensive) et R2 (sprint) en course courte, zone morte min. 1 %, max. 15 %.",
-            "Garde une palette arrière sur Triangle (contre) pour contester sans lâcher le stick droit, et l'interrupteur physique de L2 en position instantanée.",
+            "Garde une palette arrière sur Triangle (contre) pour contester sans lâcher le stick droit, et l'interrupteur physique de L2 en position instantanée. Dans 2K26, un simple appui sur L2 déclenche une protection rapide de la balle : la course courte la rend plus nette.",
             curve(1.2), curve(2.0), travelPoints(true), travelPoints(true), 3 to 10, 2 to 12, 1 to 15, 1 to 15),
         GamePreset("fc24", "EA FC 24 — Dribble, gestes techniques et défense", "⚽",
             "• Stick gauche (déplacement / dribble) vif et précis : zone morte min. 2 %, max. 8 %, courbe légèrement relevée pour les changements de direction.\n" +
             "• Stick droit (gestes techniques) : zone morte min. 5 % pour éviter les gestes involontaires, max. 15 % pour déclencher les gestes sans pousser à fond.\n" +
             "• L2 (jockey) en course courte : zone morte min. 1 %, max. 15 % — on passe en jockey dès l'appui.\n" +
             "• R2 (sprint) en course longue : zone morte min. 2 %, max. 10 % — garde le dosage progressif du sprint.",
-            "Mets l'interrupteur physique de L2 en position instantanée et laisse R2 en course standard pour pouvoir doser le sprint.",
+            "Mets l'interrupteur physique de L2 en position instantanée et laisse R2 en course standard pour pouvoir doser le sprint. Pour défendre en courant, tiens L2 et R2 ensemble (jockey en courant).",
             curve(1.3), curve(1.8), travelPoints(true), travelPoints(false), 2 to 8, 5 to 15, 1 to 15, 2 to 10),
         GamePreset("witcher3", "The Witcher 3 — Combat et signes", "🐺",
             "• L2 (contre-attaque / sens de sorceleur) et R2 (lancer un signe) en course courte : contres et signes plus rapides.\n" +
             "• Stick droit (caméra) stable : zone morte min. 4 %, max. 10 %, courbe légèrement relevée.\n" +
             "• Stick gauche (déplacements, esquives) : zone morte min. 3 %, max. 8 %.",
-            "Assigne une palette à Cercle (esquive) et une autre à X (roulade) pour esquiver sans lâcher la caméra.",
+            "Assigne une palette à Cercle (esquive) et une autre à X (roulade) pour esquiver sans lâcher la caméra. Pendant la parade (L2 tenue), la croix directionnelle gauche et droite change de signe.",
             curve(1.1), curve(1.3), travelPoints(true), travelPoints(true), 3 to 8, 4 to 10, 1 to 15, 1 to 15),
         GamePreset("horizonfw", "Horizon Forbidden West — Visée à l'arc", "🏹",
             "• Stick droit (visée) précis au centre : zone morte min. 3 %, max. 6 %, courbe douce pour les tirs sur les composants.\n" +
             "• L2 (viser) en course courte : l'arc se lève dès l'appui.\n" +
             "• R2 (tirer) en course courte, zone morte min. 1 %.\n" +
             "• Stick gauche : zone morte min. 3 %, max. 8 %.",
-            "Assigne une palette à Cercle (esquive) et une à R3 (concentration) pour garder le pouce sur la visée.",
+            "Assigne une palette à Cercle (esquive) et une à R3 (concentration) pour garder le pouce sur la visée. Hors visée, R2 maintenue lance l'attaque lourde au corps à corps : la course courte la rend plus réactive.",
             curve(1.1), precise(1.4), travelPoints(true), travelPoints(true), 3 to 8, 3 to 6, 1 to 15, 1 to 12),
         GamePreset("ghost", "Ghost of Tsushima — Sabre et arc", "⚔️",
             "• Stick droit (caméra / arc) précis : zone morte min. 3 %, max. 6 %, courbe douce.\n" +
@@ -1671,7 +1671,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             "• Stick gauche (direction) linéaire : zone morte min. 1 %, max. 3 % pour atteindre le braquage complet.\n" +
             "• L2 (frein) et R2 (accélérateur) en course longue et linéaire : zone morte min. 1 %, max. 3 % pour doser finement.\n" +
             "• La manette reste neutre : la linéarité se règle dans le menu Calibration du jeu.",
-            "Laisse les interrupteurs physiques des gâchettes en course standard. Règle ensuite la linéarité de direction et de frein dans Calibration (voir le message de Claude).",
+            "Laisse les interrupteurs physiques des gâchettes en course standard. Dans le jeu (Commandes > Calibration), valeurs courantes sur manette : Steering Deadzone 0, Steering Linearity 30 à 40, Steering Saturation 0 à 20 si le stick n'atteint pas le braquage maximal, Brake Linearity 25, Throttle Linearity 0 à 30.",
             curve(1.0), curve(1.0), travelPoints(false), travelPoints(false), 1 to 3, 5 to 10, 1 to 3, 1 to 3),
         GamePreset("outlaws", "Star Wars Outlaws — Blaster et speeder", "🔫",
             "• Stick droit (visée au blaster) précis : zone morte min. 3 %, max. 6 %, courbe douce au centre.\n" +
@@ -1682,9 +1682,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         GamePreset("veilguard", "Dragon Age: The Veilguard — Parades, esquives et tir", "🐉",
             "• Stick gauche (déplacements, esquives) vif : zone morte min. 3 %, max. 8 %.\n" +
             "• Stick droit (caméra, visée) précis au centre : zone morte min. 3 %, max. 8 %, courbe douce.\n" +
-            "• L2 et R2 (viser / tirer) en course courte : zone morte min. 1 %, max. 15 %.",
+            "• L2 (raccourcis de compétences) et R2 (viser, tirer) en course courte : zone morte min. 1 %, max. 15 %.",
             "La parade est sur L1 et l'esquive sur Cercle : mets chacune sur une palette arrière pour garder le pouce sur la caméra. " +
-            "Dans le jeu, tu peux aussi baisser les zones mortes des sticks et des gâchettes.",
+            "Dans le jeu, tu peux aussi baisser les zones mortes des sticks et des gâchettes. Les compétences se lancent en tenant L2 puis une touche : la course courte de L2 rend ces combinaisons plus nettes.",
             curve(1.15), precise(1.2), travelPoints(true), travelPoints(true), 3 to 8, 3 to 8, 1 to 15, 1 to 15),
         GamePreset("cyberpunk", "Cyberpunk 2077 — Gunfights, esquives et conduite", "🌃",
             "• Stick droit (visée) précis au centre : zone morte min. 3 %, max. 6 %, courbe douce pour viser tête et points faibles.\n" +
@@ -5491,24 +5491,24 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private val JEUX_REGLAGE = listOf(
         JeuReglage("fc24", "EA FC 24", "⚽",
             "EA FC 24 sur PS5 : dribble précis, feintes au stick droit, sprint avec R2, défense réactive",
-            "Stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 : courbe droite, zone 3 %. R2 (sprint) : départ plus vif, zone 2 %.",
-            intArrayOf(20, 12, 0, 60), intArrayOf(8, 6, 3, 2), intArrayOf(2, 1), intArrayOf(7, 3)),
+            "Stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 (jockey, tenu) : quart de course, courbe droite, zone 3 %. R2 (sprint) : 10 % de course, départ plus vif, zone 2 %.",
+            intArrayOf(20, 12, 0, 60), intArrayOf(8, 6, 3, 2), intArrayOf(2, 1), intArrayOf(4, 3)),
         JeuReglage("f1", "F1 2025", "🏎️",
             "F1 25 (EA Sports) sur PS5 : direction précise et progressive au stick gauche, accélérateur R2 et frein L2 progressifs et bien modulables, caméra au stick droit",
-            "Stick gauche (direction) : courbe douce pour une direction progressive, zone 5 %. Stick droit (caméra) : courbe droite, zone 8 %. L2 (frein) et R2 (accélérateur) : courbe droite pour doser finement, zone 2 %.",
-            intArrayOf(-30, 0, 0, 0), intArrayOf(5, 8, 2, 2), intArrayOf(9, 0), intArrayOf(7, 7)),
+            "Stick gauche (direction) : progressif en S, courbe très légère, zone 3 % (si tu règles Steering Linearity dans le jeu, passe ce stick en Normale 100 % pour ne pas adoucir deux fois). Stick droit (caméra) : courbe droite, zone 8 %. L2 (frein) et R2 (accélérateur) : courbe droite pour doser finement, zone 2 %.",
+            intArrayOf(-15, 0, 0, 0), intArrayOf(3, 8, 2, 2), intArrayOf(9, 0), intArrayOf(7, 7)),
         JeuReglage("dav", "Dragon Age: The Veilguard", "🐉",
             "Dragon Age The Veilguard sur PS5 : jeu d'action-RPG, déplacement fluide, caméra souple au stick droit, combats et compétences avec L2 et R2",
-            "Stick gauche : sensibilité normale, zone 8 %. Stick droit (caméra) : préréglage progressif en S, courbe douce, zone 8 %. Gâchettes : course complète, zone 2 %.",
-            intArrayOf(10, -10, 0, 0), intArrayOf(8, 8, 2, 2), intArrayOf(1, 9), intArrayOf(7, 7)),
+            "Stick gauche : sensibilité normale, zone 8 %. Stick droit (caméra) : préréglage progressif en S, courbe douce, zone 8 %. L2 (raccourcis de compétences) et R2 (viser, tirer) : course de 10 %, zone 2 %.",
+            intArrayOf(10, -10, 0, 0), intArrayOf(8, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 3)),
         JeuReglage("w3", "The Witcher 3: Wild Hunt", "🐺",
             "The Witcher 3 Wild Hunt sur PS5 : déplacement et esquives précis, caméra souple, signes et arbalète avec L2 et R2",
-            "Stick gauche : sensibilité normale, zone 10 % (anti-dérive des vieux sticks). Stick droit (caméra) : progressif en S, courbe douce, zone 8 %. L2/R2 : course complète, zone 2 %.",
-            intArrayOf(0, -10, 0, 0), intArrayOf(10, 8, 2, 2), intArrayOf(1, 9), intArrayOf(7, 7)),
+            "Stick gauche : sensibilité normale, zone 10 % (anti-dérive des vieux sticks). Stick droit (caméra) : progressif en S, courbe douce, zone 8 %. L2 (parade, sens de sorceleur) et R2 (signes) : course de 10 %, zone 2 %.",
+            intArrayOf(0, -10, 0, 0), intArrayOf(10, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 3)),
         JeuReglage("nba2k26", "NBA 2K26", "🏀",
             "NBA 2K26 sur PS5 : dribble réactif au stick gauche, tir précis au stick droit (Shot Stick), sprint avec R2, défense avec L2",
-            "Stick gauche (dribble) : préréglage réactif, zone 8 %. Stick droit (Shot Stick) : précision, courbe douce, zone 5 %. R2 (sprint) : course 10 %, L2 : course complète, zone 3 %.",
-            intArrayOf(20, -10, 0, 40), intArrayOf(8, 5, 3, 3), intArrayOf(2, 0), intArrayOf(7, 3)),
+            "Stick gauche (dribble) : préréglage réactif, zone 8 %. Stick droit (Shot Stick) : précision, courbe douce, zone 5 %. R2 (sprint) : course 10 %, L2 (protection, défense) : quart de course, zone 3 %.",
+            intArrayOf(20, -10, 0, 40), intArrayOf(8, 5, 3, 3), intArrayOf(2, 0), intArrayOf(4, 3)),
         JeuReglage("swo", "Star Wars Outlaws", "🚀",
             "Star Wars Outlaws sur PS5 : déplacement et couvertures précis, visée fine au stick droit, tir avec R2, visée avec L2",
             "Stick gauche : sensibilité normale, zone 8 %. Stick droit (visée) : visée fine, courbe douce, zone 6 %. L2 (viser) : gâchette longue, R2 (tirer) : quart de course, zone 3 %.",
@@ -6885,7 +6885,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     /** Quatre packs par jeu (compétitif, confort, précision, dynamique), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
     private val PACKS_JEU = listOf(
-        PackJeu("fc24", "competitif", "Compétitif", "", "feintes", "pression", ""),
+        PackJeu("fc24", "competitif", "Compétitif", "vifjockey", "feintes", "pression", ""),
         PackJeu("fc24", "confort", "Confort", "defense", "", "", "progressif"),
         PackJeu("fc24", "precision", "Précision", "dribble", "fines", "jockey", "dribble"),
         PackJeu("f1", "competitif", "Compétitif", "vive", "vive", "vif", "quali"),
@@ -6897,7 +6897,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         PackJeu("w3", "competitif", "Compétitif", "vif", "vive", "vive", ""),
         PackJeu("w3", "confort", "Confort", "", "signe", "", "progressif"),
         PackJeu("w3", "precision", "Précision", "precis", "", "sens", "dose"),
-        PackJeu("nba2k26", "competitif", "Compétitif", "", "vif", "vive", ""),
+        PackJeu("nba2k26", "competitif", "Compétitif", "vifprotec", "vif", "vive", ""),
         PackJeu("nba2k26", "confort", "Confort", "dribble", "equilibre", "", "progressif"),
         PackJeu("nba2k26", "precision", "Précision", "defense", "", "dos", "dribble"),
         PackJeu("swo", "competitif", "Compétitif", "vif", "vive", "vive", "vif"),
