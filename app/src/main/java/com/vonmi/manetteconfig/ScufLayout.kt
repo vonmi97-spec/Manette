@@ -12,7 +12,6 @@ import android.view.View
 data class Slot(val id: String, val label: String, val std: String?, val left: Boolean, val ax: Float, val ay: Float)
 
 object ScufLayout {
-    val SECTIONS = listOf("Retour", "Haut", "Touches G", "Avant", "Joysticks", "Gâchettes", "Réponse", "Avancé")
 
     val SLOTS: Map<Int, List<Slot>> = mapOf(
         0 to listOf(

@@ -242,41 +242,6 @@ fun processTrigger(v: Float, mode: TriggerMode, thresholdPct: Int): Float {
     }
 }
 
-/** Préréglages par type de jeu. */
-fun presets(): List<Profile> = listOf(
-    Profile("FPS (Call of Duty, Battlefield)",
-        leftDeadzone = 5, rightDeadzone = 4, rightSensitivity = 110,
-        leftCurve = Curve.LINEAR, rightCurve = Curve.DYNAMIC,
-        l2Mode = TriggerMode.SHORT, r2Mode = TriggerMode.HAIR, r2Threshold = 3
-    ).apply {
-        paddles["P1"] = "Croix"; paddles["P2"] = "Rond"; paddles["P3"] = "Carré"; paddles["P4"] = "R3"
-    },
-    Profile("Battle Royale (Fortnite, Warzone)",
-        leftDeadzone = 6, rightDeadzone = 5, rightSensitivity = 105,
-        rightCurve = Curve.EXPO, l2Mode = TriggerMode.SHORT, r2Mode = TriggerMode.SHORT
-    ).apply {
-        paddles["P1"] = "Croix"; paddles["P2"] = "Rond"; paddles["P3"] = "Triangle"; paddles["P4"] = "Carré"
-    },
-    Profile("Basket / Sport (NBA 2K, EA FC)",
-        leftDeadzone = 10, rightDeadzone = 10,
-        leftCurve = Curve.LINEAR, rightCurve = Curve.LINEAR
-    ).apply {
-        paddles["P1"] = "Carré"; paddles["P2"] = "Croix"; paddles["P3"] = "Rond"; paddles["P4"] = "Triangle"
-    },
-    Profile("Course (Gran Turismo, F1)",
-        leftDeadzone = 3, leftCurve = Curve.SMOOTH, leftSensitivity = 100,
-        l2Threshold = 0, r2Threshold = 0, vibration = 80
-    ).apply {
-        paddles["P1"] = "L1"; paddles["P2"] = "Carré"; paddles["P3"] = "Rond"; paddles["P4"] = "R1"
-    },
-    Profile("Combat (Street Fighter, Tekken)",
-        leftDeadzone = 12, leftCurve = Curve.AGGRESSIVE,
-        l2Mode = TriggerMode.HAIR, r2Mode = TriggerMode.HAIR
-    ).apply {
-        paddles["P1"] = "L1"; paddles["P2"] = "L2"; paddles["P3"] = "R2"; paddles["P4"] = "R1"
-    }
-)
-
 class ProfileStore(ctx: Context) {
     private val prefs = ctx.getSharedPreferences("profiles", Context.MODE_PRIVATE)
     val profiles = mutableListOf<Profile>()

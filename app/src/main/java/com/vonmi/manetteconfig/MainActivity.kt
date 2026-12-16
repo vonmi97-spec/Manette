@@ -26,7 +26,6 @@ import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -44,7 +43,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private lateinit var content: LinearLayout
     private lateinit var statusText: TextView
     private lateinit var profileText: TextView
-    private val tabButtons = mutableListOf<Button>()
     private var currentTab = 0
 
     // Vues du testeur (non nulles seulement sur l'onglet Test)
@@ -94,7 +92,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // Noms appris des codes (sorties = actions, entrées = boutons physiques)
     private val outNames = mutableMapOf<Int, String>()
     private val inNames = mutableMapOf<Int, String>()
-
 
     /** Enregistre l'erreur d'un plantage pour l'afficher à l'ouverture suivante. */
     private fun installCrashReporter() {
@@ -229,7 +226,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         inputManager.registerInputDeviceListener(this, Handler(Looper.getMainLooper()))
         refreshHeader()
         if (::content.isInitialized) setStreams(modeFor(currentTab))
-        main.removeCallbacks(pollAutoTick); if (pollAutoOn()) main.post(pollAutoTick)
     }
 
     override fun onDestroy() {
@@ -391,207 +387,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         (content.parent as? ScrollView)?.scrollTo(0, 0)
     }
 
-    private fun buildControllerTab() {
-        val list = controllers()
-        if (list.isEmpty()) {
-            content.addView(card(
-                title("Aucune manette"),
-                body("1. Mets la manette en mode appairage (bouton PS + Create/Share maintenus jusqu'au clignotement).\n" +
-                    "2. Sur le téléphone : Paramètres → Bluetooth → appairer le nouvel appareil.\n" +
-                    "3. Reviens ici : la manette s'affiche automatiquement.\n\nUn câble USB-C (OTG) fonctionne aussi.")
-            ))
-        }
-        for (d in list) {
-            val infos = StringBuilder()
-            infos.append("Identifiant : ${hex(d.vendorId)}:${hex(d.productId)}\n")
-            infos.append("Descripteur : ${d.descriptor.take(12)}…\n")
-            val axes = d.motionRanges.map { MotionEvent.axisToString(it.axis).removePrefix("AXIS_") }
-            infos.append("Axes : ${axes.joinToString()}\n")
-            if (Build.VERSION.SDK_INT >= 31) {
-                val bat = d.batteryState
-                if (bat.isPresent && !bat.capacity.isNaN()) infos.append("Batterie : ${(bat.capacity * 100).toInt()} %\n")
-                else infos.append("Batterie : non communiquée par la manette\n")
-            }
-            infos.append("Vibration : ${if (hasVibrator(d)) "disponible" else "non disponible sur ce téléphone"}")
-            val testBtn = button("Tester la vibration") { vibrate(d, 400) }
-            content.addView(card(title(d.name), body(infos.toString()), testBtn))
-        }
-        content.addView(card(
-            title("À savoir"),
-            body("Les onglets Test, Sticks, Gâchettes et Palettes travaillent sur ce que la manette envoie au téléphone. " +
-                "L'onglet SCUF ⚡ se connecte au canal de configuration de la SCUF Omega et écrit les assignations " +
-                "des palettes directement dans sa mémoire.")
-        ))
-    }
-
-    private fun buildTestTab() {
-        val p = store.active
-        content.addView(body("Bouge les sticks et appuie sur les touches. Gris = signal brut, couleur = après tes réglages du profil « ${p.name} »."))
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        leftStick = StickView(this, "Stick gauche").also { row.addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }) }
-        rightStick = StickView(this, "Stick droit").also { row.addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
-        content.addView(card(row))
-        l2View = TriggerView(this, "L2"); r2View = TriggerView(this, "R2")
-        content.addView(card(l2View!!, r2View!!))
-
-        val buttons = listOf(
-            KeyEvent.KEYCODE_BUTTON_A to "Croix", KeyEvent.KEYCODE_BUTTON_B to "Rond",
-            KeyEvent.KEYCODE_BUTTON_X to "Carré", KeyEvent.KEYCODE_BUTTON_Y to "Triangle",
-            KeyEvent.KEYCODE_BUTTON_L1 to "L1", KeyEvent.KEYCODE_BUTTON_R1 to "R1",
-            KeyEvent.KEYCODE_BUTTON_L2 to "L2", KeyEvent.KEYCODE_BUTTON_R2 to "R2",
-            KeyEvent.KEYCODE_BUTTON_THUMBL to "L3", KeyEvent.KEYCODE_BUTTON_THUMBR to "R3",
-            KeyEvent.KEYCODE_DPAD_UP to "Haut", KeyEvent.KEYCODE_DPAD_DOWN to "Bas",
-            KeyEvent.KEYCODE_DPAD_LEFT to "Gauche", KeyEvent.KEYCODE_DPAD_RIGHT to "Droite",
-            KeyEvent.KEYCODE_BUTTON_SELECT to "Create", KeyEvent.KEYCODE_BUTTON_START to "Options",
-            KeyEvent.KEYCODE_BUTTON_MODE to "PS"
-        )
-        val map = mutableMapOf<Int, ButtonLamp>()
-        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        buttons.chunked(4).forEach { chunk ->
-            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            chunk.forEach { (code, name) ->
-                val lamp = ButtonLamp(this, name)
-                map[code] = lamp
-                r.addView(lamp, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            }
-            repeat(4 - chunk.size) { r.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)) }
-            grid.addView(r)
-        }
-        lamps = map
-        lastKeyText = body("Dernière touche : —")
-        content.addView(card(grid, lastKeyText!!))
-    }
-
-    private fun buildSticksTab() {
-        val p = store.active
-        for (left in listOf(true, false)) {
-            val curveView = CurveView(this)
-            fun upd() = if (left) curveView.set(p.leftDeadzone, p.leftSensitivity, p.leftCurve)
-                        else curveView.set(p.rightDeadzone, p.rightSensitivity, p.rightCurve)
-            upd()
-            content.addView(card(
-                title(if (left) "Stick gauche (déplacement)" else "Stick droit (visée / caméra)"),
-                curveView,
-                slider("Zone morte", 0, 30, if (left) p.leftDeadzone else p.rightDeadzone, "%") {
-                    if (left) p.leftDeadzone = it else p.rightDeadzone = it; upd(); store.save()
-                },
-                slider("Sensibilité", 50, 150, if (left) p.leftSensitivity else p.rightSensitivity, "%") {
-                    if (left) p.leftSensitivity = it else p.rightSensitivity = it; upd(); store.save()
-                },
-                label("Courbe de réponse"),
-                spinner(Curve.values().map { it.label }, (if (left) p.leftCurve else p.rightCurve).ordinal) {
-                    if (left) p.leftCurve = Curve.values()[it] else p.rightCurve = Curve.values()[it]; upd(); store.save()
-                },
-                check("Inverser l'axe vertical", if (left) p.invertLeftY else p.invertRightY) {
-                    if (left) p.invertLeftY = it else p.invertRightY = it; store.save()
-                }
-            ))
-        }
-        content.addView(body("Astuce : vérifie le résultat en direct dans l'onglet Test."))
-    }
-
-    private fun buildTriggersTab() {
-        val p = store.active
-        for (left in listOf(true, false)) {
-            content.addView(card(
-                title(if (left) "Gâchette L2" else "Gâchette R2"),
-                label("Mode"),
-                spinner(TriggerMode.values().map { it.label }, (if (left) p.l2Mode else p.r2Mode).ordinal) {
-                    if (left) p.l2Mode = TriggerMode.values()[it] else p.r2Mode = TriggerMode.values()[it]; store.save()
-                },
-                slider("Seuil de déclenchement", 0, 40, if (left) p.l2Threshold else p.r2Threshold, "%") {
-                    if (left) p.l2Threshold = it else p.r2Threshold = it; store.save()
-                }
-            ))
-        }
-        content.addView(card(
-            title("Vibration"),
-            slider("Intensité", 0, 100, p.vibration, "%") { p.vibration = it; store.save() },
-            button("Tester") { controllers().firstOrNull()?.let { vibrate(it, 400) } ?: toast("Aucune manette connectée") }
-        ))
-        content.addView(body("Les verrous physiques de gâchettes (bloquée / débloquée) se règlent sur la manette elle-même ; " +
-            "le mode « Course courte » simule ici l'effet pour le testeur et sert de référence dans ton profil."))
-    }
-
-    private fun buildPaddlesTab() {
-        val p = store.active
-        paddleCheckText = TextView(this).apply {
-            text = "Appuie sur une palette de la manette…"; textSize = 20f; setTextColor(ACCENT)
-            typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(12))
-        }
-        content.addView(card(
-            title("Vérifier une palette"),
-            body("Appuie sur une palette, un bouton SAX ou une touche G : l'appli affiche la touche réellement envoyée par la manette."),
-            paddleCheckText!!
-        ))
-        val rows = mutableListOf<View>(title("Assignations du profil « ${p.name} »"))
-        for ((key, name) in PADDLES) {
-            rows.add(label(name))
-            rows.add(spinner(TARGETS, TARGETS.indexOf(p.paddles[key] ?: "Aucune").coerceAtLeast(0)) {
-                p.paddles[key] = TARGETS[it]; store.save()
-            })
-        }
-        content.addView(card(*rows.toTypedArray()))
-        content.addView(body("L'assignation se programme sur la manette (procédure du bouton de profil décrite dans sa notice, " +
-            "ou appli officielle du fabricant). Cette fiche te sert d'aide-mémoire par jeu, et la zone ci-dessus confirme que la programmation a bien pris."))
-    }
-
-    private fun buildProfilesTab() {
-        val names = store.profiles.map { it.name }
-        content.addView(card(
-            title("Profil actif"),
-            spinner(names, store.activeIndex) { store.activeIndex = it; store.save(); refreshHeader() },
-            button("Nouveau profil") {
-                askName("Profil ${store.profiles.size + 1}") { n ->
-                    store.profiles.add(Profile(n)); store.activeIndex = store.profiles.size - 1; saveAndReload()
-                }
-            },
-            button("Dupliquer") {
-                askName(store.active.name + " (copie)") { n ->
-                    store.profiles.add(store.active.copyAs(n)); store.activeIndex = store.profiles.size - 1; saveAndReload()
-                }
-            },
-            button("Renommer") { askName(store.active.name) { n -> store.active.name = n; saveAndReload() } },
-            button("Supprimer") {
-                if (store.profiles.size <= 1) { toast("Il faut garder au moins un profil"); return@button }
-                AlertDialog.Builder(this).setMessage("Supprimer « ${store.active.name} » ?")
-                    .setPositiveButton("Supprimer") { _, _ ->
-                        store.profiles.removeAt(store.activeIndex); store.activeIndex = 0; saveAndReload()
-                    }.setNegativeButton("Annuler", null).show()
-            }
-        ))
-        content.addView(card(
-            title("Préréglages par type de jeu"),
-            body("Ajoute un profil prêt à l'emploi, puis ajuste-le."),
-            *presets().map { pr ->
-                button(pr.name) {
-                    store.profiles.add(pr); store.activeIndex = store.profiles.size - 1; saveAndReload()
-                    toast("Profil « ${pr.name} » ajouté")
-                }
-            }.toTypedArray()
-        ))
-        content.addView(card(
-            title("Sauvegarde"),
-            button("Partager le profil actif") {
-                val i = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"; putExtra(Intent.EXTRA_TEXT, store.active.toJson().toString(2))
-                }
-                startActivity(Intent.createChooser(i, "Partager le profil"))
-            },
-            button("Importer depuis le presse-papiers") {
-                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val txt = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
-                try {
-                    val pr = Profile.fromJson(JSONObject(txt ?: ""))
-                    store.profiles.add(pr); store.activeIndex = store.profiles.size - 1; saveAndReload()
-                    toast("Profil importé")
-                } catch (e: Exception) { toast("Copie d'abord un profil partagé (texte JSON)") }
-            }
-        ))
-    }
-
-    private fun saveAndReload() { store.save(); refreshHeader(); showTab(currentTab) }
-
     // ---------- Écriture dans la mémoire SCUF ----------
 
     private fun hex2(v: Int) = "0x" + String.format("%02X", v)
@@ -626,9 +421,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun relire() { if (scuf.ready) readConfig(scufProfile) else { toast("Connexion à la manette…"); autoConnect() } }
 
-    /** Le choix du profil est maintenant dans l'en-tête (toujours visible). */
-    private fun profileSelector(): View = View(this).apply { visibility = View.GONE }
-
     // ----- Mode Boost -----
 
     private val BOOST = listOf("Léger", "Fort", "Max", "Très lent", "Ultra lent", "Ultra max", "Infini ∞", "Sans limite ♾️")
@@ -660,8 +452,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private fun nomsCotes(sel: Set<String>) =
         if (sel.size == 4) "partout" else Cotes.TOUS.indices.filter { Cotes.TOUS[it] in sel }.joinToString { NOMS_COTES[it].lowercase() }
-    private val STICK_CODES = listOf(0x63, 0x11)
-    private val TRIGGER_CODES = listOf(0x65, 0x15)
 
     /** Réglages modifiés par le boost : 0 = sticks et gâchettes, 1 = sticks, 2 = gâchettes. */
     private fun boostCible(pr: Int): Int {
@@ -1051,48 +841,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         return prefs.getBoolean("neutre_${pr}_${kind}_${cat}_$side", prefs.getBoolean("neutre_${pr}_${kind}_$cat", false))
     }
-
-    /** Courbe très raide au départ avec 11 points rapprochés au début : à 2 % de course ≈ 45 %, à 12 % ≈ 98 %. */
-    private fun courbeRaide(): List<Pair<Int, Int>> =
-        listOf(0, 1, 2, 3, 5, 8, 12, 20, 40, 70, 100).map { x ->
-            x to Math.round(100.0 * (1.0 - Math.pow(1.0 - x / 100.0, 30.0))).toInt().coerceIn(0, 100)
-        }
-
-    private fun essaiCourbeRaide(code: Int) {
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        val pr = scufProfile
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val raide = courbeRaide()
-        for (side in 0..1) {
-            val orig = points(cfg[cfgKey(code, pr, side)])
-            val pk = "cbAvant_${pr}_${code}_$side"
-            if (!prefs.contains(pk) && orig != null && orig.size == 11) prefs.edit().putString(pk, ptsToStr(orig)).apply()
-            sendCurve(code, side, raide)
-        }
-        main.postDelayed({
-            val lus = (0..1).map { points(cfg[cfgKey(code, pr, it)]) }
-            toast(when {
-                lus.all { it == raide } -> "✔ La manette a gardé les 11 points rapprochés : le début de course est raide"
-                lus.all { it != null } -> "⚠ La manette a modifié les points. Lu : ${lus[0]?.joinToString(" ") { "${it.first}:${it.second}" }}"
-                else -> "⚠ Pas de réponse : touche « Relire »"
-            })
-            main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 100)
-        }, 2000)
-    }
-
-    private fun remettreCourbeRaide(code: Int) {
-        val pr = scufProfile
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        for (side in 0..1) {
-            val pk = "cbAvant_${pr}_${code}_$side"
-            prefs.getString(pk, null)?.let { strToPts(it) }?.let { sendCurve(code, side, it) }
-            prefs.edit().remove(pk).apply()
-        }
-        toast("Courbe d'avant l'essai remise")
-        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
-    }
-
-    private fun neutreActif(pr: Int) = listOf("stick", "trig").any { k -> NEUTRE_CATS.any { neutre(pr, k, it) } }
 
     /** Interrupteurs « Réglages actifs » : chaque catégorie coupée est mise en neutre (zones à 0, courbe linéaire, anti-dérive coupée). */
     private fun neutreCard(kind: String): View {
@@ -1701,51 +1449,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         i * 10 to if (i == 0) 0 else (Math.pow(x, p) * 100).toInt().coerceIn(0, 100)
     }
 
-    private fun applyGame(g: GamePreset) {
-        if (!layersReady()) return
-        val pr = scufProfile
-        getSharedPreferences("etat", MODE_PRIVATE).edit().putString("game_$pr", g.id).apply()
-        applyLayers()
-        toast("Préréglage ${g.titre.substringBefore(" —")} appliqué au profil ${pr + 1} ${g.emoji}")
-    }
-
-    private fun restoreGame() {
-        if (!layersReady()) return
-        val pr = scufProfile
-        getSharedPreferences("etat", MODE_PRIVATE).edit().remove("game_$pr").apply()
-        applyLayers()
-        toast("Jeu désactivé sur le profil ${pr + 1}")
-    }
-
-    /** Taux de réponse choisi pour un jeu (indice dans POLLING_HZ), ou null pour ne rien changer. */
-    private fun tauxJeu(id: String) = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollJeu_$id", -1)
-        .takeIf { it in 0..3 }
-
-    /** Taux de réponse appliqué par le Boost : indice dans POLLING_HZ, 250 Hz par défaut (limite de la PS5). */
-    private fun tauxBoost() = 1   // 250 Hz
-
-    private fun gamesCard(ids: Set<String>? = null): View {
-        val pr = scufProfile
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        migrateLayers(pr)
-        val actif = jeuActif(pr)
-        val v = mutableListOf<View>(
-            title("🎮 Préréglages de jeux" + (actif?.let { " — actif : ${it.titre.substringBefore(" —")}" } ?: "")),
-            body("Réglages automatiques adaptés à chaque jeu, pour les sticks et gâchettes du profil ${pr + 1}.")
-        )
-        for (g in gamePresets().filter { ids == null || it.id in ids }) {
-            v.add(switchRow("${g.emoji} ${g.titre}", actif?.id == g.id) { on ->
-                if (!scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return@switchRow }
-                if (on) applyGame(g) else restoreGame()
-                main.postDelayed({ rebuildKeepScroll() }, 1700)
-            })
-            v.add(body(g.description + "\n💡 " + g.astuce))
-        }
-        v.add(body("Activer un jeu applique ses réglages tout de suite ; le taux de réponse (polling) reste celui choisi dans les réglages. Le désactiver remet tes réglages d'avant. Les autres modes actifs se combinent avec lui. L'appli relit ensuite la manette pour vérifier."))
-        prefs.getString("verif_$pr", null)?.let { v.add(label(it)) }
-        return card(*v.toTypedArray())
-    }
-
     // ----- Mouvements en direct -----
 
     private var liveL: StickView? = null
@@ -1774,59 +1477,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** 0 = aucun flux, 1 = sticks, 2 = gâchettes. */
-    // ----- Polling automatique selon l'activité des sticks -----
-    private fun pollAutoOn() = false   // fonction retirée
-    private var pollAutoHaut = false
-    private val DELAIS_AUTO = listOf(15, 30, 60, 120)
-    private fun pollAutoIdxHaut() = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollAutoHautIdx", 3).coerceIn(0, 3)
-    private fun pollAutoIdxBas() = getSharedPreferences("etat", MODE_PRIVATE).getInt("pollAutoBasIdx", 1).coerceIn(0, 3)
-    private fun pollAutoDelai() = DELAIS_AUTO[getSharedPreferences("etat", MODE_PRIVATE).getInt("pollAutoDelaiIdx", 2).coerceIn(0, 3)] * 1000L
-    private fun pollAutoPref(cle: String, v: Int) { getSharedPreferences("etat", MODE_PRIVATE).edit().putInt(cle, v).apply(); pollAutoHaut = false; rebuildKeepScroll() }
-    private var dernierMouvement = 0L
-    private var dernierChangement = 0L
-    private val pollAutoTick = object : Runnable {
-        override fun run() {
-            if (!pollAutoOn()) return
-            if (scuf.ready && pollAutoHaut && System.currentTimeMillis() - dernierMouvement > pollAutoDelai()) pollAutoEcrire(false)
-            main.postDelayed(this, 1000)
-        }
-    }
-
-    /** Taux haut (1000 Hz) pendant que les sticks bougent, taux de repos (250 Hz) après 3 s d'immobilité. */
-    private fun pollAutoEcrire(haut: Boolean) {
-        if (haut == pollAutoHaut) return
-        val now = System.currentTimeMillis()
-        if (now - dernierChangement < 15000) return
-        dernierChangement = now
-        pollAutoHaut = haut
-        scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, if (haut) pollAutoIdxHaut() else pollAutoIdxBas()))
-    }
-
-    private fun pollAutoMouvement(x1: Float, y1: Float, x2: Float, y2: Float) {
-        if (!pollAutoOn() || !scuf.ready) return
-        if (maxOf(kotlin.math.abs(x1), kotlin.math.abs(y1), kotlin.math.abs(x2), kotlin.math.abs(y2)) > 0.15f) {
-            dernierMouvement = System.currentTimeMillis()
-            pollAutoEcrire(true)
-        }
-    }
-
-    private fun pollAutoActiver(on: Boolean) {
-        getSharedPreferences("etat", MODE_PRIVATE).edit().putBoolean("pollAuto", on).apply()
-        main.removeCallbacks(pollAutoTick)
-        if (on) {
-            if (!scuf.ready) toast("Connecte la manette : le polling automatique démarrera ensuite")
-            pollAutoHaut = false; dernierMouvement = 0L
-            main.post(pollAutoTick)
-        } else if (scuf.ready) {
-            pollAutoHaut = false
-            scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, pollAutoIdxBas()))
-        }
-        streaming = -1
-        setStreams(modeFor(currentTab))
-    }
-
     private fun setStreams(modeDemande: Int) {
-        val mode = if (pollAutoOn()) 1 else modeDemande
+        val mode = modeDemande
         if (!scuf.ready) { streaming = 0; return }
         if (streaming == mode) return
         when (streaming) {
@@ -1930,7 +1582,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 liveR?.let { it.zoneInt = zone16(0x11, 1, 0); it.zoneExt = zone16(0x11, 1, 2); it.preset = zonesDePreset(0x11, 1) }
                 liveL?.set(v(0), v(1), v(2), v(3), 0)
                 liveR?.set(v(4), v(5), v(6), v(7), 0)
-                pollAutoMouvement(v(0), v(1), v(4), v(5))
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
                 if (assistPhase in 1..2) assistFeed(v(0), v(1), v(4), v(5))
             }
@@ -1970,29 +1621,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             content.addView(assistantCard())
             buildAdvanced(true)
         }
-    }
-
-    // ----- Réglage pour extension de gâchette (levier plus long) -----
-    private fun extensionCard(): View {
-        val niveaux = listOf("Courte (100 % à 65 %)" to 65, "Moyenne (100 % à 50 %)" to 50, "Longue (100 % à 35 %)" to 35)
-        return card(
-            title("Extension de gâchette"),
-            body("Avec une extension, le bout de la gâchette parcourt plus de distance : on atteint donc 100 % plus tôt. Choisis la taille de ton extension : l'appli règle la course sur L2 et R2 (courbe réduite, zone intérieure 2 %, zone extérieure 5 %)."),
-            chipRow(niveaux.map { it.first }, -1, ACCENT2) { i -> appliquerExtension(niveaux[i].second) },
-            button("↩ Revenir à la course normale") { appliquerExtension(100) }
-        )
-    }
-
-    private fun appliquerExtension(fin: Int) {
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        if (!layersReady()) { toast("Lis d'abord les réglages : touche « Relire »"); return }
-        for (side in 0..1) {
-            val pts = (0..100 step 10).map { x -> x to (x * 100 / fin).coerceAtMost(100) }
-            writeTriggerCurve(side, pts)
-            if (fin < 100) writeAdv(0x15, side, false) { it[1] = 2; it[3] = 5 }
-        }
-        toast(if (fin < 100) "Extension réglée : 100 % atteint à $fin % de course" else "Course normale remise (zones inchangées)")
-        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
     }
 
     // ----- Écran Gâchettes : page simple + Avancé -----
@@ -2179,26 +1807,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return listOf(chips, rows)
     }
 
-    /** Anneau posé sur le stick : la course est limitée, 100 % doit être atteint à l'amplitude restante. */
-    private val ANNEAUX = listOf(90, 80, 70, 60)
-    /** Types d'anneau : souple (course peu réduite), moyen, dur (course très réduite). */
-    private val TYPES_ANNEAU = listOf("Anneau souple" to 85, "Anneau moyen" to 75, "Anneau dur" to 65)
-    private var anneauCible = 0
-
     private fun anneauFin(pr: Int, side: Int) =
         getSharedPreferences("etat", MODE_PRIVATE).getInt("anneau_${pr}_$side", -1).takeIf { it >= 0 }
-
-    private fun anneauCard(): View {
-        val actif = (0..1).any { anneauFin(scufProfile, it) != null }
-        return card(*(listOf(
-            title("⭕ Anneau de précision" + if (actif) " — actif" else ""),
-            body("Avec un anneau posé sur le stick, la course est plus courte. Choisis l'anneau le plus proche : 100 % est " +
-                "atteint plus tôt et la réponse est vive dès le début du mouvement (anneau fin : 90 %, anneau épais : 60 %). Types : souple = 85 %, moyen = 75 %, dur = 65 %. Pour mesurer : « Avancé » → Assistant, il donne " +
-                "l'amplitude atteinte ; prends la valeur égale ou juste en dessous. Ne le cumule pas avec le réglage de " +
-                "l'assistant. Retire le préréglage quand tu enlèves l'anneau. Profil ${scufProfile + 1}.")
-        ) + presetSwitches("anneau", listOf("Les deux", "Gauche", "Droit"), TYPES_ANNEAU.map { "${it.first} : 100 % à ${it.second} % de course" } + ANNEAUX.map { "100 % à $it % de course" }, TYPES_ANNEAU.map { it.second } + ANNEAUX,
-            { anneauCible }, { anneauCible = it })).toTypedArray())
-    }
 
     private fun sensitivityCard(): View {
         val actif = (0..1).any { sensIndex(scufProfile, it) != null }
@@ -2715,92 +2325,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             .setNegativeButton("Annuler", null).show()
     }
 
-    /** Courbes relues dans la manette, modes compris. */
-    private fun courbesCard(sticks: Boolean, gachettes: Boolean): View {
-        val v = mutableListOf<View>(title("Courbes dans la manette"))
-        if (sticks) v.add(curvesRow(0x63, "Joystick gauche", "Joystick droit"))
-        if (gachettes) v.add(curvesRow(0x65, "Gâchette L2", "Gâchette R2"))
-        if (sticks) v.add(deuxCourbesTest())
-        if (sticks) v.addAll(debutMouViews("sticks", 0x63, 0x11, "des deux sticks"))
-        if (gachettes) v.addAll(debutMouViews("gachettes", 0x65, 0x15, "des deux gâchettes"))
-        if (sticks) v.addAll(boutonsCopie(true))
-        if (gachettes) v.addAll(boutonsCopie(false))
-        return card(*v.toTypedArray())
-    }
-
-    /** Recopie d'un côté sur l'autre la courbe, les zones mortes, les réglages avancés et la course (profil actif). */
-    private fun copierReglages(stick: Boolean, de: Int) {
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        val vers = 1 - de
-        val pr = scufProfile
-        val courbe = if (stick) 0x63 else 0x65
-        val blocs = if (stick) listOf(0x11, 0x13) else listOf(0x15, 0x17)
-        val noms = if (stick) listOf("stick gauche", "stick droit") else listOf("L2", "R2")
-        val pts = points(cfg[cfgKey(courbe, pr, de)])
-        if (pts == null) { toast("Réglages de ${noms[de]} pas encore lus : appuie sur « Relire »"); return }
-        AlertDialog.Builder(this).setMessage("Copier tous les réglages de ${noms[de]} sur ${noms[vers]} (profil ${pr + 1}) ?")
-            .setPositiveButton("Copier") { _, _ ->
-                sendCurve(courbe, vers, pts)
-                for (code in blocs) {
-                    val p = cfg[cfgKey(code, pr, de)]
-                    if (p != null && p.size >= 4 && p[2].toInt() == 0) sendBlock(code, vers, p.copyOfRange(3, p.size))
-                }
-                val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-                for (k in listOf("course", "sens")) {
-                    val v = prefs.getInt("${k}_${pr}_$de", -1)
-                    if (v >= 0) prefs.edit().putInt("${k}_${pr}_$vers", v).apply() else prefs.edit().remove("${k}_${pr}_$vers").apply()
-                }
-                startVerify()
-                toast("${noms[de]} copié sur ${noms[vers]} : appuie sur « Relire » pour vérifier")
-                rebuildKeepScroll()
-            }.setNegativeButton("Annuler", null).show()
-    }
-
-    private fun boutonsCopie(stick: Boolean): List<View> {
-        val n = if (stick) listOf("stick gauche", "stick droit") else listOf("L2", "R2")
-        return listOf(
-            button("Copier ${n[0]} vers ${n[1]}") { copierReglages(stick, 0) },
-            button("Copier ${n[1]} vers ${n[0]}") { copierReglages(stick, 1) }
-        )
-    }
-
-    /** Réglage en un geste : zone coupée au début de la course (zone morte minimale) + courbe molle (+) ou vive (−) au départ. */
-    private fun debutMouViews(famille: String, codeCourbe: Int, codeAdv: Int, nom: String): List<View> {
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        var zone = prefs.getInt("mou_${famille}_zone", if (famille == "sticks") 5 else 2)
-        var doux = prefs.getInt("mou_${famille}_vif", 0)
-        fun appliquer(cotes: IntRange = 0..1) {
-            if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-            val p = if (doux >= 0) 1.0 + doux / 40.0 else 1.0 / (1.0 + (-doux) / 40.0)
-            val pts = (0..10).map { i -> i * 10 to (if (i == 0) 0 else if (i == 10) 100 else (Math.pow(i / 10.0, p) * 100).toInt().coerceIn(0, 100)) }
-            for (side in cotes) {
-                sendCurve(codeCourbe, side, pts)
-                writeAdv(codeAdv, side) { it[1] = zone.toByte() }
-            }
-            startVerify()
-            toast("Réglage envoyé : appuie sur « Relire » pour voir ce que la manette a gardé")
-        }
-        return listOf(
-            title("Réponse vive / molle ($nom)"),
-            body("Zone coupée : début de course ignoré (zone morte minimale, 0 à 15 %). " +
-                "Début de course : valeurs négatives = réponse VIVE (forte dès les petits mouvements), positives = molle, 0 = linéaire. " +
-                "Le 100 % est toujours atteint en fin de course."),
-            slider("Zone coupée", 0, 15, zone, "%") { zone = it; prefs.edit().putInt("mou_${famille}_zone", it).apply() },
-            slider("Début de course (− vif / + mou)", -100, 100, doux, "") { doux = it; prefs.edit().putInt("mou_${famille}_vif", it).apply() },
-            button("⚡ Réponse vive (zone ${if (famille == "sticks") 5 else 1} %, courbe relevée)") {
-                zone = if (famille == "sticks") 5 else 1; doux = -60
-                prefs.edit().putInt("mou_${famille}_zone", zone).putInt("mou_${famille}_vif", -60).apply()
-                appliquer(); rebuildKeepScroll()
-            },
-            *(if (famille == "gachettes") arrayOf(button("⚡ Rendre R2 plus vive (R2 seulement, zone 0 %)") {
-                zone = 0; doux = -70
-                prefs.edit().putInt("mou_${famille}_zone", 0).putInt("mou_${famille}_vif", -70).apply()
-                appliquer(1..1); rebuildKeepScroll()
-            }) else emptyArray<View>()),
-            button("Appliquer les curseurs aux deux côtés") { appliquer() }
-        )
-    }
-
     private fun buildButtons() {
         scufSection = scufSection.coerceIn(0, 3)
         if (boutonsAvance) {
@@ -2855,32 +2379,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private var socdMode: Int? = null
-
-    /** Les icônes et leur ordre sont ceux de l'appli SCUF officielle. */
-    private val SOCD_MODES = listOf("◁ + ▷", "◁ + ▶", "◀ + ▷", "▲ / ▽", "◀ + ▶")
-
-    private fun socdCard(): View {
-        val actuel = socdMode
-        val nom = actuel?.let { if (it == 0) "Neutre" else "mode ${it + 1} (${SOCD_MODES.getOrNull(it) ?: "?"})" }
-        val v = mutableListOf<View>(
-            title("↔️ SOCD (directions opposées)"),
-            body("Ce que fait la manette quand deux directions opposées de la croix sont pressées ensemble. " +
-                "Réglage commun aux 3 profils.\nActuel : ${nom ?: "pas encore lu"}"),
-            body("Mêmes icônes, dans le même ordre, que l'appli SCUF officielle : touche-les là-bas pour lire leur description. " +
-                "Le premier est Neutre. En compétition, vérifie que le mode choisi est autorisé.")
-        )
-        SOCD_MODES.forEachIndexed { i, icone ->
-            v.add(switchRow(if (i == 0) "Neutre   $icone" else "Mode ${i + 1}   $icone", actuel == i) { on ->
-                if (!scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return@switchRow }
-                // Désactiver un mode revient à Neutre.
-                scuf.send(ScufProtocol.read(ScufProtocol.WRITE_SOCD, if (on) i else 0))
-                scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD))
-                main.postDelayed({ rebuildKeepScroll() }, 1500)
-            })
-        }
-        v.add(button("Relire") { if (scuf.ready) scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD)) else toast("Connecte d'abord la manette") })
-        return card(*v.toTypedArray())
-    }
 
     // ----- Détection automatique des touches assignées -----
 
@@ -3045,11 +2543,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         )
     }
 
-    // ----- Touche de clavier (+ modificateurs) sur un bouton ou une palette -----
-    private var comboIn: Int? = null
-    private var comboKey: Int? = null
-    private val comboMods = mutableSetOf<Int>()
-
     private val MODIFS = listOf("Ctrl" to 0xE0, "Shift" to 0xE1, "Alt" to 0xE2, "Win" to 0xE3)
     private val TOUCHES_CLAVIER: List<Pair<String, Int>> =
         ('A'..'Z').mapIndexed { i, c -> c.toString() to 0x04 + i } +
@@ -3064,64 +2557,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return "Clavier : " + (mods + touche).joinToString(" + ")
     }
 
-    /** Combinaisons « une touche » envoyées comme touche de clavier (Maj + lettre) : seul format que la manette accepte pour ça. */
-    private val FUSION_CLAVIER = mapOf("R1 + Rond" to 0x12, "R1 + Triangle" to 0x17)   // O et T (codes USB HID)
-
-    private val COMBOS_FUSION = listOf("R1 + Rond" to ("R1" to "Rond"), "R1 + Triangle" to ("R1" to "Triangle"))
-
     private fun actionTexte(code: Int, sortie: Int?): String {
         val nomFusion = getSharedPreferences("etat", MODE_PRIVATE).getString("comboOut_${scufProfile}_$code", null)
         return ScufProtocol.clavier[code]?.let { if (nomFusion != null) "$nomFusion (combinaison)" else clavierTexte(it) }
             ?: sortie?.let { outName(it) } ?: "désactivée"
-    }
-
-    private fun comboEntrees(): List<Pair<String, Int>> {
-        val pal = physMap().entries.sortedBy { it.key }.map { "Palette ${it.key}" to it.value }
-        val std = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
-        val connus = (pal + std).map { it.second }.toSet()
-        val extras = (if (remapProfile == scufProfile) lastRemap else emptyList()).map { it.first }
-            .filter { it !in connus }.map { "Palette / touche supplémentaire ${hex2(it)}" to it }
-        return pal + extras + std
-    }
-
-    private fun comboNom(code: Int?) = code?.let { c -> comboEntrees().firstOrNull { it.second == c }?.first ?: outName(c) } ?: "à choisir"
-
-    private fun comboChoix(titre: String, liste: List<Pair<String, Int>>, set: (Int) -> Unit) {
-        AlertDialog.Builder(this).setTitle(titre)
-            .setItems(liste.map { it.first }.toTypedArray()) { _, i -> set(liste[i].second); rebuildKeepScroll() }
-            .setNegativeButton("Annuler", null).show()
-    }
-
-    private fun comboCard(): View {
-        val pr = scufProfile
-        val v = mutableListOf<View>(
-            title("⌨️ Touche de clavier — profil ${pr + 1}"),
-            body("Comme « Clavier » dans l'appli SCUF : une touche et jusqu'à 3 modificateurs (Ctrl, Shift, Alt, Win) sur un bouton ou une palette. " +
-                "Utile sur PC ou Android ; sur PS5 une touche de clavier ne fait rien. Lis d'abord la table (bouton « Relire »).")
-        )
-        v.add(button("Bouton ou palette : ${comboNom(comboIn)}") { comboChoix("Bouton ou palette", comboEntrees()) { comboIn = it } })
-        v.add(button("Touche : ${TOUCHES_CLAVIER.firstOrNull { it.second == comboKey }?.first ?: "à choisir"}") {
-            comboChoix("Touche", TOUCHES_CLAVIER) { comboKey = it }
-        })
-        v.add(label("Modificateurs (3 au maximum)"))
-        for ((nom, code) in MODIFS) {
-            v.add(switchRow(nom, code in comboMods) { on ->
-                if (on) { if (comboMods.size >= 3) { toast("3 modificateurs au maximum"); rebuildKeepScroll(); return@switchRow }; comboMods.add(code) }
-                else comboMods.remove(code)
-            })
-        }
-        v.add(button("Appliquer") { comboAppliquer() })
-        v.add(label("Deux boutons de manette (PS5)"))
-        v.add(body("Expérimental : la manette peut l'enregistrer sans l'exécuter sur la console. Choisis le bouton ou la palette ci-dessus, " +
-            "puis deux boutons de manette (ou un raccourci), et touche « Valider ». « Retirer » remet l'assignation d'avant."))
-        v.add(button("Premier bouton de manette : ${comboNom(comboA)}") { comboChoix("Premier bouton", BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }) { comboA = it } })
-        v.add(button("Deuxième bouton de manette : ${comboNom(comboB)}") { comboChoix("Deuxième bouton", BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }) { comboB = it } })
-        v.add(label("Raccourcis"))
-        v.add(twoButtons("R1 + Rond", { comboA = stdCode("R1"); comboB = stdCode("Rond"); rebuildKeepScroll() },
-            "R1 + Triangle", { comboA = stdCode("R1"); comboB = stdCode("Triangle"); rebuildKeepScroll() }))
-        v.add(button("Valider") { comboManette(1) })
-        v.add(button("Retirer la touche de clavier de ce bouton") { comboRetirer() })
-        return card(*v.toTypedArray())
     }
 
     /** Choix de deux boutons de manette, puis envoi d'une seule entrée « deux touches » pour la touche [code]. */
@@ -3150,36 +2589,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             .setNegativeButton("Annuler", null).show()
         dlg.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
     }
-
-    private var comboA: Int? = null
-    private var comboB: Int? = null
-
-    private fun comboManette(essai: Int) {
-        val pr = scufProfile
-        val i = comboIn; val x = comboA; val y = comboB
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        if (i == null || x == null || y == null) { toast("Choisis le bouton et les deux boutons de manette"); return }
-        if (remapProfile != pr || lastRemap.isEmpty()) { toast("Lis d'abord la table : bouton « Relire »"); return }
-        val avant = lastRemap.firstOrNull { it.first == i }
-        val cle = "palOrig_${pr}_$i"
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        if (avant?.second != null && !prefs.contains(cle)) prefs.edit().putInt(cle, avant.second!!).apply()
-        scuf.send(when (essai) {
-            1 -> ScufProtocol.writeRemapBrut(pr, i, 2, x, y, 0, 0)
-            2 -> ScufProtocol.writeRemapBrut(pr, i, 3, x, y, 0, 0)
-            else -> ScufProtocol.writeRemapBrut(pr, i, 1, x, y)
-        })
-        scuf.send(ScufProtocol.readRemap(pr))
-        toast("Combinaison envoyée")
-        main.postDelayed({ rebuildKeepScroll() }, 1500)
-    }
-
-    /** Réglage en un geste pour FC 24 : R1 sur la palette gauche haute, Triangle sur la palette droite haute (SAX inchangées). */
-    private fun fc24Card(): View = card(
-        title("Réglage FC 24 (palettes)"),
-        body("Met R1 sur la palette arrière gauche haute et Triangle sur la palette arrière droite haute. Tir placé : palette R1 + SAX droit (Rond). Passe de précision : palette R1 + palette Triangle. Les SAX (Croix, Rond) ne sont pas modifiées."),
-        button("Appliquer le réglage FC 24") { appliquerFc24() }
-    )
 
     // ----- Mémo de mes zones mortes (sticks et gâchettes) -----
     private val BLOCS_ZONES = listOf(0x11 to 0, 0x11 to 1, 0x15 to 0, 0x15 to 1)
@@ -3308,49 +2717,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
     }
 
-    private fun appliquerFc24() = appliquerPalettes(listOf("P1" to "R1", "P3" to "Triangle"), "FC 24")
-
-    /** Réglage 2K26 : actions rapides sur les 4 palettes arrière. */
-    private fun k26Card(): View = card(
-        title("Réglage 2K26 (actions rapides)"),
-        body("Met les actions rapides sur les palettes arrière : haute gauche = Carré (tir), basse gauche = Triangle (passe lobée / alley-oop), haute droite = Croix (passe), basse droite = Rond (passe rapide / vol). Tu gardes les pouces sur les sticks."),
-        button("Appliquer le réglage 2K26") { appliquerPalettes(listOf("P1" to "Carré", "P2" to "Triangle", "P3" to "Croix", "P4" to "Rond"), "2K26") }
-    )
-
-    /** Réglage Dragon Age: The Veilguard : actions de combat sur les palettes. */
-    private fun dragonCard(): View = card(
-        title("Réglage Dragon Age Veilguard"),
-        body("Met les actions de combat sur les palettes arrière pour garder le stick droit (caméra) libre : haute gauche = Croix (esquive / saut), basse gauche = Rond (parade), haute droite = Carré (attaque légère), basse droite = Triangle (attaque lourde)."),
-        button("Appliquer le réglage Veilguard") { appliquerPalettes(listOf("P1" to "Croix", "P2" to "Rond", "P3" to "Carré", "P4" to "Triangle"), "Veilguard") }
-    )
-
-    private fun appliquerPalettes(plan: List<Pair<String, String>>, nom: String) {
-        val pr = scufProfile
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        if (remapProfile != pr || lastRemap.isEmpty()) { toast("Lis d'abord la table : bouton « Relire »"); return }
-        val paires = plan.map { (slot, out) -> Triple(slot, slotInput(ScufLayout.ALL_SLOTS.first { it.id == slot }), stdCode(out)) }
-        val manque = paires.flatMap { (slot, i, o) ->
-            listOfNotNull(if (i == null) "palette $slot" else null, if (o == null) "action ${plan.first { it.first == slot }.second}" else null)
-        }.distinct()
-        if (manque.isNotEmpty()) {
-            AlertDialog.Builder(this).setTitle("Réglage impossible pour l'instant")
-                .setMessage("L'appli ne connaît pas encore : ${manque.joinToString(", ")}.\n\nOuvre l'onglet Arrière, assigne une fois chaque palette (l'appli la reconnaît quand tu la presses) et nomme les actions, puis relance ce réglage.")
-                .setPositiveButton("OK", null).show()
-            return
-        }
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        for ((_, input, sortie) in paires) {
-            val avant = lastRemap.firstOrNull { it.first == input!! }?.second
-            val cle = "palOrig_${pr}_$input"
-            if (avant != null && !prefs.contains(cle)) prefs.edit().putInt(cle, avant).apply()
-            prefs.edit().remove("comboOut_${pr}_$input").apply()
-            scuf.send(ScufProtocol.writeRemap(pr, input!!, sortie!!))
-        }
-        scuf.send(ScufProtocol.readRemap(pr))
-        verifierEcriture(paires.last().second!!, paires.last().third!!)
-        toast("Réglage $nom envoyé")
-    }
-
     private var verifEnCours: Triple<Int, Int?, Boolean>? = null
 
     /** Attend la vraie réponse de la manette à la relecture (pas un délai fixe), puis dit si le réglage est gardé. */
@@ -3375,159 +2741,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 "\n\nTable brute :\n$tableBrute\n\nEnvoie-moi une capture de ce message.")
             .setPositiveButton("OK", null).show()
         rebuildKeepScroll()
-    }
-
-    // ----- Exploration prudente des codes d'action inconnus -----
-    private var explIn: Int? = null
-    private var explCode = 0x11
-
-    private fun explorationCard(): View {
-        val pr = scufProfile
-        val actuel = explIn?.let { i -> lastRemap.firstOrNull { it.first == i }?.second }
-        return card(
-            title("🔬 Explorer les codes d'action — profil ${pr + 1}"),
-            body("Expérimental. Écris un code d'action inconnu sur une palette, puis appuie dessus sur la console pour voir ce qu'il fait. " +
-                "Les codes 0x01 à 0x10 sont les boutons connus ; les autres sont à découvrir. L'assignation d'avant est mémorisée : « Remettre » la rétablit. " +
-                "Essaie sur une palette dont tu peux te passer."),
-            button("Palette ou bouton : ${comboNom(explIn)}") { comboChoix("Palette ou bouton", comboEntrees()) { explIn = it } },
-            label("Code à essayer : ${hex2(explCode)}" + (if (explIn != null) "   (actuel : ${actuel?.let { hex2(it) } ?: "désactivé"})" else "")),
-            twoButtons("− 1", { explCode = (explCode - 1) and 0xFF; rebuildKeepScroll() }, "+ 1", { explCode = (explCode + 1) and 0xFF; rebuildKeepScroll() }),
-            twoButtons("− 16", { explCode = (explCode - 16) and 0xFF; rebuildKeepScroll() }, "+ 16", { explCode = (explCode + 16) and 0xFF; rebuildKeepScroll() }),
-            button("Écrire ce code") { explorerEcrire() },
-            button("Remettre l'assignation d'avant") { explorerRemettre() })
-    }
-
-    private fun explorerEcrire() {
-        val pr = scufProfile
-        val i = explIn
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        if (i == null) { toast("Choisis d'abord la palette"); return }
-        if (remapProfile != pr || lastRemap.isEmpty()) { toast("Lis d'abord la table : bouton « Relire »"); return }
-        val cle = "palOrig_${pr}_$i"
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val avant = lastRemap.firstOrNull { it.first == i }?.second
-        if (avant != null && !prefs.contains(cle)) prefs.edit().putInt(cle, avant).apply()
-        scuf.send(ScufProtocol.writeRemap(pr, i, explCode))
-        scuf.send(ScufProtocol.readRemap(pr))
-        verifierEcriture(i, explCode)
-    }
-
-    private fun explorerRemettre() {
-        val pr = scufProfile
-        val i = explIn
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        if (i == null) { toast("Choisis d'abord la palette"); return }
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val cle = "palOrig_${pr}_$i"
-        val o = prefs.getInt(cle, -1)
-        if (o < 0) { toast("Rien de mémorisé pour cette palette"); return }
-        scuf.send(ScufProtocol.writeRemap(pr, i, o))
-        prefs.edit().remove(cle).apply()
-        scuf.send(ScufProtocol.readRemap(pr))
-        verifierEcriture(i, o)
-    }
-
-    private fun comboAppliquer() {
-        val pr = scufProfile
-        val i = comboIn; val k = comboKey
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        if (i == null || k == null) { toast("Choisis le bouton et la touche"); return }
-        if (remapProfile != pr || lastRemap.isEmpty()) { toast("Lis d'abord la table : bouton « Relire »"); return }
-        val avant = lastRemap.firstOrNull { it.first == i }
-        val cle = "palOrig_${pr}_$i"
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        if (avant?.second != null && !prefs.contains(cle)) prefs.edit().putInt(cle, avant.second!!).apply()
-        scuf.send(ScufProtocol.writeRemapClavier(pr, i, k, *comboMods.sorted().toIntArray()))
-        scuf.send(ScufProtocol.readRemap(pr))
-        verifierEcriture(i, null, clavier = true)
-    }
-
-    private fun comboRetirer() {
-        val pr = scufProfile
-        val i = comboIn
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        if (i == null) { toast("Choisis d'abord le bouton"); return }
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val cle = "palOrig_${pr}_$i"
-        val o = prefs.getInt(cle, -1)
-        scuf.send(if (o >= 0) ScufProtocol.writeRemap(pr, i, o) else ScufProtocol.writeRemapOff(pr, i))
-        prefs.edit().remove(cle).apply()
-        scuf.send(ScufProtocol.readRemap(pr))
-        toast(if (o >= 0) "Assignation d'avant remise" else "Touche retirée (bouton désactivé)")
-        main.postDelayed({ rebuildKeepScroll() }, 1500)
-    }
-
-    // ----- Palettes (touches supplémentaires) assignées aux directions pour le SOCD -----
-    private fun palettesCard(): View {
-        val pr = scufProfile
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val std = BOUTONS_STANDARD.mapNotNull { stdCode(it) }.toSet()
-        val lue = if (remapProfile == pr) lastRemap else emptyList()
-        val extras = lue.filter { it.first !in std }
-        val dirs = listOf("Haut", "Bas", "Gauche", "Droite").mapNotNull { n -> stdCode(n)?.let { n to it } }
-        val v = mutableListOf<View>(
-            title("🕹️ Palettes en directions (SOCD) — profil ${pr + 1}"),
-            body("Assigne une palette ou touche supplémentaire à Haut, Bas, Gauche ou Droite : le mode SOCD choisi plus bas gère alors " +
-                "deux directions opposées pressées ensemble, y compris depuis les palettes. L'ancienne assignation est mémorisée pour pouvoir la remettre.")
-        )
-        if (extras.isEmpty()) v.add(body("Aucune touche supplémentaire lue : connecte la manette puis « Relire »."))
-        for ((code, sortie) in extras) {
-            val nom = inNames[code] ?: "Touche supplémentaire ${hex2(code)}"
-            val actuel = actionTexte(code, sortie)
-            v.add(label("$nom → $actuel"))
-            v.add(chipRow(dirs.map { it.first }, dirs.indexOfFirst { it.second == sortie }, ACCENT) { i ->
-                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }
-                val cle = "palOrig_${pr}_$code"
-                if (!prefs.contains(cle)) prefs.edit().putInt(cle, sortie ?: -1).apply()
-                scuf.send(ScufProtocol.writeRemap(pr, code, dirs[i].second))
-                scuf.send(ScufProtocol.readRemap(pr))
-                verifierEcriture(code, dirs[i].second)
-            })
-            if (prefs.getInt("palOrig_${pr}_$code", -1) >= 0) v.add(button("Remettre l'ancienne assignation") {
-                val o = prefs.getInt("palOrig_${pr}_$code", -1)
-                scuf.send(ScufProtocol.writeRemap(pr, code, o))
-                scuf.send(ScufProtocol.readRemap(pr))
-                prefs.edit().remove("palOrig_${pr}_$code").apply()
-                main.postDelayed({ rebuildKeepScroll() }, 1500)
-            })
-        }
-        v.add(button("Relire") { relire() })
-        return card(*v.toTypedArray())
-    }
-
-    // ----- Remapper les directions de la croix (touches SOCD) -----
-    private fun croixCard(): View {
-        val pr = scufProfile
-        val lue = (if (remapProfile == pr) lastRemap else emptyList()).toMap()
-        val noms = listOf("Haut", "Bas", "Gauche", "Droite")
-        val sorties = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
-        val v = mutableListOf<View>(
-            title("✚ Remapper la croix (SOCD) — profil ${pr + 1}"),
-            body("Change l'action de chaque direction : par exemple Haut qui envoie Bas, ou Gauche qui envoie un bouton. " +
-                "Le SOCD s'applique ensuite aux directions obtenues.")
-        )
-        for (n in noms) {
-            val code = stdCode(n) ?: continue
-            val actuel = if (code in lue) lue[code]?.let { outName(it) } ?: "désactivée" else "pas encore lue"
-            v.add(button("$n → $actuel") {
-                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
-                AlertDialog.Builder(this).setTitle("$n envoie…")
-                    .setItems(sorties.map { it.first }.toTypedArray()) { _, i ->
-                        scuf.send(ScufProtocol.writeRemap(pr, code, sorties[i].second))
-                        scuf.send(ScufProtocol.readRemap(pr))
-                        verifierEcriture(code, sorties[i].second)
-                    }.setNegativeButton("Annuler", null).show()
-            })
-        }
-        v.add(twoButtons("Relire", { relire() }, "Remettre la croix", {
-            if (!scuf.ready) toast("Connecte d'abord la manette")
-            else {
-                noms.forEach { n -> stdCode(n)?.let { scuf.send(ScufProtocol.writeRemap(pr, it, it)) } }
-                scuf.send(ScufProtocol.readRemap(pr))
-                main.postDelayed({ rebuildKeepScroll() }, 1500)
-            }
-        }))
-        return card(*v.toTypedArray())
     }
 
     /** Remet d'un coup l'assignation d'origine : boutons standard, croix et palettes modifiées par l'appli. */
@@ -4069,29 +3282,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         toast("Octets remis : ${o.joinToString(" ")}")
     }
 
-    /** Écrit une zone (jusqu'à 50 %), mémorise la valeur d'avant et vérifie ce que la manette a réellement gardé. */
-    private fun essaiZone(code: Int, side: Int, idx: Int, x: Int) {
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val cle = "dzAvant_${scufProfile}_${code}_$side"
-        if (!prefs.contains(cle)) {
-            val a = advByte(code, side, 1); val b = advByte(code, side, 3)
-            if (a != null && b != null) prefs.edit().putString(cle, "$a,$b").apply()
-        }
-        val key = cfgKey(code, scufProfile, side)
-        writeAdv(code, side, false) { it[idx] = x.toByte() }
-        memoBloc(code, side)
-        val envoye = cfg[key]   // si la relecture de la manette arrive, cette valeur est remplacée par une autre
-        main.postDelayed({
-            val lu = advByte(code, side, idx)
-            toast(when {
-                cfg[key] === envoye -> "⚠ Pas de réponse de la manette à la relecture : touche « Relire »"
-                lu == x -> "✔ La manette a gardé $x %"
-                else -> "⚠ Demandé $x %, la manette a gardé $lu %"
-            })
-            main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 100)
-        }, 1500)
-    }
-
     private fun remettreZones(code: Int, side: Int) {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val cle = "dzAvant_${scufProfile}_${code}_$side"
@@ -4102,60 +3292,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         prefs.edit().remove(cle).apply()
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 300)
         toast("Zones remises : intérieure ${p[0]} %, extérieure ${p[1]} %")
-    }
-
-    /** Paramètres avancés, comme l'écran « Paramètres avancés » de l'appli officielle. */
-    private var essaiEnCours = false
-
-    /**
-     * Essai d'un code de résolution inconnu (3, après 0 = 8, 1 = 10, 2 = 12 bits) : envoi, relecture,
-     * puis remise de la valeur d'avant, elle aussi relue.
-     */
-    private fun essaiResolution(code: Int, side: Int, index: Int) {
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        if (essaiEnCours) { toast("Un essai est déjà en cours"); return }
-        val pr = scufProfile
-        val cle = cfgKey(code, pr, side)
-        val lu = cfg[cle]
-        if (lu == null || lu.size < index + 4 || lu[2].toInt() != 0) { toast("Réglage pas encore lu : appuie sur « Relire »"); return }
-        val avant = lu.copyOfRange(3, lu.size)
-        if (avant[index].toInt() !in 0..2) { toast("Remets d'abord 12 bits"); return }
-        fun envoyer(data: ByteArray) {
-            val args = intArrayOf(pr, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
-            cfg.remove(cle)   // seule une vraie relecture doit remplir la valeur
-            scuf.send(ScufProtocol.read(code + 1, *args))
-            scuf.send(ScufProtocol.read(code, pr, side))
-        }
-        fun relu(): Int? = cfg[cle]?.takeIf { it.size >= index + 4 && it[2].toInt() == 0 }?.get(3 + index)?.toInt()
-        essaiEnCours = true
-        toast("Essai en cours, ne touche à rien…")
-        envoyer(avant.copyOf().also { it[index] = 3 })
-        main.postDelayed({
-            val pendant = relu()
-            envoyer(avant)
-            main.postDelayed({
-                essaiEnCours = false
-                val apres = relu()
-                val resultat = when (pendant) {
-                    null -> "Pas de réponse de la manette pendant l'essai."
-                    3 -> "La manette a gardé le code 3. Cela ne prouve pas qu'elle mesure plus finement que 12 bits."
-                    else -> "La manette a refusé le code 3 : 12 bits reste son maximum connu."
-                }
-                val retour = if (apres == avant[index].toInt()) "Réglage d'avant remis et vérifié ✔"
-                    else "⚠ Retour non confirmé : touche « Relire » puis choisis 12 bits."
-                AlertDialog.Builder(this).setTitle("Résultat de l'essai")
-                    .setMessage("$resultat\n\n$retour").setPositiveButton("OK", null).show()
-                rebuildKeepScroll()
-            }, 2000)
-        }, 2000)
-    }
-
-    private fun boutonEssai(code: Int, side: Int, index: Int) = button("Essai expérimental : au-delà de 12 bits") {
-        AlertDialog.Builder(this).setTitle("Essai non garanti")
-            .setMessage("Aucun code au-delà de 12 bits n'est connu. L'appli envoie le code suivant, relit la manette, " +
-                "puis remet ton réglage. La manette peut mal réagir : si c'est le cas, éteins-la et rallume-la.")
-            .setPositiveButton("Essayer") { _, _ -> essaiResolution(code, side, index) }
-            .setNegativeButton("Annuler", null).show()
     }
 
     private fun buildAdvanced(stick: Boolean) {
@@ -4205,76 +3341,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             if (cfg[cfgKey(if (stick) 0x13 else 0x17, scufProfile, side)] == null) v.add(body("Pas encore lu : connecte la manette puis « Relire »."))
             content.addView(card(*v.toTypedArray()))
         }
-    }
-
-    /** Écrit un octet inconnu d'un bloc, mémorise l'ancienne valeur et vérifie ce que la manette a gardé. */
-    private fun essaiOctet(code: Int, side: Int, idx: Int, valeur: Int) {
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val cle = "octAvant_${scufProfile}_${code}_${side}_$idx"
-        advByte(code, side, idx)?.let { if (!prefs.contains(cle)) prefs.edit().putInt(cle, it).apply() }
-        val key = cfgKey(code, scufProfile, side)
-        writeAdv(code, side, false) { it[idx] = valeur.toByte() }
-        val envoye = cfg[key]
-        main.postDelayed({
-            val lu = advByte(code, side, idx)
-            toast(when {
-                cfg[key] === envoye -> "⚠ Pas de réponse de la manette : touche « Relire »"
-                lu == valeur -> "✔ La manette a gardé $valeur dans l'octet [$idx]"
-                else -> "⚠ Demandé $valeur, la manette a gardé $lu"
-            })
-            main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 100)
-        }, 1500)
-    }
-
-    /** Octets bruts des blocs de réglage : sert à chercher des réglages cachés (forme, etc.). */
-    private fun octetsBrutsCard(codes: List<Int>, side: Int, nom: String): View {
-        val v = mutableListOf<View>(title("Octets bruts — $nom"))
-        v.add(body("Contenu complet de chaque bloc lu dans la manette (profil ${scufProfile + 1}). Octet 0 = premier octet de données, après l'en-tête profil/côté. Envoie-moi cet affichage si tu cherches un réglage caché."))
-        for (code in codes) {
-            val p = cfg[cfgKey(code, scufProfile, side)]
-            val hex = if (p == null) "pas encore lu : « Relire »"
-                else p.copyOfRange(minOf(3, p.size), p.size).withIndex().joinToString("  ") { (i, b) -> "[$i]=%02X".format(b.toInt() and 0xFF) }
-            v.add(label("Bloc 0x%02X (%d octets)".format(code, p?.let { maxOf(0, it.size - 3) } ?: 0)))
-            v.add(body(hex).apply { typeface = android.graphics.Typeface.MONOSPACE; setTextIsSelectable(true) })
-        }
-        return card(*v.toTypedArray())
-    }
-
-    /**
-     * Essai d'un code de taux inconnu (4, après 0 à 3 = 125 à 1000 Hz) : envoi, relecture,
-     * puis remise du taux d'avant, lui aussi relu.
-     */
-    private fun essaiPolling() {
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        if (essaiEnCours) { toast("Un essai est déjà en cours"); return }
-        val avant = pollingIdx
-        if (avant == null || avant !in ScufProtocol.POLLING_HZ.indices) { toast("Choisis d'abord un taux connu et touche « Relire »"); return }
-        fun envoyer(code: Int) {
-            pollingIdx = null   // seule une vraie relecture doit remplir la valeur
-            scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, code))
-            scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
-        }
-        essaiEnCours = true
-        toast("Essai en cours, ne touche à rien…")
-        envoyer(4)
-        main.postDelayed({
-            val pendant = pollingIdx
-            envoyer(avant)
-            main.postDelayed({
-                essaiEnCours = false
-                val resultat = when (pendant) {
-                    null -> "Pas de réponse de la manette pendant l'essai."
-                    4 -> "La manette a gardé le code 4. Cela ne prouve pas qu'elle dépasse 1000 Hz."
-                    else -> "La manette a refusé le code 4 : 1000 Hz reste son maximum connu."
-                }
-                val retour = if (pollingIdx == avant) "Taux d'avant (${ScufProtocol.POLLING_HZ[avant]} Hz) remis et vérifié ✔"
-                    else "⚠ Retour non confirmé : touche « Relire » puis choisis ${ScufProtocol.POLLING_HZ[avant]} Hz."
-                if (pollingIdx == null) pollingIdx = avant
-                AlertDialog.Builder(this).setTitle("Résultat de l'essai")
-                    .setMessage("$resultat\n\n$retour").setPositiveButton("OK", null).show()
-                rebuildKeepScroll()
-            }, 2000)
-        }, 2000)
     }
 
     private fun buildPollingSection() {
@@ -4327,59 +3393,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) })
         }
         return HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) }
-    }
-
-    /** Éditeurs « Personnalisé » : on part de la courbe enregistrée dans la manette et on déplace chaque point. */
-    private fun buildCustomEditors(stick: Boolean) {
-        val read = if (stick) 0x63 else 0x65
-        for (side in 0..1) {
-            val nom = if (stick) (if (side == 0) "joystick gauche" else "joystick droit") else (if (side == 0) "gâchette L2" else "gâchette R2")
-            val txt = body("")
-            fun fmt(p: List<Pair<Int, Int>>) = "Réponse : " + listOf(25, 50, 75).joinToString("  ·  ") { x -> "à $x % de course → ${CurvePoints.at(p, x)} %" }
-            val ed = EditablePointsView(this) { p -> txt.text = fmt(p) }
-            val actuelle = points(cfg[cfgKey(read, scufProfile, side)])
-            if (actuelle != null && actuelle.size == 11) ed.setPoints(actuelle)
-            txt.text = fmt(ed.points())
-            content.addView(card(
-                title("Personnalisé — $nom (profil ${scufProfile + 1})"),
-                body(if (actuelle != null) "Courbe actuelle de la manette. Fais glisser les jauges : en haut de la liste = petit enfoncement, jauge pleine = réponse forte."
-                     else "Courbe pas encore lue (connecte la manette puis « Relire »). Fais glisser les jauges."),
-                ed, txt,
-                LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    addView(button("Linéaire") { ed.setPoints((0..10).map { it * 10 to it * 10 }); txt.text = fmt(ed.points()) },
-                        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
-                    addView(button("Actuelle") {
-                        val a = points(cfg[cfgKey(read, scufProfile, side)])
-                        if (a != null && a.size == 11) { ed.setPoints(a); txt.text = fmt(ed.points()) } else toast("Pas encore lue")
-                    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                },
-                button("Écrire dans la manette") {
-                    if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
-                    val pts = ed.points()
-                    AlertDialog.Builder(this).setMessage("Écrire cette courbe pour le $nom dans le profil ${scufProfile + 1} ?")
-                        .setPositiveButton("Écrire") { _, _ ->
-                            val args = mutableListOf(scufProfile, side, pts.size)
-                            pts.forEach { args.add(it.first); args.add(it.second) }
-                            envoiMs[cfgKey(read, scufProfile, side)] = System.currentTimeMillis()
-                            scuf.send(ScufProtocol.read(read + 1, *args.toIntArray()))
-                            scuf.send(ScufProtocol.read(read, scufProfile, side))
-                        }.setNegativeButton("Annuler", null).show()
-                }
-            ))
-        }
-        content.addView(body("Ou pars d'un préréglage :"))
-    }
-
-    private fun buildCurrentCurves(code: Int, what: String) {
-        val views = mutableListOf<View>(title("$what — réglage actuel (profil ${scufProfile + 1})"))
-        for (side in 0..1) {
-            val nom = if (code == 0x63) (if (side == 0) "gauche" else "droit") else (if (side == 0) "L2" else "R2")
-            views.add(label("$what $nom"))
-            val pts = points(cfg[cfgKey(code, scufProfile, side)])
-            if (pts != null) views.add(PointsView(this).apply { set(pts) }) else views.add(body("pas encore lu — connecte la manette"))
-        }
-        content.addView(card(*views.toTypedArray()))
     }
 
     // ----- Boutons : schéma comme l'appli officielle -----
@@ -4453,17 +3466,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         sw.isChecked = etat == true
         sw.isEnabled = etat != null
         sw.setOnCheckedChangeListener { _, c -> inverserGachettes(c) }
-    }
-
-    private fun inversionCard(): View {
-        val sw = switchRow("Inverser L2 et R2", false) { inverserGachettes(it) } as android.widget.Switch
-        inversionSwitch = sw
-        majInversion()
-        val aide = if (stdCode("L2") == null || stdCode("R2") == null)
-            "L2 et R2 ne sont pas encore identifiés : donne leurs noms dans Paramètres → « Noms des boutons et actions »."
-        else "La gâchette gauche envoie R2 et la droite L2, sur ce profil seulement. " +
-            "Éteint : chaque gâchette reprend son action normale. N'active pas en plus l'inversion de la PS5."
-        return card(title("Gâchettes inversées — profil ${scufProfile + 1}"), sw, body(aide))
     }
 
     private fun updateLayout() {
@@ -4701,12 +3703,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             text = bleLog.joinToString("\n")
         }
         content.addView(card(title("Journal des échanges"), bleLogText!!))
-    }
-
-    private fun inputHint(code: Int): String = when {
-        lastRemap.any { it.first == code && it.second != null && code >= 0x11 } -> "  (assignée)"
-        code >= 0x11 -> "  (bouton supplémentaire)"
-        else -> ""
     }
 
     private fun outName(o: Int) = outNames[o] ?: "Action ${hex2(o)}"
@@ -5129,93 +4125,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return if (croissante && atteint <= 60) 1 else 2
     }
 
-    private fun buildTriggerTravel() {
-        val views = mutableListOf<View>(
-            title("Course des gâchettes"),
-            body("Course courte : la gâchette donne 100 % à mi-course (tir plus rapide). Course longue : toute la course est utilisée (conduite, précision).\n" +
-                "Pour un vrai déclic instantané, utilise aussi l'interrupteur de gâchette au dos de la manette.")
-        )
-        for (side in 0..1) {
-            val nom = if (side == 0) "L2" else "R2"
-            val pts = points(cfg[cfgKey(0x65, scufProfile, side)])
-            val type = travelType(pts)
-            views.add(label("Gâchette $nom — course détectée : " + when (type) {
-                1 -> "courte"; 0 -> "longue"; 2 -> "personnalisée"; else -> "pas encore lue"
-            }))
-            views.add(switchRow("Course courte", type == 1) { on ->
-                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@switchRow }
-                writeTriggerCurve(side, travelPoints(on))
-                toast("$nom : course ${if (on) "courte" else "longue"}")
-            })
-        }
-        views.add(body("Interrupteur activé = course courte, désactivé = course longue."))
-        content.addView(card(*views.toTypedArray()))
-    }
-
-    private fun buildTriggerEditors() {
-        for (side in 0..1) {
-            val nom = if (side == 0) "L2" else "R2"
-            val preview = PointsView(this)
-            val txt = body("")
-            fun upd() { val p = triggerPoints(side); preview.set(p); txt.text = "Points : " + p.joinToString(" ") { "${it.first}→${it.second}" } }
-            upd()
-            content.addView(card(
-                title("Régler la gâchette $nom"),
-                preview, txt,
-                label("Comportement"),
-                spinner(TRIG_ALL, trigMode[side]) { trigMode[side] = it; upd() },
-                slider("Début de course (zone morte)", 0, 60, trigStart[side], "%") { trigStart[side] = it; upd() },
-                slider("Fin de course (100 % atteint à)", 1, 100, trigEnd[side], "%") { trigEnd[side] = it; upd() },
-                button("Écrire dans la manette (profil ${scufProfile + 1})") {
-                    if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
-                    val pts = triggerPoints(side)
-                    AlertDialog.Builder(this)
-                        .setMessage("Écrire cette courbe pour la gâchette $nom dans le profil ${scufProfile + 1} ?")
-                        .setPositiveButton("Écrire") { _, _ -> writeTriggerCurve(side, pts) }
-                        .setNegativeButton("Annuler", null).show()
-                }
-            ))
-        }
-    }
-
-    private fun buildStickEditors() {
-        for (side in 0..1) {
-            val nom = if (side == 0) "gauche" else "droit"
-            val preview = PointsView(this)
-            val txt = body("")
-            fun upd() { val p = stickPoints(side); preview.set(p); txt.text = "Points : " + p.joinToString(" ") { "${it.first}→${it.second}" } }
-            upd()
-            content.addView(card(
-                title("Régler le stick $nom"),
-                preview, txt,
-                label("Type de courbe"),
-                spinner(Curve.values().map { it.label }, stickType[side]) { stickType[side] = it; upd() },
-                slider("Zone morte", 0, 30, stickDz[side], "%") { stickDz[side] = it; upd() },
-                slider("Sensibilité", 50, 150, stickSens[side], "%") { stickSens[side] = it; upd() },
-                button("Écrire dans la manette (profil ${scufProfile + 1})") {
-                    if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
-                    val pts = stickPoints(side)
-                    AlertDialog.Builder(this)
-                        .setMessage("Écrire cette courbe pour le stick $nom dans le profil ${scufProfile + 1} ?")
-                        .setPositiveButton("Écrire") { _, _ ->
-                            val args = mutableListOf(scufProfile, side, pts.size)
-                            pts.forEach { args.add(it.first); args.add(it.second) }
-                            scuf.send(ScufProtocol.read(0x64, *args.toIntArray()))
-                            scuf.send(ScufProtocol.read(0x63, scufProfile, side))
-                        }
-                        .setNegativeButton("Annuler", null).show()
-                }
-            ))
-        }
-    }
-
-
     // ----- Analyse de ton jeu : enregistre l'usage des sticks et gâchettes, puis règle les courbes (calcul sur le téléphone, sans internet) -----
     private var analyseMode = 0 // 0 arrêté, 1 jeu, 2 repos
     private val analyseMag = Array(4) { ArrayList<Float>() }   // 0 stick G, 1 stick D, 2 L2, 3 R2
     private val analyseRepos = Array(2) { ArrayList<Float>() }
-    private var analyseTexte: TextView? = null
-    private val NOMS_ANALYSE = listOf("Stick gauche", "Stick droit", "Gâchette L2", "Gâchette R2")
 
     private fun analyseEchantillon(ev: MotionEvent) {
         val xs = listOf(MotionEvent.AXIS_X to MotionEvent.AXIS_Y, MotionEvent.AXIS_Z to MotionEvent.AXIS_RZ)
@@ -5232,85 +4145,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             if (analyseMag[3].size < 200000) analyseMag[3].add(r.coerceIn(0f, 1.5f))
         }
     }
-
-    /** Niveau conseillé : 300 courbe raide, -300 douce, 0 droite ; null si pas assez de données. */
-    private fun analyseConseil(i: Int): Int? {
-        val mv = analyseMag[i].filter { it > 0.08f }
-        if (mv.size < 100) return null
-        val petit = mv.count { it < 0.4f } * 100 / mv.size
-        val grand = mv.count { it > 0.85f } * 100 / mv.size
-        return when { petit >= 60 -> 300; grand >= 40 -> -300; else -> 0 }
-    }
-
-    private fun analyseRapport(): String {
-        val sb = StringBuilder()
-        for (i in 0..3) {
-            sb.append("• ${NOMS_ANALYSE[i]}\n")
-            val mv = analyseMag[i].filter { it > 0.08f }
-            if (mv.size < 100) sb.append("  Pas assez de mouvements enregistrés (${mv.size}).\n")
-            else {
-                val petit = mv.count { it < 0.4f } * 100 / mv.size
-                val grand = mv.count { it > 0.85f } * 100 / mv.size
-                sb.append("  Petits mouvements : $petit %  ·  Fond de course : $grand %\n")
-                sb.append("  Courbe conseillée : " + when (analyseConseil(i)) {
-                    300 -> "raide (départ vif)"
-                    -300 -> "douce (plus de contrôle)"
-                    else -> "droite (rien à changer)"
-                } + "\n")
-            }
-            if (i < 2) {
-                val rp = analyseRepos[i]
-                if (rp.size >= 50) {
-                    val tri = rp.sorted(); val p99 = tri[(tri.size * 0.99).toInt().coerceAtMost(tri.size - 1)]
-                    sb.append("  Repos : bouge jusqu'à ${"%.1f".format(p99 * 100)} % → zone intérieure conseillée : environ ${Math.ceil(p99 * 100.0).toInt() + 1} %.\n")
-                }
-            }
-        }
-        return sb.toString()
-    }
-
-    /** Règle toutes les courbes d'un coup d'après l'analyse ; les côtés sans données prennent la moyenne des autres du même type. */
-    private fun analyseToutRegler() {
-        if (!layersReady()) return
-        val brut = (0..3).map { analyseConseil(it) }
-        if (brut.all { it == null }) { toast("Enregistre d'abord ton jeu (quelques minutes)"); return }
-        val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
-        for (i in 0..3) {
-            val kind = if (i < 2) "stick" else "trig"
-            val sd = i % 2
-            val t = brut[i] ?: brut[if (i < 2) 1 - i else 5 - i] ?: 0
-            ed.putInt("courbeInt_${scufProfile}_${kind}_$sd", t)
-            ed.putBoolean("tresRaide_${scufProfile}_${kind}_$sd", false).putBoolean("ultraRaide_${scufProfile}_${kind}_$sd", false)
-            ed.putBoolean("neutre_${scufProfile}_${kind}_courbe_$sd", false)
-        }
-        ed.apply()
-        applyLayers()
-        toast("Courbes des 2 sticks et des 2 gâchettes réglées")
-    }
-
-    private fun analyseCard(): View {
-        val txt = body(if (analyseMag.all { it.isEmpty() }) "Aucune donnée" else analyseRapport()).apply { textSize = 14f }
-        analyseTexte = txt
-        val tick = object : Runnable { override fun run() {
-            if (analyseMode == 0) return
-            analyseTexte?.text = (if (analyseMode == 1) "Enregistrement du jeu… ${analyseMag[0].size} échantillons\n\n" else "Mesure du repos : ne touche pas les sticks… ${analyseRepos[0].size}\n\n") + analyseRapport()
-            main.postDelayed(this, 500)
-        } }
-        return card(title("🧠 Réglage automatique des courbes"),
-            body("Branche la manette au téléphone (USB OTG ou Bluetooth), lance l'enregistrement, puis joue quelques minutes avec les sticks et les gâchettes. L'appli règle ensuite d'un seul geste la courbe des 2 sticks et des 2 gâchettes. Calcul sur le téléphone : pas d'internet. Ce sont des règles statistiques, pas une vraie IA ; tu peux les corriger après."),
-            button(if (analyseMode == 1) "Arrêter l'enregistrement" else "1. Enregistrer mon jeu") {
-                if (analyseMode == 1) analyseMode = 0 else { analyseMode = 1; main.post(tick) }
-                rebuildKeepScroll()
-            },
-            button(if (analyseMode == 2) "Arrêter la mesure du repos" else "2. Mesurer le repos (facultatif, mains lâchées)") {
-                if (analyseMode == 2) analyseMode = 0 else { analyseRepos.forEach { it.clear() }; analyseMode = 2; main.post(tick) }
-                rebuildKeepScroll()
-            },
-            txt,
-            button("✔ Régler toutes les courbes automatiquement") { analyseMode = 0; analyseToutRegler() },
-            button("Effacer l'analyse") { analyseMode = 0; analyseMag.forEach { it.clear() }; analyseRepos.forEach { it.clear() }; txt.text = "Aucune donnée" })
-    }
-
 
     // ----- Assistant IA par copier-coller : marche avec n'importe quelle IA (Xiaomi HyperOS IA, Gemini, ChatGPT…), sans clé ni internet dans l'appli -----
     private var iaSouhait = ""
@@ -5511,7 +4345,6 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             t,
             button("3. Appliquer à la manette") { iaAppliquer() })
     }
-
 
     // ----- Préréglages de jeu : un interrupteur applique tous les réglages (valeurs choisies pour le jeu, pas un calcul de l'appli) -----
     private class JeuReglage(val id: String, val nom: String, val emoji: String, val souhait: String, val resume: String,
@@ -7504,18 +6337,4 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         defil.post { ligneChoisie?.let { r -> defil.scrollTo(0, ((r.parent as? View)?.top ?: 0) + r.top - dp(90)) } }
     }
 
-    private fun check(s: String, value: Boolean, onChange: (Boolean) -> Unit) = CheckBox(this).apply {
-        text = s; isChecked = value; setTextColor(TEXT)
-        setOnCheckedChangeListener { _, c -> onChange(c) }
-    }
-
-    private fun askName(def: String, onOk: (String) -> Unit) {
-        val et = EditText(this).apply { setText(def); selectAll() }
-        AlertDialog.Builder(this).setTitle("Nom du profil").setView(et)
-            .setPositiveButton("OK") { _, _ ->
-                val n = et.text.toString().trim()
-                if (n.isNotEmpty()) onOk(n)
-            }
-            .setNegativeButton("Annuler", null).show()
-    }
 }

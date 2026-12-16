@@ -125,12 +125,6 @@ object ScufProtocol {
         return frame(HDR_CMD, cmd(WRITE_REMAP, profile, n, 0x00, 0x01, n, 0x00, input, *corps))
     }
 
-    /** Assigne à l'entrée une touche de clavier et jusqu'à 3 modificateurs (format relevé dans l'appli officielle). */
-    fun writeRemapClavier(profile: Int, input: Int, key: Int, vararg mods: Int): ByteArray {
-        val m = IntArray(3) { mods.getOrElse(it) { 0 } }
-        return frame(HDR_CMD, cmd(WRITE_REMAP, profile, 0x06, 0x00, 0x01, 0x06, 0x00, input, 0x02, key, m[0], m[1], m[2]))
-    }
-
     /** Lit la table d'assignation : liste (entrée, sortie ou null si désactivée). */
     fun parseRemap(p: ByteArray): List<Pair<Int, Int?>>? {
         if (p.size < 9 || p[0].toInt() != READ_REMAP || p[2].toInt() != 0) return null
