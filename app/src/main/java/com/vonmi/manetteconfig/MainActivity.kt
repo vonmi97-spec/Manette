@@ -6188,7 +6188,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             v.add(repliable("Stick $cote", bloc, couleur = couleurCote(true, side)))
         }
         v.addAll(vitesseAutoViews())
-        v.add(body("Le suivi de L2, R2 et des sticks passe par la connexion Bluetooth de l'appli avec la manette. Deux changements se suivent au plus vite selon la vitesse choisie, une fois que la manette a fini d'écrire le précédent, et seuls les réglages qui changent sont écrits : un stick doit rester poussé un court instant pour déclencher quelque chose, et l'appli doit rester connectée. Plus c'est rapide, plus la manette reçoit d'écritures : si elle se comporte mal, reviens à Normal ou Prudent."))
+        v.add(body("Le suivi de L2, R2 et des sticks passe par la connexion Bluetooth de l'appli avec la manette. Deux changements se suivent au plus vite selon la vitesse choisie, une fois que la manette a fini d'écrire le précédent, et seuls les réglages qui changent sont écrits : un stick doit rester poussé un court instant pour déclencher quelque chose, et l'appli doit rester connectée. « Selon le jeu activé » prend la vitesse conseillée du jeu (course et sport : maximum, action et aventure : rapide). Plus c'est rapide, plus la manette reçoit d'écritures : si elle se comporte mal, reviens à Normal ou Prudent."))
         return card(*v.toTypedArray())
     }
 
@@ -6200,8 +6200,22 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         appliquerVoulues()
     }
 
-    /** Vitesse des changements automatiques : 0 prudent, 1 normal, 2 rapide (par défaut), 3 maximum. Se règle dans les cartes Sticks et Gâchettes. */
-    private fun vitesseAuto(): Int = getSharedPreferences("etat", MODE_PRIVATE).getInt("vitesseAuto", 2).coerceIn(0, 3)
+    /**
+     * Vitesse conseillée par jeu (0 prudent, 1 normal, 2 rapide, 3 maximum), d'après le rythme de ses actions : course et sport enchaînent très vite
+     * les changements (freinage et accélération, sprint et jockey, dribble et défense) ; les jeux d'action et d'aventure un peu moins. Hypothèses à vérifier en jeu.
+     */
+    private val VITESSE_JEU = mapOf("f1" to 3, "fc24" to 3, "nba2k26" to 3, "dav" to 2, "w3" to 2, "swo" to 2, "horizon" to 2)
+    private val NOMS_VITESSE = listOf("Prudent", "Normal", "Rapide", "Maximum")
+
+    /** Jeux activés pour ce profil, avec leur vitesse conseillée. */
+    private fun jeuxActifsVitesse(): List<Pair<JeuReglage, Int>> =
+        JEUX_REGLAGE.filter { jeuReglageActif(it, scufProfile) }.mapNotNull { g -> VITESSE_JEU[g.id]?.let { g to it } }
+
+    /** Vitesse choisie à la main dans les cartes Sticks et Gâchettes ; null = selon le jeu activé. */
+    private fun vitesseChoisie(): Int? = getSharedPreferences("etat", MODE_PRIVATE).getInt("vitesseAuto", -1).takeIf { it in 0..3 }
+
+    /** Vitesse appliquée : celle choisie à la main, sinon la plus rapide des jeux activés, sinon rapide. */
+    private fun vitesseAuto(): Int = vitesseChoisie() ?: (jeuxActifsVitesse().maxOfOrNull { it.second } ?: 2)
 
     /** Pause minimale entre deux changements automatiques (gâchettes et sticks) ; en plus, la manette doit avoir fini d'écrire le changement précédent. */
     private fun pauseAutoMs(): Long = longArrayOf(1000L, 500L, 250L, 80L)[vitesseAuto()]
@@ -6210,11 +6224,19 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private fun delaisSticksMs(): Pair<Long, Long> = when (vitesseAuto()) { 0 -> 300L to 500L; 1 -> 200L to 350L; 2 -> 120L to 250L; else -> 60L to 150L }
 
     private fun vitesseAutoViews(): List<View> {
-        val niveaux = listOf("Prudent : 1 s entre deux changements", "Normal : 0,5 s", "Rapide : 0,25 s", "Maximum : dès que la manette a fini")
-        return listOf(label("Vitesse des changements automatiques"), spinner(niveaux, vitesseAuto()) { k ->
-            if (k == vitesseAuto()) return@spinner
-            getSharedPreferences("etat", MODE_PRIVATE).edit().putInt("vitesseAuto", k).apply()
-        })
+        val niveaux = listOf("Selon le jeu activé (recommandé)", "Prudent : 1 s entre deux changements", "Normal : 0,5 s", "Rapide : 0,25 s", "Maximum : dès que la manette a fini")
+        val idx = (vitesseChoisie() ?: -1) + 1
+        val actifs = jeuxActifsVitesse()
+        val info = when {
+            vitesseChoisie() != null -> "Vitesse choisie : ${NOMS_VITESSE[vitesseAuto()]}."
+            actifs.isEmpty() -> "Aucun jeu activé : vitesse Rapide."
+            else -> "Vitesse appliquée : ${NOMS_VITESSE[vitesseAuto()]} (" + actifs.joinToString(", ") { "${it.first.nom} : ${NOMS_VITESSE[it.second].lowercase()}" } + ")."
+        }
+        return listOf(label("Vitesse des changements automatiques"), spinner(niveaux, idx) { k ->
+            if (k == idx) return@spinner
+            getSharedPreferences("etat", MODE_PRIVATE).edit().apply { if (k == 0) remove("vitesseAuto") else putInt("vitesseAuto", k - 1) }.apply()
+            rebuildKeepScroll()
+        }, body(info))
     }
 
     private fun appliquerVoulues() {
