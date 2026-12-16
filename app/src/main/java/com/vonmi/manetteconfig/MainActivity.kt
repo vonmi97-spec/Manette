@@ -826,13 +826,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Vrai si tous les réglages nécessaires sont connus ; sinon lance une lecture. */
-    private fun layersReady(): Boolean {
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return false }
+    private fun layersReady(avertir: Boolean = true): Boolean {
+        if (!scuf.ready) { if (avertir) toast("Connecte d'abord la manette"); return false }
         val pr = scufProfile
         migrateLayers(pr)
         val base = baseMap(pr)
         val missing = LAYER_CODES.any { c -> (0..1).any { side -> val k = cfgKey(c, pr, side); k !in base && cfg[k] == null } }
-        if (missing) { toast("Réglages pas encore lus : patiente un instant"); readConfig(pr) }
+        if (missing) { if (avertir) toast("Réglages pas encore lus : patiente un instant"); readConfig(pr) }
         return !missing
     }
 
@@ -2423,8 +2423,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     if (nouveau == prefs.getString(clePref, null)) return@spinner
                     prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
                     setStreams(modeFor(currentTab))
-                    toast(if (nouveau == null) "Plus de changement quand je $quand $cote"
-                        else "Quand je $quand $cote : $autre passera à ${nomAction(1 - side, ACTIONS_GACHETTE.first { it.id == nouveau })}")
                 })
             }
             v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
@@ -5584,7 +5582,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_GACHETTE.firstOrNull { it.id == id }
         if (a == null) { prefs.edit().remove("actionGachette_${pr}_$side").apply(); return }
-        if (!layersReady()) {
+        if (!layersReady(avertir = raison == null)) {
             // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
             if (scuf.ready && essai < 3) main.postDelayed({ actionGachetteAppliquer(side, id, essai + 1, raison) }, 3000)
             else main.post { rebuildKeepScroll() }
@@ -5613,7 +5611,6 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         applyLayers()
         dernierChangementGachette = "$cote → ${nomAction(side, a)} à ${heure()}" + (raison?.let { " ($it)" } ?: "")
         majInfoSuivi(true)
-        toast("$cote : ${nomAction(side, a)} appliqué (${objectifTexte(a.objectif)}, 100 % à $pct %)")
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
     }
 
