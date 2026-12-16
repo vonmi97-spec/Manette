@@ -136,14 +136,13 @@ object CurvePoints {
 object Zones {
     private fun u(b: Byte) = b.toInt() and 0xFF
 
-    /** [game] = (min, max) du jeu ; [height] = (min au plus, max) ; [assistMin] = min mesurée par l'assistant. */
-    fun stick(base: ByteArray, game: Pair<Int, Int>?, height: Pair<Int, Int>?, boost: Int?, assistMin: Int?): ByteArray {
+    /** [game] = (min, max) du jeu ; [height] = (min au plus, max). */
+    fun stick(base: ByteArray, game: Pair<Int, Int>?, height: Pair<Int, Int>?, boost: Int?): ByteArray {
         val d = base.copyOf()
         if (d.size < 4) return d
         if (game != null) { d[1] = game.first.toByte(); d[3] = game.second.toByte() }
         if (height != null) { d[1] = minOf(u(d[1]), height.first).toByte(); d[3] = height.second.toByte() }
         if (boost != null) d[3] = (if (game != null || height != null) maxOf(u(d[3]), boost) else boost).toByte()
-        if (assistMin != null) d[1] = assistMin.toByte()
         return d
     }
 

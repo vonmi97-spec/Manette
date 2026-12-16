@@ -7,16 +7,13 @@ import android.bluetooth.BluetoothManager
 import android.content.pm.PackageManager
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.input.InputManager
 import android.os.Build
 import android.os.Bundle
-import android.os.CombinedVibration
 import android.os.Handler
 import android.os.Looper
-import android.os.VibrationEffect
 import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -151,6 +148,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        getSharedPreferences("etat", MODE_PRIVATE).edit().remove("iaCle").apply()   // la fonction IA est retirée : la clé Gemini enregistrée est effacée
         installCrashReporter()
         try { pleinEcran() } catch (_: Throwable) { }
         store = ProfileStore(this)
@@ -365,8 +363,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         lamps = emptyMap(); lastKeyText = null; paddleCheckText = null
         bleStateText = null; bleLogText = null; remapText = null; configBox = null; controllerView = null
         inversionSwitch = null
-        liveL = null; liveR = null; liveT = emptyList(); liveInfo = null; assistText = null
-        if (i != 2 && assistPhase in 1..2) assistPhase = 0
+        liveL = null; liveR = null; liveT = emptyList(); liveInfo = null
         setStreams(modeFor(i))
         content.removeAllViews()
         try {
@@ -477,8 +474,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val names = listOf("hauts_${pr}_0", "hauts_${pr}_1", "boost_$pr", "ultra_$pr")
         val old = names.filter { prefs.getString(it, "")?.contains("=") == true }
         val ancienJeu = gamePresets().firstOrNull { prefs.getString("${it.id}_$pr", "")?.contains("=") == true }
-        val ancienAssistant = prefs.getString("auto_$pr", "")?.contains("=") == true
-        if (old.isEmpty() && ancienJeu == null && !ancienAssistant) return
+        if (old.isEmpty() && ancienJeu == null) return
         val base = baseMap(pr)
         val ed = prefs.edit()
         for (name in old) {
@@ -492,8 +488,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             ed.remove(name)
         }
         if (ancienJeu != null) { reprendre("${ancienJeu.id}_$pr"); ed.putString("game_$pr", ancienJeu.id) }
-        // Les mesures de l'ancien assistant ne sont pas connues : seule sa sauvegarde est reprise.
-        if (ancienAssistant) reprendre("auto_$pr")
         ed.putString("base_$pr", base.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
     }
 
@@ -504,20 +498,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return gamePresets().firstOrNull { it.id == id }
     }
 
-    private class Mesure(val anti: Boolean, val timer: Int, val dzMin: Int, val pts: List<Pair<Int, Int>>)
-
-    private fun assistantActif(pr: Int, side: Int): Mesure? {
-        val raw = getSharedPreferences("etat", MODE_PRIVATE).getString("assist_${pr}_$side", null) ?: return null
-        val tete = raw.substringBefore("|").split(",").mapNotNull { it.toIntOrNull() }
-        val pts = strToPts(raw.substringAfter("|")) ?: return null
-        return if (tete.size == 3) Mesure(tete[0] == 1, tete[1], tete[2], pts) else null
-    }
-
     private fun modesActifs(pr: Int): List<String> {
         migrateLayers(pr)
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val l = mutableListOf<String>()
-        if (assistantActif(pr, 0) != null) l.add("🎯 Assistant")
         jeuActif(pr)?.let { l.add("🎮 ${it.titre.substringBefore(" —")}") }
         hauteurActive(pr)?.let { l.add("🕹️ Hauteur : $it") }
         for (side in 0..1) sensIndex(pr, side)?.let { i ->
@@ -740,7 +724,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 else -> CurvePoints.travel(it)
             } }, boostPts)
         val hauteur = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
-        return CurvePoints.layered(ultra, courbePerso(pr, "stick", side), stickPreset(pr, side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, assistantActif(pr, side)?.pts, jeu?.let { if (side == 0) it.stickL else it.stickR },
+        return CurvePoints.layered(ultra, courbePerso(pr, "stick", side), stickPreset(pr, side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, jeu?.let { if (side == 0) it.stickL else it.stickR },
             // Hauteur ≥ 1 : la raideur passe par le curseur de courbe (réglé automatiquement) ; sinon courbe douce propre à la hauteur
             hauteur?.let { h -> prefs.getString("hautCurve_${pr}_$side", null)?.let { strToPts(it) } ?: hauteurPoints(h) },
             sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second }, boostPts)
@@ -758,7 +742,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val jeu = jeuActif(pr)
         for (side in 0..1) {
             val height = hauteurActive(pr, side)?.let { id -> HAUTEURS.firstOrNull { it.id == id } }
-            val mesure = assistantActif(pr, side)
             val stickBoost = "99:$side" in cotesBoost
             val triggerBoost = "101:$side" in cotesBoost
             val zoneStick = jeu?.let { if (side == 0) it.dzStickL else it.dzStickR }
@@ -774,8 +757,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                      else courbeModes(pr, code, side, level.takeIf { if (code == 0x63) stickBoost else triggerBoost })) else null
                 val adapt = adaptationAuto(pr, kind) && niveauRaide(pr, kind, side) > 0
                 val touched = curve != null || adapt || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
-                    (code == 0x11 && (jeu != null || height != null || stickBoost || mesure != null || zonePlusActive(pr, "stick"))) ||
-                    (code == 0x13 && (height != null || mesure != null || formeJeu != null)) ||
+                    (code == 0x11 && (jeu != null || height != null || stickBoost || zonePlusActive(pr, "stick"))) ||
+                    (code == 0x13 && (height != null || formeJeu != null)) ||
                     (code == 0x15 && (jeu != null || triggerBoost || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")))
                 if (!touched) {
                     base.remove(key)?.let { restoreEntry("$key=$it") }
@@ -788,7 +771,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val data = bytes.copyOfRange(3, bytes.size)
                 val calcule = plusZones(pr, code, when (code) {
                     0x11 -> Zones.stick(data, zoneStick, height?.let { it.dzMinMax to it.dzMax },
-                        off.takeIf { stickBoost && !boostLent(level) }, mesure?.dzMin)
+                        off.takeIf { stickBoost && !boostLent(level) })
                     0x15 -> Zones.trigger(data, zoneGachette, off.takeIf { triggerBoost && !boostLent(level) }).also { d ->
                         // Gâchette longue : zone morte de départ au plus bas que la manette accepte
                         if ((gachetteLongue(pr, side) || courseFin(pr, side) == 2) && d.size >= 4) d[1] = 1
@@ -796,7 +779,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     else -> data.also { d ->
                         if (height != null) d[0] = if (height.carre) 2 else 0
                         else if (formeJeu != null) d[0] = formeJeu.toByte()
-                        if (mesure != null && d.size >= 5) { d[3] = (if (mesure.anti) 1 else 0).toByte(); d[4] = mesure.timer.toByte() }
                     }
                 })
                 // Neutralisation par catégorie (interrupteurs « Réglages actifs ») : appliquée en dernier
@@ -1084,125 +1066,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     // ----- Assistant de réglage automatique des sticks -----
-
-    private var assistPhase = 0          // 0 attente, 1 repos, 2 rotation, 3 résultats
-    private var assistLeft = 0
-    private val restMax = FloatArray(2); private val sumX = FloatArray(2); private val sumY = FloatArray(2)
-    private var restN = 0
-    private val rotMax = FloatArray(2)
-    private var assistText: TextView? = null
-    private var assistResult: List<Triple<Float, Float, Float>> = emptyList()   // bruit %, décentrage %, amplitude %
-
-    private fun assistFeed(lx: Float, ly: Float, rx: Float, ry: Float) {
-        val xs = floatArrayOf(lx, rx); val ys = floatArrayOf(ly, ry)
-        when (assistPhase) {
-            1 -> { for (k in 0..1) { restMax[k] = maxOf(restMax[k], Math.hypot(xs[k].toDouble(), ys[k].toDouble()).toFloat()); sumX[k] += xs[k]; sumY[k] += ys[k] }; restN++ }
-            2 -> for (k in 0..1) rotMax[k] = maxOf(rotMax[k], Math.hypot(xs[k].toDouble(), ys[k].toDouble()).toFloat().coerceAtMost(1f))
-        }
-    }
-
-    private fun startAssistant() {
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        if (assistPhase in 1..2) return
-        if (streaming != 1) setStreams(1)
-        for (k in 0..1) { restMax[k] = 0f; sumX[k] = 0f; sumY[k] = 0f; rotMax[k] = 0f }
-        restN = 0; assistPhase = 1; assistLeft = 5
-        tickAssistant()
-    }
-
-    private fun tickAssistant() {
-        val t = assistText
-        when (assistPhase) {
-            1 -> t?.text = "① Lâche les deux sticks, ne les touche pas… $assistLeft"
-            2 -> t?.text = "② Fais tourner les deux sticks à fond, en grands cercles… $assistLeft"
-        }
-        if (assistPhase !in 1..2) return
-        if (assistLeft > 0) { assistLeft--; main.postDelayed({ tickAssistant() }, 1000); return }
-        if (assistPhase == 1) {
-            if (restN < 20) { assistPhase = 0; t?.text = "Pas de données reçues des sticks. Reste sur cet écran, manette connectée, et recommence."; return }
-            assistPhase = 2; assistLeft = 5; tickAssistant(); return
-        }
-        assistResult = (0..1).map { k ->
-            Triple(restMax[k] * 100f, Math.hypot((sumX[k] / restN).toDouble(), (sumY[k] / restN).toDouble()).toFloat() * 100f, rotMax[k] * 100f)
-        }
-        assistPhase = 3
-        rebuildKeepScroll()
-    }
-
-    private data class Reco(val antiDrift: Boolean, val timer: Int, val dzMin: Int, val pts: List<Pair<Int, Int>>)
-
-    private fun recommend(r: Triple<Float, Float, Float>): Reco {
-        val (bruit, decentre, ampl) = r
-        val d = maxOf(bruit, decentre)
-        val anti = d >= 3f
-        val timer = when { d >= 8f -> 5; d >= 5f -> 10; d >= 3f -> 15; else -> 25 }
-        val dzMin = Math.ceil((d + 1f).toDouble()).toInt().coerceIn(1, 15)
-        val lift = when { d < 2f -> 1f; d < 4f -> 0.6f; d < 8f -> 0.3f; else -> 0f }
-        val fin = ampl.coerceIn(60f, 100f)
-        var prev = 0
-        val pts = (0..10).map { i ->
-            val x = i / 10f
-            val concave = 1f - Math.pow((1f - x).toDouble(), 1.8).toFloat()
-            var y = (x + lift * (concave - x)) * 100f
-            if (fin < 97f) y = y * 100f / fin
-            var yi = if (i == 0) 0 else if (i == 10) 100 else y.toInt().coerceIn(0, 100)
-            if (yi < prev) yi = prev; prev = yi
-            i * 10 to yi
-        }
-        return Reco(anti, timer, dzMin, pts)
-    }
-
-    private fun applyAssistant() {
-        if (assistResult.size != 2 || !layersReady()) return
-        val pr = scufProfile
-        val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
-        for (side in 0..1) {
-            val r = recommend(assistResult[side])
-            ed.putString("assist_${pr}_$side", "${if (r.antiDrift) 1 else 0},${r.timer},${r.dzMin}|${ptsToStr(r.pts)}")
-        }
-        ed.apply()
-        applyLayers()
-        toast("Réglages de l'assistant appliqués au profil ${pr + 1} ✔")
-    }
-
-    private fun restoreAssistant() {
-        if (!layersReady()) return
-        val pr = scufProfile
-        getSharedPreferences("etat", MODE_PRIVATE).edit().remove("assist_${pr}_0").remove("assist_${pr}_1").apply()
-        applyLayers()
-        toast("Réglages de l'assistant retirés du profil ${pr + 1}")
-    }
-
-    private fun assistantCard(): View {
-        val pr = scufProfile
-        val v = mutableListOf<View>(title("🎯 Assistant de réglage automatique"))
-        assistText = body(when (assistPhase) {
-            1, 2 -> "Mesure en cours…"
-            else -> "Mesure tes sticks (5 s au repos puis 5 s en rotation) et propose le réglage le plus réactif possible sans dérive."
-        })
-        v.add(assistText!!)
-        if (assistPhase == 3 && assistResult.size == 2) {
-            for (side in 0..1) {
-                val (bruit, dec, ampl) = assistResult[side]
-                val r = recommend(assistResult[side])
-                val etat = when { maxOf(bruit, dec) < 2f -> "excellent"; maxOf(bruit, dec) < 4f -> "bon"; maxOf(bruit, dec) < 8f -> "moyen"; else -> "à surveiller" }
-                v.add(label("Stick ${if (side == 0) "gauche" else "droit"} — état : $etat"))
-                v.add(body(String.format("Tremblement au repos : %.1f %%  •  Décentrage : %.1f %%  •  Amplitude : %.0f %%", bruit, dec, ampl) +
-                    "\nProposé : anti-dérive ${if (r.antiDrift) "activé (${r.timer} s)" else "désactivé"}, zone morte minimale ${r.dzMin} %, courbe réactive"))
-                v.add(PointsView(this).apply { set(r.pts) })
-            }
-        }
-        v.add(button(if (assistPhase == 3) "Refaire la mesure" else "Lancer l'assistant") { startAssistant() })
-        migrateLayers(pr)
-        val applique = assistantActif(pr, 0) != null
-        if (applique || (assistPhase == 3 && assistResult.size == 2))
-            v.add(switchRow("Réglages de l'assistant (profil ${pr + 1})", applique) { on ->
-                if (!scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return@switchRow }
-                if (on) applyAssistant() else restoreAssistant()
-                main.postDelayed({ rebuildKeepScroll() }, 1700)
-            })
-        return card(*v.toTypedArray())
-    }
 
     // ----- Préréglages selon la hauteur des sticks (haut / mi-hauteur / bas) -----
 
@@ -1583,7 +1446,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 liveL?.set(v(0), v(1), v(2), v(3), 0)
                 liveR?.set(v(4), v(5), v(6), v(7), 0)
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
-                if (assistPhase in 1..2) assistFeed(v(0), v(1), v(4), v(5))
             }
             7 -> if (payload.size >= 6) {
                 val b = IntArray(4) { payload[2 + it].toInt() and 0xFF }
@@ -1618,7 +1480,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         } else {
             for (side in 0..1) buildPresetEditor(true, side)
             content.addView(deuxCourbesTest())
-            content.addView(assistantCard())
             buildAdvanced(true)
         }
     }
@@ -2632,7 +2493,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val pr = scufProfile
         val boost = boostActive(pr) && "${if (code == 0x11) 99 else 101}:$side" in boostSel(pr)
         return if (code == 0x11)
-            jeuActif(pr) != null || hauteurActive(pr, side) != null || boost || assistantActif(pr, side) != null || zonePlusActive(pr, "stick")
+            jeuActif(pr) != null || hauteurActive(pr, side) != null || boost || zonePlusActive(pr, "stick")
         else
             jeuActif(pr) != null || boost || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")
     }
@@ -2785,41 +2646,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             .setPositiveButton("OK", null).show()
     }
 
-    // ----- Diagnostic USB (OTG) : voir si la manette expose une interface de réglage par câble -----
-    private fun usbCard(): View = card(
-        title("🔌 USB (OTG) — diagnostic"),
-        body("Branche la manette au téléphone avec un câble USB-C / OTG, puis touche le bouton. L'appli liste ce que la manette expose par USB " +
-            "(identifiants, interfaces, canaux). Ça ne change rien dans la manette : c'est seulement pour savoir si un réglage par câble est possible."),
-        button("Lister les appareils USB") { usbLister() })
-
-    private fun usbLister() {
-        val um = getSystemService(Context.USB_SERVICE) as android.hardware.usb.UsbManager
-        val appareils = um.deviceList.values.toList()
-        if (appareils.isEmpty()) {
-            AlertDialog.Builder(this).setTitle("Aucun appareil USB")
-                .setMessage("Rien n'est détecté. Vérifie le câble (il doit permettre les données, pas seulement la charge), l'adaptateur OTG, et que la manette est allumée.")
-                .setPositiveButton("OK", null).show()
-            return
-        }
-        val sb = StringBuilder()
-        for (dv in appareils) {
-            sb.append("${dv.deviceName}\nVID ${"%04x".format(dv.vendorId)}  PID ${"%04x".format(dv.productId)}  classe ${dv.deviceClass}\n")
-            sb.append("Fabricant : ${try { dv.manufacturerName } catch (_: Exception) { null } ?: "?"}  Produit : ${try { dv.productName } catch (_: Exception) { null } ?: "?"}\n")
-            for (k in 0 until dv.interfaceCount) {
-                val itf = dv.getInterface(k)
-                sb.append("  Interface ${itf.id} : classe ${itf.interfaceClass}, sous-classe ${itf.interfaceSubclass}, protocole ${itf.interfaceProtocol}\n")
-                for (e in 0 until itf.endpointCount) {
-                    val ep = itf.getEndpoint(e)
-                    val sens = if (ep.direction == android.hardware.usb.UsbConstants.USB_DIR_IN) "entrée" else "sortie"
-                    sb.append("    canal ${hex2(ep.address)} : $sens, type ${ep.type}, taille ${ep.maxPacketSize}\n")
-                }
-            }
-            sb.append("\n")
-        }
-        AlertDialog.Builder(this).setTitle("Appareils USB (${appareils.size})")
-            .setMessage(sb.toString().trim()).setPositiveButton("OK", null).show()
-    }
-
     private fun buildSettings() {
         content.addView(card(
             title("Orientation de l'écran"),
@@ -2850,9 +2676,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             twoButtons("Choisir la manette", { pickDevice() }, "Déconnecter", { scuf.disconnect(); onState("Non connectée") })
         ))
         content.addView(boutonsStandardCard())
-        content.addView(usbCard())
-        content.addView(iaCard())
-        content.addView(mesureCard())
         content.addView(card(
             title("Affichage des menus"),
             body("Touche le titre d'une carte pour la replier ou la déplier."),
@@ -4125,163 +3948,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return if (croissante && atteint <= 60) 1 else 2
     }
 
-    // ----- Analyse de ton jeu : enregistre l'usage des sticks et gâchettes, puis règle les courbes (calcul sur le téléphone, sans internet) -----
-    private var analyseMode = 0 // 0 arrêté, 1 jeu, 2 repos
-    private val analyseMag = Array(4) { ArrayList<Float>() }   // 0 stick G, 1 stick D, 2 L2, 3 R2
-    private val analyseRepos = Array(2) { ArrayList<Float>() }
-
-    private fun analyseEchantillon(ev: MotionEvent) {
-        val xs = listOf(MotionEvent.AXIS_X to MotionEvent.AXIS_Y, MotionEvent.AXIS_Z to MotionEvent.AXIS_RZ)
-        for (sd in 0..1) {
-            val x = ev.getAxisValue(xs[sd].first); val y = ev.getAxisValue(xs[sd].second)
-            val r = minOf(1.5f, Math.sqrt((x * x + y * y).toDouble()).toFloat())
-            if (analyseMode == 1) { if (analyseMag[sd].size < 200000) analyseMag[sd].add(r) }
-            else if (analyseMode == 2) { if (analyseRepos[sd].size < 20000) analyseRepos[sd].add(r) }
-        }
-        if (analyseMode == 1) {
-            val l = maxOf(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE))
-            val r = maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS))
-            if (analyseMag[2].size < 200000) analyseMag[2].add(l.coerceIn(0f, 1.5f))
-            if (analyseMag[3].size < 200000) analyseMag[3].add(r.coerceIn(0f, 1.5f))
-        }
-    }
-
-    // ----- Assistant IA par copier-coller : marche avec n'importe quelle IA (Xiaomi HyperOS IA, Gemini, ChatGPT…), sans clé ni internet dans l'appli -----
-    private var iaSouhait = ""
-    private var iaProposition: JSONObject? = null
-    private var iaTexte: TextView? = null
-
     private fun versTCourbe(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
 
     /** Les réglages d'un jeu ou de l'IA s'ajoutent aux modes déjà actifs (Boost, sensibilité, course, hauteur, anneaux…) : on ne coupe plus rien. */
     private fun forcerReglages(pr: Int) {
         // volontairement vide : les modes actifs restent actifs
-    }
-
-    private fun iaDemande(): String {
-        val pr = scufProfile
-        val noms = listOf("Stick gauche", "Stick droit", "Gâchette L2", "Gâchette R2")
-        val actuel = StringBuilder()
-        for (i in 0..3) {
-            val kind = if (i < 2) "stick" else "trig"; val sd = i % 2; val code = if (i < 2) 0x11 else 0x15
-            val c = courbeIntensite(pr, kind, sd)
-            val curseur = Integer.signum(c) * Math.round(Math.sqrt(Math.abs(c) / 1000.0) * 100.0).toInt()
-            actuel.append("- ${noms[i]} : courbe $curseur, zone intérieure ${zone16(code, sd, 0)} %, zone extérieure ${zone16(code, sd, 2)} %\n")
-        }
-        return """Tu règles une manette SCUF (PS5) avec mon appli. Voici ce que je veux : "${iaSouhait.ifBlank { "des réglages équilibrés" }}".
-
-Réglages actuels :
-$actuel
-Règles de la manette (à respecter) :
-- courbe : nombre entier de -500 à 500. 0 = courbe droite, positif = plus raide (petits mouvements plus forts, départ vif), négatif = plus douce. 100 est déjà très raide, 300 extrême.
-- zone_int (zone morte intérieure, en %) : entier de 0 à 30 pour un stick, de 0 à 15 pour une gâchette. Trop bas = le stick qui dérive bouge tout seul.
-- anti_derive : true ou false (sticks seulement).
-- preset : numéro du préréglage de courbe à sélectionner, ou -1 pour ne rien choisir. Pour les sticks, un numéro de la liste « sensibilité » ; pour les gâchettes, un numéro de la liste « course ».
-Liste sensibilité (sticks) :
-${SENSIBILITES.mapIndexed { i, x -> "$i = ${x.first}" }.joinToString("\n")}
-Liste course (gâchettes) :
-${COURSES.mapIndexed { i, x -> "$i = ${x.first}" }.joinToString("\n")}
-- type : le type de courbe, adapté au jeu. "reglable" = la courbe est donnée par le nombre "courbe" (jeux de course, simulation, précision). "tres_raide" = réponse quasi immédiate, démarre à 25 % (jeux de tir ou très nerveux). "ultra_raide" = encore plus immédiat, démarre à 60 % (compétitif extrême, à éviter si le stick dérive). Choisis un type par stick et par gâchette.
-
-Réponds UNIQUEMENT avec ce JSON, sans texte autour ni balises :
-{"sticks":[{"preset":-1,"type":"reglable","courbe":0,"zone_int":0,"anti_derive":true},{"preset":-1,"type":"reglable","courbe":0,"zone_int":0,"anti_derive":true}],"gachettes":[{"preset":-1,"type":"reglable","courbe":0,"zone_int":0},{"preset":-1,"type":"reglable","courbe":0,"zone_int":0}],"explication":"une ou deux phrases en français"}
-Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."""
-    }
-
-    private fun iaLire(reponse: String) {
-        val a = reponse.indexOf('{'); val b = reponse.lastIndexOf('}')
-        val t = iaTexte
-        if (a < 0 || b <= a) { t?.text = "Je ne trouve pas de réglages dans ce texte. Colle la réponse complète de l'IA."; return }
-        try {
-            val j = JSONObject(reponse.substring(a, b + 1))
-            val st = j.getJSONArray("sticks"); val ga = j.getJSONArray("gachettes")
-            val out = JSONObject()
-            val sticks = org.json.JSONArray(); val gach = org.json.JSONArray()
-            val noms = listOf("Stick gauche", "Stick droit", "Gâchette L2", "Gâchette R2")
-            val resume = StringBuilder()
-            for (i in 0..3) {
-                val o = (if (i < 2) st else ga).getJSONObject(i % 2)
-                val courbe = o.getInt("courbe").coerceIn(-500, 500)
-                val zone = o.getInt("zone_int").coerceIn(0, if (i < 2) 30 else 15)
-                val anti = i < 2 && o.optBoolean("anti_derive", true)
-                val type = o.optString("type", "reglable").let { if (it in listOf("reglable", "tres_raide", "ultra_raide")) it else "reglable" }
-                val r = JSONObject().put("courbe", courbe).put("zone", zone).put("anti", anti).put("type", type)
-                    .put("preset", o.optInt("preset", -1).let { v -> if (v in 0 until (if (i < 2) SENSIBILITES.size else COURSES.size)) v else -1 })
-                (if (i < 2) sticks else gach).put(r)
-                resume.append("• ${noms[i]} : " + r.getInt("preset").let { v -> if (v >= 0) "préréglage « " + (if (i < 2) SENSIBILITES[v].first else COURSES[v].first) + " », " else "" } + "courbe ${type.replace('_', ' ')} $courbe, zone intérieure $zone %" + (if (i < 2) ", anti-dérive " + (if (anti) "oui" else "non") else "") + "\n")
-            }
-            out.put("sticks", sticks).put("gachettes", gach)
-            iaProposition = out
-            t?.text = "Proposition de l'IA (valeurs vérifiées) :\n$resume" + j.optString("explication", "").let { if (it.isNotBlank()) "\n$it\n" else "" } + "\nAppuie sur « Appliquer » pour l'envoyer à la manette."
-        } catch (e: Exception) {
-            iaProposition = null
-            t?.text = "Réponse non reconnue (${e.message}). Demande à l'IA de répondre seulement avec le JSON demandé."
-        }
-    }
-
-    private fun iaAppliquer() {
-        val prop = iaProposition ?: run { toast("Rien à appliquer"); return }
-        if (!layersReady()) return
-        val pr = scufProfile
-        forcerReglages(pr)
-        val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
-        val zones = ArrayList<Triple<Int, Int, Int>>()
-        for (i in 0..3) {
-            val o = (if (i < 2) prop.getJSONArray("sticks") else prop.getJSONArray("gachettes")).getJSONObject(i % 2)
-            val kind = if (i < 2) "stick" else "trig"; val sd = i % 2
-            ed.putInt("courbeInt_${pr}_${kind}_$sd", versTCourbe(o.getInt("courbe")))
-            val type = o.optString("type", "reglable")
-            val pre = o.optInt("preset", -1)
-            if (pre >= 0) {
-                if (i < 2) ed.putInt("sens_${pr}_$sd", pre) else ed.putInt("course_${pr}_$sd", COURSES[pre].second)
-            }
-            ed.putBoolean("tresRaide_${pr}_${kind}_$sd", type == "tres_raide").putBoolean("ultraRaide_${pr}_${kind}_$sd", type == "ultra_raide")
-            ed.putBoolean("neutre_${pr}_${kind}_courbe_$sd", false).putBoolean("neutre_${pr}_${kind}_zones_$sd", false)
-            zones.add(Triple(if (i < 2) 0x11 else 0x15, sd, o.getInt("zone")))
-        }
-        ed.apply()
-        applyLayers()
-        main.postDelayed({
-            for ((code, sd, z) in zones) ecrireZone16(code, sd, 0, z)
-            for (sd in 0..1) {
-                val anti = prop.getJSONArray("sticks").getJSONObject(sd).getBoolean("anti")
-                getSharedPreferences("etat", MODE_PRIVATE).edit().putBoolean("neutre_${pr}_stick_anti_$sd", false).apply()
-                writeAdv(0x13, sd) { it[3] = if (anti) 1 else 0; if (anti && it[4].toInt() == 0) it[4] = 1 }
-            }
-            toast("Réglages de l'IA envoyés")
-        }, 1800)
-        main.postDelayed({ verifierZones(zones, prop) }, 4500)
-    }
-
-    /** Appelle Gemini (clé gratuite AI Studio). Essaie plusieurs noms de modèles car ils changent souvent. */
-    private fun iaGemini(cle: String, demande: String, fin: (String?, String) -> Unit) {
-        Thread {
-            val modeles = listOf("gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash")
-            var dernier = "Aucune réponse"
-            for (modele in modeles) {
-                try {
-                    val url = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/$modele:generateContent")
-                    val c = url.openConnection() as java.net.HttpURLConnection
-                    c.requestMethod = "POST"; c.connectTimeout = 15000; c.readTimeout = 60000; c.doOutput = true
-                    c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("x-goog-api-key", cle)
-                    val corps = JSONObject()
-                        .put("contents", org.json.JSONArray().put(JSONObject().put("parts", org.json.JSONArray().put(JSONObject().put("text", demande)))))
-                        .put("generationConfig", JSONObject().put("responseMimeType", "application/json"))
-                    c.outputStream.use { it.write(corps.toString().toByteArray()) }
-                    val code = c.responseCode
-                    val texte = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
-                    if (code in 200..299) {
-                        val rep = JSONObject(texte).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
-                        runOnUiThread { fin(rep, "") }
-                        return@Thread
-                    }
-                    val msg = try { JSONObject(texte).getJSONObject("error").getString("message") } catch (e: Exception) { texte.take(200) }
-                    dernier = "Erreur $code ($modele) : $msg"
-                    if (code == 400 || code == 401 || code == 403 || code == 429) break   // clé refusée ou quota : inutile d'essayer un autre modèle
-                } catch (e: Exception) { dernier = "Pas de connexion ou réponse illisible : ${e.message}"; break }
-            }
-            runOnUiThread { fin(null, dernier) }
-        }.start()
     }
 
     /** Relit les zones et l'anti-dérive après l'application ; ce qui n'a pas été gardé est renvoyé une fois, puis l'écran est rafraîchi. */
@@ -4294,56 +3965,6 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         if (repris > 0) toast("$repris réglage(s) renvoyé(s) à la manette")
         main.postDelayed({ rebuildKeepScroll() }, 1800)
-    }
-
-    private fun iaCard(): View {
-        val champ = { indice: String, lignes: Int -> EditText(this).apply {
-            hint = indice; setHintTextColor(MUTED); setTextColor(TEXT); textSize = 14f
-            minLines = lignes; gravity = Gravity.TOP or Gravity.START
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            background = rounded(CHIP, dp(12).toFloat()); setPadding(dp(12), dp(10), dp(12), dp(10))
-        } }
-        val souhait = champ("Ex. : je joue à Warzone, sticks hauts, visée précise mais départ vif", 2).apply { setText(iaSouhait) }
-        val reponse = champ("Colle ici la réponse de l'IA (ou touche « Lire le presse-papiers »)", 3)
-        val cleChamp = champ("Clé Gemini gratuite (aistudio.google.com → Get API key)", 1).apply {
-            setText(getSharedPreferences("etat", MODE_PRIVATE).getString("iaCle", "") ?: "")
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        val t = body(iaProposition?.let { "Une proposition est prête : appuie sur « Appliquer »." } ?: "Aucune proposition pour l'instant.")
-        iaTexte = t
-        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        return card(title("🤖 Assistant IA (avec ton IA Xiaomi)"),
-            body("Aucune clé, aucun internet dans l'appli : tu utilises ton IA habituelle (HyperOS IA, Gemini, ChatGPT…). 1) Décris ce que tu veux, 2) copie la demande dans ton IA, 3) colle sa réponse ici, 4) vérifie et applique. L'appli contrôle les valeurs avant d'envoyer à la manette."),
-            souhait,
-            button("1. Copier la demande pour mon IA") {
-                iaSouhait = souhait.text.toString()
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("demande", iaDemande()))
-                toast("Demande copiée : ouvre ton IA et colle-la")
-            },
-            button("↗ Envoyer la demande à une appli") {
-                iaSouhait = souhait.text.toString()
-                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, iaDemande()) }, "Envoyer à mon IA"))
-            },
-            cleChamp,
-            button("⚡ Demander à Gemini directement") {
-                iaSouhait = souhait.text.toString()
-                val cle = cleChamp.text.toString().trim()
-                if (cle.isEmpty()) { toast("Colle d'abord ta clé Gemini"); return@button }
-                getSharedPreferences("etat", MODE_PRIVATE).edit().putString("iaCle", cle).apply()
-                t.text = "Gemini réfléchit…"
-                iaGemini(cle, iaDemande()) { rep, err ->
-                    if (rep != null) { reponse.setText(rep); iaLire(rep) } else t.text = err
-                }
-            },
-            body("Sinon, méthode manuelle (copier-coller) :"),
-            reponse,
-            button("2. Lire le presse-papiers et vérifier") {
-                val texte = reponse.text.toString().ifBlank { cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() ?: "" }
-                if (reponse.text.isBlank()) reponse.setText(texte)
-                iaLire(texte)
-            },
-            t,
-            button("3. Appliquer à la manette") { iaAppliquer() })
     }
 
     // ----- Préréglages de jeu : un interrupteur applique tous les réglages (valeurs choisies pour le jeu, pas un calcul de l'appli) -----
@@ -5920,83 +5541,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     // ---------- Entrées manette ----------
 
-    // ----- Essai de mesure : fréquence réelle et rapidité d'appui -----
-    private var mesureOn = false
-    private val mesureMouv = ArrayList<Long>()
-    private val mesureAppuis = ArrayList<Long>()
-    private var mesureDernier = "—"
-    private var mesureMaxHz = 0
-    private var mesureTexte: TextView? = null
-    // Résolution réelle : valeurs distinctes vues par axe (X, Y, Z, RZ, gâchette G, gâchette D)
-    private val mesureAxes = listOf(MotionEvent.AXIS_X, MotionEvent.AXIS_Y, MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_RTRIGGER)
-    private val mesureNomsAxes = listOf("Stick gauche X", "Stick gauche Y", "Stick droit X", "Stick droit Y", "Gâchette gauche", "Gâchette droite")
-    private val mesureValeurs = List(6) { java.util.TreeSet<Float>() }
-
-    private fun mesureResolution(): String = mesureValeurs.indices.joinToString("\n") { i ->
-        val v = mesureValeurs[i].toList()
-        if (v.size < 3) "${mesureNomsAxes[i]} : pas assez de valeurs (${v.size})"
-        else {
-            var pas = Float.MAX_VALUE
-            for (k in 1 until v.size) { val d = v[k] - v[k - 1]; if (d > 1e-5f && d < pas) pas = d }
-            val plage = if (i < 4) 2f else 1f
-            val niveaux = (plage / pas + 1).toDouble()
-            val bits = Math.log(niveaux) / Math.log(2.0)
-            "${mesureNomsAxes[i]} : ${v.size} valeurs vues, pas ${"%.5f".format(pas)} ≈ ${niveaux.toInt()} niveaux ≈ ${"%.1f".format(bits)} bits"
-        }
-    }
-    private val mesureTick = object : Runnable {
-        override fun run() {
-            if (!mesureOn) return
-            val now = android.os.SystemClock.uptimeMillis()
-            val hz = mesureMouv.count { it >= now - 1000 }
-            if (hz > mesureMaxHz) mesureMaxHz = hz
-            val ap = mesureAppuis
-            var minInt = Long.MAX_VALUE
-            for (i in 1 until ap.size) minInt = minOf(minInt, ap[i] - ap[i - 1])
-            var best = 0
-            var j = 0
-            for (i in ap.indices) { while (ap[i] - ap[j] >= 1000) j++; best = maxOf(best, i - j + 1) }
-            val vue = controllers()
-            val etat = if (vue.isEmpty()) "⚠ Le téléphone ne voit AUCUNE manette de jeu : rien ne peut être mesuré. Branche la manette en USB (OTG) ou appaire-la en Bluetooth au téléphone (une manette connectée à la PS5 n'est pas vue).\n\n"
-                else "Manette vue par le téléphone : ${vue.joinToString { it.name }}\n" +
-                    (if (mesureMouv.isEmpty() && ap.isEmpty()) "Aucun signal reçu pour l'instant : bouge un stick ou appuie sur un bouton.\n" else "") + "\n"
-            mesureTexte?.text = etat + "Résolution réelle des axes (tourne chaque stick lentement en grands cercles, appuie à fond et relâche chaque gâchette) :\n" + mesureResolution() + "\n\nSticks : $hz Hz (dernière seconde), maximum $mesureMaxHz Hz\n" +
-                "Boutons : ${ap.size} appuis, dernier : $mesureDernier\n" +
-                "Intervalle le plus court : " + (if (minInt == Long.MAX_VALUE) "—" else "$minInt ms") +
-                "\nMeilleur : $best appuis en 1 s"
-            main.postDelayed(this, 250)
-        }
-    }
-
-    private fun mesureCard(): View {
-        val t = body("Branche la manette au téléphone en USB (OTG), en mode PS5, active l'essai et tourne chaque stick lentement en grands cercles : l'appli compte les valeurs différentes de chaque axe pour en déduire la vraie résolution (256 niveaux = 8 bits). Pour la fréquence, bouge vite un stick en rond.")
-        val txt = body("Essai arrêté").apply { textSize = 15f }
-        mesureTexte = txt
-        return card(title("📏 Essai de mesure (résolution, polling, boutons)"), t,
-            button(if (mesureOn) "Arrêter l'essai" else "Démarrer l'essai") {
-                mesureOn = !mesureOn
-                main.removeCallbacks(mesureTick)
-                if (mesureOn) { mesureMouv.clear(); mesureAppuis.clear(); mesureValeurs.forEach { it.clear() }; mesureMaxHz = 0; mesureDernier = "—"; main.post(mesureTick) }
-                rebuildKeepScroll()
-            },
-            button("Remettre à zéro") { mesureMouv.clear(); mesureAppuis.clear(); mesureValeurs.forEach { it.clear() }; mesureMaxHz = 0; mesureDernier = "—" },
-            txt)
-    }
-
     private fun isFromController(src: Int) =
         (src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
         (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
-        if (analyseMode != 0 && isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) analyseEchantillon(ev)
-        if (mesureOn && isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) {
-            for (h in 0 until ev.historySize) {
-                mesureMouv.add(ev.getHistoricalEventTime(h))
-                for (i in mesureAxes.indices) mesureValeurs[i].add(ev.getHistoricalAxisValue(mesureAxes[i], h))
-            }
-            mesureMouv.add(ev.eventTime)
-            for (i in mesureAxes.indices) mesureValeurs[i].add(ev.getAxisValue(mesureAxes[i]))
-        }
         if (isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) {
             handleMotion(ev); return true
         }
@@ -6038,10 +5587,6 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     }
 
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
-        if (mesureOn && (isFromController(ev.source) || KeyEvent.isGamepadButton(ev.keyCode)) && ev.keyCode != KeyEvent.KEYCODE_BACK) {
-            if (ev.action == KeyEvent.ACTION_DOWN && ev.repeatCount == 0) { mesureAppuis.add(ev.eventTime); mesureDernier = keyName(ev.keyCode) }
-            return true
-        }
         val fromPad = isFromController(ev.source) || KeyEvent.isGamepadButton(ev.keyCode)
         val captureTab = currentTab == 5 || detector != null
         if (fromPad && captureTab && ev.keyCode != KeyEvent.KEYCODE_BACK) {
@@ -6082,28 +5627,6 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     }
 
     // ---------- Vibration ----------
-
-    private fun hasVibrator(d: InputDevice): Boolean =
-        if (Build.VERSION.SDK_INT >= 31) d.vibratorManager.vibratorIds.isNotEmpty()
-        else @Suppress("DEPRECATION") d.vibrator.hasVibrator()
-
-    private fun vibrate(d: InputDevice, ms: Long) {
-        val pct = store.active.vibration
-        if (pct == 0) { toast("Vibration réglée à 0 %"); return }
-        val amp = (pct * 255 / 100).coerceIn(1, 255)
-        val effect = VibrationEffect.createOneShot(ms, amp)
-        try {
-            if (Build.VERSION.SDK_INT >= 31) {
-                if (d.vibratorManager.vibratorIds.isEmpty()) { toast("Vibration non disponible"); return }
-                d.vibratorManager.vibrate(CombinedVibration.createParallel(effect))
-            } else {
-                @Suppress("DEPRECATION")
-                val v = d.vibrator
-                if (!v.hasVibrator()) { toast("Vibration non disponible"); return }
-                v.vibrate(effect)
-            }
-        } catch (e: Exception) { toast("Vibration impossible : ${e.message}") }
-    }
 
     // ---------- Petits composants UI ----------
 
