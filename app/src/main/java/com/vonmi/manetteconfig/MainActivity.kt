@@ -6398,10 +6398,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "jeu" to "tout vient du préréglage du jeu.",
         "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
         "confort" to "équilibré : courbes moyennes, avec plus de précision quand L2 ou R2 est tenue.",
-        "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue."
+        "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
+        "dynamique" to "tout change tout seul : R2 à fond, sticks et gâchettes qui passent en précis selon L2, R2 ou l'autre stick (1 s au plus entre deux changements)."
     )
 
-    /** Trois packs par jeu (compétitif, confort, précision), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
+    /** Quatre packs par jeu (compétitif, confort, précision, dynamique), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
     private val PACKS_JEU = listOf(
         PackJeu("fc24", "competitif", "Compétitif", "", "feintes", "pression", ""),
         PackJeu("fc24", "confort", "Confort", "defense", "", "", "progressif"),
@@ -6423,7 +6424,15 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         PackJeu("swo", "precision", "Précision", "furtif", "", "", "precision"),
         PackJeu("horizon", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
         PackJeu("horizon", "confort", "Confort", "", "arc", "progressive", ""),
-        PackJeu("horizon", "precision", "Précision", "furtif", "", "", "precision")
+        PackJeu("horizon", "precision", "Précision", "furtif", "", "", "precision"),
+        // Dynamique : changements automatiques rapides (L2, R2, autre stick) ; R2 à fond avec la variante du jeu quand L2 est tenue
+        PackJeu("fc24", "dynamique", "Dynamique", "feintefine", "feintecourse", "pression", "fond"),
+        PackJeu("f1", "dynamique", "Dynamique", "vifbrake", "vifdouce", "", "fond"),
+        PackJeu("dav", "dynamique", "Dynamique", "strafevif", "vifvisee", "rapide", "fond"),
+        PackJeu("w3", "dynamique", "Dynamique", "combatcam", "vifparade", "vive", "fond"),
+        PackJeu("nba2k26", "dynamique", "Dynamique", "mouvfin", "mouvdrib", "vive", "fond"),
+        PackJeu("swo", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
+        PackJeu("horizon", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond")
     )
 
     private fun packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
@@ -6461,7 +6470,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
     }
 
-    /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, confort, précision), appliqué automatiquement à l'activation du jeu. */
+    /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, confort, précision, dynamique), appliqué automatiquement à l'activation du jeu. */
     private fun packsCard(): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
