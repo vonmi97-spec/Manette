@@ -260,10 +260,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         inputManager.registerInputDeviceListener(this, Handler(Looper.getMainLooper()))
         refreshHeader()
         if (::content.isInitialized) setStreams(modeFor(currentTab))
+        majMaintien(true)
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        try { stopService(android.content.Intent(this, SuiviService::class.java)) } catch (_: Throwable) { }
         scuf.listener = null
         scuf.disconnect()
     }
@@ -274,6 +276,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         saveState()
         inputManager.unregisterInputDeviceListener(this)
         store.save()
+        majMaintien()
     }
 
     override fun onInputDeviceAdded(deviceId: Int) { refreshHeader(); if (currentTab == 0) showTab(0) }
@@ -2951,6 +2954,40 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
+    // ----- Maintien en arrière-plan : tant que la manette est connectée et qu'un changement automatique est actif, un service de premier plan garde l'appli vivante écran éteint -----
+    private var maintienDemande = false
+
+    private fun majMaintien(demander: Boolean = false) {
+        val veut = scuf.ready && (gachettesSuiviActif() || sticksSuiviActif())
+        val i = android.content.Intent(this, SuiviService::class.java)
+        try {
+            if (!veut) { stopService(i); return }
+            startForegroundService(i)
+            if (demander && !maintienDemande) {
+                maintienDemande = true
+                val pf = getSharedPreferences("etat", MODE_PRIVATE)
+                if (Build.VERSION.SDK_INT >= 33 && !pf.getBoolean("notifDemandee", false) &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    pf.edit().putBoolean("notifDemandee", true).apply()
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 43)
+                } else infoMaintien()
+            }
+        } catch (_: Throwable) { }
+    }
+
+    /** Une seule fois : rappelle de mettre l'appli « Sans restriction » dans l'économie d'énergie, sinon certains téléphones la coupent quand même. */
+    private fun infoMaintien() {
+        val pf = getSharedPreferences("etat", MODE_PRIVATE)
+        if (pf.getBoolean("maintienInfo", false)) return
+        pf.edit().putBoolean("maintienInfo", true).apply()
+        AlertDialog.Builder(this).setTitle("Garder les changements automatiques écran éteint")
+            .setMessage("Sur Xiaomi, le système peut couper l'appli en arrière-plan. Dans les réglages de l'appli, mets « Économie d'énergie » sur « Sans restriction ».")
+            .setPositiveButton("Ouvrir les réglages") { _, _ ->
+                try { startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null))) } catch (_: Throwable) { }
+            }
+            .setNegativeButton("Plus tard", null).show()
+    }
+
     /** Reconnecte automatiquement la dernière manette SCUF utilisée. */
     private fun autoConnect() {
         val addr = getSharedPreferences("scuf", MODE_PRIVATE).getString("addr", null) ?: return
@@ -2986,6 +3023,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 42 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) pickDevice()
         else if (requestCode == 42) toast("Autorisation Bluetooth nécessaire")
+        else if (requestCode == 43) infoMaintien()
     }
 
     override fun onLog(line: String) {
@@ -3001,6 +3039,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (currentTab == 0) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 200) }
         if (!scuf.ready) streaming = 0
         else main.postDelayed({ setStreams(modeFor(currentTab)) }, 1200)
+        majMaintien()
     }
 
     override fun onPayload(payload: ByteArray, request: ByteArray?) {
