@@ -1201,8 +1201,26 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         rebuildKeepScroll()
     }
 
+    /** Moment du dernier envoi d'écriture et de la dernière lecture reçue, par bloc (code:profil:côté). */
+    private val envoiMs = mutableMapOf<String, Long>()
+    private val lectureMs = mutableMapOf<String, Long>()
+    /** Vrai pendant un changement automatique : les blocs déjà en place dans la manette ne sont pas réécrits. */
+    private var ecritureMinimale = false
+
+    /** Vrai si le bloc [cle] contient déjà [attendu] d'après une lecture faite après notre dernière écriture : inutile de le réécrire. */
+    private fun dejaEnPlace(cle: String, attendu: ByteArray): Boolean {
+        if (!ecritureMinimale) return false
+        val lu = cfg[cle]?.let { if (it.size > 3) it.copyOfRange(3, it.size) else null } ?: return false
+        if (lu.size < attendu.size || !lu.copyOf(attendu.size).contentEquals(attendu)) return false
+        return (lectureMs[cle] ?: 0L) > (envoiMs[cle] ?: 0L)
+    }
+
     private fun sendCurve(read: Int, side: Int, pts: List<Pair<Int, Int>>) {
-        verifyExpect[cfgKey(read, scufProfile, side)] = byteArrayOf(pts.size.toByte()) + ByteArray(pts.size * 2) { i -> (if (i % 2 == 0) pts[i / 2].first else pts[i / 2].second).toByte() }
+        val cle = cfgKey(read, scufProfile, side)
+        val attendu = byteArrayOf(pts.size.toByte()) + ByteArray(pts.size * 2) { i -> (if (i % 2 == 0) pts[i / 2].first else pts[i / 2].second).toByte() }
+        verifyExpect[cle] = attendu
+        if (dejaEnPlace(cle, attendu)) return
+        envoiMs[cle] = System.currentTimeMillis()
         val args = mutableListOf(scufProfile, side, pts.size)
         pts.forEach { args.add(it.first); args.add(it.second) }
         scuf.send(ScufProtocol.read(read + 1, *args.toIntArray()))
@@ -1210,10 +1228,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private fun sendBlock(read: Int, side: Int, data: ByteArray) {
-        verifyExpect[cfgKey(read, scufProfile, side)] = data.copyOf()
+        val cle = cfgKey(read, scufProfile, side)
+        verifyExpect[cle] = data.copyOf()
         // La mémoire des zones suit ce qui est envoyé (préréglages compris), sinon la remise automatique l'annulerait
         if ((read == 0x11 || read == 0x15) && data.size >= 4) getSharedPreferences("etat", MODE_PRIVATE).edit()
             .putString(cleZone(scufProfile, read, side), (0..3).joinToString(",") { (data[it].toInt() and 0xFF).toString() }).apply()
+        if (dejaEnPlace(cle, data)) return
+        envoiMs[cle] = System.currentTimeMillis()
         val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
         scuf.send(ScufProtocol.read(read + 1, *args))
         scuf.send(ScufProtocol.read(read, scufProfile, side))
@@ -3609,6 +3630,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (p == null || p.size < 4 || p[2].toInt() != 0) { toast("Réglage pas encore lu : appuie sur « Relire »"); return }
         val data = p.copyOfRange(3, p.size)
         mutate(data)
+        envoiMs[key] = System.currentTimeMillis()
         val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
         scuf.send(ScufProtocol.read(readCode + 1, *args))
         scuf.send(ScufProtocol.read(readCode, scufProfile, side))
@@ -4299,6 +4321,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                         .setPositiveButton("Écrire") { _, _ ->
                             val args = mutableListOf(scufProfile, side, pts.size)
                             pts.forEach { args.add(it.first); args.add(it.second) }
+                            envoiMs[cfgKey(read, scufProfile, side)] = System.currentTimeMillis()
                             scuf.send(ScufProtocol.read(read + 1, *args.toIntArray()))
                             scuf.send(ScufProtocol.read(read, scufProfile, side))
                         }.setNegativeButton("Annuler", null).show()
@@ -4911,6 +4934,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val k = cfgKey(code, request[2].toInt(), request[3].toInt())
                 val premiere = cfg[k] == null
                 cfg[k] = payload
+                lectureMs[k] = System.currentTimeMillis()
                 if (request[2].toInt() == scufProfile) reappliquerZones(code, request[3].toInt())
                 if (code == 0x11 || code == 0x15) majZonesLive()
                 scheduleRefresh()
@@ -5745,7 +5769,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         liste.add(nom to pts); storePresets(true, liste)
         presetSel.remove("s$side")
         majDiagonale(side)
-        if (!sansEcriture) { saveState(); verifSilencieuse = true; applyLayers() }
+        if (!sansEcriture) {
+            saveState(); verifSilencieuse = true
+            ecritureMinimale = raison != null
+            try { applyLayers() } finally { ecritureMinimale = false }
+        }
         dernierChangementStick = "${if (side == 0) "stick gauche" else "stick droit"} → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "")
         if (jeu != null && raison == null) setStreams(modeFor(currentTab))
         if (!sansEcriture) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500) }
@@ -5816,7 +5844,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             }
             v.add(repliable("Stick $cote", bloc, couleur = couleurCote(true, side)))
         }
-        v.add(body("Le suivi de L2, R2 et des sticks passe par la connexion Bluetooth de l'appli avec la manette. Chaque changement met environ 3 secondes à s'écrire : un stick poussé moins de 0,3 s ne déclenche rien, et l'appli doit rester connectée."))
+        v.add(body("Le suivi de L2, R2 et des sticks passe par la connexion Bluetooth de l'appli avec la manette. Deux changements se suivent d'au moins 1 s, et seuls les réglages qui changent sont écrits : un stick poussé moins de 0,3 s ne déclenche rien, et l'appli doit rester connectée."))
         return card(*v.toTypedArray())
     }
 
@@ -5828,9 +5856,12 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         appliquerVoulues()
     }
 
+    /** Pause minimale entre deux changements automatiques (gâchettes et sticks), pour ne pas saturer la manette. */
+    private val PAUSE_AUTO_MS = 1000L
+
     private fun appliquerVoulues() {
         val now = System.currentTimeMillis()
-        val attente = 2500 - (now - dernierAuto)
+        val attente = PAUSE_AUTO_MS - (now - dernierAuto)
         if (attente > 0) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, attente); return }
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         for (s in 0..1) {
@@ -5840,7 +5871,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             dernierAuto = now
             actionGachetteAppliquer(s, id, raison = raisonAuto[s])
             // Une seule écriture à la fois : l'autre gâchette attend le prochain créneau
-            if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 2500) }
+            if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, PAUSE_AUTO_MS) }
             return
         }
         for (s in 0..1) {
@@ -5849,7 +5880,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             if (!scuf.ready || prefs.getString("actionStick_${scufProfile}_$s", null) == id) continue
             dernierAuto = now
             actionStickAppliquer(s, id, raison = raisonStick[s])
-            if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 2500) }
+            if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, PAUSE_AUTO_MS) }
             return
         }
     }
@@ -6016,7 +6047,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val liste = savedPresets(false); liste.removeAll { it.first == nom }
         liste.add(nom to pts); storePresets(false, liste)
         presetSel.remove("t$side")
-        if (!sansEcriture) { saveState(); verifSilencieuse = true; applyLayers() }
+        if (!sansEcriture) {
+            saveState(); verifSilencieuse = true
+            ecritureMinimale = raison != null
+            try { applyLayers() } finally { ecritureMinimale = false }
+        }
         dernierChangementGachette = "$cote → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "")
         majInfoSuivi(true)
         if (jeu != null && raison == null) setStreams(modeFor(currentTab))
