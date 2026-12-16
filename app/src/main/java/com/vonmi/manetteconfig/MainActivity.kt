@@ -2480,10 +2480,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val coteC = if (cible == 0) "L2" else "R2"
                 for ((cle, quand) in listOf("tient" to "tiens", "relache" to "lâche")) {
                     val clePref = "${cle}_${pr}_$source"
-                    val idxQ = ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString(clePref, null) } + 1
                     bloc.add(label("Quand je $quand $coteS, $coteC passe à"))
-                    bloc.add(spinner(listOf("Rien") + libellesPour(cible).drop(1), idxQ) { k ->
-                        val nouveau = if (k == 0) null else ACTIONS_GACHETTE[k - 1].id
+                    // Rien, les actions, puis les réglages 🎮 des jeux pour cette gâchette
+                    val vals = (listOf<String?>(null) + ACTIONS_GACHETTE.map { it.id } + entreesJeux(cible).map { (g, r) -> g.id + ":" + (r?.id ?: "base") }).toMutableList()
+                    val libs = libellesAction(cible).toMutableList().also { it[0] = "Rien" }
+                    val courant = prefs.getString(clePref, null)
+                    if (courant != null && courant !in vals) { vals.add(courant); libs.add(regleGachetteDe(courant, cible)?.let { "🎮 ${it.nom}" } ?: courant) }
+                    bloc.add(spinner(libs, vals.indexOf(courant).coerceAtLeast(0)) { k ->
+                        val nouveau = vals[k]
                         if (nouveau == prefs.getString(clePref, null)) return@spinner
                         prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
                         setStreams(modeFor(currentTab))
@@ -5699,6 +5703,57 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         return reglageDe(g.id, side, rid)
     }
 
+    // ----- Valeur d'une règle (menus « Quand je… passe à ») : une action seule (« precis », « tir »…) ou une entrée 🎮 d'un jeu, « jeu:réglage » (« jeu:base » = préréglage du jeu) -----
+    /** Ce qu'une règle de stick applique : l'action de base de l'entrée, avec le décalage de courbe de son réglage ; nom = ce qui s'affiche dans « Dernier changement ». */
+    private class RegleStick(val action: String, val jeu: JeuReglage?, val reglage: ReglageStick?, val nom: String)
+
+    private fun baseStickDuJeu(jeuId: String, side: Int): String? = OBJECTIFS_JEU[jeuId]?.let { if (side == 0) it.first else it.second }
+
+    private fun regleStickDe(valeur: String, side: Int): RegleStick? {
+        ACTIONS_STICK.firstOrNull { it.id == valeur }?.let { return RegleStick(it.id, null, null, it.nom) }
+        val rid = valeur.substringAfter(":", "")
+        val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == valeur.substringBefore(":") } ?: return null
+        if (rid.isEmpty()) return null
+        if (rid == "base") return baseStickDuJeu(jeu.id, side)?.let { RegleStick(it, jeu, null, "${jeu.nom} — préréglage du jeu") }
+        val r = reglageDe(jeu.id, side, rid) ?: return null
+        return RegleStick(r.base, jeu, r, "${jeu.nom} — ${r.nom}")
+    }
+
+    /** Valeur de règle d'une entrée de stick : « jeu:réglage » ; le préréglage d'un jeu et ses changements automatiques sont « jeu:base ». */
+    private fun cleStick(jeuId: String, reglage: ReglageStick?): String = "$jeuId:${if (reglage == null || reglage.id == "auto") "base" else reglage.id}"
+
+    /**
+     * Entrée 🎮 du jeu qui correspond à une action de stick, pour remplir un menu : le préréglage du jeu si c'est sa base, sinon un réglage du jeu de même base
+     * (celui de la source d'abord, puis un réglage simple) ; l'action seule s'il n'y en a pas.
+     */
+    private fun cleStickPourAction(jeuId: String, side: Int, action: String?, source: Int): String? {
+        if (action == null) return null
+        if (baseStickDuJeu(jeuId, side) == action) return "$jeuId:base"
+        val candidats = REGLAGES_STICKS.filter { it.jeu == jeuId && it.side == side && it.base == action && it.id != "auto" && !it.id.startsWith("cap_") }
+        val r = candidats.firstOrNull { it.declencheur == source } ?: candidats.firstOrNull { it.declencheur == null } ?: candidats.firstOrNull()
+        return if (r != null) "$jeuId:${r.id}" else action
+    }
+
+    /** Ce qu'une règle de gâchette applique : l'action de base de l'entrée 🎮 (ou l'action seule). */
+    private class RegleGachette(val action: String, val jeu: JeuReglage?, val reglage: ReglageGachette?, val nom: String)
+
+    private fun regleGachetteDe(valeur: String, cible: Int): RegleGachette? {
+        ACTIONS_GACHETTE.firstOrNull { it.id == valeur }?.let { return RegleGachette(it.id, null, null, nomAction(cible, it)) }
+        val rid = valeur.substringAfter(":", "")
+        val jeu = JEUX_REGLAGE.firstOrNull { it.id == valeur.substringBefore(":") } ?: return null
+        if (rid.isEmpty()) return null
+        if (rid == "base") return reglagesOrigine(jeu)["act$cible"]?.let { RegleGachette(it, jeu, null, "${jeu.nom} — préréglage du jeu") }
+        val r = REGLAGES_GACHETTES.firstOrNull { it.jeu == jeu.id && it.side == cible && it.id == rid } ?: return null
+        return RegleGachette(r.base, jeu, r, "${jeu.nom} — ${r.nom}")
+    }
+
+    /** Entrée 🎮 du jeu qui correspond à une action de gâchette : le préréglage du jeu si c'est sa base, sinon un réglage du jeu de même base ; l'action seule s'il n'y en a pas. */
+    private fun cleGachettePourAction(jeu: JeuReglage, cible: Int, action: String?): String? {
+        if (action == null) return null
+        if (reglagesOrigine(jeu)["act$cible"] == action) return "${jeu.id}:base"
+        return REGLAGES_GACHETTES.firstOrNull { it.jeu == jeu.id && it.side == cible && it.base == action }?.let { "${jeu.id}:${it.id}" } ?: action
+    }
+
     /** Remplit tout de suite les menus « Quand je… passe à » des sticks pour un jeu et un pack : préférences seulement, sans attendre la lecture de la manette. */
     private fun remplirReglesSticks(g: JeuReglage, pack: PackJeu?) {
         val pr = scufProfile
@@ -5718,16 +5773,19 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private fun ecrireReglesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, reglage: ReglageStick?, completer: Boolean) {
         val rg = reglage?.regles
         val defaut = if (completer && reglage != null && REGLES_DEFAUT.containsKey("$jeuId|$side")) reglesDefaut(jeuId, side) else null
-        fun varianteDe(src: Int): String? = rg?.getOrNull(src) ?: (if (reglage != null && reglage.declencheur == src) reglage.variante else null) ?: defaut?.getOrNull(src)
+        fun varianteDe(src: Int): String? = (rg?.getOrNull(src) ?: (if (reglage != null && reglage.declencheur == src) reglage.variante else null) ?: defaut?.getOrNull(src))
+            ?.let { cleStickPourAction(jeuId, side, it, src) }
+        // Relâché : retour à l'entrée elle-même (son décalage de courbe est gardé)
+        val retour = reglage?.let { cleStick(jeuId, it) }
         for (src in 0..1) {
             val variante = varianteDe(src)
             val kT = "sTient_${pr}_${src}_$side"; val kR = "sRelache_${pr}_${src}_$side"
-            if (variante != null) ed.putString(kT, variante).putString(kR, reglage?.base) else ed.remove(kT).remove(kR)
+            if (variante != null) ed.putString(kT, variante).putString(kR, retour) else ed.remove(kT).remove(kR)
         }
-        // Déclencheur « l'autre stick poussé » : la variante quand il est poussé, la base quand il est relâché
+        // Déclencheur « l'autre stick poussé » : la variante quand il est poussé, l'entrée elle-même quand il est relâché
         val kP = "sPousse_${pr}_$side"; val kRe = "sRepos_${pr}_$side"
         val varP = varianteDe(2)
-        if (varP != null) ed.putString(kP, varP).putString(kRe, reglage?.base) else ed.remove(kP).remove(kRe)
+        if (varP != null) ed.putString(kP, varP).putString(kRe, retour) else ed.remove(kP).remove(kRe)
     }
 
     /** Le premier réglage de chaque stick vient du préréglage du jeu (OBJECTIFS_JEU) ; ceux-ci sont d'autres façons de jouer (hypothèses d'après les commandes des jeux, à vérifier en jeu). */
@@ -5921,7 +5979,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_STICK.firstOrNull { it.id == id }
-        if (a == null) { prefs.edit().remove("actionStick_${pr}_$side").also { if (raison == null) it.remove("reglageStick_${pr}_$side") }.apply(); return }
+        if (a == null) { prefs.edit().remove("actionStick_${pr}_$side").remove("valeurStick_${pr}_$side").also { if (raison == null) it.remove("reglageStick_${pr}_$side") }.apply(); return }
         val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
         val reglage = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
         if (!layersReady(avertir = raison == null)) {
@@ -5949,9 +6007,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         val forme = formePour(a.id, side)
         val cote = if (side == 0) "Gauche" else "Droit"
-        val nomA = if (jeu != null && raison == null) (reglage?.nom ?: "préréglage ${jeu.nom} (${a.nom})") else a.nom
+        val nomA = if (jeu != null) (reglage?.nom ?: "préréglage ${jeu.nom} (${a.nom})") else a.nom
         val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else "${jeu.nom} · $cote") else "${a.nom} · $cote"
-        ed.putInt("formeStick_${pr}_$side", forme).putString("actionStick_${pr}_$side", a.id)
+        ed.putInt("formeStick_${pr}_$side", forme).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
             .putString("presetNom_${pr}_s$side", nom).putInt("presetForme_$nom", forme).apply()
         saveStickPreset(side, pts)
         val liste = savedPresets(true); liste.removeAll { it.first == nom }
@@ -6004,12 +6062,26 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             }
         }
         val generiques = ACTIONS_STICK.map { "${it.emoji} ${it.nom}" }
-        fun libelles(s: Int) = listOf("Aucune — réglages libres") + generiques + entreesJeux(s).map { (g, r) ->
+        fun libEntree(g: JeuReglage, r: ReglageStick?, s: Int) =
             if (r != null) "${if (TYPES_STICK.any { it.id == g.id }) "🕹️" else "🎮"} ${g.nom} — ${r.nom}" else "🎮 ${g.nom} — préréglage du jeu (${nomObjectif(baseDuJeu(g, s))})"
+        fun libelles(s: Int) = listOf("Aucune — réglages libres") + generiques + entreesJeux(s).map { (g, r) -> libEntree(g, r, s) }
+        // Menus « Quand je… passe à » : Rien, les trois actions, puis les réglages 🎮 des jeux (sauf « changements automatiques », qui n'est pas une action)
+        fun menuRegle(bloc: ArrayList<View>, s: Int, clePref: String) {
+            val entrees = entreesJeux(s).filter { (_, r) -> r?.id != "auto" }
+            val vals = (listOf<String?>(null) + ACTIONS_STICK.map { it.id } + entrees.map { (g, r) -> cleStick(g.id, r) }).toMutableList()
+            val libs = (listOf("Rien") + generiques + entrees.map { (g, r) -> libEntree(g, r, s) }).toMutableList()
+            val courant = prefs.getString(clePref, null)
+            if (courant != null && courant !in vals) { vals.add(courant); libs.add(regleStickDe(courant, s)?.let { "🎮 ${it.nom}" } ?: courant) }
+            bloc.add(spinner(libs, vals.indexOf(courant).coerceAtLeast(0)) { k ->
+                val nouveau = vals[k]
+                if (nouveau == prefs.getString(clePref, null)) return@spinner
+                prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
+                setStreams(modeFor(currentTab))
+            })
         }
         val v = mutableListOf<View>(
             title("🕹️ Action de chaque stick"),
-            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon. Chaque jeu a un réglage 🎮 « stick concave », « stick dôme » et « stick creux » : tant que le type n'est pas choisi les trois sont listés, ensuite seul le tien reste. Quand tu actives un jeu dans Préréglages, chaque stick prend tout seul, après les réglages de base du jeu, le réglage 🎮 de son type de capuchon ou, à défaut, le « préréglage du jeu » avec son changement automatique (si le pack choisi fixe déjà ce stick, ce sont ses réglages, complétés par les changements automatiques du jeu) : c'est ce qui remplit les menus « Quand je… passe à » (L2, R2 et l'autre stick, tenus ou relâchés) ; si tu tiens L2 et R2 ensemble, le stick garde la règle de celle qui reste tenue. « Rien » veut dire qu'aucune règle n'est réglée. La hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
+            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon. Chaque jeu a un réglage 🎮 « stick concave », « stick dôme » et « stick creux » : tant que le type n'est pas choisi les trois sont listés, ensuite seul le tien reste. Quand tu actives un jeu dans Préréglages, chaque stick prend tout seul, après les réglages de base du jeu, le réglage 🎮 de son type de capuchon ou, à défaut, le « préréglage du jeu » avec son changement automatique (si le pack choisi fixe déjà ce stick, ce sont ses réglages, complétés par les changements automatiques du jeu) : c'est ce qui remplit les menus « Quand je… passe à » (L2, R2 et l'autre stick, tenus ou relâchés) ; si tu tiens L2 et R2 ensemble, le stick garde la règle de celle qui reste tenue. Chaque menu propose aussi les réglages 🎮 des jeux, et ce sont eux qui s'y mettent à l'activation d'un jeu. « Rien » veut dire qu'aucune règle n'est réglée. La hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
             body("Dernier changement : $dernierChangementStick")
         )
         for (side in 0..1) {
@@ -6052,27 +6124,15 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             // Tenue / lâchée : L2 ou R2 fait passer ce stick à l'action choisie (suivi en direct, voir suiviGachettes)
             for (src in 0..1) for ((cle, quand) in listOf("sTient" to "tiens", "sRelache" to "lâche")) {
                 val clePref = "${cle}_${pr}_${src}_$side"
-                val idxQ = ACTIONS_STICK.indexOfFirst { it.id == prefs.getString(clePref, null) } + 1
                 bloc.add(label("Quand je $quand ${if (src == 0) "L2" else "R2"}, ce stick passe à"))
-                bloc.add(spinner(listOf("Rien") + generiques, idxQ) { k ->
-                    val nouveau = if (k == 0) null else ACTIONS_STICK[k - 1].id
-                    if (nouveau == prefs.getString(clePref, null)) return@spinner
-                    prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
-                    setStreams(modeFor(currentTab))
-                })
+                menuRegle(bloc, side, clePref)
             }
             // Quand l'autre stick est poussé (plus de 50 % pendant 0,3 s) ou relâché : ce stick passe à l'action choisie (suivi en direct des deux sticks)
             val autre = if (side == 0) "droit" else "gauche"
             for ((cle, quand) in listOf("sPousse" to "pousse", "sRepos" to "relâche")) {
                 val clePref = "${cle}_${pr}_$side"
-                val idxQ = ACTIONS_STICK.indexOfFirst { it.id == prefs.getString(clePref, null) } + 1
                 bloc.add(label("Quand je $quand le stick $autre, ce stick passe à"))
-                bloc.add(spinner(listOf("Rien") + generiques, idxQ) { k ->
-                    val nouveau = if (k == 0) null else ACTIONS_STICK[k - 1].id
-                    if (nouveau == prefs.getString(clePref, null)) return@spinner
-                    prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
-                    setStreams(modeFor(currentTab))
-                })
+                menuRegle(bloc, side, clePref)
             }
             v.add(repliable("Stick $cote", bloc, couleur = couleurCote(true, side)))
         }
@@ -6097,21 +6157,25 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         if (attente > 0) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, attente); return }
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         for (s in 0..1) {
-            val id = actionVoulue[s] ?: continue
+            val valeur = actionVoulue[s] ?: continue
             actionVoulue[s] = null
-            if (!scuf.ready || prefs.getString("actionGachette_${scufProfile}_$s", null) == id) continue
+            val rg = regleGachetteDe(valeur, s)
+            val derniere = prefs.getString("valeurGachette_${scufProfile}_$s", null)
+            if (!scuf.ready || rg == null || (prefs.getString("actionGachette_${scufProfile}_$s", null) == rg.action && (derniere == null || derniere == valeur))) continue
             dernierAuto = now
-            actionGachetteAppliquer(s, id, raison = raisonAuto[s])
+            actionGachetteAppliquer(s, rg.action, raison = raisonAuto[s], jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
             // Une seule écriture à la fois : l'autre gâchette attend le prochain créneau
             if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, PAUSE_AUTO_MS) }
             return
         }
         for (s in 0..1) {
-            val id = stickVoulu[s] ?: continue
+            val valeur = stickVoulu[s] ?: continue
             stickVoulu[s] = null
-            if (!scuf.ready || prefs.getString("actionStick_${scufProfile}_$s", null) == id) continue
+            val rg = regleStickDe(valeur, s)
+            val derniere = prefs.getString("valeurStick_${scufProfile}_$s", null)
+            if (!scuf.ready || rg == null || (prefs.getString("actionStick_${scufProfile}_$s", null) == rg.action && (derniere == null || derniere == valeur))) continue
             dernierAuto = now
-            actionStickAppliquer(s, id, raison = raisonStick[s])
+            actionStickAppliquer(s, rg.action, raison = raisonStick[s], jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
             if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, PAUSE_AUTO_MS) }
             return
         }
@@ -6241,7 +6305,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_GACHETTE.firstOrNull { it.id == id }
-        if (a == null) { prefs.edit().remove("actionGachette_${pr}_$side").also { if (raison == null) it.remove("reglageGachette_${pr}_$side") }.apply(); return }
+        if (a == null) { prefs.edit().remove("actionGachette_${pr}_$side").remove("valeurGachette_${pr}_$side").also { if (raison == null) it.remove("reglageGachette_${pr}_$side") }.apply(); return }
         val jeu = JEUX_REGLAGE.firstOrNull { it.id == jeuId }
         val reglage = if (jeu != null && reglageId != null) REGLAGES_GACHETTES.firstOrNull { it.jeu == jeu.id && it.side == side && it.id == reglageId } else null
         if (!layersReady(avertir = raison == null)) {
@@ -6269,14 +6333,18 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 val propre = reglage?.variante
                 val tientR = if (reglage == null) o["tient${1 - side}"] else propre ?: (if (completer) o["tient${1 - side}"] else null)
                 val relacheR = if (reglage == null) o["relache${1 - side}"] else if (propre != null) reglage.base else (if (completer) o["relache${1 - side}"] else null)
-                for ((c, v) in listOf("tient" to tientR, "relache" to relacheR)) { val k = "${c}_${pr}_${1 - side}"; if (v != null) ed.putString(k, v) else ed.remove(k) }
+                val tientC = cleGachettePourAction(jeu, side, tientR)
+                // Relâché : retour à l'entrée elle-même quand le réglage a une variante, sinon à l'action de base du jeu
+                val relacheC = if (reglage != null && propre != null) "${jeu.id}:${reglage.id}" else cleGachettePourAction(jeu, side, relacheR)
+                for ((c, v) in listOf("tient" to tientC, "relache" to relacheC)) { val k = "${c}_${pr}_${1 - side}"; if (v != null) ed.putString(k, v) else ed.remove(k) }
             }
         }
         val pct = courseObjectif(a.objectif)
         val cote = if (side == 0) "L2" else "R2"
         val nomA = if (jeu != null && raison == null) (reglage?.nom ?: nomActionJeu(jeu.id, side, a)) else nomAction(side, a)
         val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else "${jeu.nom} · $cote") else "$nomA · $cote"
-        ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", a.id)
+        val nomAff = if (jeu != null) (reglage?.nom ?: nomActionJeu(jeu.id, side, a)) else nomA
+        ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", a.id).putString("valeurGachette_${pr}_$side", if (jeu != null) "${jeu.id}:${reglage?.id ?: "base"}" else a.id)
             .putString("presetNom_${pr}_t$side", nom).apply()
         trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
         saveTrigPreset(side, pts)
@@ -6288,7 +6356,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             ecritureMinimale = raison != null
             try { applyLayers() } finally { ecritureMinimale = false }
         }
-        dernierChangementGachette = "$cote → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "")
+        dernierChangementGachette = "$cote → $nomAff à ${heure()}" + (raison?.let { " ($it)" } ?: "")
         majInfoSuivi(true)
         if (jeu != null && raison == null) setStreams(modeFor(currentTab))
         if (!sansEcriture) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500) }
@@ -6378,12 +6446,12 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 // Gâchette : la course suit l'action de la gâchette dans le jeu (réactif court, précis progressif)
                 if (!stick) {
                     val pct = when (objectif) { "reactif" -> 10; "precis" -> 100; else -> 25 }
-                    ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", actionPourJeu(g.id, side, objectif)).apply()
+                    ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", actionPourJeu(g.id, side, objectif)).remove("valeurGachette_${pr}_$side").apply()
                     trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
                 }
                 if (stick) {
                     // Réglage du jeu pour ce stick : retenu, sans variante (les autres réglages se choisissent dans la carte « Action de chaque stick »)
-                    ed.putString("reglageStick_${pr}_$side", g.id).putString("actionStick_${pr}_$side", objectif)
+                    ed.putString("reglageStick_${pr}_$side", g.id).putString("actionStick_${pr}_$side", objectif).remove("valeurStick_${pr}_$side")
                     for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
                     ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side")
                 }
@@ -6404,7 +6472,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                 val o = reglagesOrigine(g)
                 for (sd in 0..1) {
                     ed.putString("reglageGachette_${pr}_$sd", g.id)
-                    for (c in listOf("tient", "relache")) o["$c$sd"]?.let { ed.putString("${c}_${pr}_$sd", it) } ?: ed.remove("${c}_${pr}_$sd")
+                    for (c in listOf("tient", "relache")) {
+                        val v = o["$c$sd"]?.let { cleGachettePourAction(g, 1 - sd, it) }
+                        if (v != null) ed.putString("${c}_${pr}_$sd", v) else ed.remove("${c}_${pr}_$sd")
+                    }
                 }
             }
         }
@@ -6600,11 +6671,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val pre = o.optInt("pre", -1)
             if (pre >= 0) ed.putInt(cle, pre) else ed.remove(cle)
         }
-        for (sd in 0..1) ed.remove("formeStick_${pr}_$sd").remove("actionGachette_${pr}_$sd").remove("tient_${pr}_$sd").remove("relache_${pr}_$sd")
+        for (sd in 0..1) ed.remove("formeStick_${pr}_$sd").remove("actionGachette_${pr}_$sd").remove("valeurGachette_${pr}_$sd").remove("tient_${pr}_$sd").remove("relache_${pr}_$sd")
         if (prefs.getString("jeuGachettes_$pr", null) == g.id) ed.remove("jeuGachettes_$pr")
         for (sd in 0..1) if (prefs.getString("reglageGachette_${pr}_$sd", null)?.substringBefore(":") == g.id) ed.remove("reglageGachette_${pr}_$sd")
         for (sd in 0..1) if (prefs.getString("reglageStick_${pr}_$sd", null)?.substringBefore(":") == g.id) {
-            ed.remove("reglageStick_${pr}_$sd").remove("actionStick_${pr}_$sd")
+            ed.remove("reglageStick_${pr}_$sd").remove("actionStick_${pr}_$sd").remove("valeurStick_${pr}_$sd")
             for (src in 0..1) ed.remove("sTient_${pr}_${src}_$sd").remove("sRelache_${pr}_${src}_$sd")
             ed.remove("sPousse_${pr}_$sd").remove("sRepos_${pr}_$sd")
         }
