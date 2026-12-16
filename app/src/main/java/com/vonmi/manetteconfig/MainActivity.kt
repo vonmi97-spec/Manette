@@ -5692,6 +5692,44 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         return ReglageStick(jeuId, side, "cap", "adapté à mon stick ${nomType(type)}", if (side == 0) o.first else o.second, null, null, ajusteType(type))
     }
 
+    /** Réglage de stick d'un jeu pour un pack (null = préréglage du jeu) : celui du pack, sinon celui du type de capuchon, sinon les changements automatiques du jeu. */
+    private fun reglageStickPack(g: JeuReglage, side: Int, pack: PackJeu?): ReglageStick? {
+        val rid0 = (if (side == 0) pack?.sg else pack?.sd).orEmpty()
+        val rid = if (rid0.isEmpty()) (if (capuchonType(scufProfile, side) != null) "cap" else "auto") else rid0
+        return reglageDe(g.id, side, rid)
+    }
+
+    /** Remplit tout de suite les menus « Quand je… passe à » des sticks pour un jeu et un pack : préférences seulement, sans attendre la lecture de la manette. */
+    private fun remplirReglesSticks(g: JeuReglage, pack: PackJeu?) {
+        val pr = scufProfile
+        val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
+        for (side in 0..1) {
+            val r = reglageStickPack(g, side, pack)
+            ed.putString("reglageStick_${pr}_$side", g.id + (r?.let { ":" + it.id } ?: ""))
+            ecrireReglesStick(ed, pr, side, g.id, r, true)
+        }
+        ed.apply()
+    }
+
+    /**
+     * Écrit les règles d'un stick (menus « Quand je… passe à ») : une action par source (L2, R2, l'autre stick), relâchée = retour à la base du réglage.
+     * « completer » remplit les sources que le réglage ne prévoit pas avec les changements automatiques du jeu : aucun menu ne reste à « Rien » à l'activation d'un jeu.
+     */
+    private fun ecrireReglesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, reglage: ReglageStick?, completer: Boolean) {
+        val rg = reglage?.regles
+        val defaut = if (completer && reglage != null && REGLES_DEFAUT.containsKey("$jeuId|$side")) reglesDefaut(jeuId, side) else null
+        fun varianteDe(src: Int): String? = rg?.getOrNull(src) ?: (if (reglage != null && reglage.declencheur == src) reglage.variante else null) ?: defaut?.getOrNull(src)
+        for (src in 0..1) {
+            val variante = varianteDe(src)
+            val kT = "sTient_${pr}_${src}_$side"; val kR = "sRelache_${pr}_${src}_$side"
+            if (variante != null) ed.putString(kT, variante).putString(kR, reglage?.base) else ed.remove(kT).remove(kR)
+        }
+        // Déclencheur « l'autre stick poussé » : la variante quand il est poussé, la base quand il est relâché
+        val kP = "sPousse_${pr}_$side"; val kRe = "sRepos_${pr}_$side"
+        val varP = varianteDe(2)
+        if (varP != null) ed.putString(kP, varP).putString(kRe, reglage?.base) else ed.remove(kP).remove(kRe)
+    }
+
     /** Le premier réglage de chaque stick vient du préréglage du jeu (OBJECTIFS_JEU) ; ceux-ci sont d'autres façons de jouer (hypothèses d'après les commandes des jeux, à vérifier en jeu). */
     private val REGLAGES_STICKS = listOf(
         ReglageStick("fc24", 0, "dribble", "Dribble fin, vif au sprint (R2)", "precis", 1, "reactif"),
@@ -5879,7 +5917,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      * Applique à un stick l'action choisie (précis, équilibré, vif) : couches de courbe, forme et préréglage nommé, puis écrit dans la manette (codes connus seulement).
      * id = null : l'action est détachée, les réglages actuels restent. Un choix explicite peut être le réglage d'un jeu, avec sa variante quand une gâchette est tenue.
      */
-    private fun actionStickAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false) {
+    private fun actionStickAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false, completer: Boolean = false) {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_STICK.firstOrNull { it.id == id }
@@ -5888,7 +5926,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val reglage = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
         if (!layersReady(avertir = raison == null)) {
             // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
-            if (scuf.ready && essai < 3) main.postDelayed({ actionStickAppliquer(side, id, essai + 1, raison, jeuId, reglageId, sansEcriture) }, 3000)
+            if (scuf.ready && essai < 3) main.postDelayed({ actionStickAppliquer(side, id, essai + 1, raison, jeuId, reglageId, sansEcriture, completer) }, 3000)
             else main.post { rebuildKeepScroll() }
             return
         }
@@ -5906,18 +5944,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         if (raison == null) {
             if (jeu != null) ed.putString("reglageStick_${pr}_$side", jeu.id + (reglage?.let { ":" + it.id } ?: "")) else ed.remove("reglageStick_${pr}_$side")
             if (jeu != null) {
-                // « regles » : une action par source (L2, R2, l'autre stick), tous les menus « Quand je… » se remplissent ; sinon une seule source (declencheur)
-                val rg = reglage?.regles
-                fun varianteDe(src: Int): String? = rg?.getOrNull(src) ?: if (reglage != null && reglage.declencheur == src) reglage.variante else null
-                for (src in 0..1) {
-                    val variante = varianteDe(src)
-                    val kT = "sTient_${pr}_${src}_$side"; val kR = "sRelache_${pr}_${src}_$side"
-                    if (variante != null) ed.putString(kT, variante).putString(kR, reglage?.base) else ed.remove(kT).remove(kR)
-                }
-                // Déclencheur « l'autre stick poussé » : la variante quand il est poussé, la base quand il est relâché
-                val kP = "sPousse_${pr}_$side"; val kRe = "sRepos_${pr}_$side"
-                val varP = varianteDe(2)
-                if (varP != null) ed.putString(kP, varP).putString(kRe, reglage?.base) else ed.remove(kP).remove(kRe)
+                ecrireReglesStick(ed, pr, side, jeu.id, reglage, completer)
             }
         }
         val forme = formePour(a.id, side)
@@ -5982,7 +6009,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         val v = mutableListOf<View>(
             title("🕹️ Action de chaque stick"),
-            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon. Chaque jeu a un réglage 🎮 « stick concave », « stick dôme » et « stick creux » : tant que le type n'est pas choisi les trois sont listés, ensuite seul le tien reste. Quand tu actives un jeu dans Préréglages, chaque stick prend tout seul, après les réglages de base du jeu, le réglage 🎮 de son type de capuchon ou, à défaut, le « préréglage du jeu » avec son changement automatique (sauf si le pack choisi fixe déjà ce stick) : c'est ce qui remplit les menus « Quand je… passe à » (L2, R2 et l'autre stick, tenus ou relâchés) ; si tu tiens L2 et R2 ensemble, le stick garde la règle de celle qui reste tenue. « Rien » veut dire qu'aucune règle n'est réglée. La hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
+            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon. Chaque jeu a un réglage 🎮 « stick concave », « stick dôme » et « stick creux » : tant que le type n'est pas choisi les trois sont listés, ensuite seul le tien reste. Quand tu actives un jeu dans Préréglages, chaque stick prend tout seul, après les réglages de base du jeu, le réglage 🎮 de son type de capuchon ou, à défaut, le « préréglage du jeu » avec son changement automatique (si le pack choisi fixe déjà ce stick, ce sont ses réglages, complétés par les changements automatiques du jeu) : c'est ce qui remplit les menus « Quand je… passe à » (L2, R2 et l'autre stick, tenus ou relâchés) ; si tu tiens L2 et R2 ensemble, le stick garde la règle de celle qui reste tenue. « Rien » veut dire qu'aucune règle n'est réglée. La hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
             body("Dernier changement : $dernierChangementStick")
         )
         for (side in 0..1) {
@@ -6210,7 +6237,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      * Applique à une gâchette l'action choisie : couches de courbe, course et préréglage nommé, puis écrit dans la manette (codes connus seulement).
      * id = null : l'action est détachée, les réglages actuels restent et se modifient à la main.
      */
-    private fun actionGachetteAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false) {
+    private fun actionGachetteAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false, completer: Boolean = false) {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_GACHETTE.firstOrNull { it.id == id }
@@ -6219,7 +6246,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val reglage = if (jeu != null && reglageId != null) REGLAGES_GACHETTES.firstOrNull { it.jeu == jeu.id && it.side == side && it.id == reglageId } else null
         if (!layersReady(avertir = raison == null)) {
             // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
-            if (scuf.ready && essai < 3) main.postDelayed({ actionGachetteAppliquer(side, id, essai + 1, raison, jeuId, reglageId, sansEcriture) }, 3000)
+            if (scuf.ready && essai < 3) main.postDelayed({ actionGachetteAppliquer(side, id, essai + 1, raison, jeuId, reglageId, sansEcriture, completer) }, 3000)
             else main.post { rebuildKeepScroll() }
             return
         }
@@ -6238,8 +6265,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             if (jeu != null) {
                 // Règles qui font changer cette gâchette quand l'autre est tenue ou lâchée : celles du réglage choisi, sinon celles du préréglage du jeu
                 val o = reglagesOrigine(jeu)
-                val tientR = if (reglage != null) reglage.variante else o["tient${1 - side}"]
-                val relacheR = if (reglage != null) reglage.variante?.let { reglage.base } else o["relache${1 - side}"]
+                // « completer » : un réglage sans variante prend celle du préréglage du jeu (à l'activation d'un jeu, aucun menu ne reste à « Rien »)
+                val propre = reglage?.variante
+                val tientR = if (reglage == null) o["tient${1 - side}"] else propre ?: (if (completer) o["tient${1 - side}"] else null)
+                val relacheR = if (reglage == null) o["relache${1 - side}"] else if (propre != null) reglage.base else (if (completer) o["relache${1 - side}"] else null)
                 for ((c, v) in listOf("tient" to tientR, "relache" to relacheR)) { val k = "${c}_${pr}_${1 - side}"; if (v != null) ed.putString(k, v) else ed.remove(k) }
             }
         }
@@ -6520,8 +6549,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         forcerReglages(pr)
         jeuReglageInterne(g)
-        // Adaptation automatique : le pack choisi pour ce jeu, le capuchon de chaque stick et leurs changements automatiques s'appliquent une fois les réglages de base écrits
         val pk = packChoisi(g)
+        // Les menus « Quand je… passe à » des sticks se remplissent tout de suite (sans lecture de la manette) ; la courbe suit plus bas
+        remplirReglesSticks(g, pk)
+        // Adaptation automatique : le pack choisi pour ce jeu, le capuchon de chaque stick et leurs changements automatiques s'appliquent une fois les réglages de base écrits
         main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500)
     }
 
@@ -6653,22 +6684,21 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      * Règle d'un coup les deux sticks et L2 / R2 d'un jeu selon un pack (null = préréglage du jeu) : tout est préparé, puis une seule écriture dans la manette.
      */
     private fun packAppliquer(g: JeuReglage, pack: PackJeu?, essai: Int = 0) {
+        if (essai == 0) remplirReglesSticks(g, pack)
         if (!layersReady()) {
             if (scuf.ready && essai < 3) main.postDelayed({ packAppliquer(g, pack, essai + 1) }, 3000)
             return
         }
         for (side in 0..1) {
-            val rid0 = (if (side == 0) pack?.sg else pack?.sd).orEmpty()
-            // Un stick que le pack ne fixe pas suit le préréglage du jeu : réglage de son type de capuchon s'il est choisi, sinon préréglage du jeu avec son changement automatique
-            val rid = if (rid0.isEmpty()) (if (capuchonType(scufProfile, side) != null) "cap" else "auto") else rid0
-            val r = reglageDe(g.id, side, rid)
+            // Un stick que le pack ne fixe pas suit le préréglage du jeu : réglage de son type de capuchon s'il est choisi, sinon préréglage du jeu avec ses changements automatiques
+            val r = reglageStickPack(g, side, pack)
             val base = r?.base ?: OBJECTIFS_JEU[g.id]?.let { if (side == 0) it.first else it.second } ?: "equilibre"
-            actionStickAppliquer(side, base, jeuId = g.id, reglageId = r?.id, sansEcriture = true)
+            actionStickAppliquer(side, base, jeuId = g.id, reglageId = r?.id, sansEcriture = true, completer = true)
         }
         for (side in 0..1) {
             val rid = (if (side == 0) pack?.l2 else pack?.r2).orEmpty()
             val r = REGLAGES_GACHETTES.firstOrNull { it.jeu == g.id && it.side == side && it.id == rid }
-            actionGachetteAppliquer(side, r?.base ?: reglagesOrigine(g)["act$side"], jeuId = g.id, reglageId = r?.id, sansEcriture = true)
+            actionGachetteAppliquer(side, r?.base ?: reglagesOrigine(g)["act$side"], jeuId = g.id, reglageId = r?.id, sansEcriture = true, completer = true)
         }
         saveState()
         verifSilencieuse = true
