@@ -5623,7 +5623,33 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     )
 
     /** Autre réglage de stick propre à un jeu ; variante prise quand « declencheur » (0 = L2 tenue, 1 = R2 tenue, 2 = l'autre stick poussé) est vrai, base sinon. */
-    private class ReglageStick(val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val declencheur: Int? = null, val variante: String? = null)
+    private class ReglageStick(val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val declencheur: Int? = null, val variante: String? = null, val ajuste: Int = 0)
+
+    // ----- Capuchon de chaque stick : type (concave, dôme, creux) et hauteur (court, long), choisis dans la carte « Action de chaque stick » -----
+    private fun capuchonType(pr: Int, side: Int): String? = getSharedPreferences("etat", MODE_PRIVATE).getString("capType_${pr}_$side", null)
+    private fun capuchonHauteur(pr: Int, side: Int): String? = getSharedPreferences("etat", MODE_PRIVATE).getString("capHaut_${pr}_$side", null)
+
+    /**
+     * Décalage de la hauteur de la courbe selon la hauteur du stick : un stick court fait un grand mouvement pour un petit geste du pouce, donc courbe plus basse ;
+     * un stick long demande plus de débattement, donc courbe plus haute. Appliqué à toutes les courbes de ce stick (hypothèse à vérifier en jeu).
+     */
+    private fun ajusteHauteur(pr: Int, side: Int): Int = when (capuchonHauteur(pr, side)) { "court" -> -6; "long" -> 6; else -> 0 }
+
+    /** Décalage selon le type : le concave cale le pouce (courbe un peu plus haute), le creux un peu moins, le dôme laisse glisser pour les corrections fines (plus basse). */
+    private fun ajusteType(type: String?): Int = when (type) { "concave" -> 4; "creux" -> 2; "dome" -> -4; else -> 0 }
+
+    private fun nomType(type: String?): String = when (type) { "concave" -> "concave"; "dome" -> "dôme"; "creux" -> "creux"; else -> "" }
+
+    /**
+     * Réglage de stick par identifiant : celui de la liste, ou « cap » = le préréglage du jeu adapté au type de capuchon choisi pour ce stick (null tant que le type n'est pas choisi).
+     */
+    private fun reglageDe(jeuId: String, side: Int, reglageId: String): ReglageStick? {
+        REGLAGES_STICKS.firstOrNull { it.jeu == jeuId && it.side == side && it.id == reglageId }?.let { return it }
+        if (reglageId != "cap") return null
+        val type = capuchonType(scufProfile, side) ?: return null
+        val o = OBJECTIFS_JEU[jeuId] ?: return null
+        return ReglageStick(jeuId, side, "cap", "adapté à mon stick ${nomType(type)}", if (side == 0) o.first else o.second, null, null, ajusteType(type))
+    }
 
     /** Le premier réglage de chaque stick vient du préréglage du jeu (OBJECTIFS_JEU) ; ceux-ci sont d'autres façons de jouer (hypothèses d'après les commandes des jeux, à vérifier en jeu). */
     private val REGLAGES_STICKS = listOf(
@@ -5760,7 +5786,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val a = ACTIONS_STICK.firstOrNull { it.id == id }
         if (a == null) { prefs.edit().remove("actionStick_${pr}_$side").also { if (raison == null) it.remove("reglageStick_${pr}_$side") }.apply(); return }
         val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
-        val reglage = if (jeu != null && reglageId != null) REGLAGES_STICKS.firstOrNull { it.jeu == jeu.id && it.side == side && it.id == reglageId } else null
+        val reglage = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
         if (!layersReady(avertir = raison == null)) {
             // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
             if (scuf.ready && essai < 3) main.postDelayed({ actionStickAppliquer(side, id, essai + 1, raison, jeuId, reglageId, sansEcriture) }, 3000)
@@ -5768,13 +5794,14 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             return
         }
         val (seq, pts) = combinaisonPour(a.id)
+        val ajuste = (reglage?.ajuste ?: 0) + ajusteHauteur(pr, side)
         val lettres = listOf("A", "B", "C", "D")
         val ed = prefs.edit()
         for (i in 0..3) {
             val l = lettres[i]
             ed.putInt("curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
                 .putBoolean("curveOn${l}_${pr}_$side", true)
-                .putInt("curveH${l}_${pr}_$side", if (i == 0) hauteurPour(a.id) else 0)
+                .putInt("curveH${l}_${pr}_$side", if (i == 0) (hauteurPour(a.id) + ajuste).coerceIn(-20, 20) else 0)
         }
         // Choix explicite : le réglage de jeu est retenu pour ce stick, avec la variante quand une gâchette est tenue
         if (raison == null) {
@@ -5806,7 +5833,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             ecritureMinimale = raison != null
             try { applyLayers() } finally { ecritureMinimale = false }
         }
-        dernierChangementStick = "${if (side == 0) "stick gauche" else "stick droit"} → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "")
+        dernierChangementStick = "${if (side == 0) "stick gauche" else "stick droit"} → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "") + (capuchonHauteur(pr, side)?.let { " [stick $it]" } ?: "")
         if (jeu != null && raison == null) setStreams(modeFor(currentTab))
         if (!sansEcriture) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500) }
     }
@@ -5816,18 +5843,42 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val jeuxSticks = JEUX_REGLAGE.filter { OBJECTIFS_JEU[it.id] != null }
-        fun entreesJeux(s: Int): List<Pair<JeuReglage, ReglageStick?>> = jeuxSticks.flatMap { g ->
-            listOf<Pair<JeuReglage, ReglageStick?>>(g to null) + REGLAGES_STICKS.filter { it.jeu == g.id && it.side == s }.map { g to it }
-        } + TYPES_STICK.flatMap { t -> REGLAGES_STICKS.filter { it.jeu == t.id && it.side == s }.map { t to it } }
+        fun entreesJeux(s: Int): List<Pair<JeuReglage, ReglageStick?>> {
+            val type = capuchonType(pr, s)
+            val liste = ArrayList<Pair<JeuReglage, ReglageStick?>>()
+            for (g in jeuxSticks) {
+                liste.add(g to null)
+                REGLAGES_STICKS.filter { it.jeu == g.id && it.side == s }.forEach { liste.add(g to it) }
+                // « Adapté à mon stick » : le préréglage du jeu décalé selon le type de capuchon choisi (la hauteur s'applique partout)
+                reglageDe(g.id, s, "cap")?.let { liste.add(g to it) }
+            }
+            for (t in TYPES_STICK) if (type == null || t.id == type)
+                REGLAGES_STICKS.filter { it.jeu == t.id && it.side == s }.forEach { liste.add(t to it) }
+            return liste
+        }
         fun nomObjectif(id: String) = ACTIONS_STICK.firstOrNull { it.id == id }?.nom ?: id
         fun baseDuJeu(g: JeuReglage, s: Int): String = OBJECTIFS_JEU[g.id]?.let { if (s == 0) it.first else it.second } ?: "equilibre"
+        // Après un changement de capuchon : le réglage déjà choisi pour ce stick est réappliqué avec le nouveau décalage
+        fun reappliquer(s: Int) {
+            val choisi = prefs.getString("reglageStick_${pr}_$s", null)
+            if (choisi != null) {
+                val g = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == choisi.substringBefore(":") } ?: return
+                val rid = if (choisi.contains(":")) choisi.substringAfter(":") else null
+                val r = rid?.let { reglageDe(g.id, s, it) }
+                if (r == null && rid != null && TYPES_STICK.any { it.id == g.id }) return
+                actionStickAppliquer(s, r?.base ?: baseDuJeu(g, s), jeuId = g.id, reglageId = r?.id)
+            } else {
+                val id = prefs.getString("actionStick_${pr}_$s", null) ?: return
+                actionStickAppliquer(s, id)
+            }
+        }
         val generiques = ACTIONS_STICK.map { "${it.emoji} ${it.nom}" }
         fun libelles(s: Int) = listOf("Aucune — réglages libres") + generiques + entreesJeux(s).map { (g, r) ->
             if (r != null) "${if (TYPES_STICK.any { it.id == g.id }) "🕹️" else "🎮"} ${g.nom} — ${r.nom}" else "🎮 ${g.nom} — préréglage du jeu (${nomObjectif(baseDuJeu(g, s))})"
         }
         val v = mutableListOf<View>(
             title("🕹️ Action de chaque stick"),
-            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux."),
+            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon : le type ne garde que ses réglages 🕹️ et ajoute, pour chaque jeu, un réglage « adapté à mon stick » ; la hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
             body("Dernier changement : $dernierChangementStick")
         )
         for (side in 0..1) {
@@ -5837,6 +5888,24 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val pos = entreesJeux(side).indexOfFirst { (g, r) -> choisi == g.id + (r?.let { ":" + it.id } ?: "") }
             val idx = if (pos >= 0) 1 + ACTIONS_STICK.size + pos
                 else ACTIONS_STICK.indexOfFirst { it.id == prefs.getString("actionStick_${pr}_$side", null) } + 1
+            val typesCap = listOf("concave", "dome", "creux")
+            val hautCap = listOf("court", "long")
+            val idxType = typesCap.indexOf(capuchonType(pr, side)) + 1
+            val idxHaut = hautCap.indexOf(capuchonHauteur(pr, side)) + 1
+            bloc.add(label("Type du capuchon du stick $cote"))
+            bloc.add(spinner(listOf("Non précisé", "Concave", "Dôme", "Creux"), idxType) { k ->
+                if (k == idxType) return@spinner
+                prefs.edit().apply { if (k == 0) remove("capType_${pr}_$side") else putString("capType_${pr}_$side", typesCap[k - 1]) }.apply()
+                reappliquer(side)
+                rebuildKeepScroll()
+            })
+            bloc.add(label("Hauteur du capuchon du stick $cote"))
+            bloc.add(spinner(listOf("Non précisée", "Court", "Long"), idxHaut) { k ->
+                if (k == idxHaut) return@spinner
+                prefs.edit().apply { if (k == 0) remove("capHaut_${pr}_$side") else putString("capHaut_${pr}_$side", hautCap[k - 1]) }.apply()
+                reappliquer(side)
+                rebuildKeepScroll()
+            })
             bloc.add(label("Action du stick $cote (courbe et forme appliquées automatiquement)"))
             bloc.add(spinner(libelles(side), idx) { k ->
                 if (k == idx) return@spinner
@@ -6168,7 +6237,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
                         // Les quatre interrupteurs sont allumés ; les couches en trop sont linéaires (sans effet sur le résultat)
                         .putBoolean("${kind}curveOn${l}_${pr}_$side", true)
                         // Hauteur réglée automatiquement pour le jeu : sur la première couche seulement
-                        .putInt("${kind}curveH${l}_${pr}_$side", if (i == 0) hauteurPour(objectif) else 0)
+                        .putInt("${kind}curveH${l}_${pr}_$side", if (i == 0) (hauteurPour(objectif) + (if (stick) ajusteHauteur(pr, side) else 0)).coerceIn(-20, 20) else 0)
                 }
                 ed.apply()
                 // Gâchette : la course suit l'action de la gâchette dans le jeu (réactif court, précis progressif)
@@ -6431,10 +6500,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
         "confort" to "équilibré : courbes moyennes, avec plus de précision quand L2 ou R2 est tenue.",
         "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
+        "capuchons" to "sticks adaptés au type et à la hauteur de tes capuchons (réglés dans la carte « Action de chaque stick »), gâchettes du préréglage du jeu.",
         "dynamique" to "tout change tout seul : R2 à fond, sticks et gâchettes qui passent en précis selon L2, R2 ou l'autre stick (1 s au plus entre deux changements)."
     )
 
-    /** Quatre packs par jeu (compétitif, confort, précision, dynamique), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
+    /** Cinq packs par jeu (compétitif, confort, précision, dynamique, capuchons), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
     private val PACKS_JEU = listOf(
         PackJeu("fc24", "competitif", "Compétitif", "", "feintes", "pression", ""),
         PackJeu("fc24", "confort", "Confort", "defense", "", "", "progressif"),
@@ -6464,7 +6534,15 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         PackJeu("w3", "dynamique", "Dynamique", "combatcam", "vifparade", "vive", "fond"),
         PackJeu("nba2k26", "dynamique", "Dynamique", "mouvfin", "mouvdrib", "vive", "fond"),
         PackJeu("swo", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
-        PackJeu("horizon", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond")
+        PackJeu("horizon", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
+        // Capuchons : « cap » = préréglage du jeu décalé selon le type et la hauteur de chaque stick
+        PackJeu("fc24", "capuchons", "Capuchons", "cap", "cap", "", ""),
+        PackJeu("f1", "capuchons", "Capuchons", "cap", "cap", "", ""),
+        PackJeu("dav", "capuchons", "Capuchons", "cap", "cap", "", ""),
+        PackJeu("w3", "capuchons", "Capuchons", "cap", "cap", "", ""),
+        PackJeu("nba2k26", "capuchons", "Capuchons", "cap", "cap", "", ""),
+        PackJeu("swo", "capuchons", "Capuchons", "cap", "cap", "", ""),
+        PackJeu("horizon", "capuchons", "Capuchons", "cap", "cap", "", "")
     )
 
     private fun packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
@@ -6483,7 +6561,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         for (side in 0..1) {
             val rid = (if (side == 0) pack?.sg else pack?.sd).orEmpty()
-            val r = REGLAGES_STICKS.firstOrNull { it.jeu == g.id && it.side == side && it.id == rid }
+            val r = reglageDe(g.id, side, rid)
             val base = r?.base ?: OBJECTIFS_JEU[g.id]?.let { if (side == 0) it.first else it.second } ?: "equilibre"
             actionStickAppliquer(side, base, jeuId = g.id, reglageId = r?.id, sansEcriture = true)
         }
@@ -6502,7 +6580,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
     }
 
-    /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, confort, précision, dynamique), appliqué automatiquement à l'activation du jeu. */
+    /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, confort, précision, dynamique, capuchons), appliqué automatiquement à l'activation du jeu. */
     private fun packsCard(): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
