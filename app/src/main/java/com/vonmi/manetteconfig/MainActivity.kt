@@ -2226,6 +2226,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun buildPresetsTab() {
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
         content.addView(jeuxCard())
+        content.addView(packsCard())
         content.addView(modesCard())
         content.addView(mesZonesCard())
         content.addView(zonesPlusCard())
@@ -5606,7 +5607,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      * Applique à un stick l'action choisie (précis, équilibré, vif) : couches de courbe, forme et préréglage nommé, puis écrit dans la manette (codes connus seulement).
      * id = null : l'action est détachée, les réglages actuels restent. Un choix explicite peut être le réglage d'un jeu, avec sa variante quand une gâchette est tenue.
      */
-    private fun actionStickAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null) {
+    private fun actionStickAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false) {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_STICK.firstOrNull { it.id == id }
@@ -5615,7 +5616,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val reglage = if (jeu != null && reglageId != null) REGLAGES_STICKS.firstOrNull { it.jeu == jeu.id && it.side == side && it.id == reglageId } else null
         if (!layersReady(avertir = raison == null)) {
             // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
-            if (scuf.ready && essai < 3) main.postDelayed({ actionStickAppliquer(side, id, essai + 1, raison, jeuId, reglageId) }, 3000)
+            if (scuf.ready && essai < 3) main.postDelayed({ actionStickAppliquer(side, id, essai + 1, raison, jeuId, reglageId, sansEcriture) }, 3000)
             else main.post { rebuildKeepScroll() }
             return
         }
@@ -5648,12 +5649,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         liste.add(nom to pts); storePresets(true, liste)
         presetSel.remove("s$side")
         majDiagonale(side)
-        saveState()
-        verifSilencieuse = true
-        applyLayers()
+        if (!sansEcriture) { saveState(); verifSilencieuse = true; applyLayers() }
         dernierChangementStick = "${if (side == 0) "stick gauche" else "stick droit"} → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "")
         if (jeu != null && raison == null) setStreams(modeFor(currentTab))
-        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
+        if (!sansEcriture) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500) }
     }
 
     /** Carte en haut de la page Sticks : action de chaque stick, réglages de chaque jeu, et ce qui change quand on tient ou lâche L2 / R2. */
@@ -5852,7 +5851,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
      * Applique à une gâchette l'action choisie : couches de courbe, course et préréglage nommé, puis écrit dans la manette (codes connus seulement).
      * id = null : l'action est détachée, les réglages actuels restent et se modifient à la main.
      */
-    private fun actionGachetteAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null) {
+    private fun actionGachetteAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false) {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_GACHETTE.firstOrNull { it.id == id }
@@ -5861,7 +5860,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val reglage = if (jeu != null && reglageId != null) REGLAGES_GACHETTES.firstOrNull { it.jeu == jeu.id && it.side == side && it.id == reglageId } else null
         if (!layersReady(avertir = raison == null)) {
             // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
-            if (scuf.ready && essai < 3) main.postDelayed({ actionGachetteAppliquer(side, id, essai + 1, raison, jeuId, reglageId) }, 3000)
+            if (scuf.ready && essai < 3) main.postDelayed({ actionGachetteAppliquer(side, id, essai + 1, raison, jeuId, reglageId, sansEcriture) }, 3000)
             else main.post { rebuildKeepScroll() }
             return
         }
@@ -5896,13 +5895,11 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val liste = savedPresets(false); liste.removeAll { it.first == nom }
         liste.add(nom to pts); storePresets(false, liste)
         presetSel.remove("t$side")
-        saveState()
-        verifSilencieuse = true
-        applyLayers()
+        if (!sansEcriture) { saveState(); verifSilencieuse = true; applyLayers() }
         dernierChangementGachette = "$cote → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "")
         majInfoSuivi(true)
         if (jeu != null && raison == null) setStreams(modeFor(currentTab))
-        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
+        if (!sansEcriture) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500) }
     }
 
     /** Meilleure association (1 à 4 couches, sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
@@ -6158,6 +6155,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         forcerReglages(pr)
         jeuReglageInterne(g)
+        // Adaptation automatique : le pack choisi pour ce jeu s'applique une fois ses réglages de base écrits
+        packChoisi(g)?.let { pk -> main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500) }
     }
 
     private fun jeuReglageInterne(g: JeuReglage) {
@@ -6230,6 +6229,102 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             toast("${g.nom} retiré : tes réglages d'avant sont revenus")
             rebuildKeepScroll()
         }, 1800)
+    }
+
+    // ----- Packs par jeu : les deux sticks et L2 / R2 d'un jeu réglés d'un coup, avec leurs variantes -----
+    /** Pack d'un jeu : le réglage de chaque stick (sg, sd) et de chaque gâchette (l2, r2), par identifiant ; vide = celui du préréglage du jeu. */
+    private class PackJeu(val jeu: String, val id: String, val nom: String, val sg: String, val sd: String, val l2: String, val r2: String)
+
+    private val RESUMES_PACKS = mapOf(
+        "jeu" to "tout vient du préréglage du jeu.",
+        "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
+        "confort" to "équilibré : courbes moyennes, avec plus de précision quand L2 ou R2 est tenue.",
+        "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue."
+    )
+
+    /** Trois packs par jeu (compétitif, confort, précision), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
+    private val PACKS_JEU = listOf(
+        PackJeu("fc24", "competitif", "Compétitif", "", "feintes", "pression", ""),
+        PackJeu("fc24", "confort", "Confort", "defense", "", "", "progressif"),
+        PackJeu("fc24", "precision", "Précision", "dribble", "fines", "jockey", "dribble"),
+        PackJeu("f1", "competitif", "Compétitif", "vive", "vive", "vif", "quali"),
+        PackJeu("f1", "confort", "Confort", "freinage", "", "", ""),
+        PackJeu("f1", "precision", "Précision (pluie)", "", "douce", "continu", "pluie"),
+        PackJeu("dav", "competitif", "Compétitif", "vif", "vive", "rapide", ""),
+        PackJeu("dav", "confort", "Confort", "", "visee", "", "progressif"),
+        PackJeu("dav", "precision", "Précision", "furtif", "", "sansfaux", "tendu"),
+        PackJeu("w3", "competitif", "Compétitif", "vif", "vive", "vive", ""),
+        PackJeu("w3", "confort", "Confort", "", "signe", "", "progressif"),
+        PackJeu("w3", "precision", "Précision", "precis", "", "sens", "dose"),
+        PackJeu("nba2k26", "competitif", "Compétitif", "", "vif", "vive", ""),
+        PackJeu("nba2k26", "confort", "Confort", "dribble", "equilibre", "", "progressif"),
+        PackJeu("nba2k26", "precision", "Précision", "defense", "", "dos", "dribble"),
+        PackJeu("swo", "competitif", "Compétitif", "vif", "vive", "vive", "vif"),
+        PackJeu("swo", "confort", "Confort", "", "vise", "progressive", ""),
+        PackJeu("swo", "precision", "Précision", "furtif", "", "", "precision"),
+        PackJeu("horizon", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
+        PackJeu("horizon", "confort", "Confort", "", "arc", "progressive", ""),
+        PackJeu("horizon", "precision", "Précision", "furtif", "", "", "precision")
+    )
+
+    private fun packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
+
+    /** Pack choisi pour un jeu (null = préréglage du jeu). */
+    private fun packChoisi(g: JeuReglage): PackJeu? =
+        getSharedPreferences("etat", MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null)?.let { id -> PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == id } }
+
+    /**
+     * Règle d'un coup les deux sticks et L2 / R2 d'un jeu selon un pack (null = préréglage du jeu) : tout est préparé, puis une seule écriture dans la manette.
+     */
+    private fun packAppliquer(g: JeuReglage, pack: PackJeu?, essai: Int = 0) {
+        if (!layersReady()) {
+            if (scuf.ready && essai < 3) main.postDelayed({ packAppliquer(g, pack, essai + 1) }, 3000)
+            return
+        }
+        for (side in 0..1) {
+            val rid = (if (side == 0) pack?.sg else pack?.sd).orEmpty()
+            val r = REGLAGES_STICKS.firstOrNull { it.jeu == g.id && it.side == side && it.id == rid }
+            val base = r?.base ?: OBJECTIFS_JEU[g.id]?.let { if (side == 0) it.first else it.second } ?: "equilibre"
+            actionStickAppliquer(side, base, jeuId = g.id, reglageId = r?.id, sansEcriture = true)
+        }
+        for (side in 0..1) {
+            val rid = (if (side == 0) pack?.l2 else pack?.r2).orEmpty()
+            val r = REGLAGES_GACHETTES.firstOrNull { it.jeu == g.id && it.side == side && it.id == rid }
+            actionGachetteAppliquer(side, r?.base ?: reglagesOrigine(g)["act$side"], jeuId = g.id, reglageId = r?.id, sansEcriture = true)
+        }
+        saveState()
+        verifSilencieuse = true
+        applyLayers()
+        val nomPack = "${g.nom} — pack ${pack?.nom ?: "préréglage du jeu"}"
+        dernierChangementStick = "$nomPack à ${heure()}"
+        dernierChangementGachette = "$nomPack à ${heure()}"
+        setStreams(modeFor(currentTab))
+        main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
+    }
+
+    /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, confort, précision), appliqué automatiquement à l'activation du jeu. */
+    private fun packsCard(): View {
+        val pr = scufProfile
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val v = mutableListOf<View>(
+            title("📦 Packs par jeu"),
+            body("Pour chaque jeu, un pack règle d'un coup les deux sticks et L2 / R2 avec leurs variantes (précision en plus quand une gâchette est tenue). Le pack choisi s'applique tout de suite si le jeu est activé, et automatiquement à chaque activation du jeu ensuite.")
+        )
+        for (g in JEUX_REGLAGE) {
+            val packs = packsDuJeu(g)
+            if (packs.isEmpty()) continue
+            val choisi = packChoisi(g)
+            val actif = jeuReglageActif(g, pr)
+            v.add(label("${g.emoji} ${g.nom}" + if (actif) " · activé" else ""))
+            v.add(spinner(listOf("Préréglage du jeu") + packs.map { it.nom }, if (choisi == null) 0 else packs.indexOf(choisi) + 1) { k ->
+                val nouveau = if (k == 0) null else packs[k - 1]
+                prefs.edit().apply { if (nouveau == null) remove("packJeu_${pr}_${g.id}") else putString("packJeu_${pr}_${g.id}", nouveau.id) }.apply()
+                if (jeuReglageActif(g, pr)) packAppliquer(g, nouveau) else rebuildKeepScroll()
+            })
+            v.add(body(RESUMES_PACKS[choisi?.id ?: "jeu"] ?: ""))
+        }
+        v.add(body("Ce sont des valeurs que j'ai choisies d'après les commandes des jeux, à ajuster ensuite dans les cartes « Action de chaque stick » et « Action de chaque gâchette »."))
+        return card(*v.toTypedArray())
     }
 
     private fun jeuxCard(): View {
