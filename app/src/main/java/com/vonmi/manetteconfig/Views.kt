@@ -186,23 +186,6 @@ class TriggerView(ctx: Context, private val label: String, private val vertical:
     }
 }
 
-/** Petit voyant pour un bouton. */
-class ButtonLamp(ctx: Context, val label: String) : View(ctx) {
-    var on = false
-        set(v) { field = v; invalidate() }
-    private val offP = fill(CARD)
-    private val onP = fill(ACCENT)
-    private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 26f; textAlign = Paint.Align.CENTER }
-
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), 70)
-
-    override fun onDraw(c: Canvas) {
-        c.drawRoundRect(4f, 4f, width - 4f, height - 4f, 16f, 16f, if (on) onP else offP)
-        txt.color = if (on) Color.BLACK else TEXT
-        c.drawText(label, width / 2f, height / 2f + 9f, txt)
-    }
-}
-
 /** Courbe définie par des points (x, y) de 0 à 100, telle que stockée dans la manette, affichée en jauges de pourcentage. */
 class PointsView(ctx: Context) : View(ctx) {
     private var pts: List<Pair<Int, Int>> = emptyList()
@@ -289,7 +272,6 @@ class EditablePointsView(ctx: Context, private val freeX: Boolean = false,
         return true
     }
 }
-
 
 /** Aperçu d'une courbe : course du stick ou de la gâchette (horizontal) → valeur envoyée au jeu (vertical). */
 class CourbeApercu(ctx: Context) : View(ctx) {

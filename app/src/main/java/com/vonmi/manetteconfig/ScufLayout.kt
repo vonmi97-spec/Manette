@@ -50,8 +50,6 @@ object ScufLayout {
             Slot("R3", "R3", "R3", false, 0.59f, 0.62f)
         )
     )
-
-    val ALL_SLOTS: List<Slot> get() = SLOTS.values.flatten()
 }
 
 /** Schéma de manette avec étiquettes reliées aux boutons, comme dans l'appli officielle. */

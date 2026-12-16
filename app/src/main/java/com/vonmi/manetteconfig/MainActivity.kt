@@ -16,7 +16,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.InputDevice
-import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -47,10 +46,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private var rightStick: StickView? = null
     private var l2View: TriggerView? = null
     private var r2View: TriggerView? = null
-    private var lamps: Map<Int, ButtonLamp> = emptyMap()
-    private var lastKeyText: TextView? = null
-    private var paddleCheckText: TextView? = null
-    private val pressed = mutableSetOf<Int>()
 
     private var rootView: LinearLayout? = null
     private var scrollView: ScrollView? = null
@@ -64,7 +59,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return if (h in 1 until ecran) h else ecran - dp(100)
     }
     private lateinit var headerState: TextView
-    private var boutonsAvance = false
     private var scufActive: Int? = null
 
     // Liaison directe avec la mémoire de la manette
@@ -73,7 +67,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private var bleState = "Non connectée"
     private var bleStateText: TextView? = null
     private var bleLogText: TextView? = null
-    private var remapText: TextView? = null
     private var lastRemap: List<Pair<Int, Int?>> = emptyList()
     private var scufProfile = 0
     private val cfg = mutableMapOf<String, ByteArray>()
@@ -142,7 +135,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) releaseAll()
         if (hasFocus) try { pleinEcran() } catch (_: Throwable) { }
     }
 
@@ -191,32 +183,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         showTab(0)
         showLastCrash()
         try { autoConnect() } catch (_: Throwable) { }
-        if (savedInstanceState == null) try { animationOuverture() } catch (_: Throwable) { }
-    }
-
-    /** Écran d'ouverture : le titre apparaît en grossissant, un trait orange se déploie, puis tout s'efface. */
-    private fun animationOuverture() {
-        val overlay = android.widget.FrameLayout(this).apply { setBackgroundColor(BG); isClickable = true }
-        val colonne = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        val titre = TextView(this).apply {
-            text = "Manette Config"; textSize = 30f; setTextColor(0xFFFFFFFF.toInt()); gravity = Gravity.CENTER
-            typeface = android.graphics.Typeface.DEFAULT_BOLD; alpha = 0f; scaleX = 0.8f; scaleY = 0.8f
-        }
-        val trait = View(this).apply { setBackgroundColor(ACCENT); scaleX = 0f }
-        val sous = TextView(this).apply {
-            text = "SCUF Omega"; textSize = 14f; setTextColor(MUTED); gravity = Gravity.CENTER; alpha = 0f
-        }
-        colonne.addView(titre)
-        colonne.addView(trait, LinearLayout.LayoutParams(dp(140), dp(3)).apply { topMargin = dp(12); bottomMargin = dp(10) })
-        colonne.addView(sous)
-        overlay.addView(colonne, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-        addContentView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        titre.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(600).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-        trait.animate().scaleX(1f).setStartDelay(300).setDuration(700).start()
-        sous.animate().alpha(1f).setStartDelay(600).setDuration(400).start()
-        overlay.postDelayed({
-            overlay.animate().alpha(0f).setDuration(400).withEndAction { (overlay.parent as? ViewGroup)?.removeView(overlay) }.start()
-        }, 1600)
     }
 
     override fun onResume() {
@@ -234,7 +200,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     override fun onPause() {
         super.onPause()
-        releaseAll()
         setStreams((if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0))
         saveState()
         inputManager.unregisterInputDeviceListener(this)
@@ -244,14 +209,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onInputDeviceAdded(deviceId: Int) { refreshHeader(); if (currentTab == 0) showTab(0) }
     override fun onInputDeviceRemoved(deviceId: Int) { refreshHeader(); if (currentTab == 0) showTab(0) }
     override fun onInputDeviceChanged(deviceId: Int) { refreshHeader() }
-
-    // ---------- Manettes ----------
-
-    private fun controllers(): List<InputDevice> = inputManager.inputDeviceIds.toList().mapNotNull { InputDevice.getDevice(it) }
-        .filter { d ->
-            !d.isVirtual && !d.name.lowercase().startsWith("uinput") && ((d.sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
-                (d.sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK)
-        }
 
     private fun paysage() = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
@@ -281,15 +238,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private val TITRES = listOf("Manette Config", "Boutons", "Joysticks", "Gâchettes", "Modes", "Paramètres", "Configurer")
 
-    private fun enAvance() = when (currentTab) { 1 -> boutonsAvance; 2 -> stickSub == 1; 3 -> trigSub == 1; else -> false }
+    private fun enAvance() = when (currentTab) { 2 -> stickSub == 1; 3 -> trigSub == 1; else -> false }
 
     private fun ouvrirAvance(oui: Boolean) {
         when (currentTab) {
-            1 -> boutonsAvance = oui
             2 -> stickSub = if (oui) 1 else 0
             3 -> trigSub = if (oui) 1 else 0
         }
-        releaseAll()
         showTab(currentTab)
     }
 
@@ -326,7 +281,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             textSize = 17f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(10), 0, dp(4), 0)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (currentTab in 1..3 && !enAvance()) ajouter(pastille("Avancé", CARD, ACCENT) { ouvrirAvance(true) })
+        if (currentTab in 2..3 && !enAvance()) ajouter(pastille("Avancé", CARD, ACCENT) { ouvrirAvance(true) })
         if (currentTab != 5) {
             val couleur = listOf(0xFF2F5BFF.toInt(), 0xFF9A9CA3.toInt(), 0xFF4CD137.toInt())[scufProfile]
             val nom = android.text.SpannableString("●  Profil ${scufProfile + 1} ▾")
@@ -355,13 +310,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ---------- Onglets ----------
 
     private fun showTab(i: Int) {
-        if (i != currentTab) releaseAll()
-        if (i != 1) detector = null
         currentTab = i
         refreshHeader()
         leftStick = null; rightStick = null; l2View = null; r2View = null
-        lamps = emptyMap(); lastKeyText = null; paddleCheckText = null
-        bleStateText = null; bleLogText = null; remapText = null; configBox = null; controllerView = null
+        bleStateText = null; bleLogText = null; configBox = null; controllerView = null
         inversionSwitch = null
         liveL = null; liveR = null; liveT = emptyList(); liveInfo = null
         setStreams(modeFor(i))
@@ -390,7 +342,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private var scufSection = 0
     private var controllerView: ControllerView? = null
-    private var detectPending = false
 
     private fun pliTout(replie: Boolean) {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
@@ -428,28 +379,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         (getSharedPreferences("etat", MODE_PRIVATE).getString("base_$pr", "") ?: "").split(";")
             .filter { it.contains("=") }.associate { it.substringBefore("=") to it.substringAfter("=") }.toMutableMap()
 
-    /** Reprend la sauvegarde séparée d'un ancien préréglage de jeu dans la base commune. */
-    private fun migrateLayers(pr: Int) {
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val ancienJeu = gamePresets().firstOrNull { prefs.getString("${it.id}_$pr", "")?.contains("=") == true } ?: return
-        val base = baseMap(pr)
-        prefs.getString("${ancienJeu.id}_$pr", "")!!.split(";").filter { it.contains("=") }
-            .forEach { e -> base.getOrPut(e.substringBefore("=")) { e.substringAfter("=") } }
-        prefs.edit().remove("${ancienJeu.id}_$pr").putString("game_$pr", ancienJeu.id)
-            .putString("base_$pr", base.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
-    }
-
-    private fun jeuActif(pr: Int): GamePreset? {
-        // Préréglages de jeux retirés de l'appli : plus aucun n'est appliqué
-        if (true) return null
-        val id = getSharedPreferences("etat", MODE_PRIVATE).getString("game_$pr", null) ?: return null
-        return gamePresets().firstOrNull { it.id == id }
-    }
-
     private fun modesActifs(pr: Int): List<String> {
-        migrateLayers(pr)
         val l = mutableListOf<String>()
-        jeuActif(pr)?.let { l.add("🎮 ${it.titre.substringBefore(" —")}") }
         for (side in 0..1) sensIndex(pr, side)?.let { i ->
             SENSIBILITES.getOrNull(i)?.let { l.add("🎯 Sensibilité ${if (side == 0) "gauche" else "droite"} : ${it.first}") }
         }
@@ -545,7 +476,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun layersReady(avertir: Boolean = true): Boolean {
         if (!scuf.ready) { if (avertir) toast("Connecte d'abord la manette"); return false }
         val pr = scufProfile
-        migrateLayers(pr)
         val base = baseMap(pr)
         val missing = LAYER_CODES.any { c -> (0..1).any { side -> val k = cfgKey(c, pr, side); k !in base && cfg[k] == null } }
         if (missing) { if (avertir) toast("Réglages pas encore lus : patiente un instant"); readConfig(pr) }
@@ -648,15 +578,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Courbe obtenue en combinant les modes actifs d'un côté ; null si rien n'agit. */
     private fun courbeModes(pr: Int, code: Int, side: Int): List<Pair<Int, Int>>? {
         val stick = code == 0x63
-        val jeu = jeuActif(pr)
         // La courbe réglée à la main passe en premier : sa grille de points (rapprochés au départ) est conservée
-        if (!stick) return CurvePoints.layered(courbePerso(pr, "trig", side), trigPreset(pr, side), jeu?.let { if (side == 0) it.l2 else it.r2 },
+        if (!stick) return CurvePoints.layered(courbePerso(pr, "trig", side), trigPreset(pr, side),
             courseFin(pr, side)?.let { when (it) {
                 CurvePoints.LONGUE -> CurvePoints.longue()
                 CurvePoints.ULTRA_LONGUE -> CurvePoints.ultraLongue()
                 else -> CurvePoints.travel(it)
             } })
-        return CurvePoints.layered(courbePerso(pr, "stick", side), stickPreset(pr, side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) }, jeu?.let { if (side == 0) it.stickL else it.stickR },
+        return CurvePoints.layered(courbePerso(pr, "stick", side), stickPreset(pr, side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) },
             sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second })
     }
 
@@ -665,10 +594,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val base = baseMap(pr)
-        val jeu = jeuActif(pr)
         for (side in 0..1) {
-            val zoneStick = jeu?.let { if (side == 0) it.dzStickL else it.dzStickR }
-            val zoneGachette = jeu?.let { if (side == 0) it.dzL2 else it.dzR2 }
             // Forme du stick : la plus ouverte entre celle du jeu actif et celles des couches allumées (0 cercle, 1 carré arrondi, 2 carré)
             val formeJeu = formeFinale(pr, side)
             for (code in LAYER_CODES) {
@@ -680,9 +606,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                      else courbeModes(pr, code, side)) else null
                 val adapt = adaptationAuto(pr, kind) && niveauRaide(pr, kind, side) > 0
                 val touched = curve != null || adapt || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
-                    (code == 0x11 && (jeu != null || zonePlusActive(pr, "stick"))) ||
+                    (code == 0x11 && zonePlusActive(pr, "stick")) ||
                     (code == 0x13 && formeJeu != null) ||
-                    (code == 0x15 && (jeu != null || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")))
+                    (code == 0x15 && (gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")))
                 if (!touched) {
                     base.remove(key)?.let { restoreEntry("$key=$it") }
                     continue
@@ -693,8 +619,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (bytes.size < 4) continue
                 val data = bytes.copyOfRange(3, bytes.size)
                 val calcule = plusZones(pr, code, when (code) {
-                    0x11 -> Zones.stick(data, zoneStick)
-                    0x15 -> Zones.trigger(data, zoneGachette).also { d ->
+                    0x11 -> data.copyOf()
+                    0x15 -> data.copyOf().also { d ->
                         // Gâchette longue : zone morte de départ au plus bas que la manette accepte
                         if ((gachetteLongue(pr, side) || courseFin(pr, side) == 2) && d.size >= 4) d[1] = 1
                     }
@@ -906,93 +832,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         i * 10 to if (i == 0) 0 else ((1.0 - Math.pow(1.0 - x, p)) * 100).toInt().coerceIn(0, 100)
     }
 
-    /** Préréglage de jeu : courbes (sticks 0x63, gâchettes 0x65) et zones mortes min/max (sticks 0x11, gâchettes 0x15). */
-    private data class GamePreset(
-        val id: String, val titre: String, val emoji: String, val description: String, val astuce: String,
-        val stickL: List<Pair<Int, Int>>, val stickR: List<Pair<Int, Int>>,
-        val l2: List<Pair<Int, Int>>, val r2: List<Pair<Int, Int>>,
-        val dzStickL: Pair<Int, Int>, val dzStickR: Pair<Int, Int>, val dzL2: Pair<Int, Int>, val dzR2: Pair<Int, Int>
-    )
-
-    private fun gamePresets() = listOf(
-        GamePreset("tir", "Jeux de tir — Visée et réactivité", "🎯",
-            "• Stick droit (visée) : zone morte min. 2 %, max. 6 %, courbe relevée pour tourner vite puis affiner.\n" +
-            "• Stick gauche (déplacements) : zone morte min. 3 %, max. 8 %, courbe légèrement relevée.\n" +
-            "• L2 (viser) et R2 (tirer) en course courte : zone morte min. 1 %, max. 15 %.",
-            "Si le stick droit dérive, monte sa zone intérieure d'un cran à la fois. Une palette arrière sur Cercle ou X (s'accroupir, sauter) évite de lâcher la visée.",
-            curve(1.1), curve(1.25), travelPoints(true), travelPoints(true), 3 to 8, 2 to 6, 1 to 15, 1 to 15),
-        GamePreset("sport", "Jeux de sport — Déplacement et gestes", "🏟️",
-            "• Stick gauche (déplacement / dribble) vif : zone morte min. 3 %, max. 8 %, courbe relevée pour les changements de direction.\n" +
-            "• Stick droit (gestes, défense) : zone morte min. 4 %, max. 10 %, courbe plus relevée pour déclencher sans pousser à fond.\n" +
-            "• L2 en course courte (jockey / posture) ; R2 en course longue (sprint dosé).",
-            "Laisse l'interrupteur de R2 en course standard pour garder un sprint progressif.",
-            curve(1.25), curve(1.5), travelPoints(true), travelPoints(false), 3 to 8, 4 to 10, 1 to 15, 2 to 10),
-        GamePreset("aventure", "Jeux d'aventure — Caméra stable et exploration", "🗺️",
-            "• Stick droit (caméra) stable : zone morte min. 4 %, max. 8 %, courbe douce près du centre.\n" +
-            "• Stick gauche (exploration) linéaire : zone morte min. 3 %, max. 8 %.\n" +
-            "• L2 et R2 en course longue : zone morte min. 2 %, max. 12 %, dosage progressif (viser, courir, esquiver).",
-            "Si la caméra bouge toute seule, monte la zone intérieure du stick droit. Règle ensuite la vitesse de caméra dans le jeu.",
-            curve(1.0), precise(1.15), travelPoints(false), travelPoints(false), 3 to 8, 4 to 8, 2 to 12, 2 to 12),
-        GamePreset("2k", "NBA 2K26 — Défense et contres", "🏀",
-            "• Stick droit (mains levées / contest) très réactif : zone morte min. 2 %, max. 12 %, courbe forte au début.\n" +
-            "• Stick gauche (glissements défensifs) précis : zone morte min. 3 %, max. 10 %.\n" +
-            "• L2 (posture défensive) et R2 (sprint) en course courte, zone morte min. 1 %, max. 15 %.",
-            "Garde une palette arrière sur Triangle (contre) pour contester sans lâcher le stick droit, et l'interrupteur physique de L2 en position instantanée. Dans 2K26, un simple appui sur L2 déclenche une protection rapide de la balle : la course courte la rend plus nette.",
-            curve(1.2), curve(2.0), travelPoints(true), travelPoints(true), 3 to 10, 2 to 12, 1 to 15, 1 to 15),
-        GamePreset("fc24", "EA FC 24 — Dribble, gestes techniques et défense", "⚽",
-            "• Stick gauche (déplacement / dribble) vif et précis : zone morte min. 2 %, max. 8 %, courbe légèrement relevée pour les changements de direction.\n" +
-            "• Stick droit (gestes techniques) : zone morte min. 5 % pour éviter les gestes involontaires, max. 15 % pour déclencher les gestes sans pousser à fond.\n" +
-            "• L2 (jockey) en course courte : zone morte min. 1 %, max. 15 % — on passe en jockey dès l'appui.\n" +
-            "• R2 (sprint) en course longue : zone morte min. 2 %, max. 10 % — garde le dosage progressif du sprint.",
-            "Mets l'interrupteur physique de L2 en position instantanée et laisse R2 en course standard pour pouvoir doser le sprint. Pour défendre en courant, tiens L2 et R2 ensemble (jockey en courant).",
-            curve(1.3), curve(1.8), travelPoints(true), travelPoints(false), 2 to 8, 5 to 15, 1 to 15, 2 to 10),
-        GamePreset("witcher3", "The Witcher 3 — Combat et signes", "🐺",
-            "• L2 (contre-attaque / sens de sorceleur) et R2 (lancer un signe) en course courte : contres et signes plus rapides.\n" +
-            "• Stick droit (caméra) stable : zone morte min. 4 %, max. 10 %, courbe légèrement relevée.\n" +
-            "• Stick gauche (déplacements, esquives) : zone morte min. 3 %, max. 8 %.",
-            "Assigne une palette à Cercle (esquive) et une autre à X (roulade) pour esquiver sans lâcher la caméra. Pendant la parade (L2 tenue), la croix directionnelle gauche et droite change de signe.",
-            curve(1.1), curve(1.3), travelPoints(true), travelPoints(true), 3 to 8, 4 to 10, 1 to 15, 1 to 15),
-        GamePreset("horizonfw", "Horizon Forbidden West — Visée à l'arc", "🏹",
-            "• Stick droit (visée) précis au centre : zone morte min. 3 %, max. 6 %, courbe douce pour les tirs sur les composants.\n" +
-            "• L2 (viser) en course courte : l'arc se lève dès l'appui.\n" +
-            "• R2 (tirer) en course courte, zone morte min. 1 %.\n" +
-            "• Stick gauche : zone morte min. 3 %, max. 8 %.",
-            "Assigne une palette à Cercle (esquive) et une à R3 (concentration) pour garder le pouce sur la visée. Hors visée, R2 maintenue lance l'attaque lourde au corps à corps : la course courte la rend plus réactive.",
-            curve(1.1), precise(1.4), travelPoints(true), travelPoints(true), 3 to 8, 3 to 6, 1 to 15, 1 to 12),
-        GamePreset("ghost", "Ghost of Tsushima — Sabre et arc", "⚔️",
-            "• Stick droit (caméra / arc) précis : zone morte min. 3 %, max. 6 %, courbe douce.\n" +
-            "• L2 (viser à l'arc) et R2 (tirer / changer de posture) en course courte.\n" +
-            "• Stick gauche (déplacements) : zone morte min. 3 %, max. 8 %.",
-            "La parade se fait sur L1 : assigne-la aussi à une palette arrière pour parer sans bouger les doigts. Garde une palette sur Cercle (esquive).",
-            curve(1.1), precise(1.3), travelPoints(true), travelPoints(true), 3 to 8, 3 to 6, 1 to 15, 1 to 15),
-        GamePreset("f1", "F1 2026 — Pilotage précis", "🏎️",
-            "• Stick gauche (direction) linéaire : zone morte min. 1 %, max. 3 % pour atteindre le braquage complet.\n" +
-            "• L2 (frein) et R2 (accélérateur) en course longue et linéaire : zone morte min. 1 %, max. 3 % pour doser finement.\n" +
-            "• Stick droit (passage des rapports : haut = monter, bas = rétrograder) franc : courbe forte au début, zone morte min. 5 %, max. 10 %.\n" +
-            "• La manette reste neutre pour la direction et les pédales : la linéarité se règle dans le menu Calibration du jeu.",
-            "Dans le jeu (Commandes), associe le stick droit vers le haut au rapport supérieur et vers le bas à la rétrogradation. Laisse les interrupteurs physiques des gâchettes en course standard. Dans le jeu (Commandes > Calibration), valeurs courantes sur manette : Steering Deadzone 0, Steering Linearity 30 à 40, Steering Saturation 0 à 20 si le stick n'atteint pas le braquage maximal, Brake Linearity 25, Throttle Linearity 0 à 30.",
-            curve(1.0), curve(1.8), travelPoints(false), travelPoints(false), 1 to 3, 5 to 10, 1 to 3, 1 to 3),
-        GamePreset("outlaws", "Star Wars Outlaws — Blaster et speeder", "🔫",
-            "• Stick droit (visée au blaster) précis : zone morte min. 3 %, max. 6 %, courbe douce au centre.\n" +
-            "• Stick gauche (déplacements, speeder) linéaire : zone morte min. 3 %, max. 8 %.\n" +
-            "• L2 (viser) et R2 (tirer) en course courte pour des tirs plus rapides.",
-            "Dans le jeu (Paramètres > Commandes), baisse la zone morte intérieure des deux sticks (vers 24) et mets la zone morte extérieure à 0 : la manette gère déjà la sienne. Une palette sur Cercle (s'accroupir / se mettre à couvert).",
-            curve(1.0), precise(1.25), travelPoints(true), travelPoints(true), 3 to 8, 3 to 6, 1 to 15, 1 to 15),
-        GamePreset("veilguard", "Dragon Age: The Veilguard — Parades, esquives et tir", "🐉",
-            "• Stick gauche (déplacements, esquives) vif : zone morte min. 3 %, max. 8 %.\n" +
-            "• Stick droit (caméra, visée) précis au centre : zone morte min. 3 %, max. 8 %, courbe douce.\n" +
-            "• L2 (raccourcis de compétences) et R2 (viser, tirer) en course courte : zone morte min. 1 %, max. 15 %.",
-            "La parade est sur L1 et l'esquive sur Cercle : mets chacune sur une palette arrière pour garder le pouce sur la caméra. " +
-            "Dans le jeu, tu peux aussi baisser les zones mortes des sticks et des gâchettes. Les compétences se lancent en tenant L2 puis une touche : la course courte de L2 rend ces combinaisons plus nettes.",
-            curve(1.15), precise(1.2), travelPoints(true), travelPoints(true), 3 to 8, 3 to 8, 1 to 15, 1 to 15),
-        GamePreset("cyberpunk", "Cyberpunk 2077 — Gunfights, esquives et conduite", "🌃",
-            "• Stick droit (visée) précis au centre : zone morte min. 3 %, max. 6 %, courbe douce pour viser tête et points faibles.\n" +
-            "• Stick gauche (déplacements, glissade, conduite) légèrement vif : zone morte min. 3 %, max. 8 %.\n" +
-            "• L2 (viser, bloquer, freiner) et R2 (tirer, accélérer) en course courte : zone morte min. 1 %, max. 15 %.",
-            "Assigne une palette à Cercle (glisser, se mettre à couvert) et une à R3 (corps à corps rapide) pour garder le pouce sur la visée. En voiture, L2 freine et R2 accélère : si tu conduis beaucoup, choisis une course plus longue pour L2 et R2.",
-            curve(1.1), precise(1.25), travelPoints(true), travelPoints(true), 3 to 8, 3 to 6, 1 to 15, 1 to 15)
-    )
-
     /** Courbe « précise » : réponse plus douce au centre (visée fine). */
     private fun precise(p: Double) = (0..10).map { i ->
         val x = i / 10.0
@@ -1165,7 +1004,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             for (side in 0..1) content.addView(essentialStickCard(side))
         } else {
             for (side in 0..1) buildPresetEditor(true, side)
-            content.addView(deuxCourbesTest())
             buildAdvanced(true)
         }
     }
@@ -1380,11 +1218,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(packsCard())
         content.addView(modesCard())
         content.addView(mesZonesCard())
-        content.addView(zonesPlusCard())
         content.addView(mesPresetsCard())
-        content.addView(title("Rapidité de réponse"))
-        content.addView(sensitivityCard())
-        content.addView(triggerPresetsCard())
         content.addView(title("Sécurité"))
         content.addView(backupCard())
     }
@@ -1517,7 +1351,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val cases = listOf(
             grandeCase("🕹️", "Joysticks", "Sensibilité, zones mortes", rounded(CARD, dp(10).toFloat())) { stickSub = 0; showTab(2) },
             grandeCase("🎯", "Gâchettes", "Course, inversion", rounded(CARD, dp(10).toFloat())) { trigSub = 0; showTab(3) },
-            grandeCase("🎮", "Touches", "Assignation, combinaisons, SOCD", rounded(CARD, dp(10).toFloat())) { showTab(1) })
+            grandeCase("🎮", "Touches", "Assignation des boutons", rounded(CARD, dp(10).toFloat())) { showTab(1) })
         val row = LinearLayout(this).apply { orientation = if (large) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL }
         cases.forEachIndexed { i, c ->
             row.addView(c, if (large) LinearLayout.LayoutParams(0, hauteur, 1f).apply { if (i > 0) marginStart = dp(10) }
@@ -1773,67 +1607,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun decaler(p: List<Pair<Int, Int>>, d: Int): List<Pair<Int, Int>> =
         if (d == 0) p else p.map { (x, y) -> x to Math.round(y + d * Math.sin(Math.PI * x / 100.0)).toInt().coerceIn(0, 100) }
 
-    /** Test : deux courbes, une par sens du stick. Aperçu seulement, rien n'est envoyé à la manette. */
-    private fun deuxCourbesTest(): View {
-        val labels = Curve.values().map { it.label }
-        var positif = Curve.AGGRESSIVE.ordinal
-        var negatif = Curve.SMOOTH.ordinal
-        val apercuPos = CourbeApercu(this).apply { pts = courbeTest(Curve.values()[positif]) }
-        val apercuNeg = CourbeApercu(this).apply { pts = courbeTest(Curve.values()[negatif]) }
-        return card(
-            title("Deux courbes — test"),
-            body("Aperçu seulement : rien n'est envoyé à la manette, qui n'accepte pour l'instant qu'une courbe par stick."),
-            label("Sens positif (vers le haut ou la droite)"),
-            spinner(labels, positif) { positif = it; apercuPos.pts = courbeTest(Curve.values()[it]) },
-            apercuPos,
-            label("Sens négatif (vers le bas ou la gauche)"),
-            spinner(labels, negatif) { negatif = it; apercuNeg.pts = courbeTest(Curve.values()[it]) },
-            apercuNeg,
-            body("Test d'écriture sûr : écrit une courbe de test avec les codes connus, la relit, puis remet la courbe d'origine."),
-            button("Test d'écriture : stick gauche") { testEcritureSure(0) },
-            button("Test d'écriture : stick droit") { testEcritureSure(1) }
-        )
-    }
-
-    private fun pareilCourbe(a: List<Pair<Int, Int>>, b: List<Pair<Int, Int>>) =
-        a.size == b.size && a.zip(b).all { (x, y) -> kotlin.math.abs(x.second - y.second) <= 2 }
-
-    /** Écrit une courbe de test, la relit, puis remet la courbe d'origine (codes connus uniquement). */
-    private fun testEcritureSure(side: Int) {
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-        val pr = scufProfile
-        val orig = points(cfg[cfgKey(0x63, pr, side)])?.takeIf { it.size == 11 }
-            ?: run { toast("Relis d'abord les courbes (touche « Relire »)"); return }
-        val nom = if (side == 0) "gauche" else "droit"
-        AlertDialog.Builder(this)
-            .setMessage("Test sur le stick $nom : la courbe sera remplacée par une courbe de test, relue, puis remise à l'identique. Continuer ?")
-            .setPositiveButton("Lancer") { _, _ ->
-                val test = courbeTest(if (orig == courbeTest(Curve.EXPO)) Curve.LINEAR else Curve.EXPO)
-                getSharedPreferences("etat", MODE_PRIVATE).edit().putString("testOrig_${pr}_$side", ptsToStr(orig)).apply()
-                sendCurve(0x63, side, test)
-                main.postDelayed({
-                    val ecrit = points(cfg[cfgKey(0x63, pr, side)])?.let { pareilCourbe(it, test) } ?: false
-                    sendCurve(0x63, side, orig)
-                    main.postDelayed({
-                        val remis = points(cfg[cfgKey(0x63, pr, side)])?.let { pareilCourbe(it, orig) } ?: false
-                        if (remis) getSharedPreferences("etat", MODE_PRIVATE).edit().remove("testOrig_${pr}_$side").apply()
-                        AlertDialog.Builder(this)
-                            .setTitle("Résultat du test (stick $nom)")
-                            .setMessage("Courbe de test relue par la manette : ${if (ecrit) "oui" else "non"}\nCourbe d'origine remise : ${if (remis) "oui" else "non, relis les courbes et vérifie le stick"}")
-                            .setPositiveButton("OK", null).show()
-                    }, 2500)
-                }, 2500)
-            }
-            .setNegativeButton("Annuler", null).show()
-    }
-
     private fun buildButtons() {
         scufSection = scufSection.coerceIn(0, 3)
-        if (boutonsAvance) {
-            content.addView(identCard())
-            content.addView(detectionCard())
-            return
-        }
         val zones = listOf(3, 0, 1, 2)
         content.addView(subTabs(listOf("Avant", "Arrière", "Dessus", "Touches G"), zones.indexOf(scufSection)) {
             scufSection = zones[it]; showTab(1)
@@ -1882,110 +1657,18 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     private var socdMode: Int? = null
 
-    // ----- Détection automatique des touches assignées -----
-
-    private var detector: PaddleDetector? = null
-    private var axisTarget: String? = null
-
-    /** Boutons arrière et touches G : ceux qui envoient une action choisie par l'utilisateur. */
-    private val detectSlots get() = ScufLayout.ALL_SLOTS.filter { it.std == null && it.id !in setOf("VOLM", "MUTE", "VOLP") }
-
-    /** Profil réellement actif sur la manette : c'est lui qui répond aux appuis. */
-    private fun detectProfile() = scufActive ?: scufProfile
-
-    private fun detected(): MutableMap<String, String> =
-        (getSharedPreferences("etat", MODE_PRIVATE).getString("touches_${detectProfile()}", "") ?: "")
-            .split(";").mapNotNull { e -> e.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }
-            .toMap().toMutableMap()
-
-    private fun saveDetected(id: String, action: String) {
-        val all = detected()
-        all[id] = action
-        getSharedPreferences("etat", MODE_PRIVATE).edit()
-            .putString("touches_${detectProfile()}", all.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
-    }
-
-    private fun detectionCard(): View {
-        val results = detected()
-        val waiting = detector?.current
-        val lines = detectSlots.joinToString("\n") { "• ${it.label} : ${results[it.id] ?: "—"}" }
-        val views = mutableListOf<View>(
-            title("🔎 Détection automatique — profil ${detectProfile() + 1}"),
-            body("Appuie sur chaque bouton demandé : l'appli note l'action qu'il envoie. Rien n'est écrit dans la manette.")
-        )
-        if (waiting != null) {
-            views.add(label("👉 Appuie sur : " + detectSlots.first { it.id == waiting }.label))
-            views.add(button("Aucune réaction : passer") {
-                detector?.let { d -> d.current?.let { saveDetected(it, "aucune touche reçue") }; d.skip() }
-                rebuildKeepScroll()
-            })
-            views.add(button("Arrêter") { detector = null; rebuildKeepScroll() })
-        } else {
-            views.add(button("Détecter les touches assignées") {
-                if (controllers().isEmpty()) { toast("Aucune manette détectée par le téléphone"); return@button }
-                getSharedPreferences("etat", MODE_PRIVATE).edit().remove("touches_${detectProfile()}").apply()
-                detector = PaddleDetector(detectSlots.map { it.id })
-                rebuildKeepScroll()
-            })
-        }
-        views.add(body(lines))
-        return card(*views.toTypedArray())
-    }
-
-    private fun onDetected(action: String) {
-        val id = detector?.accept() ?: return
-        saveDetected(id, action)
-        rebuildKeepScroll()
-    }
-
-    /** Croix directionnelle et gâchettes envoyées sous forme d'axes. */
-    private fun detectAxes(hx: Float, hy: Float, lt: Float, rt: Float) {
-        if (detector == null) return
-        val now = when {
-            hx < -0.5f -> "Gauche"
-            hx > 0.5f -> "Droite"
-            hy < -0.5f -> "Haut"
-            hy > 0.5f -> "Bas"
-            lt > 0.5f -> "L2"
-            rt > 0.5f -> "R2"
-            else -> null
-        }
-        val resting = maxOf(kotlin.math.abs(hx), kotlin.math.abs(hy), lt, rt) < 0.2f
-        if (now != null && axisTarget == null) { axisTarget = now; onDetected(now) }
-        else if (resting) { axisTarget = null; if (pressed.isEmpty()) detector?.released() }
-    }
-
-    private fun releaseAll() {
-        pressed.clear()
-        axisTarget = null
-        detector?.released()
-        lamps.values.forEach { it.on = false }
-    }
-
     // ----- Fréquence d'affichage (60 / 120 Hz) -----
 
     @Suppress("DEPRECATION")
     private fun currentDisplay(): android.view.Display? =
         if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay
 
-    private fun maxHz(): Int {
-        val d = currentDisplay() ?: return 60
-        val cur = d.mode
-        return d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
-            .maxOfOrNull { it.refreshRate }?.let { Math.round(it) } ?: 60
-    }
-
-    /** 0 = automatique (système), 1 = 60 Hz, 2 = maximum de l'écran (120 Hz sur le Redmi). Par défaut : maximum. */
+    /** Fréquence d'affichage : toujours le maximum de l'écran (120 Hz sur le Redmi). */
     private fun applyRefresh() {
-        val choice = getSharedPreferences("etat", MODE_PRIVATE).getInt("hz", 2)
         val d = currentDisplay() ?: return
         val cur = d.mode
-        val same = d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
-        val target = when (choice) {
-            1 -> same.minByOrNull { Math.abs(it.refreshRate - 60f) }
-            2 -> same.maxByOrNull { it.refreshRate }
-            else -> null
-        }
+        val target = d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+            .maxByOrNull { it.refreshRate }
         val lp = window.attributes
         lp.preferredDisplayModeId = target?.modeId ?: 0
         lp.preferredRefreshRate = target?.refreshRate ?: 0f
@@ -2133,9 +1816,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun zonesDePreset(code: Int, side: Int): Boolean {
         val pr = scufProfile
         return if (code == 0x11)
-            jeuActif(pr) != null || zonePlusActive(pr, "stick")
+            zonePlusActive(pr, "stick")
         else
-            jeuActif(pr) != null || gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")
+            gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")
     }
 
     private fun zonePlusActive(pr: Int, kind: String) = zonePlus(pr, kind, 0) > 0 || zonePlus(pr, kind, 1) > 0
@@ -2294,18 +1977,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 getSharedPreferences("etat", MODE_PRIVATE).edit().putInt("orientation_v2", i).apply()
                 applyOrientation(); rebuildKeepScroll()
             }
-        ))
-        val hzMax = maxHz()
-        val actuel = currentDisplay()?.refreshRate?.let { Math.round(it) }
-        content.addView(card(
-            title("Fluidité de l'écran"),
-            body("Fréquence d'affichage de l'appli. Le maximum rend les animations et les mouvements en direct plus fluides, mais consomme un peu plus de batterie." +
-                (actuel?.let { "\nFréquence actuelle : $it Hz" } ?: "")),
-            chipRow(listOf("Automatique", "60 Hz", "$hzMax Hz (max)"), getSharedPreferences("etat", MODE_PRIVATE).getInt("hz", 2), ACCENT) { i ->
-                getSharedPreferences("etat", MODE_PRIVATE).edit().putInt("hz", i).apply()
-                applyRefresh(); main.postDelayed({ rebuildKeepScroll() }, 400)
-            },
-            body("Si l'appli reste à 60 Hz : Paramètres du téléphone → Écran → Fréquence d'actualisation → choisis 120 Hz (ou « Personnalisé » et active 120 Hz pour Manette Config).")
         ))
         buildPollingSection()
         content.addView(backupCard())
@@ -2869,10 +2540,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return m
     }
 
-    private fun savePhys(m: Map<String, Int>) {
-        getSharedPreferences("scuf", MODE_PRIVATE).edit().putString("phys", m.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
-    }
-
     private fun stdCode(name: String): Int? = outNames.entries.firstOrNull { it.value == name }?.key
 
     private fun slotInput(s: Slot): Int? = if (s.std != null) stdCode(s.std) else physMap()[s.id]
@@ -2950,72 +2617,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             .apply { gravity = Gravity.CENTER_HORIZONTAL }
         v.hauteurMax = (hauteurUtile() - dp(54)).coerceAtLeast(0)
         content.addView(v)
-        content.addView(body("Touche un bouton pour le changer. Blanc : modifié. Pointillés : pas encore identifié (voir « Avancé »).")
+        content.addView(body("Touche un bouton pour le changer. Blanc : modifié. Pointillés : pas encore identifié.")
             .apply { gravity = Gravity.CENTER })
-    }
-
-    private fun identCard(): View {
-        val inconnus = ScufLayout.ALL_SLOTS.count { slotInput(it) == null }
-        return card(
-            title("Identifier les boutons ($inconnus restants)"),
-            body("La manette désigne les boutons par des codes. Pour relier un code à un bouton, sans risque :\n" +
-                "1. Appuie sur « Mémoriser l'état ».\n" +
-                "2. Dans l'appli SCUF officielle, change l'action d'UN SEUL bouton (même profil).\n" +
-                "3. Reviens ici et appuie sur « Détecter » : indique quel bouton tu as changé et quelle action tu lui as donnée."),
-            button("1. Mémoriser l'état") { snapshotSave() },
-            button("3. Détecter le changement") {
-                if (!scuf.ready) { toast("Connexion à la manette…"); autoConnect(); return@button }
-                detectPending = true; scuf.send(ScufProtocol.readRemap(scufProfile))
-            }
-        )
-    }
-
-    private fun snapshotSave() {
-        if (lastRemap.isEmpty()) { toast("Lis d'abord la configuration (bouton Relire)"); return }
-        val txt = lastRemap.joinToString(",") { "${it.first}:${it.second ?: -1}" }
-        getSharedPreferences("scuf", MODE_PRIVATE).edit().putString("snap", "$scufProfile|$txt").apply()
-        toast("État mémorisé ✔ — change un seul bouton dans l'appli SCUF")
-    }
-
-    private fun compareSnapshot(now: List<Pair<Int, Int?>>) {
-        val raw = getSharedPreferences("scuf", MODE_PRIVATE).getString("snap", null)
-        if (raw == null) { toast("Appuie d'abord sur « Mémoriser l'état »"); return }
-        val before = raw.substringAfter("|").split(",").mapNotNull {
-            val p = it.split(":"); if (p.size == 2) p[0].toIntOrNull()?.let { k -> k to p[1].toIntOrNull() } else null
-        }.toMap()
-        val diff = now.filter { (i, o) -> before.containsKey(i) && (before[i] ?: -1) != (o ?: -1) }
-        when {
-            diff.isEmpty() -> toast("Aucun changement détecté. Vérifie le profil choisi.")
-            diff.size > 1 -> toast("${diff.size} changements détectés : recommence en ne changeant qu'un seul bouton")
-            else -> askWhichButton(diff[0].first, diff[0].second)
-        }
-    }
-
-    private fun askWhichButton(input: Int, out: Int?) {
-        val all = ScufLayout.ALL_SLOTS
-        val labels = all.map { it.label + (if (slotInput(it) != null) "  ✔" else "") }.toTypedArray()
-        AlertDialog.Builder(this).setTitle("Quel bouton as-tu changé ? (code ${hex2(input)})")
-            .setItems(labels) { _, w ->
-                val s = all[w]
-                if (s.std != null) outNames[input] = s.std
-                else { val m = physMap(); m.entries.removeAll { it.value == input }; m[s.id] = input; savePhys(m) }
-                saveNames()
-                if (out != null && out != input) askWhichAction(out) else { snapshotSave(); showTab(currentTab) }
-            }
-            .setNegativeButton("Annuler", null).show()
-    }
-
-    private fun askWhichAction(out: Int) {
-        AlertDialog.Builder(this).setTitle("Quelle action lui as-tu donnée ? (code ${hex2(out)})")
-            .setItems(OUT_CHOICES) { _, c -> outNames[out] = OUT_CHOICES[c]; saveNames(); snapshotSave(); showTab(currentTab) }
-            .setNegativeButton("Je ne sais pas") { _, _ -> snapshotSave(); showTab(currentTab) }.show()
     }
 
     private fun onSlotTap(s: Slot) {
         val input = slotInput(s)
         if (input == null) {
             AlertDialog.Builder(this).setTitle(s.label)
-                .setMessage("Ce bouton n'est pas encore identifié. Utilise « Identifier les boutons » juste en dessous (une seule fois par bouton).")
+                .setMessage("Ce bouton n'est pas encore identifié : l'appli ne connaît pas encore son code.")
                 .setPositiveButton("OK", null).show()
             return
         }
@@ -3103,63 +2713,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(card(title("Configuration lue dans la manette"), configBox!!,
             button("Relire") { if (scuf.ready) readConfig(scufProfile) else toast("Connecte d'abord la manette") }))
         refreshConfig()
-
-        paddleCheckText = TextView(this).apply {
-            text = "Appuie sur une palette : la touche envoyée s'affiche ici"; textSize = 16f
-            setTextColor(ACCENT); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(8))
-        }
-        val codes = (0x01..0x1D).toList()
-        val outs = allOutputs()
-        var input = 0x12
-        var output = outs.first()
-        content.addView(card(
-            title("Affichage des menus"),
-            body("Touche le titre d'une carte pour la replier ou la déplier."),
-            twoButtons("Tout déplier", { pliTout(false) }, "Tout replier", { pliTout(true) })
-        ))
-        content.addView(card(
-            title("Noms des boutons et actions"),
-            body("La manette désigne les boutons par des codes. Ouvre ton profil dans l'appli SCUF officielle pour voir ce que fait chaque palette, puis donne ici le bon nom à chaque code (une seule fois, c'est mémorisé)."),
-            button("Nommer une action (ce que le bouton envoie)") { nameDialog(true) },
-            button("Nommer un bouton physique (palette, SAX, G…)") { nameDialog(false) }
-        ))
-        remapText = body(formatRemap())
-        content.addView(card(
-            title("Boutons assignés à chaque action"),
-            label("Profil de la manette"),
-            spinner(listOf("Profil 1", "Profil 2", "Profil 3"), scufProfile) { scufProfile = it; if (scuf.ready) readConfig(it) },
-            button("Lire les assignations du profil") {
-                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
-                scuf.send(ScufProtocol.readRemap(scufProfile))
-            },
-            remapText!!,
-            label("Bouton à configurer (toutes les touches)"),
-            spinner(codes.map { inName(it) + "  (" + hex2(it) + ")" }, codes.indexOf(0x12)) { input = codes[it] },
-            label("Action qu'il doit déclencher"),
-            spinner(outs.map { outName(it) + "  (" + hex2(it) + ")" }, 0) { output = outs[it] },
-            button("Écrire dans la manette") {
-                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
-                AlertDialog.Builder(this)
-                    .setMessage("Écrire : ${inName(input)} → ${outName(output)} dans le profil ${scufProfile + 1} ?")
-                    .setPositiveButton("Écrire") { _, _ ->
-                        scuf.send(ScufProtocol.writeRemap(scufProfile, input, output))
-                        scuf.send(ScufProtocol.readRemap(scufProfile))
-                    }
-                    .setNegativeButton("Annuler", null).show()
-            },
-            body("Astuce : après l'écriture, sélectionne ce profil sur la manette et appuie sur la palette ; la touche réellement envoyée s'affiche ci-dessous. Note la correspondance des codes pour la suite."),
-            paddleCheckText!!
-        ))
-
-        // Sonde en lecture seule : demande à la manette des codes de courbe inconnus, sans rien écrire
-        content.addView(card(title("Sonde (lecture seule)"),
-            body("Demande à la manette les codes 0x67 à 0x6A pour chaque stick, sans rien modifier. Les réponses apparaissent dans le journal ci-dessous."),
-            button("Lire les codes 0x67 à 0x6A") {
-                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
-                for (c in 0x67..0x6A) for (sd in 0..1) scuf.send(ScufProtocol.read(c, scufProfile, sd))
-                toast("Lecture envoyée : voir le journal")
-            }
-        ))
 
         bleLogText = TextView(this).apply {
             textSize = 11f; setTextColor(MUTED); typeface = Typeface.MONOSPACE
@@ -3393,9 +2946,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 controlerStandard(prof, it)
                 if (currentTab == 5 || currentTab == 1) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
                 checkRestore(prof, it)
-                if (detectPending) { detectPending = false; compareSnapshot(it) }
                 updateLayout()
-                remapText?.text = formatRemap()
                 scheduleRefresh()
             }
             ScufProtocol.BATTERY -> if (payload.size > 3) {
@@ -3583,11 +3134,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private fun versTCourbe(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
-
-    /** Les réglages d'un jeu ou de l'IA s'ajoutent aux modes déjà actifs (sensibilité, course, anneaux…) : on ne coupe plus rien. */
-    private fun forcerReglages(pr: Int) {
-        // volontairement vide : les modes actifs restent actifs
-    }
 
     /** Relit les zones et l'anti-dérive après l'application ; ce qui n'a pas été gardé est renvoyé une fois, puis l'écran est rafraîchi. */
     private fun verifierZones(zones: List<Triple<Int, Int, Int>>, prop: JSONObject?) {
@@ -4960,7 +4506,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
             prefs.edit().putString("${g.id}Avant_$pr", avant.toString()).apply()
         }
-        forcerReglages(pr)
         jeuReglageInterne(g)
         val pk = packChoisi(g)
         // Les menus « Quand je… passe à » des sticks se remplissent tout de suite (sans lecture de la manette) ; la courbe suit plus bas
@@ -4972,7 +4517,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun jeuReglageInterne(g: JeuReglage) {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        forcerReglages(pr)
         val ed = prefs.edit()
         for (i in 0..3) {
             val kind = if (i < 2) "stick" else "trig"; val sd = i % 2
@@ -5207,57 +4751,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
         l2View?.set(lt, processTrigger(lt, p.l2Mode, p.l2Threshold))
         r2View?.set(rt, processTrigger(rt, p.r2Mode, p.r2Threshold))
-
-        detectAxes(ev.getAxisValue(MotionEvent.AXIS_HAT_X), ev.getAxisValue(MotionEvent.AXIS_HAT_Y), lt, rt)
-
-        // Croix directionnelle signalée par axes HAT sur certaines manettes
-        val hx = ev.getAxisValue(MotionEvent.AXIS_HAT_X); val hy = ev.getAxisValue(MotionEvent.AXIS_HAT_Y)
-        lamps[KeyEvent.KEYCODE_DPAD_LEFT]?.on = hx < -0.5f || KeyEvent.KEYCODE_DPAD_LEFT in pressed
-        lamps[KeyEvent.KEYCODE_DPAD_RIGHT]?.on = hx > 0.5f || KeyEvent.KEYCODE_DPAD_RIGHT in pressed
-        lamps[KeyEvent.KEYCODE_DPAD_UP]?.on = hy < -0.5f || KeyEvent.KEYCODE_DPAD_UP in pressed
-        lamps[KeyEvent.KEYCODE_DPAD_DOWN]?.on = hy > 0.5f || KeyEvent.KEYCODE_DPAD_DOWN in pressed
-        lamps[KeyEvent.KEYCODE_BUTTON_L2]?.on = lt > 0.5f || KeyEvent.KEYCODE_BUTTON_L2 in pressed
-        lamps[KeyEvent.KEYCODE_BUTTON_R2]?.on = rt > 0.5f || KeyEvent.KEYCODE_BUTTON_R2 in pressed
-    }
-
-    override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
-        val fromPad = isFromController(ev.source) || KeyEvent.isGamepadButton(ev.keyCode)
-        val captureTab = currentTab == 5 || detector != null
-        if (fromPad && captureTab && ev.keyCode != KeyEvent.KEYCODE_BACK) {
-            val down = ev.action == KeyEvent.ACTION_DOWN
-            if (down) pressed.add(ev.keyCode) else pressed.remove(ev.keyCode)
-            lamps[ev.keyCode]?.on = down
-            if (down && ev.repeatCount == 0) {
-                val n = keyName(ev.keyCode)
-                lastKeyText?.text = "Dernière touche : $n"
-                paddleCheckText?.text = "Touche reçue : $n"
-                onDetected(n)
-            }
-            if (!down && pressed.isEmpty() && axisTarget == null) detector?.released()
-            return true
-        }
-        return super.dispatchKeyEvent(ev)
-    }
-
-    private fun keyName(code: Int): String = when (code) {
-        KeyEvent.KEYCODE_BUTTON_A -> "Croix"
-        KeyEvent.KEYCODE_BUTTON_B -> "Rond"
-        KeyEvent.KEYCODE_BUTTON_X -> "Carré"
-        KeyEvent.KEYCODE_BUTTON_Y -> "Triangle"
-        KeyEvent.KEYCODE_BUTTON_L1 -> "L1"
-        KeyEvent.KEYCODE_BUTTON_R1 -> "R1"
-        KeyEvent.KEYCODE_BUTTON_L2 -> "L2"
-        KeyEvent.KEYCODE_BUTTON_R2 -> "R2"
-        KeyEvent.KEYCODE_BUTTON_THUMBL -> "L3"
-        KeyEvent.KEYCODE_BUTTON_THUMBR -> "R3"
-        KeyEvent.KEYCODE_DPAD_UP -> "Haut"
-        KeyEvent.KEYCODE_DPAD_DOWN -> "Bas"
-        KeyEvent.KEYCODE_DPAD_LEFT -> "Gauche"
-        KeyEvent.KEYCODE_DPAD_RIGHT -> "Droite"
-        KeyEvent.KEYCODE_BUTTON_START -> "Options"
-        KeyEvent.KEYCODE_BUTTON_SELECT -> "Create"
-        KeyEvent.KEYCODE_BUTTON_MODE -> "PS"
-        else -> KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
     }
 
     // ---------- Vibration ----------

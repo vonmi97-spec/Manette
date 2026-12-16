@@ -132,21 +132,3 @@ object CurvePoints {
     }
 }
 
-/** Zones mortes quand plusieurs modes sont actifs : octet 1 = minimale, octet 3 = maximale. */
-object Zones {
-    /** [game] = (min, max) du jeu. */
-    fun stick(base: ByteArray, game: Pair<Int, Int>?): ByteArray {
-        val d = base.copyOf()
-        if (d.size < 4) return d
-        if (game != null) { d[1] = game.first.toByte(); d[3] = game.second.toByte() }
-        return d
-    }
-
-    fun trigger(base: ByteArray, game: Pair<Int, Int>?): ByteArray {
-        val d = base.copyOf()
-        if (d.size < 4) return d
-        if (game != null) { d[1] = game.first.toByte(); d[3] = game.second.toByte() }
-        return d
-    }
-}
-
