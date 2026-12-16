@@ -5640,6 +5640,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     private fun nomType(type: String?): String = when (type) { "concave" -> "concave"; "dome" -> "dôme"; "creux" -> "creux"; else -> "" }
 
+    /** Préréglage d'un jeu pour un type de capuchon (id « cap_concave », « cap_dome » ou « cap_creux ») : objectif et variante propres au jeu, décalage de courbe propre au type. */
+    private fun capJeu(jeu: String, side: Int, type: String, desc: String, base: String, declencheur: Int? = null, variante: String? = null) =
+        ReglageStick(jeu, side, "cap_$type", "stick ${nomType(type)} : $desc", base, declencheur, variante, ajusteType(type))
+
     /**
      * Réglage de stick par identifiant : celui de la liste, ou « cap » = le préréglage du jeu adapté au type de capuchon choisi pour ce stick (null tant que le type n'est pas choisi).
      */
@@ -5647,6 +5651,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         REGLAGES_STICKS.firstOrNull { it.jeu == jeuId && it.side == side && it.id == reglageId }?.let { return it }
         if (reglageId != "cap") return null
         val type = capuchonType(scufProfile, side) ?: return null
+        REGLAGES_STICKS.firstOrNull { it.jeu == jeuId && it.side == side && it.id == "cap_$type" }?.let { return it }
         val o = OBJECTIFS_JEU[jeuId] ?: return null
         return ReglageStick(jeuId, side, "cap", "adapté à mon stick ${nomType(type)}", if (side == 0) o.first else o.second, null, null, ajusteType(type))
     }
@@ -5763,7 +5768,50 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageStick("creux", 1, "viseferme", "Visée équilibrée, pouce calé", "equilibre"),
         ReglageStick("creux", 1, "visefine", "Visée précise, équilibrée en déplacement (stick gauche)", "precis", 2, "equilibre"),
         ReglageStick("creux", 1, "visevive", "Visée vive, précise quand L2 est tenue", "reactif", 0, "precis"),
-        ReglageStick("creux", 1, "visetir", "Visée équilibrée, vive au tir (R2)", "equilibre", 1, "reactif")
+        ReglageStick("creux", 1, "visetir", "Visée équilibrée, vive au tir (R2)", "equilibre", 1, "reactif"),
+        // Préréglages par type de capuchon : l'objectif et la variante viennent du jeu, le décalage de courbe du type. Hypothèses à vérifier en jeu.
+        capJeu("fc24", 0, "concave", "dribble vif, précis en jockey (L2)", "reactif", 0, "precis"),
+        capJeu("fc24", 0, "dome", "dribble équilibré, vif au sprint (R2)", "equilibre", 1, "reactif"),
+        capJeu("fc24", 0, "creux", "dribble ferme, précis en jockey (L2)", "equilibre", 0, "precis"),
+        capJeu("fc24", 1, "concave", "feintes vives", "reactif"),
+        capJeu("fc24", 1, "dome", "feintes fines, équilibrées quand le stick gauche est poussé", "precis", 2, "equilibre"),
+        capJeu("fc24", 1, "creux", "feintes équilibrées, vives au sprint (R2)", "equilibre", 1, "reactif"),
+        capJeu("f1", 0, "concave", "direction équilibrée, précise à fond sur R2", "equilibre", 1, "precis"),
+        capJeu("f1", 0, "dome", "direction très précise", "precis"),
+        capJeu("f1", 0, "creux", "direction précise, équilibrée au freinage (L2)", "precis", 0, "equilibre"),
+        capJeu("f1", 1, "concave", "caméra vive", "reactif"),
+        capJeu("f1", 1, "dome", "caméra douce", "precis"),
+        capJeu("f1", 1, "creux", "caméra équilibrée", "equilibre"),
+        capJeu("dav", 0, "concave", "déplacement vif, équilibré en visée (L2)", "reactif", 0, "equilibre"),
+        capJeu("dav", 0, "dome", "déplacement doux, équilibré quand le stick droit est poussé", "precis", 2, "equilibre"),
+        capJeu("dav", 0, "creux", "déplacement équilibré, précis en visée (L2)", "equilibre", 0, "precis"),
+        capJeu("dav", 1, "concave", "caméra équilibrée, précise en visée (L2)", "equilibre", 0, "precis"),
+        capJeu("dav", 1, "dome", "caméra précise, équilibrée en déplacement (stick gauche)", "precis", 2, "equilibre"),
+        capJeu("dav", 1, "creux", "caméra précise, vive au combat (R2)", "precis", 1, "reactif"),
+        capJeu("w3", 0, "concave", "déplacement vif, précis aux signes (L2)", "reactif", 0, "precis"),
+        capJeu("w3", 0, "dome", "déplacement doux, équilibré quand le stick droit est poussé", "precis", 2, "equilibre"),
+        capJeu("w3", 0, "creux", "déplacement équilibré, précis aux signes (L2)", "equilibre", 0, "precis"),
+        capJeu("w3", 1, "concave", "caméra vive, précise à l'arbalète (L2)", "reactif", 0, "precis"),
+        capJeu("w3", 1, "dome", "caméra précise", "precis"),
+        capJeu("w3", 1, "creux", "caméra équilibrée, précise à l'arbalète (L2)", "equilibre", 0, "precis"),
+        capJeu("nba2k26", 0, "concave", "dribble vif, équilibré en défense (L2)", "reactif", 0, "equilibre"),
+        capJeu("nba2k26", 0, "dome", "dribble équilibré, vif au sprint (R2)", "equilibre", 1, "reactif"),
+        capJeu("nba2k26", 0, "creux", "dribble précis, vif au sprint (R2)", "precis", 1, "reactif"),
+        capJeu("nba2k26", 1, "concave", "Shot Stick précis, vif en dribble (stick gauche poussé)", "precis", 2, "reactif"),
+        capJeu("nba2k26", 1, "dome", "Shot Stick très précis", "precis"),
+        capJeu("nba2k26", 1, "creux", "Shot Stick précis, équilibré en dribble (stick gauche poussé)", "precis", 2, "equilibre"),
+        capJeu("swo", 0, "concave", "déplacement vif, précis en couverture (L2)", "reactif", 0, "precis"),
+        capJeu("swo", 0, "dome", "déplacement doux, équilibré au tir (R2)", "precis", 1, "equilibre"),
+        capJeu("swo", 0, "creux", "déplacement équilibré, précis en visée (L2)", "equilibre", 0, "precis"),
+        capJeu("swo", 1, "concave", "visée vive, précise quand L2 est tenue", "reactif", 0, "precis"),
+        capJeu("swo", 1, "dome", "visée fine, équilibrée en déplacement (stick gauche)", "precis", 2, "equilibre"),
+        capJeu("swo", 1, "creux", "visée équilibrée, précise quand L2 est tenue", "equilibre", 0, "precis"),
+        capJeu("horizon", 0, "concave", "déplacement vif, précis à l'arc (L2)", "reactif", 0, "precis"),
+        capJeu("horizon", 0, "dome", "déplacement doux, équilibré quand le stick droit est poussé", "precis", 2, "equilibre"),
+        capJeu("horizon", 0, "creux", "déplacement équilibré, précis à l'arc (L2)", "equilibre", 0, "precis"),
+        capJeu("horizon", 1, "concave", "visée équilibrée, précise à l'arc (L2)", "equilibre", 0, "precis"),
+        capJeu("horizon", 1, "dome", "visée à l'arc très précise", "precis"),
+        capJeu("horizon", 1, "creux", "visée précise, équilibrée en course (stick gauche)", "precis", 2, "equilibre")
     )
 
     private val stickVoulu = arrayOfNulls<String>(2)
@@ -5848,9 +5896,8 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val liste = ArrayList<Pair<JeuReglage, ReglageStick?>>()
             for (g in jeuxSticks) {
                 liste.add(g to null)
-                REGLAGES_STICKS.filter { it.jeu == g.id && it.side == s }.forEach { liste.add(g to it) }
-                // « Adapté à mon stick » : le préréglage du jeu décalé selon le type de capuchon choisi (la hauteur s'applique partout)
-                reglageDe(g.id, s, "cap")?.let { liste.add(g to it) }
+                // Les préréglages « stick concave / dôme / creux » du jeu : tous tant que le type n'est pas choisi, sinon celui du type choisi
+                REGLAGES_STICKS.filter { it.jeu == g.id && it.side == s && (type == null || !it.id.startsWith("cap_") || it.id == "cap_$type") }.forEach { liste.add(g to it) }
             }
             for (t in TYPES_STICK) if (type == null || t.id == type)
                 REGLAGES_STICKS.filter { it.jeu == t.id && it.side == s }.forEach { liste.add(t to it) }
@@ -5863,7 +5910,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             val choisi = prefs.getString("reglageStick_${pr}_$s", null)
             if (choisi != null) {
                 val g = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == choisi.substringBefore(":") } ?: return
-                val rid = if (choisi.contains(":")) choisi.substringAfter(":") else null
+                val rid0 = if (choisi.contains(":")) choisi.substringAfter(":") else null
+                // Pour un jeu, le préréglage de base ou celui d'un type de capuchon suit le type choisi maintenant
+                val rid = if (JEUX_REGLAGE.any { it.id == g.id } && (rid0 == null || rid0.startsWith("cap_"))) "cap" else rid0
                 val r = rid?.let { reglageDe(g.id, s, it) }
                 if (r == null && rid != null && TYPES_STICK.any { it.id == g.id }) return
                 actionStickAppliquer(s, r?.base ?: baseDuJeu(g, s), jeuId = g.id, reglageId = r?.id)
@@ -5878,7 +5927,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         val v = mutableListOf<View>(
             title("🕹️ Action de chaque stick"),
-            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon : le type ne garde que ses réglages 🕹️ et ajoute, pour chaque jeu, un réglage « adapté à mon stick » ; la hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
+            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux. Dans chaque stick, indique le type et la hauteur (court ou long) de ton capuchon. Chaque jeu a un réglage 🎮 « stick concave », « stick dôme » et « stick creux » : tant que le type n'est pas choisi les trois sont listés, ensuite seul le tien reste. Quand tu actives un jeu dans Préréglages, chaque stick prend tout seul le réglage de son type, après les réglages de base du jeu (sauf si le pack choisi fixe déjà ce stick). La hauteur ajuste toutes les courbes du stick (court : courbe un peu plus basse, le stick court est déjà nerveux ; long : un peu plus haute)."),
             body("Dernier changement : $dernierChangementStick")
         )
         for (side in 0..1) {
@@ -6414,8 +6463,10 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         forcerReglages(pr)
         jeuReglageInterne(g)
-        // Adaptation automatique : le pack choisi pour ce jeu s'applique une fois ses réglages de base écrits
-        packChoisi(g)?.let { pk -> main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500) }
+        // Adaptation automatique : le pack choisi pour ce jeu et le capuchon de chaque stick s'appliquent une fois les réglages de base écrits
+        val pk = packChoisi(g)
+        if (pk != null || capuchonType(pr, 0) != null || capuchonType(pr, 1) != null)
+            main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500)
     }
 
     private fun jeuReglageInterne(g: JeuReglage) {
@@ -6496,15 +6547,14 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
     private class PackJeu(val jeu: String, val id: String, val nom: String, val sg: String, val sd: String, val l2: String, val r2: String)
 
     private val RESUMES_PACKS = mapOf(
-        "jeu" to "tout vient du préréglage du jeu.",
+        "jeu" to "tout vient du préréglage du jeu, avec pour chaque stick le réglage de son type de capuchon (carte « Action de chaque stick ») quand il est choisi.",
         "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
         "confort" to "équilibré : courbes moyennes, avec plus de précision quand L2 ou R2 est tenue.",
         "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
-        "capuchons" to "sticks adaptés au type et à la hauteur de tes capuchons (réglés dans la carte « Action de chaque stick »), gâchettes du préréglage du jeu.",
         "dynamique" to "tout change tout seul : R2 à fond, sticks et gâchettes qui passent en précis selon L2, R2 ou l'autre stick (1 s au plus entre deux changements)."
     )
 
-    /** Cinq packs par jeu (compétitif, confort, précision, dynamique, capuchons), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
+    /** Quatre packs par jeu (compétitif, confort, précision, dynamique), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
     private val PACKS_JEU = listOf(
         PackJeu("fc24", "competitif", "Compétitif", "", "feintes", "pression", ""),
         PackJeu("fc24", "confort", "Confort", "defense", "", "", "progressif"),
@@ -6534,15 +6584,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         PackJeu("w3", "dynamique", "Dynamique", "combatcam", "vifparade", "vive", "fond"),
         PackJeu("nba2k26", "dynamique", "Dynamique", "mouvfin", "mouvdrib", "vive", "fond"),
         PackJeu("swo", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
-        PackJeu("horizon", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
-        // Capuchons : « cap » = préréglage du jeu décalé selon le type et la hauteur de chaque stick
-        PackJeu("fc24", "capuchons", "Capuchons", "cap", "cap", "", ""),
-        PackJeu("f1", "capuchons", "Capuchons", "cap", "cap", "", ""),
-        PackJeu("dav", "capuchons", "Capuchons", "cap", "cap", "", ""),
-        PackJeu("w3", "capuchons", "Capuchons", "cap", "cap", "", ""),
-        PackJeu("nba2k26", "capuchons", "Capuchons", "cap", "cap", "", ""),
-        PackJeu("swo", "capuchons", "Capuchons", "cap", "cap", "", ""),
-        PackJeu("horizon", "capuchons", "Capuchons", "cap", "cap", "", "")
+        PackJeu("horizon", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond")
     )
 
     private fun packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
@@ -6560,7 +6602,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             return
         }
         for (side in 0..1) {
-            val rid = (if (side == 0) pack?.sg else pack?.sd).orEmpty()
+            val rid0 = (if (side == 0) pack?.sg else pack?.sd).orEmpty()
+            // Un stick que le pack ne fixe pas suit le préréglage du jeu, adapté au type de capuchon quand il est choisi
+            val rid = if (rid0.isEmpty() && capuchonType(scufProfile, side) != null) "cap" else rid0
             val r = reglageDe(g.id, side, rid)
             val base = r?.base ?: OBJECTIFS_JEU[g.id]?.let { if (side == 0) it.first else it.second } ?: "equilibre"
             actionStickAppliquer(side, base, jeuId = g.id, reglageId = r?.id, sansEcriture = true)
@@ -6580,7 +6624,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
     }
 
-    /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, confort, précision, dynamique, capuchons), appliqué automatiquement à l'activation du jeu. */
+    /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, confort, précision, dynamique), appliqué automatiquement à l'activation du jeu. */
     private fun packsCard(): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
