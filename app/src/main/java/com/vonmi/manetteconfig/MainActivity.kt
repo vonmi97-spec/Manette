@@ -2400,14 +2400,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         suiviInfo = info
         v.add(info)
         main.removeCallbacks(infoTick); main.postDelayed(infoTick, 500)
-        val libelles = listOf("Aucune — réglages libres") + ACTIONS_GACHETTE.map { "${it.emoji} ${it.nom} — ${objectifTexte(it.objectif)}" }
+        fun libellesPour(s: Int) = listOf("Aucune — réglages libres") + ACTIONS_GACHETTE.map { "${it.emoji} ${nomAction(s, it)} — ${objectifTexte(it.objectif)}" }
+        prefs.getString("jeuGachettes_$pr", null)?.let { id -> JEUX_REGLAGE.firstOrNull { it.id == id } }
+            ?.let { v.add(body("Noms des actions adaptés au jeu : ${it.emoji} ${it.nom}.")) }
         for (side in 0..1) {
             val cote = if (side == 0) "L2" else "R2"
             val autre = if (side == 0) "R2" else "L2"
             val bloc = ArrayList<View>()
             val idx = ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString("actionGachette_${pr}_$side", null) } + 1
             bloc.add(label("Action de $cote (courbe et course appliquées automatiquement)"))
-            bloc.add(spinner(libelles, idx) { k ->
+            bloc.add(spinner(libellesPour(side), idx) { k ->
                 if (k == idx) return@spinner
                 actionGachetteAppliquer(side, if (k == 0) null else ACTIONS_GACHETTE[k - 1].id)
             })
@@ -2416,13 +2418,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val clePref = "${cle}_${pr}_$side"
                 val idxQ = ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString(clePref, null) } + 1
                 bloc.add(label("Quand je $quand $cote, $autre passe à"))
-                bloc.add(spinner(listOf("Rien") + libelles.drop(1), idxQ) { k ->
+                bloc.add(spinner(listOf("Rien") + libellesPour(1 - side).drop(1), idxQ) { k ->
                     val nouveau = if (k == 0) null else ACTIONS_GACHETTE[k - 1].id
                     if (nouveau == prefs.getString(clePref, null)) return@spinner
                     prefs.edit().apply { if (nouveau == null) remove(clePref) else putString(clePref, nouveau) }.apply()
                     setStreams(modeFor(currentTab))
                     toast(if (nouveau == null) "Plus de changement quand je $quand $cote"
-                        else "Quand je $quand $cote : $autre passera à ${ACTIONS_GACHETTE.first { it.id == nouveau }.nom}")
+                        else "Quand je $quand $cote : $autre passera à ${nomAction(1 - side, ACTIONS_GACHETTE.first { it.id == nouveau })}")
                 })
             }
             v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
@@ -5537,6 +5539,28 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
     }
 
+    /**
+     * Nom de chaque action de gâchette dans chaque jeu, « jeu|côté|action » (côté 0 = L2, 1 = R2), d'après les commandes par défaut sur PlayStation :
+     * EA FC : L2 bouclier / jockey, R2 sprint. F1 : L2 frein, R2 accélérateur. Dragon Age : L2 compétences, R2 tir / lancer. Witcher 3 : L2 parade, R2 signes.
+     * NBA 2K : L2 protection / défense, R2 sprint. Outlaws et Horizon : L2 viser, R2 tirer.
+     */
+    private val NOMS_ACTIONS_JEU = mapOf(
+        "fc24|0|sprint" to "Bouclier / jockey", "fc24|1|tir" to "Sprint vif", "fc24|1|sprint" to "Sprint contrôlé (en jockey)",
+        "f1|0|frein" to "Frein", "f1|1|accel" to "Accélérateur", "f1|1|accelfin" to "Accélérateur fin (sous freinage)",
+        "dav|0|sprint" to "Compétences (L2 + touche)", "dav|1|tir" to "Tir / lancer vif", "dav|1|sprint" to "Tir / lancer contrôlé",
+        "w3|0|sprint" to "Parade / contre", "w3|1|tir" to "Signe vif", "w3|1|sprint" to "Signe contrôlé (en parade)",
+        "nba2k26|0|sprint" to "Protection / défense intense", "nba2k26|1|tir" to "Sprint vif", "nba2k26|1|sprint" to "Sprint contrôlé (en protection)",
+        "swo|0|visee" to "Visée", "swo|1|sprint" to "Tir", "swo|1|visee" to "Tir ajusté (en visée)",
+        "horizon|0|visee" to "Visée à l'arc", "horizon|1|sprint" to "Tir / attaque", "horizon|1|visee" to "Tir ajusté (arc tendu)"
+    )
+
+    /** Nom d'une action pour une gâchette : celui du dernier jeu activé s'il en a un, sinon le nom général. */
+    private fun nomAction(side: Int, a: ActionGachette): String {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val jeu = prefs.getString("jeuGachettes_$scufProfile", null) ?: return a.nom
+        return NOMS_ACTIONS_JEU["$jeu|$side|${a.id}"] ?: a.nom
+    }
+
     /** Course de la gâchette selon l'objectif : réactif court (100 % à 10 %), précis progressif (course complète), équilibré au quart. */
     private fun courseObjectif(objectif: String): Int = when (objectif) { "reactif" -> 10; "precis" -> 100; else -> 25 }
 
@@ -5577,7 +5601,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         }
         val pct = courseObjectif(a.objectif)
         val cote = if (side == 0) "L2" else "R2"
-        val nom = "${a.nom} · $cote"
+        val nom = "${nomAction(side, a)} · $cote"
         ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", a.id)
             .putString("presetNom_${pr}_t$side", nom).apply()
         trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
@@ -5587,9 +5611,9 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         presetSel.remove("t$side")
         saveState()
         applyLayers()
-        dernierChangementGachette = "$cote → ${a.nom} à ${heure()}" + (raison?.let { " ($it)" } ?: "")
+        dernierChangementGachette = "$cote → ${nomAction(side, a)} à ${heure()}" + (raison?.let { " ($it)" } ?: "")
         majInfoSuivi(true)
-        toast("$cote : ${a.nom} appliqué (${objectifTexte(a.objectif)}, 100 % à $pct %)")
+        toast("$cote : ${nomAction(side, a)} appliqué (${objectifTexte(a.objectif)}, 100 % à $pct %)")
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
     }
 
@@ -5692,6 +5716,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             }
             if (!stick) {
                 // L2 tenue (visée, garde, frein : le jeu demande du contrôle) rend R2 plus précise ; L2 lâchée rend R2 à son action de base
+                ed.putString("jeuGachettes_$pr", g.id)
                 val base = objectifs.second
                 val tient = actionPourJeu(g.id, 1, if (base == "reactif") "equilibre" else "precis")
                 val relache = actionPourJeu(g.id, 1, base)
@@ -5888,6 +5913,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
             if (pre >= 0) ed.putInt(cle, pre) else ed.remove(cle)
         }
         for (sd in 0..1) ed.remove("formeStick_${pr}_$sd").remove("actionGachette_${pr}_$sd").remove("tient_${pr}_$sd").remove("relache_${pr}_$sd")
+        if (prefs.getString("jeuGachettes_$pr", null) == g.id) ed.remove("jeuGachettes_$pr")
         // Type de diagonale d'avant (zone axiale ou pentagone) remis tel qu'il était
         val profil = store.active
         for (sd in 0..1) {
