@@ -1,0 +1,320 @@
+package com.vonmi.manetteconfig
+
+// Données et règles des jeux : préréglages de chaque jeu, actions et réglages de gâchettes et de sticks, règles « Quand je… passe à ».
+// Aucune de ces déclarations n'utilise l'écran ni la manette : elles se lisent et se modifient ici sans toucher à MainActivity.
+
+internal class JeuReglage(val id: String, val nom: String, val emoji: String, val souhait: String, val resume: String,
+                         val courbes: IntArray, val zones: IntArray, val sens: IntArray, val course: IntArray)
+
+internal val JEUX_REGLAGE = listOf(
+    JeuReglage("fc24", "EA FC 24", "⚽",
+        "EA FC 24 sur PS5 : dribble précis, feintes au stick droit, sprint avec R2, défense réactive",
+        "Stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 (jockey, tenu) : quart de course, courbe droite, zone 3 %. R2 (sprint) : 10 % de course, départ plus vif, zone 2 %.",
+        intArrayOf(20, 12, 0, 60), intArrayOf(8, 6, 3, 2), intArrayOf(2, 1), intArrayOf(4, 3)),
+    JeuReglage("f1", "F1 2025", "🏎️",
+        "F1 25 (EA Sports) sur PS5 : direction précise et progressive au stick gauche, accélérateur R2 et frein L2 progressifs et bien modulables, passage des rapports au stick droit (haut = rapport supérieur, bas = rétrogradation)",
+        "Stick gauche (direction) : progressif en S, courbe très légère, zone 3 % (si tu règles Steering Linearity dans le jeu, passe ce stick en Normale 100 % pour ne pas adoucir deux fois). Stick droit (rapports : haut = monter, bas = rétrograder) : franc, 100 % dès la moitié de la course, zone 10 %. L2 (frein) et R2 (accélérateur) : courbe droite pour doser finement, zone 2 %.",
+        intArrayOf(-15, 30, 0, 0), intArrayOf(3, 10, 2, 2), intArrayOf(9, 4), intArrayOf(7, 7)),
+    JeuReglage("dav", "Dragon Age: The Veilguard", "🐉",
+        "Dragon Age The Veilguard sur PS5 : jeu d'action-RPG, déplacement fluide, caméra souple au stick droit, combats et compétences avec L2 et R2",
+        "Stick gauche : sensibilité normale, zone 8 %. Stick droit (caméra) : préréglage progressif en S, courbe douce, zone 8 %. L2 (raccourcis de compétences) et R2 (viser, tirer) : course de 10 %, zone 2 %.",
+        intArrayOf(10, -10, 0, 0), intArrayOf(8, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 3)),
+    JeuReglage("w3", "The Witcher 3: Wild Hunt", "🐺",
+        "The Witcher 3 Wild Hunt sur PS5 : déplacement et esquives précis, caméra souple, signes et arbalète avec L2 et R2",
+        "Stick gauche : sensibilité normale, zone 10 % (anti-dérive des vieux sticks). Stick droit (caméra) : progressif en S, courbe douce, zone 8 %. L2 (parade, sens de sorceleur) et R2 (signes) : course de 10 %, zone 2 %.",
+        intArrayOf(0, -10, 0, 0), intArrayOf(10, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 3)),
+    JeuReglage("nba2k26", "NBA 2K26", "🏀",
+        "NBA 2K26 sur PS5 : dribble réactif au stick gauche, tir précis au stick droit (Shot Stick), sprint avec R2, défense avec L2",
+        "Stick gauche (dribble) : préréglage réactif, zone 8 %. Stick droit (Shot Stick) : précision, courbe douce, zone 5 % . À l'activation du jeu, le stick droit prend « Tir ultra précis » : courbe un cran plus douce, aucun changement automatique pendant le tir. R2 (sprint) : course 10 %, L2 (protection, défense) : quart de course, zone 3 %.",
+        intArrayOf(20, -10, 0, 40), intArrayOf(8, 5, 3, 3), intArrayOf(2, 0), intArrayOf(4, 3)),
+    JeuReglage("swo", "Star Wars Outlaws", "🚀",
+        "Star Wars Outlaws sur PS5 : déplacement et couvertures précis, visée fine au stick droit, tir avec R2, visée avec L2",
+        "Stick gauche : sensibilité normale, zone 8 %. Stick droit (visée) : visée fine, courbe douce, zone 6 %. L2 (viser) : gâchette longue, R2 (tirer) : quart de course, zone 3 %.",
+        intArrayOf(0, -15, 0, 0), intArrayOf(8, 6, 3, 3), intArrayOf(1, 10), intArrayOf(8, 4)),
+    JeuReglage("horizon", "Horizon Forbidden West", "🏹",
+        "Horizon Forbidden West sur PS5 : visée à l'arc au stick droit précis, L2 pour viser (arc qui se lève dès l'appui), R2 pour tirer en course courte",
+        "Stick gauche (déplacement) : sensibilité normale, zone 8 %. Stick droit (visée) : précision, courbe douce, zone 6 %. L2 (viser) : course instantanée, réaction vive, zone 2 %. R2 (tirer) : 5 % de course, zone 1 %.",
+        intArrayOf(0, -15, 20, 0), intArrayOf(8, 6, 2, 1), intArrayOf(1, 0), intArrayOf(0, 2)),
+    JeuReglage("cp2077", "Cyberpunk 2077", "🌃",
+        "Cyberpunk 2077 sur PS5 : déplacement vif au stick gauche, visée précise au stick droit, L2 pour viser (ou freiner en voiture), R2 pour tirer (ou accélérer)",
+        "Stick gauche (déplacement, conduite) : sensibilité normale, courbe un peu vive, zone 8 %. Stick droit (visée) : progressif en S, courbe douce, zone 6 %. L2 (viser, freiner) : demi-course, zone 2 %. R2 (tirer, accélérer) : quart de course, zone 2 %.",
+        intArrayOf(10, -12, 0, 10), intArrayOf(8, 6, 2, 2), intArrayOf(1, 9), intArrayOf(5, 4))
+)
+
+/** Objectif de la courbe pour (stick gauche, stick droit) selon le jeu : précis, équilibré ou réactif. */
+internal val OBJECTIFS_JEU = mapOf(
+    "fc24" to ("reactif" to "equilibre"), "f1" to ("precis" to "reactif"),
+    "dav" to ("equilibre" to "precis"), "w3" to ("equilibre" to "precis"),
+    "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"), "cp2077" to ("equilibre" to "precis"))
+
+/** Action prédéfinie d'une gâchette : un objectif de courbe (précis, équilibré, réactif) dont découlent les couches de courbe et la course. */
+internal class ActionGachette(val id: String, val emoji: String, val nom: String, val objectif: String)
+
+internal val ACTIONS_GACHETTE = listOf(
+    ActionGachette("tir", "🔫", "Tir", "reactif"),
+    ActionGachette("visee", "🎯", "Visée / zoom", "precis"),
+    ActionGachette("accel", "🏎️", "Accélérateur", "equilibre"),
+    ActionGachette("frein", "🛑", "Frein", "equilibre"),
+    ActionGachette("sprint", "🏃", "Sprint / action", "equilibre"),
+    ActionGachette("accelfin", "🏎️", "Accélérateur fin", "precis"),
+    ActionGachette("freinfin", "🛑", "Freinage précis", "precis"),
+    ActionGachette("accelmax", "🚀", "Accélération à fond", "fond")
+)
+
+/** Action d'un stick : son id est l'objectif de la courbe (précis, équilibré, vif) dont découlent les couches de courbe et la forme. */
+internal class ActionStick(val id: String, val emoji: String, val nom: String)
+
+internal val ACTIONS_STICK = listOf(ActionStick("precis", "🎯", "Précis"), ActionStick("equilibre", "⚖️", "Équilibré"), ActionStick("reactif", "⚡", "Vif"))
+
+/** Types de capuchon de stick (concave, dôme, creux) : leurs réglages sont dans REGLAGES_STICKS, avec le type à la place du jeu. */
+internal val TYPES_STICK = listOf(
+    JeuReglage("concave", "Stick concave", "🕹️", "", "", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf()),
+    JeuReglage("dome", "Stick dôme", "🕹️", "", "", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf()),
+    JeuReglage("creux", "Stick creux", "🕹️", "", "", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf())
+)
+
+/** Autre réglage de stick propre à un jeu ; variante prise quand « declencheur » (0 = L2 tenue, 1 = R2 tenue, 2 = l'autre stick poussé) est vrai, base sinon. */
+internal class ReglageStick(val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val declencheur: Int? = null, val variante: String? = null, val ajuste: Int = 0, val regles: List<String>? = null)
+
+/** Sticks qui ne changent jamais d'action tout seuls (le stick droit de F1 25 sert aux rapports) : aucune règle « Quand je… passe à » n'y est écrite. */
+internal val STICKS_SANS_REGLES = setOf("f1|1")
+
+/** Réglage de stick pris d'office à l'activation d'un jeu quand aucun pack ni type de capuchon ne le fixe (« jeu|stick » → réglage) : le tir ultra précis de 2K26. */
+internal val STICK_DEFAUT_JEU = mapOf("nba2k26|1" to "tirultra")
+
+/**
+ * Changements automatiques complets d'un jeu pour un stick : l'action quand L2 est tenue, quand R2 est tenue, quand l'autre stick est poussé (relâché : retour à la base du jeu).
+ * Ils remplissent tous les menus « Quand je… passe à » à l'activation du jeu. Hypothèses d'après les commandes des jeux, à vérifier en jeu.
+ * Déclaré avant REGLAGES_STICKS, qui s'en sert à sa création.
+ */
+internal val REGLES_DEFAUT: Map<String, List<String>> = mapOf(
+    "fc24|0" to listOf("precis", "equilibre", "equilibre"), "fc24|1" to listOf("precis", "reactif", "reactif"),
+    "f1|0" to listOf("equilibre", "equilibre", "equilibre"), "f1|1" to listOf("reactif", "reactif", "reactif"),
+    "dav|0" to listOf("precis", "reactif", "reactif"), "dav|1" to listOf("precis", "reactif", "equilibre"),
+    "w3|0" to listOf("precis", "reactif", "reactif"), "w3|1" to listOf("precis", "reactif", "equilibre"),
+    "nba2k26|0" to listOf("equilibre", "reactif", "equilibre"), "nba2k26|1" to listOf("equilibre", "precis", "reactif"),
+    "swo|0" to listOf("precis", "equilibre", "reactif"), "swo|1" to listOf("precis", "precis", "equilibre"),
+    "horizon|0" to listOf("precis", "equilibre", "reactif"), "horizon|1" to listOf("precis", "precis", "equilibre"),
+    "cp2077|0" to listOf("precis", "equilibre", "reactif"), "cp2077|1" to listOf("precis", "precis", "equilibre")
+)
+
+internal fun reglesDefaut(jeu: String, side: Int): List<String> = REGLES_DEFAUT["$jeu|$side"] ?: listOf("equilibre", "equilibre", "equilibre")
+
+/** Ce qu'une règle de stick applique : l'action de base de l'entrée, avec le décalage de courbe de son réglage ; nom = ce qui s'affiche dans « Dernier changement ». */
+internal class RegleStick(val action: String, val jeu: JeuReglage?, val reglage: ReglageStick?, val nom: String)
+
+internal fun baseStickDuJeu(jeuId: String, side: Int): String? = OBJECTIFS_JEU[jeuId]?.let { if (side == 0) it.first else it.second }
+
+/** Ce qu'une règle de gâchette applique : l'action de base de l'entrée 🎮 (ou l'action seule). */
+internal class RegleGachette(val action: String, val jeu: JeuReglage?, val reglage: ReglageGachette?, val nom: String)
+
+/** Entrée 🎮 du jeu qui correspond à une action de gâchette : le préréglage du jeu si c'est sa base, sinon un réglage du jeu de même base ; l'action seule s'il n'y en a pas. */
+internal fun cleGachettePourAction(jeu: JeuReglage, cible: Int, action: String?): String? {
+    if (action == null) return null
+    if (reglagesOrigine(jeu)["act$cible"] == action) return "${jeu.id}:base"
+    val candidats = REGLAGES_GACHETTES.filter { it.jeu == jeu.id && it.side == cible && it.base == action }
+    return (candidats.firstOrNull { it.variante == null } ?: candidats.firstOrNull())?.let { "${jeu.id}:${it.id}" } ?: action
+}
+
+/**
+ * Vitesse conseillée par jeu (0 prudent, 1 normal, 2 rapide, 3 maximum), d'après le rythme de ses actions : course et sport enchaînent très vite
+ * les changements (freinage et accélération, sprint et jockey, dribble et défense) ; les jeux d'action et d'aventure un peu moins. Hypothèses à vérifier en jeu.
+ */
+internal val VITESSE_JEU = mapOf("f1" to 3, "fc24" to 3, "nba2k26" to 3, "dav" to 2, "w3" to 2, "swo" to 2, "horizon" to 2, "cp2077" to 2)
+
+internal val NOMS_VITESSE = listOf("Prudent", "Normal", "Rapide", "Maximum")
+
+/**
+ * Nom de chaque action de gâchette dans chaque jeu, « jeu|côté|action » (côté 0 = L2, 1 = R2), d'après les commandes par défaut sur PlayStation :
+ * EA FC : L2 bouclier / jockey, R2 sprint. F1 : L2 frein, R2 accélérateur. Dragon Age : L2 compétences, R2 tir / lancer. Witcher 3 : L2 parade, R2 signes.
+ * NBA 2K : L2 protection / défense, R2 sprint. Outlaws et Horizon : L2 viser, R2 tirer.
+ */
+internal val NOMS_ACTIONS_JEU = mapOf(
+    "fc24|0|sprint" to "Bouclier / jockey", "fc24|1|tir" to "Sprint vif", "fc24|1|sprint" to "Sprint contrôlé (en jockey)",
+    "f1|0|frein" to "Frein", "f1|0|freinfin" to "Freinage précis (sous accélération)", "f1|1|accel" to "Accélérateur", "f1|1|accelfin" to "Accélérateur fin (sous freinage)",
+    "dav|0|sprint" to "Compétences (L2 + touche)", "dav|1|tir" to "Tir / lancer vif", "dav|1|sprint" to "Tir / lancer contrôlé",
+    "w3|0|sprint" to "Parade / contre", "w3|1|tir" to "Signe vif", "w3|1|sprint" to "Signe contrôlé (en parade)",
+    "nba2k26|0|sprint" to "Protection / défense intense", "nba2k26|1|tir" to "Sprint vif", "nba2k26|1|sprint" to "Sprint contrôlé (en protection)",
+    "swo|0|visee" to "Visée", "swo|1|sprint" to "Tir", "swo|1|visee" to "Tir ajusté (en visée)",
+    "horizon|0|visee" to "Visée à l'arc", "horizon|1|sprint" to "Tir / attaque", "horizon|1|visee" to "Tir ajusté (arc tendu)",
+    // Noms des autres réglages de chaque jeu (REGLAGES_GACHETTES)
+    "fc24|0|visee" to "Jockey précis", "fc24|0|tir" to "Pression vive", "fc24|1|accel" to "Sprint progressif",
+    "fc24|1|visee" to "Sprint fin (en jockey)", "fc24|1|accelfin" to "Dribble fin (sprint dosé)",
+    "f1|0|visee" to "Frein précis (continu)", "f1|0|tir" to "Frein vif", "f1|1|visee" to "Accélérateur doux (pluie)", "f1|1|tir" to "Accélérateur vif",
+    "dav|0|tir" to "Compétences rapides", "dav|0|visee" to "Compétences sans faux départ", "dav|1|visee" to "Tir / lancer tendu (arc, sorts)", "dav|1|accel" to "Tir / lancer progressif",
+    "w3|0|tir" to "Parade vive", "w3|0|visee" to "Sens de sorceleur (tenue longue)", "w3|1|visee" to "Signe dosé", "w3|1|accel" to "Signe progressif",
+    "nba2k26|0|tir" to "Défense intense vive", "nba2k26|0|visee" to "Protection fine (dos au panier)", "nba2k26|1|accel" to "Sprint progressif", "nba2k26|1|visee" to "Sprint dosé (dribble)",
+    "swo|0|tir" to "Visée vive", "swo|0|accel" to "Visée progressive", "swo|1|tir" to "Tir vif", "swo|1|accelfin" to "Tir de précision",
+    "horizon|0|tir" to "Visée vive (machines proches)", "horizon|0|accel" to "Visée progressive", "horizon|1|tir" to "Tir rapide / attaque légère", "horizon|1|accelfin" to "Tir de précision (points faibles)",
+    // R2 à fond : 100 % dès 2 % de course
+    "fc24|1|accelmax" to "Sprint à fond", "f1|1|accelmax" to "Accélérateur à fond", "dav|1|accelmax" to "Tir / lancer instantané",
+    "w3|1|accelmax" to "Signe instantané", "nba2k26|1|accelmax" to "Sprint à fond", "swo|1|accelmax" to "Tir instantané",
+    "horizon|1|accelmax" to "Tir instantané",
+    // Cyberpunk 2077 : L2 viser (blocage au corps à corps, frein en voiture), R2 tirer ou attaquer (accélérateur en voiture)
+    "cp2077|0|visee" to "Visée / blocage", "cp2077|0|tir" to "Visée vive (combat rapproché)", "cp2077|0|accel" to "Visée progressive / frein progressif (véhicule)",
+    "cp2077|1|tir" to "Tir / attaque rapide", "cp2077|1|sprint" to "Tir ajusté (en visée)", "cp2077|1|visee" to "Tir précis (snipers, armes tech chargées)",
+    "cp2077|1|accel" to "Accélérateur progressif (véhicule)", "cp2077|1|accelfin" to "Tir de précision (snipers)", "cp2077|1|accelmax" to "Tir instantané"
+)
+
+/** Autre réglage de gâchette propre à un jeu : action de base, et variante prise quand l'autre gâchette est tenue (L2 tenue pour R2, R2 tenue pour L2). */
+internal class ReglageGachette(val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val variante: String? = null)
+
+/** Les réglages « de base » de chaque jeu viennent de son préréglage (reglagesOrigine) ; ceux-ci sont d'autres façons de jouer, chacun avec un objectif de courbe différent. */
+internal val REGLAGES_GACHETTES_BASE = listOf(
+    ReglageGachette("fc24", 0, "jockey", "Jockey précis", "visee"),
+    ReglageGachette("fc24", 0, "pression", "Pression vive", "tir"),
+    ReglageGachette("fc24", 1, "progressif", "Sprint progressif + fin en jockey", "accel", "visee"),
+    ReglageGachette("fc24", 1, "dribble", "Dribble fin (sprint dosé)", "accelfin"),
+    ReglageGachette("f1", 0, "continu", "Frein précis en continu (pluie)", "visee"),
+    ReglageGachette("f1", 0, "vif", "Frein vif (qualification)", "tir"),
+    ReglageGachette("f1", 1, "pluie", "Accélérateur doux (pluie)", "visee"),
+    ReglageGachette("f1", 1, "quali", "Accélérateur vif + fin sous freinage", "tir", "accelfin"),
+    ReglageGachette("dav", 0, "rapide", "Compétences rapides", "tir"),
+    ReglageGachette("dav", 0, "sansfaux", "Compétences sans faux départ", "visee"),
+    ReglageGachette("dav", 1, "tendu", "Tir / lancer tendu (arc, sorts)", "visee"),
+    ReglageGachette("dav", 1, "progressif", "Tir / lancer progressif", "accel"),
+    ReglageGachette("w3", 0, "vive", "Parade vive", "tir"),
+    ReglageGachette("w3", 0, "sens", "Sens de sorceleur (tenue longue)", "visee"),
+    ReglageGachette("w3", 1, "dose", "Signe dosé", "visee"),
+    ReglageGachette("w3", 1, "progressif", "Signe progressif", "accel"),
+    ReglageGachette("nba2k26", 0, "vive", "Défense intense vive", "tir"),
+    ReglageGachette("nba2k26", 0, "dos", "Protection fine (dos au panier)", "visee"),
+    ReglageGachette("nba2k26", 1, "progressif", "Sprint progressif", "accel"),
+    ReglageGachette("nba2k26", 1, "dribble", "Sprint dosé (dribble)", "visee"),
+    ReglageGachette("swo", 0, "vive", "Visée vive", "tir"),
+    ReglageGachette("swo", 0, "progressive", "Visée progressive", "accel"),
+    ReglageGachette("swo", 1, "vif", "Tir vif (corps à corps)", "tir", "sprint"),
+    ReglageGachette("swo", 1, "precision", "Tir de précision", "accelfin"),
+    ReglageGachette("horizon", 0, "vive", "Visée vive (machines proches)", "tir"),
+    ReglageGachette("horizon", 0, "progressive", "Visée progressive", "accel"),
+    ReglageGachette("horizon", 1, "rapide", "Tir rapide / attaque légère", "tir", "sprint"),
+    ReglageGachette("horizon", 1, "precision", "Tir de précision (points faibles)", "accelfin"),
+    // R2 à fond (100 % dès 2 % de course), avec la variante habituelle du jeu quand L2 est tenue
+    ReglageGachette("fc24", 1, "fond", "Sprint à fond + contrôlé en jockey", "accelmax", "sprint"),
+    ReglageGachette("f1", 1, "fond", "Accélérateur à fond + fin sous freinage", "accelmax", "accelfin"),
+    ReglageGachette("dav", 1, "fond", "Tir / lancer instantané + contrôlé", "accelmax", "sprint"),
+    ReglageGachette("w3", 1, "fond", "Signe instantané + contrôlé en parade", "accelmax", "sprint"),
+    ReglageGachette("nba2k26", 1, "fond", "Sprint à fond + contrôlé en protection", "accelmax", "sprint"),
+    ReglageGachette("swo", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee"),
+    ReglageGachette("horizon", 1, "fond", "Tir instantané + ajusté à l'arc tendu", "accelmax", "visee"),
+    // Cyberpunk 2077
+    ReglageGachette("cp2077", 0, "vive", "Visée vive (combat rapproché)", "tir"),
+    ReglageGachette("cp2077", 0, "progressive", "Visée progressive / frein progressif (véhicule)", "accel"),
+    ReglageGachette("cp2077", 1, "rapide", "Tir rapide / attaque légère", "tir", "sprint"),
+    ReglageGachette("cp2077", 1, "precision", "Tir de précision (snipers)", "accelfin"),
+    ReglageGachette("cp2077", 1, "vehicule", "Accélérateur progressif (véhicule)", "accel"),
+    ReglageGachette("cp2077", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee")
+)
+
+/** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
+internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() }
+
+/**
+ * Réglages de gâchette créés à partir des données déjà là (actions nommées dans chaque jeu, préréglage et règles du jeu) : hypothèses à vérifier en jeu.
+ * 1. chaque action que le jeu nomme pour une gâchette et qui n'avait pas de réglage devient un réglage, avec la variante du jeu quand l'autre gâchette est tenue ;
+ * 2. chaque réglage sans variante en reçoit une, celle du préréglage du jeu.
+ */
+internal fun reglagesGachettesPlus(): List<ReglageGachette> {
+    val plus = ArrayList<ReglageGachette>()
+    for (g in JEUX_REGLAGE) {
+        if (OBJECTIFS_GACHETTES[g.id] == null) continue
+        val o = reglagesOrigine(g)
+        for (side in 0..1) {
+            val vJeu = o["tient${1 - side}"]
+            val autre = if (side == 0) "R2" else "L2"
+            fun nomDe(id: String) = ACTIONS_GACHETTE.firstOrNull { it.id == id }?.let { nomActionJeu(g.id, side, it) } ?: id
+            val propres = REGLAGES_GACHETTES_BASE.filter { it.jeu == g.id && it.side == side }
+            val bases = HashSet<String>()
+            o["act$side"]?.let { bases.add(it) }
+            propres.forEach { bases.add(it.base) }
+            for (a in ACTIONS_GACHETTE) {
+                if (a.id in bases || NOMS_ACTIONS_JEU["${g.id}|$side|${a.id}"] == null) continue
+                val v = vJeu?.takeIf { it != a.id }
+                plus.add(ReglageGachette(g.id, side, "n_${a.id}", nomDe(a.id) + (v?.let { " + ${nomDe(it)} quand $autre est tenue" } ?: ""), a.id, v))
+            }
+            for (r in propres) if (r.variante == null && vJeu != null && vJeu != r.base)
+                plus.add(ReglageGachette(g.id, side, r.id + "_v", "${r.nom} + ${nomDe(vJeu)} quand $autre est tenue", r.base, vJeu))
+        }
+    }
+    return plus
+}
+
+/** Nom d'une action pour une gâchette dans un jeu donné ; le nom général si le jeu n'en prévoit pas. */
+internal fun nomActionJeu(jeuId: String?, side: Int, a: ActionGachette): String =
+    if (jeuId == null) a.nom else NOMS_ACTIONS_JEU["$jeuId|$side|${a.id}"] ?: a.nom
+
+/**
+ * Gâchette qui change quand le stick gauche est poussé (déplacement, braquage) ; stick relâché, elle revient à son réglage. Valeur = nombre de crans pris stick poussé
+ * sur l'échelle précis, équilibré, vif (positif = plus vif, négatif = plus fin). La règle s'applique à tous les réglages et packs du jeu, chacun partant de son propre cran.
+ * Sports : R2 plus vive en déplacement (2K26 : de précis à vif). Jeux d'action et de tir : R2 plus vive qu'à l'arrêt, où elle est précise. F1 : R2 plus fine quand on braque.
+ * Hypothèses d'après les commandes des jeux, à vérifier en jeu.
+ */
+internal val GACHETTE_STICK_JEU = mapOf(
+    "fc24|1" to 1, "nba2k26|1" to 2, "f1|1" to -2,
+    "dav|1" to 1, "w3|1" to 1, "swo|1" to 1, "horizon|1" to 1, "cp2077|1" to 1
+)
+
+/** Règle d'un jeu pour une gâchette : (valeur stick poussé, valeur stick relâché) ; null si le jeu n'en prévoit pas ou si le réglage est déjà au bout de l'échelle (ou à fond). */
+internal fun stickGachetteJeu(jeu: JeuReglage, side: Int, reglage: ReglageGachette?): Pair<String, String>? {
+    val pas = GACHETTE_STICK_JEU["${jeu.id}|$side"] ?: return null
+    val base = reglage?.base ?: reglagesOrigine(jeu)["act$side"] ?: return null
+    val obj = ACTIONS_GACHETTE.firstOrNull { it.id == base }?.objectif ?: return null
+    if (obj == "fond") return null
+    val echelle = listOf("precis", "equilibre", "reactif")
+    val nouveau = echelle[(echelle.indexOf(obj) + pas).coerceIn(0, 2)]
+    if (nouveau == obj) return null
+    val pousse = cleGachettePourAction(jeu, side, actionPourJeu(jeu.id, side, nouveau)) ?: return null
+    val repos = if (reglage != null) "${jeu.id}:${reglage.id}" else cleGachettePourAction(jeu, side, base) ?: return null
+    return if (pousse == repos) null else pousse to repos
+}
+
+/**
+ * Réglage de chaque gâchette dans un jeu, créé à partir de son préréglage : action de L2 (act0) et de R2 (act1), et l'action prise par l'autre gâchette
+ * quand on tient (tient0, tient1) ou lâche (relache0, relache1) L2 (0) ou R2 (1). Valeur absente = rien.
+ */
+internal fun reglagesOrigine(g: JeuReglage): Map<String, String?> {
+    val o = OBJECTIFS_GACHETTES[g.id] ?: return emptyMap()
+    val base = o.second
+    val tient = actionPourJeu(g.id, 1, if (base == "reactif") "equilibre" else "precis")
+    val relache = actionPourJeu(g.id, 1, base)
+    val r = mutableMapOf<String, String?>("act0" to actionPourJeu(g.id, 0, o.first), "act1" to actionPourJeu(g.id, 1, o.second))
+    // L2 tenue (visée, garde, frein : le jeu demande du contrôle) rend R2 plus précise ; L2 lâchée rend R2 à son action de base
+    r["tient0"] = tient; r["relache0"] = relache
+    // R2 tenue (on accélère, on tire, on sprinte) rend L2 plus précise (équilibrée si sa base est déjà réactive) ; R2 lâchée rend L2 à son action de base
+    r["tient1"] = actionPourJeu(g.id, 0, if (o.first == "reactif") "equilibre" else "precis"); r["relache1"] = actionPourJeu(g.id, 0, o.first)
+    // F1 : R2 tenue (on accélère) rend L2 précise ; R2 lâchée rend L2 à son frein de base
+    if (g.id == "f1") { r["tient1"] = actionPourJeu(g.id, 0, "precis"); r["relache1"] = actionPourJeu(g.id, 0, o.first) }
+    return r
+}
+
+/** Course de la gâchette selon l'objectif : réactif court (100 % à 10 %), précis progressif (course complète), équilibré au quart. */
+internal fun courseObjectif(objectif: String): Int = when (objectif) { "fond" -> 2; "reactif" -> 10; "precis" -> 100; else -> 25 }
+
+internal fun objectifTexte(objectif: String): String = when (objectif) { "fond" -> "100 % dès 2 % de course"; "reactif" -> "réactif"; "precis" -> "précis"; else -> "équilibré" }
+
+/** Action associée à une gâchette dans un jeu : frein et accélérateur pour F1, sinon selon l'objectif. */
+internal fun actionPourJeu(jeuId: String, side: Int, objectif: String): String = when {
+    jeuId == "f1" && side == 0 -> if (objectif == "precis") "freinfin" else "frein"
+    jeuId == "f1" -> when (objectif) { "precis" -> "accelfin"; "reactif" -> "tir"; else -> "accel" }
+    objectif == "reactif" -> "tir"
+    objectif == "precis" -> "visee"
+    else -> "sprint"
+}
+
+/** Objectif des gâchettes (L2, R2) selon le jeu. */
+internal val OBJECTIFS_GACHETTES = mapOf(
+    "fc24" to ("equilibre" to "reactif"),
+    // Frein L2 direct (précis seulement quand R2 est tenue), accélérateur R2 plus souple
+    "f1" to ("equilibre" to "equilibre"),
+    // Garde L2 posée, attaque R2 vive
+    "dav" to ("equilibre" to "reactif"),
+    // Maniement de l'épée L2 équilibré, R2 vif
+    "w3" to ("equilibre" to "reactif"),
+    "nba2k26" to ("equilibre" to "reactif"), "swo" to ("precis" to "equilibre"),
+    // Visée L2 fine, tir R2 équilibré
+    "horizon" to ("precis" to "equilibre"),
+    // Visée L2 fine (blocage au corps à corps, frein en voiture), tir R2 vif
+    "cp2077" to ("precis" to "reactif"))
+
+/** Pack d'un jeu : le réglage de chaque stick (sg, sd) et de chaque gâchette (l2, r2), par identifiant ; vide = celui du préréglage du jeu. */
+internal class PackJeu(val jeu: String, val id: String, val nom: String, val sg: String, val sd: String, val l2: String, val r2: String)
