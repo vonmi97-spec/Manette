@@ -1155,6 +1155,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ----- Vérification : relecture de la manette et comparaison avec ce qui a été envoyé -----
     private val verifyExpect = mutableMapOf<String, ByteArray>()
     private val verifyRun = Runnable { verifyNow() }
+    /** Vrai quand les réglages viennent d'un changement d'action de gâchette : la vérification reste silencieuse (sauf si un réglage n'est pas confirmé). */
+    private var verifSilencieuse = false
 
     private fun startVerify() {
         main.removeCallbacks(verifyRun)
@@ -1162,6 +1164,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private fun verifyNow() {
+        val silence = verifSilencieuse
+        verifSilencieuse = false
         if (verifyExpect.isEmpty()) return
         val pr = scufProfile
         val noms = mapOf(0x63 to "courbe stick", 0x65 to "courbe gâchette", 0x11 to "zones mortes stick", 0x15 to "zones mortes gâchette", 0x13 to "réglages avancés stick")
@@ -1181,6 +1185,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val res = if (ko.isEmpty()) "✔ Vérifié à $heure : $total/$total réglages confirmés dans la manette"
                   else "⚠ Vérifié à $heure : ${total - ko.size}/$total confirmés. Non confirmés : ${ko.joinToString()}"
         getSharedPreferences("etat", MODE_PRIVATE).edit().putString("verif_$pr", res).apply()
+        if (silence && ko.isEmpty()) { rebuildKeepScroll(); return }
         AlertDialog.Builder(this).setTitle(if (ko.isEmpty()) "Réglages appliqués ✔" else "Vérification")
             .setMessage(res + if (ko.isEmpty()) "" else "\n\nRéessaie avec la manette bien connectée (Relire, puis réactive l'interrupteur).")
             .setPositiveButton("OK", null)
@@ -5608,6 +5613,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         liste.add(nom to pts); storePresets(false, liste)
         presetSel.remove("t$side")
         saveState()
+        verifSilencieuse = true
         applyLayers()
         dernierChangementGachette = "$cote → ${nomAction(side, a)} à ${heure()}" + (raison?.let { " ($it)" } ?: "")
         majInfoSuivi(true)
