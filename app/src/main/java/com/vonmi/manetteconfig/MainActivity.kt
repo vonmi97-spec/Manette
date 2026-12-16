@@ -5615,6 +5615,13 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
 
     private val ACTIONS_STICK = listOf(ActionStick("precis", "🎯", "Précis"), ActionStick("equilibre", "⚖️", "Équilibré"), ActionStick("reactif", "⚡", "Vif"))
 
+    /** Types de capuchon de stick (concave, dôme, creux) : leurs réglages sont dans REGLAGES_STICKS, avec le type à la place du jeu. */
+    private val TYPES_STICK = listOf(
+        JeuReglage("concave", "Stick concave", "🕹️", "", "", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf()),
+        JeuReglage("dome", "Stick dôme", "🕹️", "", "", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf()),
+        JeuReglage("creux", "Stick creux", "🕹️", "", "", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf())
+    )
+
     /** Autre réglage de stick propre à un jeu ; variante prise quand « declencheur » (0 = L2 tenue, 1 = R2 tenue, 2 = l'autre stick poussé) est vrai, base sinon. */
     private class ReglageStick(val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val declencheur: Int? = null, val variante: String? = null)
 
@@ -5705,7 +5712,32 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         ReglageStick("horizon", 0, "visecam", "Déplacement vif, précis quand je vise (stick droit)", "reactif", 2, "precis"),
         ReglageStick("horizon", 0, "equicam", "Déplacement équilibré, précis quand je vise (stick droit)", "equilibre", 2, "precis"),
         ReglageStick("horizon", 1, "marche", "Caméra précise à l'arrêt, vive en déplacement (stick gauche)", "precis", 2, "reactif"),
-        ReglageStick("horizon", 1, "marcheequi", "Caméra équilibrée à l'arrêt, vive en déplacement (stick gauche)", "equilibre", 2, "reactif")
+        ReglageStick("horizon", 1, "marcheequi", "Caméra équilibrée à l'arrêt, vive en déplacement (stick gauche)", "equilibre", 2, "reactif"),
+        // Types de capuchon. Concave : pouce centré, mouvements et rotations rapides. Dôme : pouce qui glisse, micro-corrections et visée fine. Creux : pouce bien calé.
+        ReglageStick("concave", 0, "mouvvif", "Mouvement vif (pouce centré)", "reactif"),
+        ReglageStick("concave", 0, "mouvvise", "Mouvement équilibré, précis en visée (L2)", "equilibre", 0, "precis"),
+        ReglageStick("concave", 0, "mouvsprint", "Mouvement équilibré, vif au sprint (R2)", "equilibre", 1, "reactif"),
+        ReglageStick("concave", 0, "mouvfin", "Mouvement fin, vif quand le stick droit est poussé", "precis", 2, "reactif"),
+        ReglageStick("concave", 1, "visevive", "Visée rapide, précise quand L2 est tenue", "reactif", 0, "precis"),
+        ReglageStick("concave", 1, "viseequi", "Visée équilibrée", "equilibre"),
+        ReglageStick("concave", 1, "camvive", "Caméra équilibrée, vive en déplacement (stick gauche)", "equilibre", 2, "reactif"),
+        ReglageStick("concave", 1, "visetir", "Visée équilibrée, précise au tir (R2)", "equilibre", 1, "precis"),
+        ReglageStick("dome", 0, "mouvequi", "Mouvement équilibré", "equilibre"),
+        ReglageStick("dome", 0, "mouvdoux", "Mouvement doux et précis", "precis"),
+        ReglageStick("dome", 0, "mouvvise", "Mouvement équilibré, précis en visée (L2)", "equilibre", 0, "precis"),
+        ReglageStick("dome", 0, "mouvsprint", "Mouvement précis, équilibré au sprint (R2)", "precis", 1, "equilibre"),
+        ReglageStick("dome", 1, "visefine", "Visée très précise", "precis"),
+        ReglageStick("dome", 1, "visedepl", "Visée précise, équilibrée en déplacement (stick gauche)", "precis", 2, "equilibre"),
+        ReglageStick("dome", 1, "viseequi", "Visée équilibrée, précise quand L2 est tenue", "equilibre", 0, "precis"),
+        ReglageStick("dome", 1, "virages", "Caméra vive en virage, précise en visée (L2)", "reactif", 0, "precis"),
+        ReglageStick("creux", 0, "mouvferme", "Mouvement équilibré, pouce calé", "equilibre"),
+        ReglageStick("creux", 0, "mouvvif", "Mouvement vif, pouce calé", "reactif"),
+        ReglageStick("creux", 0, "mouvvise", "Mouvement ferme, précis en visée (L2)", "equilibre", 0, "precis"),
+        ReglageStick("creux", 0, "mouvsprint", "Mouvement précis, vif au sprint (R2)", "precis", 1, "reactif"),
+        ReglageStick("creux", 1, "viseferme", "Visée équilibrée, pouce calé", "equilibre"),
+        ReglageStick("creux", 1, "visefine", "Visée précise, équilibrée en déplacement (stick gauche)", "precis", 2, "equilibre"),
+        ReglageStick("creux", 1, "visevive", "Visée vive, précise quand L2 est tenue", "reactif", 0, "precis"),
+        ReglageStick("creux", 1, "visetir", "Visée équilibrée, vive au tir (R2)", "equilibre", 1, "reactif")
     )
 
     private val stickVoulu = arrayOfNulls<String>(2)
@@ -5727,7 +5759,7 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_STICK.firstOrNull { it.id == id }
         if (a == null) { prefs.edit().remove("actionStick_${pr}_$side").also { if (raison == null) it.remove("reglageStick_${pr}_$side") }.apply(); return }
-        val jeu = JEUX_REGLAGE.firstOrNull { it.id == jeuId }
+        val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
         val reglage = if (jeu != null && reglageId != null) REGLAGES_STICKS.firstOrNull { it.jeu == jeu.id && it.side == side && it.id == reglageId } else null
         if (!layersReady(avertir = raison == null)) {
             // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
@@ -5786,16 +5818,16 @@ Premier élément = gauche, deuxième = droit (L2 puis R2 pour les gâchettes)."
         val jeuxSticks = JEUX_REGLAGE.filter { OBJECTIFS_JEU[it.id] != null }
         fun entreesJeux(s: Int): List<Pair<JeuReglage, ReglageStick?>> = jeuxSticks.flatMap { g ->
             listOf<Pair<JeuReglage, ReglageStick?>>(g to null) + REGLAGES_STICKS.filter { it.jeu == g.id && it.side == s }.map { g to it }
-        }
+        } + TYPES_STICK.flatMap { t -> REGLAGES_STICKS.filter { it.jeu == t.id && it.side == s }.map { t to it } }
         fun nomObjectif(id: String) = ACTIONS_STICK.firstOrNull { it.id == id }?.nom ?: id
         fun baseDuJeu(g: JeuReglage, s: Int): String = OBJECTIFS_JEU[g.id]?.let { if (s == 0) it.first else it.second } ?: "equilibre"
         val generiques = ACTIONS_STICK.map { "${it.emoji} ${it.nom}" }
         fun libelles(s: Int) = listOf("Aucune — réglages libres") + generiques + entreesJeux(s).map { (g, r) ->
-            if (r != null) "🎮 ${g.nom} — ${r.nom}" else "🎮 ${g.nom} — préréglage du jeu (${nomObjectif(baseDuJeu(g, s))})"
+            if (r != null) "${if (TYPES_STICK.any { it.id == g.id }) "🕹️" else "🎮"} ${g.nom} — ${r.nom}" else "🎮 ${g.nom} — préréglage du jeu (${nomObjectif(baseDuJeu(g, s))})"
         }
         val v = mutableListOf<View>(
             title("🕹️ Action de chaque stick"),
-            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé."),
+            body("Choisis ce que fait chaque stick : précis (cercle, courbe douce), équilibré ou vif (carré, courbe réactive). La courbe et la forme s'adaptent et sont écrites dans la manette tout de suite. Les entrées 🎮 sont les réglages de chaque jeu : le premier vient de son préréglage, les suivants sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé. Les entrées 🕹️ sont des réglages selon le type de capuchon de ton stick : concave, dôme ou creux."),
             body("Dernier changement : $dernierChangementStick")
         )
         for (side in 0..1) {
