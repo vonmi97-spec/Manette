@@ -90,6 +90,8 @@ object ScufProtocol {
     // Commandes connues
     const val KEEPALIVE = 0x02
     const val ACTIVE_PROFILE = 0x0D
+    /** Change le profil actif de la manette : un seul argument, le numéro du profil (0 à 2). Code relevé dans l'appli officielle (journal Bluetooth du 17/12/2026) : la manette répond « OK » et la lecture 0x0D confirme. */
+    const val WRITE_ACTIVE_PROFILE = 0x0E
     const val BATTERY = 0x1D
     const val READ_REMAP = 0x19
     const val WRITE_REMAP = 0x1A
@@ -109,9 +111,9 @@ object ScufProtocol {
 
     /**
      * Les seules écritures permises : le code de lecture + 1 pour chaque bloc par profil et par côté (courbes, zones, réglages avancés),
-     * la table d'assignation et le taux de réponse. Tout autre code est refusé : on n'envoie jamais un code inconnu à la manette.
+     * la table d'assignation, le taux de réponse et le changement de profil actif. Tout autre code est refusé : on n'envoie jamais un code inconnu à la manette.
      */
-    val ECRITURES_CONNUES: Set<Int> = SIDE_READS.map { it + 1 }.toSet() + WRITE_REMAP + WRITE_POLLING
+    val ECRITURES_CONNUES: Set<Int> = SIDE_READS.map { it + 1 }.toSet() + WRITE_REMAP + WRITE_POLLING + WRITE_ACTIVE_PROFILE
 
     /** Écritures de courbes (stick 0x64, gâchette 0x66) : leur format est contrôlé en plus du code. */
     val ECRITURES_COURBE: Set<Int> = setOf(0x63 + 1, 0x65 + 1)
@@ -139,7 +141,14 @@ object ScufProtocol {
         return null
     }
 
-    /** Null si la trame peut partir ; sinon la raison du refus. Le code est contrôlé ; pour les courbes, le format l'est aussi. */
+    /** Changement de profil actif : le code, 0, puis un seul octet : le profil 0, 1 ou 2. Null si tout est en règle. */
+    fun refusProfilActif(charge: ByteArray): String? {
+        if (charge.size != 3) return "profil actif : longueur inattendue"
+        if ((charge[2].toInt() and 0xFF) > 2) return "profil actif : profil hors de 0 à 2"
+        return null
+    }
+
+    /** Null si la trame peut partir ; sinon la raison du refus. Le code est contrôlé ; pour les courbes et le changement de profil, le format l'est aussi. */
     fun refus(frame: ByteArray): String? {
         val (entete, charge) = parse(frame) ?: return "trame illisible"
         if (entete.contentEquals(HDR_HANDSHAKE)) return if (charge.size == 6 && charge[0].toInt() == 0 && charge[1].toInt() == 0) null else "poignée de main inattendue"
@@ -147,7 +156,11 @@ object ScufProtocol {
         if (charge.size < 2) return "commande vide"
         val code = charge[0].toInt() and 0xFF
         if (code !in LECTURES_CONNUES && code !in ECRITURES_CONNUES) return "code 0x%02X inconnu".format(code)
-        return if (code in ECRITURES_COURBE) refusCourbe(charge) else null
+        return when {
+            code in ECRITURES_COURBE -> refusCourbe(charge)
+            code == WRITE_ACTIVE_PROFILE -> refusProfilActif(charge)
+            else -> null
+        }
     }
 
     fun read(code: Int, vararg args: Int) = frame(HDR_CMD, cmd(code, *args))

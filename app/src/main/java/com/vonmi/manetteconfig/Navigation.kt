@@ -90,12 +90,35 @@ internal fun MainActivity.barButton(texte: String, onClick: () -> Unit) = TextVi
 internal fun MainActivity.choisirProfil() {
     if (jeuTousEnCours) { toast("Patiente : un jeu se règle sur les 3 profils"); return }
     val noms = Array(3) { "Profil ${it + 1}" + if (scufActive == it) "  (actif sur la manette)" else "" }
-    AlertDialog.Builder(this).setTitle("Profil à régler")
+    AlertDialog.Builder(this).setTitle("Profil à régler et à activer")
         .setSingleChoiceItems(noms, scufProfile) { d, i ->
             d.dismiss()
             if (i != scufProfile) { scufProfile = i; if (scuf.ready) readConfig(i); refreshHeader(); rebuildKeepScroll() }
+            activerProfilManette(i)
         }
         .setNegativeButton("Annuler", null).show()
+}
+
+private var profilDemande: Int? = null
+
+/** Active le profil [i] sur la manette (code 0x0E, celui de l'appli officielle). Rien n'est envoyé s'il l'est déjà ou si la manette n'est pas prête. */
+internal fun MainActivity.activerProfilManette(i: Int) {
+    if (!scuf.ready || i !in 0..2 || scufActive == i) return
+    scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, i))
+}
+
+/** Réponse de la manette au changement de profil : si elle l'accepte, on relit le profil actif pour le confirmer. */
+internal fun MainActivity.profilActifEcrit(ok: Boolean, index: Int?) {
+    if (!ok || index == null) { profilDemande = null; toast("La manette a refusé le changement de profil"); return }
+    profilDemande = index
+    scuf.send(ScufProtocol.read(ScufProtocol.ACTIVE_PROFILE))
+}
+
+/** Profil actif relu : confirme (ou non) le dernier changement demandé depuis l'appli. */
+internal fun MainActivity.profilDemandeVerifier(lu: Int) {
+    val voulu = profilDemande ?: return
+    profilDemande = null
+    toast(if (lu == voulu) "✔ Profil ${lu + 1} actif sur la manette" else "⚠ La manette est restée sur le profil ${lu + 1}")
 }
 
 internal fun MainActivity.showTab(i: Int) {

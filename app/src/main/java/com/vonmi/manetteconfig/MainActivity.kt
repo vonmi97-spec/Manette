@@ -396,7 +396,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 onState("Prête ✔ — batterie $scufBattery %"); scheduleRefresh()
             }
             ScufProtocol.DEVICE_INFO -> { scufSerial = asciiRun(payload); scufInfoBrute = ScufProtocol.hex(payload); scheduleRefresh() }
-            ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) profilActifRecu((payload[3].toInt() and 0xFF).coerceIn(0, 2))
+            ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) {
+                val lu = (payload[3].toInt() and 0xFF).coerceIn(0, 2)
+                profilActifRecu(lu)
+                profilDemandeVerifier(lu)
+            }
+            ScufProtocol.WRITE_ACTIVE_PROFILE -> profilActifEcrit(ok, request?.getOrNull(2)?.toInt())
             ScufProtocol.WRITE_REMAP -> toast(if (ok) "Assignation enregistrée ✔" else "La manette a refusé l'écriture")
             0x64 -> toast(if (ok) "Courbe du stick enregistrée ✔" else "La manette a refusé la courbe")
             ScufProtocol.READ_SOCD -> if (payload.size > 3 && payload[2].toInt() == 0) {

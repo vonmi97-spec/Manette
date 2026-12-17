@@ -17,13 +17,14 @@ class ProtocoleTest {
     @Test
     fun lesEcrituresConnuesSontExactementCellesDeLaListe() {
         // Ajouter une écriture doit être une décision volontaire : ce test oblige à modifier la liste ici aussi
-        assertEquals(setOf(0x12, 0x14, 0x16, 0x18, 0x1A, 0x21, 0x64, 0x66), ScufProtocol.ECRITURES_CONNUES)
+        assertEquals(setOf(0x0E, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x21, 0x64, 0x66), ScufProtocol.ECRITURES_CONNUES)
     }
 
     @Test
     fun lesLecturesEtLesEcrituresConnuesPartent() {
         for (c in ScufProtocol.LECTURES_CONNUES + ScufProtocol.ECRITURES_CONNUES) {
-            val t = if (c in ScufProtocol.ECRITURES_COURBE) courbe(c, CurvePoints.EVEN.map { it to it }) else trame(c, 0, 0)
+            val t = if (c in ScufProtocol.ECRITURES_COURBE) courbe(c, CurvePoints.EVEN.map { it to it })
+                    else if (c == ScufProtocol.WRITE_ACTIVE_PROFILE) trame(c, 0) else trame(c, 0, 0)
             assertNull("0x%02X devrait partir".format(c), ScufProtocol.refus(t))
         }
         assertNull(ScufProtocol.refus(ScufProtocol.writeRemap(0, 0x18, 0x0B)))
@@ -59,6 +60,29 @@ class ProtocoleTest {
         assertNotNull(ScufProtocol.refus(byteArrayOf(1, 2)))
         val autreEntete = ScufProtocol.frame(byteArrayOf(0x84.toByte(), 0x22), ScufProtocol.cmd(0x63, 0, 0))
         assertNotNull(ScufProtocol.refus(autreEntete))
+    }
+
+    private fun octets(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
+
+    @Test
+    fun leChangementDeProfilEstExactementCeluiDeLAppliOfficielle() {
+        // Trames relevées dans le journal Bluetooth de l'appli officielle (écriture 0x0E puis numéro du profil) : octet pour octet
+        assertEquals(octets(0x84, 0x11, 0x02, 0x0E, 0x01, 0x03, 0xC8, 0xCC, 0x00).toList(), ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, 0).toList())
+        assertEquals(octets(0x84, 0x11, 0x02, 0x0E, 0x04, 0x01, 0xE9, 0xDC, 0x00).toList(), ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, 1).toList())
+        assertEquals(octets(0x84, 0x11, 0x02, 0x0E, 0x04, 0x02, 0x8A, 0xEC, 0x00).toList(), ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, 2).toList())
+        // Et la lecture du profil actif qui la confirme
+        assertEquals(octets(0x0D, 0x00).toList(), ScufProtocol.cmd(ScufProtocol.ACTIVE_PROFILE).toList())
+    }
+
+    @Test
+    fun leChangementDeProfilNeAccepteQueLesProfilsUnADeux() {
+        for (profil in 0..2) assertNull("profil $profil", ScufProtocol.refus(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, profil)))
+        for (profil in listOf(3, 4, 7, 0x0E, 0x80, 0xFF)) assertNotNull("profil $profil", ScufProtocol.refus(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, profil)))
+        assertNotNull("sans profil", ScufProtocol.refus(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE)))
+        assertNotNull("un octet de trop", ScufProtocol.refus(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, 0, 0)))
+        assertNotNull("deux octets de trop", ScufProtocol.refus(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, 1, 0, 0)))
+        // Les codes voisins restent refusés
+        for (c in listOf(0x0C, 0x0F, 0x10)) if (c !in ScufProtocol.LECTURES_CONNUES + ScufProtocol.ECRITURES_CONNUES) assertNotNull("0x%02X".format(c), ScufProtocol.refus(trame(c, 0)))
     }
 
     @Test
