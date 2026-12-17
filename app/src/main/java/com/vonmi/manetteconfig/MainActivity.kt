@@ -3460,7 +3460,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun cleStickPourAction(jeuId: String, side: Int, action: String?, source: Int): String? {
         if (action == null) return null
         if (baseStickDuJeu(jeuId, side) == action) return "$jeuId:base"
-        val candidats = REGLAGES_STICKS.filter { it.jeu == jeuId && it.side == side && it.base == action && !it.id.startsWith("auto") && !it.id.startsWith("cap_") }
+        val candidats = REGLAGES_STICKS.filter { it.jeu == jeuId && it.side == side && it.base == action && !it.id.startsWith("auto") && !it.id.startsWith("cap_") && it.id != "tournoi" }
         val r = candidats.firstOrNull { it.declencheur == source } ?: candidats.firstOrNull { it.declencheur == null } ?: candidats.firstOrNull()
         return if (r != null) "$jeuId:${r.id}" else action
     }
@@ -3708,7 +3708,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     )
 
     /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
-    private val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() }
+    private val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() }
 
     /** Rôle de chaque stick dans chaque jeu (d'après les noms des réglages), pour nommer les réglages créés. */
     private val ROLES_STICK = mapOf(
@@ -3718,6 +3718,18 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "horizon|0" to "Déplacement", "horizon|1" to "Caméra",
         "cp2077|0" to "Déplacement / conduite", "cp2077|1" to "Visée / caméra"
     )
+
+    /**
+     * Réglage « tournoi » du stick gauche : celui du pack (vif, précis quand L2 ou R2 est tenue) avec, en plus, le changement automatique de Dynamique (précis quand l'autre stick est poussé).
+     * Il porte les trois sources à la fois (L2, R2, autre stick) ; la source que le pack ne règle pas garde le changement automatique du jeu.
+     */
+    private fun reglagesTournoi(): List<ReglageStick> = mapOf("fc24" to "vifjockey", "dav" to "vifvisee", "w3" to "vifparade", "nba2k26" to "vifprotec", "swo" to "vifvisee", "horizon" to "vifarc", "cp2077" to "vifvisee").mapNotNull { (jeu, rid) ->
+        val v = REGLAGES_STICKS_BASE.firstOrNull { it.jeu == jeu && it.side == 0 && it.id == rid } ?: return@mapNotNull null
+        val d = v.declencheur ?: return@mapNotNull null
+        val jeuxRegles = reglesDefaut(jeu, 0)
+        val regles = List(3) { s -> if (s == d) (v.variante ?: v.base) else if (s == 2) "precis" else jeuxRegles[s] }
+        ReglageStick(jeu, 0, "tournoi", "Tournoi : ${v.nom.substringBefore(" (")}, précis aussi quand l'autre stick est poussé", v.base, null, null, 0, regles)
+    }
 
     private fun plusVifStick(x: String) = if (x == "precis") "equilibre" else "reactif"
     private fun plusFinStick(x: String) = if (x == "reactif") "equilibre" else "precis"
@@ -4382,11 +4394,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Une fois par version : crée les préréglages de toutes les gâchettes et de tous les sticks pour qu'ils soient déjà dans la liste, sans attendre qu'on choisisse chaque réglage. */
     private fun creerPreReglagesGachettesUneFois() {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        if (prefs.getInt("presetsGachettesVersion", 0) >= 345) return
+        if (prefs.getInt("presetsGachettesVersion", 0) >= 352) return
         renommerAnciensPreReglagesJeux()
         refairePreReglagesGachettes()
         refairePreReglagesSticks()
-        prefs.edit().putInt("presetsGachettesVersion", 345).apply()
+        prefs.edit().putInt("presetsGachettesVersion", 352).apply()
     }
 
     /** Les préréglages de base d'un jeu s'appelaient « EA FC 24 · L2 » : ils prennent le nom de leur entrée dans l'action, à la même place de la liste, et les choix en cours suivent. */
@@ -4596,7 +4608,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
         "confort" to "équilibré : courbes moyennes, avec plus de précision quand L2 ou R2 est tenue.",
         "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
-        "tournoi" to "le meilleur des autres packs : sticks vifs qui passent en précis quand L2 ou R2 est tenue (visée, freinage, parade), L2 réactive, R2 instantanée avec sa variante contrôlée ; zones et sensibilité de sticks vifs.",
+        "tournoi" to "le meilleur des autres packs : sticks vifs qui passent en précis quand L2 ou R2 est tenue (visée, freinage, parade) et, pour le stick gauche, quand l'autre stick est poussé (changements automatiques de Dynamique) ; L2 réactive, R2 instantanée avec sa variante contrôlée ; zones et sensibilité de sticks vifs.",
         "dynamique" to "tout change tout seul : R2 à fond, sticks et gâchettes qui passent en précis selon L2, R2 ou l'autre stick (deux changements se suivent au plus vite selon la vitesse choisie dans les cartes Sticks et Gâchettes)."
     )
 
@@ -4635,16 +4647,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         PackJeu("cp2077", "confort", "Confort", "", "visee", "progressive", ""),
         PackJeu("cp2077", "precision", "Précision", "furtif", "fine", "", "precision"),
         PackJeu("cp2077", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
-        // Tournoi : le meilleur des deux autres packs. Sticks vifs qui passent en précis quand L2 ou R2 est tenue (visée, freinage, parade, protection),
+        // Tournoi : le meilleur des deux autres packs. Stick gauche = réglage « tournoi » (vif, précis quand L2, R2 ou l'autre stick est tenu : voir reglagesTournoi) ; stick droit et F1 : vif, précis quand L2 ou R2 est tenue (visée, freinage, parade, protection),
         // L2 réactive, R2 instantanée avec sa variante contrôlée (F1 : accélérateur vif + fin sous freinage, pour garder la modulation)
-        PackJeu("fc24", "tournoi", "Tournoi", "vifjockey", "vifjockey", "pression", "fond"),
+        PackJeu("fc24", "tournoi", "Tournoi", "tournoi", "vifjockey", "pression", "fond"),
         PackJeu("f1", "tournoi", "Tournoi", "vifbrake", "vive", "vif", "quali"),
-        PackJeu("dav", "tournoi", "Tournoi", "vifvisee", "vifvisee", "rapide", "fond"),
-        PackJeu("w3", "tournoi", "Tournoi", "vifparade", "vifparade", "vive", "fond"),
-        PackJeu("nba2k26", "tournoi", "Tournoi", "vifprotec", "vifprotec", "vive", "fond"),
-        PackJeu("swo", "tournoi", "Tournoi", "vifvisee", "vifvisee", "vive", "fond"),
-        PackJeu("horizon", "tournoi", "Tournoi", "vifarc", "vifarc", "vive", "fond"),
-        PackJeu("cp2077", "tournoi", "Tournoi", "vifvisee", "vifvisee", "vive", "fond")
+        PackJeu("dav", "tournoi", "Tournoi", "tournoi", "vifvisee", "rapide", "fond"),
+        PackJeu("w3", "tournoi", "Tournoi", "tournoi", "vifparade", "vive", "fond"),
+        PackJeu("nba2k26", "tournoi", "Tournoi", "tournoi", "vifprotec", "vive", "fond"),
+        PackJeu("swo", "tournoi", "Tournoi", "tournoi", "vifvisee", "vive", "fond"),
+        PackJeu("horizon", "tournoi", "Tournoi", "tournoi", "vifarc", "vive", "fond"),
+        PackJeu("cp2077", "tournoi", "Tournoi", "tournoi", "vifvisee", "vive", "fond")
     )
 
     private fun packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
