@@ -116,8 +116,17 @@ object ScufProtocol {
     /** Écritures de courbes (stick 0x64, gâchette 0x66) : leur format est contrôlé en plus du code. */
     val ECRITURES_COURBE: Set<Int> = setOf(0x63 + 1, 0x65 + 1)
 
+    /** Nombre de points de la courbe de l'essai « plus de 11 points » (un de plus que la normale). */
+    const val POINTS_ESSAI = 12
+
     /**
-     * Format d'une courbe écrite : profil 0 à 2, côté 0 ou 1, 11 points exactement et longueur exacte,
+     * Vrai seulement le temps d'envoyer la trame de l'essai (écran Réglages, bouton d'essai) : ce nombre de points n'est permis qu'à ce moment,
+     * jamais pour les packs, les changements automatiques ni les réglages de courbes.
+     */
+    @Volatile var essaiPointsActif: Boolean = false
+
+    /**
+     * Format d'une courbe écrite : profil 0 à 2, côté 0 ou 1, 11 points exactement (12 seulement pendant l'essai) et longueur exacte,
      * entrées de 0 à 100 qui ne reculent jamais, sorties de 0 à 100. Null si tout est en règle.
      */
     fun refusCourbe(charge: ByteArray): String? {
@@ -126,7 +135,7 @@ object ScufProtocol {
         val cote = charge[3].toInt() and 0xFF
         val n = charge[4].toInt() and 0xFF
         if (profil > 2 || cote > 1) return "courbe : profil ou côté hors limites"
-        if (n != 11) return "courbe : $n points au lieu de 11"
+        if (n != 11 && !(essaiPointsActif && n == POINTS_ESSAI)) return "courbe : $n points au lieu de 11"
         if (charge.size != 5 + 2 * n) return "courbe : longueur inattendue"
         var xPrecedent = 0
         for (i in 0 until n) {

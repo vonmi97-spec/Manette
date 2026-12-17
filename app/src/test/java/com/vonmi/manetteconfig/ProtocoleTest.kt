@@ -70,6 +70,69 @@ class ProtocoleTest {
     }
 
     @Test
+    fun douzePointsNeSontPermisQuePendantL_essai() {
+        val droite = CurvePoints.EVEN.map { it to it }
+        val douze = EssaiPoints.avecUnPointDePlus(droite)!!
+        assertEquals(ScufProtocol.POINTS_ESSAI, douze.size)
+        // Fermé par défaut : c'est l'état de l'appli en usage normal
+        assertTrue(!ScufProtocol.essaiPointsActif)
+        for (code in ScufProtocol.ECRITURES_COURBE) assertNotNull("fermé par défaut", ScufProtocol.refus(courbe(code, douze)))
+        ScufProtocol.essaiPointsActif = true
+        try {
+            for (code in ScufProtocol.ECRITURES_COURBE) {
+                assertNull("12 points permis pendant l'essai", ScufProtocol.refus(courbe(code, douze)))
+                assertNull("11 points restent permis", ScufProtocol.refus(courbe(code, droite)))
+                assertNotNull("13 points", ScufProtocol.refus(courbe(code, douze + (100 to 100))))
+                assertNotNull("10 points", ScufProtocol.refus(courbe(code, droite.take(10))))
+            }
+            val code = 0x64
+            assertNotNull("sortie au-delà de 100", ScufProtocol.refus(courbe(code, douze.toMutableList().also { it[5] = it[5].first to 101 })))
+            assertNotNull("entrées qui reculent", ScufProtocol.refus(courbe(code, douze.toMutableList().also { it[6] = 0 to it[6].second })))
+            assertNotNull("profil 3", ScufProtocol.refus(courbe(code, douze, profil = 3)))
+            assertNotNull("côté 2", ScufProtocol.refus(courbe(code, douze, cote = 2)))
+            assertNotNull("longueur qui ne correspond pas", ScufProtocol.refus(trame(code, 0, 0, 12, 0, 0, 100, 100)))
+        } finally {
+            ScufProtocol.essaiPointsActif = false
+        }
+        assertNotNull("refermé après l'essai", ScufProtocol.refus(courbe(0x64, douze)))
+    }
+
+    @Test
+    fun lEssaiAjouteUnPointSansChangerLaForme() {
+        for (c in Curve.values()) {
+            val p = pointsDeForme(c)
+            val q = EssaiPoints.avecUnPointDePlus(p) ?: continue
+            assertEquals("$c", 12, q.size)
+            assertEquals("$c", 0 to 0, q.first())
+            assertEquals("$c", 100 to 100, q.last())
+            assertTrue("$c entrées qui reculent $q", q.zipWithNext().all { (a, b) -> b.first >= a.first })
+            assertTrue("$c sorties qui reculent $q", q.zipWithNext().all { (a, b) -> b.second >= a.second })
+            // Le point ajouté est posé sur le segment : la courbe suit la même ligne, à l'arrondi près
+            val ajoute = q.first { it !in p }
+            val i = q.indexOf(ajoute)
+            val (x0, y0) = q[i - 1]
+            val (x1, y1) = q[i + 1]
+            assertTrue("$c point sur le segment", Math.abs(ajoute.second - (y0 + (y1 - y0) * (ajoute.first - x0).toDouble() / (x1 - x0))) <= 0.5001)
+            // Les 11 autres points sont exactement ceux d'origine
+            assertEquals("$c", p, q.filter { it != ajoute })
+        }
+        assertNull(EssaiPoints.avecUnPointDePlus(CurvePoints.EVEN.map { it to it }.take(10)))
+        // Aucun intervalle assez large : pas d'essai possible
+        assertNull(EssaiPoints.avecUnPointDePlus(List(11) { it to it }))
+    }
+
+    @Test
+    fun leVerdictDistingueCeQueLaManetteAGarde() {
+        val original = CurvePoints.EVEN.map { it to it }
+        val envoye = EssaiPoints.avecUnPointDePlus(original)!!
+        assertEquals(VerdictEssai.ACCEPTEE, EssaiPoints.verdict(original, envoye, envoye))
+        assertEquals(VerdictEssai.IGNOREE, EssaiPoints.verdict(original, envoye, original))
+        assertEquals(VerdictEssai.COUPEE, EssaiPoints.verdict(original, envoye, envoye.take(11)))
+        assertEquals(VerdictEssai.DIFFERENTE, EssaiPoints.verdict(original, envoye, envoye.map { it.first to minOf(100, it.second + 1) }))
+        assertEquals(VerdictEssai.SANS_REPONSE, EssaiPoints.verdict(original, envoye, null))
+    }
+
+    @Test
     fun uneCourbeMalFormeeEstRefusee() {
         val droite = CurvePoints.EVEN.map { it to it }
         val code = 0x64
