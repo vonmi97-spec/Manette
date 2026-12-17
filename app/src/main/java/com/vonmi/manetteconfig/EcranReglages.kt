@@ -48,7 +48,7 @@ internal fun MainActivity.buildSettings() {
         title("Notification du profil"),
         body("À la connexion de la manette puis à chaque changement de profil, une notification indique le profil actif et ce qu'il contient (zones des sticks et des gâchettes, jeux réglés depuis l'appli). Elle s'affiche aussi sur l'écran verrouillé, sans son."),
         switchRow("Notifier le profil actif", notifProfilActif()) { reglerNotifProfil(it) },
-        body("Le changement de profil est détecté en lisant le profil actif de la manette toutes les 10 secondes (lecture seule) : la notification peut donc arriver avec jusqu'à 10 secondes de retard. Pour que ça marche écran éteint, l'appli reste active : la petite notification « ManetteConfig suit ta manette » reste affichée tant que la manette est connectée.")
+        body("Le changement de profil est détecté en lisant le profil actif de la manette toutes les 10 secondes (lecture seule) : la notification peut donc arriver avec jusqu'à 10 secondes de retard. Pour que ça marche écran éteint, l'appli reste active : la petite notification « ManetteConfig suit ta manette » reste affichée tant que la manette est connectée."),
         body(etatCanalProfil()),
         twoButtons("Réglages de la notification", { ouvrirReglagesNotif() }, "Tester (5 s)", { testerNotifProfil() }),
     ))
