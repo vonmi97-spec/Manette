@@ -34,61 +34,54 @@ import org.json.JSONObject
 
 class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Listener {
 
-    private lateinit var store: ProfileStore
-    private lateinit var inputManager: InputManager
-    private lateinit var content: LinearLayout
-    private lateinit var statusText: TextView
-    private lateinit var profileText: TextView
-    private var currentTab = 0
+    internal lateinit var store: ProfileStore
+    internal lateinit var inputManager: InputManager
+    internal lateinit var content: LinearLayout
+    internal lateinit var statusText: TextView
+    internal lateinit var profileText: TextView
+    internal var currentTab = 0
 
     // Vues du testeur (non nulles seulement sur l'onglet Test)
-    private var leftStick: StickView? = null
-    private var rightStick: StickView? = null
-    private var l2View: TriggerView? = null
-    private var r2View: TriggerView? = null
+    internal var leftStick: StickView? = null
+    internal var rightStick: StickView? = null
+    internal var l2View: TriggerView? = null
+    internal var r2View: TriggerView? = null
 
-    private var rootView: LinearLayout? = null
-    private var scrollView: ScrollView? = null
-    private var topBar: LinearLayout? = null
+    internal var rootView: LinearLayout? = null
+    internal var scrollView: ScrollView? = null
+    internal var topBar: LinearLayout? = null
 
-    /** Hauteur visible en horizontal ; 0 en vertical (les vues gardent alors leur taille habituelle). */
-    private fun hauteurUtile(): Int {
-        if (!paysage()) return 0
-        val h = scrollView?.height ?: 0
-        val ecran = resources.displayMetrics.heightPixels
-        return if (h in 1 until ecran) h else ecran - dp(100)
-    }
-    private lateinit var headerState: TextView
-    private var scufActive: Int? = null
+    internal lateinit var headerState: TextView
+    internal var scufActive: Int? = null
 
     // Liaison directe avec la mémoire de la manette
-    private lateinit var scuf: ScufBle
-    private val bleLog = ArrayDeque<String>()
-    private var bleState = "Non connectée"
-    private var bleStateText: TextView? = null
-    private var bleLogText: TextView? = null
-    private var lastRemap: List<Pair<Int, Int?>> = emptyList()
-    private var scufProfile = 0
-    private val cfg = mutableMapOf<String, ByteArray>()
-    private var scufSerial: String? = null
+    internal lateinit var scuf: ScufBle
+    internal val bleLog = ArrayDeque<String>()
+    internal var bleState = "Non connectée"
+    internal var bleStateText: TextView? = null
+    internal var bleLogText: TextView? = null
+    internal var lastRemap: List<Pair<Int, Int?>> = emptyList()
+    internal var scufProfile = 0
+    internal val cfg = mutableMapOf<String, ByteArray>()
+    internal var scufSerial: String? = null
     /** Informations standard lues dans la manette (fabricant, modèle, matériel, firmware, logiciel), et réponse brute de la commande d'infos pour le cas où rien n'est fourni. */
-    private var scufInfos: Map<String, String> = emptyMap()
-    private var scufInfosLues = false
-    private var scufInfoBrute: String? = null
-    private var scufBattery: Int? = null
-    private var configBox: LinearLayout? = null
-    private val stickType = intArrayOf(0, 0)
-    private val stickSens = intArrayOf(100, 100)
-    private val stickDz = intArrayOf(5, 5)
-    private val refreshCfg = Runnable { refreshConfig() }
-    private val rebuildR = Runnable { rebuildKeepScroll() }
+    internal var scufInfos: Map<String, String> = emptyMap()
+    internal var scufInfosLues = false
+    internal var scufInfoBrute: String? = null
+    internal var scufBattery: Int? = null
+    internal var configBox: LinearLayout? = null
+    internal val stickType = intArrayOf(0, 0)
+    internal val stickSens = intArrayOf(100, 100)
+    internal val stickDz = intArrayOf(5, 5)
+    internal val refreshCfg = Runnable { refreshConfig() }
+    internal val rebuildR = Runnable { rebuildKeepScroll() }
 
     // Noms appris des codes (sorties = actions, entrées = boutons physiques)
-    private val outNames = mutableMapOf<Int, String>()
-    private val inNames = mutableMapOf<Int, String>()
+    internal val outNames = mutableMapOf<Int, String>()
+    internal val inNames = mutableMapOf<Int, String>()
 
     /** Enregistre l'erreur d'un plantage pour l'afficher à l'ouverture suivante. */
-    private fun installCrashReporter() {
+    internal fun installCrashReporter() {
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             try {
@@ -101,7 +94,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
-    private fun showLastCrash() {
+    internal fun showLastCrash() {
         val pr = getSharedPreferences("crash", MODE_PRIVATE)
         val trace = pr.getString("trace", null) ?: return
         pr.edit().remove("trace").apply()
@@ -117,7 +110,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // Plein écran immersif : barres d'état et de navigation masquées (glisser depuis le bord pour les afficher).
     @Suppress("DEPRECATION")
-    private fun pleinEcran() {
+    internal fun pleinEcran() {
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             window.attributes = window.attributes.apply {
                 layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -199,9 +192,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     // ----- Raccourcis d'accueil : appui long sur l'icône de l'appli = un raccourci par jeu ; un tap ouvre l'appli et applique le préréglage une fois la manette prête -----
-    private var jeuDemande: String? = null
+    internal var jeuDemande: String? = null
 
-    private fun jeuDemandeDepuis(i: android.content.Intent?) {
+    internal fun jeuDemandeDepuis(i: android.content.Intent?) {
         val id = i?.getStringExtra("jeu") ?: return
         i?.removeExtra("jeu")
         val g = JEUX_REGLAGE.firstOrNull { it.id == id } ?: return
@@ -211,7 +204,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Attend que la manette soit connectée et ses réglages lus (jusqu'à 45 s), puis applique le jeu demandé. */
-    private fun essaiJeuDemande(essai: Int) {
+    internal fun essaiJeuDemande(essai: Int) {
         val g = JEUX_REGLAGE.firstOrNull { it.id == jeuDemande } ?: return
         if (!layersReady(avertir = false)) {
             if (essai < 15) main.postDelayed({ essaiJeuDemande(essai + 1) }, 3000)
@@ -228,7 +221,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         main.postDelayed({ jeuReglageActiver(g) }, delai)
     }
 
-    private fun noterJeuRecent(id: String) {
+    internal fun noterJeuRecent(id: String) {
         val pf = getSharedPreferences("etat", MODE_PRIVATE)
         val liste = (listOf(id) + pf.getString("jeuxRecents", "")!!.split(",").filter { it.isNotEmpty() && it != id }).take(8)
         pf.edit().putString("jeuxRecents", liste.joinToString(",")).apply()
@@ -236,7 +229,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Un raccourci par jeu, les derniers utilisés en premier (le lanceur n'en montre que 4 ou 5). */
-    private fun publierRaccourcis() {
+    internal fun publierRaccourcis() {
         val sm = getSystemService(android.content.pm.ShortcutManager::class.java) ?: return
         val recents = getSharedPreferences("etat", MODE_PRIVATE).getString("jeuxRecents", "")!!.split(",")
         val tries = JEUX_REGLAGE.sortedBy { g -> recents.indexOf(g.id).let { if (it < 0) 99 else it } }
@@ -250,7 +243,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         sm.setDynamicShortcuts(liste)
     }
 
-    private fun iconeEmoji(emoji: String): android.graphics.drawable.Icon = try {
+    internal fun iconeEmoji(emoji: String): android.graphics.drawable.Icon = try {
         val t = 192
         val bmp = android.graphics.Bitmap.createBitmap(t, t, android.graphics.Bitmap.Config.ARGB_8888)
         val c = android.graphics.Canvas(bmp)
@@ -288,9 +281,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onInputDeviceRemoved(deviceId: Int) { refreshHeader(); if (currentTab == 0) showTab(0) }
     override fun onInputDeviceChanged(deviceId: Int) { refreshHeader() }
 
-    private fun paysage() = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-
-    private fun refreshHeader() {
+    internal fun refreshHeader() {
         if (!::headerState.isInitialized) return
         if (scuf.ready) {
             headerState.text = "● $bleState  ·  touche pour relire"
@@ -314,11 +305,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         refreshBarre()
     }
 
-    private val TITRES = listOf("Manette Config", "Boutons", "Joysticks", "Gâchettes", "Modes", "Paramètres", "Configurer")
+    internal val TITRES = listOf("Manette Config", "Boutons", "Joysticks", "Gâchettes", "Modes", "Paramètres", "Configurer")
 
-    private fun enAvance() = when (currentTab) { 2 -> stickSub == 1; 3 -> trigSub == 1; else -> false }
+    internal fun enAvance() = when (currentTab) { 2 -> stickSub == 1; 3 -> trigSub == 1; else -> false }
 
-    private fun ouvrirAvance(oui: Boolean) {
+    internal fun ouvrirAvance(oui: Boolean) {
         when (currentTab) {
             2 -> stickSub = if (oui) 1 else 0
             3 -> trigSub = if (oui) 1 else 0
@@ -327,7 +318,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Un cran en arrière : Avancé → écran simple → accueil. Faux si on est déjà à l'accueil. */
-    private fun reculer(): Boolean {
+    internal fun reculer(): Boolean {
         if (enAvance()) ouvrirAvance(false)
         else if (currentTab in 1..3) showTab(6)
         else if (currentTab != 0) showTab(0)
@@ -342,7 +333,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Barre du haut : retour, nom de l'écran, puis Avancé et profil. */
-    private fun refreshBarre() {
+    internal fun refreshBarre() {
         val bar = topBar ?: return
         bar.removeAllViews()
         fun pastille(texte: CharSequence, fond: Int, couleur: Int, onClick: () -> Unit) = TextView(this).apply {
@@ -368,14 +359,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
-    private fun barButton(texte: String, onClick: () -> Unit) = TextView(this).apply {
+    internal fun barButton(texte: String, onClick: () -> Unit) = TextView(this).apply {
         text = texte; textSize = 12f; setTextColor(TEXT); gravity = Gravity.CENTER_VERTICAL; maxLines = 2
         ellipsize = android.text.TextUtils.TruncateAt.END
         setPadding(dp(14), dp(2), dp(14), dp(2)); background = rounded(CARD, dp(14).toFloat())
         setOnClickListener { onClick() }
     }
 
-    private fun choisirProfil() {
+    internal fun choisirProfil() {
         if (jeuTousEnCours) { toast("Patiente : un jeu se règle sur les 3 profils"); return }
         val noms = Array(3) { "Profil ${it + 1}" + if (scufActive == it) "  (actif sur la manette)" else "" }
         AlertDialog.Builder(this).setTitle("Profil à régler")
@@ -388,7 +379,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ---------- Onglets ----------
 
-    private fun showTab(i: Int) {
+    internal fun showTab(i: Int) {
         currentTab = i
         refreshHeader()
         leftStick = null; rightStick = null; l2View = null; r2View = null
@@ -417,48 +408,22 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ---------- Écriture dans la mémoire SCUF ----------
 
-    private fun hex2(v: Int) = "0x" + String.format("%02X", v)
+    internal var scufSection = 0
+    internal var controllerView: ControllerView? = null
 
-    private var scufSection = 0
-    private var controllerView: ControllerView? = null
-
-    private fun pliTout(replie: Boolean) {
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val e = prefs.edit()
-        if (replie) {
-            for (i in 0..5) { showTab(i); for (k in 0 until content.childCount) {
-                val c = content.getChildAt(k) as? LinearLayout ?: continue
-                val t = c.getChildAt(0) as? TextView ?: continue
-                if (t.tag == "titre") e.putBoolean("pli_" + t.text.toString().removePrefix("▾  ").removePrefix("▸  ")
-                    .substringBefore(" (").substringBefore(" — actif").substringBefore(" — profil"), true)
-            } }
-        } else prefs.all.keys.filter { it.startsWith("pli_") }.forEach { e.remove(it) }
-        e.remove("pli_Affichage des menus")
-        e.apply()
-        showTab(5)
-        toast(if (replie) "Tous les menus sont repliés" else "Tous les menus sont dépliés")
-    }
-
-    private fun twoButtons(a: String, fa: () -> Unit, b: String, fb: () -> Unit): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
-        addView(button(a, fa), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
-        addView(button(b, fb), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-    }
-
-    private fun relire() { if (scuf.ready) readConfig(scufProfile) else { toast("Connexion à la manette…"); autoConnect() } }
+    internal fun relire() { if (scuf.ready) readConfig(scufProfile) else { toast("Connexion à la manette…"); autoConnect() } }
 
     // ----- Modes combinables : jeux, sensibilité, course, anneaux, zones -----
     // Une seule sauvegarde des réglages d'origine (base_<profil>) ; la manette reçoit toujours
     // le résultat recalculé à partir de cette base et de tous les modes actifs.
 
-    private val LAYER_CODES = listOf(0x63, 0x65, 0x11, 0x13, 0x15)
+    internal val LAYER_CODES = listOf(0x63, 0x65, 0x11, 0x13, 0x15)
 
-    private fun baseMap(pr: Int): MutableMap<String, String> =
+    internal fun baseMap(pr: Int): MutableMap<String, String> =
         (getSharedPreferences("etat", MODE_PRIVATE).getString("base_$pr", "") ?: "").split(";")
             .filter { it.contains("=") }.associate { it.substringBefore("=") to it.substringAfter("=") }.toMutableMap()
 
-    private fun modesActifs(pr: Int): List<String> {
+    internal fun modesActifs(pr: Int): List<String> {
         val l = mutableListOf<String>()
         for (side in 0..1) sensIndex(pr, side)?.let { i ->
             SENSIBILITES.getOrNull(i)?.let { l.add("🎯 Sensibilité ${if (side == 0) "gauche" else "droite"} : ${it.first}") }
@@ -479,7 +444,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return l
     }
 
-    private fun oublierModes(pr: Int) {
+    internal fun oublierModes(pr: Int) {
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         for (n in listOf("boost_", "boostSticks_", "boostCible_", "boostSel_", "ultra_", "game_", "auto_")) ed.remove("$n$pr")
         for (kind in listOf("stick", "trig")) for (z in 0..1) ed.remove("zonePlus_${pr}_${kind}_$z")
@@ -488,7 +453,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ed.apply()
     }
 
-    private fun modesCard(): View {
+    internal fun modesCard(): View {
         val pr = scufProfile
         val actifs = modesActifs(pr)
         val v = mutableListOf<View>(
@@ -508,7 +473,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Photo des réglages d'un profil, sans les modes, pour y revenir après des essais. */
-    private fun backupCard(): View {
+    internal fun backupCard(): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val date = prefs.getString("profilDate_$pr", null)
@@ -552,7 +517,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Vrai si tous les réglages nécessaires sont connus ; sinon lance une lecture. */
-    private fun layersReady(avertir: Boolean = true): Boolean {
+    internal fun layersReady(avertir: Boolean = true): Boolean {
         if (!scuf.ready) { if (avertir) toast("Connecte d'abord la manette"); return false }
         val pr = scufProfile
         val base = baseMap(pr)
@@ -563,17 +528,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Intensité de la courbe réglée à la main (−100 doux … +100 vif), 0 = aucune. */
     /** Intensité propre à un côté (gauche 0 / droit 1) ; à défaut, l'ancienne valeur commune aux deux côtés. */
-    private fun courbeIntensite(pr: Int, kind: String, side: Int): Int {
+    internal fun courbeIntensite(pr: Int, kind: String, side: Int): Int {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         return prefs.getInt("courbeInt_${pr}_${kind}_$side", prefs.getInt("courbeInt_${pr}_$kind", 0))
     }
 
     /** Adaptation automatique : active par défaut, l'interrupteur la coupe. */
-    private fun adaptationAuto(pr: Int, kind: String) =
+    internal fun adaptationAuto(pr: Int, kind: String) =
         getSharedPreferences("etat", MODE_PRIVATE).getBoolean("adapt_${pr}_$kind", true)
 
     /** Niveau de raideur de la courbe d'un côté : 0 aucun, 1 raide, 2 très raide / ultra raide. */
-    private fun niveauRaide(pr: Int, kind: String, side: Int): Int = when {
+    internal fun niveauRaide(pr: Int, kind: String, side: Int): Int = when {
         ultraRaide(pr, kind, side) -> 2
         tresRaide(pr, kind, side) -> 1
         courbeIntensite(pr, kind, side) >= 9000 -> 2
@@ -582,36 +547,36 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Course adaptée à une forme de gâchette : 100 % atteint à ce pourcentage (au moins 10 % imposé par l'appli). */
-    private fun formeCourse(c: Curve): Int = when (c) {
+    internal fun formeCourse(c: Curve): Int = when (c) {
         Curve.AGGRESSIVE, Curve.XBOX_INSTANT, Curve.ENHANCED_PLUS, Curve.ENHANCED_PRO, Curve.CODA -> 10
         Curve.LINEAR, Curve.SMOOTH -> 100
         else -> 25
     }
 
     /** Préréglage de stick choisi, mémorisé pour qu'il s'applique automatiquement. */
-    private fun saveStickPreset(side: Int, pts: List<Pair<Int, Int>>?) {
+    internal fun saveStickPreset(side: Int, pts: List<Pair<Int, Int>>?) {
         val pr = scufProfile
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         if (pts == null) ed.remove("stickPre_${pr}_$side") else ed.putString("stickPre_${pr}_$side", ptsToStr(pts))
         ed.apply()
     }
 
-    private fun stickPreset(pr: Int, side: Int): List<Pair<Int, Int>>? =
+    internal fun stickPreset(pr: Int, side: Int): List<Pair<Int, Int>>? =
         getSharedPreferences("etat", MODE_PRIVATE).getString("stickPre_${pr}_$side", null)?.let { strToPts(it) }
 
     /** Préréglage de gâchette choisi, mémorisé pour qu'il s'applique automatiquement. */
-    private fun saveTrigPreset(side: Int, pts: List<Pair<Int, Int>>?) {
+    internal fun saveTrigPreset(side: Int, pts: List<Pair<Int, Int>>?) {
         val pr = scufProfile
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         if (pts == null) ed.remove("trigPre_${pr}_$side") else ed.putString("trigPre_${pr}_$side", ptsToStr(pts))
         ed.apply()
     }
 
-    private fun trigPreset(pr: Int, side: Int): List<Pair<Int, Int>>? =
+    internal fun trigPreset(pr: Int, side: Int): List<Pair<Int, Int>>? =
         getSharedPreferences("etat", MODE_PRIVATE).getString("trigPre_${pr}_$side", null)?.let { strToPts(it) }
 
     /** Type de courbe imposé par la course de la gâchette, si l'adaptation automatique est active : 2 ultra raide, 1 très raide, 0 réglable ; null si pas de règle. */
-    private fun raideurHauteur(pr: Int, kind: String, side: Int): Int? {
+    internal fun raideurHauteur(pr: Int, kind: String, side: Int): Int? {
         if (!adaptationAuto(pr, kind)) return null
         // Gâchettes : la course choisie décide du type (course courte = réponse vive)
         if (kind == "trig") return when (courseFin(pr, side)) {
@@ -623,23 +588,23 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return null
     }
 
-    private fun tresRaide(pr: Int, kind: String, side: Int): Boolean =
+    internal fun tresRaide(pr: Int, kind: String, side: Int): Boolean =
         raideurHauteur(pr, kind, side)?.let { it == 1 }
             ?: getSharedPreferences("etat", MODE_PRIVATE).getBoolean("tresRaide_${pr}_${kind}_$side", false)
 
-    private fun ultraRaide(pr: Int, kind: String, side: Int): Boolean =
+    internal fun ultraRaide(pr: Int, kind: String, side: Int): Boolean =
         raideurHauteur(pr, kind, side)?.let { it == 2 }
             ?: getSharedPreferences("etat", MODE_PRIVATE).getBoolean("ultraRaide_${pr}_${kind}_$side", false)
 
-    private val ULTRA_RAIDE = listOf(0 to 60, 1 to 100, 2 to 100, 3 to 100, 5 to 100, 8 to 100, 12 to 100, 20 to 100, 40 to 100, 70 to 100, 100 to 100)
+    internal val ULTRA_RAIDE = listOf(0 to 60, 1 to 100, 2 to 100, 3 to 100, 5 to 100, 8 to 100, 12 to 100, 20 to 100, 40 to 100, 70 to 100, 100 to 100)
 
-    private val TRES_RAIDE = listOf(0 to 25, 1 to 100, 2 to 100, 3 to 100, 5 to 100, 8 to 100, 12 to 100, 20 to 100, 40 to 100, 70 to 100, 100 to 100)
+    internal val TRES_RAIDE = listOf(0 to 25, 1 to 100, 2 to 100, 3 to 100, 5 to 100, 8 to 100, 12 to 100, 20 to 100, 40 to 100, 70 to 100, 100 to 100)
 
-    private fun courbePerso(pr: Int, kind: String, side: Int): List<Pair<Int, Int>>? =
+    internal fun courbePerso(pr: Int, kind: String, side: Int): List<Pair<Int, Int>>? =
         if (ultraRaide(pr, kind, side)) ULTRA_RAIDE else if (tresRaide(pr, kind, side)) TRES_RAIDE else courbeDepuis(courbeIntensite(pr, kind, side))
 
     /** Courbe pour une intensité [t] (−1000 doux … +1000 départ raide), null si 0. */
-    private fun courbeDepuis(t: Int): List<Pair<Int, Int>>? {
+    internal fun courbeDepuis(t: Int): List<Pair<Int, Int>>? {
         return when {
             // Points rapprochés au départ (la manette les accepte) : plus t monte, plus le début de course est raide
             t > 0 -> {
@@ -655,7 +620,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Courbe obtenue en combinant les modes actifs d'un côté ; null si rien n'agit. */
-    private fun courbeModes(pr: Int, code: Int, side: Int): List<Pair<Int, Int>>? {
+    internal fun courbeModes(pr: Int, code: Int, side: Int): List<Pair<Int, Int>>? {
         val stick = code == 0x63
         // La courbe réglée à la main passe en premier : sa grille de points (rapprochés au départ) est conservée
         if (!stick) return CurvePoints.layered(courbePerso(pr, "trig", side), trigPreset(pr, side),
@@ -669,7 +634,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Recalcule et écrit les réglages du profil courant selon les modes actifs. */
-    private fun applyLayers() {
+    internal fun applyLayers() {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val base = baseMap(pr)
@@ -735,19 +700,19 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         startVerify()
     }
 
-    private val NEUTRE_CATS = listOf("zones", "courbe", "anti")
+    internal val NEUTRE_CATS = listOf("zones", "courbe", "anti")
 
     /** Vrai si la catégorie [cat] (zones, courbe, anti) des sticks ou gâchettes ([kind] : stick, trig) est neutralisée. */
-    private fun neutre(pr: Int, kind: String, cat: String) = neutreS(pr, kind, cat, 0) || neutreS(pr, kind, cat, 1)
+    internal fun neutre(pr: Int, kind: String, cat: String) = neutreS(pr, kind, cat, 0) || neutreS(pr, kind, cat, 1)
 
     /** Même chose pour un seul côté (0 gauche, 1 droit) ; à défaut, l'ancien réglage commun aux deux côtés. */
-    private fun neutreS(pr: Int, kind: String, cat: String, side: Int): Boolean {
+    internal fun neutreS(pr: Int, kind: String, cat: String, side: Int): Boolean {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         return prefs.getBoolean("neutre_${pr}_${kind}_${cat}_$side", prefs.getBoolean("neutre_${pr}_${kind}_$cat", false))
     }
 
     /** Interrupteurs « Réglages actifs » : chaque catégorie coupée est mise en neutre (zones à 0, courbe linéaire, anti-dérive coupée). */
-    private fun neutreCard(kind: String): View {
+    internal fun neutreCard(kind: String): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val cats = if (kind == "stick") NEUTRE_CATS else listOf("zones", "courbe")
@@ -803,17 +768,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     // ----- Vérification : relecture de la manette et comparaison avec ce qui a été envoyé -----
-    private val verifyExpect = mutableMapOf<String, ByteArray>()
-    private val verifyRun = Runnable { verifyNow() }
+    internal val verifyExpect = mutableMapOf<String, ByteArray>()
+    internal val verifyRun = Runnable { verifyNow() }
     /** Vrai quand les réglages viennent d'un changement d'action de gâchette : la vérification reste silencieuse (sauf si un réglage n'est pas confirmé). */
-    private var verifSilencieuse = false
+    internal var verifSilencieuse = false
 
-    private fun startVerify() {
+    internal fun startVerify() {
         main.removeCallbacks(verifyRun)
         main.postDelayed(verifyRun, 3000)
     }
 
-    private fun verifyNow() {
+    internal fun verifyNow() {
         val silence = verifSilencieuse
         verifSilencieuse = false
         if (verifyExpect.isEmpty()) return
@@ -852,20 +817,20 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Moment du dernier envoi d'écriture et de la dernière lecture reçue, par bloc (code:profil:côté). */
-    private val envoiMs = mutableMapOf<String, Long>()
-    private val lectureMs = mutableMapOf<String, Long>()
+    internal val envoiMs = mutableMapOf<String, Long>()
+    internal val lectureMs = mutableMapOf<String, Long>()
     /** Vrai pendant un changement automatique : les blocs déjà en place dans la manette ne sont pas réécrits. */
-    private var ecritureMinimale = false
+    internal var ecritureMinimale = false
 
     /** Vrai si le bloc [cle] contient déjà [attendu] d'après une lecture faite après notre dernière écriture : inutile de le réécrire. */
-    private fun dejaEnPlace(cle: String, attendu: ByteArray): Boolean {
+    internal fun dejaEnPlace(cle: String, attendu: ByteArray): Boolean {
         if (!ecritureMinimale) return false
         val lu = cfg[cle]?.let { if (it.size > 3) it.copyOfRange(3, it.size) else null } ?: return false
         if (lu.size < attendu.size || !lu.copyOf(attendu.size).contentEquals(attendu)) return false
         return (lectureMs[cle] ?: 0L) > (envoiMs[cle] ?: 0L)
     }
 
-    private fun sendCurve(read: Int, side: Int, pts: List<Pair<Int, Int>>) {
+    internal fun sendCurve(read: Int, side: Int, pts: List<Pair<Int, Int>>) {
         val cle = cfgKey(read, scufProfile, side)
         val attendu = byteArrayOf(pts.size.toByte()) + ByteArray(pts.size * 2) { i -> (if (i % 2 == 0) pts[i / 2].first else pts[i / 2].second).toByte() }
         verifyExpect[cle] = attendu
@@ -877,7 +842,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scuf.send(ScufProtocol.read(read, scufProfile, side))
     }
 
-    private fun sendBlock(read: Int, side: Int, data: ByteArray) {
+    internal fun sendBlock(read: Int, side: Int, data: ByteArray) {
         val cle = cfgKey(read, scufProfile, side)
         verifyExpect[cle] = data.copyOf()
         // La mémoire des zones suit ce qui est envoyé (préréglages compris), sinon la remise automatique l'annulerait
@@ -891,7 +856,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Remet dans la manette un réglage sauvegardé avant les modes (« clé=octets » ou « poll=n »). */
-    private fun restoreEntry(entry: String) {
+    internal fun restoreEntry(entry: String) {
         val kv = entry.split("=", limit = 2); if (kv.size != 2) return
         val (k, v) = kv[0] to kv[1]
         if (k == "poll") { v.toIntOrNull()?.takeIf { it in 0..3 }?.let { scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, it)) }; return }
@@ -906,47 +871,47 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ----- Préréglage de jeu : NBA 2K26 (défense / contres) -----
 
-    private fun curve(p: Double) = (0..10).map { i ->
+    internal fun curve(p: Double) = (0..10).map { i ->
         val x = i / 10.0
         i * 10 to if (i == 0) 0 else ((1.0 - Math.pow(1.0 - x, p)) * 100).toInt().coerceIn(0, 100)
     }
 
     /** Courbe « précise » : réponse plus douce au centre (visée fine). */
-    private fun precise(p: Double) = (0..10).map { i ->
+    internal fun precise(p: Double) = (0..10).map { i ->
         val x = i / 10.0
         i * 10 to if (i == 0) 0 else (Math.pow(x, p) * 100).toInt().coerceIn(0, 100)
     }
 
     // ----- Mouvements en direct -----
 
-    private var liveL: StickView? = null
-    private var liveR: StickView? = null
-    private var liveT: List<TriggerView> = emptyList()
-    private var liveInfo: TextView? = null
-    private var streaming = 0
-    private val trigMax = IntArray(4) { 1 }
+    internal var liveL: StickView? = null
+    internal var liveR: StickView? = null
+    internal var liveT: List<TriggerView> = emptyList()
+    internal var liveInfo: TextView? = null
+    internal var streaming = 0
+    internal val trigMax = IntArray(4) { 1 }
 
-    private fun gachettesSuiviActif(): Boolean {
+    internal fun gachettesSuiviActif(): Boolean {
         val p = getSharedPreferences("etat", MODE_PRIVATE); val pr = scufProfile
         return (0..1).any { p.contains("tient_${pr}_$it") || p.contains("relache_${pr}_$it") ||
             (0..1).any { st -> p.contains("sTient_${pr}_${it}_$st") || p.contains("sRelache_${pr}_${it}_$st") } }
     }
 
     /** Vrai tant qu'un stick a un réglage « quand l'autre stick est poussé ou relâché » : le flux des sticks est alors demandé. */
-    private fun sticksSuiviActif(): Boolean {
+    internal fun sticksSuiviActif(): Boolean {
         val p = getSharedPreferences("etat", MODE_PRIVATE); val pr = scufProfile
         return (0..1).any { p.contains("sPousse_${pr}_$it") || p.contains("sRepos_${pr}_$it") ||
             (0..1).any { c -> p.contains("gPousse_${pr}_${it}_$c") || p.contains("gRepos_${pr}_${it}_$c") } }
     }
 
     /** Flux demandé : 0 aucun, 1 sticks, 2 gâchettes, 3 les deux (les gâchettes sont ajoutées tant qu'un réglage tenue / lâchée existe, les sticks tant qu'un réglage « autre stick » existe). */
-    private fun modeFor(tab: Int): Int {
+    internal fun modeFor(tab: Int): Int {
         val base = when (tab) { 2 -> if (stickSub == 0) 1 else 0; 3 -> if (trigSub == 0) 2 else 0; else -> 0 }
         return base or (if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0)
     }
 
     /** 0 = aucun flux, 1 = sticks, 2 = gâchettes. */
-    private fun setStreams(modeDemande: Int) {
+    internal fun setStreams(modeDemande: Int) {
         val mode = modeDemande
         if (!scuf.ready) { streaming = 0; return }
         if (streaming == mode) return
@@ -963,7 +928,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         streaming = mode
     }
 
-    private fun liveSticksCard(): View {
+    internal fun liveSticksCard(): View {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val place = (hauteurUtile() - dp(62)).coerceAtLeast(0)
         val gauche = StickView(this, "Stick gauche").apply { forme = advByte(0x13, 0, 0) ?: 0; hauteurMax = place }
@@ -992,10 +957,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(row); addView(interrupteurs); addView(liveInfo) }
     }
 
-    private val FORMES = arrayOf("Cercle", "Carré arrondi", "Carré")
+    internal val FORMES = arrayOf("Cercle", "Carré arrondi", "Carré")
 
     /** Bouton « Forme » d'un stick ; la valeur envoyée à la manette est la position dans la liste. */
-    private fun formeButton(side: Int): View {
+    internal fun formeButton(side: Int): View {
         val forme = advByte(0x13, side, 0)
         return barButton("Forme ${if (side == 0) "G" else "D"}\n" + (forme?.let { FORMES.getOrNull(it) } ?: "?")) {
             AlertDialog.Builder(this).setTitle("Forme du joystick ${if (side == 0) "gauche" else "droit"}")
@@ -1007,7 +972,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }.apply { gravity = Gravity.CENTER; setPadding(dp(4), dp(4), dp(4), dp(4)) }
     }
 
-    private fun liveTriggersCard(): View {
+    internal fun liveTriggersCard(): View {
         val l = TriggerView(this, "L2", true); val r = TriggerView(this, "R2", true)
         l.hauteurMax = dp(210); r.hauteurMax = l.hauteurMax
         liveT = listOf(l, r)
@@ -1036,7 +1001,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Applique tout de suite les zones connues aux vues en direct (sans attendre le flux de la manette). */
-    private fun majZonesLive() {
+    internal fun majZonesLive() {
         liveL?.let { it.zoneInt = zone16(0x11, 0, 0); it.zoneExt = zone16(0x11, 0, 2); it.preset = zonesDePreset(0x11, 0); it.invalidate() }
         liveR?.let { it.zoneInt = zone16(0x11, 1, 0); it.zoneExt = zone16(0x11, 1, 2); it.preset = zonesDePreset(0x11, 1); it.invalidate() }
         if (liveT.size == 2) for (k in 0..1) { liveT[k].zoneInt = zone16(0x15, k, 0); liveT[k].zoneExt = zone16(0x15, k, 2); liveT[k].preset = zonesDePreset(0x15, k); liveT[k].invalidate() }
@@ -1072,9 +1037,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     // ----- Écran Joysticks : page simple + Avancé -----
-    private var stickSub = 0
+    internal var stickSub = 0
 
-    private fun buildSticks() {
+    internal fun buildSticks() {
         content.addView(actionsSticksCard())
         if (stickSub == 0) {
             content.addView(liveSticksCard())
@@ -1089,9 +1054,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     // ----- Écran Gâchettes : page simple + Avancé -----
-    private var trigSub = 0
+    internal var trigSub = 0
 
-    private fun buildTriggers() {
+    internal fun buildTriggers() {
         content.addView(actionsGachettesCard())
         if (trigSub == 0) {
             content.addView(liveTriggersCard())
@@ -1105,7 +1070,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
-    private val SENSIBILITES = listOf(
+    internal val SENSIBILITES = listOf(
         "Précision — 80 %" to CurvePoints.sensitivity(80),
         "Normale — 100 %" to CurvePoints.sensitivity(100),
         "Réactive — 120 %" to CurvePoints.sensitivity(120),
@@ -1125,7 +1090,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "🚀 Très raide décalée — démarre à 60 % (essai)" to listOf(0 to 60, 1 to 90, 2 to 94, 3 to 96, 5 to 97, 8 to 98, 12 to 99, 20 to 100, 40 to 100, 70 to 100, 100 to 100)
     )
 
-    private val COURSES = listOf(
+    internal val COURSES = listOf(
         "💥 Instantanée — 100 % à 1 %" to 1,
         "⚡ Gâchette ultra courte — 100 % à 2 %" to 2,
         "Ultra-courte — 100 % à 5 %" to 5,
@@ -1138,20 +1103,20 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "🏔️ Gâchette ultra longue — réagit au toucher, 100 % au fond" to CurvePoints.ULTRA_LONGUE
     )
 
-    private var sensCible = 0
-    private var courseCible = 0
+    internal var sensCible = 0
+    internal var courseCible = 0
 
-    private fun gachetteLongue(pr: Int, side: Int) =
+    internal fun gachetteLongue(pr: Int, side: Int) =
         courseFin(pr, side).let { it == CurvePoints.LONGUE || it == CurvePoints.ULTRA_LONGUE }
 
-    private fun sensIndex(pr: Int, side: Int) =
+    internal fun sensIndex(pr: Int, side: Int) =
         getSharedPreferences("etat", MODE_PRIVATE).getInt("sens_${pr}_$side", -1).takeIf { it >= 0 }
 
-    private fun courseFin(pr: Int, side: Int) =
+    internal fun courseFin(pr: Int, side: Int) =
         getSharedPreferences("etat", MODE_PRIVATE).getInt("course_${pr}_$side", -1).takeIf { it >= 0 }
 
     /** Choix du côté (les deux, gauche, droit) puis un interrupteur par préréglage. */
-    private fun presetSwitches(pref: String, cibles: List<String>, noms: List<String>, valeurs: List<Int>,
+    internal fun presetSwitches(pref: String, cibles: List<String>, noms: List<String>, valeurs: List<Int>,
                                cible: () -> Int, setCible: (Int) -> Unit, sections: Map<Int, String> = emptyMap()): List<View> {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
@@ -1231,10 +1196,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return listOf(chips, rows)
     }
 
-    private fun anneauFin(pr: Int, side: Int) =
+    internal fun anneauFin(pr: Int, side: Int) =
         getSharedPreferences("etat", MODE_PRIVATE).getInt("anneau_${pr}_$side", -1).takeIf { it >= 0 }
 
-    private fun sensitivityCard(): View {
+    internal fun sensitivityCard(): View {
         val actif = (0..1).any { sensIndex(scufProfile, it) != null }
         return card(*(listOf(
             title("🎯 Préréglages de sensibilité" + if (actif) " — actif" else ""),
@@ -1247,7 +1212,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Préréglages de course pour L2, R2 ou les deux. */
-    private fun triggerPresetsCard(): View {
+    internal fun triggerPresetsCard(): View {
         val actif = (0..1).any { courseFin(scufProfile, it) != null }
         return card(*(listOf(
             title("⚡ Préréglages de course" + if (actif) " — actif" else ""),
@@ -1259,7 +1224,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Renvoie à la manette les réglages affichés d'une gâchette (courbe, zones mortes, avancés) puis les vérifie à la relecture. */
-    private fun ecrireGachette(side: Int) {
+    internal fun ecrireGachette(side: Int) {
         if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
         val pr = scufProfile
         val pts = points(cfg[cfgKey(0x65, pr, side)])
@@ -1274,7 +1239,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Réglages essentiels d'une gâchette : course et zones mortes. */
-    private fun essentialTriggerCard(side: Int): View {
+    internal fun essentialTriggerCard(side: Int): View {
         val nom = if (side == 0) "Gâchette L2" else "Gâchette R2"
         val v = mutableListOf<View>(title(nom))
         val type = travelType(points(cfg[cfgKey(0x65, scufProfile, side)]))
@@ -1292,7 +1257,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     // ----- Onglet Préréglages : tout ce qui s'applique en un appui -----
-    private fun buildPresetsTab() {
+    internal fun buildPresetsTab() {
         content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
         content.addView(jeuxCard())
         content.addView(packsCard())
@@ -1304,7 +1269,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Réglages essentiels d'un stick : zones mortes (la forme est dans « Mouvements en direct »). */
-    private fun essentialStickCard(side: Int): View {
+    internal fun essentialStickCard(side: Int): View {
         val nom = if (side == 0) "Joystick gauche" else "Joystick droit"
         val v = mutableListOf<View>(title(nom))
         deadzoneSliders(v, 0x11, side)
@@ -1313,13 +1278,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return card(*v.toTypedArray())
     }
 
-    private fun texte(t: String, taille: Float, couleur: Int, gras: Boolean = false) = TextView(this).apply {
-        text = t; textSize = taille; setTextColor(couleur)
-        if (gras) typeface = Typeface.DEFAULT_BOLD
-    }
-
     /** Grande case : une icône au-dessus d'un titre, avec une ligne d'explication facultative. */
-    private fun grandeCase(icone: String, titre: String, resume: String?, fond: android.graphics.drawable.Drawable,
+    internal fun grandeCase(icone: String, titre: String, resume: String?, fond: android.graphics.drawable.Drawable,
                            onClick: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
         background = fond; setPadding(dp(8), dp(6), dp(8), dp(6))
@@ -1329,10 +1289,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         setOnClickListener { onClick() }
     }
 
-    private fun degrade(haut: Int, bas: Int) = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(haut, bas))
-        .apply { cornerRadius = dp(10).toFloat() }
-
-    private fun buildHome() {
+    internal fun buildHome() {
         val large = paysage()
         val ecart = dp(10)
         val corps = (resources.displayMetrics.heightPixels - dp(104)).coerceIn(dp(220), dp(340))
@@ -1392,7 +1349,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Bandeau de la manette : connexion, profil et batterie. */
-    private fun carteManette(): View = LinearLayout(this).apply {
+    internal fun carteManette(): View = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         background = rounded(CARD, dp(10).toFloat()); setPadding(dp(16), dp(6), dp(16), dp(6))
         val vert = 0xFF1EE05A.toInt()
@@ -1413,7 +1370,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         setOnClickListener { if (scuf.ready) relire() else pickDevice() }
     }
 
-    private fun montrerGuide() {
+    internal fun montrerGuide() {
         AlertDialog.Builder(this).setTitle("Guide de démarrage")
             .setMessage("1. Allume la manette et appaire-la au téléphone en Bluetooth.\n\n" +
                 "2. Sur l'accueil, touche le bandeau « SCUF OMEGA » pour la connecter.\n\n" +
@@ -1425,7 +1382,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Écran « Configurer » : que veut-on régler ? */
-    private fun buildConfigurer() {
+    internal fun buildConfigurer() {
         val large = paysage()
         val hauteur = if (large) (resources.displayMetrics.heightPixels - dp(130)).coerceIn(dp(120), dp(220)) else dp(130)
         val cases = listOf(
@@ -1441,7 +1398,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             .apply { topMargin = dp(8) })
     }
 
-    private fun curvesRow(code: Int, a: String, b: String): View = LinearLayout(this).apply {
+    internal fun curvesRow(code: Int, a: String, b: String): View = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         for ((side, nom) in listOf(0 to a, 1 to b)) {
             val col = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
@@ -1453,11 +1410,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Points d'une forme de courbe pour l'aperçu (sans envoi à la manette). */
-    private fun courbeTest(c: Curve): List<Pair<Int, Int>> =
+    internal fun courbeTest(c: Curve): List<Pair<Int, Int>> =
         (0..10).map { it * 10 to (c.apply(it / 10f) * 100).toInt().coerceIn(0, 100) }
 
     /** Carte en haut de la page Gâchettes : action de chaque gâchette, et ce qui change quand on la lâche. */
-    private fun actionsGachettesCard(): View {
+    internal fun actionsGachettesCard(): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Throwable) { "?" }
@@ -1563,7 +1520,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Quatre couches de courbe par élément ; chaque interrupteur allume une couche. Les couches allumées s'associent en une seule, envoyée à la manette. */
-    private fun dualCurveCard(stick: Boolean): View {
+    internal fun dualCurveCard(stick: Boolean): View {
         val kind = if (stick) "" else "trig"
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val pr = scufProfile
@@ -1684,10 +1641,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Monte (+) ou baisse (−) la courbe au milieu, sans toucher aux extrémités (0 et 100). */
-    private fun decaler(p: List<Pair<Int, Int>>, d: Int): List<Pair<Int, Int>> =
+    internal fun decaler(p: List<Pair<Int, Int>>, d: Int): List<Pair<Int, Int>> =
         if (d == 0) p else p.map { (x, y) -> x to Math.round(y + d * Math.sin(Math.PI * x / 100.0)).toInt().coerceIn(0, 100) }
 
-    private fun buildButtons() {
+    internal fun buildButtons() {
         scufSection = scufSection.coerceIn(0, 3)
         val zones = listOf(3, 0, 1, 2)
         content.addView(subTabs(listOf("Avant", "Arrière", "Dessus", "Touches G"), zones.indexOf(scufSection)) {
@@ -1699,7 +1656,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Liste de toutes les assignations lues dans la manette ; touche une ligne pour la changer. */
-    private fun assignationsCard(): View {
+    internal fun assignationsCard(): View {
         val pr = scufProfile
         val lue = if (remapProfile == pr) lastRemap else emptyList()
         val sorties = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
@@ -1735,16 +1692,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return card(*v.toTypedArray())
     }
 
-    private var socdMode: Int? = null
+    internal var socdMode: Int? = null
 
     // ----- Fréquence d'affichage (60 / 120 Hz) -----
 
     @Suppress("DEPRECATION")
-    private fun currentDisplay(): android.view.Display? =
+    internal fun currentDisplay(): android.view.Display? =
         if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay
 
     /** Fréquence d'affichage : toujours le maximum de l'écran (120 Hz sur le Redmi). */
-    private fun applyRefresh() {
+    internal fun applyRefresh() {
         val d = currentDisplay() ?: return
         val cur = d.mode
         val target = d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
@@ -1755,9 +1712,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         window.attributes = lp
     }
 
-    private val ORIENTATIONS = listOf("Automatique", "Portrait", "Paysage")
+    internal val ORIENTATIONS = listOf("Automatique", "Portrait", "Paysage")
 
-    private fun applyOrientation() {
+    internal fun applyOrientation() {
         requestedOrientation = when (getSharedPreferences("etat", MODE_PRIVATE).getInt("orientation_v2", 2)) {
             1 -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             2 -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -1773,14 +1730,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 250)
     }
 
-    private val BOUTONS_STANDARD = listOf("Croix", "Rond", "Carré", "Triangle", "Haut", "Bas", "Gauche", "Droite",
+    internal val BOUTONS_STANDARD = listOf("Croix", "Rond", "Carré", "Triangle", "Haut", "Bas", "Gauche", "Droite",
         "L1", "R1", "L2", "R2", "L3", "R3", "Options", "Create")
     /** Dernière table d'assignation reçue, telle quelle (diagnostic). */
-    private var tableBrute = ""
+    internal var tableBrute = ""
     /** Profil et boutons à contrôler à la prochaine relecture après une remise en état. */
-    private var attenteStandard: Pair<Int, List<Int>>? = null
+    internal var attenteStandard: Pair<Int, List<Int>>? = null
 
-    private fun boutonsStandardCard(): View {
+    internal fun boutonsStandardCard(): View {
         val pr = scufProfile
         val codes = BOUTONS_STANDARD.mapNotNull { stdCode(it) }
         val lue = if (remapProfile == pr) lastRemap.toMap() else null
@@ -1808,28 +1765,28 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         )
     }
 
-    private val MODIFS = listOf("Ctrl" to 0xE0, "Shift" to 0xE1, "Alt" to 0xE2, "Win" to 0xE3)
-    private val TOUCHES_CLAVIER: List<Pair<String, Int>> =
+    internal val MODIFS = listOf("Ctrl" to 0xE0, "Shift" to 0xE1, "Alt" to 0xE2, "Win" to 0xE3)
+    internal val TOUCHES_CLAVIER: List<Pair<String, Int>> =
         ('A'..'Z').mapIndexed { i, c -> c.toString() to 0x04 + i } +
         ('1'..'9').mapIndexed { i, c -> c.toString() to 0x1E + i } + listOf("0" to 0x27) +
         (1..12).map { "F$it" to 0x3A + it - 1 } +
         listOf("Entrée" to 0x28, "Échap" to 0x29, "Retour arrière" to 0x2A, "Tab" to 0x2B, "Espace" to 0x2C,
             "Flèche droite" to 0x4F, "Flèche gauche" to 0x50, "Flèche bas" to 0x51, "Flèche haut" to 0x52)
 
-    private fun clavierTexte(l: List<Int>): String {
+    internal fun clavierTexte(l: List<Int>): String {
         val mods = l.drop(1).filter { it != 0 }.map { m -> MODIFS.firstOrNull { it.second == m }?.first ?: hex2(m) }
         val touche = TOUCHES_CLAVIER.firstOrNull { it.second == l[0] }?.first ?: hex2(l[0])
         return "Clavier : " + (mods + touche).joinToString(" + ")
     }
 
-    private fun actionTexte(code: Int, sortie: Int?): String {
+    internal fun actionTexte(code: Int, sortie: Int?): String {
         val nomFusion = getSharedPreferences("etat", MODE_PRIVATE).getString("comboOut_${scufProfile}_$code", null)
         return ScufProtocol.clavier[code]?.let { if (nomFusion != null) "$nomFusion (combinaison)" else clavierTexte(it) }
             ?: sortie?.let { outName(it) } ?: "désactivée"
     }
 
     /** Choix de deux boutons de manette, puis envoi d'une seule entrée « deux touches » pour la touche [code]. */
-    private fun deuxTouches(code: Int, sortieAvant: Int?) {
+    internal fun deuxTouches(code: Int, sortieAvant: Int?) {
         val noms = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
         val coches = BooleanArray(noms.size)
         val dlg = AlertDialog.Builder(this).setTitle("Choisis deux touches")
@@ -1856,25 +1813,25 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     // ----- Mémo de mes zones mortes (sticks et gâchettes) -----
-    private val BLOCS_ZONES = listOf(0x11 to 0, 0x11 to 1, 0x15 to 0, 0x15 to 1)
+    internal val BLOCS_ZONES = listOf(0x11 to 0, 0x11 to 1, 0x15 to 0, 0x15 to 1)
 
-    private fun cleZone(pr: Int, code: Int, side: Int) = "zoneMemo_${pr}_${code}_$side"
+    internal fun cleZone(pr: Int, code: Int, side: Int) = "zoneMemo_${pr}_${code}_$side"
 
     /** Mémorise les 4 octets de zones d'un bloc : ils sont remis automatiquement à chaque connexion. */
-    private fun memoBloc(code: Int, side: Int) {
+    internal fun memoBloc(code: Int, side: Int) {
         val o = (0..3).map { advByte(code, side, it) }
         if (o.all { it != null }) getSharedPreferences("etat", MODE_PRIVATE).edit()
             .putString(cleZone(scufProfile, code, side), o.joinToString(",")).apply()
     }
 
-    private fun memoDe(pr: Int, code: Int, side: Int): List<Int>? =
+    internal fun memoDe(pr: Int, code: Int, side: Int): List<Int>? =
         getSharedPreferences("etat", MODE_PRIVATE).getString(cleZone(pr, code, side), null)
             ?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 4 }
 
-    private val dernierAppliZone = mutableMapOf<String, Long>()
+    internal val dernierAppliZone = mutableMapOf<String, Long>()
 
     /** Après une lecture : si la manette a perdu les zones mémorisées, on les lui renvoie (au plus une fois par 15 s et par bloc). */
-    private fun reappliquerZones(code: Int, side: Int) {
+    internal fun reappliquerZones(code: Int, side: Int) {
         if (code != 0x11 && code != 0x15) return
         val m = memoDe(scufProfile, code, side) ?: return
         val o = (0..3).map { advByte(code, side, it) }
@@ -1889,11 +1846,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     // ----- Zones ajoutées aux préréglages : « +N % » ajouté aux zones calculées par les préréglages -----
-    private fun zonePlus(pr: Int, kind: String, zone: Int) =
+    internal fun zonePlus(pr: Int, kind: String, zone: Int) =
         getSharedPreferences("etat", MODE_PRIVATE).getInt("zonePlus_${pr}_${kind}_$zone", 0)
 
     /** Vrai si un préréglage actif écrit les zones de ce bloc (mêmes conditions que dans applyLayers). */
-    private fun zonesDePreset(code: Int, side: Int): Boolean {
+    internal fun zonesDePreset(code: Int, side: Int): Boolean {
         val pr = scufProfile
         return if (code == 0x11)
             zonePlusActive(pr, "stick")
@@ -1901,10 +1858,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             gachetteLongue(pr, side) || courseFin(pr, side) == 2 || zonePlusActive(pr, "trig")
     }
 
-    private fun zonePlusActive(pr: Int, kind: String) = zonePlus(pr, kind, 0) > 0 || zonePlus(pr, kind, 1) > 0
+    internal fun zonePlusActive(pr: Int, kind: String) = zonePlus(pr, kind, 0) > 0 || zonePlus(pr, kind, 1) > 0
 
     /** Ajoute les « + % » aux zones (16 bits) d'un bloc de zones sticks (0x11) ou gâchettes (0x15). */
-    private fun plusZones(pr: Int, code: Int, data: ByteArray): ByteArray {
+    internal fun plusZones(pr: Int, code: Int, data: ByteArray): ByteArray {
         val kind = if (code == 0x11) "stick" else if (code == 0x15) "trig" else return data
         if (data.size < 4 || !zonePlusActive(pr, kind)) return data
         val d = data.copyOf()
@@ -1915,7 +1872,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return d
     }
 
-    private fun saisirPlus(kind: String, zone: Int, nom: String) {
+    internal fun saisirPlus(kind: String, zone: Int, nom: String) {
         val pr = scufProfile
         val et = EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
@@ -1933,7 +1890,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }.setNegativeButton("Annuler", null).show()
     }
 
-    private fun zonesPlusCard(kinds: List<String> = listOf("stick", "trig")): View {
+    internal fun zonesPlusCard(kinds: List<String> = listOf("stick", "trig")): View {
         val pr = scufProfile
         fun b(kind: String, zone: Int, nom: String) =
             button("$nom : +${zonePlus(pr, kind, zone)} %") { saisirPlus(kind, zone, nom) }
@@ -1947,7 +1904,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         )
     }
 
-    private fun mesZonesCard(): View {
+    internal fun mesZonesCard(): View {
         val pr = scufProfile
         val resume = BLOCS_ZONES.mapNotNull { (code, side) ->
             memoDe(pr, code, side)?.let { m ->
@@ -1962,14 +1919,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         )
     }
 
-    private fun memoriserZones() {
+    internal fun memoriserZones() {
         if (BLOCS_ZONES.any { (c, sd) -> (0..3).any { advByte(c, sd, it) == null } }) { toast("Lis d'abord les réglages : touche « Relire »"); return }
         for ((c, sd) in BLOCS_ZONES) memoBloc(c, sd)
         toast("Zones mémorisées")
         rebuildKeepScroll()
     }
 
-    private fun remettreMesZones() {
+    internal fun remettreMesZones() {
         if (BLOCS_ZONES.all { (c, sd) -> memoDe(scufProfile, c, sd) == null }) { toast("Rien de mémorisé : mémorise d'abord tes zones"); return }
         if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
         if (BLOCS_ZONES.any { advByte(it.first, it.second, 1) == null }) { toast("Lis d'abord les réglages : touche « Relire »"); return }
@@ -1981,10 +1938,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1200)
     }
 
-    private var verifEnCours: Triple<Int, Int?, Boolean>? = null
+    internal var verifEnCours: Triple<Int, Int?, Boolean>? = null
 
     /** Attend la vraie réponse de la manette à la relecture (pas un délai fixe), puis dit si le réglage est gardé. */
-    private fun verifierEcriture(input: Int, sortie: Int?, clavier: Boolean = false) {
+    internal fun verifierEcriture(input: Int, sortie: Int?, clavier: Boolean = false) {
         verifEnCours = Triple(input, sortie, clavier)
         main.postDelayed({
             if (verifEnCours != null) {   // aucune réponse reçue
@@ -1994,7 +1951,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }, 5000)
     }
 
-    private fun resultatVerification() {
+    internal fun resultatVerification() {
         val (input, sortie, clavier) = verifEnCours ?: return
         verifEnCours = null
         val lu = lastRemap.firstOrNull { it.first == input }
@@ -2008,7 +1965,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Remet d'un coup l'assignation d'origine : boutons standard, croix et palettes modifiées par l'appli. */
-    private fun toutRemettreCard(): View {
+    internal fun toutRemettreCard(): View {
         val pr = scufProfile
         return card(
             title("↩️ Remettre l'assignation des touches — profil ${pr + 1}"),
@@ -2036,7 +1993,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             })
     }
 
-    private fun controlerStandard(profil: Int, table: List<Pair<Int, Int?>>) {
+    internal fun controlerStandard(profil: Int, table: List<Pair<Int, Int?>>) {
         val (p, codes) = attenteStandard ?: return
         if (p != profil) return
         attenteStandard = null
@@ -2049,7 +2006,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             .setPositiveButton("OK", null).show()
     }
 
-    private fun buildSettings() {
+    internal fun buildSettings() {
         content.addView(card(
             title("Orientation de l'écran"),
             body("Automatique suit la rotation du téléphone (si la rotation auto est activée)."),
@@ -2087,10 +2044,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         buildScufAdvanced()
     }
 
-    private var pollingIdx: Int? = null
+    internal var pollingIdx: Int? = null
 
     /** Relit le bloc [readCode] (profil, côté), modifie un octet et le renvoie avec la commande d'écriture (readCode + 1). */
-    private fun writeAdv(readCode: Int, side: Int, reconstruire: Boolean = true, mutate: (ByteArray) -> Unit) {
+    internal fun writeAdv(readCode: Int, side: Int, reconstruire: Boolean = true, mutate: (ByteArray) -> Unit) {
         if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
         val key = cfgKey(readCode, scufProfile, side)
         val p = cfg[key]
@@ -2105,88 +2062,26 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (reconstruire) rebuildKeepScroll()
     }
 
-    private fun rebuildKeepScroll() {
+    internal fun rebuildKeepScroll() {
         val sv = content.parent as? ScrollView
         val y = sv?.scrollY ?: 0
         showTab(currentTab)
         sv?.post { sv.scrollTo(0, y) }
     }
 
-    private fun advByte(readCode: Int, side: Int, idx: Int): Int? {
+    internal fun advByte(readCode: Int, side: Int, idx: Int): Int? {
         val p = cfg[cfgKey(readCode, scufProfile, side)] ?: return null
         return p.getOrNull(3 + idx)?.toInt()?.and(0xFF)
     }
 
-    private fun switchRow(label: String, on: Boolean?, onToggle: (Boolean) -> Unit): View =
-        android.widget.Switch(this).apply {
-            text = label; setTextColor(TEXT); textSize = 13.5f
-            val etats = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-            thumbTintList = android.content.res.ColorStateList(etats, intArrayOf(ACCENT, 0xFFBDBDBD.toInt()))
-            trackTintList = android.content.res.ColorStateList(etats, intArrayOf(0x88FF8A1F.toInt(), 0x55FFFFFF))
-            isChecked = on == true; isEnabled = on != null
-            setPadding(0, dp(3), 0, dp(3))
-            setOnCheckedChangeListener { _, c -> onToggle(c) }
-        }
-
-    private fun liveSlider(name: String, min: Int, max: Int, value: Int?, suffix: String, onProgress: ((Int) -> Unit)? = null, onDone: (Int) -> Unit): View {
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val lbl = label("$name : ${value ?: "?"} $suffix  (touche ici pour taper la valeur)")
-        val sb = SeekBar(this).apply {
-            this.max = max - min
-            progress = ((value ?: min) - min).coerceIn(0, max - min)
-            isEnabled = value != null
-            minimumHeight = dp(64)
-            setPadding(dp(18), dp(10), dp(18), dp(10))
-            thumb = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(ACCENT); setSize(dp(34), dp(34))
-            }
-            thumbOffset = 0
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) { lbl.text = "$name : ${p + min} $suffix"; onProgress?.invoke(p + min) }
-                override fun onStartTrackingTouch(s: SeekBar?) {}
-                override fun onStopTrackingTouch(s: SeekBar?) { onDone((s?.progress ?: 0) + min) }
-            })
-        }
-        fun regler(v: Int) {
-            val x = v.coerceIn(min, max)
-            sb.progress = x - min
-            lbl.text = "$name : $x $suffix"
-            onDone(x)
-        }
-        fun pas(t: String, d: Int) = Button(this).apply {
-            text = t; textSize = 18f; isAllCaps = false; isEnabled = value != null
-            setOnClickListener { regler((sb.progress + min) + d) }
-        }
-        lbl.setOnClickListener {
-            if (value == null) return@setOnClickListener
-            val et = EditText(this).apply {
-                inputType = android.text.InputType.TYPE_CLASS_NUMBER or (if (min < 0) android.text.InputType.TYPE_NUMBER_FLAG_SIGNED else 0)
-                setText((sb.progress + min).toString()); selectAll()
-            }
-            AlertDialog.Builder(this).setTitle(name.substringBefore(" ("))
-                .setMessage("Valeur de $min à $max $suffix")
-                .setView(et)
-                .setPositiveButton("OK") { _, _ ->
-                    et.text.toString().toIntOrNull()?.let { regler(it) } ?: toast("Entre un nombre de $min à $max")
-                }.setNegativeButton("Annuler", null).show()
-        }
-        val ligne = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        ligne.addView(pas("−", -1), LinearLayout.LayoutParams(dp(56), dp(52)))
-        ligne.addView(sb, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        ligne.addView(pas("+", 1), LinearLayout.LayoutParams(dp(56), dp(52)))
-        box.addView(lbl); box.addView(ligne)
-        return box
-    }
-
     // ----- Préréglages (intégrés, « Personnalisé » et préréglages enregistrés) -----
 
-    private val presetSel = mutableMapOf<String, Int>()
-    private val customPts = mutableMapOf<String, List<Pair<Int, Int>>>()
-    private val customBase = mutableMapOf<String, List<Pair<Int, Int>>>()
-    private val customSens = mutableMapOf<String, Int>()
+    internal val presetSel = mutableMapOf<String, Int>()
+    internal val customPts = mutableMapOf<String, List<Pair<Int, Int>>>()
+    internal val customBase = mutableMapOf<String, List<Pair<Int, Int>>>()
+    internal val customSens = mutableMapOf<String, Int>()
 
-    private fun savedPresets(stick: Boolean): MutableList<Pair<String, List<Pair<Int, Int>>>> {
+    internal fun savedPresets(stick: Boolean): MutableList<Pair<String, List<Pair<Int, Int>>>> {
         val raw = getSharedPreferences("scuf", MODE_PRIVATE).getString(if (stick) "presets_s" else "presets_t", "")!!
         return raw.split(";").mapNotNull { e ->
             val parts = e.split("|")
@@ -2201,13 +2096,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }.toMutableList()
     }
 
-    private fun storePresets(stick: Boolean, list: List<Pair<String, List<Pair<Int, Int>>>>) {
+    internal fun storePresets(stick: Boolean, list: List<Pair<String, List<Pair<Int, Int>>>>) {
         getSharedPreferences("scuf", MODE_PRIVATE).edit().putString(if (stick) "presets_s" else "presets_t",
             list.joinToString(";") { "${it.first.replace(";", " ").replace("|", " ")}|${ptsToStr(it.second)}" }).apply()
     }
 
     /** Demande confirmation puis efface un préréglage enregistré (la manette n'est pas modifiée). */
-    private fun supprimerPreset(stick: Boolean, nom: String) {
+    internal fun supprimerPreset(stick: Boolean, nom: String) {
         AlertDialog.Builder(this).setTitle("Supprimer « $nom » ?")
             .setMessage("Le préréglage est effacé du téléphone. La manette garde sa courbe actuelle.")
             .setPositiveButton("Supprimer") { _, _ ->
@@ -2228,7 +2123,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Liste des préréglages enregistrés, avec un bouton de suppression pour chacun. */
-    private fun mesPresetsCard(): View {
+    internal fun mesPresetsCard(): View {
         val v = mutableListOf<View>(title("Mes préréglages"))
         for (stick in listOf(true, false)) for ((nom, _) in savedPresets(stick)) {
             v.add(LinearLayout(this).apply {
@@ -2243,7 +2138,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return card(*v.toTypedArray())
     }
 
-    private fun buildPresetEditor(stick: Boolean, side: Int) {
+    internal fun buildPresetEditor(stick: Boolean, side: Int) {
         val key = (if (stick) "s" else "t") + side
         val nom = if (stick) (if (side == 0) "joystick gauche" else "joystick droit") else (if (side == 0) "gâchette gauche (L2)" else "gâchette droite (R2)")
         val read = if (stick) 0x63 else 0x65
@@ -2418,7 +2313,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Zones mortes (bloc 0x11 sticks / 0x15 gâchettes) : octet 1 = zone morte minimale, octet 3 = zone morte maximale (0 à 15 %). */
-    private fun deadzoneSliders(v: MutableList<View>, code: Int, side: Int) {
+    internal fun deadzoneSliders(v: MutableList<View>, code: Int, side: Int) {
         val int16 = zone16(code, side, 0); val ext16 = zone16(code, side, 2)
         v.add(liveSlider("Zone intérieure", 0, 255, minOf(int16, 255), "%") { x -> ecrireZone16(code, side, 0, x) })
         v.add(body("Début de course ignoré : plus bas = le stick réagit plus tôt."))
@@ -2443,10 +2338,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Zone sur 16 bits : octet de poids fort [hi], poids faible [hi+1]. */
-    private fun zone16(code: Int, side: Int, hi: Int): Int =
+    internal fun zone16(code: Int, side: Int, hi: Int): Int =
         (advByte(code, side, hi) ?: 0) * 256 + (advByte(code, side, hi + 1) ?: 0)
 
-    private fun saisirZone(code: Int, side: Int, hi: Int, actuel: Int) {
+    internal fun saisirZone(code: Int, side: Int, hi: Int, actuel: Int) {
         val et = EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             setText(actuel.toString()); selectAll()
@@ -2461,7 +2356,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }.setNegativeButton("Annuler", null).show()
     }
 
-    private fun ecrireZone16(code: Int, side: Int, hi: Int, x: Int) {
+    internal fun ecrireZone16(code: Int, side: Int, hi: Int, x: Int) {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val cle = "dz16Avant_${scufProfile}_${code}_$side"
         if (!prefs.contains(cle)) {
@@ -2484,7 +2379,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }, 1500)
     }
 
-    private fun remettreZones16(code: Int, side: Int) {
+    internal fun remettreZones16(code: Int, side: Int) {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val cle = "dz16Avant_${scufProfile}_${code}_$side"
         val o = (prefs.getString(cle, null) ?: return).split(",").mapNotNull { it.toIntOrNull() }
@@ -2496,7 +2391,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         toast("Octets remis : ${o.joinToString(" ")}")
     }
 
-    private fun remettreZones(code: Int, side: Int) {
+    internal fun remettreZones(code: Int, side: Int) {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val cle = "dzAvant_${scufProfile}_${code}_$side"
         val p = (prefs.getString(cle, null) ?: return).split(",").mapNotNull { it.toIntOrNull() }
@@ -2508,7 +2403,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         toast("Zones remises : intérieure ${p[0]} %, extérieure ${p[1]} %")
     }
 
-    private fun buildAdvanced(stick: Boolean) {
+    internal fun buildAdvanced(stick: Boolean) {
         val resolutions = listOf("8 bits", "10 bits", "12 bits")
         for (side in 0..1) {
             val nom = if (stick) (if (side == 0) "joystick gauche" else "joystick droit") else (if (side == 0) "gâchette gauche (L2)" else "gâchette droite (R2)")
@@ -2557,7 +2452,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
-    private fun buildPollingSection() {
+    internal fun buildPollingSection() {
         val actuel = pollingIdx?.let { "${ScufProtocol.POLLING_HZ.getOrNull(it) ?: "?"} Hz" } ?: "pas encore lu"
         content.addView(card(
             title("Taux de réponse (polling)"),
@@ -2573,45 +2468,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ))
     }
 
-    private fun compact(b: Button) {
-        b.minHeight = dp(36); b.minimumHeight = dp(36); b.minWidth = dp(64); b.minimumWidth = dp(64)
-        b.setPadding(dp(18), 0, dp(18), 0); b.stateListAnimator = null
-    }
-
-    /** Sous-menu : une barre fine et centrée. */
-    private fun subTabs(items: List<String>, selected: Int, onClick: (Int) -> Unit): View {
-        val barre = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; background = rounded(CARD, dp(18).toFloat()); setPadding(dp(3), dp(3), dp(3), dp(3))
-        }
-        items.forEachIndexed { i, nom ->
-            barre.addView(TextView(this).apply {
-                text = nom; textSize = 13f; gravity = Gravity.CENTER; setPadding(dp(18), 0, dp(18), 0)
-                background = rounded(if (i == selected) ACCENT else CARD, dp(15).toFloat())
-                setTextColor(if (i == selected) 0xFF000000.toInt() else TEXT)
-                setOnClickListener { onClick(i) }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(30)))
-        }
-        barre.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            .apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(2); bottomMargin = dp(8) }
-        return barre
-    }
-
-    private fun chipRow(items: List<String>, selected: Int, color: Int, onClick: (Int) -> Unit): View {
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, dp(8)) }
-        items.forEachIndexed { i, name ->
-            row.addView(Button(this).apply {
-                text = name; isAllCaps = false; textSize = 12.5f; compact(this)
-                background = rounded(if (i == selected) color else CHIP, dp(18).toFloat())
-                setTextColor(if (i == selected) 0xFF000000.toInt() else TEXT)
-                setOnClickListener { onClick(i) }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) })
-        }
-        return HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(row) }
-    }
-
     // ----- Boutons : schéma comme l'appli officielle -----
 
-    private fun physMap(): MutableMap<String, Int> {
+    internal fun physMap(): MutableMap<String, Int> {
         val m = mutableMapOf<String, Int>()
         getSharedPreferences("scuf", MODE_PRIVATE).getString("phys", "")!!.split(";").forEach { kv ->
             val p = kv.split("=", limit = 2)
@@ -2620,18 +2479,18 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return m
     }
 
-    private fun stdCode(name: String): Int? = outNames.entries.firstOrNull { it.value == name }?.key
+    internal fun stdCode(name: String): Int? = outNames.entries.firstOrNull { it.value == name }?.key
 
-    private fun slotInput(s: Slot): Int? = if (s.std != null) stdCode(s.std) else physMap()[s.id]
+    internal fun slotInput(s: Slot): Int? = if (s.std != null) stdCode(s.std) else physMap()[s.id]
 
-    private fun slotText(s: Slot): String {
+    internal fun slotText(s: Slot): String {
         val input = slotInput(s) ?: return if (s.std != null) s.std else "?"
         if (lastRemap.isEmpty()) return "…"
         val e = lastRemap.firstOrNull { it.first == input } ?: return "?"
         return e.second?.let { outName(it) } ?: "Désactivé"
     }
 
-    private fun slotModified(s: Slot): Boolean {
+    internal fun slotModified(s: Slot): Boolean {
         val input = slotInput(s) ?: return false
         val e = lastRemap.firstOrNull { it.first == input } ?: return false
         return if (s.std != null) e.second != input else e.second != null
@@ -2639,12 +2498,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ----- Inversion des gâchettes -----
 
-    private var inversionSwitch: android.widget.Switch? = null
+    internal var inversionSwitch: android.widget.Switch? = null
     /** Profil de la dernière table d'assignation reçue de la manette (-1 : aucune depuis l'ouverture). */
-    private var remapProfile = -1
+    internal var remapProfile = -1
 
     /** L2 et R2 sont-ils croisés ? null tant que la table de ce profil n'a pas été lue. */
-    private fun gachettesInversees(): Boolean? {
+    internal fun gachettesInversees(): Boolean? {
         val l2 = stdCode("L2") ?: return null
         val r2 = stdCode("R2") ?: return null
         if (remapProfile != scufProfile) return null
@@ -2653,7 +2512,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return table[l2] == r2 && table[r2] == l2
     }
 
-    private fun inverserGachettes(on: Boolean) {
+    internal fun inverserGachettes(on: Boolean) {
         val l2 = stdCode("L2")
         val r2 = stdCode("R2")
         if (l2 == null || r2 == null || !scuf.ready) {
@@ -2669,7 +2528,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         main.postDelayed({ majInversion() }, 3000)
     }
 
-    private fun majInversion() {
+    internal fun majInversion() {
         val sw = inversionSwitch ?: return
         val etat = gachettesInversees()
         sw.setOnCheckedChangeListener(null)
@@ -2678,7 +2537,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         sw.setOnCheckedChangeListener { _, c -> inverserGachettes(c) }
     }
 
-    private fun updateLayout() {
+    internal fun updateLayout() {
         majInversion()
         val v = controllerView ?: return
         val slots = ScufLayout.SLOTS[scufSection] ?: return
@@ -2688,7 +2547,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         v.invalidate()
     }
 
-    private fun buildLayoutSection(sec: Int) {
+    internal fun buildLayoutSection(sec: Int) {
         val slots = ScufLayout.SLOTS[sec] ?: return
         val v = ControllerView(this, slots, sec == 0) { onSlotTap(it) }
         controllerView = v
@@ -2701,7 +2560,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             .apply { gravity = Gravity.CENTER })
     }
 
-    private fun onSlotTap(s: Slot) {
+    internal fun onSlotTap(s: Slot) {
         val input = slotInput(s)
         if (input == null) {
             AlertDialog.Builder(this).setTitle(s.label)
@@ -2714,7 +2573,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Choix de l'action d'un bouton : groupes, couleurs de l'appli, action actuelle mise en évidence. */
-    private fun chooseAction(slot: Slot, input: Int) {
+    internal fun chooseAction(slot: Slot, input: Int) {
         val current = lastRemap.firstOrNull { it.first == input }?.second
         val profile = scufProfile
         val groups = listOf(
@@ -2787,7 +2646,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         dialog?.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(ACCENT)
     }
 
-    private fun buildScufAdvanced() {
+    internal fun buildScufAdvanced() {
 
         configBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(card(title("Configuration lue dans la manette"), configBox!!,
@@ -2801,11 +2660,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content.addView(card(title("Journal des échanges"), bleLogText!!))
     }
 
-    private fun outName(o: Int) = outNames[o] ?: "Action ${hex2(o)}"
-    private fun inName(i: Int) = inNames[i] ?: if (i >= 0x11) "Bouton suppl. ${hex2(i)}" else "Bouton ${outName(i)}"
+    internal fun outName(o: Int) = outNames[o] ?: "Action ${hex2(o)}"
+    internal fun inName(i: Int) = inNames[i] ?: if (i >= 0x11) "Bouton suppl. ${hex2(i)}" else "Bouton ${outName(i)}"
 
     /** Pour chaque action, les boutons qui la déclenchent. */
-    private fun formatRemap(): String {
+    internal fun formatRemap(): String {
         if (lastRemap.isEmpty()) return "Aucune table lue pour l'instant."
         val byOut = lastRemap.filter { it.second != null }.groupBy({ it.second!! }, { it.first })
         val lines = byOut.keys.sorted().map { o ->
@@ -2820,12 +2679,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ----- Sauvegarde de l'état de l'appli (survit à la fermeture) -----
 
-    private fun ptsToStr(p: List<Pair<Int, Int>>) = p.joinToString(",") { "${it.first}:${it.second}" }
-    private fun strToPts(s: String): List<Pair<Int, Int>>? = s.split(",").mapNotNull {
+    internal fun ptsToStr(p: List<Pair<Int, Int>>) = p.joinToString(",") { "${it.first}:${it.second}" }
+    internal fun strToPts(s: String): List<Pair<Int, Int>>? = s.split(",").mapNotNull {
         val a = it.split(":"); if (a.size == 2) a[0].toIntOrNull()?.let { x -> a[1].toIntOrNull()?.let { y -> x to y } } else null
     }.takeIf { it.size == 11 }
 
-    private fun saveState() {
+    internal fun saveState() {
         val e = getSharedPreferences("etat", MODE_PRIVATE).edit()
         e.putInt("section", scufSection).putInt("profil", scufProfile).putInt("stickSub", stickSub).putInt("trigSub", trigSub)
         e.putString("presetSel", presetSel.entries.joinToString(";") { "${it.key}=${it.value}" })
@@ -2844,7 +2703,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         e.apply()
     }
 
-    private fun loadState() {
+    internal fun loadState() {
         val pr = getSharedPreferences("etat", MODE_PRIVATE)
         scufSection = pr.getInt("section", 0).coerceIn(0, 3); scufProfile = pr.getInt("profil", 0).coerceIn(0, 2)
         stickSub = pr.getInt("stickSub", 0).coerceIn(0, 1)
@@ -2883,7 +2742,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scufInfos = pr.getString("infosStd", null)?.split(";")?.mapNotNull { p -> p.split("=").takeIf { it.size == 2 && it[0].isNotEmpty() }?.let { it[0] to it[1] } }?.toMap() ?: emptyMap()
     }
 
-    private fun loadNames() {
+    internal fun loadNames() {
         val pr = getSharedPreferences("scuf", MODE_PRIVATE)
         fun load(key: String, into: MutableMap<Int, String>) {
             pr.getString(key, "")!!.split(";").forEach { kv ->
@@ -2894,23 +2753,23 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         load("out", outNames); load("in", inNames)
     }
 
-    private fun saveNames() {
+    internal fun saveNames() {
         getSharedPreferences("scuf", MODE_PRIVATE).edit()
             .putString("out", outNames.entries.joinToString(";") { "${it.key}=${it.value}" })
             .putString("in", inNames.entries.joinToString(";") { "${it.key}=${it.value}" })
             .apply()
     }
 
-    private val OUT_CHOICES = arrayOf("Croix", "Rond", "Carré", "Triangle", "L1", "R1", "L2", "R2", "L3", "R3",
+    internal val OUT_CHOICES = arrayOf("Croix", "Rond", "Carré", "Triangle", "L1", "R1", "L2", "R2", "L3", "R3",
         "Haut", "Bas", "Gauche", "Droite", "Options", "Create", "PS", "Pavé tactile", "Muet", "Désactivé")
-    private val IN_CHOICES = arrayOf("Palette P1 (gauche ext.)", "Palette P2 (gauche int.)", "Palette P3 (droite int.)",
+    internal val IN_CHOICES = arrayOf("Palette P1 (gauche ext.)", "Palette P2 (gauche int.)", "Palette P3 (droite int.)",
         "Palette P4 (droite ext.)", "SAX gauche", "SAX droit", "Touche G1", "Touche G2", "Touche G3", "Touche G4", "Touche G5",
         "Bouton de profil", "Autre")
 
-    private fun allOutputs(): List<Int> = ((0x01..0x10) + listOf(0x81) + lastRemap.mapNotNull { it.second }).distinct()
+    internal fun allOutputs(): List<Int> = ((0x01..0x10) + listOf(0x81) + lastRemap.mapNotNull { it.second }).distinct()
         .sortedWith(compareBy<Int>({ OUT_CHOICES.indexOf(outNames[it]).let { i -> if (i < 0) OUT_CHOICES.size else i } }, { it }))
 
-    private fun nameDialog(action: Boolean) {
+    internal fun nameDialog(action: Boolean) {
         val codes = if (action) allOutputs() else (0x01..0x1D).toList()
         val labels = codes.map { (if (action) outName(it) else inName(it)) + "  (" + hex2(it) + ")" }.toTypedArray()
         AlertDialog.Builder(this).setTitle(if (action) "Quelle action nommer ?" else "Quel bouton nommer ?")
@@ -2931,7 +2790,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     // Sauvegarde de la table d'un profil avant une série d'écritures risquées, pour pouvoir la remettre.
-    private fun checkRestore(profile: Int, table: List<Pair<Int, Int?>>) {
+    internal fun checkRestore(profile: Int, table: List<Pair<Int, Int?>>) {
         val pr = getSharedPreferences("scuf", MODE_PRIVATE)
         // Réparation unique : l'assistant de la v1.2 a pu assigner toutes les palettes du profil 3 à 0x01.
         if (profile == 2 && !pr.getBoolean("fix396", false) && ScufProtocol.clavier.containsKey(0x18)) {
@@ -2964,9 +2823,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     // ----- Maintien en arrière-plan : tant que la manette est connectée et qu'un changement automatique est actif, un service de premier plan garde l'appli vivante écran éteint -----
-    private var maintienDemande = false
+    internal var maintienDemande = false
 
-    private fun majMaintien(demander: Boolean = false) {
+    internal fun majMaintien(demander: Boolean = false) {
         val veut = scuf.ready && (gachettesSuiviActif() || sticksSuiviActif())
         val i = android.content.Intent(this, SuiviService::class.java)
         try {
@@ -2985,7 +2844,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Une seule fois : rappelle de mettre l'appli « Sans restriction » dans l'économie d'énergie, sinon certains téléphones la coupent quand même. */
-    private fun infoMaintien() {
+    internal fun infoMaintien() {
         val pf = getSharedPreferences("etat", MODE_PRIVATE)
         if (pf.getBoolean("maintienInfo", false)) return
         pf.edit().putBoolean("maintienInfo", true).apply()
@@ -2998,7 +2857,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Reconnecte automatiquement la dernière manette SCUF utilisée. */
-    private fun autoConnect() {
+    internal fun autoConnect() {
         val addr = getSharedPreferences("scuf", MODE_PRIVATE).getString("addr", null) ?: return
         if (Build.VERSION.SDK_INT >= 31 &&
             checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
@@ -3007,7 +2866,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { scuf.connect(adapter.getRemoteDevice(addr)) } catch (_: Exception) { }
     }
 
-    private fun pickDevice() {
+    internal fun pickDevice() {
         if (Build.VERSION.SDK_INT >= 31 &&
             checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 42)
@@ -3112,22 +2971,22 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
-    private fun cfgKey(code: Int, profile: Int, side: Int) = "$code:$profile:$side"
+    internal fun cfgKey(code: Int, profile: Int, side: Int) = "$code:$profile:$side"
 
-    private fun readConfig(profile: Int) {
+    internal fun readConfig(profile: Int) {
         scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD))
         scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
         scuf.send(ScufProtocol.readRemap(profile))
         for (side in 0..1) for (c in ScufProtocol.SIDE_READS) scuf.send(ScufProtocol.read(c, profile, side))
     }
 
-    private fun scheduleRefresh() {
+    internal fun scheduleRefresh() {
         main.removeCallbacks(refreshCfg); main.postDelayed(refreshCfg, 150)
     }
 
-    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    internal val main = android.os.Handler(android.os.Looper.getMainLooper())
 
-    private fun asciiRun(p: ByteArray): String? {
+    internal fun asciiRun(p: ByteArray): String? {
         var best = ""; var cur = StringBuilder()
         for (b in p) {
             val v = b.toInt() and 0xFF
@@ -3137,7 +2996,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return best.takeIf { it.length >= 6 }
     }
 
-    private fun points(p: ByteArray?): List<Pair<Int, Int>>? {
+    internal fun points(p: ByteArray?): List<Pair<Int, Int>>? {
         if (p == null || p.size < 4 || p[2].toInt() != 0) return null
         val n = p[3].toInt() and 0xFF
         val out = mutableListOf<Pair<Int, Int>>()
@@ -3149,10 +3008,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return out
     }
 
-    private fun rawData(p: ByteArray?): String =
+    internal fun rawData(p: ByteArray?): String =
         if (p == null) "—" else if (p.size > 3) ScufProtocol.hex(p.copyOfRange(3, p.size)) else "(vide)"
 
-    private fun refreshConfig() {
+    internal fun refreshConfig() {
         val box = configBox ?: return
         box.removeAllViews()
         if (!scuf.ready && cfg.isEmpty()) {
@@ -3185,10 +3044,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         box.addView(body(formatRemap()))
     }
 
-    private fun stickPoints(side: Int): List<Pair<Int, Int>> = adapterRaideur(stickBase(side), "stick", side)
+    internal fun stickPoints(side: Int): List<Pair<Int, Int>> = adapterRaideur(stickBase(side), "stick", side)
 
     /** Forme du stick sans adaptation à la raideur. */
-    private fun stickBase(side: Int): List<Pair<Int, Int>> {
+    internal fun stickBase(side: Int): List<Pair<Int, Int>> {
         val curve = Curve.values()[stickType[side]]
         val pts = mutableListOf(0 to 0)
         var prev = 0
@@ -3203,22 +3062,22 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Adapte une forme de préréglage à la raideur réglée du côté (Réglable, Très raide, Ultra raide) : la raideur agit d'abord, puis la forme. */
-    private fun adapterRaideur(pts: List<Pair<Int, Int>>, kind: String, side: Int): List<Pair<Int, Int>> {
+    internal fun adapterRaideur(pts: List<Pair<Int, Int>>, kind: String, side: Int): List<Pair<Int, Int>> {
         val raide = courbePerso(scufProfile, kind, side) ?: return pts
         return CurvePoints.even(CurvePoints.compose(raide, pts))
     }
 
-    private val trigMode = intArrayOf(0, 0)
-    private val trigStart = intArrayOf(0, 0)
-    private val trigEnd = intArrayOf(100, 100)
-    private val TRIG_MODES = arrayOf("Linéaire", "Course courte (100 % à mi-course)", "Instantanée (hair trigger)", "Progressive (précise au début)")
+    internal val trigMode = intArrayOf(0, 0)
+    internal val trigStart = intArrayOf(0, 0)
+    internal val trigEnd = intArrayOf(100, 100)
+    internal val TRIG_MODES = arrayOf("Linéaire", "Course courte (100 % à mi-course)", "Instantanée (hair trigger)", "Progressive (précise au début)")
     // Modes de gâchette puis mêmes formes que les sticks (indices >= TRIG_MODES.size)
-    private val TRIG_ALL: List<String> = TRIG_MODES.toList() + Curve.values().map { "Forme : " + it.label }
+    internal val TRIG_ALL: List<String> = TRIG_MODES.toList() + Curve.values().map { "Forme : " + it.label }
 
-    private fun triggerPoints(side: Int): List<Pair<Int, Int>> = adapterRaideur(triggerBase(side), "trig", side)
+    internal fun triggerPoints(side: Int): List<Pair<Int, Int>> = adapterRaideur(triggerBase(side), "trig", side)
 
     /** Forme de la gâchette sans adaptation à la raideur. */
-    private fun triggerBase(side: Int): List<Pair<Int, Int>> {
+    internal fun triggerBase(side: Int): List<Pair<Int, Int>> {
         val pts = mutableListOf(0 to 0)
         var prev = 0
         for (x in 10..90 step 10) {
@@ -3240,7 +3099,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return pts
     }
 
-    private fun writeTriggerCurve(side: Int, pts: List<Pair<Int, Int>>) {
+    internal fun writeTriggerCurve(side: Int, pts: List<Pair<Int, Int>>) {
         val args = mutableListOf(scufProfile, side, pts.size)
         pts.forEach { args.add(it.first); args.add(it.second) }
         scuf.send(ScufProtocol.read(0x66, *args.toIntArray()))
@@ -3248,11 +3107,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Course courte : 100 % atteint à mi-course. Course longue : course complète linéaire. */
-    private fun travelPoints(short: Boolean): List<Pair<Int, Int>> =
+    internal fun travelPoints(short: Boolean): List<Pair<Int, Int>> =
         (0..100 step 10).map { x -> x to (if (short) (x * 2).coerceAtMost(100) else x) }
 
     /** Reconnaît la course à partir de la courbe enregistrée : 0 = longue, 1 = courte, 2 = personnalisée, -1 = inconnue. */
-    private fun travelType(pts: List<Pair<Int, Int>>?): Int {
+    internal fun travelType(pts: List<Pair<Int, Int>>?): Int {
         if (pts == null || pts.size != 11) return -1
         if (pts.all { (x, y) -> Math.abs(y - x) <= 3 }) return 0
         val atteint = pts.firstOrNull { it.second >= 98 }?.first ?: 100
@@ -3260,10 +3119,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return if (croissante && atteint <= 60) 1 else 2
     }
 
-    private fun versTCourbe(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
+    internal fun versTCourbe(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
 
     /** Relit les zones et l'anti-dérive après l'application ; ce qui n'a pas été gardé est renvoyé une fois, puis l'écran est rafraîchi. */
-    private fun verifierZones(zones: List<Triple<Int, Int, Int>>, prop: JSONObject?) {
+    internal fun verifierZones(zones: List<Triple<Int, Int, Int>>, prop: JSONObject?) {
         var repris = 0
         for ((code, sd, z) in zones) if (zone16(code, sd, 0) != z) { ecrireZone16(code, sd, 0, z); repris++ }
         if (prop != null) for (sd in 0..1) {
@@ -3276,16 +3135,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ----- Préréglages de jeu : un interrupteur applique tous les réglages (valeurs choisies pour le jeu, pas un calcul de l'appli) -----
 
-    private val gachetteTenue = BooleanArray(2)
-    private val gachetteVal = FloatArray(2)
-    private var dernierAuto = 0L
-    private var dernierSignal = 0L
-    private var infoMaj = 0L
-    private var dernierChangementGachette = "aucun pour l'instant"
-    private var suiviInfo: TextView? = null
-    private val actionVoulue = arrayOfNulls<String>(2)
-    private val autoPlanifie = Runnable { appliquerVoulues() }
-    private val infoTick = object : Runnable {
+    internal val gachetteTenue = BooleanArray(2)
+    internal val gachetteVal = FloatArray(2)
+    internal var dernierAuto = 0L
+    internal var dernierSignal = 0L
+    internal var infoMaj = 0L
+    internal var dernierChangementGachette = "aucun pour l'instant"
+    internal var suiviInfo: TextView? = null
+    internal val actionVoulue = arrayOfNulls<String>(2)
+    internal val autoPlanifie = Runnable { appliquerVoulues() }
+    internal val infoTick = object : Runnable {
         override fun run() {
             val t = suiviInfo ?: return
             if (!t.isAttachedToWindow) return
@@ -3294,10 +3153,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
-    private fun heure(): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.FRANCE).format(java.util.Date())
+    internal fun heure(): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.FRANCE).format(java.util.Date())
 
     /** Ligne d'état de la carte « Action de chaque gâchette » : valeurs en direct et dernier changement automatique. */
-    private fun majInfoSuivi(force: Boolean = false) {
+    internal fun majInfoSuivi(force: Boolean = false) {
         val t = suiviInfo ?: return
         val now = System.currentTimeMillis()
         if (!force && now - infoMaj < 150) return
@@ -3312,7 +3171,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
      * Tenue : l'autre gâchette passe à l'action « quand je tiens » ; lâchée : à l'action « quand je lâche ».
      * Seuils 35 % (tenue) et 10 % (lâchée) pour éviter les rebonds.
      */
-    private fun suiviGachettes() {
+    internal fun suiviGachettes() {
         for (s in 0..1) {
             val v = gachetteVal[s]
             val tenue = v > 0.35f
@@ -3332,20 +3191,20 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
-    private val autreStickPousse = BooleanArray(2)
+    internal val autreStickPousse = BooleanArray(2)
 
     /** Action qu'un stick garde parce qu'une autre source (L2, R2 ou l'autre stick) est encore tenue ; null si aucune. Évite de revenir à la base alors qu'on tient toujours une autre gâchette. */
-    private fun regleEncoreTenue(st: Int): String? {
+    internal fun regleEncoreTenue(st: Int): String? {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val pr = scufProfile
         for (src in 0..1) if (gachetteTenue[src]) prefs.getString("sTient_${pr}_${src}_$st", null)?.let { return it }
         if (autreStickPousse[1 - st]) prefs.getString("sPousse_${pr}_$st", null)?.let { return it }
         return null
     }
-    private val autreStickDepuis = LongArray(2)
+    internal val autreStickDepuis = LongArray(2)
 
     /** Action qu'une gâchette garde parce qu'une autre source est encore active (l'autre gâchette tenue, ou un stick poussé qui a une règle pour elle) ; null si aucune. */
-    private fun gachetteGardee(c: Int): String? {
+    internal fun gachetteGardee(c: Int): String? {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val pr = scufProfile
         if (gachetteTenue[1 - c]) prefs.getString("tient_${pr}_${1 - c}", null)?.let { return it }
@@ -3357,7 +3216,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
      * Suivi du mouvement des sticks : quand un stick est poussé (plus de 50 % pendant 0,3 s) ou revient au repos (moins de 15 % pendant 0,5 s),
      * l'autre stick passe à l'action prévue (réglages sPousse_ et sRepos_ du stick visé). Les seuils et les délais évitent de changer à chaque va-et-vient.
      */
-    private fun suiviSticks(amplitude: FloatArray) {
+    internal fun suiviSticks(amplitude: FloatArray) {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val pr = scufProfile
         val maintenant = System.currentTimeMillis()
@@ -3384,45 +3243,45 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ----- Sticks : actions, réglages par jeu et changement quand une gâchette est tenue ou que l'autre stick est poussé -----
 
     /** Réglages précis qui ne changent jamais d'action tout seuls (« jeu|stick|réglage ») : le tir ultra précis du stick droit de 2K26. */
-    private val REGLAGES_SANS_REGLES = setOf("nba2k26|1|tirultra", "nba2k26|1|cap_concave", "nba2k26|1|cap_dome", "nba2k26|1|cap_creux")
+    internal val REGLAGES_SANS_REGLES = setOf("nba2k26|1|tirultra", "nba2k26|1|cap_concave", "nba2k26|1|cap_dome", "nba2k26|1|cap_creux")
 
-    private fun nomStickObj(o: String): String = when (o) { "precis" -> "précis"; "equilibre" -> "équilibré"; else -> "vif" }
+    internal fun nomStickObj(o: String): String = when (o) { "precis" -> "précis"; "equilibre" -> "équilibré"; else -> "vif" }
 
     // ----- Capuchon de chaque stick : type (concave, dôme, creux) et hauteur (court, long), choisis dans la carte « Action de chaque stick » -----
-    private fun capuchonType(pr: Int, side: Int): String? = getSharedPreferences("etat", MODE_PRIVATE).getString("capType_${pr}_$side", null)
-    private fun capuchonHauteur(pr: Int, side: Int): String? = getSharedPreferences("etat", MODE_PRIVATE).getString("capHaut_${pr}_$side", null)
+    internal fun capuchonType(pr: Int, side: Int): String? = getSharedPreferences("etat", MODE_PRIVATE).getString("capType_${pr}_$side", null)
+    internal fun capuchonHauteur(pr: Int, side: Int): String? = getSharedPreferences("etat", MODE_PRIVATE).getString("capHaut_${pr}_$side", null)
 
     /**
      * Décalage de la hauteur de la courbe selon la hauteur du stick : un stick court fait un grand mouvement pour un petit geste du pouce, donc courbe plus basse ;
      * un stick long demande plus de débattement, donc courbe plus haute. Appliqué à toutes les courbes de ce stick (hypothèse à vérifier en jeu).
      */
-    private fun ajusteHauteur(pr: Int, side: Int): Int = when (capuchonHauteur(pr, side)) { "court" -> -6; "long" -> 6; else -> 0 }
+    internal fun ajusteHauteur(pr: Int, side: Int): Int = when (capuchonHauteur(pr, side)) { "court" -> -6; "long" -> 6; else -> 0 }
 
     /** Décalage selon le type : le concave cale le pouce (courbe un peu plus haute), le creux un peu moins, le dôme laisse glisser pour les corrections fines (plus basse). */
-    private fun ajusteType(type: String?): Int = when (type) { "concave" -> 4; "creux" -> 2; "dome" -> -4; else -> 0 }
+    internal fun ajusteType(type: String?): Int = when (type) { "concave" -> 4; "creux" -> 2; "dome" -> -4; else -> 0 }
 
-    private fun nomType(type: String?): String = when (type) { "concave" -> "concave"; "dome" -> "dôme"; "creux" -> "creux"; else -> "" }
+    internal fun nomType(type: String?): String = when (type) { "concave" -> "concave"; "dome" -> "dôme"; "creux" -> "creux"; else -> "" }
 
     /** Préréglage d'un jeu avec son changement automatique (id « auto ») : la base du jeu, et une variante quand L2 / R2 est tenue ou que l'autre stick est poussé. Remplit les menus « Quand je… passe à ». */
-    private fun autoJeu(jeu: String, side: Int): ReglageStick {
+    internal fun autoJeu(jeu: String, side: Int): ReglageStick {
         val g = reglesDefaut(jeu, side)
         val base = OBJECTIFS_JEU[jeu]?.let { if (side == 0) it.first else it.second } ?: "equilibre"
         return ReglageStick(jeu, side, "auto", "préréglage du jeu avec changements automatiques (L2 : ${nomStickObj(g[0])}, R2 : ${nomStickObj(g[1])}, autre stick : ${nomStickObj(g[2])})", base, null, null, 0, g)
     }
 
     /** Préréglage d'un jeu pour un type de capuchon (id « cap_concave », « cap_dome » ou « cap_creux ») : objectif et variante propres au jeu, décalage de courbe propre au type. */
-    private fun capJeu(jeu: String, side: Int, type: String, desc: String, base: String, declencheur: Int? = null, variante: String? = null) =
+    internal fun capJeu(jeu: String, side: Int, type: String, desc: String, base: String, declencheur: Int? = null, variante: String? = null) =
         ReglageStick(jeu, side, "cap_$type", "stick ${nomType(type)} : $desc", base, declencheur, variante, ajusteType(type),
             (0..2).map { d -> if (d == declencheur && variante != null) variante else reglesDefaut(jeu, side)[d] })
 
     /** Tir ultra précis pour un type de capuchon : courbe un cran plus douce que « Précis » (en plus du décalage du type), aucun changement automatique. */
-    private fun capUltra(jeu: String, side: Int, type: String) =
+    internal fun capUltra(jeu: String, side: Int, type: String) =
         ReglageStick(jeu, side, "cap_$type", "stick ${nomType(type)} : tir ultra précis, rien ne change pendant le tir", "precis", null, null, ajusteType(type) - 6, null)
 
     /**
      * Réglage de stick par identifiant : celui de la liste, ou « cap » = le préréglage du jeu adapté au type de capuchon choisi pour ce stick (null tant que le type n'est pas choisi).
      */
-    private fun reglageDe(jeuId: String, side: Int, reglageId: String): ReglageStick? {
+    internal fun reglageDe(jeuId: String, side: Int, reglageId: String): ReglageStick? {
         REGLAGES_STICKS.firstOrNull { it.jeu == jeuId && it.side == side && it.id == reglageId }?.let { return it }
         if (reglageId != "cap") return null
         val type = capuchonType(scufProfile, side) ?: return null
@@ -3432,7 +3291,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Réglage de stick d'un jeu pour un pack (null = préréglage du jeu) : celui du pack, sinon celui du type de capuchon, sinon les changements automatiques du jeu. */
-    private fun reglageStickPack(g: JeuReglage, side: Int, pack: PackJeu?): ReglageStick? {
+    internal fun reglageStickPack(g: JeuReglage, side: Int, pack: PackJeu?): ReglageStick? {
         val rid0 = (if (side == 0) pack?.sg else pack?.sd).orEmpty()
         val rid = if (rid0.isEmpty()) (if (capuchonType(scufProfile, side) != null) "cap" else (STICK_DEFAUT_JEU["${g.id}|$side"] ?: "auto")) else rid0
         return reglageDe(g.id, side, rid)
@@ -3440,7 +3299,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ----- Valeur d'une règle (menus « Quand je… passe à ») : une action seule (« precis », « tir »…) ou une entrée 🎮 d'un jeu, « jeu:réglage » (« jeu:base » = préréglage du jeu) -----
 
-    private fun regleStickDe(valeur: String, side: Int): RegleStick? {
+    internal fun regleStickDe(valeur: String, side: Int): RegleStick? {
         ACTIONS_STICK.firstOrNull { it.id == valeur }?.let { return RegleStick(it.id, null, null, it.nom) }
         val rid = valeur.substringAfter(":", "")
         val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == valeur.substringBefore(":") } ?: return null
@@ -3451,13 +3310,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Valeur de règle d'une entrée de stick : « jeu:réglage » ; le préréglage d'un jeu et ses changements automatiques sont « jeu:base ». */
-    private fun cleStick(jeuId: String, reglage: ReglageStick?): String = "$jeuId:${if (reglage == null || reglage.id == "auto") "base" else reglage.id}"
+    internal fun cleStick(jeuId: String, reglage: ReglageStick?): String = "$jeuId:${if (reglage == null || reglage.id == "auto") "base" else reglage.id}"
 
     /**
      * Entrée 🎮 du jeu qui correspond à une action de stick, pour remplir un menu : le préréglage du jeu si c'est sa base, sinon un réglage du jeu de même base
      * (celui de la source d'abord, puis un réglage simple) ; l'action seule s'il n'y en a pas.
      */
-    private fun cleStickPourAction(jeuId: String, side: Int, action: String?, source: Int): String? {
+    internal fun cleStickPourAction(jeuId: String, side: Int, action: String?, source: Int): String? {
         if (action == null) return null
         if (baseStickDuJeu(jeuId, side) == action) return "$jeuId:base"
         val candidats = REGLAGES_STICKS.filter { it.jeu == jeuId && it.side == side && it.base == action && !it.id.startsWith("auto") && !it.id.startsWith("cap_") && it.id != "tournoi" }
@@ -3465,7 +3324,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return if (r != null) "$jeuId:${r.id}" else action
     }
 
-    private fun regleGachetteDe(valeur: String, cible: Int): RegleGachette? {
+    internal fun regleGachetteDe(valeur: String, cible: Int): RegleGachette? {
         ACTIONS_GACHETTE.firstOrNull { it.id == valeur }?.let { return RegleGachette(it.id, null, null, nomAction(cible, it)) }
         val rid = valeur.substringAfter(":", "")
         val jeu = JEUX_REGLAGE.firstOrNull { it.id == valeur.substringBefore(":") } ?: return null
@@ -3476,7 +3335,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Remplit tout de suite les menus « Quand je… passe à » des sticks pour un jeu et un pack : préférences seulement, sans attendre la lecture de la manette. */
-    private fun remplirReglesSticks(g: JeuReglage, pack: PackJeu?) {
+    internal fun remplirReglesSticks(g: JeuReglage, pack: PackJeu?) {
         val pr = scufProfile
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         for (side in 0..1) {
@@ -3491,7 +3350,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
      * Écrit les règles d'un stick (menus « Quand je… passe à ») : une action par source (L2, R2, l'autre stick), relâchée = retour à la base du réglage.
      * « completer » remplit les sources que le réglage ne prévoit pas avec les changements automatiques du jeu : aucun menu ne reste à « Rien » à l'activation d'un jeu.
      */
-    private fun ecrireReglesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, reglage: ReglageStick?, completer: Boolean) {
+    internal fun ecrireReglesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, reglage: ReglageStick?, completer: Boolean) {
         // Stick sans règles (ex. les rapports de F1) : les menus « Quand je… passe à » sont vidés
         if ("$jeuId|$side" in STICKS_SANS_REGLES || (reglage != null && "$jeuId|$side|${reglage.id}" in REGLAGES_SANS_REGLES)) {
             for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
@@ -3516,7 +3375,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Le premier réglage de chaque stick vient du préréglage du jeu (OBJECTIFS_JEU) ; ceux-ci sont d'autres façons de jouer (hypothèses d'après les commandes des jeux, à vérifier en jeu). */
-    private val REGLAGES_STICKS_BASE = listOf(
+    internal val REGLAGES_STICKS_BASE = listOf(
         ReglageStick("fc24", 0, "dribble", "Dribble fin, vif au sprint (R2)", "precis", 1, "reactif"),
         ReglageStick("fc24", 0, "defense", "Défense contrôlée, précise en jockey (L2)", "equilibre", 0, "precis"),
         ReglageStick("fc24", 1, "feintes", "Feintes vives", "reactif"),
@@ -3708,10 +3567,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     )
 
     /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
-    private val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() }
+    internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() }
 
     /** Rôle de chaque stick dans chaque jeu (d'après les noms des réglages), pour nommer les réglages créés. */
-    private val ROLES_STICK = mapOf(
+    internal val ROLES_STICK = mapOf(
         "fc24|0" to "Dribble / déplacement", "fc24|1" to "Feintes", "f1|0" to "Direction", "f1|1" to "Rapports",
         "dav|0" to "Déplacement", "dav|1" to "Caméra", "w3|0" to "Déplacement", "w3|1" to "Caméra",
         "nba2k26|0" to "Dribble / défense", "nba2k26|1" to "Tir / feinte", "swo|0" to "Déplacement", "swo|1" to "Caméra",
@@ -3723,7 +3582,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
      * Réglage « tournoi » du stick gauche : celui du pack (vif, précis quand L2 ou R2 est tenue) avec, en plus, le changement automatique de l'autre stick (précis quand il est poussé).
      * Il porte les trois sources à la fois (L2, R2, autre stick) ; la source que le pack ne règle pas garde le changement automatique du jeu.
      */
-    private fun reglagesTournoi(): List<ReglageStick> = mapOf("fc24" to "vifjockey", "dav" to "vifvisee", "w3" to "vifparade", "nba2k26" to "vifprotec", "swo" to "vifvisee", "horizon" to "vifarc", "cp2077" to "vifvisee").mapNotNull { (jeu, rid) ->
+    internal fun reglagesTournoi(): List<ReglageStick> = mapOf("fc24" to "vifjockey", "dav" to "vifvisee", "w3" to "vifparade", "nba2k26" to "vifprotec", "swo" to "vifvisee", "horizon" to "vifarc", "cp2077" to "vifvisee").mapNotNull { (jeu, rid) ->
         val v = REGLAGES_STICKS_BASE.firstOrNull { it.jeu == jeu && it.side == 0 && it.id == rid } ?: return@mapNotNull null
         val d = v.declencheur ?: return@mapNotNull null
         val jeuxRegles = reglesDefaut(jeu, 0)
@@ -3731,8 +3590,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ReglageStick(jeu, 0, "tournoi", "Tournoi : ${v.nom.substringBefore(" (")}, précis aussi quand l'autre stick est poussé", v.base, null, null, 0, regles)
     }
 
-    private fun plusVifStick(x: String) = if (x == "precis") "equilibre" else "reactif"
-    private fun plusFinStick(x: String) = if (x == "reactif") "equilibre" else "precis"
+    internal fun plusVifStick(x: String) = if (x == "precis") "equilibre" else "reactif"
+    internal fun plusFinStick(x: String) = if (x == "reactif") "equilibre" else "precis"
 
     /**
      * Réglages de stick créés à partir des données déjà là (objectif, changements automatiques et réglages de chaque jeu), pas copiés d'ailleurs : hypothèses à vérifier en jeu.
@@ -3740,7 +3599,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
      * 2. une variante pour chaque source (L2, R2, autre stick) qui n'en avait pas encore dans ce jeu ;
      * 3. un réglage seul pour chaque objectif (précis, équilibré, vif) qui n'en avait pas.
      */
-    private fun reglagesSticksPlus(): List<ReglageStick> {
+    internal fun reglagesSticksPlus(): List<ReglageStick> {
         val plus = ArrayList<ReglageStick>()
         val sources = listOf("quand L2 est tenue", "quand R2 est tenue", "quand l'autre stick est poussé")
         for (jeu in OBJECTIFS_JEU.keys) for (side in 0..1) {
@@ -3769,12 +3628,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return plus
     }
 
-    private val stickVoulu = arrayOfNulls<String>(2)
-    private val raisonStick = arrayOfNulls<String>(2)
-    private var dernierChangementStick = "aucun pour l'instant"
+    internal val stickVoulu = arrayOfNulls<String>(2)
+    internal val raisonStick = arrayOfNulls<String>(2)
+    internal var dernierChangementStick = "aucun pour l'instant"
 
     /** Demande l'action d'un stick, dans la même file que les gâchettes (une écriture toutes les 2,5 s au plus). */
-    private fun demanderStick(side: Int, id: String, raison: String) {
+    internal fun demanderStick(side: Int, id: String, raison: String) {
         stickVoulu[side] = id; raisonStick[side] = raison
         appliquerVoulues()
     }
@@ -3783,7 +3642,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
      * Applique à un stick l'action choisie (précis, équilibré, vif) : couches de courbe, forme et préréglage nommé, puis écrit dans la manette (codes connus seulement).
      * id = null : l'action est détachée, les réglages actuels restent. Un choix explicite peut être le réglage d'un jeu, avec sa variante quand une gâchette est tenue.
      */
-    private fun actionStickAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false, completer: Boolean = false) {
+    internal fun actionStickAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false, completer: Boolean = false) {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_STICK.firstOrNull { it.id == id }
@@ -3837,7 +3696,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Carte en haut de la page Sticks : action de chaque stick, réglages de chaque jeu, et ce qui change quand on tient ou lâche L2 / R2. */
-    private fun actionsSticksCard(): View {
+    internal fun actionsSticksCard(): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val jeuxSticks = JEUX_REGLAGE.filter { OBJECTIFS_JEU[it.id] != null }
@@ -3989,31 +3848,31 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return card(*v.toTypedArray())
     }
 
-    private val raisonAuto = arrayOfNulls<String>(2)
+    internal val raisonAuto = arrayOfNulls<String>(2)
 
     /** Demande l'action pour une gâchette ; un changement toutes les 2,5 s au plus (ménage la manette), le dernier demandé est gardé. */
-    private fun demanderAction(side: Int, id: String, raison: String) {
+    internal fun demanderAction(side: Int, id: String, raison: String) {
         actionVoulue[side] = id; raisonAuto[side] = raison
         appliquerVoulues()
     }
 
     /** Jeux activés pour ce profil, avec leur vitesse conseillée. */
-    private fun jeuxActifsVitesse(): List<Pair<JeuReglage, Int>> =
+    internal fun jeuxActifsVitesse(): List<Pair<JeuReglage, Int>> =
         JEUX_REGLAGE.filter { jeuReglageActif(it, scufProfile) }.mapNotNull { g -> VITESSE_JEU[g.id]?.let { g to it } }
 
     /** Vitesse choisie à la main dans les cartes Sticks et Gâchettes ; null = selon le jeu activé. */
-    private fun vitesseChoisie(): Int? = getSharedPreferences("etat", MODE_PRIVATE).getInt("vitesseAuto", -1).takeIf { it in 0..3 }
+    internal fun vitesseChoisie(): Int? = getSharedPreferences("etat", MODE_PRIVATE).getInt("vitesseAuto", -1).takeIf { it in 0..3 }
 
     /** Vitesse appliquée : celle choisie à la main, sinon la plus rapide des jeux activés, sinon rapide. */
-    private fun vitesseAuto(): Int = vitesseChoisie() ?: (jeuxActifsVitesse().maxOfOrNull { it.second } ?: 2)
+    internal fun vitesseAuto(): Int = vitesseChoisie() ?: (jeuxActifsVitesse().maxOfOrNull { it.second } ?: 2)
 
     /** Pause minimale entre deux changements automatiques (gâchettes et sticks) ; en plus, la manette doit avoir fini d'écrire le changement précédent. */
-    private fun pauseAutoMs(): Long = longArrayOf(1000L, 500L, 250L, 80L)[vitesseAuto()]
+    internal fun pauseAutoMs(): Long = longArrayOf(1000L, 500L, 250L, 80L)[vitesseAuto()]
 
     /** Temps qu'un stick doit rester poussé, puis relâché, pour être pris en compte (évite de changer à chaque va-et-vient). */
-    private fun delaisSticksMs(): Pair<Long, Long> = when (vitesseAuto()) { 0 -> 300L to 500L; 1 -> 200L to 350L; 2 -> 120L to 250L; else -> 60L to 150L }
+    internal fun delaisSticksMs(): Pair<Long, Long> = when (vitesseAuto()) { 0 -> 300L to 500L; 1 -> 200L to 350L; 2 -> 120L to 250L; else -> 60L to 150L }
 
-    private fun vitesseAutoViews(): List<View> {
+    internal fun vitesseAutoViews(): List<View> {
         val niveaux = listOf("Selon le jeu activé (recommandé)", "Prudent : 1 s entre deux changements", "Normal : 0,5 s", "Rapide : 0,25 s", "Maximum : dès que la manette a fini")
         val idx = (vitesseChoisie() ?: -1) + 1
         val actifs = jeuxActifsVitesse()
@@ -4029,7 +3888,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }, body(info))
     }
 
-    private fun appliquerVoulues() {
+    internal fun appliquerVoulues() {
         val now = System.currentTimeMillis()
         val attente = pauseAutoMs() - (now - dernierAuto)
         if (attente > 0) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, attente); return }
@@ -4062,7 +3921,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Nom d'une action pour une gâchette : celui du dernier jeu activé s'il en a un, sinon le nom général. */
-    private fun nomAction(side: Int, a: ActionGachette): String {
+    internal fun nomAction(side: Int, a: ActionGachette): String {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         // Le réglage de jeu choisi pour cette gâchette, sinon le dernier jeu activé
         val jeu = (prefs.getString("reglageGachette_${scufProfile}_$side", null) ?: prefs.getString("jeuGachettes_$scufProfile", null))?.substringBefore(":")
@@ -4073,7 +3932,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
      * Applique à une gâchette l'action choisie : couches de courbe, course et préréglage nommé, puis écrit dans la manette (codes connus seulement).
      * id = null : l'action est détachée, les réglages actuels restent et se modifient à la main.
      */
-    private fun actionGachetteAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false, completer: Boolean = false) {
+    internal fun actionGachetteAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false, completer: Boolean = false) {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val a = ACTIONS_GACHETTE.firstOrNull { it.id == id }
@@ -4143,7 +4002,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Meilleure association (1 à 4 couches, sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
-    private fun combinaisonPour(objectif: String): Pair<List<Curve>, List<Pair<Int, Int>>> {
+    internal fun combinaisonPour(objectif: String): Pair<List<Curve>, List<Pair<Int, Int>>> {
         // Courbe cible complète (0 à 100 %) : chaque combinaison est jugée sur les 101 valeurs de sortie, pas sur quelques points
         val points = when (objectif) {
             "precis" -> listOf(0 to 0, 10 to 2, 25 to 5, 50 to 20, 75 to 50, 90 to 85, 100 to 100)
@@ -4179,7 +4038,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Remplit les quatre couches des sticks et des gâchettes du jeu avec l'association adaptée à leur objectif. */
-    private fun combinerPourJeu(g: JeuReglage, pr: Int) {
+    internal fun combinerPourJeu(g: JeuReglage, pr: Int) {
         val ed = getSharedPreferences("etat", MODE_PRIVATE).edit()
         val lettres = listOf("A", "B", "C", "D")
         for (stick in listOf(true, false)) {
@@ -4259,20 +4118,20 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
      * En diagonale, à même poussée, le cercle donne 71 % de la force d'un axe, le carré arrondi 84 %, le carré 100 % (modèle de simulation).
      * Stick gauche (déplacement) : carré, sauf objectif précis. Stick droit (caméra, visée) : suit l'objectif.
      */
-    private fun formePour(objectif: String, side: Int): Int = when {
+    internal fun formePour(objectif: String, side: Int): Int = when {
         objectif == "precis" -> 0
         side == 0 -> 2
         objectif == "reactif" -> 2
         else -> 1
     }
 
-    private val COUCHES_DEFAUT = intArrayOf(Curve.AGGRESSIVE.ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.ordinal, Curve.LINEAR.ordinal)
+    internal val COUCHES_DEFAUT = intArrayOf(Curve.AGGRESSIVE.ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.ordinal, Curve.LINEAR.ordinal)
 
     /**
      * Forme automatique d'une courbe d'après sa réactivité (sortie moyenne) : sous 38 % cercle, jusqu'à 60 % carré arrondi, au-delà carré.
      * La courbe linéaire n'impose aucune forme (null). Seuils issus de la simulation, à vérifier à la main.
      */
-    private fun formeAutoPour(c: Curve): Int? {
+    internal fun formeAutoPour(c: Curve): Int? {
         if (c == Curve.LINEAR) return null
         val e = (0..100).map { c.apply(it / 100f).toDouble() }.average()
         return when { e < 0.38 -> 0; e < 0.60 -> 1; else -> 2 }
@@ -4282,7 +4141,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
      * Forme finale d'un stick : la plus ouverte (carré > carré arrondi > cercle) entre le jeu actif et les couches de courbe allumées ; null si rien n'en impose.
      * Chaque couche suit sa courbe (automatique), une forme choisie, ou aucune. Sans réglage de couche enregistré pour ce stick, les couches par défaut n'imposent rien.
      */
-    private fun formeFinale(pr: Int, side: Int): Int? {
+    internal fun formeFinale(pr: Int, side: Int): Int? {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val jeu = prefs.getInt("formeStick_${pr}_$side", -1).takeIf { it in 0..2 }
         val utilisee = (0..3).any { prefs.contains("curve${'A' + it}_${pr}_$side") || prefs.contains("curveOn${'A' + it}_${pr}_$side") }
@@ -4299,7 +4158,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Aligne le type de diagonale de l'appli (axiale, pentagone, radiale) sur la forme finale du stick. */
-    private fun majDiagonale(side: Int, forme: Int? = formeFinale(scufProfile, side)) {
+    internal fun majDiagonale(side: Int, forme: Int? = formeFinale(scufProfile, side)) {
         val f = forme ?: return
         val t = diagonalePour(f)
         val prof = store.active
@@ -4308,28 +4167,28 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Type de diagonale du stick (calcul de l'appli) qui suit la forme : 0 radiale, 1 axiale, 2 pentagone. */
-    private fun diagonalePour(forme: Int): Int = when (forme) {
+    internal fun diagonalePour(forme: Int): Int = when (forme) {
         2 -> 1
         1 -> 2
         else -> 0
     }
 
     /** Hauteur de la courbe (−20 à +20) selon l'objectif : réactif monte la courbe, précis la baisse. */
-    private fun hauteurPour(objectif: String): Int = when (objectif) {
+    internal fun hauteurPour(objectif: String): Int = when (objectif) {
         "reactif" -> 10
         "precis" -> -10
         else -> 0
     }
 
     /** Poids (23 formes dans l'ordre de Curve, STEPPED à 0) : moyenne pondérée qui se rapproche de chaque objectif. Calculés par simulation, à vérifier sur la manette. */
-    private val MELANGE_POIDS: Map<String, DoubleArray> = mapOf(
+    internal val MELANGE_POIDS: Map<String, DoubleArray> = mapOf(
         "precis" to doubleArrayOf(0.0, 0.1002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.8842, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0157, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
         "equilibre" to doubleArrayOf(0.0, 0.0747, 0.0278, 0.0054, 0.0917, 0.0, 0.1468, 0.0, 0.0009, 0.0247, 0.0113, 0.0363, 0.0201, 0.0, 0.0272, 0.0225, 0.3321, 0.0455, 0.0, 0.017, 0.0, 0.116, 0.0),
         "reactif" to doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6145, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1143, 0.0, 0.0, 0.1501, 0.0, 0.0706, 0.0, 0.0504)
     )
 
     /** Courbe de 11 points : moyenne pondérée des 17 formes pour un objectif. */
-    private fun melangePour(objectif: String): List<Pair<Int, Int>> {
+    internal fun melangePour(objectif: String): List<Pair<Int, Int>> {
         val poids = MELANGE_POIDS[objectif] ?: return (0..10).map { it * 10 to it * 10 }
         val formes = Curve.values()
         return (0..10).map { i ->
@@ -4340,7 +4199,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Ajoute trois préréglages « Mélange · précis/équilibré/réactif » pour joysticks et gâchettes. */
-    private fun ajouterMelanges() {
+    internal fun ajouterMelanges() {
         for (stick in listOf(true, false)) {
             val liste = savedPresets(stick)
             for (obj in listOf("precis", "equilibre", "reactif")) {
@@ -4353,11 +4212,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Courbe d'une action de gâchette (11 points) : celle de son profil dans le catalogue, sinon celle de son objectif (« à fond »). */
-    private fun pointsGachette(jeuId: String?, side: Int, a: ActionGachette): List<Pair<Int, Int>> =
+    internal fun pointsGachette(jeuId: String?, side: Int, a: ActionGachette): List<Pair<Int, Int>> =
         profilGachette(jeuId ?: "", side, a.id)?.let { pointsDeFormes(it.formes) } ?: combinaisonPour(a.objectif).second
 
     /** Enregistre le préréglage de courbe de chaque réglage de gâchette (liste de entreesPresetsGachettes), sans rien activer ; un préréglage du même nom est remplacé. */
-    private fun refairePreReglagesGachettes(): Int {
+    internal fun refairePreReglagesGachettes(): Int {
         val liste = savedPresets(false)
         val entrees = entreesPresetsGachettes()
         for (e in entrees) {
@@ -4369,11 +4228,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Courbe d'un stick pour un objectif (11 points) : celle de son profil dans les courbes ajoutées, sinon celle de son objectif. */
-    private fun pointsStick(jeuId: String?, side: Int, objectif: String): List<Pair<Int, Int>> =
+    internal fun pointsStick(jeuId: String?, side: Int, objectif: String): List<Pair<Int, Int>> =
         profilStick(jeuId ?: "", side, objectif)?.let { pointsDeFormes(it) } ?: combinaisonPour(objectif).second
 
     /** Enregistre le préréglage de courbe de chaque réglage de stick d'un jeu et de chaque cran hors jeu, sous le nom que la carte « Action de chaque stick » leur donne. */
-    private fun refairePreReglagesSticks(): Int {
+    internal fun refairePreReglagesSticks(): Int {
         val liste = savedPresets(true)
         var n = 0
         fun ajouter(nom: String, pts: List<Pair<Int, Int>>) { liste.removeAll { it.first == nom }; liste.add(nom to pts); n++ }
@@ -4392,7 +4251,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Une fois par version : crée les préréglages de toutes les gâchettes et de tous les sticks pour qu'ils soient déjà dans la liste, sans attendre qu'on choisisse chaque réglage. */
-    private fun creerPreReglagesGachettesUneFois() {
+    internal fun creerPreReglagesGachettesUneFois() {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         if (prefs.getInt("presetsGachettesVersion", 0) >= 352) return
         renommerAnciensPreReglagesJeux()
@@ -4402,7 +4261,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Les préréglages de base d'un jeu s'appelaient « EA FC 24 · L2 » : ils prennent le nom de leur entrée dans l'action, à la même place de la liste, et les choix en cours suivent. */
-    private fun renommerAnciensPreReglagesJeux() {
+    internal fun renommerAnciensPreReglagesJeux() {
         val etat = getSharedPreferences("etat", MODE_PRIVATE)
         val ed = etat.edit()
         for (stick in listOf(true, false)) {
@@ -4423,17 +4282,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Recalcule, pour tous les jeux, la combinaison de chaque côté avec toutes les courbes et l'enregistre en préréglage nommé (sans l'activer). */
-    private fun refairePreReglagesJeux(): Int {
+    internal fun refairePreReglagesJeux(): Int {
         val n = refairePreReglagesGachettes() + refairePreReglagesSticks()
         ajouterMelanges()
         return n
     }
 
     /** Vrai pendant qu'un jeu se règle sur les trois profils : le profil édité change tout seul, on ne touche à rien d'autre. */
-    private var jeuTousEnCours = false
+    internal var jeuTousEnCours = false
 
     /** Les réglages de ce profil sont-ils tous lus ? (sans relancer de lecture) */
-    private fun profilLu(pr: Int): Boolean {
+    internal fun profilLu(pr: Int): Boolean {
         val base = baseMap(pr)
         return LAYER_CODES.all { c -> (0..1).all { side -> val k = cfgKey(c, pr, side); k in base || cfg[k] != null } }
     }
@@ -4442,7 +4301,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
      * Active (ou retire) un jeu sur les trois profils de la manette, l'un après l'autre : le profil est lu, le jeu est réglé comme pour un seul profil,
      * on attend la fin de ses écritures, puis on passe au suivant. À la fin, le profil édité redevient celui de départ.
      */
-    private fun jeuSurTousProfils(g: JeuReglage, on: Boolean) {
+    internal fun jeuSurTousProfils(g: JeuReglage, on: Boolean) {
         if (jeuTousEnCours) { toast("Un réglage sur les 3 profils est déjà en cours"); rebuildKeepScroll(); return }
         if (!layersReady()) { rebuildKeepScroll(); return }
         jeuTousEnCours = true
@@ -4491,9 +4350,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         etape(0)
     }
 
-    private fun jeuReglageActif(g: JeuReglage, pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("${g.id}Avant_$pr")
+    internal fun jeuReglageActif(g: JeuReglage, pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("${g.id}Avant_$pr")
 
-    private fun jeuReglageActiver(g: JeuReglage) {
+    internal fun jeuReglageActiver(g: JeuReglage) {
         if (!layersReady()) return
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
@@ -4514,7 +4373,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { noterJeuRecent(g.id) } catch (_: Throwable) { }
     }
 
-    private fun jeuReglageInterne(g: JeuReglage) {
+    internal fun jeuReglageInterne(g: JeuReglage) {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val ed = prefs.edit()
@@ -4543,7 +4402,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         main.postDelayed({ verifierZones((0..3).map { Triple(if (it < 2) 0x11 else 0x15, it % 2, g.zones[it]) }, null) }, 4500)
     }
 
-    private fun jeuReglageRetirer(g: JeuReglage) {
+    internal fun jeuReglageRetirer(g: JeuReglage) {
         if (!layersReady()) return
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
@@ -4589,7 +4448,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ----- Packs par jeu : les deux sticks et L2 / R2 d'un jeu réglés d'un coup, avec leurs variantes -----
 
-    private val RESUMES_PACKS = mapOf(
+    internal val RESUMES_PACKS = mapOf(
         "jeu" to "tout vient du préréglage du jeu : chaque stick avec le réglage de son type de capuchon quand il est choisi, sinon avec les changements automatiques du jeu (sauf le stick droit de 2K26 : tir ultra précis, fixe) ; L2 et R2 avec leurs règles (cartes « Action de chaque stick » et « Action de chaque gâchette »).",
         "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
         "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
@@ -4597,7 +4456,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     )
 
     /** Trois packs par jeu (compétitif, précision, tournoi), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
-    private val PACKS_JEU = listOf(
+    internal val PACKS_JEU = listOf(
         PackJeu("fc24", "competitif", "Compétitif", "vifjockey", "feintes", "pression", ""),
         PackJeu("fc24", "precision", "Précision", "dribble", "fines", "jockey", "dribble"),
         PackJeu("f1", "competitif", "Compétitif", "vive", "vive", "vif", "quali"),
@@ -4626,7 +4485,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         PackJeu("cp2077", "tournoi", "Tournoi", "tournoi", "vifvisee", "vive", "fond")
     )
 
-    private fun packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
+    internal fun packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
 
     /** Pack choisi pour un jeu (null = préréglage du jeu). */
     /**
@@ -4635,7 +4494,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
      * un pack Précision aux courbes douces des zones plus fines). La course vient de l'action de la gâchette, posée par le pack.
      * Le stick droit de F1 (les rapports) garde sa zone et sa sensibilité.
      */
-    private fun jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReglage {
+    internal fun jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReglage {
         if (pack == null) return g
         val zones = g.zones.copyOf(); val sens = g.sens.copyOf()
         for (side in 0..1) {
@@ -4651,14 +4510,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Réglage du jeu avec son pack, comme à l'activation : base du jeu ajustée au pack, puis le pack lui-même une fois les écritures de base finies. */
-    private fun jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
+    internal fun jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
         val pr = scufProfile
         jeuReglageInterne(jeuAjusteAuPack(g, pk))
         remplirReglesSticks(g, pk)
         main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500)
     }
 
-    private fun packChoisi(g: JeuReglage): PackJeu? {
+    internal fun packChoisi(g: JeuReglage): PackJeu? {
         // Rien de choisi pour ce profil : le pack du profil. « jeu » = choix explicite du préréglage du jeu seul (aucun pack).
         val defaut = packParDefaut(scufProfile)
         val id = getSharedPreferences("etat", MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null) ?: defaut
@@ -4668,12 +4527,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Pack d'un jeu quand aucun n'a été choisi pour le profil : profil 1 = Tournoi, profil 2 = Compétitif, profil 3 = Précision. */
-    private fun packParDefaut(profil: Int) = when (profil) { 1 -> "competitif"; 2 -> "precision"; else -> "tournoi" }
+    internal fun packParDefaut(profil: Int) = when (profil) { 1 -> "competitif"; 2 -> "precision"; else -> "tournoi" }
 
     /**
      * Règle d'un coup les deux sticks et L2 / R2 d'un jeu selon un pack (null = préréglage du jeu) : tout est préparé, puis une seule écriture dans la manette.
      */
-    private fun packAppliquer(g: JeuReglage, pack: PackJeu?, essai: Int = 0) {
+    internal fun packAppliquer(g: JeuReglage, pack: PackJeu?, essai: Int = 0) {
         if (essai == 0) remplirReglesSticks(g, pack)
         if (!layersReady()) {
             if (scuf.ready && essai < 3) main.postDelayed({ packAppliquer(g, pack, essai + 1) }, 3000)
@@ -4701,7 +4560,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, précision, tournoi), appliqué automatiquement à l'activation du jeu. */
-    private fun packsCard(): View {
+    internal fun packsCard(): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val v = mutableListOf<View>(
@@ -4730,7 +4589,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return card(*v.toTypedArray())
     }
 
-    private fun jeuxCard(): View {
+    internal fun jeuxCard(): View {
         val pr = scufProfile
         val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, pr) }
         val vues = ArrayList<View>()
@@ -4759,7 +4618,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ---------- Entrées manette ----------
 
-    private fun isFromController(src: Int) =
+    internal fun isFromController(src: Int) =
         (src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
         (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
@@ -4770,7 +4629,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return super.dispatchGenericMotionEvent(ev)
     }
 
-    private fun handleMotion(ev: MotionEvent) {
+    internal fun handleMotion(ev: MotionEvent) {
         val p = store.active
         val lx = ev.getAxisValue(MotionEvent.AXIS_X); val ly = ev.getAxisValue(MotionEvent.AXIS_Y)
         val rx = ev.getAxisValue(MotionEvent.AXIS_Z); val ry = ev.getAxisValue(MotionEvent.AXIS_RZ)
@@ -4792,239 +4651,4 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         l2View?.set(lt, processTrigger(lt, p.l2Mode, p.l2Threshold))
         r2View?.set(rt, processTrigger(rt, p.r2Mode, p.r2Threshold))
     }
-
-    // ---------- Vibration ----------
-
-    // ---------- Petits composants UI ----------
-
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private fun hex(v: Int) = String.format("%04X", v)
-    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
-
-    private fun rounded(color: Int, r: Float) = GradientDrawable().apply { setColor(color); cornerRadius = r }
-
-    /** Sous-menu repliable : toucher le titre déplie ou replie son contenu. */
-    private fun repliable(titre: String, contenu: List<View>, ouvert: Boolean = true, couleur: Int = ACCENT): View {
-        val corps = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = if (ouvert) View.VISIBLE else View.GONE
-            contenu.forEach { addView(it) }
-        }
-        val entete = TextView(this).apply {
-            text = (if (ouvert) "▾ " else "▸ ") + titre
-            textSize = 15f; setTextColor(couleur); typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(8), 0, dp(8))
-        }
-        entete.setOnClickListener {
-            val voir = corps.visibility != View.VISIBLE
-            corps.visibility = if (voir) View.VISIBLE else View.GONE
-            entete.text = (if (voir) "▾ " else "▸ ") + titre
-        }
-        return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(entete); addView(corps) }
-    }
-
-    private fun card(vararg children: View): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = rounded(CARD, dp(14).toFloat())
-        setPadding(dp(12), dp(8), dp(12), dp(8))
-        children.forEach {
-            addView(it)
-            // Les courbes ont une largeur limitée : on les centre
-            if (it is EditablePointsView || it is PointsView || it is CurveView)
-                it.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    .apply { gravity = Gravity.CENTER_HORIZONTAL }
-        }
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
-        // Carte repliable : un appui sur le titre la replie / déplie (état mémorisé)
-        val t = children.firstOrNull() as? TextView
-        if (t != null && t.tag == "titre" && children.size > 1) {
-            val base = t.text.toString()
-            val key = "pli_" + base.substringBefore(" (").substringBefore(" — actif").substringBefore(" — profil")
-            val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-            // Déplier rend à chaque élément sa visibilité d'avant : certains sont masqués exprès
-            val avant = mutableMapOf<View, Int>()
-            // En-tête sur deux lignes : titre en gras, détail (après « — ») en petit et grisé
-            val principal = base.substringBefore(" — ")
-            val detail = if (" — " in base) base.substringAfter(" — ") else ""
-            t.gravity = Gravity.CENTER_VERTICAL
-            t.minHeight = dp(46)
-            t.setPadding(0, dp(6), 0, dp(6))
-            fun appliquer(replie: Boolean) {
-                val sb = android.text.SpannableStringBuilder()
-                sb.append(if (replie) "▸  " else "▾  ")
-                sb.setSpan(android.text.style.ForegroundColorSpan(ACCENT), 0, sb.length, 0)
-                val d0 = sb.length
-                sb.append(principal)
-                if (detail.isNotEmpty()) {
-                    sb.append("\n")
-                    val d1 = sb.length
-                    sb.append(detail)
-                    sb.setSpan(android.text.style.RelativeSizeSpan(0.82f), d1, sb.length, 0)
-                    sb.setSpan(android.text.style.StyleSpan(Typeface.NORMAL), d1, sb.length, 0)
-                    sb.setSpan(android.text.style.ForegroundColorSpan(MUTED), d1, sb.length, 0)
-                }
-                t.text = sb
-                for (i in 1 until childCount) {
-                    val c = getChildAt(i)
-                    if (replie) { avant.getOrPut(c) { c.visibility }; c.visibility = View.GONE }
-                    else avant.remove(c)?.let { c.visibility = it }
-                }
-            }
-            appliquer(prefs.getBoolean(key, false))
-            t.setOnClickListener {
-                val r = !prefs.getBoolean(key, false)
-                prefs.edit().putBoolean(key, r).apply()
-                appliquer(r)
-            }
-        }
-    }
-
-    private fun title(s: String) = TextView(this).apply {
-        tag = "titre"
-        text = s; textSize = 15f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; setPadding(0, 0, 0, dp(4))
-    }
-
-    private fun body(s: String) = TextView(this).apply {
-        text = s; textSize = 12.5f; setTextColor(MUTED); setPadding(0, dp(1), 0, dp(5)); setLineSpacing(0f, 1.1f)
-    }
-
-    private fun label(s: String) = TextView(this).apply {
-        text = s; textSize = 13f; setTextColor(TEXT); setPadding(0, dp(5), 0, dp(1))
-    }
-
-    private fun button(s: String, onClick: () -> Unit) = Button(this).apply {
-        text = s; isAllCaps = false; setTextColor(0xFF000000.toInt()); textSize = 13f
-        background = rounded(ACCENT, dp(18).toFloat())
-        compact(this)
-        setOnClickListener { onClick() }
-        // En horizontal, le bouton garde la largeur de son texte au lieu de toute la ligne
-        layoutParams = LinearLayout.LayoutParams(
-            if (paysage()) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6); gravity = Gravity.CENTER_HORIZONTAL }
-    }
-
-    private fun slider(name: String, min: Int, max: Int, value: Int, suffix: String, onChange: (Int) -> Unit): View {
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val lbl = label("$name : $value $suffix")
-        val sb = SeekBar(this).apply {
-            this.max = max - min
-            progress = (value - min).coerceIn(0, max - min)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
-                    val v = p + min
-                    lbl.text = "$name : $v $suffix"
-                    if (fromUser) onChange(v)
-                }
-                override fun onStartTrackingTouch(s: SeekBar?) {}
-                override fun onStopTrackingTouch(s: SeekBar?) {}
-            })
-        }
-        box.addView(lbl); box.addView(sb)
-        return box
-    }
-
-    private fun spinner(items: List<String>, selected: Int, onSelect: (Int) -> Unit): Spinner = Spinner(this).apply {
-        adapter = object : ArrayAdapter<String>(this@MainActivity, android.R.layout.simple_spinner_item, items) {
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
-                (super.getView(position, convertView, parent) as TextView).apply { setTextColor(ACCENT); textSize = 15f }
-        }.also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-        setSelection(selected.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
-        var first = true
-        onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (first) { first = false; return }
-                onSelect(position)
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-        }
-    }
-
-    /** Un choix d'une liste longue : libellé complet (dans le champ), section, libellé court (dans la fenêtre) et sous-titre. */
-    private class ChoixItem(val complet: String, val groupe: String, val court: String, val sous: String = "")
-
-    /**
-     * Remplace un menu déroulant trop long : un champ qui ouvre une fenêtre avec une section repliable par jeu, des sous-titres et le choix actuel coché.
-     * L'indice renvoyé est celui de la liste d'origine : les appelants gardent leur logique.
-     */
-    private fun choixGroupe(titre: String, items: List<ChoixItem>, selected: Int, onSelect: (Int) -> Unit): View {
-        var courant = selected.coerceIn(0, (items.size - 1).coerceAtLeast(0))
-        fun texteDe(i: Int) = items.getOrNull(i)?.complet ?: ""
-        fun couleurDe(i: Int) = if (items.getOrNull(i)?.complet == "Rien") MUTED else ACCENT
-        val texte = TextView(this).apply {
-            text = texteDe(courant); textSize = 14f; setTextColor(couleurDe(courant))
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val fleche = TextView(this).apply { text = "▾"; textSize = 16f; setTextColor(MUTED); setPadding(dp(8), 0, 0, 0) }
-        val champ = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = rounded(BG, dp(10).toFloat())
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            minimumHeight = dp(48)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2); bottomMargin = dp(4) }
-            addView(texte); addView(fleche)
-        }
-        champ.setOnClickListener {
-            ouvrirChoixGroupe(titre, items, courant) { i ->
-                courant = i
-                texte.text = texteDe(i); texte.setTextColor(couleurDe(i))
-                onSelect(i)
-            }
-        }
-        return champ
-    }
-
-    private fun ouvrirChoixGroupe(titre: String, items: List<ChoixItem>, sel: Int, onChoix: (Int) -> Unit) {
-        val groupes = LinkedHashMap<String, MutableList<Int>>()
-        items.forEachIndexed { i, x -> groupes.getOrPut(x.groupe) { ArrayList() }.add(i) }
-        val liste = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(4), dp(14), dp(10)) }
-        var dialog: AlertDialog? = null
-        var ligneChoisie: View? = null
-        val groupeChoisi = items.getOrNull(sel)?.groupe
-        val premier = groupes.keys.firstOrNull()
-        for ((nom, indices) in groupes) {
-            val corps = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            // Sous-titres : les entrées de même sorte sont regroupées, dans l'ordre où elles apparaissent
-            for (rang in indices.map { items[it].sous }.distinct()) {
-                if (rang.isNotEmpty()) corps.addView(TextView(this).apply {
-                    text = rang; textSize = 12f; setTextColor(MUTED); typeface = Typeface.DEFAULT_BOLD
-                    setPadding(dp(4), dp(10), 0, dp(2))
-                })
-                for (i in indices.filter { items[it].sous == rang }) {
-                    val choisi = i == sel
-                    val ligne = TextView(this).apply {
-                        text = (if (choisi) "✓  " else "") + items[i].court
-                        textSize = 14f; setTextColor(if (choisi) ACCENT else TEXT)
-                        if (choisi) typeface = Typeface.DEFAULT_BOLD
-                        gravity = Gravity.CENTER_VERTICAL
-                        setPadding(dp(12), dp(10), dp(8), dp(10)); minimumHeight = dp(44)
-                        setOnClickListener { dialog?.dismiss(); onChoix(i) }
-                    }
-                    if (choisi) ligneChoisie = ligne
-                    corps.addView(ligne)
-                }
-            }
-            // Ouvertes : les actions de base et la section du choix actuel ; les autres jeux restent repliés
-            corps.visibility = if (nom == groupeChoisi || nom == premier) View.VISIBLE else View.GONE
-            val entete = TextView(this).apply {
-                textSize = 15f; setTextColor(ACCENT); typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(44)
-                setPadding(0, dp(8), 0, dp(4))
-            }
-            fun majEntete() { entete.text = (if (corps.visibility == View.VISIBLE) "▾  " else "▸  ") + nom + "  (" + indices.size + ")" }
-            majEntete()
-            entete.setOnClickListener { corps.visibility = if (corps.visibility == View.VISIBLE) View.GONE else View.VISIBLE; majEntete() }
-            liste.addView(entete); liste.addView(corps)
-        }
-        val defil = ScrollView(this).apply { addView(liste) }
-        val vue = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = rounded(CARD, dp(14).toFloat()) }
-        vue.addView(TextView(this).apply { text = titre; textSize = 15f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; setPadding(dp(18), dp(14), dp(18), dp(4)) })
-        vue.addView(defil)
-        val d = AlertDialog.Builder(this).setView(vue).create()
-        dialog = d
-        d.show()
-        d.window?.setBackgroundDrawable(rounded(CARD, dp(14).toFloat()))
-        defil.post { ligneChoisie?.let { r -> defil.scrollTo(0, ((r.parent as? View)?.top ?: 0) + r.top - dp(90)) } }
-    }
-
 }
