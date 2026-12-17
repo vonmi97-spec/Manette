@@ -376,6 +376,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private fun choisirProfil() {
+        if (jeuTousEnCours) { toast("Patiente : un jeu se règle sur les 3 profils"); return }
         val noms = Array(3) { "Profil ${it + 1}" + if (scufActive == it) "  (actif sur la manette)" else "" }
         AlertDialog.Builder(this).setTitle("Profil à régler")
             .setSingleChoiceItems(noms, scufProfile) { d, i ->
@@ -3080,8 +3081,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             ScufProtocol.DEVICE_INFO -> { scufSerial = asciiRun(payload); scufInfoBrute = ScufProtocol.hex(payload); scheduleRefresh() }
             ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) {
                 scufActive = (payload[3].toInt() and 0xFF).coerceIn(0, 2)
-                scufProfile = scufActive!!
-                readConfig(scufProfile)
+                // Pendant un réglage sur les 3 profils, le profil édité est géré par la séquence
+                if (!jeuTousEnCours) { scufProfile = scufActive!!; readConfig(scufProfile) }
                 refreshHeader()
                 if (currentTab != 5) showTab(currentTab)
             }
@@ -4416,6 +4417,68 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return n
     }
 
+    /** Vrai pendant qu'un jeu se règle sur les trois profils : le profil édité change tout seul, on ne touche à rien d'autre. */
+    private var jeuTousEnCours = false
+
+    /** Les réglages de ce profil sont-ils tous lus ? (sans relancer de lecture) */
+    private fun profilLu(pr: Int): Boolean {
+        val base = baseMap(pr)
+        return LAYER_CODES.all { c -> (0..1).all { side -> val k = cfgKey(c, pr, side); k in base || cfg[k] != null } }
+    }
+
+    /**
+     * Active (ou retire) un jeu sur les trois profils de la manette, l'un après l'autre : le profil est lu, le jeu est réglé comme pour un seul profil,
+     * on attend la fin de ses écritures, puis on passe au suivant. À la fin, le profil édité redevient celui de départ.
+     */
+    private fun jeuSurTousProfils(g: JeuReglage, on: Boolean) {
+        if (jeuTousEnCours) { toast("Un réglage sur les 3 profils est déjà en cours"); rebuildKeepScroll(); return }
+        if (!layersReady()) { rebuildKeepScroll(); return }
+        jeuTousEnCours = true
+        val depart = scufProfile
+        val ordre = listOf(depart) + (0..2).filter { it != depart }
+        fun fin(message: String) {
+            scufProfile = depart
+            jeuTousEnCours = false
+            if (scuf.ready) readConfig(depart)
+            saveState(); refreshHeader(); toast(message); rebuildKeepScroll()
+        }
+        // Attend la fin des écritures du profil en cours : un minimum de temps (les réglages se posent par étapes), puis plus rien en attente dans la manette
+        fun attendre(debut: Long, minimum: Long, maximum: Long, suite: () -> Unit) {
+            main.postDelayed({
+                val ecoule = System.currentTimeMillis() - debut
+                if (!scuf.ready) fin("Connexion perdue : arrêt du réglage sur les 3 profils")
+                else if ((ecoule >= minimum && scuf.inactif()) || ecoule >= maximum) suite()
+                else attendre(debut, minimum, maximum, suite)
+            }, 500)
+        }
+        fun etape(i: Int) {
+            if (!scuf.ready) { fin("Connexion perdue : arrêt du réglage sur les 3 profils"); return }
+            if (i >= ordre.size) { fin("${g.nom} : ${if (on) "activé" else "retiré"} sur les 3 profils"); return }
+            val p = ordre[i]
+            scufProfile = p
+            fun lancer() {
+                if (!on && !jeuReglageActif(g, p)) { etape(i + 1); return }
+                toast("Profil ${p + 1} : ${g.nom}…")
+                val debut = System.currentTimeMillis()
+                if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
+                attendre(debut, if (on) 9000L else 4500L, if (on) 40000L else 20000L) { etape(i + 1) }
+            }
+            if (i == 0 || profilLu(p)) { lancer(); return }
+            readConfig(p)
+            val debutLecture = System.currentTimeMillis()
+            fun attendreLecture() {
+                main.postDelayed({
+                    if (!scuf.ready) fin("Connexion perdue : arrêt du réglage sur les 3 profils")
+                    else if (profilLu(p)) lancer()
+                    else if (System.currentTimeMillis() - debutLecture > 12000L) fin("Profil ${p + 1} : lecture trop longue, arrêt après $i profil(s)")
+                    else attendreLecture()
+                }, 400)
+            }
+            attendreLecture()
+        }
+        etape(0)
+    }
+
     private fun jeuReglageActif(g: JeuReglage, pr: Int) = getSharedPreferences("etat", MODE_PRIVATE).contains("${g.id}Avant_$pr")
 
     private fun jeuReglageActiver(g: JeuReglage) {
@@ -4628,13 +4691,19 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, pr) }
         val vues = ArrayList<View>()
         vues.add(title("🎮 Préréglages de jeux" + if (actifs.isNotEmpty()) " — ${actifs.joinToString(", ") { it.nom }}" else ""))
+        vues.add(switchRow("Appliquer aux 3 profils", getSharedPreferences("etat", MODE_PRIVATE).getBoolean("jeuxTousProfils", false)) { on ->
+            getSharedPreferences("etat", MODE_PRIVATE).edit().putBoolean("jeuxTousProfils", on).apply()
+            rebuildKeepScroll()
+        })
         JEUX_REGLAGE.forEach { g ->
             vues.add(switchRow("${g.emoji} ${g.nom}", jeuReglageActif(g, pr)) { on ->
+                if (jeuTousEnCours) { toast("Patiente : un jeu se règle sur les 3 profils"); rebuildKeepScroll(); return@switchRow }
+                if (getSharedPreferences("etat", MODE_PRIVATE).getBoolean("jeuxTousProfils", false)) { jeuSurTousProfils(g, on); return@switchRow }
                 if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
                 if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
             })
         }
-        vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1}, les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main. Appui long sur l'icône de l'appli : un raccourci par jeu (les derniers utilisés en premier), qui ouvre l'appli et applique le jeu dès que la manette est prête."))
+        vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1} (ou pour les trois, avec « Appliquer aux 3 profils » : environ 30 s, ne touche à rien pendant ce temps), les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main. Appui long sur l'icône de l'appli : un raccourci par jeu (les derniers utilisés en premier), qui ouvre l'appli et applique le jeu dès que la manette est prête."))
         actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${resumeDuJeu(it)}")) }
         vues.add(button("Refaire les préréglages de tous les jeux") {
             val n = refairePreReglagesJeux()
