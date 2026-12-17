@@ -365,7 +365,7 @@ internal fun MainActivity.combinaisonPour(objectif: String): Pair<List<Curve>, L
     // Points envoyés : 11 points tous les 10 %, comme avant
     var p = courbeTest(meilleur[0])
     for (c in meilleur.drop(1)) p = CurvePoints.even(CurvePoints.compose(p, courbeTest(c)))
-    return meilleur to p
+    return meilleur to CurvePoints.adapter({ x -> formesDouble(meilleur, x) }, p)
 }
 
 /** Remplit les quatre couches des sticks et des gâchettes du jeu avec l'association adaptée à leur objectif. */

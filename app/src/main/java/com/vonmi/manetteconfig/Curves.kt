@@ -85,6 +85,14 @@ object CurvePoints {
         if (p.size < 2) return p.firstOrNull()?.second ?: 0
         if (x <= p.first().first) return p.first().second
         if (x >= p.last().first) return p.last().second
+        return Math.round(atLisseD(p, x.toDouble())).toInt().coerceIn(0, 100)
+    }
+
+    /** Comme [atLisse], sans arrondir et pour une entrée continue : sert à empiler des couches avant d'arrondir une seule fois. */
+    fun atLisseD(p: List<Pair<Int, Int>>, x: Double): Double {
+        if (p.size < 2) return p.firstOrNull()?.second?.toDouble() ?: 0.0
+        if (x <= p.first().first) return p.first().second.toDouble()
+        if (x >= p.last().first) return p.last().second.toDouble()
         val n = p.size
         val xs = DoubleArray(n) { p[it].first.toDouble() }
         val ys = DoubleArray(n) { p[it].second.toDouble() }
@@ -103,9 +111,72 @@ object CurvePoints {
         val h = xs[i + 1] - xs[i]
         val t = (x - xs[i]) / h
         val t2 = t * t; val t3 = t2 * t
-        val y = (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] +
+        return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] +
             (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1]
-        return Math.round(y).toInt().coerceIn(0, 100)
+    }
+
+    /** Comme [at], sans arrondir et pour une entrée continue (segments droits entre les points). */
+    fun atD(p: List<Pair<Int, Int>>, x: Double): Double {
+        if (p.size < 2) return p.firstOrNull()?.second?.toDouble() ?: 0.0
+        if (x <= p.first().first) return p.first().second.toDouble()
+        if (x >= p.last().first) return p.last().second.toDouble()
+        val b = p.indexOfFirst { it.first >= x }.coerceAtLeast(1)
+        val (x0, y0) = p[b - 1]
+        val (x1, y1) = p[b]
+        return if (x1 == x0) y1.toDouble() else y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    }
+
+    /** Courbe continue de plusieurs couches empilées : chaque couche (lissée ou en droites) s'applique à la sortie de la précédente. */
+    fun courbeContinue(couches: List<List<Pair<Int, Int>>>, lisse: Boolean): (Double) -> Double = { x ->
+        couches.fold(x) { v, c -> (if (lisse) atLisseD(c, v) else atD(c, v)).coerceIn(0.0, 100.0) }
+    }
+
+    /** Écart maximal, en points de %, entre la courbe [f] et les segments droits qui relient [pts] (ce que la manette fait vraiment). */
+    fun ecartMax(f: (Double) -> Double, pts: List<Pair<Int, Int>>): Double =
+        (0..100).maxOf { x -> Math.abs(atD(pts, x.toDouble()) - f(x.toDouble())) }
+
+    /** Points d'entrée donnés, sorties lues sur la courbe [f] : extrémités à 0 et 100, sorties jamais décroissantes. */
+    private fun echantillonner(f: (Double) -> Double, xs: List<Int>): List<Pair<Int, Int>> {
+        var dernier = 0
+        return xs.mapIndexed { i, x ->
+            dernier = if (i == 0) 0 else if (i == xs.size - 1) 100 else maxOf(dernier, Math.round(f(x.toDouble())).toInt().coerceIn(0, 100))
+            x to dernier
+        }
+    }
+
+    /** Dix entrées de plus en plus serrées là où la courbe se plie (densité proportionnelle à la racine de sa courbure) ; null si ça ne tient pas en 11 points. */
+    private fun entreesAdaptees(f: (Double) -> Double): List<Int>? {
+        val v = DoubleArray(101) { f(it.toDouble()) }
+        val dens = DoubleArray(101)
+        for (i in 1..99) dens[i] = Math.sqrt(Math.abs(v[i - 1] - 2 * v[i] + v[i + 1])) + 0.001
+        dens[0] = dens[1]; dens[100] = dens[99]
+        val cumul = DoubleArray(101)
+        for (i in 1..100) cumul[i] = cumul[i - 1] + (dens[i - 1] + dens[i]) / 2
+        val xs = ArrayList<Int>()
+        xs.add(0)
+        var i = 1
+        for (k in 1..9) {
+            val cible = cumul[100] * k / 10
+            while (i < 100 && cumul[i] < cible) i++
+            val x = (i - 1) + (cible - cumul[i - 1]) / (cumul[i] - cumul[i - 1])
+            xs.add(Math.round(x).toInt().coerceIn(xs.last() + 1, 100 - (10 - k)))
+        }
+        xs.add(100)
+        return xs.takeIf { l -> l.zipWithNext().all { (a, b) -> b > a } }
+    }
+
+    /** Réglage « Placement automatique des points » (Réglages) : lu au démarrage de l'appli, actif par défaut. */
+    @Volatile var placementAuto = true
+
+    /**
+     * 11 points pour la courbe continue [f] : ceux de [base] (tous les 10 %, comme avant), ou placés plus serrés là où la courbe se plie.
+     * Les points adaptés ne sont gardés que s'ils rapprochent la manette de la courbe d'au moins 0,5 point de % ; sinon [base] reste tel quel.
+     */
+    fun adapter(f: (Double) -> Double, base: List<Pair<Int, Int>> = echantillonner(f, EVEN)): List<Pair<Int, Int>> {
+        if (!placementAuto) return base
+        val xs = entreesAdaptees(f) ?: return base
+        val adaptes = clean(echantillonner(f, xs)) ?: return base
+        return if (ecartMax(f, adaptes) <= ecartMax(f, base) - 0.5) adaptes else base
     }
 
     /** Comme [compose], avec interpolation lissée. */

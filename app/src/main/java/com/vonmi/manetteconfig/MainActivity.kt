@@ -89,6 +89,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         super.onCreate(savedInstanceState)
         getSharedPreferences("etat", MODE_PRIVATE).edit().remove("iaCle").apply()   // la fonction IA est retirée : la clé Gemini enregistrée est effacée
         installCrashReporter()
+        CurvePoints.placementAuto = getSharedPreferences("etat", MODE_PRIVATE).getBoolean("placementAuto", true)
         try { pleinEcran() } catch (_: Throwable) { }
         store = ProfileStore(this)
         scuf = ScufBle(applicationContext, this)

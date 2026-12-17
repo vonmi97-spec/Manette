@@ -1,0 +1,81 @@
+package com.vonmi.manetteconfig
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Placement automatique des 11 points : jamais pire que les points tous les 10 %, et toujours une courbe que la manette accepte. */
+class CourbesTest {
+    private val droite = CurvePoints.EVEN.map { it to it }
+
+    // Couche « très réactive » : sortie = entrée puissance 0,4, arrondie au pour cent comme le fait l'appli
+    private val reactive = CurvePoints.EVEN.map { x -> x to Math.round(100.0 * Math.pow(x / 100.0, 0.4)).toInt() }
+
+    private fun valide(p: List<Pair<Int, Int>>) {
+        assertEquals(11, p.size)
+        assertEquals(0 to 0, p.first())
+        assertEquals(100 to 100, p.last())
+        assertEquals(p, CurvePoints.clean(p))
+    }
+
+    @Test
+    fun uneDroiteResteTousLesDixPourCent() {
+        assertEquals(droite, CurvePoints.adapter(CurvePoints.courbeContinue(listOf(droite), true)))
+    }
+
+    @Test
+    fun uneCourbeRaideAuDepartRapprocheLesPointsDuDepart() {
+        val f = CurvePoints.courbeContinue(listOf(reactive), true)
+        val base = reactive
+        val res = CurvePoints.adapter(f, base)
+        valide(res)
+        assertNotEquals(base, res)
+        assertTrue("écart avant ${CurvePoints.ecartMax(f, base)}", CurvePoints.ecartMax(f, res) < CurvePoints.ecartMax(f, base) - 0.5)
+        assertTrue(CurvePoints.ecartMax(f, res) < 1.0)
+        // Les points se resserrent au départ : le premier intervalle est plus court que 10 %
+        assertTrue(res[1].first < 10)
+    }
+
+    @Test
+    fun jamaisPireQueLesPointsHabituelsPourToutesLesFormes() {
+        val formes = Curve.values().toList()
+        val essais = formes.map { listOf(it) } + formes.flatMap { a -> listOf(Curve.SMOOTH, Curve.AGGRESSIVE, Curve.SINUSOIDAL).map { b -> listOf(a, b) } }
+        val avant = CurvePoints.placementAuto
+        try {
+            for (seq in essais) {
+                val f = { x: Double -> formesDouble(seq, x) }
+                CurvePoints.placementAuto = false
+                val base = pointsDeFormes(seq)
+                CurvePoints.placementAuto = true
+                val res = pointsDeFormes(seq)
+                assertEquals("$seq", 11, res.size)
+                if (res != base) {
+                    valide(res)
+                    assertTrue("$seq", CurvePoints.ecartMax(f, res) <= CurvePoints.ecartMax(f, base) - 0.5 + 1e-9)
+                }
+            }
+        } finally {
+            CurvePoints.placementAuto = avant
+        }
+    }
+
+    @Test
+    fun reglageCoupeLesPointsRestentCeuxDeBase() {
+        val avant = CurvePoints.placementAuto
+        try {
+            CurvePoints.placementAuto = false
+            val f = CurvePoints.courbeContinue(listOf(reactive), true)
+            assertEquals(reactive, CurvePoints.adapter(f, reactive))
+        } finally {
+            CurvePoints.placementAuto = avant
+        }
+    }
+
+    @Test
+    fun lissageSansArrondiCorrespondAuLissageArrondi() {
+        for (x in 0..100) {
+            assertEquals(CurvePoints.atLisse(reactive, x), Math.round(CurvePoints.atLisseD(reactive, x.toDouble())).toInt().coerceIn(0, 100))
+        }
+    }
+}

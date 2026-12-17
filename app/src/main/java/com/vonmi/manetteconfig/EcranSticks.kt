@@ -158,12 +158,14 @@ internal fun MainActivity.dualCurveCard(stick: Boolean): View {
         }
         fun courbeFinale(): List<Pair<Int, Int>> {
             val actives = (0..3).filter { allumees[it] }.map { decaler(courbeTest(Curve.values()[formes[it]]), place[it]) }
-            return when (actives.size) {
+            val habituelle = when (actives.size) {
                 0 -> courbeTest(Curve.LINEAR)
                 1 -> actives[0]
                 else -> if (lisse) CurvePoints.evenLisse(actives.reduce { x, y -> CurvePoints.composeLisse(x, y) })
                     else CurvePoints.even(actives.reduce { x, y -> CurvePoints.compose(x, y) })
             }
+            // Placement automatique : les 11 points se resserrent là où la courbe se plie, seulement si la manette s'en rapproche mieux
+            return if (actives.isEmpty()) habituelle else CurvePoints.adapter(CurvePoints.courbeContinue(actives, lisse), habituelle)
         }
         fun appliquer() {
             if (stick) majDiagonale(side)

@@ -9,10 +9,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 
 // Notification du profil actif : à la connexion de la manette et à chaque changement de profil sur la manette, visible sur l'écran verrouillé.
 
-internal const val CANAL_PROFIL = "profil"
+internal const val CANAL_PROFIL = "profil2"
+private const val ANCIEN_CANAL_PROFIL = "profil"
 internal const val NOTIF_PROFIL_ID = 8
 
 /** Notification de profil allumée (par défaut oui). */
@@ -151,12 +153,7 @@ internal fun MainActivity.notifierProfil(pr: Int, connexion: Boolean, avant: Int
     try {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (!nm.areNotificationsEnabled()) return
-        val canal = NotificationChannel(CANAL_PROFIL, "Profil de la manette", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Profil actif de la manette, à la connexion et à chaque changement de profil"
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            enableVibration(false); enableLights(false); setSound(null, null); setShowBadge(false)
-        }
-        nm.createNotificationChannel(canal)
+        creerCanalProfil(nm)
         val ouvrir = PendingIntent.getActivity(
             this, 1,
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -171,7 +168,6 @@ internal fun MainActivity.notifierProfil(pr: Int, connexion: Boolean, avant: Int
             .setContentText(court)
             .setStyle(Notification.BigTextStyle().bigText(descriptionProfil(pr, avant)))
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setCategory(Notification.CATEGORY_STATUS)
             .setContentIntent(ouvrir)
             .setAutoCancel(true)
             .build()
@@ -179,4 +175,61 @@ internal fun MainActivity.notifierProfil(pr: Int, connexion: Boolean, avant: Int
     } catch (e: Throwable) {
         onLog("⚠ notification du profil impossible : ${e.message}")
     }
+}
+
+/** Crée le canal de la notification : haute importance, sans son ni vibration, contenu visible sur l'écran verrouillé. L'ancien canal est supprimé, car le téléphone garde les réglages d'un canal une fois créé. */
+internal fun MainActivity.creerCanalProfil(nm: NotificationManager) {
+    try { nm.deleteNotificationChannel(ANCIEN_CANAL_PROFIL) } catch (_: Throwable) { }
+    val canal = NotificationChannel(CANAL_PROFIL, "Profil de la manette", NotificationManager.IMPORTANCE_HIGH).apply {
+        description = "Profil actif de la manette, à la connexion et à chaque changement de profil"
+        lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        enableVibration(false); enableLights(false); setSound(null, null); setShowBadge(false)
+    }
+    nm.createNotificationChannel(canal)
+}
+
+/** Ce que le téléphone a retenu du canal (il peut avoir changé l'importance ou l'écran verrouillé), pour comprendre une notification absente. */
+internal fun MainActivity.etatCanalProfil(): String = try {
+    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    if (!nm.areNotificationsEnabled()) "Les notifications de l'appli sont refusées dans les réglages du téléphone."
+    else {
+        val c = nm.getNotificationChannel(CANAL_PROFIL)
+        if (c == null) "Le canal de la notification sera créé à la première notification (bouton Tester)."
+        else {
+            val imp = when (c.importance) {
+                NotificationManager.IMPORTANCE_NONE -> "bloquée"
+                NotificationManager.IMPORTANCE_MIN -> "minimale"
+                NotificationManager.IMPORTANCE_LOW -> "basse (silencieuse)"
+                NotificationManager.IMPORTANCE_DEFAULT -> "par défaut"
+                NotificationManager.IMPORTANCE_HIGH -> "haute"
+                else -> "très haute"
+            }
+            val ecran = when (c.lockscreenVisibility) {
+                Notification.VISIBILITY_PUBLIC -> "contenu affiché"
+                Notification.VISIBILITY_PRIVATE -> "contenu masqué"
+                Notification.VISIBILITY_SECRET -> "rien affiché"
+                else -> "selon les réglages du téléphone"
+            }
+            "État du canal d'après le téléphone : importance $imp, écran verrouillé : $ecran."
+        }
+    }
+} catch (_: Throwable) { "" }
+
+/** Ouvre les réglages du téléphone pour la notification du profil (écran verrouillé, importance), ou ceux de l'appli à défaut. */
+internal fun MainActivity.ouvrirReglagesNotif() {
+    try {
+        creerCanalProfil(getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+        startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, CANAL_PROFIL))
+    } catch (_: Throwable) {
+        try { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) }
+        catch (_: Throwable) { toast("Impossible d'ouvrir les réglages du téléphone") }
+    }
+}
+
+/** Envoie la notification du profil dans 5 secondes pour pouvoir verrouiller l'écran et la voir. */
+internal fun MainActivity.testerNotifProfil() {
+    if (!notifProfilActif()) { toast("Allume d'abord « Notifier le profil actif »"); return }
+    toast("La notification arrive dans 5 secondes : verrouille l'écran")
+    main.postDelayed({ notifierProfil(scufActive ?: scufProfile, false, null) }, 5000)
 }

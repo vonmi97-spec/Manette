@@ -397,7 +397,15 @@ internal fun pointsDeFormes(formes: List<Curve>): List<Pair<Int, Int>> {
     if (formes.isEmpty()) return points(Curve.LINEAR)
     var p = points(formes[0])
     for (c in formes.drop(1)) p = CurvePoints.even(CurvePoints.compose(p, points(c)))
-    return p
+    // Placement automatique : points resserrés là où la courbe se plie, si la manette s'approche mieux de la vraie courbe
+    return CurvePoints.adapter({ x -> formesDouble(formes, x) }, p)
+}
+
+/** Sortie (0 à 100) de formes de courbe appliquées l'une après l'autre à une entrée [x] (0 à 100), sans arrondi. */
+internal fun formesDouble(formes: List<Curve>, x: Double): Double {
+    var y = (x / 100.0).coerceIn(0.0, 1.0)
+    for (c in formes) y = c.apply(y.toFloat()).toDouble().coerceIn(0.0, 1.0)
+    return y * 100.0
 }
 
 /** Préréglage de courbe de gâchette à enregistrer : son nom, et l'action dont il reprend la courbe (dans le jeu, ou hors jeu si jeuId est null). */

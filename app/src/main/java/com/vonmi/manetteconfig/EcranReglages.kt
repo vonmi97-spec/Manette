@@ -49,6 +49,17 @@ internal fun MainActivity.buildSettings() {
         body("À la connexion de la manette puis à chaque changement de profil, une notification indique le profil actif et ce qu'il contient (zones des sticks et des gâchettes, jeux réglés depuis l'appli). Elle s'affiche aussi sur l'écran verrouillé, sans son."),
         switchRow("Notifier le profil actif", notifProfilActif()) { reglerNotifProfil(it) },
         body("Le changement de profil est détecté en lisant le profil actif de la manette toutes les 10 secondes (lecture seule) : la notification peut donc arriver avec jusqu'à 10 secondes de retard. Pour que ça marche écran éteint, l'appli reste active : la petite notification « ManetteConfig suit ta manette » reste affichée tant que la manette est connectée.")
+        body(etatCanalProfil()),
+        twoButtons("Réglages de la notification", { ouvrirReglagesNotif() }, "Tester (5 s)", { testerNotifProfil() }),
+    ))
+    content.addView(card(
+        title("Placement automatique des points"),
+        body("Une courbe n'a que 11 points, reliés par des droites. Quand une courbe se plie vite (départ raide), les points se resserrent là où elle se plie, à la place d'un point tous les 10 %. Ils ne changent que si la manette suit alors la courbe plus fidèlement (au moins 0,5 point de plus) ; sinon, les points restent tous les 10 %. Concerne les courbes des couches et les changements automatiques."),
+        switchRow("Placer les points automatiquement", CurvePoints.placementAuto) { on ->
+            CurvePoints.placementAuto = on
+            getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("placementAuto", on).apply()
+        },
+        body("Les courbes déjà envoyées à la manette ne changent qu'au prochain envoi (réglage de couche, changement automatique, préréglage de jeu).")
     ))
     content.addView(backupCard())
     content.addView(card(
