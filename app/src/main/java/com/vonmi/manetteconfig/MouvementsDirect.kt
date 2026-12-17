@@ -101,3 +101,30 @@ internal fun MainActivity.applyOrientation() {
         else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
     }
 }
+
+internal fun MainActivity.isFromController(src: Int) =
+    (src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+    (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+
+internal fun MainActivity.handleMotion(ev: MotionEvent) {
+    val p = store.active
+    val lx = ev.getAxisValue(MotionEvent.AXIS_X); val ly = ev.getAxisValue(MotionEvent.AXIS_Y)
+    val rx = ev.getAxisValue(MotionEvent.AXIS_Z); val ry = ev.getAxisValue(MotionEvent.AXIS_RZ)
+    val lt = maxOf(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE))
+    val rt = maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS))
+
+    leftStick?.let {
+        val (ox, oy) = if (p.leftAxial) processStickAxial(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
+            else if (p.leftPenta) processStickPenta(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
+            else processStick(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
+        it.set(lx, ly, ox, oy, p.leftDeadzone)
+    }
+    rightStick?.let {
+        val (ox, oy) = if (p.rightAxial) processStickAxial(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
+            else if (p.rightPenta) processStickPenta(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
+            else processStick(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
+        it.set(rx, ry, ox, oy, p.rightDeadzone)
+    }
+    l2View?.set(lt, processTrigger(lt, p.l2Mode, p.l2Threshold))
+    r2View?.set(rt, processTrigger(rt, p.r2Mode, p.r2Threshold))
+}

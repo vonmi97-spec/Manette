@@ -1,0 +1,133 @@
+package com.vonmi.manetteconfig
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.Manifest
+import android.bluetooth.BluetoothManager
+import android.content.pm.PackageManager
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.hardware.input.InputManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONObject
+
+// Navigation : en-tête, barre d'onglets, retour, changement d'onglet.
+
+internal fun MainActivity.enAvance() = when (currentTab) { 2 -> stickSub == 1; 3 -> trigSub == 1; else -> false }
+
+internal fun MainActivity.ouvrirAvance(oui: Boolean) {
+    when (currentTab) {
+        2 -> stickSub = if (oui) 1 else 0
+        3 -> trigSub = if (oui) 1 else 0
+    }
+    showTab(currentTab)
+}
+
+/** Un cran en arrière : Avancé → écran simple → accueil. Faux si on est déjà à l'accueil. */
+internal fun MainActivity.reculer(): Boolean {
+    if (enAvance()) ouvrirAvance(false)
+    else if (currentTab in 1..3) showTab(6)
+    else if (currentTab != 0) showTab(0)
+    else return false
+    return true
+}
+
+/** Barre du haut : retour, nom de l'écran, puis Avancé et profil. */
+internal fun MainActivity.refreshBarre() {
+    val bar = topBar ?: return
+    bar.removeAllViews()
+    fun pastille(texte: CharSequence, fond: Int, couleur: Int, onClick: () -> Unit) = TextView(this).apply {
+        text = texte; textSize = 13f; gravity = Gravity.CENTER; setTextColor(couleur); maxLines = 1
+        setPadding(dp(12), 0, dp(12), 0); background = rounded(fond, dp(18).toFloat())
+        setOnClickListener { onClick() }
+    }
+    fun ajouter(v: View) = bar.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34))
+        .apply { marginStart = dp(6) })
+    if (currentTab != 0) bar.addView(pastille(if (enAvance() || currentTab in 1..3) "← Retour" else "← Accueil", CHIP, TEXT) { reculer() },
+        LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)))
+    bar.addView(TextView(this).apply {
+        text = TITRES[currentTab.coerceIn(0, 6)] + if (enAvance()) " — Avancé" else ""
+        textSize = 17f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(10), 0, dp(4), 0)
+    }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+    if (currentTab in 2..3 && !enAvance()) ajouter(pastille("Avancé", CARD, ACCENT) { ouvrirAvance(true) })
+    if (currentTab != 5) {
+        val couleur = listOf(0xFF2F5BFF.toInt(), 0xFF9A9CA3.toInt(), 0xFF4CD137.toInt())[scufProfile]
+        val nom = android.text.SpannableString("●  Profil ${scufProfile + 1} ▾")
+        nom.setSpan(android.text.style.ForegroundColorSpan(couleur), 0, 1, 0)
+        ajouter(pastille(nom, CARD, TEXT) { choisirProfil() })
+    }
+}
+
+internal fun MainActivity.barButton(texte: String, onClick: () -> Unit) = TextView(this).apply {
+    text = texte; textSize = 12f; setTextColor(TEXT); gravity = Gravity.CENTER_VERTICAL; maxLines = 2
+    ellipsize = android.text.TextUtils.TruncateAt.END
+    setPadding(dp(14), dp(2), dp(14), dp(2)); background = rounded(CARD, dp(14).toFloat())
+    setOnClickListener { onClick() }
+}
+
+internal fun MainActivity.choisirProfil() {
+    if (jeuTousEnCours) { toast("Patiente : un jeu se règle sur les 3 profils"); return }
+    val noms = Array(3) { "Profil ${it + 1}" + if (scufActive == it) "  (actif sur la manette)" else "" }
+    AlertDialog.Builder(this).setTitle("Profil à régler")
+        .setSingleChoiceItems(noms, scufProfile) { d, i ->
+            d.dismiss()
+            if (i != scufProfile) { scufProfile = i; if (scuf.ready) readConfig(i); refreshHeader(); rebuildKeepScroll() }
+        }
+        .setNegativeButton("Annuler", null).show()
+}
+
+internal fun MainActivity.showTab(i: Int) {
+    currentTab = i
+    refreshHeader()
+    leftStick = null; rightStick = null; l2View = null; r2View = null
+    bleStateText = null; bleLogText = null; configBox = null; controllerView = null
+    inversionSwitch = null
+    liveL = null; liveR = null; liveT = emptyList(); liveInfo = null
+    setStreams(modeFor(i))
+    content.removeAllViews()
+    try {
+        when (i) {
+            0 -> buildHome()
+            1 -> buildButtons()
+            2 -> buildSticks()
+            3 -> buildTriggers()
+            4 -> buildPresetsTab()
+            6 -> buildConfigurer()
+            else -> buildSettings()
+        }
+    } catch (e: Throwable) {
+        val sw = java.io.StringWriter(); e.printStackTrace(java.io.PrintWriter(sw))
+        content.addView(card(title("Erreur d'affichage"),
+            body("Cet écran n'a pas pu s'afficher. Envoie ce message pour que ce soit corrigé :\n\n" + sw.toString().take(1500))))
+    }
+    (content.parent as? ScrollView)?.scrollTo(0, 0)
+}
+
+internal fun MainActivity.rebuildKeepScroll() {
+    val sv = content.parent as? ScrollView
+    val y = sv?.scrollY ?: 0
+    showTab(currentTab)
+    sv?.post { sv.scrollTo(0, y) }
+}

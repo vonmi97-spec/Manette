@@ -174,3 +174,40 @@ internal fun MainActivity.reglagesTournoi(): List<ReglageStick> = mapOf("fc24" t
 }
 
 internal fun MainActivity.plusVifStick(x: String) = if (x == "precis") "equilibre" else "reactif"
+
+internal fun MainActivity.plusFinStick(x: String) = if (x == "reactif") "equilibre" else "precis"
+
+/**
+ * Réglages de stick créés à partir des données déjà là (objectif, changements automatiques et réglages de chaque jeu), pas copiés d'ailleurs : hypothèses à vérifier en jeu.
+ * 1. changements automatiques complets plus vifs ou plus fins que ceux du jeu (L2, R2 et l'autre stick tous réglés) ;
+ * 2. une variante pour chaque source (L2, R2, autre stick) qui n'en avait pas encore dans ce jeu ;
+ * 3. un réglage seul pour chaque objectif (précis, équilibré, vif) qui n'en avait pas.
+ */
+internal fun MainActivity.reglagesSticksPlus(): List<ReglageStick> {
+    val plus = ArrayList<ReglageStick>()
+    val sources = listOf("quand L2 est tenue", "quand R2 est tenue", "quand l'autre stick est poussé")
+    for (jeu in OBJECTIFS_JEU.keys) for (side in 0..1) {
+        val b0 = baseStickDuJeu(jeu, side) ?: continue
+        if ("$jeu|$side" in STICKS_SANS_REGLES) continue
+        val role = ROLES_STICK["$jeu|$side"] ?: (if (side == 0) "Déplacement" else "Caméra")
+        val d = reglesDefaut(jeu, side)
+        val propres = REGLAGES_STICKS_BASE.filter { it.jeu == jeu && it.side == side && !it.id.startsWith("cap_") && it.id != "auto" }
+        fun automatique(id: String, qualite: String, f: (String) -> String) {
+            val regles = d.map(f); val base = f(b0)
+            if (base == b0 && regles == d) return
+            plus.add(ReglageStick(jeu, side, id, "changements automatiques $qualite (L2 : ${nomStickObj(regles[0])}, R2 : ${nomStickObj(regles[1])}, autre stick : ${nomStickObj(regles[2])})", base, null, null, 0, regles))
+        }
+        automatique("auto_comp", "plus vifs") { plusVifStick(it) }
+        automatique("auto_fin", "plus fins") { plusFinStick(it) }
+        for (s in 0..2) {
+            if (propres.any { it.declencheur == s }) continue
+            val v = d[s].takeIf { it != b0 } ?: (if (b0 == "precis") "equilibre" else "precis")
+            plus.add(ReglageStick(jeu, side, "src$s", "$role ${nomStickObj(b0)}, ${nomStickObj(v)} ${sources[s]}", b0, s, v))
+        }
+        for (x in listOf("precis", "equilibre", "reactif")) {
+            if (x == b0 || propres.any { it.declencheur == null && it.base == x }) continue
+            plus.add(ReglageStick(jeu, side, "solo_$x", "$role ${nomStickObj(x)}", x))
+        }
+    }
+    return plus
+}

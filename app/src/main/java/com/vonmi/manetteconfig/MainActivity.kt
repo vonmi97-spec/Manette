@@ -80,56 +80,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     internal val outNames = mutableMapOf<Int, String>()
     internal val inNames = mutableMapOf<Int, String>()
 
-    /** Enregistre l'erreur d'un plantage pour l'afficher à l'ouverture suivante. */
-    internal fun installCrashReporter() {
-        val prev = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            try {
-                val sw = java.io.StringWriter(); e.printStackTrace(java.io.PrintWriter(sw))
-                getSharedPreferences("crash", MODE_PRIVATE).edit()
-                    .putString("trace", "Version ${try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Throwable) { "?" }}\n" + sw.toString().take(6000))
-                    .commit()
-            } catch (_: Throwable) { }
-            prev?.uncaughtException(t, e)
-        }
-    }
-
-    internal fun showLastCrash() {
-        val pr = getSharedPreferences("crash", MODE_PRIVATE)
-        val trace = pr.getString("trace", null) ?: return
-        pr.edit().remove("trace").apply()
-        AlertDialog.Builder(this).setTitle("L'appli s'est fermée la dernière fois")
-            .setMessage("Envoie ce rapport pour que le problème soit corrigé :\n\n" + trace.take(1500))
-            .setPositiveButton("Copier le rapport") { _, _ ->
-                (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
-                    .setPrimaryClip(android.content.ClipData.newPlainText("rapport", trace))
-                toast("Rapport copié : colle-le dans la conversation")
-            }
-            .setNegativeButton("Fermer", null).show()
-    }
-
-    // Plein écran immersif : barres d'état et de navigation masquées (glisser depuis le bord pour les afficher).
-    @Suppress("DEPRECATION")
-    internal fun pleinEcran() {
-        if (android.os.Build.VERSION.SDK_INT >= 28) {
-            window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
-        }
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.apply {
-                hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
-                systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-        } else {
-            window.decorView.systemUiVisibility = (android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
-                or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                or android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
-        }
-    }
-
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) try { pleinEcran() } catch (_: Throwable) { }
@@ -246,104 +196,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         refreshBarre()
     }
 
-    internal fun enAvance() = when (currentTab) { 2 -> stickSub == 1; 3 -> trigSub == 1; else -> false }
-
-    internal fun ouvrirAvance(oui: Boolean) {
-        when (currentTab) {
-            2 -> stickSub = if (oui) 1 else 0
-            3 -> trigSub = if (oui) 1 else 0
-        }
-        showTab(currentTab)
-    }
-
-    /** Un cran en arrière : Avancé → écran simple → accueil. Faux si on est déjà à l'accueil. */
-    internal fun reculer(): Boolean {
-        if (enAvance()) ouvrirAvance(false)
-        else if (currentTab in 1..3) showTab(6)
-        else if (currentTab != 0) showTab(0)
-        else return false
-        return true
-    }
-
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         @Suppress("DEPRECATION")
         if (!reculer()) super.onBackPressed()
     }
 
-    /** Barre du haut : retour, nom de l'écran, puis Avancé et profil. */
-    internal fun refreshBarre() {
-        val bar = topBar ?: return
-        bar.removeAllViews()
-        fun pastille(texte: CharSequence, fond: Int, couleur: Int, onClick: () -> Unit) = TextView(this).apply {
-            text = texte; textSize = 13f; gravity = Gravity.CENTER; setTextColor(couleur); maxLines = 1
-            setPadding(dp(12), 0, dp(12), 0); background = rounded(fond, dp(18).toFloat())
-            setOnClickListener { onClick() }
-        }
-        fun ajouter(v: View) = bar.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34))
-            .apply { marginStart = dp(6) })
-        if (currentTab != 0) bar.addView(pastille(if (enAvance() || currentTab in 1..3) "← Retour" else "← Accueil", CHIP, TEXT) { reculer() },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)))
-        bar.addView(TextView(this).apply {
-            text = TITRES[currentTab.coerceIn(0, 6)] + if (enAvance()) " — Avancé" else ""
-            textSize = 17f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(10), 0, dp(4), 0)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (currentTab in 2..3 && !enAvance()) ajouter(pastille("Avancé", CARD, ACCENT) { ouvrirAvance(true) })
-        if (currentTab != 5) {
-            val couleur = listOf(0xFF2F5BFF.toInt(), 0xFF9A9CA3.toInt(), 0xFF4CD137.toInt())[scufProfile]
-            val nom = android.text.SpannableString("●  Profil ${scufProfile + 1} ▾")
-            nom.setSpan(android.text.style.ForegroundColorSpan(couleur), 0, 1, 0)
-            ajouter(pastille(nom, CARD, TEXT) { choisirProfil() })
-        }
-    }
-
-    internal fun barButton(texte: String, onClick: () -> Unit) = TextView(this).apply {
-        text = texte; textSize = 12f; setTextColor(TEXT); gravity = Gravity.CENTER_VERTICAL; maxLines = 2
-        ellipsize = android.text.TextUtils.TruncateAt.END
-        setPadding(dp(14), dp(2), dp(14), dp(2)); background = rounded(CARD, dp(14).toFloat())
-        setOnClickListener { onClick() }
-    }
-
-    internal fun choisirProfil() {
-        if (jeuTousEnCours) { toast("Patiente : un jeu se règle sur les 3 profils"); return }
-        val noms = Array(3) { "Profil ${it + 1}" + if (scufActive == it) "  (actif sur la manette)" else "" }
-        AlertDialog.Builder(this).setTitle("Profil à régler")
-            .setSingleChoiceItems(noms, scufProfile) { d, i ->
-                d.dismiss()
-                if (i != scufProfile) { scufProfile = i; if (scuf.ready) readConfig(i); refreshHeader(); rebuildKeepScroll() }
-            }
-            .setNegativeButton("Annuler", null).show()
-    }
-
-    // ---------- Onglets ----------
-
-    internal fun showTab(i: Int) {
-        currentTab = i
-        refreshHeader()
-        leftStick = null; rightStick = null; l2View = null; r2View = null
-        bleStateText = null; bleLogText = null; configBox = null; controllerView = null
-        inversionSwitch = null
-        liveL = null; liveR = null; liveT = emptyList(); liveInfo = null
-        setStreams(modeFor(i))
-        content.removeAllViews()
-        try {
-            when (i) {
-                0 -> buildHome()
-                1 -> buildButtons()
-                2 -> buildSticks()
-                3 -> buildTriggers()
-                4 -> buildPresetsTab()
-                6 -> buildConfigurer()
-                else -> buildSettings()
-            }
-        } catch (e: Throwable) {
-            val sw = java.io.StringWriter(); e.printStackTrace(java.io.PrintWriter(sw))
-            content.addView(card(title("Erreur d'affichage"),
-                body("Cet écran n'a pas pu s'afficher. Envoie ce message pour que ce soit corrigé :\n\n" + sw.toString().take(1500))))
-        }
-        (content.parent as? ScrollView)?.scrollTo(0, 0)
-    }
 
     // ---------- Écriture dans la mémoire SCUF ----------
 
@@ -458,20 +316,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     internal var pollingIdx: Int? = null
 
-    internal fun rebuildKeepScroll() {
-        val sv = content.parent as? ScrollView
-        val y = sv?.scrollY ?: 0
-        showTab(currentTab)
-        sv?.post { sv.scrollTo(0, y) }
-    }
-
     // ----- Préréglages (intégrés, « Personnalisé » et préréglages enregistrés) -----
 
     internal val presetSel = mutableMapOf<String, Int>()
     internal val customPts = mutableMapOf<String, List<Pair<Int, Int>>>()
     internal val customBase = mutableMapOf<String, List<Pair<Int, Int>>>()
     internal val customSens = mutableMapOf<String, Int>()
-
 
     // ----- Inversion des gâchettes -----
 
@@ -795,43 +645,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
     internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() }
 
-    internal fun plusFinStick(x: String) = if (x == "reactif") "equilibre" else "precis"
-
-    /**
-     * Réglages de stick créés à partir des données déjà là (objectif, changements automatiques et réglages de chaque jeu), pas copiés d'ailleurs : hypothèses à vérifier en jeu.
-     * 1. changements automatiques complets plus vifs ou plus fins que ceux du jeu (L2, R2 et l'autre stick tous réglés) ;
-     * 2. une variante pour chaque source (L2, R2, autre stick) qui n'en avait pas encore dans ce jeu ;
-     * 3. un réglage seul pour chaque objectif (précis, équilibré, vif) qui n'en avait pas.
-     */
-    internal fun reglagesSticksPlus(): List<ReglageStick> {
-        val plus = ArrayList<ReglageStick>()
-        val sources = listOf("quand L2 est tenue", "quand R2 est tenue", "quand l'autre stick est poussé")
-        for (jeu in OBJECTIFS_JEU.keys) for (side in 0..1) {
-            val b0 = baseStickDuJeu(jeu, side) ?: continue
-            if ("$jeu|$side" in STICKS_SANS_REGLES) continue
-            val role = ROLES_STICK["$jeu|$side"] ?: (if (side == 0) "Déplacement" else "Caméra")
-            val d = reglesDefaut(jeu, side)
-            val propres = REGLAGES_STICKS_BASE.filter { it.jeu == jeu && it.side == side && !it.id.startsWith("cap_") && it.id != "auto" }
-            fun automatique(id: String, qualite: String, f: (String) -> String) {
-                val regles = d.map(f); val base = f(b0)
-                if (base == b0 && regles == d) return
-                plus.add(ReglageStick(jeu, side, id, "changements automatiques $qualite (L2 : ${nomStickObj(regles[0])}, R2 : ${nomStickObj(regles[1])}, autre stick : ${nomStickObj(regles[2])})", base, null, null, 0, regles))
-            }
-            automatique("auto_comp", "plus vifs") { plusVifStick(it) }
-            automatique("auto_fin", "plus fins") { plusFinStick(it) }
-            for (s in 0..2) {
-                if (propres.any { it.declencheur == s }) continue
-                val v = d[s].takeIf { it != b0 } ?: (if (b0 == "precis") "equilibre" else "precis")
-                plus.add(ReglageStick(jeu, side, "src$s", "$role ${nomStickObj(b0)}, ${nomStickObj(v)} ${sources[s]}", b0, s, v))
-            }
-            for (x in listOf("precis", "equilibre", "reactif")) {
-                if (x == b0 || propres.any { it.declencheur == null && it.base == x }) continue
-                plus.add(ReglageStick(jeu, side, "solo_$x", "$role ${nomStickObj(x)}", x))
-            }
-        }
-        return plus
-    }
-
     internal val stickVoulu = arrayOfNulls<String>(2)
     internal val raisonStick = arrayOfNulls<String>(2)
     internal var dernierChangementStick = "aucun pour l'instant"
@@ -841,40 +654,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Vrai pendant qu'un jeu se règle sur les trois profils : le profil édité change tout seul, on ne touche à rien d'autre. */
     internal var jeuTousEnCours = false
 
-
     // ---------- Entrées manette ----------
-
-    internal fun isFromController(src: Int) =
-        (src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
-        (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         if (isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) {
             handleMotion(ev); return true
         }
         return super.dispatchGenericMotionEvent(ev)
-    }
-
-    internal fun handleMotion(ev: MotionEvent) {
-        val p = store.active
-        val lx = ev.getAxisValue(MotionEvent.AXIS_X); val ly = ev.getAxisValue(MotionEvent.AXIS_Y)
-        val rx = ev.getAxisValue(MotionEvent.AXIS_Z); val ry = ev.getAxisValue(MotionEvent.AXIS_RZ)
-        val lt = maxOf(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE))
-        val rt = maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS))
-
-        leftStick?.let {
-            val (ox, oy) = if (p.leftAxial) processStickAxial(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
-                else if (p.leftPenta) processStickPenta(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
-                else processStick(lx, ly, p.leftDeadzone, p.leftSensitivity, p.leftCurve, p.invertLeftY)
-            it.set(lx, ly, ox, oy, p.leftDeadzone)
-        }
-        rightStick?.let {
-            val (ox, oy) = if (p.rightAxial) processStickAxial(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
-                else if (p.rightPenta) processStickPenta(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
-                else processStick(rx, ry, p.rightDeadzone, p.rightSensitivity, p.rightCurve, p.invertRightY)
-            it.set(rx, ry, ox, oy, p.rightDeadzone)
-        }
-        l2View?.set(lt, processTrigger(lt, p.l2Mode, p.l2Threshold))
-        r2View?.set(rt, processTrigger(rt, p.r2Mode, p.r2Threshold))
     }
 }
