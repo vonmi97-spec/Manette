@@ -118,9 +118,9 @@ internal fun MainActivity.suiviSticks(amplitude: FloatArray) {
     }
 }
 
-/** Demande l'action d'un stick, dans la même file que les gâchettes (une écriture toutes les 2,5 s au plus). */
+/** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
 internal fun MainActivity.demanderStick(side: Int, id: String, raison: String) {
-    stickVoulu[side] = id; raisonStick[side] = raison
+    fileAuto.ajouter(DemandeAuto(true, side, id, raison))
     appliquerVoulues()
 }
 
@@ -181,9 +181,9 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     if (!sansEcriture) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500) }
 }
 
-/** Demande l'action pour une gâchette ; un changement toutes les 2,5 s au plus (ménage la manette), le dernier demandé est gardé. */
+/** Demande l'action pour une gâchette : elle entre dans la file des changements automatiques, un changement part à la fois (pause selon la vitesse choisie). */
 internal fun MainActivity.demanderAction(side: Int, id: String, raison: String) {
-    actionVoulue[side] = id; raisonAuto[side] = raison
+    fileAuto.ajouter(DemandeAuto(false, side, id, raison))
     appliquerVoulues()
 }
 
@@ -220,36 +220,33 @@ internal fun MainActivity.vitesseAutoViews(): List<View> {
 }
 
 internal fun MainActivity.appliquerVoulues() {
+    if (fileAuto.estVide()) return
     val now = System.currentTimeMillis()
     // Des changements qui s'enchaînent (deux demandes en attente, ou le dernier changement date de moins de 2 s) : lien Bluetooth rapide, remis en équilibré 2 s après le dernier
-    val enAttente = actionVoulue.count { it != null } + stickVoulu.count { it != null }
-    if (scuf.ready && enAttente > 0 && (enAttente >= 2 || now - dernierAuto < 2000L)) scuf.lienRapide()
+    if (scuf.ready && (fileAuto.taille >= 2 || now - dernierAuto < 2000L)) scuf.lienRapide()
     val attente = pauseAutoMs() - (now - dernierAuto)
     if (attente > 0) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, attente); return }
     // La manette doit avoir fini d'écrire le changement précédent (1,5 s d'attente au plus, au cas où l'envoi resterait bloqué)
     if (!scuf.inactif() && now - dernierAuto < 1500L) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 40); return }
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    for (s in 0..1) {
-        val valeur = actionVoulue[s] ?: continue
-        actionVoulue[s] = null
-        val rg = regleGachetteDe(valeur, s)
-        val derniere = prefs.getString("valeurGachette_${scufProfile}_$s", null)
-        if (!scuf.ready || rg == null || (prefs.getString("actionGachette_${scufProfile}_$s", null) == rg.action && (derniere == null || derniere == valeur))) continue
-        dernierAuto = now
-        actionGachetteAppliquer(s, rg.action, raison = raisonAuto[s], jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
-        // Une seule écriture à la fois : l'autre gâchette attend le prochain créneau
-        if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, pauseAutoMs()) }
-        return
-    }
-    for (s in 0..1) {
-        val valeur = stickVoulu[s] ?: continue
-        stickVoulu[s] = null
-        val rg = regleStickDe(valeur, s)
-        val derniere = prefs.getString("valeurStick_${scufProfile}_$s", null)
-        if (!scuf.ready || rg == null || (prefs.getString("actionStick_${scufProfile}_$s", null) == rg.action && (derniere == null || derniere == valeur))) continue
-        dernierAuto = now
-        actionStickAppliquer(s, rg.action, raison = raisonStick[s], jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
-        if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, pauseAutoMs()) }
+    // Une seule écriture à la fois : le premier changement qui a quelque chose à faire part, les autres attendent le prochain créneau, dans l'ordre
+    while (true) {
+        val d = fileAuto.prendre() ?: return
+        val pr = scufProfile
+        if (d.stick) {
+            val rg = regleStickDe(d.id, d.side)
+            val derniere = prefs.getString("valeurStick_${pr}_${d.side}", null)
+            if (!scuf.ready || rg == null || (prefs.getString("actionStick_${pr}_${d.side}", null) == rg.action && (derniere == null || derniere == d.id))) continue
+            dernierAuto = now
+            actionStickAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
+        } else {
+            val rg = regleGachetteDe(d.id, d.side)
+            val derniere = prefs.getString("valeurGachette_${pr}_${d.side}", null)
+            if (!scuf.ready || rg == null || (prefs.getString("actionGachette_${pr}_${d.side}", null) == rg.action && (derniere == null || derniere == d.id))) continue
+            dernierAuto = now
+            actionGachetteAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
+        }
+        if (!fileAuto.estVide()) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, pauseAutoMs()) }
         return
     }
 }

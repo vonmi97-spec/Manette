@@ -441,7 +441,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     internal var infoMaj = 0L
     internal var dernierChangementGachette = "aucun pour l'instant"
     internal var suiviInfo: TextView? = null
-    internal val actionVoulue = arrayOfNulls<String>(2)
+    /** Changements automatiques en attente (gâchettes et sticks), dans l'ordre où ils ont été demandés. */
+    internal val fileAuto = FileDemandesAuto()
     internal val autoPlanifie = Runnable { appliquerVoulues() }
     internal val infoTick = object : Runnable {
         override fun run() {
@@ -653,11 +654,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
     internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() }
 
-    internal val stickVoulu = arrayOfNulls<String>(2)
-    internal val raisonStick = arrayOfNulls<String>(2)
     internal var dernierChangementStick = "aucun pour l'instant"
 
-    internal val raisonAuto = arrayOfNulls<String>(2)
 
     /** Vrai pendant qu'un jeu se règle sur les trois profils : le profil édité change tout seul, on ne touche à rien d'autre. */
     internal var jeuTousEnCours = false
