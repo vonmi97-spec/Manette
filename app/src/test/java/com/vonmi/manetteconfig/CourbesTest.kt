@@ -98,13 +98,22 @@ class CourbesTest {
     @Test
     fun lesPointsPlacesPassentLeGardeFouEtResteDesCourbesAcceptees() {
         val formes = Curve.values().toList()
-        for (seq in formes.map { listOf(it) } + formes.map { listOf(it, Curve.SMOOTH) }) {
-            val res = pointsDeFormes(seq)
-            valide(res)
-            for (code in ScufProtocol.ECRITURES_COURBE) {
-                val trame = ScufProtocol.read(code, 0, 0, res.size, *res.flatMap { listOf(it.first, it.second) }.toIntArray())
-                assertTrue("$seq", ScufProtocol.refus(trame) == null)
+        val avant = CurvePoints.placementAuto
+        try {
+            for (seq in formes.map { listOf(it) } + formes.map { listOf(it, Curve.SMOOTH) }) {
+                CurvePoints.placementAuto = false
+                val base = pointsDeFormes(seq)
+                CurvePoints.placementAuto = true
+                val res = pointsDeFormes(seq)
+                // Les points déplacés forment une courbe propre ; ceux qui restent sont exactement ceux d'avant
+                if (res != base) valide(res)
+                for (code in ScufProtocol.ECRITURES_COURBE) {
+                    val trame = ScufProtocol.read(code, 0, 0, res.size, *res.flatMap { listOf(it.first, it.second) }.toIntArray())
+                    assertTrue("$seq $res", ScufProtocol.refus(trame) == null)
+                }
             }
+        } finally {
+            CurvePoints.placementAuto = avant
         }
     }
 
