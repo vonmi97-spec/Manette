@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Tests des préréglages créés de zéro (PresetsCrees.kt) : chaque jeu a ses trois packs complets, qui utilisent les quinze courbes ajoutées à l'appli,
+ * Tests des préréglages créés de zéro (PresetsCrees.kt) : chaque jeu a ses trois packs complets, qui utilisent les dix-huit courbes ajoutées à l'appli (quinze courbes d'essai et trois plateaux),
  * dont l'objectif correspond à la vivacité des courbes, et dont chaque règle vise un réglage qui existe.
  */
 class PresetsCreesTest {
@@ -39,8 +39,23 @@ class PresetsCreesTest {
     }
 
     @Test
-    fun lesPacksUtilisentLesQuinzeCourbesAjoutees() {
-        assertEquals(15, ajoutees.size)
+    fun lesTroisPlateauxMontentToujoursEtOntUnPlateauAuMilieu() {
+        for (c in listOf(Curve.PLATEAU_NET, Curve.PLATEAU_MOYEN, Curve.PLATEAU_LEGER)) {
+            assertEquals("$c : départ", 0.0, c.apply(0f).toDouble(), 1e-6)
+            assertEquals("$c : arrivée", 1.0, c.apply(1f).toDouble(), 1e-6)
+            for (i in 0 until 200) assertTrue("$c : décroît en ${i / 200.0}", c.apply((i + 1) / 200f) > c.apply(i / 200f))
+            val pente = { x: Float -> (c.apply(x + 0.01f) - c.apply(x - 0.01f)) / 0.02f }
+            assertTrue("$c : le milieu doit être plus plat que le départ", pente(0.5f) < pente(0.05f))
+            assertTrue("$c : le milieu doit être plus plat que la fin", pente(0.5f) < pente(0.95f))
+        }
+        val v = listOf(Curve.PLATEAU_NET, Curve.PLATEAU_MOYEN, Curve.PLATEAU_LEGER).map { c -> (1..9).map { i -> c.apply(i / 10f) }.toList() }
+        assertTrue("net et moyen se distinguent", (0..8).any { Math.abs(v[0][it] - v[1][it]) > 0.04 })
+        assertTrue("moyen et léger se distinguent", (0..8).any { Math.abs(v[1][it] - v[2][it]) > 0.04 })
+    }
+
+    @Test
+    fun lesPacksUtilisentLesDixHuitCourbesAjoutees() {
+        assertEquals(18, ajoutees.size)
         val utilisees = HashSet<Curve>()
         for (p in PACKS_CREES) {
             val nom = "${p.jeu}|${p.id}"

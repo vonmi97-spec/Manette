@@ -13,8 +13,8 @@ import org.junit.Test
 class JeuxTest {
     private val echelle = listOf("precis", "equilibre", "reactif")
     private val actionIds = ACTIONS_GACHETTE.map { it.id }
-    /** Les quinze courbes ajoutées à l'appli, dans l'ordre de Curve : les huit premières (Linéaire à Par paliers) sont les courbes de base. */
-    private val COURBES_AJOUTEES: List<Curve> = Curve.values().filter { it.ordinal >= Curve.ENHANCED.ordinal }
+    /** Les quinze courbes ajoutées à l'appli (d'Enhanced à Gauss cumulée), dans l'ordre de Curve : les huit premières (Linéaire à Par paliers) sont les courbes de base ; les trois plateaux viennent après (PresetsCreesTest). */
+    private val COURBES_AJOUTEES: List<Curve> = Curve.values().filter { it.ordinal >= Curve.ENHANCED.ordinal && it.ordinal <= Curve.GAUSS_CUMULEE.ordinal }
     private val jeuIds = JEUX_REGLAGE.map { it.id }
 
     @Test

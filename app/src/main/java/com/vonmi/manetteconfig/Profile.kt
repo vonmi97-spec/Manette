@@ -42,7 +42,11 @@ enum class Curve(val label: String) {
     // Essais 3.276 : sigmoïde logistique, Rayleigh et Gauss cumulée, normalisées de 0 à 1.
     LOGISTIQUE("Logistique"),
     RAYLEIGH("Rayleigh"),
-    GAUSS_CUMULEE("Gauss cumulée");
+    GAUSS_CUMULEE("Gauss cumulée"),
+    // Essais 3.374 : courbes de Bézier cubiques (0,0)-(1/3,p)-(2/3,q)-(1,1) à plateau central : départ vif, presque plat au milieu, montée vive à la fin.
+    PLATEAU_NET("Plateau net"),
+    PLATEAU_MOYEN("Plateau moyen"),
+    PLATEAU_LEGER("Plateau léger");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -68,9 +72,18 @@ enum class Curve(val label: String) {
         LOGISTIQUE -> (1f / (1f + exp(-8f * (x - 0.5f))) - 0.0179862f) / 0.9640276f
         RAYLEIGH -> (1f - exp(-2f * x * x)) / 0.8646647f
         GAUSS_CUMULEE -> erfApprox(x / (0.3f * sqrt(2f))) / erfApprox(1f / (0.3f * sqrt(2f)))
+        PLATEAU_NET -> bezier(x, 1.0f, 0.10f)
+        PLATEAU_MOYEN -> bezier(x, 0.8f, 0.30f)
+        PLATEAU_LEGER -> bezier(x, 0.6f, 0.40f)
     }
 
     private companion object {
+        /** Bézier cubique de (0,0) à (1,1) dont les points de contrôle sont (1/3, p) et (2/3, q) : y est alors un polynôme de x, croissant tant que p et q sont entre 0 et 1. */
+        fun bezier(x: Float, p: Float, q: Float): Float {
+            val u = 1f - x
+            return 3f * u * u * x * p + 3f * u * x * x * q + x * x * x
+        }
+
         /** Fonction d'erreur (approximation d'Abramowitz et Stegun, précision ~1e-7). */
         fun erfApprox(z: Float): Float {
             val t = 1.0 / (1.0 + 0.3275911 * kotlin.math.abs(z))

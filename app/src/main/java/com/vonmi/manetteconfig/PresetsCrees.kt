@@ -3,7 +3,7 @@ package com.vonmi.manetteconfig
 /*
  * Préréglages créés pour chaque jeu, écrits à la main et indépendants du préréglage du jeu : aucun objectif, aucune règle ni aucune action n'est repris
  * d'OBJECTIFS_JEU, de REGLES_DEFAUT, de reglagesOrigine ou de GACHETTE_STICK_JEU. Chaque pack (compétitif, précision, tournoi) donne à chaque stick et à chaque
- * gâchette ses propres courbes, prises dans les quinze courbes ajoutées à l'appli, et ses propres changements automatiques. Valeurs choisies d'après l'usage
+ * gâchette ses propres courbes, prises dans les dix-huit courbes ajoutées à l'appli (dont trois courbes à plateau central, essayées dans quelques états d'équilibre), et ses propres changements automatiques. Valeurs choisies d'après l'usage
  * de chaque jeu, à vérifier en jeu.
  *
  * Un stick ou une gâchette a un état de base et, au plus, un état de rechange par déclencheur ; les états de rechange sont aussi des réglages (ids « c_pack_… »).
@@ -55,7 +55,7 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sg = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("freinfin", 100, Curve.ENHANCED_PLUS)),
-        r2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("accelfin", 75, Curve.ENHANCED_PRO), stickG = ga("accel", 50, Curve.SMOOTHERSTEP))),
+        r2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("accelfin", 75, Curve.ENHANCED_PRO), stickG = ga("accel", 50, Curve.PLATEAU_LEGER))),
     PackCree("f1", "precision", "Précision (pluie)",
         sg = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.LOGISTIQUE)),
         sd = StickCree(st(PRECIS, Curve.QUARTIQUE)),
@@ -92,9 +92,9 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED))),
     PackCree("w3", "precision", "Précision",
         sg = StickCree(st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.CODA)),
-        sd = StickCree(st(PRECIS, Curve.ENHANCED_PLUS), l2 = st(EQUI, Curve.RAYLEIGH)),
+        sd = StickCree(st(PRECIS, Curve.ENHANCED_PLUS), l2 = st(EQUI, Curve.PLATEAU_NET)),
         l2 = GachetteCree(ga("visee", 100, Curve.XBOX_DELAYED)),
-        r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PRO), stickG = ga("accel", 50, Curve.LOGISTIQUE))),
+        r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PRO), stickG = ga("accel", 50, Curve.PLATEAU_NET))),
     PackCree("w3", "tournoi", "Tournoi",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.ENHANCED_PLUS)),
         sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.QUART_CERCLE)),
@@ -111,7 +111,7 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sg = StickCree(st(PRECIS, Curve.XBOX_DELAYED), autre = st(EQUI, Curve.CODA)),
         sd = StickCree(st(PRECIS, Curve.ENHANCED_PLUS)),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PRO)),
-        r2 = GachetteCree(ga("visee", 100, Curve.CATENAIRE), stickG = ga("sprint", 25, Curve.LOGISTIQUE))),
+        r2 = GachetteCree(ga("visee", 100, Curve.CATENAIRE), stickG = ga("sprint", 25, Curve.PLATEAU_MOYEN))),
     PackCree("nba2k26", "tournoi", "Tournoi",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.XBOX_DELAYED)),
         sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.CATENAIRE)),
@@ -126,7 +126,7 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         r2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
     PackCree("swo", "precision", "Précision",
         sg = StickCree(st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.CODA)),
-        sd = StickCree(st(PRECIS, Curve.ENHANCED_PLUS), r2 = st(EQUI, Curve.ENHANCED)),
+        sd = StickCree(st(PRECIS, Curve.ENHANCED_PLUS), r2 = st(EQUI, Curve.PLATEAU_LEGER)),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
         r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO), autre = ga("visee", 100, Curve.QUART_CERCLE))),
     PackCree("swo", "tournoi", "Tournoi",
@@ -154,7 +154,7 @@ internal val PACKS_CREES: List<PackCree> = listOf(
 
     // ----- Cyberpunk 2077 : déplacement et conduite, visée et caméra, visée L2 (ou frein), tir R2 (ou accélérateur) -----
     PackCree("cp2077", "competitif", "Compétitif",
-        sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.ENHANCED_PLUS), autre = st(EQUI, Curve.LOGISTIQUE)),
+        sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.ENHANCED_PLUS), autre = st(EQUI, Curve.PLATEAU_MOYEN)),
         sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.CATENAIRE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
