@@ -1476,12 +1476,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             listOf<Pair<JeuReglage, ReglageGachette?>>(g to null) + REGLAGES_GACHETTES.filter { it.jeu == g.id && it.side == s }.map { g to it }
         }
         fun libellesAction(s: Int) = libellesPour(s) + entreesJeux(s).map { (g, r) ->
-            if (r != null) "🎮 ${g.nom} — ${r.nom}" else {
-                val o = reglagesOrigine(g)
-                val base = ACTIONS_GACHETTE.firstOrNull { it.id == o["act$s"] }
-                val variante = ACTIONS_GACHETTE.firstOrNull { it.id == o["tient${1 - s}"] }?.takeIf { it.id != base?.id }
-                "🎮 ${g.nom} — " + (base?.let { nomActionJeu(g.id, s, it) } ?: "?") + (variante?.let { " + " + nomActionJeu(g.id, s, it) } ?: "")
-            }
+            if (r != null) "🎮 ${g.nom} — ${r.nom}" else "🎮 " + nomEntreeJeu(g, s, false)
         }
         // Liste groupée : les actions de base, puis une section par jeu avec des sous-titres (rien = true pour les menus « passe à »)
         fun choixItemsG(s: Int, rien: Boolean): List<ChoixItem> {
@@ -3795,7 +3790,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val forme = formePour(a.id, side)
         val cote = if (side == 0) "Gauche" else "Droit"
         val nomA = if (jeu != null) (reglage?.nom ?: "préréglage ${jeu.nom} (${a.nom})") else a.nom
-        val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else "${jeu.nom} · $cote") else "${a.nom} · $cote"
+        val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else nomPresetJeu(jeu, side, true)) else "${a.nom} · $cote"
         ed.putInt("formeStick_${pr}_$side", forme).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
             .putString("presetNom_${pr}_s$side", nom).putInt("presetForme_$nom", forme).apply()
         saveStickPreset(side, pts)
@@ -3850,7 +3845,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
         val generiques = ACTIONS_STICK.map { "${it.emoji} ${it.nom}" }
         fun libEntree(g: JeuReglage, r: ReglageStick?, s: Int) =
-            if (r != null) "${if (TYPES_STICK.any { it.id == g.id }) "🕹️" else "🎮"} ${g.nom} — ${r.nom}" else "🎮 ${g.nom} — préréglage du jeu (${nomObjectif(baseDuJeu(g, s))})"
+            if (r != null) "${if (TYPES_STICK.any { it.id == g.id }) "🕹️" else "🎮"} ${g.nom} — ${r.nom}" else "🎮 " + nomEntreeJeu(g, s, true)
         fun sousStick(g: JeuReglage, r: ReglageStick?): String = when {
             TYPES_STICK.any { it.id == g.id } -> ""
             r == null -> "Préréglage du jeu"
@@ -4099,7 +4094,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val pct = profil?.course ?: courseObjectif(a.objectif)
         val cote = if (side == 0) "L2" else "R2"
         val nomA = if (jeu != null && raison == null) (reglage?.nom ?: nomActionJeu(jeu.id, side, a)) else nomAction(side, a)
-        val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else "${jeu.nom} · $cote") else "$nomA · $cote"
+        val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else nomPresetJeu(jeu, side, false)) else "$nomA · $cote"
         val nomAff = if (jeu != null) (reglage?.nom ?: nomActionJeu(jeu.id, side, a)) else nomA
         ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", a.id).putString("valeurGachette_${pr}_$side", if (jeu != null) "${jeu.id}:${reglage?.id ?: "base"}" else a.id)
             .putString("presetNom_${pr}_t$side", nom).apply()
@@ -4203,9 +4198,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                     ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side")
                 }
                 if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
-                // Chaque côté devient aussi un préréglage nommé, à part (ex. « EA FC 24 · Gauche »)
-                val cote = if (stick) (if (side == 0) "Gauche" else "Droit") else (if (side == 0) "L2" else "R2")
-                val nom = "${g.nom} · $cote"
+                // Chaque côté devient aussi un préréglage nommé, à part, au nom de l'entrée du jeu dans l'action (nomPresetJeu)
+                val nom = nomPresetJeu(g, side, stick)
                 val liste = savedPresets(stick); liste.removeAll { it.first == nom }
                 liste.add(nom to pts); storePresets(stick, liste)
                 // Ce préréglage devient celui affiché et choisi dans l'éditeur pour ce côté
@@ -4360,6 +4354,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             ajouter("${g.nom} — ${r.nom} · ${if (r.side == 0) "Gauche" else "Droit"}", pointsStick(g.id, r.side, r.base))
         }
         for (side in 0..1) for (a in ACTIONS_STICK) ajouter("${a.nom} · ${if (side == 0) "Gauche" else "Droit"}", pointsStick(null, side, a.id))
+        // L'entrée « préréglage du jeu » de chaque stick, au nom qu'elle a dans l'action
+        for (g in JEUX_REGLAGE) {
+            val objectifs = OBJECTIFS_JEU[g.id] ?: continue
+            for (side in 0..1) ajouter(nomPresetJeu(g, side, true), pointsStick(g.id, side, if (side == 0) objectifs.first else objectifs.second))
+        }
         storePresets(true, liste)
         return n
     }
@@ -4367,25 +4366,37 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Une fois par version : crée les préréglages de toutes les gâchettes et de tous les sticks pour qu'ils soient déjà dans la liste, sans attendre qu'on choisisse chaque réglage. */
     private fun creerPreReglagesGachettesUneFois() {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        if (prefs.getInt("presetsGachettesVersion", 0) >= 344) return
+        if (prefs.getInt("presetsGachettesVersion", 0) >= 345) return
+        renommerAnciensPreReglagesJeux()
         refairePreReglagesGachettes()
         refairePreReglagesSticks()
-        prefs.edit().putInt("presetsGachettesVersion", 344).apply()
+        prefs.edit().putInt("presetsGachettesVersion", 345).apply()
+    }
+
+    /** Les préréglages de base d'un jeu s'appelaient « EA FC 24 · L2 » : ils prennent le nom de leur entrée dans l'action, à la même place de la liste, et les choix en cours suivent. */
+    private fun renommerAnciensPreReglagesJeux() {
+        val etat = getSharedPreferences("etat", MODE_PRIVATE)
+        val ed = etat.edit()
+        for (stick in listOf(true, false)) {
+            val liste = savedPresets(stick); var change = false
+            for (g in JEUX_REGLAGE) if (OBJECTIFS_JEU.containsKey(g.id)) for (side in 0..1) {
+                val ancien = "${g.nom} · ${if (stick) (if (side == 0) "Gauche" else "Droit") else (if (side == 0) "L2" else "R2")}"
+                val nouveau = nomPresetJeu(g, side, stick)
+                if (ancien == nouveau) continue
+                liste.removeAll { it.first == nouveau }
+                val i = liste.indexOfFirst { it.first == ancien }
+                if (i >= 0) { liste[i] = nouveau to liste[i].second; change = true }
+                for ((k, v) in etat.all) if (k.startsWith("presetNom_") && v == ancien) ed.putString(k, nouveau)
+                if (etat.contains("presetForme_$ancien")) ed.putInt("presetForme_$nouveau", etat.getInt("presetForme_$ancien", 0)).remove("presetForme_$ancien")
+            }
+            if (change) storePresets(stick, liste)
+        }
+        ed.apply()
     }
 
     /** Recalcule, pour tous les jeux, la combinaison de chaque côté avec toutes les courbes et l'enregistre en préréglage nommé (sans l'activer). */
     private fun refairePreReglagesJeux(): Int {
-        var n = refairePreReglagesGachettes() + refairePreReglagesSticks()
-        for (g in JEUX_REGLAGE) {
-            val objectifs = OBJECTIFS_JEU[g.id] ?: continue
-            for (side in 0..1) {
-                val objectif = if (side == 0) objectifs.first else objectifs.second
-                val nom = "${g.nom} · ${if (side == 0) "Gauche" else "Droit"}"
-                val liste = savedPresets(true); liste.removeAll { it.first == nom }
-                liste.add(nom to pointsStick(g.id, side, objectif)); storePresets(true, liste)
-                n++
-            }
-        }
+        val n = refairePreReglagesGachettes() + refairePreReglagesSticks()
         ajouterMelanges()
         return n
     }

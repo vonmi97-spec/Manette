@@ -227,7 +227,15 @@ class JeuxTest {
             assertTrue("$nom : pas de préréglage", nom in noms)
         }
         // chaque jeu a le sien, côté L2 et côté R2, et chaque action existe hors jeu des deux côtés
-        for (g in JEUX_REGLAGE) for (cote in listOf("L2", "R2")) assertTrue("${g.nom} · $cote", "${g.nom} · $cote" in noms)
+        for (g in JEUX_REGLAGE) for (side in 0..1) {
+            val nom = nomPresetJeu(g, side, false)
+            assertTrue("$nom : pas de préréglage de base", nom in noms)
+            assertTrue("$nom : doit porter le nom de l'entrée de l'action", nom.startsWith(nomEntreeJeu(g, side, false) + " · "))
+            assertTrue("$nom : séparateur interdit", !nom.contains(";") && !nom.contains("|"))
+            val nomStick = nomPresetJeu(g, side, true)
+            assertTrue("$nomStick : séparateur interdit", !nomStick.contains(";") && !nomStick.contains("|"))
+            assertTrue("$nomStick : doit porter le nom de l'entrée de l'action", nomStick.startsWith(nomEntreeJeu(g, side, true) + " · "))
+        }
         for (a in ACTIONS_GACHETTE) for (cote in listOf("L2", "R2")) assertTrue("${a.nom} · $cote", "${a.nom} · $cote" in noms)
     }
 

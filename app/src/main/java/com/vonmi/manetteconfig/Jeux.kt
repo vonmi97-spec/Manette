@@ -392,6 +392,25 @@ internal fun pointsDeFormes(formes: List<Curve>): List<Pair<Int, Int>> {
 internal class EntreePreset(val nom: String, val jeuId: String?, val side: Int, val action: ActionGachette)
 
 /**
+ * Nom de l'entrée de base d'un jeu dans la carte « Action de chaque gâchette » (action de base, plus la variante quand l'autre gâchette est tenue)
+ * ou « Action de chaque stick » (préréglage du jeu et son cran), sans l'emoji. Le préréglage de courbe porte ce même nom, suivi du côté (nomPresetJeu).
+ */
+internal fun nomEntreeJeu(g: JeuReglage, side: Int, stick: Boolean): String {
+    if (stick) {
+        val cran = baseStickDuJeu(g.id, side)?.let { o -> ACTIONS_STICK.firstOrNull { it.id == o }?.nom } ?: return g.nom
+        return "${g.nom} — préréglage du jeu ($cran)"
+    }
+    val origine = reglagesOrigine(g)
+    val base = ACTIONS_GACHETTE.firstOrNull { it.id == origine["act$side"] } ?: return g.nom
+    val variante = ACTIONS_GACHETTE.firstOrNull { it.id == origine["tient${1 - side}"] }?.takeIf { it.id != base.id }
+    return "${g.nom} — ${nomActionJeu(g.id, side, base)}" + (variante?.let { " + " + nomActionJeu(g.id, side, it) } ?: "")
+}
+
+/** Nom du préréglage de courbe de l'entrée de base d'un jeu : le nom de l'entrée, puis le côté (L2 / R2, Gauche / Droit). */
+internal fun nomPresetJeu(g: JeuReglage, side: Int, stick: Boolean): String =
+    nomEntreeJeu(g, side, stick) + " · " + (if (stick) (if (side == 0) "Gauche" else "Droit") else (if (side == 0) "L2" else "R2"))
+
+/**
  * Tous les préréglages de courbe de gâchette de la carte « Action de chaque gâchette » : celui de chaque jeu, un par réglage de jeu (REGLAGES_GACHETTES, variantes comprises)
  * et un par action hors jeu. Chaque nom est celui que la carte donne au préréglage quand on choisit l'entrée, donc choisir l'entrée remet le même préréglage.
  */
@@ -402,7 +421,7 @@ internal fun entreesPresetsGachettes(): List<EntreePreset> {
         val origine = reglagesOrigine(g)
         for (side in 0..1) {
             val cote = if (side == 0) "L2" else "R2"
-            ACTIONS_GACHETTE.firstOrNull { it.id == origine["act$side"] }?.let { liste.add(EntreePreset("${g.nom} · $cote", g.id, side, it)) }
+            ACTIONS_GACHETTE.firstOrNull { it.id == origine["act$side"] }?.let { liste.add(EntreePreset(nomPresetJeu(g, side, false), g.id, side, it)) }
             for (r in REGLAGES_GACHETTES) {
                 if (r.jeu != g.id || r.side != side) continue
                 ACTIONS_GACHETTE.firstOrNull { it.id == r.base }?.let { liste.add(EntreePreset("${g.nom} — ${r.nom} · $cote", g.id, side, it)) }
