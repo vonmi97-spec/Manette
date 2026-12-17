@@ -61,6 +61,24 @@ class CourbesTest {
     }
 
     @Test
+    fun laCourbeAgressiveSeRapprocheBeaucoupDeLaVraieCourbe() {
+        // Points habituels : un point tous les 10 %, sorties tronquées comme à l'écran des couches
+        val base = CurvePoints.EVEN.map { x -> x to (Curve.AGGRESSIVE.apply(x / 100f) * 100).toInt().coerceIn(0, 100) }
+        val f = couchesContinues(listOf(Curve.AGGRESSIVE to 0))
+        val res = CurvePoints.adapter(f, base)
+        valide(res)
+        assertTrue("avant ${CurvePoints.ecartMax(f, base)}", CurvePoints.ecartMax(f, base) > 5.0)
+        assertTrue("après ${CurvePoints.ecartMax(f, res)}", CurvePoints.ecartMax(f, res) < 1.5)
+    }
+
+    @Test
+    fun uneCourbeQuiNeVaPasDeZeroACentResteTelle() {
+        val relevee = listOf(0 to 20) + CurvePoints.EVEN.drop(1).map { x -> x to maxOf(20, Math.round(100.0 * Math.pow(x / 100.0, 0.4)).toInt()) }
+        val f = { x: Double -> Math.pow(x / 100.0, 0.4) * 100.0 }
+        assertEquals(relevee, CurvePoints.adapter(f, relevee))
+    }
+
+    @Test
     fun reglageCoupeLesPointsRestentCeuxDeBase() {
         val avant = CurvePoints.placementAuto
         try {

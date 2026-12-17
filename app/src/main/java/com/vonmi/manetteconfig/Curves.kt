@@ -170,10 +170,12 @@ object CurvePoints {
 
     /**
      * 11 points pour la courbe continue [f] : ceux de [base] (tous les 10 %, comme avant), ou placés plus serrés là où la courbe se plie.
-     * Les points adaptés ne sont gardés que s'ils rapprochent la manette de la courbe d'au moins 0,5 point de % ; sinon [base] reste tel quel.
+     * Les points adaptés ne sont gardés que s'ils rapprochent la manette de la courbe d'au moins 0,5 point de % ; sinon [base] reste tel quel (de même si [base] ne va pas de 0 à 100).
      */
     fun adapter(f: (Double) -> Double, base: List<Pair<Int, Int>> = echantillonner(f, EVEN)): List<Pair<Int, Int>> {
         if (!placementAuto) return base
+        // Une courbe qui ne part pas de 0 ou n'arrive pas à 100 (départ relevé, essai) garde ses points tels quels
+        if (base.size != 11 || base.first() != 0 to 0 || base.last() != 100 to 100) return base
         val xs = entreesAdaptees(f) ?: return base
         val adaptes = clean(echantillonner(f, xs)) ?: return base
         return if (ecartMax(f, adaptes) <= ecartMax(f, base) - 0.5) adaptes else base
@@ -189,10 +191,6 @@ object CurvePoints {
     /** Applique [second] à la sortie de [first]. */
     fun compose(first: List<Pair<Int, Int>>, second: List<Pair<Int, Int>>) =
         first.map { (x, y) -> x to at(second, y) }
-
-    /** Courbe finale quand plusieurs modes sont actifs ; null si aucun ne l'est. */
-    fun layered(vararg layers: List<Pair<Int, Int>>?): List<Pair<Int, Int>>? =
-        layers.filterNotNull().reduceOrNull { a, b -> compose(a, b) }
 
     /** Remet les points tous les 10 % en gardant la forme de la courbe. */
     fun even(p: List<Pair<Int, Int>>): List<Pair<Int, Int>> = EVEN.map { x ->

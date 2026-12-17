@@ -402,6 +402,8 @@ internal fun MainActivity.combinerPourJeu(g: JeuReglage, pr: Int) {
                     // Hauteur réglée automatiquement pour le jeu : sur la première couche seulement
                     .putInt("${kind}curveH${l}_${pr}_$side", if (i == 0) (hauteurPour(objectif) + (if (stick) ajusteHauteur(pr, side) else 0)).coerceIn(-20, 20) else 0)
             }
+            // Lissage allumé pour ce côté à la sélection du jeu (courbe plus douce, points placés automatiquement)
+            ed.putBoolean("${kind}lisse_${pr}_$side", true)
             ed.apply()
             // Gâchette : la course suit l'action de la gâchette dans le jeu (réactif court, précis progressif)
             if (!stick) {

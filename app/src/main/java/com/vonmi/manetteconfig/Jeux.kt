@@ -408,6 +408,13 @@ internal fun formesDouble(formes: List<Curve>, x: Double): Double {
     return y * 100.0
 }
 
+/** Courbe continue de couches (forme, place) appliquées l'une après l'autre, comme à l'écran des couches : la place monte ou baisse le milieu sans toucher aux extrémités. */
+internal fun couchesContinues(couches: List<Pair<Curve, Int>>): (Double) -> Double = { x ->
+    var v = x
+    for ((c, d) in couches) v = (c.apply((v / 100.0).coerceIn(0.0, 1.0).toFloat()) * 100.0 + d * Math.sin(Math.PI * v / 100.0)).coerceIn(0.0, 100.0)
+    v
+}
+
 /** Préréglage de courbe de gâchette à enregistrer : son nom, et l'action dont il reprend la courbe (dans le jeu, ou hors jeu si jeuId est null). */
 internal class EntreePreset(val nom: String, val jeuId: String?, val side: Int, val action: ActionGachette)
 

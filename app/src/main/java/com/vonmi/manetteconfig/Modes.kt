@@ -171,14 +171,17 @@ internal fun MainActivity.courbeDepuis(t: Int): List<Pair<Int, Int>>? {
 internal fun MainActivity.courbeModes(pr: Int, code: Int, side: Int): List<Pair<Int, Int>>? {
     val stick = code == 0x63
     // La courbe réglée à la main passe en premier : sa grille de points (rapprochés au départ) est conservée
-    if (!stick) return CurvePoints.layered(courbePerso(pr, "trig", side), trigPreset(pr, side),
+    val couches = if (!stick) listOfNotNull(courbePerso(pr, "trig", side), trigPreset(pr, side),
         courseFin(pr, side)?.let { when (it) {
             CurvePoints.LONGUE -> CurvePoints.longue()
             CurvePoints.ULTRA_LONGUE -> CurvePoints.ultraLongue()
             else -> CurvePoints.travel(it)
         } })
-    return CurvePoints.layered(courbePerso(pr, "stick", side), stickPreset(pr, side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) },
+    else listOfNotNull(courbePerso(pr, "stick", side), stickPreset(pr, side), anneauFin(pr, side)?.let { CurvePoints.anneau(it) },
         sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second })
+    val finale = couches.reduceOrNull { a, b -> CurvePoints.compose(a, b) } ?: return null
+    // Plusieurs couches : les points sont replacés sur la courbe exacte qu'elles forment ensemble (segments droits, rien n'est lissé ni déplacé en dehors de ça)
+    return if (couches.size < 2) finale else CurvePoints.adapter(CurvePoints.courbeContinue(couches, false), finale)
 }
 
 /** Recalcule et écrit les réglages du profil courant selon les modes actifs. */
