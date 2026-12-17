@@ -44,6 +44,7 @@ internal fun MainActivity.buildSettings() {
         }
     ))
     buildPollingSection()
+    content.addView(eclairageCard())
     content.addView(card(
         title("Notification du profil"),
         body("À la connexion de la manette puis à chaque changement de profil, une notification indique le profil actif et ce qu'il contient (zones des sticks et des gâchettes, jeux réglés depuis l'appli). Elle s'affiche aussi sur l'écran verrouillé, sans son."),

@@ -17,14 +17,18 @@ class ProtocoleTest {
     @Test
     fun lesEcrituresConnuesSontExactementCellesDeLaListe() {
         // Ajouter une écriture doit être une décision volontaire : ce test oblige à modifier la liste ici aussi
-        assertEquals(setOf(0x0E, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x21, 0x64, 0x66), ScufProtocol.ECRITURES_CONNUES)
+        assertEquals(setOf(0x0E, 0x10, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x21, 0x64, 0x66), ScufProtocol.ECRITURES_CONNUES)
     }
 
     @Test
     fun lesLecturesEtLesEcrituresConnuesPartent() {
         for (c in ScufProtocol.LECTURES_CONNUES + ScufProtocol.ECRITURES_CONNUES) {
-            val t = if (c in ScufProtocol.ECRITURES_COURBE) courbe(c, CurvePoints.EVEN.map { it to it })
-                    else if (c == ScufProtocol.WRITE_ACTIVE_PROFILE) trame(c, 0) else trame(c, 0, 0)
+            val t = when {
+                c in ScufProtocol.ECRITURES_COURBE -> courbe(c, CurvePoints.EVEN.map { it to it })
+                c == ScufProtocol.WRITE_ACTIVE_PROFILE -> trame(c, 0)
+                c == ScufProtocol.WRITE_LIGHTING -> Eclairages.ecriture(0, Eclairages.parDefaut(Eclairages.HORIZON))
+                else -> trame(c, 0, 0)
+            }
             assertNull("0x%02X devrait partir".format(c), ScufProtocol.refus(t))
         }
         assertNull(ScufProtocol.refus(ScufProtocol.writeRemap(0, 0x18, 0x0B)))
@@ -82,7 +86,7 @@ class ProtocoleTest {
         assertNotNull("un octet de trop", ScufProtocol.refus(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, 0, 0)))
         assertNotNull("deux octets de trop", ScufProtocol.refus(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, 1, 0, 0)))
         // Les codes voisins restent refusés
-        for (c in listOf(0x0C, 0x0F, 0x10)) if (c !in ScufProtocol.LECTURES_CONNUES + ScufProtocol.ECRITURES_CONNUES) assertNotNull("0x%02X".format(c), ScufProtocol.refus(trame(c, 0)))
+        for (c in listOf(0x0C)) assertNotNull("0x%02X".format(c), ScufProtocol.refus(trame(c, 0)))
     }
 
     @Test

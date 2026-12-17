@@ -92,6 +92,9 @@ object ScufProtocol {
     const val ACTIVE_PROFILE = 0x0D
     /** Change le profil actif de la manette : un seul argument, le numéro du profil (0 à 2). Code relevé dans l'appli officielle (journal Bluetooth du 17/12/2026) : la manette répond « OK » et la lecture 0x0D confirme. */
     const val WRITE_ACTIVE_PROFILE = 0x0E
+    /** Éclairage d'un profil : lecture 0x0F (profil, 1, 0) et écriture 0x10. Codes et formats relevés dans le journal Bluetooth de l'appli officielle du 18/12/2026 (voir Eclairage.kt). */
+    const val READ_LIGHTING = 0x0F
+    const val WRITE_LIGHTING = 0x10
     const val BATTERY = 0x1D
     const val READ_REMAP = 0x19
     const val WRITE_REMAP = 0x1A
@@ -107,13 +110,13 @@ object ScufProtocol {
     val SIDE_READS = listOf(0x63, 0x65, 0x11, 0x13, 0x15, 0x17)
 
     /** Lectures envoyées par l'appli : elles ne changent rien dans la manette (0x2A, 0x2C et 0x2E : flux en direct des sticks et des gâchettes). */
-    val LECTURES_CONNUES: Set<Int> = setOf(KEEPALIVE, BATTERY, DEVICE_INFO, ACTIVE_PROFILE, READ_REMAP, READ_POLLING, READ_SOCD, 0x2A, 0x2C, 0x2E) + SIDE_READS
+    val LECTURES_CONNUES: Set<Int> = setOf(KEEPALIVE, BATTERY, DEVICE_INFO, ACTIVE_PROFILE, READ_REMAP, READ_POLLING, READ_SOCD, READ_LIGHTING, 0x2A, 0x2C, 0x2E) + SIDE_READS
 
     /**
      * Les seules écritures permises : le code de lecture + 1 pour chaque bloc par profil et par côté (courbes, zones, réglages avancés),
-     * la table d'assignation, le taux de réponse et le changement de profil actif. Tout autre code est refusé : on n'envoie jamais un code inconnu à la manette.
+     * la table d'assignation, le taux de réponse, le changement de profil actif et l'éclairage. Tout autre code est refusé : on n'envoie jamais un code inconnu à la manette.
      */
-    val ECRITURES_CONNUES: Set<Int> = SIDE_READS.map { it + 1 }.toSet() + WRITE_REMAP + WRITE_POLLING + WRITE_ACTIVE_PROFILE
+    val ECRITURES_CONNUES: Set<Int> = SIDE_READS.map { it + 1 }.toSet() + WRITE_REMAP + WRITE_POLLING + WRITE_ACTIVE_PROFILE + WRITE_LIGHTING
 
     /** Écritures de courbes (stick 0x64, gâchette 0x66) : leur format est contrôlé en plus du code. */
     val ECRITURES_COURBE: Set<Int> = setOf(0x63 + 1, 0x65 + 1)
@@ -148,7 +151,34 @@ object ScufProtocol {
         return null
     }
 
-    /** Null si la trame peut partir ; sinon la raison du refus. Le code est contrôlé ; pour les courbes et le changement de profil, le format l'est aussi. */
+    /**
+     * Écriture d'éclairage : 0x10, 0, profil 0 à 2, 0, puis l'effet et ses réglages tels que l'appli officielle les envoie, jamais autrement :
+     * « aucun » (0) seul ; sinon les réglages exacts de l'effet suivis de la fin de trame 0x0B, 0 à 10. Null si tout est en règle.
+     */
+    fun refusEclairage(charge: ByteArray): String? {
+        if (charge.size < 5) return "éclairage : trame trop courte"
+        val v = IntArray(charge.size) { charge[it].toInt() and 0xFF }
+        if (v[1] != 0) return "éclairage : octet réservé inattendu"
+        if (v[2] > 2) return "éclairage : profil hors de 0 à 2"
+        if (v[3] != 0) return "éclairage : octet réservé inattendu"
+        val effet = v[4]
+        if (effet == Eclairages.AUCUN) return if (v.size == 5) null else "éclairage : « aucun » ne porte aucun réglage"
+        if (effet > Eclairages.HORIZON) return "éclairage : effet inconnu"
+        val finDeTrame = Eclairages.QUEUE.size
+        if (v.size < 5 + finDeTrame) return "éclairage : fin de trame manquante"
+        if (!v.copyOfRange(v.size - finDeTrame, v.size).contentEquals(Eclairages.QUEUE)) return "éclairage : fin de trame inattendue"
+        val r = v.copyOfRange(5, v.size - finDeTrame)
+        val bon = when (effet) {
+            Eclairages.STATIQUE -> r.size == 3
+            Eclairages.SPECTRE, Eclairages.ARC_EN_CIEL -> r.size == 1 && r[0] <= 2
+            Eclairages.IMPULSION -> r.size == 2 && r[0] <= 2 && r[1] == 0
+            Eclairages.CHANGEMENT -> (r.size == 2 && r[0] <= 2 && r[1] == 0) || (r.size == 8 && r[0] <= 2 && r[1] == 2)
+            else -> r.size == 2 && r[0] <= 2 && r[1] <= 1
+        }
+        return if (bon) null else "éclairage : réglages de l'effet $effet hors de ceux de l'appli officielle"
+    }
+
+    /** Null si la trame peut partir ; sinon la raison du refus. Le code est contrôlé ; pour les courbes, le changement de profil et l'éclairage, le format l'est aussi. */
     fun refus(frame: ByteArray): String? {
         val (entete, charge) = parse(frame) ?: return "trame illisible"
         if (entete.contentEquals(HDR_HANDSHAKE)) return if (charge.size == 6 && charge[0].toInt() == 0 && charge[1].toInt() == 0) null else "poignée de main inattendue"
@@ -159,6 +189,7 @@ object ScufProtocol {
         return when {
             code in ECRITURES_COURBE -> refusCourbe(charge)
             code == WRITE_ACTIVE_PROFILE -> refusProfilActif(charge)
+            code == WRITE_LIGHTING -> refusEclairage(charge)
             else -> null
         }
     }

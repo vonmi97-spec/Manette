@@ -317,6 +317,7 @@ internal fun MainActivity.readConfig(profile: Int) {
     scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD))
     scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
     scuf.send(ScufProtocol.readRemap(profile))
+    scuf.send(Eclairages.lecture(profile))
     for (side in 0..1) for (c in ScufProtocol.SIDE_READS) scuf.send(ScufProtocol.read(c, profile, side))
 }
 

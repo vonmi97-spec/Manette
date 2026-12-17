@@ -402,6 +402,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 profilDemandeVerifier(lu)
             }
             ScufProtocol.WRITE_ACTIVE_PROFILE -> profilActifEcrit(ok, request?.getOrNull(2)?.toInt())
+            ScufProtocol.WRITE_LIGHTING -> eclairageEcrit(ok)
+            ScufProtocol.READ_LIGHTING -> eclairageLu(payload, request?.getOrNull(2)?.toInt())
             ScufProtocol.WRITE_REMAP -> toast(if (ok) "Assignation enregistrée ✔" else "La manette a refusé l'écriture")
             0x64 -> toast(if (ok) "Courbe du stick enregistrée ✔" else "La manette a refusé la courbe")
             ScufProtocol.READ_SOCD -> if (payload.size > 3 && payload[2].toInt() == 0) {
