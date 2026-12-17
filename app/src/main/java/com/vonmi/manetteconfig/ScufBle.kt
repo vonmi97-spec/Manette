@@ -113,14 +113,41 @@ object ScufProtocol {
      */
     val ECRITURES_CONNUES: Set<Int> = SIDE_READS.map { it + 1 }.toSet() + WRITE_REMAP + WRITE_POLLING
 
-    /** Null si la trame peut partir ; sinon la raison du refus. Seul le code est contrôlé, pas le format des arguments. */
+    /** Écritures de courbes (stick 0x64, gâchette 0x66) : leur format est contrôlé en plus du code. */
+    val ECRITURES_COURBE: Set<Int> = setOf(0x63 + 1, 0x65 + 1)
+
+    /**
+     * Format d'une courbe écrite : profil 0 à 2, côté 0 ou 1, 11 points exactement et longueur exacte,
+     * entrées de 0 à 100 qui ne reculent jamais, sorties de 0 à 100. Null si tout est en règle.
+     */
+    fun refusCourbe(charge: ByteArray): String? {
+        if (charge.size < 5) return "courbe trop courte"
+        val profil = charge[2].toInt() and 0xFF
+        val cote = charge[3].toInt() and 0xFF
+        val n = charge[4].toInt() and 0xFF
+        if (profil > 2 || cote > 1) return "courbe : profil ou côté hors limites"
+        if (n != 11) return "courbe : $n points au lieu de 11"
+        if (charge.size != 5 + 2 * n) return "courbe : longueur inattendue"
+        var xPrecedent = 0
+        for (i in 0 until n) {
+            val x = charge[5 + 2 * i].toInt() and 0xFF
+            val y = charge[6 + 2 * i].toInt() and 0xFF
+            if (x > 100 || y > 100) return "courbe : point hors de 0 à 100 %"
+            if (x < xPrecedent) return "courbe : entrées qui reculent"
+            xPrecedent = x
+        }
+        return null
+    }
+
+    /** Null si la trame peut partir ; sinon la raison du refus. Le code est contrôlé ; pour les courbes, le format l'est aussi. */
     fun refus(frame: ByteArray): String? {
         val (entete, charge) = parse(frame) ?: return "trame illisible"
         if (entete.contentEquals(HDR_HANDSHAKE)) return if (charge.size == 6 && charge[0].toInt() == 0 && charge[1].toInt() == 0) null else "poignée de main inattendue"
         if (!entete.contentEquals(HDR_CMD)) return "en-tête inconnu"
         if (charge.size < 2) return "commande vide"
         val code = charge[0].toInt() and 0xFF
-        return if (code in LECTURES_CONNUES || code in ECRITURES_CONNUES) null else "code 0x%02X inconnu".format(code)
+        if (code !in LECTURES_CONNUES && code !in ECRITURES_CONNUES) return "code 0x%02X inconnu".format(code)
+        return if (code in ECRITURES_COURBE) refusCourbe(charge) else null
     }
 
     fun read(code: Int, vararg args: Int) = frame(HDR_CMD, cmd(code, *args))

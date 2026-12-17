@@ -10,6 +10,10 @@ import org.junit.Test
 class ProtocoleTest {
     private fun trame(code: Int, vararg args: Int) = ScufProtocol.read(code, *args)
 
+    /** Trame d'écriture d'une courbe, comme l'envoie l'appli : profil, côté, nombre de points, puis entrée et sortie de chaque point. */
+    private fun courbe(code: Int, pts: List<Pair<Int, Int>>, profil: Int = 0, cote: Int = 0) =
+        trame(code, profil, cote, pts.size, *pts.flatMap { listOf(it.first, it.second) }.toIntArray())
+
     @Test
     fun lesEcrituresConnuesSontExactementCellesDeLaListe() {
         // Ajouter une écriture doit être une décision volontaire : ce test oblige à modifier la liste ici aussi
@@ -19,7 +23,8 @@ class ProtocoleTest {
     @Test
     fun lesLecturesEtLesEcrituresConnuesPartent() {
         for (c in ScufProtocol.LECTURES_CONNUES + ScufProtocol.ECRITURES_CONNUES) {
-            assertNull("0x%02X devrait partir".format(c), ScufProtocol.refus(trame(c, 0, 0)))
+            val t = if (c in ScufProtocol.ECRITURES_COURBE) courbe(c, CurvePoints.EVEN.map { it to it }) else trame(c, 0, 0)
+            assertNull("0x%02X devrait partir".format(c), ScufProtocol.refus(t))
         }
         assertNull(ScufProtocol.refus(ScufProtocol.writeRemap(0, 0x18, 0x0B)))
         assertNull(ScufProtocol.refus(ScufProtocol.readRemap(2)))
@@ -52,5 +57,42 @@ class ProtocoleTest {
         assertNotNull(ScufProtocol.refus(byteArrayOf(1, 2)))
         val autreEntete = ScufProtocol.frame(byteArrayOf(0x84.toByte(), 0x22), ScufProtocol.cmd(0x63, 0, 0))
         assertNotNull(ScufProtocol.refus(autreEntete))
+    }
+
+    @Test
+    fun uneCourbeBienFormeePart() {
+        for (code in ScufProtocol.ECRITURES_COURBE) {
+            assertNull(ScufProtocol.refus(courbe(code, CurvePoints.EVEN.map { it to it })))
+            assertNull(ScufProtocol.refus(courbe(code, CurvePoints.EVEN.map { it to it }, profil = 2, cote = 1)))
+        }
+    }
+
+    @Test
+    fun uneCourbeMalFormeeEstRefusee() {
+        val droite = CurvePoints.EVEN.map { it to it }
+        val code = 0x64
+        assertNotNull("10 points", ScufProtocol.refus(courbe(code, droite.take(10))))
+        assertNotNull("12 points", ScufProtocol.refus(courbe(code, droite + (100 to 100))))
+        assertNotNull("entrées qui reculent", ScufProtocol.refus(courbe(code, droite.toMutableList().also { it[5] = 30 to 50 })))
+        assertNotNull("sortie au-delà de 100", ScufProtocol.refus(courbe(code, droite.toMutableList().also { it[5] = 50 to 101 })))
+        assertNotNull("entrée au-delà de 100", ScufProtocol.refus(courbe(code, droite.toMutableList().also { it[10] = 101 to 100 })))
+        assertNotNull("profil 3", ScufProtocol.refus(courbe(code, droite, profil = 3)))
+        assertNotNull("côté 2", ScufProtocol.refus(courbe(code, droite, cote = 2)))
+        assertNotNull("sans points", ScufProtocol.refus(trame(code, 0, 0)))
+        assertNotNull("longueur qui ne correspond pas", ScufProtocol.refus(trame(code, 0, 0, 11, 0, 0, 100, 100)))
+    }
+
+    @Test
+    fun toutesLesCourbesQueLAppliSaitFabriquerPassent() {
+        val courbes = mutableListOf<List<Pair<Int, Int>>>()
+        for (e in listOf(1, 2, 5, 10, 25, 50, 75, 100)) courbes.add(CurvePoints.travel(e))
+        for (e in 60..90) courbes.add(CurvePoints.anneau(e))
+        for (p in listOf(80, 100, 120, 140, 200)) courbes.add(CurvePoints.sensitivity(p))
+        courbes += listOf(CurvePoints.longue(), CurvePoints.ultraLongue(), CurvePoints.slow(2.5), CurvePoints.slow(4.0), ULTRA_RAIDE, TRES_RAIDE)
+        for (t in listOf(-1000, -300, -30, 30, 100, 300, 1000, 5000, 25000, 30000, 39000)) CurvePoints.intensite(t)?.let { courbes.add(it) }
+        for (c in Curve.values()) courbes.add(pointsDeFormes(listOf(c)))
+        for (c in courbes) {
+            for (code in ScufProtocol.ECRITURES_COURBE) assertNull(c.toString(), ScufProtocol.refus(courbe(code, c)))
+        }
     }
 }
