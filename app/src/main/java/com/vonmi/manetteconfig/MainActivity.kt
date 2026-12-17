@@ -4420,6 +4420,19 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Vrai pendant qu'un jeu se règle sur les trois profils : le profil édité change tout seul, on ne touche à rien d'autre. */
     private var jeuTousEnCours = false
 
+    /**
+     * Pack d'un jeu quand il se règle sur les trois profils et que le profil n'en a pas encore choisi : profil 1 = préréglage du jeu (base neutre),
+     * profil 2 = Compétitif, profil 3 = Précision (si le jeu a ce pack). Un pack déjà choisi pour ce profil reste prioritaire. Le pack s'applique
+     * avec le préréglage du jeu et ses changements automatiques (packAppliquer).
+     */
+    private fun packParDefautDuProfil(g: JeuReglage, profil: Int) {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        val cle = "packJeu_${profil}_${g.id}"
+        if (prefs.contains(cle)) return
+        val id = when (profil) { 1 -> "competitif"; 2 -> "precision"; else -> null } ?: return
+        if (packsDuJeu(g).any { it.id == id }) prefs.edit().putString(cle, id).apply()
+    }
+
     /** Les réglages de ce profil sont-ils tous lus ? (sans relancer de lecture) */
     private fun profilLu(pr: Int): Boolean {
         val base = baseMap(pr)
@@ -4458,7 +4471,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             scufProfile = p
             fun lancer() {
                 if (!on && !jeuReglageActif(g, p)) { etape(i + 1); return }
-                toast("Profil ${p + 1} : ${g.nom}…")
+                if (on) packParDefautDuProfil(g, p)
+                toast("Profil ${p + 1} : ${g.nom} (pack ${packChoisi(g)?.nom ?: "préréglage du jeu"})…")
                 val debut = System.currentTimeMillis()
                 if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
                 attendre(debut, if (on) 9000L else 4500L, if (on) 40000L else 20000L) { etape(i + 1) }
@@ -4703,7 +4717,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
             })
         }
-        vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1} (ou pour les trois, avec « Appliquer aux 3 profils » : environ 30 s, ne touche à rien pendant ce temps), les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main. Appui long sur l'icône de l'appli : un raccourci par jeu (les derniers utilisés en premier), qui ouvre l'appli et applique le jeu dès que la manette est prête."))
+        vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1} (ou pour les trois, avec « Appliquer aux 3 profils » : environ 30 s, ne touche à rien pendant ce temps ; un profil sans pack choisi reçoit le préréglage du jeu, Compétitif ou Précision pour les profils 1, 2 et 3), les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main. Appui long sur l'icône de l'appli : un raccourci par jeu (les derniers utilisés en premier), qui ouvre l'appli et applique le jeu dès que la manette est prête."))
         actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${resumeDuJeu(it)}")) }
         vues.add(button("Refaire les préréglages de tous les jeux") {
             val n = refairePreReglagesJeux()
