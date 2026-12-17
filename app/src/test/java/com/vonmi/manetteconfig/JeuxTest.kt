@@ -179,6 +179,30 @@ class JeuxTest {
     }
 
     @Test
+    fun r2DeFc24PasseEnDribbleFinQuandLeStickDroitEstPousse() {
+        val fc = JEUX_REGLAGE.first { it.id == "fc24" }
+        val base = stickGachetteJeu(fc, 1, null, 1)
+        assertNotNull("règle du préréglage de base", base)
+        assertEquals("fc24:dribble", base?.first)
+        assertTrue("poussé et relâché identiques", base?.first != base?.second)
+        val dribble = REGLAGES_GACHETTES.first { it.jeu == "fc24" && it.side == 1 && it.id == "dribble" }
+        assertNull("le réglage dribble est déjà celui des gestes", stickGachetteJeu(fc, 1, dribble, 1))
+        for (r in REGLAGES_GACHETTES.filter { it.jeu == "fc24" && it.side == 1 && it.id != "dribble" }) {
+            val res = stickGachetteJeu(fc, 1, r, 1)
+            assertEquals("fc24|1|${r.id} : poussé", "fc24:dribble", res?.first)
+            assertEquals("fc24|1|${r.id} : relâché", "fc24:${r.id}", res?.second)
+        }
+    }
+
+    @Test
+    fun seulR2DeFc24ASaReglePourLeStickDroit() {
+        for (j in JEUX_REGLAGE) for (side in 0..1) {
+            if (j.id == "fc24" && side == 1) continue
+            assertNull("${j.id}|$side : pas de règle stick droit", stickGachetteJeu(j, side, null, 1))
+        }
+    }
+
+    @Test
     fun chaqueJeuAUneRegleStickVersR2SurAuMoinsUnReglage() {
         for (j in JEUX_REGLAGE) {
             val reglages: List<ReglageGachette?> = listOf<ReglageGachette?>(null) + REGLAGES_GACHETTES.filter { it.jeu == j.id && it.side == 1 }

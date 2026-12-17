@@ -245,8 +245,18 @@ internal val GACHETTE_STICK_JEU = mapOf(
     "dav|1" to 1, "w3|1" to 1, "swo|1" to 1, "horizon|1" to 1, "cp2077|1" to 1
 )
 
-/** Règle d'un jeu pour une gâchette : (valeur stick poussé, valeur stick relâché) ; null si le jeu n'en prévoit pas ou si le réglage est déjà au bout de l'échelle (ou à fond). */
-internal fun stickGachetteJeu(jeu: JeuReglage, side: Int, reglage: ReglageGachette?): Pair<String, String>? {
+/**
+ * Gâchette qui passe à un réglage précis du jeu quand le stick DROIT est poussé (les gestes techniques) ; stick relâché, elle revient à son réglage.
+ * Valeur = identifiant du réglage de gâchette. EA FC 24 : R2 passe à « Dribble fin (sprint dosé) » pendant un geste, sans lâcher R2 (essayé en jeu).
+ */
+internal val GACHETTE_STICK_DROIT_JEU = mapOf("fc24|1" to "dribble")
+
+/**
+ * Règle d'un jeu pour une gâchette quand un stick est poussé ([src] : 0 = gauche, 1 = droit) : (valeur stick poussé, valeur stick relâché).
+ * Pour le stick gauche, null si le jeu n'en prévoit pas ou si le réglage est déjà au bout de l'échelle (ou à fond) ; pour le droit, le réglage choisi par jeu.
+ */
+internal fun stickGachetteJeu(jeu: JeuReglage, side: Int, reglage: ReglageGachette?, src: Int = 0): Pair<String, String>? {
+    if (src == 1) return stickDroitGachetteJeu(jeu, side, reglage)
     val pas = GACHETTE_STICK_JEU["${jeu.id}|$side"] ?: return null
     val base = reglage?.base ?: reglagesOrigine(jeu)["act$side"] ?: return null
     val obj = ACTIONS_GACHETTE.firstOrNull { it.id == base }?.objectif ?: return null
@@ -255,6 +265,16 @@ internal fun stickGachetteJeu(jeu: JeuReglage, side: Int, reglage: ReglageGachet
     val nouveau = echelle[(echelle.indexOf(obj) + pas).coerceIn(0, 2)]
     if (nouveau == obj) return null
     val pousse = cleGachettePourAction(jeu, side, actionPourJeu(jeu.id, side, nouveau)) ?: return null
+    val repos = if (reglage != null) "${jeu.id}:${reglage.id}" else cleGachettePourAction(jeu, side, base) ?: return null
+    return if (pousse == repos) null else pousse to repos
+}
+
+/** Règle « stick droit poussé » d'une gâchette : le réglage prévu pour les gestes quand il est poussé, le réglage de la gâchette quand il est relâché ; null si le jeu n'en prévoit pas. */
+internal fun stickDroitGachetteJeu(jeu: JeuReglage, side: Int, reglage: ReglageGachette?): Pair<String, String>? {
+    val rid = GACHETTE_STICK_DROIT_JEU["${jeu.id}|$side"] ?: return null
+    if (REGLAGES_GACHETTES.none { it.jeu == jeu.id && it.side == side && it.id == rid }) return null
+    val base = reglage?.base ?: reglagesOrigine(jeu)["act$side"] ?: return null
+    val pousse = "${jeu.id}:$rid"
     val repos = if (reglage != null) "${jeu.id}:${reglage.id}" else cleGachettePourAction(jeu, side, base) ?: return null
     return if (pousse == repos) null else pousse to repos
 }

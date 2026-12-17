@@ -301,11 +301,11 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
             // Relâché : retour à l'entrée elle-même quand le réglage a une variante, sinon à l'action de base du jeu
             val relacheC = if (reglage != null && propre != null) "${jeu.id}:${reglage.id}" else cleGachettePourAction(jeu, side, relacheR)
             for ((c, v) in listOf("tient" to tientC, "relache" to relacheC)) { val k = "${c}_${pr}_${1 - side}"; if (v != null) ed.putString(k, v) else ed.remove(k) }
-            // Stick gauche poussé : la règle du jeu, pour le préréglage comme pour chaque autre réglage et pack (chacun part de son propre cran)
-            val dep = stickGachetteJeu(jeu, side, reglage)
+            // Stick gauche ou droit poussé : la règle du jeu, pour le préréglage comme pour chaque autre réglage et pack (chacun part de son propre cran)
             for (src in 0..1) {
+                val dep = stickGachetteJeu(jeu, side, reglage, src)
                 val kP = "gPousse_${pr}_${src}_$side"; val kR = "gRepos_${pr}_${src}_$side"
-                if (src == 0 && dep != null) ed.putString(kP, dep.first).putString(kR, dep.second) else ed.remove(kP).remove(kR)
+                if (dep != null) ed.putString(kP, dep.first).putString(kR, dep.second) else ed.remove(kP).remove(kR)
             }
         }
     }
