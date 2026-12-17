@@ -13,6 +13,8 @@ import org.junit.Test
 class JeuxTest {
     private val echelle = listOf("precis", "equilibre", "reactif")
     private val actionIds = ACTIONS_GACHETTE.map { it.id }
+    /** Les quinze courbes ajoutées à l'appli, dans l'ordre de Curve : les huit premières (Linéaire à Par paliers) sont les courbes de base. */
+    private val COURBES_AJOUTEES: List<Curve> = Curve.values().filter { it.ordinal >= Curve.ENHANCED.ordinal }
     private val jeuIds = JEUX_REGLAGE.map { it.id }
 
     @Test
@@ -192,16 +194,20 @@ class JeuxTest {
     }
 
     @Test
-    fun lesProfilsDeGachettesViennentDuCatalogue() {
+    fun lesProfilsDeGachettesViennentDesCourbesAjoutees() {
         val courses = listOf(1, 2, 5, 10, 25, 50, 75, 100, CurvePoints.LONGUE, CurvePoints.ULTRA_LONGUE)
         val tous = PROFILS_ACTION.map { "action ${it.key}" to it.value } + PROFILS_JEU.map { it.key to it.value }
+        assertEquals("quinze courbes ajoutées", 15, COURBES_AJOUTEES.size)
         for ((nom, p) in tous) {
             assertTrue("$nom : course hors de la liste (${p.course})", p.course in courses)
-            assertTrue("$nom : une ou deux formes", p.formes.size <= 2)
-            assertTrue("$nom : forme à paliers interdite", Curve.STEPPED !in p.formes)
+            assertTrue("$nom : une ou deux formes", p.formes.size in 1..2)
+            for (f in p.formes) assertTrue("$nom : $f est une courbe de base", f in COURBES_AJOUTEES)
         }
         for (cle in PROFILS_JEU.keys) assertTrue("$cle : absent de NOMS_ACTIONS_JEU", NOMS_ACTIONS_JEU.containsKey(cle))
         for (id in PROFILS_ACTION.keys) assertTrue("$id : action inconnue", id in actionIds)
+        // chacune des quinze courbes ajoutées sert quelque part
+        val utilisees = tous.flatMap { it.second.formes }.toSet()
+        for (c in COURBES_AJOUTEES) assertTrue("$c : jamais utilisée", c in utilisees)
     }
 
     @Test
@@ -226,21 +232,19 @@ class JeuxTest {
     }
 
     @Test
-    fun chaqueActionDeLaListeADeCourbeSaufAFond() {
-        // Liste « Action de chaque gâchette » hors jeu : les mêmes profils d'action, « à fond » gardant la courbe de son objectif
-        for (a in ACTIONS_GACHETTE) {
-            val profil = profilGachette("", 0, a.id)
-            if (a.id == "accelmax") assertNull(profil) else assertNotNull("${a.id} : pas de profil", profil)
-        }
+    fun chaqueActionDeLaListeADeCourbe() {
+        // Liste « Action de chaque gâchette » hors jeu : une action sans profil retomberait sur les courbes cibles
+        for (a in ACTIONS_GACHETTE) assertNotNull("${a.id} : pas de profil", profilGachette("", 0, a.id))
     }
 
     @Test
-    fun chaqueActionNommeeADeCourbeSaufAFond() {
-        for (cle in NOMS_ACTIONS_JEU.keys) {
-            val p = cle.split("|")
-            val profil = profilGachette(p[0], p[1].toInt(), p[2])
-            if (p[2] == "accelmax") assertNull("$cle : « à fond » garde la courbe de son objectif", profil)
-            else assertNotNull("$cle : pas de profil", profil)
+    fun chaqueActionNommeeADeSonProfilDansSonJeu() {
+        // « Pour chaque jeu » : chaque action nommée d'un jeu a son profil, sans retomber sur celui de l'action hors jeu
+        for (cle in NOMS_ACTIONS_JEU.keys) assertTrue("$cle : pas de profil propre au jeu", PROFILS_JEU.containsKey(cle))
+        // chaque jeu puise dans au moins cinq courbes différentes
+        for (j in JEUX_REGLAGE) {
+            val formes = PROFILS_JEU.filterKeys { it.startsWith(j.id + "|") }.values.flatMap { it.formes }.toSet()
+            assertTrue("${j.id} : seulement ${formes.size} courbes", formes.size >= 5)
         }
     }
 
@@ -262,26 +266,23 @@ class JeuxTest {
 
     @Test
     fun lesProfilsRespectentLOrdreDesObjectifs() {
-        for (j in JEUX_REGLAGE) {
-            for (side in 0..1) {
-                val parObjectif = HashMap<String, MutableList<Double>>()
-                for (a in ACTIONS_GACHETTE) {
-                    if (NOMS_ACTIONS_JEU["${j.id}|$side|${a.id}"] == null) continue
-                    val profil = profilGachette(j.id, side, a.id) ?: continue
-                    parObjectif.getOrPut(a.objectif) { ArrayList() }.add(reactivite(profil))
-                }
-                val precis = parObjectif["precis"]
-                val equilibre = parObjectif["equilibre"]
-                val reactif = parObjectif["reactif"]
-                if (precis != null && equilibre != null) {
-                    assertTrue("${j.id}|$side : un réglage précis est plus vif qu'un équilibré", (precis.maxOrNull() ?: 0.0) < (equilibre.minOrNull() ?: 1.0))
-                }
-                if (equilibre != null && reactif != null) {
-                    assertTrue("${j.id}|$side : un réglage équilibré est plus vif qu'un vif", (equilibre.maxOrNull() ?: 0.0) < (reactif.minOrNull() ?: 1.0))
-                }
-                if (precis != null && reactif != null) {
-                    assertTrue("${j.id}|$side : un réglage précis est plus vif qu'un vif", (precis.maxOrNull() ?: 0.0) < (reactif.minOrNull() ?: 1.0))
-                }
+        val echelle4 = listOf("precis", "equilibre", "reactif", "fond")
+        // Hors jeu, puis dans chaque jeu et chaque côté : précis moins vif qu'équilibré, moins qu'un vif, moins qu'un « à fond »
+        val groupes = ArrayList<Pair<String, Map<String, List<Double>>>>()
+        groupes.add("hors jeu" to ACTIONS_GACHETTE.groupBy({ it.objectif }, { reactivite(profilGachette("", 0, it.id)!!) }))
+        for (j in JEUX_REGLAGE) for (side in 0..1) {
+            val parObjectif = HashMap<String, MutableList<Double>>()
+            for (a in ACTIONS_GACHETTE) {
+                if (NOMS_ACTIONS_JEU["${j.id}|$side|${a.id}"] == null) continue
+                parObjectif.getOrPut(a.objectif) { ArrayList() }.add(reactivite(profilGachette(j.id, side, a.id)!!))
+            }
+            groupes.add("${j.id}|$side" to parObjectif)
+        }
+        for ((nom, parObjectif) in groupes) {
+            val presents = echelle4.mapNotNull { o -> parObjectif[o]?.let { o to it } }
+            for ((bas, haut) in presents.zipWithNext()) {
+                assertTrue("$nom : ${bas.first} (${bas.second.maxOrNull()}) doit être moins vif que ${haut.first} (${haut.second.minOrNull()})",
+                    (bas.second.maxOrNull() ?: 0.0) < (haut.second.minOrNull() ?: 1.0))
             }
         }
     }

@@ -322,42 +322,70 @@ internal val OBJECTIFS_GACHETTES = mapOf(
 internal class PackJeu(val jeu: String, val id: String, val nom: String, val sg: String, val sd: String, val l2: String, val r2: String)
 
 /**
- * Réglage fin d'une gâchette pour une action, pris dans le catalogue de l'appli : course (en % de la course, ou CurvePoints.LONGUE / ULTRA_LONGUE comme
- * dans la liste des courses) et une ou deux formes de courbe appliquées l'une après l'autre, comme les couches de courbe. Valeurs choisies d'après l'usage
- * de l'action, à vérifier en jeu.
+ * Réglage fin d'une gâchette pour une action, pris dans les courbes ajoutées à l'appli (pas les huit courbes de base, Linéaire à Par paliers) : course (en % de la
+ * course, ou CurvePoints.LONGUE / ULTRA_LONGUE comme dans la liste des courses) et une ou deux formes appliquées l'une après l'autre, comme les couches de courbe.
+ * Valeurs choisies d'après l'usage de l'action, à vérifier en jeu.
  */
 internal class ProfilGachette(val course: Int, val formes: List<Curve>)
 
+private fun profil(course: Int, vararg formes: Curve) = ProfilGachette(course, formes.toList())
+
 /**
- * Profil de chaque action de gâchette, sauf « à fond » (qui garde la courbe de son objectif). Précis : course complète et départ doux ; équilibré : course
- * partielle ; vif : course très courte. Chaque jeu peut en remplacer certains (PROFILS_JEU).
+ * Profil de chaque action de gâchette hors jeu (liste « Action de chaque gâchette » sans jeu) : précis = course complète et départ doux, équilibré = course
+ * partielle, vif = course très courte, à fond = 100 % dès 2 % de course. Chaque jeu a ses propres profils (PROFILS_JEU).
  */
 internal val PROFILS_ACTION = mapOf(
-    "tir" to ProfilGachette(5, listOf(Curve.SINUSOIDAL)),
-    "sprint" to ProfilGachette(25, listOf(Curve.DYNAMIC)),
-    "frein" to ProfilGachette(25, listOf(Curve.SINUSOIDAL)),
-    "accel" to ProfilGachette(50, listOf(Curve.DYNAMIC)),
-    "visee" to ProfilGachette(100, listOf(Curve.ENHANCED_PLUS)),
-    "accelfin" to ProfilGachette(75, listOf(Curve.ENHANCED)),
-    "freinfin" to ProfilGachette(100, listOf(Curve.XBOX_DELAYED))
+    "accelmax" to profil(2, Curve.XBOX_INSTANT),
+    "tir" to profil(5, Curve.HYPERBOLE),
+    "sprint" to profil(25, Curve.LOGISTIQUE),
+    "frein" to profil(25, Curve.CODA),
+    "accel" to profil(50, Curve.SMOOTHERSTEP),
+    "visee" to profil(100, Curve.ENHANCED_PLUS),
+    "accelfin" to profil(75, Curve.ENHANCED),
+    "freinfin" to profil(100, Curve.XBOX_DELAYED)
 )
 
 /**
- * Profils propres à un jeu, « jeu|côté|action » comme NOMS_ACTIONS_JEU.
- * F1 : accélérateur de pluie très doux au départ, frein précis en continu. Sports : sprint dosé en dribble. Arcs (Dragon Age, Horizon) : corde tendue,
- * départ doux puis ferme. Cyberpunk : accélérateur de véhicule, franc au départ puis dosé sur toute la course.
+ * Profil de chaque action de chaque jeu, « jeu|côté|action » comme NOMS_ACTIONS_JEU (une entrée par action nommée). Dans un même jeu et côté, un réglage précis
+ * reste moins vif qu'un équilibré, celui-ci moins qu'un vif, et le « à fond » est le plus vif (test). Ces profils servent aussi aux changements automatiques :
+ * quand une gâchette passe à une autre action (autre gâchette tenue, stick poussé), elle prend le profil de cette action dans ce jeu.
  */
 internal val PROFILS_JEU = mapOf(
-    "f1|1|visee" to ProfilGachette(100, listOf(Curve.SMOOTH)),
-    "f1|0|visee" to ProfilGachette(100, listOf(Curve.ENHANCED)),
-    "fc24|1|accelfin" to ProfilGachette(75, listOf(Curve.ENHANCED_PRO)),
-    "nba2k26|1|visee" to ProfilGachette(75, listOf(Curve.CODA)),
-    "dav|1|visee" to ProfilGachette(100, listOf(Curve.SMOOTHERSTEP)),
-    "horizon|1|visee" to ProfilGachette(100, listOf(Curve.SMOOTHERSTEP)),
-    "cp2077|1|accel" to ProfilGachette(100, listOf(Curve.SINUSOIDAL))
+    // EA FC 24 : jockey et pressions sur L2, sprint sur R2 : sprint vif très court, sprint contrôlé au quart de course, dribble fin à trois quarts
+    "fc24|0|sprint" to profil(25, Curve.CODA), "fc24|0|visee" to profil(100, Curve.ENHANCED_PRO), "fc24|0|tir" to profil(5, Curve.HYPERBOLE),
+    "fc24|1|tir" to profil(5, Curve.XBOX_INSTANT), "fc24|1|sprint" to profil(25, Curve.LOGISTIQUE), "fc24|1|accel" to profil(50, Curve.SMOOTHERSTEP),
+    "fc24|1|visee" to profil(100, Curve.ENHANCED_PLUS), "fc24|1|accelfin" to profil(75, Curve.ENHANCED_PRO), "fc24|1|accelmax" to profil(2, Curve.XBOX_INSTANT),
+    // F1 2025 : frein sur L2 et accélérateur sur R2 : frein et accélérateur progressifs, pluie très douce (quartique), frein précis en continu (caténaire)
+    "f1|0|frein" to profil(25, Curve.CODA), "f1|0|freinfin" to profil(100, Curve.XBOX_DELAYED), "f1|0|visee" to profil(100, Curve.CATENAIRE),
+    "f1|0|tir" to profil(5, Curve.RAYLEIGH), "f1|1|accel" to profil(50, Curve.SMOOTHERSTEP), "f1|1|accelfin" to profil(75, Curve.ENHANCED),
+    "f1|1|visee" to profil(100, Curve.QUARTIQUE), "f1|1|tir" to profil(5, Curve.HYPERBOLE), "f1|1|accelmax" to profil(2, Curve.XBOX_INSTANT),
+    // Dragon Age: The Veilguard : compétences sur L2, tir et lancer sur R2 : arc ou sort tendu en quart de cercle (doux puis ferme), progressif en gaussienne
+    "dav|0|sprint" to profil(25, Curve.LOGISTIQUE), "dav|0|tir" to profil(10, Curve.RACINE_CUBIQUE), "dav|0|visee" to profil(100, Curve.ENHANCED),
+    "dav|1|tir" to profil(5, Curve.HYPERBOLE), "dav|1|sprint" to profil(25, Curve.CODA), "dav|1|visee" to profil(100, Curve.QUART_CERCLE),
+    "dav|1|accel" to profil(50, Curve.GAUSS_CUMULEE), "dav|1|accelmax" to profil(2, Curve.RACINE_CUBIQUE),
+    // The Witcher 3 : parade et sens de sorceleur sur L2, signes sur R2 : signe dosé en Rayleigh, signes vifs en Xbox instantané
+    "w3|0|sprint" to profil(25, Curve.SMOOTHERSTEP), "w3|0|tir" to profil(5, Curve.RAYLEIGH), "w3|0|visee" to profil(100, Curve.XBOX_DELAYED),
+    "w3|1|tir" to profil(5, Curve.XBOX_INSTANT), "w3|1|sprint" to profil(25, Curve.SMOOTHERSTEP), "w3|1|visee" to profil(100, Curve.RAYLEIGH),
+    "w3|1|accel" to profil(50, Curve.LOGISTIQUE), "w3|1|accelmax" to profil(2, Curve.HYPERBOLE),
+    // NBA 2K26 : défense et protection sur L2, sprint sur R2 : sprint contrôlé en Coda, sprint dosé (dribble) en Rayleigh
+    "nba2k26|0|sprint" to profil(25, Curve.SMOOTHERSTEP), "nba2k26|0|tir" to profil(5, Curve.HYPERBOLE), "nba2k26|0|visee" to profil(100, Curve.ENHANCED_PLUS),
+    "nba2k26|1|tir" to profil(5, Curve.HYPERBOLE), "nba2k26|1|sprint" to profil(25, Curve.CODA), "nba2k26|1|accel" to profil(50, Curve.LOGISTIQUE),
+    "nba2k26|1|visee" to profil(100, Curve.RAYLEIGH), "nba2k26|1|accelmax" to profil(2, Curve.XBOX_INSTANT),
+    // Star Wars Outlaws : visée sur L2, tir sur R2 : tir ajusté en visée (Enhanced +), tir de précision (Enhanced), visée en caténaire
+    "swo|0|visee" to profil(100, Curve.CATENAIRE), "swo|0|tir" to profil(5, Curve.HYPERBOLE), "swo|0|accel" to profil(50, Curve.SMOOTHERSTEP),
+    "swo|1|sprint" to profil(25, Curve.LOGISTIQUE), "swo|1|visee" to profil(100, Curve.ENHANCED_PLUS), "swo|1|tir" to profil(5, Curve.RAYLEIGH),
+    "swo|1|accelfin" to profil(75, Curve.ENHANCED), "swo|1|accelmax" to profil(2, Curve.XBOX_INSTANT),
+    // Horizon Forbidden West : arc sur L2 et R2 : arc levé en Enhanced, arc tendu en quart de cercle, points faibles en Enhanced Pro
+    "horizon|0|visee" to profil(100, Curve.ENHANCED), "horizon|0|tir" to profil(5, Curve.HYPERBOLE), "horizon|0|accel" to profil(50, Curve.CODA),
+    "horizon|1|sprint" to profil(50, Curve.GAUSS_CUMULEE), "horizon|1|visee" to profil(100, Curve.QUART_CERCLE), "horizon|1|tir" to profil(5, Curve.XBOX_INSTANT),
+    "horizon|1|accelfin" to profil(75, Curve.ENHANCED_PRO), "horizon|1|accelmax" to profil(2, Curve.HYPERBOLE),
+    // Cyberpunk 2077 : visée ou frein sur L2, tir ou accélérateur sur R2 : accélérateur de véhicule en racine cubique, snipers en caténaire
+    "cp2077|0|visee" to profil(100, Curve.XBOX_DELAYED), "cp2077|0|tir" to profil(5, Curve.HYPERBOLE), "cp2077|0|accel" to profil(50, Curve.CODA),
+    "cp2077|1|tir" to profil(5, Curve.XBOX_INSTANT), "cp2077|1|sprint" to profil(25, Curve.LOGISTIQUE), "cp2077|1|visee" to profil(100, Curve.CATENAIRE),
+    "cp2077|1|accel" to profil(100, Curve.RACINE_CUBIQUE), "cp2077|1|accelfin" to profil(75, Curve.ENHANCED), "cp2077|1|accelmax" to profil(2, Curve.HYPERBOLE)
 )
 
-/** Profil d'une action de gâchette dans un jeu : celui du jeu s'il en a un, sinon celui de l'action ; null pour « à fond ». */
+/** Profil d'une action de gâchette dans un jeu : celui du jeu, sinon celui de l'action (liste hors jeu). */
 internal fun profilGachette(jeuId: String, side: Int, action: String): ProfilGachette? = PROFILS_JEU["$jeuId|$side|$action"] ?: PROFILS_ACTION[action]
 
 /** Points (tous les 10 %) de une ou deux formes de courbe appliquées l'une après l'autre ; sans forme, la droite. */

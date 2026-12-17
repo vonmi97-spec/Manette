@@ -4346,9 +4346,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Une fois par version : crée les préréglages de toutes les gâchettes pour qu'ils soient déjà dans la liste, sans attendre qu'on choisisse chaque réglage. */
     private fun creerPreReglagesGachettesUneFois() {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        if (prefs.getInt("presetsGachettesVersion", 0) >= 342) return
+        if (prefs.getInt("presetsGachettesVersion", 0) >= 343) return
         refairePreReglagesGachettes()
-        prefs.edit().putInt("presetsGachettesVersion", 342).apply()
+        prefs.edit().putInt("presetsGachettesVersion", 343).apply()
     }
 
     /** Recalcule, pour tous les jeux, la combinaison de chaque côté avec toutes les courbes et l'enregistre en préréglage nommé (sans l'activer). */
