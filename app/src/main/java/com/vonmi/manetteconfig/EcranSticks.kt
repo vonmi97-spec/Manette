@@ -125,8 +125,7 @@ internal fun MainActivity.curvesRow(code: Int, a: String, b: String): View = Lin
 }
 
 /** Points d'une forme de courbe pour l'aperçu (sans envoi à la manette). */
-internal fun MainActivity.courbeTest(c: Curve): List<Pair<Int, Int>> =
-    (0..10).map { it * 10 to (c.apply(it / 10f) * 100).toInt().coerceIn(0, 100) }
+internal fun MainActivity.courbeTest(c: Curve): List<Pair<Int, Int>> = pointsDeForme(c)
 
 /** Quatre couches de courbe par élément ; chaque interrupteur allume une couche. Les couches allumées s'associent en une seule, envoyée à la manette. */
 internal fun MainActivity.dualCurveCard(stick: Boolean): View {

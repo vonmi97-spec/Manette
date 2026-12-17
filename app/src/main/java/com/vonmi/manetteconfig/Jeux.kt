@@ -393,13 +393,19 @@ internal fun profilGachette(jeuId: String, side: Int, action: String): ProfilGac
 
 /** Points (tous les 10 %) de une ou deux formes de courbe appliquées l'une après l'autre ; sans forme, la droite. */
 internal fun pointsDeFormes(formes: List<Curve>): List<Pair<Int, Int>> {
-    fun points(c: Curve) = (0..10).map { it * 10 to (c.apply(it / 10f) * 100).toInt().coerceIn(0, 100) }
-    if (formes.isEmpty()) return points(Curve.LINEAR)
-    var p = points(formes[0])
-    for (c in formes.drop(1)) p = CurvePoints.even(CurvePoints.compose(p, points(c)))
+    if (formes.isEmpty()) return pointsDeForme(Curve.LINEAR)
+    var p = pointsDeForme(formes[0])
+    for (c in formes.drop(1)) p = CurvePoints.even(CurvePoints.compose(p, pointsDeForme(c)))
     // Placement automatique : points resserrés là où la courbe se plie, si la manette s'approche mieux de la vraie courbe
     return CurvePoints.adapter({ x -> formesDouble(formes, x) }, p)
 }
+
+/**
+ * Les 11 points d'une forme, un tous les 10 % (sorties tronquées). Toutes les formes finissent à 100 % :
+ * le dernier point l'est donc aussi (la Caténaire sortait à 99 par arrondi et n'était alors jamais placée au mieux).
+ */
+internal fun pointsDeForme(c: Curve): List<Pair<Int, Int>> =
+    (0..10).map { it * 10 to (if (it == 10) 100 else (c.apply(it / 10f) * 100).toInt().coerceIn(0, 100)) }
 
 /** Sortie (0 à 100) de formes de courbe appliquées l'une après l'autre à une entrée [x] (0 à 100), sans arrondi. */
 internal fun formesDouble(formes: List<Curve>, x: Double): Double {

@@ -118,6 +118,26 @@ class CourbesTest {
     }
 
     @Test
+    fun toutesLesFormesFinissentExactementACentPourCent() {
+        for (c in Curve.values()) {
+            val p = pointsDeForme(c)
+            assertEquals("$c", 0 to 0, p.first())
+            assertEquals("$c", 100 to 100, p.last())
+        }
+    }
+
+    @Test
+    fun laCatenaireEstPlaceeSurSaVraieCourbe() {
+        // Avant : dernier point à 99 %, donc jamais placée au mieux. Seule, puis empilée sur Agressive.
+        for (seq in listOf(listOf(Curve.CATENAIRE), listOf(Curve.CATENAIRE, Curve.AGGRESSIVE))) {
+            val f = { x: Double -> formesDouble(seq, x) }
+            val res = pointsDeFormes(seq)
+            valide(res)
+            assertTrue("$seq écart ${CurvePoints.ecartMax(f, res)}", CurvePoints.ecartMax(f, res) < 1.0)
+        }
+    }
+
+    @Test
     fun uneCourbeQuiNeVaPasDeZeroACentResteTelle() {
         val relevee = listOf(0 to 20) + CurvePoints.EVEN.drop(1).map { x -> x to maxOf(20, Math.round(100.0 * Math.pow(x / 100.0, 0.4)).toInt()) }
         val f = { x: Double -> Math.pow(x / 100.0, 0.4) * 100.0 }
