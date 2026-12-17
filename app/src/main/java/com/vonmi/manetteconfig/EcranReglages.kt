@@ -77,6 +77,12 @@ internal fun MainActivity.buildSettings() {
         body("Manette Config ${packageManager.getPackageInfo(packageName, 0).versionName}\n" +
             "Outil indépendant, non affilié à SCUF ou Corsair. En cas de souci, la réinitialisation de la manette (voir sa notice) remet tout d'usine.")
     ))
+    content.addView(card(
+        title("Essai : ${ScufProtocol.POINTS_ESSAI} points"),
+        body("Teste une seule fois si la manette accepte ${ScufProtocol.POINTS_ESSAI} points pour une courbe (elle a refusé 12). Elle reçoit la courbe du stick gauche réduite à ${ScufProtocol.POINTS_ESSAI} points, " +
+            "la relit, puis retrouve ta courbe d'origine. Rien n'est changé pour de bon, et les packs et changements automatiques restent à 11 points."),
+        button("Lancer l'essai (${ScufProtocol.POINTS_ESSAI} points)") { essaiMoinsDePoints() }
+    ))
     content.addView(title("Diagnostic"))
     buildScufAdvanced()
 }
