@@ -65,7 +65,13 @@ internal val TYPES_STICK = listOf(
 )
 
 /** Autre réglage de stick propre à un jeu ; variante prise quand « declencheur » (0 = L2 tenue, 1 = R2 tenue, 2 = l'autre stick poussé) est vrai, base sinon. */
-internal class ReglageStick(val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val declencheur: Int? = null, val variante: String? = null, val ajuste: Int = 0, val regles: List<String>? = null)
+internal class ReglageStick(
+    val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val declencheur: Int? = null, val variante: String? = null, val ajuste: Int = 0, val regles: List<String>? = null,
+    /** Courbes propres au réglage (packs créés, PresetsCrees) ; null = celles du jeu pour l'objectif (profilStick). */
+    val formes: List<Curve>? = null,
+    /** Vrai pour un réglage créé de zéro : « regles » donne les clés « jeu:réglage » visées par L2, R2 et l'autre stick (vide = rien), aucune règle du jeu n'est ajoutée. */
+    val explicite: Boolean = false
+)
 
 /** Sticks qui ne changent jamais d'action tout seuls (le stick droit de F1 25 sert aux rapports) : aucune règle « Quand je… passe à » n'y est écrite. */
 internal val STICKS_SANS_REGLES = setOf("f1|1")
@@ -102,7 +108,7 @@ internal class RegleGachette(val action: String, val jeu: JeuReglage?, val regla
 /** Entrée 🎮 du jeu qui correspond à une action de gâchette : un réglage créé du jeu de même base (sans variante d'abord) ; à défaut le préréglage du jeu si c'est sa base, sinon l'action seule. */
 internal fun cleGachettePourAction(jeu: JeuReglage, cible: Int, action: String?): String? {
     if (action == null) return null
-    val candidats = REGLAGES_GACHETTES.filter { it.jeu == jeu.id && it.side == cible && it.base == action }
+    val candidats = REGLAGES_GACHETTES.filter { it.jeu == jeu.id && it.side == cible && it.base == action && !it.explicite }
     (candidats.firstOrNull { it.variante == null } ?: candidats.firstOrNull())?.let { return "${jeu.id}:${it.id}" }
     // Aucun réglage créé pour cette action : le préréglage du jeu si c'est sa base, sinon l'action seule
     return if (reglagesOrigine(jeu)["act$cible"] == action) "${jeu.id}:base" else action
@@ -149,7 +155,15 @@ internal val NOMS_ACTIONS_JEU = mapOf(
 )
 
 /** Autre réglage de gâchette propre à un jeu : action de base, et variante prise quand l'autre gâchette est tenue (L2 tenue pour R2, R2 tenue pour L2). */
-internal class ReglageGachette(val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val variante: String? = null)
+internal class ReglageGachette(
+    val jeu: String, val side: Int, val id: String, val nom: String, val base: String, val variante: String? = null,
+    /** Course et courbes propres au réglage (packs créés, PresetsCrees) ; null = le profil du jeu pour l'action (profilGachette). */
+    val profil: ProfilGachette? = null,
+    /** Vrai pour un réglage créé de zéro : les trois clés « jeu:réglage » ci-dessous donnent ses règles, aucune règle du jeu n'est ajoutée. */
+    val explicite: Boolean = false,
+    /** Réglage pris quand l'autre gâchette est tenue, quand le stick gauche est poussé, quand le stick droit est poussé (null = rien). */
+    val cleAutre: String? = null, val cleStickG: String? = null, val cleStickD: String? = null
+)
 
 /** Les réglages « de base » de chaque jeu viennent de son préréglage (reglagesOrigine) ; ceux-ci sont d'autres façons de jouer, chacun avec un objectif de courbe différent. */
 internal val REGLAGES_GACHETTES_BASE = listOf(
@@ -195,15 +209,11 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
     ReglageGachette("cp2077", 1, "rapide", "Tir rapide / attaque légère", "tir", "sprint"),
     ReglageGachette("cp2077", 1, "precision", "Tir de précision (snipers)", "accelfin"),
     ReglageGachette("cp2077", 1, "vehicule", "Accélérateur progressif (véhicule)", "accel"),
-    ReglageGachette("cp2077", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee"),
-    // L2 fine (visée, blocage) de ces jeux : son action est déjà précise, le pack Précision en a donc un réglage à lui, de course longue
-    ReglageGachette("swo", 0, "fine", "Visée fine (course longue)", "visee"),
-    ReglageGachette("horizon", 0, "fine", "Visée à l'arc fine (course longue)", "visee"),
-    ReglageGachette("cp2077", 0, "fine", "Visée / blocage fins (course longue)", "visee")
+    ReglageGachette("cp2077", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee")
 )
 
 /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
-internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() }
+internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() + reglagesGachettesCrees() }
 
 /**
  * Réglages de gâchette créés à partir des données déjà là (actions nommées dans chaque jeu, préréglage et règles du jeu) : hypothèses à vérifier en jeu.
@@ -261,6 +271,8 @@ internal val GACHETTE_STICK_DROIT_JEU = mapOf("fc24|1" to "dribble")
  * Pour le stick gauche, null si le jeu n'en prévoit pas ou si le réglage est déjà au bout de l'échelle (ou à fond) ; pour le droit, le réglage choisi par jeu.
  */
 internal fun stickGachetteJeu(jeu: JeuReglage, side: Int, reglage: ReglageGachette?, src: Int = 0): Pair<String, String>? {
+    // Réglage créé de zéro : ses propres règles, poussé = son réglage de rechange, relâché = lui-même
+    if (reglage != null && reglage.explicite) return (if (src == 1) reglage.cleStickD else reglage.cleStickG)?.let { it to "${jeu.id}:${reglage.id}" }
     if (src == 1) return stickDroitGachetteJeu(jeu, side, reglage)
     val pas = GACHETTE_STICK_JEU["${jeu.id}|$side"] ?: return null
     val base = reglage?.base ?: reglagesOrigine(jeu)["act$side"] ?: return null
@@ -447,7 +459,7 @@ internal fun couchesContinues(couches: List<Pair<Curve, Int>>): (Double) -> Doub
 }
 
 /** Préréglage de courbe de gâchette à enregistrer : son nom, et l'action dont il reprend la courbe (dans le jeu, ou hors jeu si jeuId est null). */
-internal class EntreePreset(val nom: String, val jeuId: String?, val side: Int, val action: ActionGachette)
+internal class EntreePreset(val nom: String, val jeuId: String?, val side: Int, val action: ActionGachette, val formes: List<Curve>? = null)
 
 /**
  * Nom de l'entrée de base d'un jeu dans la carte « Action de chaque gâchette » (action de base, plus la variante quand l'autre gâchette est tenue)
@@ -482,7 +494,7 @@ internal fun entreesPresetsGachettes(): List<EntreePreset> {
             ACTIONS_GACHETTE.firstOrNull { it.id == origine["act$side"] }?.let { liste.add(EntreePreset(nomPresetJeu(g, side, false), g.id, side, it)) }
             for (r in REGLAGES_GACHETTES) {
                 if (r.jeu != g.id || r.side != side) continue
-                ACTIONS_GACHETTE.firstOrNull { it.id == r.base }?.let { liste.add(EntreePreset("${g.nom} — ${r.nom} · $cote", g.id, side, it)) }
+                ACTIONS_GACHETTE.firstOrNull { it.id == r.base }?.let { liste.add(EntreePreset("${g.nom} — ${r.nom} · $cote", g.id, side, it, r.profil?.formes)) }
             }
         }
     }

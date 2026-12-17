@@ -143,6 +143,7 @@ internal fun MainActivity.actionsGachettesCard(): View {
         return bases.map { ChoixItem(it, "Actions de base", it) } + entrees.mapIndexed { i, (g, r) ->
             val sous = when {
                 r == null -> "Préréglage du jeu"
+                r.id.startsWith("c_") -> "Packs créés"
                 r.id.startsWith("n_") || r.id.endsWith("_v") -> "Autres combinaisons"
                 else -> "Réglages du jeu"
             }

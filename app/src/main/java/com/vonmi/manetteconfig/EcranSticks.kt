@@ -324,6 +324,7 @@ internal fun MainActivity.actionsSticksCard(): View {
         TYPES_STICK.any { it.id == g.id } -> ""
         r == null -> "Préréglage du jeu"
         r.id.startsWith("cap_") -> "Selon ton capuchon"
+        r.id.startsWith("c_") -> "Packs créés"
         r.id.startsWith("auto") -> "Changements automatiques"
         r.id.startsWith("src") || r.id.startsWith("solo_") -> "Autres façons de jouer"
         else -> "Réglages du jeu"

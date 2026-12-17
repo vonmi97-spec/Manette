@@ -142,7 +142,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
         return
     }
     // Courbes de ce stick dans ce jeu, prises dans les courbes ajoutées à l'appli (profilStick) ; sans profil, celles de l'objectif
-    val formesStick = profilStick(jeu?.id ?: "", side, a.id)
+    val formesStick = reglage?.formes ?: profilStick(jeu?.id ?: "", side, a.id)
     val (seq, pts) = if (formesStick != null) formesStick to pointsDeFormes(formesStick) else combinaisonPour(a.id)
     val ajuste = (reglage?.ajuste ?: 0) + ajusteHauteur(pr, side)
     val lettres = listOf("A", "B", "C", "D")
@@ -277,7 +277,7 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
         return
     }
     // Course et courbe choisies pour cette action dans le catalogue de l'appli (profilGachette) : celles du jeu s'il y en a un, sinon celles de l'action ; « à fond » garde celles de son objectif
-    val profil = profilGachette(jeu?.id ?: "", side, a.id)
+    val profil = reglage?.profil ?: profilGachette(jeu?.id ?: "", side, a.id)
     val (seq, pts) = if (profil != null) profil.formes to pointsDeFormes(profil.formes) else combinaisonPour(a.objectif)
     val lettres = listOf("A", "B", "C", "D")
     val ed = prefs.edit()
@@ -290,7 +290,17 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
     // Choix explicite : le réglage de jeu est retenu pour cette gâchette, avec les règles du préréglage qui la font changer (l'autre gâchette tenue ou lâchée)
     if (raison == null) {
         if (jeu != null) ed.putString("reglageGachette_${pr}_$side", jeu.id + (reglage?.let { ":" + it.id } ?: "")) else ed.remove("reglageGachette_${pr}_$side")
-        if (jeu != null) {
+        if (jeu != null && reglage != null && reglage.explicite) {
+            // Préréglage créé de zéro : ses règles telles quelles (l'autre gâchette tenue, stick gauche ou droit poussé), relâché = retour à lui-même, rien du préréglage du jeu
+            val entree = "${jeu.id}:${reglage.id}"
+            val kT = "tient_${pr}_${1 - side}"; val kRl = "relache_${pr}_${1 - side}"
+            if (reglage.cleAutre != null) ed.putString(kT, reglage.cleAutre).putString(kRl, entree) else ed.remove(kT).remove(kRl)
+            for (src in 0..1) {
+                val dep = stickGachetteJeu(jeu, side, reglage, src)
+                val kP = "gPousse_${pr}_${src}_$side"; val kR = "gRepos_${pr}_${src}_$side"
+                if (dep != null) ed.putString(kP, dep.first).putString(kR, dep.second) else ed.remove(kP).remove(kR)
+            }
+        } else if (jeu != null) {
             // Règles qui font changer cette gâchette quand l'autre est tenue ou lâchée : celles du réglage choisi, sinon celles du préréglage du jeu
             val o = reglagesOrigine(jeu)
             // « completer » : un réglage sans variante prend celle du préréglage du jeu (à l'activation d'un jeu, aucun menu ne reste à « Rien »)

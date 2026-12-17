@@ -107,37 +107,13 @@ internal val MELANGE_POIDS: Map<String, DoubleArray> = mapOf(
 
 internal val RESUMES_PACKS = mapOf(
     "jeu" to "tout vient du préréglage du jeu : chaque stick avec le réglage de son type de capuchon quand il est choisi, sinon avec les changements automatiques du jeu (sauf le stick droit de 2K26 : tir ultra précis, fixe) ; L2 et R2 avec leurs règles (cartes « Action de chaque stick » et « Action de chaque gâchette »).",
-    "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
-    "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
-    "tournoi" to "le meilleur des autres packs : sticks vifs qui passent en précis quand L2 ou R2 est tenue (visée, freinage, parade) et, pour le stick gauche, quand l'autre stick est poussé (changements automatiques) ; L2 réactive, R2 instantanée avec sa variante contrôlée ; zones et sensibilité de sticks vifs."
+    "competitif" to "créé de zéro pour ce jeu : sticks vifs aux courbes rapides, L2 et R2 réactives à course courte ; un état plus précis quand L2 est tenue (visée, jockey) ou quand l'autre stick est poussé.",
+    "precision" to "créé de zéro pour ce jeu : sticks précis aux courbes douces, gâchettes à course longue ; un cran plus vif seulement quand R2 est tenue ou quand l'autre stick est poussé.",
+    "tournoi" to "créé de zéro pour ce jeu : sticks vifs qui passent en précis quand L2 est tenue ou quand l'autre stick est poussé, L2 réactive, R2 instantanée qui devient plus contrôlée quand L2 est tenue (visée, jockey, parade)."
 )
 
-/** Trois packs par jeu (compétitif, précision, tournoi), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES : aucun emplacement vide, donc jamais le préréglage du jeu (voir JeuxTest). */
-internal val PACKS_JEU = listOf(
-    PackJeu("fc24", "competitif", "Compétitif", "vifjockey", "feintes", "pression", "n_tir"),
-    PackJeu("fc24", "precision", "Précision", "dribble", "fines", "jockey", "dribble"),
-    PackJeu("f1", "competitif", "Compétitif", "vive", "vive", "vif", "quali"),
-    PackJeu("f1", "precision", "Précision (pluie)", "precisaccel", "douce", "continu", "pluie"),
-    PackJeu("dav", "competitif", "Compétitif", "vif", "vive", "rapide", "n_tir"),
-    PackJeu("dav", "precision", "Précision", "furtif", "precisecomp", "sansfaux", "tendu"),
-    PackJeu("w3", "competitif", "Compétitif", "vif", "vive", "vive", "n_tir"),
-    PackJeu("w3", "precision", "Précision", "precis", "enmarcheprec", "sens", "dose"),
-    PackJeu("nba2k26", "competitif", "Compétitif", "vifprotec", "vif", "vive", "n_tir"),
-    PackJeu("nba2k26", "precision", "Précision", "defense", "tirultra", "dos", "dribble"),
-    PackJeu("swo", "competitif", "Compétitif", "vif", "vive", "vive", "vif"),
-    PackJeu("swo", "precision", "Précision", "furtif", "precistir", "fine", "precision"),
-    PackJeu("horizon", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
-    PackJeu("horizon", "precision", "Précision", "furtif", "precistir", "fine", "precision"),
-    PackJeu("cp2077", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
-    PackJeu("cp2077", "precision", "Précision", "furtif", "fine", "fine", "precision"),
-    // Tournoi : le meilleur des autres packs. Stick gauche = réglage « tournoi » (vif, précis quand L2, R2 ou l'autre stick est tenu : voir reglagesTournoi) ; stick droit et F1 : vif, précis quand L2 ou R2 est tenue (visée, freinage, parade, protection),
-    // L2 réactive, R2 instantanée avec sa variante contrôlée (F1 : accélérateur vif + fin sous freinage, pour garder la modulation)
-    PackJeu("fc24", "tournoi", "Tournoi", "tournoi", "vifjockey", "pression", "fond"),
-    PackJeu("f1", "tournoi", "Tournoi", "vifbrake", "vive", "vif", "quali"),
-    PackJeu("dav", "tournoi", "Tournoi", "tournoi", "vifvisee", "rapide", "fond"),
-    PackJeu("w3", "tournoi", "Tournoi", "tournoi", "vifparade", "vive", "fond"),
-    PackJeu("nba2k26", "tournoi", "Tournoi", "tournoi", "vifprotec", "vive", "fond"),
-    PackJeu("swo", "tournoi", "Tournoi", "tournoi", "vifvisee", "vive", "fond"),
-    PackJeu("horizon", "tournoi", "Tournoi", "tournoi", "vifarc", "vive", "fond"),
-    PackJeu("cp2077", "tournoi", "Tournoi", "tournoi", "vifvisee", "vive", "fond")
-)
+/**
+ * Trois packs par jeu (compétitif, précision, tournoi), créés de zéro dans PresetsCrees (PACKS_CREES) : chaque stick et chaque gâchette a son réglage « c_pack »,
+ * aucun emplacement n'est vide, donc jamais le préréglage du jeu (voir PresetsCreesTest).
+ */
+internal val PACKS_JEU: List<PackJeu> = PACKS_CREES.map { PackJeu(it.jeu, it.id, it.nom, "c_${it.id}", "c_${it.id}", "c_${it.id}", "c_${it.id}") }

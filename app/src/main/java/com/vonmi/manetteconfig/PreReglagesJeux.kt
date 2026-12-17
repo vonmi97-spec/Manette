@@ -81,7 +81,7 @@ internal fun MainActivity.refairePreReglagesGachettes(): Int {
     val entrees = entreesPresetsGachettes()
     for (e in entrees) {
         liste.removeAll { it.first == e.nom }
-        liste.add(e.nom to pointsGachette(e.jeuId, e.side, e.action))
+        liste.add(e.nom to (e.formes?.let { pointsDeFormes(it) } ?: pointsGachette(e.jeuId, e.side, e.action)))
     }
     storePresets(false, liste)
     return entrees.size
@@ -94,7 +94,7 @@ internal fun MainActivity.refairePreReglagesSticks(): Int {
     fun ajouter(nom: String, pts: List<Pair<Int, Int>>) { liste.removeAll { it.first == nom }; liste.add(nom to pts); n++ }
     for (r in REGLAGES_STICKS) {
         val g = JEUX_REGLAGE.firstOrNull { it.id == r.jeu } ?: continue
-        ajouter("${g.nom} — ${r.nom} · ${if (r.side == 0) "Gauche" else "Droit"}", pointsStick(g.id, r.side, r.base))
+        ajouter("${g.nom} — ${r.nom} · ${if (r.side == 0) "Gauche" else "Droit"}", r.formes?.let { pointsDeFormes(it) } ?: pointsStick(g.id, r.side, r.base))
     }
     for (side in 0..1) for (a in ACTIONS_STICK) ajouter("${a.nom} · ${if (side == 0) "Gauche" else "Droit"}", pointsStick(null, side, a.id))
     // L'entrée « préréglage du jeu » de chaque stick, au nom qu'elle a dans l'action

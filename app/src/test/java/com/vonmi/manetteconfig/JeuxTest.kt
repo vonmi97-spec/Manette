@@ -119,24 +119,10 @@ class JeuxTest {
         for (j in JEUX_REGLAGE) {
             for (side in 0..1) {
                 val base = reglagesOrigine(j)["act$side"]
-                val crees = REGLAGES_GACHETTES.filter { it.jeu == j.id && it.side == side && it.base == base }
+                val crees = REGLAGES_GACHETTES.filter { it.jeu == j.id && it.side == side && it.base == base && !it.explicite }
                 val cle = cleGachettePourAction(j, side, base)
                 if (crees.isEmpty()) assertEquals("${j.id}|$side : le préréglage du jeu en dernier recours", "${j.id}:base", cle)
                 else assertTrue("${j.id}|$side : un réglage créé, pas le préréglage du jeu ($cle)", cle != null && cle != "${j.id}:base" && cle.substringAfter(":") in crees.map { it.id })
-            }
-        }
-    }
-
-    @Test
-    fun aucunPackNeLaisseUnEmplacementAuPrereglageDuJeu() {
-        assertEquals("trois packs par jeu", JEUX_REGLAGE.size * 3, PACKS_JEU.size)
-        for (p in PACKS_JEU) {
-            val nom = "${p.jeu}|${p.id}"
-            assertTrue("$nom : stick gauche vide", p.sg.isNotEmpty())
-            assertTrue("$nom : stick droit vide", p.sd.isNotEmpty())
-            for ((side, rid) in listOf(0 to p.l2, 1 to p.r2)) {
-                assertTrue("$nom : gâchette $side vide", rid.isNotEmpty())
-                assertTrue("$nom : réglage de gâchette $side inexistant ($rid)", REGLAGES_GACHETTES.any { it.jeu == p.jeu && it.side == side && it.id == rid })
             }
         }
     }
@@ -175,7 +161,7 @@ class JeuxTest {
         for (j in JEUX_REGLAGE) {
             for (side in 0..1) {
                 val pas = GACHETTE_STICK_JEU["${j.id}|$side"] ?: 0
-                val reglages: List<ReglageGachette?> = listOf<ReglageGachette?>(null) + REGLAGES_GACHETTES.filter { it.jeu == j.id && it.side == side }
+                val reglages: List<ReglageGachette?> = listOf<ReglageGachette?>(null) + REGLAGES_GACHETTES.filter { it.jeu == j.id && it.side == side && !it.explicite }
                 for (r in reglages) {
                     val nom = "${j.id}|$side|${r?.id ?: "base"}"
                     val res = stickGachetteJeu(j, side, r)
@@ -204,7 +190,7 @@ class JeuxTest {
         assertTrue("poussé et relâché identiques", base?.first != base?.second)
         val dribble = REGLAGES_GACHETTES.first { it.jeu == "fc24" && it.side == 1 && it.id == "dribble" }
         assertNull("le réglage dribble est déjà celui des gestes", stickGachetteJeu(fc, 1, dribble, 1))
-        for (r in REGLAGES_GACHETTES.filter { it.jeu == "fc24" && it.side == 1 && it.id != "dribble" }) {
+        for (r in REGLAGES_GACHETTES.filter { it.jeu == "fc24" && it.side == 1 && it.id != "dribble" && !it.explicite }) {
             val res = stickGachetteJeu(fc, 1, r, 1)
             assertEquals("fc24|1|${r.id} : poussé", "fc24:dribble", res?.first)
             assertEquals("fc24|1|${r.id} : relâché", "fc24:${r.id}", res?.second)

@@ -105,7 +105,7 @@ internal fun MainActivity.cleStick(jeuId: String, reglage: ReglageStick?): Strin
  */
 internal fun MainActivity.cleStickPourAction(jeuId: String, side: Int, action: String?, source: Int): String? {
     if (action == null) return null
-    val candidats = REGLAGES_STICKS.filter { it.jeu == jeuId && it.side == side && it.base == action && !it.id.startsWith("auto") && !it.id.startsWith("cap_") && it.id != "tournoi" }
+    val candidats = REGLAGES_STICKS.filter { it.jeu == jeuId && it.side == side && it.base == action && !it.id.startsWith("auto") && !it.id.startsWith("cap_") && it.id != "tournoi" && !it.explicite }
     val r = candidats.firstOrNull { it.declencheur == source } ?: candidats.firstOrNull { it.declencheur == null } ?: candidats.firstOrNull()
     if (r != null) return "$jeuId:${r.id}"
     return if (baseStickDuJeu(jeuId, side) == action) "$jeuId:base" else action
@@ -145,9 +145,14 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
         return
     }
     val rg = reglage?.regles
-    val defaut = if (completer && reglage != null && REGLES_DEFAUT.containsKey("$jeuId|$side")) reglesDefaut(jeuId, side) else null
-    fun varianteDe(src: Int): String? = (rg?.getOrNull(src) ?: (if (reglage != null && reglage.declencheur == src) reglage.variante else null) ?: defaut?.getOrNull(src))
-        ?.let { cleStickPourAction(jeuId, side, it, src) }
+    val explicite = reglage?.explicite == true
+    val defaut = if (!explicite && completer && reglage != null && REGLES_DEFAUT.containsKey("$jeuId|$side")) reglesDefaut(jeuId, side) else null
+    // Réglage créé de zéro : ses règles sont des clés « jeu:réglage » (vide = rien), rien ne vient du préréglage du jeu
+    fun varianteDe(src: Int): String? {
+        if (explicite) return rg?.getOrNull(src)?.takeIf { it.isNotEmpty() }
+        return (rg?.getOrNull(src) ?: (if (reglage != null && reglage.declencheur == src) reglage.variante else null) ?: defaut?.getOrNull(src))
+            ?.let { cleStickPourAction(jeuId, side, it, src) }
+    }
     // Relâché : retour à l'entrée elle-même (son décalage de courbe est gardé)
     val retour = reglage?.let { cleStick(jeuId, it) }
     for (src in 0..1) {
