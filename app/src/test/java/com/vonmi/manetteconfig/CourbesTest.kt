@@ -79,6 +79,32 @@ class CourbesTest {
     }
 
     @Test
+    fun laCourbeReglableDouceSeRapprocheBeaucoupDeLaVraieCourbe() {
+        val p = 1.0 + 1000 / 100.0 * 1.5
+        val f = { x: Double -> 100.0 * Math.pow(x / 100.0, p) }
+        val base = CurvePoints.EVEN.map { x -> x to (f(x.toDouble())).toInt().coerceIn(0, 100) }
+        val res = CurvePoints.intensite(-1000)!!
+        valide(res)
+        assertTrue("avant ${CurvePoints.ecartMax(f, base)}", CurvePoints.ecartMax(f, base) > 10.0)
+        assertTrue("après ${CurvePoints.ecartMax(f, res)}", CurvePoints.ecartMax(f, res) < 1.5)
+    }
+
+    @Test
+    fun laCourbeReglableRaideNeSortJamaisMieuxQueSaGrille() {
+        for (t in listOf(30, 100, 300, 1000, 5000, 25000)) {
+            val p = 1.0 + minOf(t, 25000) / 100.0 * 3.0
+            val f = { x: Double -> 100.0 * (1.0 - Math.pow(1.0 - x / 100.0, p)) }
+            val res = CurvePoints.intensite(t)!!
+            valide(res)
+            val grille = listOf(0, 1, 2, 3, 5, 8, 12, 20, 40, 70, 100).map { x -> x to Math.round(f(x.toDouble())).toInt().coerceIn(0, 100) }
+            assertTrue("t=$t", CurvePoints.ecartMax(f, res) <= CurvePoints.ecartMax(f, grille) + 1e-9)
+        }
+        // Départ relevé (au-delà de 25000) : le premier point reste relevé, comme avant
+        assertTrue(CurvePoints.intensite(39000)!!.first().second > 0)
+        assertEquals(null, CurvePoints.intensite(0))
+    }
+
+    @Test
     fun reglageCoupeLesPointsRestentCeuxDeBase() {
         val avant = CurvePoints.placementAuto
         try {

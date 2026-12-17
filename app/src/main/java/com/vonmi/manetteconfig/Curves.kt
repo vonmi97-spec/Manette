@@ -181,6 +181,28 @@ object CurvePoints {
         return if (ecartMax(f, adaptes) <= ecartMax(f, base) - 0.5) adaptes else base
     }
 
+    /**
+     * Courbe réglable « Doux ← → Raide » pour une intensité [t] (−1000 doux … +1000 départ raide, jusqu'à 39000) ; null si 0.
+     * Raide : points déjà rapprochés au départ ; au-delà de 25000 le départ est relevé (les points restent alors tels quels).
+     * Les points sont replacés sur la vraie courbe quand la manette la suit ainsi de plus près.
+     */
+    fun intensite(t: Int): List<Pair<Int, Int>>? = when {
+        t > 0 -> {
+            val decal = if (t > 25000) ((t - 25000) / 39000.0 * 50.0).toInt().coerceIn(0, 90) else 0
+            val p = 1.0 + minOf(t, 25000) / 100.0 * 3.0
+            val base = listOf(0, 1, 2, 3, 5, 8, 12, 20, 40, 70, 100).map { x ->
+                x to maxOf(decal, Math.round(100.0 * (1.0 - Math.pow(1.0 - x / 100.0, p))).toInt().coerceIn(0, 100))
+            }
+            adapter({ x -> 100.0 * (1.0 - Math.pow(1.0 - x / 100.0, p)) }, base)
+        }
+        t < 0 -> {
+            val p = 1.0 + (-t) / 100.0 * 1.5
+            val base = EVEN.map { x -> x to (Math.pow(x / 100.0, p) * 100).toInt().coerceIn(0, 100) }
+            adapter({ x -> 100.0 * Math.pow(x / 100.0, p) }, base)
+        }
+        else -> null
+    }
+
     /** Comme [compose], avec interpolation lissée. */
     fun composeLisse(first: List<Pair<Int, Int>>, second: List<Pair<Int, Int>>) =
         first.map { (x, y) -> x to atLisse(second, y) }

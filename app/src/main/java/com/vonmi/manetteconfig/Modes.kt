@@ -152,20 +152,7 @@ internal fun MainActivity.courbePerso(pr: Int, kind: String, side: Int): List<Pa
     if (ultraRaide(pr, kind, side)) ULTRA_RAIDE else if (tresRaide(pr, kind, side)) TRES_RAIDE else courbeDepuis(courbeIntensite(pr, kind, side))
 
 /** Courbe pour une intensité [t] (−1000 doux … +1000 départ raide), null si 0. */
-internal fun MainActivity.courbeDepuis(t: Int): List<Pair<Int, Int>>? {
-    return when {
-        // Points rapprochés au départ (la manette les accepte) : plus t monte, plus le début de course est raide
-        t > 0 -> {
-            // Au-delà de 25000 (curseur 500) : la courbe démarre au-dessus de zéro (essai, la manette peut refuser)
-            val decal = if (t > 25000) ((t - 25000) / 39000.0 * 50.0).toInt().coerceIn(0, 90) else 0
-            listOf(0, 1, 2, 3, 5, 8, 12, 20, 40, 70, 100).map { x ->
-                x to maxOf(decal, Math.round(100.0 * (1.0 - Math.pow(1.0 - x / 100.0, 1.0 + minOf(t, 25000) / 100.0 * 3.0))).toInt().coerceIn(0, 100))
-            }
-        }
-        t < 0 -> precise(1.0 + (-t) / 100.0 * 1.5)
-        else -> null
-    }
-}
+internal fun MainActivity.courbeDepuis(t: Int): List<Pair<Int, Int>>? = CurvePoints.intensite(t)
 
 /** Courbe obtenue en combinant les modes actifs d'un côté ; null si rien n'agit. */
 internal fun MainActivity.courbeModes(pr: Int, code: Int, side: Int): List<Pair<Int, Int>>? {

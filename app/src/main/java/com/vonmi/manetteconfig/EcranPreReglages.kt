@@ -136,7 +136,7 @@ internal fun MainActivity.neutreCard(kind: String): View {
             if (!layersReady()) { rebuildKeepScroll(); return@chipRow }
             prefs.edit().putBoolean("tresRaide_${pr}_${kind}_$sd", i == 1).putBoolean("ultraRaide_${pr}_${kind}_$sd", i == 2).apply()
             applyLayers() })
-        val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 } }
+        val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 }; lisse = CurvePoints.placementAuto }
         bloc.add(vue)
         when (mode) {
             1 -> bloc.add(body("Très raide : démarre à 25 %, atteint 100 % dès 1 % de course."))
