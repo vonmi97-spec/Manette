@@ -4606,36 +4606,27 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private val RESUMES_PACKS = mapOf(
         "jeu" to "tout vient du préréglage du jeu : chaque stick avec le réglage de son type de capuchon quand il est choisi, sinon avec les changements automatiques du jeu (sauf le stick droit de 2K26 : tir ultra précis, fixe) ; L2 et R2 avec leurs règles (cartes « Action de chaque stick » et « Action de chaque gâchette »).",
         "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
-        "confort" to "équilibré : courbes moyennes, avec plus de précision quand L2 ou R2 est tenue.",
         "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
         "tournoi" to "le meilleur des autres packs : sticks vifs qui passent en précis quand L2 ou R2 est tenue (visée, freinage, parade) et, pour le stick gauche, quand l'autre stick est poussé (changements automatiques) ; L2 réactive, R2 instantanée avec sa variante contrôlée ; zones et sensibilité de sticks vifs."
     )
 
-    /** Quatre packs par jeu (compétitif, confort, précision, tournoi), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
+    /** Trois packs par jeu (compétitif, précision, tournoi), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
     private val PACKS_JEU = listOf(
         PackJeu("fc24", "competitif", "Compétitif", "vifjockey", "feintes", "pression", ""),
-        PackJeu("fc24", "confort", "Confort", "defense", "", "", "progressif"),
         PackJeu("fc24", "precision", "Précision", "dribble", "fines", "jockey", "dribble"),
         PackJeu("f1", "competitif", "Compétitif", "vive", "vive", "vif", "quali"),
-        PackJeu("f1", "confort", "Confort", "freinage", "", "", ""),
         PackJeu("f1", "precision", "Précision (pluie)", "", "douce", "continu", "pluie"),
         PackJeu("dav", "competitif", "Compétitif", "vif", "vive", "rapide", ""),
-        PackJeu("dav", "confort", "Confort", "", "visee", "", "progressif"),
         PackJeu("dav", "precision", "Précision", "furtif", "", "sansfaux", "tendu"),
         PackJeu("w3", "competitif", "Compétitif", "vif", "vive", "vive", ""),
-        PackJeu("w3", "confort", "Confort", "", "signe", "", "progressif"),
         PackJeu("w3", "precision", "Précision", "precis", "", "sens", "dose"),
         PackJeu("nba2k26", "competitif", "Compétitif", "vifprotec", "vif", "vive", ""),
-        PackJeu("nba2k26", "confort", "Confort", "dribble", "equilibre", "", "progressif"),
         PackJeu("nba2k26", "precision", "Précision", "defense", "tirultra", "dos", "dribble"),
         PackJeu("swo", "competitif", "Compétitif", "vif", "vive", "vive", "vif"),
-        PackJeu("swo", "confort", "Confort", "", "vise", "progressive", ""),
         PackJeu("swo", "precision", "Précision", "furtif", "", "", "precision"),
         PackJeu("horizon", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
-        PackJeu("horizon", "confort", "Confort", "", "arc", "progressive", ""),
         PackJeu("horizon", "precision", "Précision", "furtif", "", "", "precision"),
         PackJeu("cp2077", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
-        PackJeu("cp2077", "confort", "Confort", "", "visee", "progressive", ""),
         PackJeu("cp2077", "precision", "Précision", "furtif", "fine", "", "precision"),
         // Tournoi : le meilleur des autres packs. Stick gauche = réglage « tournoi » (vif, précis quand L2, R2 ou l'autre stick est tenu : voir reglagesTournoi) ; stick droit et F1 : vif, précis quand L2 ou R2 est tenue (visée, freinage, parade, protection),
         // L2 réactive, R2 instantanée avec sa variante contrôlée (F1 : accélérateur vif + fin sous freinage, pour garder la modulation)
@@ -4684,7 +4675,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun packChoisi(g: JeuReglage): PackJeu? {
         // Rien de choisi pour ce profil : le pack Tournoi. « jeu » = choix explicite du préréglage du jeu seul (aucun pack).
         val id = getSharedPreferences("etat", MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null) ?: PACK_PAR_DEFAUT
-        // Un pack qui n'existe plus (ex. Dynamique) est remplacé par le pack par défaut
+        // Un pack qui n'existe plus (ex. Dynamique, Confort) est remplacé par le pack par défaut
         return PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == id } ?: (if (id == "jeu") null else PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == PACK_PAR_DEFAUT })
     }
 
@@ -4721,7 +4712,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
     }
 
-    /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, confort, précision, tournoi), appliqué automatiquement à l'activation du jeu. */
+    /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, précision, tournoi), appliqué automatiquement à l'activation du jeu. */
     private fun packsCard(): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
