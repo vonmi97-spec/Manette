@@ -298,7 +298,8 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         try { gatt?.requestConnectionPriority(priorite) } catch (_: Throwable) { }
     }
 
-    private fun lienRapide() {
+    /** Demande le lien rapide (priorité haute) et arme son retour en équilibré 2 s plus tard ; chaque nouvel appel repousse ce retour. */
+    fun lienRapide() {
         if (!lienRapideActif) { lienRapideActif = true; demanderPriorite(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
         main.removeCallbacks(retourEquilibre)
         main.postDelayed(retourEquilibre, 2000)

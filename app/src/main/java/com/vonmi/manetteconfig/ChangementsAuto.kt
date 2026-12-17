@@ -221,6 +221,9 @@ internal fun MainActivity.vitesseAutoViews(): List<View> {
 
 internal fun MainActivity.appliquerVoulues() {
     val now = System.currentTimeMillis()
+    // Des changements qui s'enchaînent (deux demandes en attente, ou le dernier changement date de moins de 2 s) : lien Bluetooth rapide, remis en équilibré 2 s après le dernier
+    val enAttente = actionVoulue.count { it != null } + stickVoulu.count { it != null }
+    if (scuf.ready && enAttente > 0 && (enAttente >= 2 || now - dernierAuto < 2000L)) scuf.lienRapide()
     val attente = pauseAutoMs() - (now - dernierAuto)
     if (attente > 0) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, attente); return }
     // La manette doit avoir fini d'écrire le changement précédent (1,5 s d'attente au plus, au cas où l'envoi resterait bloqué)
