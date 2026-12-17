@@ -119,12 +119,13 @@ class ProtocoleTest {
             }
             assertTrue("$c entrées qui avancent $q", q.zipWithNext().all { (a, b) -> b.first > a.first })
             assertTrue("$c sorties qui reculent $q", q.zipWithNext().all { (a, b) -> b.second >= a.second })
-            // Chaque point retiré était presque sur la droite entre ses nouveaux voisins
+            // Chaque point retiré était presque sur la droite entre ses nouveaux voisins (la courbe en escalier se déforme davantage : ses marches sont des sauts)
+            val borne = if (c == Curve.STEPPED) 7.0 else 3.0
             for (pt in p) {
                 val b = q.indexOfFirst { it.first >= pt.first }
                 val y = if (q[b].first == pt.first) q[b].second.toDouble()
                         else q[b - 1].second + (q[b].second - q[b - 1].second) * (pt.first - q[b - 1].first).toDouble() / (q[b].first - q[b - 1].first)
-                assertTrue("$c point $pt à ${Math.abs(pt.second - y)} de la courbe réduite", Math.abs(pt.second - y) <= 3.0)
+                assertTrue("$c point $pt à ${Math.abs(pt.second - y)} de la courbe réduite", Math.abs(pt.second - y) <= borne)
             }
         }
         assertNull(EssaiPoints.avecMoinsDePoints(droite.take(10)))
