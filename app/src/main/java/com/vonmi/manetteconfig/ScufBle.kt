@@ -104,6 +104,25 @@ object ScufProtocol {
     /** Commandes de lecture par profil et par côté (0 = gauche, 1 = droite). */
     val SIDE_READS = listOf(0x63, 0x65, 0x11, 0x13, 0x15, 0x17)
 
+    /** Lectures envoyées par l'appli : elles ne changent rien dans la manette (0x2A, 0x2C et 0x2E : flux en direct des sticks et des gâchettes). */
+    val LECTURES_CONNUES: Set<Int> = setOf(KEEPALIVE, BATTERY, DEVICE_INFO, ACTIVE_PROFILE, READ_REMAP, READ_POLLING, READ_SOCD, 0x2A, 0x2C, 0x2E) + SIDE_READS
+
+    /**
+     * Les seules écritures permises : le code de lecture + 1 pour chaque bloc par profil et par côté (courbes, zones, réglages avancés),
+     * la table d'assignation et le taux de réponse. Tout autre code est refusé : on n'envoie jamais un code inconnu à la manette.
+     */
+    val ECRITURES_CONNUES: Set<Int> = SIDE_READS.map { it + 1 }.toSet() + WRITE_REMAP + WRITE_POLLING
+
+    /** Null si la trame peut partir ; sinon la raison du refus. Seul le code est contrôlé, pas le format des arguments. */
+    fun refus(frame: ByteArray): String? {
+        val (entete, charge) = parse(frame) ?: return "trame illisible"
+        if (entete.contentEquals(HDR_HANDSHAKE)) return if (charge.size == 6 && charge[0].toInt() == 0 && charge[1].toInt() == 0) null else "poignée de main inattendue"
+        if (!entete.contentEquals(HDR_CMD)) return "en-tête inconnu"
+        if (charge.size < 2) return "commande vide"
+        val code = charge[0].toInt() and 0xFF
+        return if (code in LECTURES_CONNUES || code in ECRITURES_CONNUES) null else "code 0x%02X inconnu".format(code)
+    }
+
     fun read(code: Int, vararg args: Int) = frame(HDR_CMD, cmd(code, *args))
 
     fun readRemap(profile: Int) = frame(HDR_CMD, cmd(READ_REMAP, profile, 0))
@@ -227,6 +246,9 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     fun inactif(): Boolean = !busy && queue.isEmpty()
 
     fun send(frame: ByteArray) {
+        // Dernier garde-fou : aucune trame ne part si son code n'est pas dans les listes connues
+        val raison = ScufProtocol.refus(frame)
+        if (raison != null) { log("⛔ envoi refusé : $raison"); return }
         main.post {
             queue.addLast(frame)
             pump()
