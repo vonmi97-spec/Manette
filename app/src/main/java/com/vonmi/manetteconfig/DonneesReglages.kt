@@ -112,24 +112,24 @@ internal val RESUMES_PACKS = mapOf(
     "tournoi" to "le meilleur des autres packs : sticks vifs qui passent en précis quand L2 ou R2 est tenue (visée, freinage, parade) et, pour le stick gauche, quand l'autre stick est poussé (changements automatiques) ; L2 réactive, R2 instantanée avec sa variante contrôlée ; zones et sensibilité de sticks vifs."
 )
 
-/** Trois packs par jeu (compétitif, précision, tournoi), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
+/** Trois packs par jeu (compétitif, précision, tournoi), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES : aucun emplacement vide, donc jamais le préréglage du jeu (voir JeuxTest). */
 internal val PACKS_JEU = listOf(
-    PackJeu("fc24", "competitif", "Compétitif", "vifjockey", "feintes", "pression", ""),
+    PackJeu("fc24", "competitif", "Compétitif", "vifjockey", "feintes", "pression", "n_tir"),
     PackJeu("fc24", "precision", "Précision", "dribble", "fines", "jockey", "dribble"),
     PackJeu("f1", "competitif", "Compétitif", "vive", "vive", "vif", "quali"),
-    PackJeu("f1", "precision", "Précision (pluie)", "", "douce", "continu", "pluie"),
-    PackJeu("dav", "competitif", "Compétitif", "vif", "vive", "rapide", ""),
-    PackJeu("dav", "precision", "Précision", "furtif", "", "sansfaux", "tendu"),
-    PackJeu("w3", "competitif", "Compétitif", "vif", "vive", "vive", ""),
-    PackJeu("w3", "precision", "Précision", "precis", "", "sens", "dose"),
-    PackJeu("nba2k26", "competitif", "Compétitif", "vifprotec", "vif", "vive", ""),
+    PackJeu("f1", "precision", "Précision (pluie)", "precisaccel", "douce", "continu", "pluie"),
+    PackJeu("dav", "competitif", "Compétitif", "vif", "vive", "rapide", "n_tir"),
+    PackJeu("dav", "precision", "Précision", "furtif", "precisecomp", "sansfaux", "tendu"),
+    PackJeu("w3", "competitif", "Compétitif", "vif", "vive", "vive", "n_tir"),
+    PackJeu("w3", "precision", "Précision", "precis", "enmarcheprec", "sens", "dose"),
+    PackJeu("nba2k26", "competitif", "Compétitif", "vifprotec", "vif", "vive", "n_tir"),
     PackJeu("nba2k26", "precision", "Précision", "defense", "tirultra", "dos", "dribble"),
     PackJeu("swo", "competitif", "Compétitif", "vif", "vive", "vive", "vif"),
-    PackJeu("swo", "precision", "Précision", "furtif", "", "", "precision"),
+    PackJeu("swo", "precision", "Précision", "furtif", "precistir", "fine", "precision"),
     PackJeu("horizon", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
-    PackJeu("horizon", "precision", "Précision", "furtif", "", "", "precision"),
+    PackJeu("horizon", "precision", "Précision", "furtif", "precistir", "fine", "precision"),
     PackJeu("cp2077", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
-    PackJeu("cp2077", "precision", "Précision", "furtif", "fine", "", "precision"),
+    PackJeu("cp2077", "precision", "Précision", "furtif", "fine", "fine", "precision"),
     // Tournoi : le meilleur des autres packs. Stick gauche = réglage « tournoi » (vif, précis quand L2, R2 ou l'autre stick est tenu : voir reglagesTournoi) ; stick droit et F1 : vif, précis quand L2 ou R2 est tenue (visée, freinage, parade, protection),
     // L2 réactive, R2 instantanée avec sa variante contrôlée (F1 : accélérateur vif + fin sous freinage, pour garder la modulation)
     PackJeu("fc24", "tournoi", "Tournoi", "tournoi", "vifjockey", "pression", "fond"),

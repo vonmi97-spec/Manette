@@ -99,12 +99,13 @@ internal fun baseStickDuJeu(jeuId: String, side: Int): String? = OBJECTIFS_JEU[j
 /** Ce qu'une règle de gâchette applique : l'action de base de l'entrée 🎮 (ou l'action seule). */
 internal class RegleGachette(val action: String, val jeu: JeuReglage?, val reglage: ReglageGachette?, val nom: String)
 
-/** Entrée 🎮 du jeu qui correspond à une action de gâchette : le préréglage du jeu si c'est sa base, sinon un réglage du jeu de même base ; l'action seule s'il n'y en a pas. */
+/** Entrée 🎮 du jeu qui correspond à une action de gâchette : un réglage créé du jeu de même base (sans variante d'abord) ; à défaut le préréglage du jeu si c'est sa base, sinon l'action seule. */
 internal fun cleGachettePourAction(jeu: JeuReglage, cible: Int, action: String?): String? {
     if (action == null) return null
-    if (reglagesOrigine(jeu)["act$cible"] == action) return "${jeu.id}:base"
     val candidats = REGLAGES_GACHETTES.filter { it.jeu == jeu.id && it.side == cible && it.base == action }
-    return (candidats.firstOrNull { it.variante == null } ?: candidats.firstOrNull())?.let { "${jeu.id}:${it.id}" } ?: action
+    (candidats.firstOrNull { it.variante == null } ?: candidats.firstOrNull())?.let { return "${jeu.id}:${it.id}" }
+    // Aucun réglage créé pour cette action : le préréglage du jeu si c'est sa base, sinon l'action seule
+    return if (reglagesOrigine(jeu)["act$cible"] == action) "${jeu.id}:base" else action
 }
 
 /**
@@ -194,7 +195,11 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
     ReglageGachette("cp2077", 1, "rapide", "Tir rapide / attaque légère", "tir", "sprint"),
     ReglageGachette("cp2077", 1, "precision", "Tir de précision (snipers)", "accelfin"),
     ReglageGachette("cp2077", 1, "vehicule", "Accélérateur progressif (véhicule)", "accel"),
-    ReglageGachette("cp2077", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee")
+    ReglageGachette("cp2077", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee"),
+    // L2 fine (visée, blocage) de ces jeux : son action est déjà précise, le pack Précision en a donc un réglage à lui, de course longue
+    ReglageGachette("swo", 0, "fine", "Visée fine (course longue)", "visee"),
+    ReglageGachette("horizon", 0, "fine", "Visée à l'arc fine (course longue)", "visee"),
+    ReglageGachette("cp2077", 0, "fine", "Visée / blocage fins (course longue)", "visee")
 )
 
 /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */

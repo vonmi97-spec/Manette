@@ -298,8 +298,8 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
             val tientR = if (reglage == null) o["tient${1 - side}"] else propre ?: (if (completer) o["tient${1 - side}"] else null)
             val relacheR = if (reglage == null) o["relache${1 - side}"] else if (propre != null) reglage.base else (if (completer) o["relache${1 - side}"] else null)
             val tientC = cleGachettePourAction(jeu, side, tientR)
-            // Relâché : retour à l'entrée elle-même quand le réglage a une variante, sinon à l'action de base du jeu
-            val relacheC = if (reglage != null && propre != null) "${jeu.id}:${reglage.id}" else cleGachettePourAction(jeu, side, relacheR)
+            // Relâché : retour à l'entrée elle-même (son réglage créé, jamais le préréglage du jeu) dès qu'elle a une variante, propre ou complétée
+            val relacheC = if (reglage != null && (propre != null || tientC != null)) "${jeu.id}:${reglage.id}" else cleGachettePourAction(jeu, side, relacheR)
             for ((c, v) in listOf("tient" to tientC, "relache" to relacheC)) { val k = "${c}_${pr}_${1 - side}"; if (v != null) ed.putString(k, v) else ed.remove(k) }
             // Stick gauche ou droit poussé : la règle du jeu, pour le préréglage comme pour chaque autre réglage et pack (chacun part de son propre cran)
             for (src in 0..1) {

@@ -116,7 +116,7 @@ internal fun MainActivity.actionsGachettesCard(): View {
         title("🎯 Action de chaque gâchette"),
         body("Choisis ce que fait chaque gâchette : la courbe et la course sont écrites dans la manette tout de suite. Chaque entrée a aussi son préréglage de courbe, du même nom, dans la liste des préréglages de gâchette. Version $version."),
         repliable("ℹ️ Comment lire ces menus", listOf(body(
-            "• Une section par jeu (🎮) : « Préréglage du jeu » vient de son préréglage, les autres sont d'autres façons de jouer (avec une variante quand l'autre gâchette est tenue).\n" +
+            "• Une section par jeu (🎮) : les réglages créés pour ce jeu, chacun avec sa variante quand l'autre gâchette est tenue. Activer un jeu applique tout seul le pack du profil (Préréglages), sans passer par le préréglage du jeu.\n" +
             "• « Quand je tiens ou lâche… passe à » : une gâchette peut changer l'autre. « Quand je pousse ou relâche le stick… » : un stick peut changer la gâchette. « Rien » = aucune règle.")),
             ouvert = false, couleur = MUTED)
     )
@@ -127,9 +127,10 @@ internal fun MainActivity.actionsGachettesCard(): View {
     fun libellesPour(s: Int) = listOf("Aucune — réglages libres") + ACTIONS_GACHETTE.map { "${it.emoji} ${nomAction(s, it)} — ${objectifTexte(it.objectif)}" }
     // Un réglage par jeu et par gâchette, créé à partir du préréglage du jeu : action de base + variante quand l'autre gâchette est tenue
     val jeuxGachettes = JEUX_REGLAGE.filter { OBJECTIFS_GACHETTES[it.id] != null }
-    // Pour chaque jeu : d'abord le réglage de son préréglage, puis d'autres façons de jouer (REGLAGES_GACHETTES)
+    // Pour chaque jeu : les réglages créés (REGLAGES_GACHETTES). Le préréglage du jeu n'est plus proposé ; il ne reste dans la liste que s'il est encore le choix en cours (ancien choix).
     fun entreesJeux(s: Int): List<Pair<JeuReglage, ReglageGachette?>> = jeuxGachettes.flatMap { g ->
-        listOf<Pair<JeuReglage, ReglageGachette?>>(g to null) + REGLAGES_GACHETTES.filter { it.jeu == g.id && it.side == s }.map { g to it }
+        val ancien = prefs.getString("reglageGachette_${pr}_$s", null) == g.id
+        (if (ancien) listOf<Pair<JeuReglage, ReglageGachette?>>(g to null) else emptyList()) + REGLAGES_GACHETTES.filter { it.jeu == g.id && it.side == s }.map { g to it }
     }
     fun libellesAction(s: Int) = libellesPour(s) + entreesJeux(s).map { (g, r) ->
         if (r != null) "🎮 ${g.nom} — ${r.nom}" else "🎮 " + nomEntreeJeu(g, s, false)
@@ -154,7 +155,8 @@ internal fun MainActivity.actionsGachettesCard(): View {
         val cote = if (side == 0) "L2" else "R2"
         val bloc = ArrayList<View>()
         val choisi = prefs.getString("reglageGachette_${pr}_$side", null)
-        val jeuChoisi = entreesJeux(side).indexOfFirst { (g, r) -> choisi == g.id + (r?.let { ":" + it.id } ?: "") }
+        val entreesCote = entreesJeux(side)
+        val jeuChoisi = entreesCote.indexOfFirst { (g, r) -> choisi == g.id + (r?.let { ":" + it.id } ?: "") }
         val idx = if (jeuChoisi >= 0) 1 + ACTIONS_GACHETTE.size + jeuChoisi
             else ACTIONS_GACHETTE.indexOfFirst { it.id == prefs.getString("actionGachette_${pr}_$side", null) } + 1
         bloc.add(label("Action de $cote"))
@@ -164,7 +166,7 @@ internal fun MainActivity.actionsGachettesCard(): View {
                 k == 0 -> actionGachetteAppliquer(side, null)
                 k <= ACTIONS_GACHETTE.size -> actionGachetteAppliquer(side, ACTIONS_GACHETTE[k - 1].id)
                 else -> {
-                    val (g, r) = entreesJeux(side)[k - 1 - ACTIONS_GACHETTE.size]
+                    val (g, r) = entreesCote[k - 1 - ACTIONS_GACHETTE.size]
                     actionGachetteAppliquer(side, r?.base ?: reglagesOrigine(g)["act$side"], jeuId = g.id, reglageId = r?.id)
                 }
             }

@@ -288,10 +288,12 @@ internal fun MainActivity.actionsSticksCard(): View {
     fun entreesJeux(s: Int): List<Pair<JeuReglage, ReglageStick?>> {
         val type = capuchonType(pr, s)
         val liste = ArrayList<Pair<JeuReglage, ReglageStick?>>()
+        val choisi = prefs.getString("reglageStick_${pr}_$s", null)
         for (g in jeuxSticks) {
-            liste.add(g to null)
-            // Les préréglages « stick concave / dôme / creux » du jeu : tous tant que le type n'est pas choisi, sinon celui du type choisi
-            REGLAGES_STICKS.filter { it.jeu == g.id && it.side == s && (type == null || !it.id.startsWith("cap_") || it.id == "cap_$type") }.forEach { liste.add(g to it) }
+            // Le préréglage du jeu (et le réglage « changements automatiques du jeu » qui en part) n'est plus proposé : il ne reste que s'il est encore le choix en cours (ancien choix)
+            if (choisi == g.id) liste.add(g to null)
+            // Les réglages créés du jeu, dont les préréglages « stick concave / dôme / creux » : tous tant que le type n'est pas choisi, sinon celui du type choisi
+            REGLAGES_STICKS.filter { it.jeu == g.id && it.side == s && (it.id != "auto" || choisi == "${g.id}:auto") && (type == null || !it.id.startsWith("cap_") || it.id == "cap_$type") }.forEach { liste.add(g to it) }
         }
         for (t in TYPES_STICK) if (type == null || t.id == type)
             REGLAGES_STICKS.filter { it.jeu == t.id && it.side == s }.forEach { liste.add(t to it) }
@@ -355,9 +357,9 @@ internal fun MainActivity.actionsSticksCard(): View {
         body("Choisis ce que fait chaque stick : la courbe et la forme sont écrites dans la manette tout de suite."),
         repliable("ℹ️ Comment lire ces menus", listOf(body(
             "• Précis (cercle, courbe douce), Équilibré ou Vif (carré, courbe réactive) : les trois actions de base.\n" +
-            "• Une section par jeu (🎮) : « Préréglage du jeu » vient de son préréglage, les autres sont d'autres façons de jouer, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé.\n" +
+            "• Une section par jeu (🎮) : les réglages créés pour ce jeu, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé.\n" +
             "• 🕹️ Selon ton capuchon : réglages par type de stick (concave, dôme, creux). Indique ton type et ta hauteur dans « Capuchon » : tant que le type n'est pas choisi, les trois sont listés.\n" +
-            "• Activer un jeu dans Préréglages remplit tout seul chaque stick (réglage de son capuchon, sinon préréglage du jeu avec ses changements automatiques) et les règles « Quand je… passe à ».\n" +
+            "• Activer un jeu dans Préréglages applique tout seul le pack du profil : un réglage créé pour chaque stick et chaque gâchette, et les règles « Quand je… passe à ».\n" +
             "• « Rien » = aucune règle. Si tu tiens L2 et R2 ensemble, le stick garde la règle de celle qui reste tenue.\n" +
             "• La hauteur ajuste toutes les courbes du stick : court = un peu plus bas (il est déjà nerveux), long = un peu plus haut.")),
             ouvert = false, couleur = MUTED),
@@ -367,7 +369,8 @@ internal fun MainActivity.actionsSticksCard(): View {
         val cote = if (side == 0) "gauche" else "droit"
         val bloc = ArrayList<View>()
         val choisi = prefs.getString("reglageStick_${pr}_$side", null)
-        val pos = entreesJeux(side).indexOfFirst { (g, r) -> choisi == g.id + (r?.let { ":" + it.id } ?: "") }
+        val entreesCote = entreesJeux(side)
+        val pos = entreesCote.indexOfFirst { (g, r) -> choisi == g.id + (r?.let { ":" + it.id } ?: "") }
         val idx = if (pos >= 0) 1 + ACTIONS_STICK.size + pos
             else ACTIONS_STICK.indexOfFirst { it.id == prefs.getString("actionStick_${pr}_$side", null) } + 1
         val typesCap = listOf("concave", "dome", "creux")
@@ -393,13 +396,13 @@ internal fun MainActivity.actionsSticksCard(): View {
         val resumeCap = listOfNotNull(listOf("concave", "dôme", "creux").getOrNull(idxType - 1), hautCap.getOrNull(idxHaut - 1)).joinToString(", ").ifEmpty { "non précisé" }
         bloc.add(repliable("🧢 Capuchon — $resumeCap", capBloc, ouvert = false, couleur = TEXT))
         bloc.add(label("Action du stick $cote"))
-        bloc.add(choixGroupe("Action du stick $cote", choixItems(listOf("Aucune — réglages libres") + generiques, side, entreesJeux(side)), idx) { k ->
+        bloc.add(choixGroupe("Action du stick $cote", choixItems(listOf("Aucune — réglages libres") + generiques, side, entreesCote), idx) { k ->
             if (k == idx) return@choixGroupe
             when {
                 k == 0 -> actionStickAppliquer(side, null)
                 k <= ACTIONS_STICK.size -> actionStickAppliquer(side, ACTIONS_STICK[k - 1].id)
                 else -> {
-                    val (g, r) = entreesJeux(side)[k - 1 - ACTIONS_STICK.size]
+                    val (g, r) = entreesCote[k - 1 - ACTIONS_STICK.size]
                     actionStickAppliquer(side, r?.base ?: baseDuJeu(g, side), jeuId = g.id, reglageId = r?.id)
                 }
             }

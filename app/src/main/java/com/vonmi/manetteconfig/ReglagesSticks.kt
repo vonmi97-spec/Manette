@@ -100,15 +100,15 @@ internal fun MainActivity.regleStickDe(valeur: String, side: Int): RegleStick? {
 internal fun MainActivity.cleStick(jeuId: String, reglage: ReglageStick?): String = "$jeuId:${if (reglage == null || reglage.id == "auto") "base" else reglage.id}"
 
 /**
- * Entrée 🎮 du jeu qui correspond à une action de stick, pour remplir un menu : le préréglage du jeu si c'est sa base, sinon un réglage du jeu de même base
- * (celui de la source d'abord, puis un réglage simple) ; l'action seule s'il n'y en a pas.
+ * Entrée 🎮 du jeu qui correspond à une action de stick, pour remplir un menu : un réglage créé du jeu de même base (celui de la source d'abord, puis un réglage simple) ;
+ * à défaut le préréglage du jeu si c'est sa base, sinon l'action seule.
  */
 internal fun MainActivity.cleStickPourAction(jeuId: String, side: Int, action: String?, source: Int): String? {
     if (action == null) return null
-    if (baseStickDuJeu(jeuId, side) == action) return "$jeuId:base"
     val candidats = REGLAGES_STICKS.filter { it.jeu == jeuId && it.side == side && it.base == action && !it.id.startsWith("auto") && !it.id.startsWith("cap_") && it.id != "tournoi" }
     val r = candidats.firstOrNull { it.declencheur == source } ?: candidats.firstOrNull { it.declencheur == null } ?: candidats.firstOrNull()
-    return if (r != null) "$jeuId:${r.id}" else action
+    if (r != null) return "$jeuId:${r.id}"
+    return if (baseStickDuJeu(jeuId, side) == action) "$jeuId:base" else action
 }
 
 internal fun MainActivity.regleGachetteDe(valeur: String, cible: Int): RegleGachette? {

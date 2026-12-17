@@ -115,11 +115,28 @@ class JeuxTest {
     }
 
     @Test
-    fun laCleDuPrereglageEstCelleDeLaBase() {
+    fun laCleDeLActionDeBaseEstUnReglageCreeQuandIlEnExiste() {
         for (j in JEUX_REGLAGE) {
             for (side in 0..1) {
                 val base = reglagesOrigine(j)["act$side"]
-                assertEquals("${j.id}|$side", "${j.id}:base", cleGachettePourAction(j, side, base))
+                val crees = REGLAGES_GACHETTES.filter { it.jeu == j.id && it.side == side && it.base == base }
+                val cle = cleGachettePourAction(j, side, base)
+                if (crees.isEmpty()) assertEquals("${j.id}|$side : le préréglage du jeu en dernier recours", "${j.id}:base", cle)
+                else assertTrue("${j.id}|$side : un réglage créé, pas le préréglage du jeu ($cle)", cle != null && cle != "${j.id}:base" && cle.substringAfter(":") in crees.map { it.id })
+            }
+        }
+    }
+
+    @Test
+    fun aucunPackNeLaisseUnEmplacementAuPrereglageDuJeu() {
+        assertEquals("trois packs par jeu", JEUX_REGLAGE.size * 3, PACKS_JEU.size)
+        for (p in PACKS_JEU) {
+            val nom = "${p.jeu}|${p.id}"
+            assertTrue("$nom : stick gauche vide", p.sg.isNotEmpty())
+            assertTrue("$nom : stick droit vide", p.sd.isNotEmpty())
+            for ((side, rid) in listOf(0 to p.l2, 1 to p.r2)) {
+                assertTrue("$nom : gâchette $side vide", rid.isNotEmpty())
+                assertTrue("$nom : réglage de gâchette $side inexistant ($rid)", REGLAGES_GACHETTES.any { it.jeu == p.jeu && it.side == side && it.id == rid })
             }
         }
     }
