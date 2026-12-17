@@ -271,7 +271,7 @@ internal fun MainActivity.jeuReglageRetirer(g: JeuReglage) {
         val pre = o.optInt("pre", -1)
         if (pre >= 0) ed.putInt(cle, pre) else ed.remove(cle)
     }
-    for (sd in 0..1) ed.remove("formeStick_${pr}_$sd").remove("actionGachette_${pr}_$sd").remove("valeurGachette_${pr}_$sd").remove("tient_${pr}_$sd").remove("relache_${pr}_$sd")
+    for (sd in 0..1) ed.remove("formeStick_${pr}_$sd").remove("formeExplicite_${pr}_$sd").remove("actionGachette_${pr}_$sd").remove("valeurGachette_${pr}_$sd").remove("tient_${pr}_$sd").remove("relache_${pr}_$sd")
         .remove("gPousse_${pr}_0_$sd").remove("gRepos_${pr}_0_$sd").remove("gPousse_${pr}_1_$sd").remove("gRepos_${pr}_1_$sd")
     if (prefs.getString("jeuGachettes_$pr", null) == g.id) ed.remove("jeuGachettes_$pr")
     for (sd in 0..1) if (prefs.getString("reglageGachette_${pr}_$sd", null)?.substringBefore(":") == g.id) ed.remove("reglageGachette_${pr}_$sd")

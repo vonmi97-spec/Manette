@@ -170,6 +170,34 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO)))
 )
 
+/**
+ * Forme de stick (0 cercle, 1 carré arrondi, 2 carré) de chaque pack, écrite à la main pour chaque jeu et chaque stick : trois valeurs, pour un état précis, équilibré et vif.
+ * Le stick de déplacement est carré (la diagonale garde toute sa force), celui de visée est rond (même vitesse dans toutes les directions), et la précision arrondit.
+ * Les trois seules formes que la manette connaît (code 0x13, premier octet).
+ */
+internal val FORMES_CREES: Map<String, IntArray> = mapOf(
+    "fc24|0|competitif" to intArrayOf(1, 2, 2), "fc24|0|precision" to intArrayOf(0, 1, 2), "fc24|0|tournoi" to intArrayOf(1, 2, 2),   // dribble et déplacement : carré pour garder la vitesse en diagonale, rond seulement en précision
+    "fc24|1|competitif" to intArrayOf(1, 2, 2), "fc24|1|precision" to intArrayOf(0, 1, 2), "fc24|1|tournoi" to intArrayOf(1, 2, 2),   // gestes techniques : carré, les feintes partent dans les huit directions à pleine amplitude
+    "f1|0|competitif" to intArrayOf(0, 1, 1), "f1|0|precision" to intArrayOf(0, 0, 1), "f1|0|tournoi" to intArrayOf(0, 1, 1),   // direction : rond ou carré arrondi, un seul axe sert vraiment
+    "f1|1|competitif" to intArrayOf(0, 1, 2), "f1|1|precision" to intArrayOf(0, 1, 2), "f1|1|tournoi" to intArrayOf(0, 1, 2),   // rapports : comme avant (rond en précis, carré en vif), la zone et la sensibilité ne bougent pas
+    "dav|0|competitif" to intArrayOf(1, 2, 2), "dav|0|precision" to intArrayOf(0, 1, 2), "dav|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
+    "dav|1|competitif" to intArrayOf(0, 1, 2), "dav|1|precision" to intArrayOf(0, 1, 1), "dav|1|tournoi" to intArrayOf(0, 1, 2),   // caméra : rond, carré arrondi puis carré selon la vivacité
+    "w3|0|competitif" to intArrayOf(1, 2, 2), "w3|0|precision" to intArrayOf(0, 1, 2), "w3|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
+    "w3|1|competitif" to intArrayOf(0, 1, 2), "w3|1|precision" to intArrayOf(0, 1, 1), "w3|1|tournoi" to intArrayOf(0, 1, 2),   // caméra et visée des signes : rond, carré arrondi puis carré
+    "nba2k26|0|competitif" to intArrayOf(1, 2, 2), "nba2k26|0|precision" to intArrayOf(0, 1, 2), "nba2k26|0|tournoi" to intArrayOf(1, 2, 2),   // dribble et défense : carré
+    "nba2k26|1|competitif" to intArrayOf(1, 2, 2), "nba2k26|1|precision" to intArrayOf(0, 1, 1), "nba2k26|1|tournoi" to intArrayOf(1, 2, 2),   // mouvements et tir : carré, rond en précision pour le tir ultra précis
+    "swo|0|competitif" to intArrayOf(1, 2, 2), "swo|0|precision" to intArrayOf(0, 1, 2), "swo|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
+    "swo|1|competitif" to intArrayOf(0, 0, 1), "swo|1|precision" to intArrayOf(0, 0, 0), "swo|1|tournoi" to intArrayOf(0, 0, 1),   // visée : rond (même vitesse dans toutes les directions), carré arrondi en vif seulement
+    "horizon|0|competitif" to intArrayOf(1, 2, 2), "horizon|0|precision" to intArrayOf(0, 1, 2), "horizon|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
+    "horizon|1|competitif" to intArrayOf(0, 0, 1), "horizon|1|precision" to intArrayOf(0, 0, 0), "horizon|1|tournoi" to intArrayOf(0, 0, 1),   // visée à l'arc : rond, carré arrondi en vif seulement
+    "cp2077|0|competitif" to intArrayOf(1, 2, 2), "cp2077|0|precision" to intArrayOf(0, 1, 2), "cp2077|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement et conduite : carré
+    "cp2077|1|competitif" to intArrayOf(0, 0, 1), "cp2077|1|precision" to intArrayOf(0, 0, 0), "cp2077|1|tournoi" to intArrayOf(0, 0, 1)   // visée et caméra : rond, carré arrondi en vif seulement
+)
+
+/** Forme du stick d'un état, d'après son objectif : précis, équilibré ou vif. */
+internal fun formeCree(jeu: String, side: Int, pack: String, objectif: String): Int =
+    FORMES_CREES.getValue("$jeu|$side|$pack")[when (objectif) { "precis" -> 0; "equilibre" -> 1; else -> 2 }]
+
 private fun nomObjectifCree(objectif: String) = when (objectif) { "precis" -> "précis"; "equilibre" -> "équilibré"; else -> "vif" }
 
 private fun nomActionCree(jeu: String, side: Int, action: String): String =
@@ -186,9 +214,9 @@ internal fun reglagesSticksCrees(): List<ReglageStick> {
         val etats = listOf(Triple("_l2", c.l2, "quand L2 est tenue"), Triple("_r2", c.r2, "quand R2 est tenue"), Triple("_au", c.autre, "quand l'autre stick est poussé"))
         val cles = etats.map { (suffixe, e, _) -> if (e != null) "${p.jeu}:c_${p.id}$suffixe" else "" }
         val resume = etats.mapNotNull { (_, e, quand) -> e?.let { ", ${nomObjectifCree(it.objectif)} $quand" } }.joinToString("")
-        liste.add(ReglageStick(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomObjectifCree(c.base.objectif)}$resume", c.base.objectif, null, null, 0, cles, c.base.formes, true))
+        liste.add(ReglageStick(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomObjectifCree(c.base.objectif)}$resume", c.base.objectif, null, null, 0, cles, c.base.formes, true, formeCree(p.jeu, side, p.id, c.base.objectif)))
         for ((suffixe, e, quand) in etats) if (e != null)
-            liste.add(ReglageStick(p.jeu, side, "c_${p.id}$suffixe", "Pack ${p.nom} : ${nomObjectifCree(e.objectif)} $quand", e.objectif, null, null, 0, listOf("", "", ""), e.formes, true))
+            liste.add(ReglageStick(p.jeu, side, "c_${p.id}$suffixe", "Pack ${p.nom} : ${nomObjectifCree(e.objectif)} $quand", e.objectif, null, null, 0, listOf("", "", ""), e.formes, true, formeCree(p.jeu, side, p.id, e.objectif)))
     }
     return liste
 }

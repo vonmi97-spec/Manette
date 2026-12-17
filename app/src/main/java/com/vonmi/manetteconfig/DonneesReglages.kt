@@ -107,9 +107,9 @@ internal val MELANGE_POIDS: Map<String, DoubleArray> = mapOf(
 
 internal val RESUMES_PACKS = mapOf(
     "jeu" to "tout vient du préréglage du jeu : chaque stick avec le réglage de son type de capuchon quand il est choisi, sinon avec les changements automatiques du jeu (sauf le stick droit de 2K26 : tir ultra précis, fixe) ; L2 et R2 avec leurs règles (cartes « Action de chaque stick » et « Action de chaque gâchette »).",
-    "competitif" to "créé de zéro pour ce jeu : sticks vifs aux courbes rapides, L2 et R2 réactives à course courte ; un état plus précis quand L2 est tenue (visée, jockey) ou quand l'autre stick est poussé.",
-    "precision" to "créé de zéro pour ce jeu : sticks précis aux courbes douces, gâchettes à course longue ; un cran plus vif seulement quand R2 est tenue ou quand l'autre stick est poussé.",
-    "tournoi" to "créé de zéro pour ce jeu : sticks vifs qui passent en précis quand L2 est tenue ou quand l'autre stick est poussé, L2 réactive, R2 instantanée qui devient plus contrôlée quand L2 est tenue (visée, jockey, parade)."
+    "competitif" to "créé de zéro pour ce jeu : sticks vifs aux courbes rapides, L2 et R2 réactives à course courte ; un état plus précis quand L2 est tenue (visée, jockey) ou quand l'autre stick est poussé. Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser.",
+    "precision" to "créé de zéro pour ce jeu : sticks précis aux courbes douces, gâchettes à course longue ; un cran plus vif seulement quand R2 est tenue ou quand l'autre stick est poussé. Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser.",
+    "tournoi" to "créé de zéro pour ce jeu : sticks vifs qui passent en précis quand L2 est tenue ou quand l'autre stick est poussé, L2 réactive, R2 instantanée qui devient plus contrôlée quand L2 est tenue (visée, jockey, parade). Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser."
 )
 
 /**

@@ -160,11 +160,12 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
             ecrireReglesStick(ed, pr, side, jeu.id, reglage, completer)
         }
     }
-    val forme = formePour(a.id, side)
+    // Réglage créé avec sa propre forme (packs) : elle prime sur celle de l'objectif et sur celles des courbes (formeFinale)
+    val forme = reglage?.forme ?: formePour(a.id, side)
     val cote = if (side == 0) "Gauche" else "Droit"
     val nomA = if (jeu != null) (reglage?.nom ?: "préréglage ${jeu.nom} (${a.nom})") else a.nom
     val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else nomPresetJeu(jeu, side, true)) else "${a.nom} · $cote"
-    ed.putInt("formeStick_${pr}_$side", forme).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
+    ed.putInt("formeStick_${pr}_$side", forme).putBoolean("formeExplicite_${pr}_$side", reglage?.forme != null).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
         .putString("presetNom_${pr}_s$side", nom).putInt("presetForme_$nom", forme).apply()
     saveStickPreset(side, pts)
     val liste = savedPresets(true); liste.removeAll { it.first == nom }
@@ -394,7 +395,7 @@ internal fun MainActivity.combinerPourJeu(g: JeuReglage, pr: Int) {
             // Forme du stick adaptée à l'action : précis = cercle, équilibré = carré arrondi, réactif = carré
             if (stick) {
                 val forme = formePour(objectif, side)
-                ed.putInt("formeStick_${pr}_$side", forme)
+                ed.putInt("formeStick_${pr}_$side", forme).remove("formeExplicite_${pr}_$side")
                 // Type de diagonale (calcul de l'appli) : on garde le choix d'avant pour le remettre au retrait du jeu
                 val prof = store.active
                 val cleDiag = "diagAvant_${pr}_$side"
@@ -485,6 +486,8 @@ internal fun MainActivity.formeAutoPour(c: Curve): Int? {
 internal fun MainActivity.formeFinale(pr: Int, side: Int): Int? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val jeu = prefs.getInt("formeStick_${pr}_$side", -1).takeIf { it in 0..2 }
+    // Forme imposée par un réglage créé (packs) : elle seule compte, les courbes allumées ne l'ouvrent pas davantage
+    if (jeu != null && prefs.getBoolean("formeExplicite_${pr}_$side", false)) return jeu
     val utilisee = (0..3).any { prefs.contains("curve${'A' + it}_${pr}_$side") || prefs.contains("curveOn${'A' + it}_${pr}_$side") }
     val couches: List<Int> = if (!utilisee) emptyList() else (0..3).mapNotNull { i ->
         if (!prefs.getBoolean("curveOn${'A' + i}_${pr}_$side", i < 2)) return@mapNotNull null

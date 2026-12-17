@@ -131,6 +131,41 @@ class PresetsCreesTest {
     }
 
     @Test
+    fun chaquePackADesFormesDeStickCompletesEtCroissantesAvecLObjectif() {
+        assertEquals("deux sticks par pack", PACKS_CREES.size * 2, FORMES_CREES.size)
+        for (p in PACKS_CREES) for (side in 0..1) {
+            val cle = "${p.jeu}|$side|${p.id}"
+            val v = FORMES_CREES[cle]
+            assertNotNull("$cle : formes absentes", v)
+            assertEquals("$cle : trois formes (précis, équilibré, vif)", 3, v!!.size)
+            for (f in v) assertTrue("$cle : forme $f inconnue de la manette", f in 0..2)
+            assertTrue("$cle : plus l'objectif est vif, plus la forme s'ouvre", v[0] <= v[1] && v[1] <= v[2])
+        }
+    }
+
+    @Test
+    fun lesFormesSuiventLeRoleDeChaqueStick() {
+        // visée : rond partout en précision, jamais plus ouvert que le carré arrondi
+        for (j in listOf("swo", "horizon", "cp2077")) {
+            assertTrue("$j : visée ronde en précision", FORMES_CREES.getValue("$j|1|precision").all { it == 0 })
+            for (pk in listOf("competitif", "precision", "tournoi")) assertTrue("$j|$pk : visée jamais carrée", FORMES_CREES.getValue("$j|1|$pk").all { it <= 1 })
+        }
+        // les rapports de F1 gardent la forme qu'ils avaient (rond en précis, carré arrondi, carré en vif)
+        for (pk in listOf("competitif", "precision", "tournoi")) assertEquals("f1|1|$pk", listOf(0, 1, 2), FORMES_CREES.getValue("f1|1|$pk").toList())
+        // déplacement : carré dès qu'il est vif, pour garder toute la force en diagonale (hors direction de F1)
+        for (j in JEUX_REGLAGE.map { it.id }.filter { it != "f1" }) for (pk in listOf("competitif", "tournoi")) assertEquals("$j|0|$pk : vif", 2, FORMES_CREES.getValue("$j|0|$pk")[2])
+    }
+
+    @Test
+    fun chaqueReglageDeStickCreePorteLaFormeDeSonObjectif() {
+        for (r in reglagesSticksCrees()) {
+            val pack = PACKS_CREES.first { r.jeu == it.jeu && (r.id == "c_${it.id}" || r.id.startsWith("c_${it.id}_")) }.id
+            val attendu = FORMES_CREES.getValue("${r.jeu}|${r.side}|$pack")[when (r.base) { "precis" -> 0; "equilibre" -> 1; else -> 2 }]
+            assertEquals("${r.jeu}|${r.side}|${r.id}", attendu, r.forme)
+        }
+    }
+
+    @Test
     fun lesReglagesDeGachetteCreesVisentDesReglagesQuiExistent() {
         val gachettes = reglagesGachettesCrees()
         assertEquals("noms en double", gachettes.size, gachettes.map { "${it.jeu}|${it.side}|${it.nom}" }.toSet().size)

@@ -70,7 +70,9 @@ internal class ReglageStick(
     /** Courbes propres au réglage (packs créés, PresetsCrees) ; null = celles du jeu pour l'objectif (profilStick). */
     val formes: List<Curve>? = null,
     /** Vrai pour un réglage créé de zéro : « regles » donne les clés « jeu:réglage » visées par L2, R2 et l'autre stick (vide = rien), aucune règle du jeu n'est ajoutée. */
-    val explicite: Boolean = false
+    val explicite: Boolean = false,
+    /** Forme du stick dans la manette (0 cercle, 1 carré arrondi, 2 carré) imposée par ce réglage, sans passer par l'objectif ni par la courbe ; null = celle qui découle de l'objectif. */
+    val forme: Int? = null
 )
 
 /** Sticks qui ne changent jamais d'action tout seuls (le stick droit de F1 25 sert aux rapports) : aucune règle « Quand je… passe à » n'y est écrite. */
