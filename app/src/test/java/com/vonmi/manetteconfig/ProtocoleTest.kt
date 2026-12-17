@@ -44,8 +44,10 @@ class ProtocoleTest {
     @Test
     fun chaqueEcritureDeBlocEstLeCodeDeLecturePlusUn() {
         for (lecture in ScufProtocol.SIDE_READS) {
-            assertNull(ScufProtocol.refus(trame(lecture + 1, 0, 0, 1, 2)))
-            assertTrue(lecture + 1 in ScufProtocol.ECRITURES_CONNUES)
+            val ecriture = lecture + 1
+            val t = if (ecriture in ScufProtocol.ECRITURES_COURBE) courbe(ecriture, CurvePoints.EVEN.map { it to it }) else trame(ecriture, 0, 0, 1, 2)
+            assertNull("0x%02X devrait partir".format(ecriture), ScufProtocol.refus(t))
+            assertTrue(ecriture in ScufProtocol.ECRITURES_CONNUES)
         }
     }
 

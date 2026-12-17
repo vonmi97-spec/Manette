@@ -11,7 +11,7 @@ android {
         applicationId = "com.vonmi.manetteconfig"
         minSdk = 26
         targetSdk = 34
-        versionCode = 402
+        versionCode = 403
         versionName = "3.364"
     }
 
