@@ -4432,19 +4432,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** Vrai pendant qu'un jeu se règle sur les trois profils : le profil édité change tout seul, on ne touche à rien d'autre. */
     private var jeuTousEnCours = false
 
-    /**
-     * Pack d'un jeu quand il se règle sur les trois profils et que le profil n'en a pas encore choisi : profil 1 = Tournoi (le pack par défaut),
-     * profil 2 = Compétitif, profil 3 = Précision (si le jeu a ce pack). Un pack déjà choisi pour ce profil reste prioritaire. Le pack s'applique
-     * avec le préréglage du jeu et ses changements automatiques (packAppliquer).
-     */
-    private fun packParDefautDuProfil(g: JeuReglage, profil: Int) {
-        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        val cle = "packJeu_${profil}_${g.id}"
-        if (prefs.contains(cle)) return
-        val id = when (profil) { 1 -> "competitif"; 2 -> "precision"; else -> null } ?: return
-        if (packsDuJeu(g).any { it.id == id }) prefs.edit().putString(cle, id).apply()
-    }
-
     /** Les réglages de ce profil sont-ils tous lus ? (sans relancer de lecture) */
     private fun profilLu(pr: Int): Boolean {
         val base = baseMap(pr)
@@ -4483,7 +4470,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             scufProfile = p
             fun lancer() {
                 if (!on && !jeuReglageActif(g, p)) { etape(i + 1); return }
-                if (on) packParDefautDuProfil(g, p)
                 toast("Profil ${p + 1} : ${g.nom} (pack ${packChoisi(g)?.nom ?: "préréglage du jeu"})…")
                 val debut = System.currentTimeMillis()
                 if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
@@ -4673,14 +4659,16 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     private fun packChoisi(g: JeuReglage): PackJeu? {
-        // Rien de choisi pour ce profil : le pack Tournoi. « jeu » = choix explicite du préréglage du jeu seul (aucun pack).
-        val id = getSharedPreferences("etat", MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null) ?: PACK_PAR_DEFAUT
-        // Un pack qui n'existe plus (ex. Dynamique, Confort) est remplacé par le pack par défaut
-        return PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == id } ?: (if (id == "jeu") null else PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == PACK_PAR_DEFAUT })
+        // Rien de choisi pour ce profil : le pack du profil. « jeu » = choix explicite du préréglage du jeu seul (aucun pack).
+        val defaut = packParDefaut(scufProfile)
+        val id = getSharedPreferences("etat", MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null) ?: defaut
+        // Un pack qui n'existe plus (ex. Dynamique, Confort) est remplacé par le pack du profil, ou par Tournoi
+        return PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == id }
+            ?: (if (id == "jeu") null else PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == defaut } ?: PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == "tournoi" })
     }
 
-    /** Pack d'un jeu quand aucun n'a été choisi pour le profil. */
-    private val PACK_PAR_DEFAUT = "tournoi"
+    /** Pack d'un jeu quand aucun n'a été choisi pour le profil : profil 1 = Tournoi, profil 2 = Compétitif, profil 3 = Précision. */
+    private fun packParDefaut(profil: Int) = when (profil) { 1 -> "competitif"; 2 -> "precision"; else -> "tournoi" }
 
     /**
      * Règle d'un coup les deux sticks et L2 / R2 d'un jeu selon un pack (null = préréglage du jeu) : tout est préparé, puis une seule écriture dans la manette.
@@ -4718,7 +4706,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
         val v = mutableListOf<View>(
             title("📦 Packs par jeu"),
-            body("Par défaut, chaque jeu utilise le pack Tournoi (choisis « Préréglage du jeu » pour n'avoir aucun pack). Pour chaque jeu, un pack règle d'un coup les deux sticks et L2 / R2 avec leurs variantes (précision en plus quand une gâchette est tenue). Le pack choisi s'applique tout de suite si le jeu est activé, et automatiquement à chaque activation du jeu ensuite.")
+            body("Par défaut : profil 1 = Tournoi, profil 2 = Compétitif, profil 3 = Précision (choisis « Préréglage du jeu » pour n'avoir aucun pack). Pour chaque jeu, un pack règle d'un coup les deux sticks et L2 / R2 avec leurs variantes (précision en plus quand une gâchette est tenue). Le pack choisi s'applique tout de suite si le jeu est activé, et automatiquement à chaque activation du jeu ensuite.")
         )
         for (g in JEUX_REGLAGE) {
             val packs = packsDuJeu(g)
