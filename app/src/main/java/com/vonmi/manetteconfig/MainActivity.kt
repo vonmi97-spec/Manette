@@ -3720,7 +3720,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     )
 
     /**
-     * Réglage « tournoi » du stick gauche : celui du pack (vif, précis quand L2 ou R2 est tenue) avec, en plus, le changement automatique de Dynamique (précis quand l'autre stick est poussé).
+     * Réglage « tournoi » du stick gauche : celui du pack (vif, précis quand L2 ou R2 est tenue) avec, en plus, le changement automatique de l'autre stick (précis quand il est poussé).
      * Il porte les trois sources à la fois (L2, R2, autre stick) ; la source que le pack ne règle pas garde le changement automatique du jeu.
      */
     private fun reglagesTournoi(): List<ReglageStick> = mapOf("fc24" to "vifjockey", "dav" to "vifvisee", "w3" to "vifparade", "nba2k26" to "vifprotec", "swo" to "vifvisee", "horizon" to "vifarc", "cp2077" to "vifvisee").mapNotNull { (jeu, rid) ->
@@ -4608,11 +4608,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
         "confort" to "équilibré : courbes moyennes, avec plus de précision quand L2 ou R2 est tenue.",
         "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
-        "tournoi" to "le meilleur des autres packs : sticks vifs qui passent en précis quand L2 ou R2 est tenue (visée, freinage, parade) et, pour le stick gauche, quand l'autre stick est poussé (changements automatiques de Dynamique) ; L2 réactive, R2 instantanée avec sa variante contrôlée ; zones et sensibilité de sticks vifs.",
-        "dynamique" to "tout change tout seul : R2 à fond, sticks et gâchettes qui passent en précis selon L2, R2 ou l'autre stick (deux changements se suivent au plus vite selon la vitesse choisie dans les cartes Sticks et Gâchettes)."
+        "tournoi" to "le meilleur des autres packs : sticks vifs qui passent en précis quand L2 ou R2 est tenue (visée, freinage, parade) et, pour le stick gauche, quand l'autre stick est poussé (changements automatiques) ; L2 réactive, R2 instantanée avec sa variante contrôlée ; zones et sensibilité de sticks vifs."
     )
 
-    /** Quatre packs par jeu (compétitif, confort, précision, dynamique), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
+    /** Quatre packs par jeu (compétitif, confort, précision, tournoi), construits avec les réglages de REGLAGES_STICKS et REGLAGES_GACHETTES. */
     private val PACKS_JEU = listOf(
         PackJeu("fc24", "competitif", "Compétitif", "vifjockey", "feintes", "pression", ""),
         PackJeu("fc24", "confort", "Confort", "defense", "", "", "progressif"),
@@ -4635,19 +4634,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         PackJeu("horizon", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
         PackJeu("horizon", "confort", "Confort", "", "arc", "progressive", ""),
         PackJeu("horizon", "precision", "Précision", "furtif", "", "", "precision"),
-        // Dynamique : changements automatiques rapides (L2, R2, autre stick) ; R2 à fond avec la variante du jeu quand L2 est tenue
-        PackJeu("fc24", "dynamique", "Dynamique", "feintefine", "feintecourse", "pression", "fond"),
-        PackJeu("f1", "dynamique", "Dynamique", "vifbrake", "vive", "", "fond"),
-        PackJeu("dav", "dynamique", "Dynamique", "strafevif", "vifvisee", "rapide", "fond"),
-        PackJeu("w3", "dynamique", "Dynamique", "combatcam", "vifparade", "vive", "fond"),
-        PackJeu("nba2k26", "dynamique", "Dynamique", "mouvfin", "mouvdrib", "vive", "fond"),
-        PackJeu("swo", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
-        PackJeu("horizon", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
         PackJeu("cp2077", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
         PackJeu("cp2077", "confort", "Confort", "", "visee", "progressive", ""),
         PackJeu("cp2077", "precision", "Précision", "furtif", "fine", "", "precision"),
-        PackJeu("cp2077", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
-        // Tournoi : le meilleur des deux autres packs. Stick gauche = réglage « tournoi » (vif, précis quand L2, R2 ou l'autre stick est tenu : voir reglagesTournoi) ; stick droit et F1 : vif, précis quand L2 ou R2 est tenue (visée, freinage, parade, protection),
+        // Tournoi : le meilleur des autres packs. Stick gauche = réglage « tournoi » (vif, précis quand L2, R2 ou l'autre stick est tenu : voir reglagesTournoi) ; stick droit et F1 : vif, précis quand L2 ou R2 est tenue (visée, freinage, parade, protection),
         // L2 réactive, R2 instantanée avec sa variante contrôlée (F1 : accélérateur vif + fin sous freinage, pour garder la modulation)
         PackJeu("fc24", "tournoi", "Tournoi", "tournoi", "vifjockey", "pression", "fond"),
         PackJeu("f1", "tournoi", "Tournoi", "vifbrake", "vive", "vif", "quali"),
@@ -4694,7 +4684,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun packChoisi(g: JeuReglage): PackJeu? {
         // Rien de choisi pour ce profil : le pack Tournoi. « jeu » = choix explicite du préréglage du jeu seul (aucun pack).
         val id = getSharedPreferences("etat", MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null) ?: PACK_PAR_DEFAUT
-        return PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == id }
+        // Un pack qui n'existe plus (ex. Dynamique) est remplacé par le pack par défaut
+        return PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == id } ?: (if (id == "jeu") null else PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == PACK_PAR_DEFAUT })
     }
 
     /** Pack d'un jeu quand aucun n'a été choisi pour le profil. */
@@ -4730,7 +4721,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
     }
 
-    /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, confort, précision, dynamique), appliqué automatiquement à l'activation du jeu. */
+    /** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, confort, précision, tournoi), appliqué automatiquement à l'activation du jeu. */
     private fun packsCard(): View {
         val pr = scufProfile
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
