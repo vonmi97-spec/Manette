@@ -4510,12 +4510,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
             prefs.edit().putString("${g.id}Avant_$pr", avant.toString()).apply()
         }
-        jeuReglageInterne(g)
-        val pk = packChoisi(g)
-        // Les menus « Quand je… passe à » des sticks se remplissent tout de suite (sans lecture de la manette) ; la courbe suit plus bas
-        remplirReglesSticks(g, pk)
-        // Adaptation automatique : le pack choisi pour ce jeu, le capuchon de chaque stick et leurs changements automatiques s'appliquent une fois les réglages de base écrits
-        main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500)
+        // Réglage de base ajusté au pack choisi pour ce jeu ; les menus « Quand je… passe à » des sticks se remplissent tout de suite (sans lecture de la manette)
+        // et le pack, le capuchon de chaque stick et leurs changements automatiques s'appliquent une fois les réglages de base écrits
+        jeuReglageAvecPack(g, packChoisi(g))
         try { noterJeuRecent(g.id) } catch (_: Throwable) { }
     }
 
@@ -4642,6 +4639,35 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private fun packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
 
     /** Pack choisi pour un jeu (null = préréglage du jeu). */
+    /**
+     * Le préréglage du jeu avec ce que le pack ajoute : zones mortes et sensibilité des sticks, zones mortes des gâchettes, calculées sur l'objectif
+     * que le pack donne à chaque stick et à chaque gâchette (un pack Compétitif aux sticks vifs a donc des zones plus larges et la sensibilité Réactive,
+     * un pack Précision aux courbes douces des zones plus fines). La course vient de l'action de la gâchette, posée par le pack.
+     * Le stick droit de F1 (les rapports) garde sa zone et sa sensibilité.
+     */
+    private fun jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReglage {
+        if (pack == null) return g
+        val zones = g.zones.copyOf(); val sens = g.sens.copyOf()
+        for (side in 0..1) {
+            if (!(g.id == "f1" && side == 1)) {
+                val objStick = reglageStickPack(g, side, pack)?.base ?: baseStickDuJeu(g.id, side)
+                if (objStick != null) { zones[side] = zoneStickObjectif(objStick); sens[side] = sensStickObjectif(objStick) }
+            }
+            val rid = if (side == 0) pack.l2 else pack.r2
+            val action = REGLAGES_GACHETTES.firstOrNull { it.jeu == g.id && it.side == side && it.id == rid }?.base ?: reglagesOrigine(g)["act$side"]
+            ACTIONS_GACHETTE.firstOrNull { it.id == action }?.let { zones[2 + side] = zoneGachetteObjectif(it.objectif) }
+        }
+        return JeuReglage(g.id, g.nom, g.emoji, g.courbes, zones, sens, g.course)
+    }
+
+    /** Réglage du jeu avec son pack, comme à l'activation : base du jeu ajustée au pack, puis le pack lui-même une fois les écritures de base finies. */
+    private fun jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
+        val pr = scufProfile
+        jeuReglageInterne(jeuAjusteAuPack(g, pk))
+        remplirReglesSticks(g, pk)
+        main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500)
+    }
+
     private fun packChoisi(g: JeuReglage): PackJeu? =
         getSharedPreferences("etat", MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null)?.let { id -> PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == id } }
 
@@ -4692,9 +4718,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             v.add(spinner(listOf("Préréglage du jeu") + packs.map { it.nom }, if (choisi == null) 0 else packs.indexOf(choisi) + 1) { k ->
                 val nouveau = if (k == 0) null else packs[k - 1]
                 prefs.edit().apply { if (nouveau == null) remove("packJeu_${pr}_${g.id}") else putString("packJeu_${pr}_${g.id}", nouveau.id) }.apply()
-                if (jeuReglageActif(g, pr)) packAppliquer(g, nouveau) else rebuildKeepScroll()
+                if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, nouveau) else rebuildKeepScroll()
             })
             v.add(body(RESUMES_PACKS[choisi?.id ?: "jeu"] ?: ""))
+            if (choisi != null) {
+                val aj = jeuAjusteAuPack(g, choisi)
+                fun nomSens(i: Int) = SENSIBILITES[i].first.substringBefore(" —")
+                v.add(body("Ajouté au préréglage du jeu : zones mortes ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}."))
+            }
         }
         v.add(body("Ce sont des valeurs que j'ai choisies d'après les commandes des jeux, à ajuster ensuite dans les cartes « Action de chaque stick » et « Action de chaque gâchette »."))
         return card(*v.toTypedArray())

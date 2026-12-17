@@ -334,6 +334,29 @@ class JeuxTest {
     }
 
     @Test
+    fun lesZonesEtLaSensibiliteDesPacksSuiventLObjectif() {
+        // plus l'objectif est vif, plus la zone est large, et la sensibilité Réactive est réservée aux sticks vifs
+        assertTrue(zoneStickObjectif("precis") < zoneStickObjectif("equilibre"))
+        assertTrue(zoneStickObjectif("equilibre") < zoneStickObjectif("reactif"))
+        assertTrue(zoneGachetteObjectif("precis") < zoneGachetteObjectif("equilibre"))
+        assertTrue(zoneGachetteObjectif("equilibre") < zoneGachetteObjectif("reactif"))
+        assertEquals(zoneGachetteObjectif("reactif"), zoneGachetteObjectif("fond"))
+        assertEquals(2, sensStickObjectif("reactif"))
+        assertEquals(1, sensStickObjectif("equilibre"))
+        assertEquals(1, sensStickObjectif("precis"))
+        // le réglage de base de chaque jeu suit les mêmes règles que les packs (sauf le stick droit de F1, les rapports)
+        for (j in JEUX_REGLAGE) {
+            val os = OBJECTIFS_JEU[j.id]!!
+            for (sd in 0..1) {
+                if (j.id == "f1" && sd == 1) continue
+                val obj = if (sd == 0) os.first else os.second
+                assertEquals("${j.id} stick $sd : zone", zoneStickObjectif(obj), j.zones[sd])
+                assertEquals("${j.id} stick $sd : sensibilité", sensStickObjectif(obj), j.sens[sd])
+            }
+        }
+    }
+
+    @Test
     fun lesProfilsRespectentLOrdreDesObjectifs() {
         val echelle4 = listOf("precis", "equilibre", "reactif", "fond")
         // Hors jeu, puis dans chaque jeu et chaque côté : précis moins vif qu'équilibré, moins qu'un vif, moins qu'un « à fond »

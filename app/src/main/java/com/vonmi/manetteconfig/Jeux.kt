@@ -310,6 +310,18 @@ internal val OBJECTIFS_GACHETTES = mapOf(
     "cp2077" to ("precis" to "equilibre"))
 
 /** Pack d'un jeu : le réglage de chaque stick (sg, sd) et de chaque gâchette (l2, r2), par identifiant ; vide = celui du préréglage du jeu. */
+/**
+ * Zone morte d'un stick selon l'objectif de sa courbe : plus la courbe est vive au centre, plus la zone est large (TMR : pas de dérive à compenser).
+ * Même règle que le réglage de base des jeux, appliquée à l'objectif que le pack donne à chaque stick.
+ */
+internal fun zoneStickObjectif(objectif: String): Int = when (objectif) { "precis" -> 4; "reactif" -> 6; else -> 5 }
+
+/** Zone morte d'une gâchette selon l'objectif de son action (précis, équilibré, vif, à fond). */
+internal fun zoneGachetteObjectif(objectif: String): Int = when (objectif) { "precis" -> 1; "equilibre" -> 2; else -> 3 }
+
+/** Préréglage de sensibilité d'un stick (numéro dans la liste des sensibilités) : 2 « Réactive — 120 % » pour un stick vif, 1 « Normale — 100 % » sinon. */
+internal fun sensStickObjectif(objectif: String): Int = if (objectif == "reactif") 2 else 1
+
 internal class PackJeu(val jeu: String, val id: String, val nom: String, val sg: String, val sd: String, val l2: String, val r2: String)
 
 /**
