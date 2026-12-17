@@ -4596,6 +4596,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         "competitif" to "réponses vives : sticks vifs, L2 et R2 réactives (carré, course courte).",
         "confort" to "équilibré : courbes moyennes, avec plus de précision quand L2 ou R2 est tenue.",
         "precision" to "réponses fines : sticks en cercle, courbes douces, gâchettes à course longue.",
+        "tournoi" to "le meilleur des autres packs : sticks vifs qui passent en précis quand L2 ou R2 est tenue (visée, freinage, parade), L2 réactive, R2 instantanée avec sa variante contrôlée ; zones et sensibilité de sticks vifs.",
         "dynamique" to "tout change tout seul : R2 à fond, sticks et gâchettes qui passent en précis selon L2, R2 ou l'autre stick (deux changements se suivent au plus vite selon la vitesse choisie dans les cartes Sticks et Gâchettes)."
     )
 
@@ -4633,7 +4634,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         PackJeu("cp2077", "competitif", "Compétitif", "vif", "vive", "vive", "rapide"),
         PackJeu("cp2077", "confort", "Confort", "", "visee", "progressive", ""),
         PackJeu("cp2077", "precision", "Précision", "furtif", "fine", "", "precision"),
-        PackJeu("cp2077", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond")
+        PackJeu("cp2077", "dynamique", "Dynamique", "visecam", "marche", "vive", "fond"),
+        // Tournoi : le meilleur des deux autres packs. Sticks vifs qui passent en précis quand L2 ou R2 est tenue (visée, freinage, parade, protection),
+        // L2 réactive, R2 instantanée avec sa variante contrôlée (F1 : accélérateur vif + fin sous freinage, pour garder la modulation)
+        PackJeu("fc24", "tournoi", "Tournoi", "vifjockey", "vifjockey", "pression", "fond"),
+        PackJeu("f1", "tournoi", "Tournoi", "vifbrake", "vive", "vif", "quali"),
+        PackJeu("dav", "tournoi", "Tournoi", "vifvisee", "vifvisee", "rapide", "fond"),
+        PackJeu("w3", "tournoi", "Tournoi", "vifparade", "vifparade", "vive", "fond"),
+        PackJeu("nba2k26", "tournoi", "Tournoi", "vifprotec", "vifprotec", "vive", "fond"),
+        PackJeu("swo", "tournoi", "Tournoi", "vifvisee", "vifvisee", "vive", "fond"),
+        PackJeu("horizon", "tournoi", "Tournoi", "vifarc", "vifarc", "vive", "fond"),
+        PackJeu("cp2077", "tournoi", "Tournoi", "vifvisee", "vifvisee", "vive", "fond")
     )
 
     private fun packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
