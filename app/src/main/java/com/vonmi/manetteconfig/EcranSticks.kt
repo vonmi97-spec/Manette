@@ -78,6 +78,7 @@ internal fun MainActivity.formeButton(side: Int): View {
 
 internal fun MainActivity.buildSticks() {
     content.addView(actionsSticksCard())
+    content.addView(lissageCard())
     if (stickSub == 0) {
         content.addView(liveSticksCard())
         content.addView(neutreCard("stick"))
@@ -431,4 +432,31 @@ internal fun MainActivity.actionsSticksCard(): View {
     v.addAll(vitesseAutoViews())
     v.add(body("Le suivi de L2, R2 et des sticks passe par la connexion Bluetooth de l'appli avec la manette. Deux changements se suivent au plus vite selon la vitesse choisie, une fois que la manette a fini d'écrire le précédent, et seuls les réglages qui changent sont écrits : un stick doit rester poussé un court instant pour déclencher quelque chose, et l'appli doit rester connectée. « Selon le jeu activé » prend la vitesse conseillée du jeu (course et sport : maximum, action et aventure : rapide). Plus c'est rapide, plus la manette reçoit d'écritures : si elle se comporte mal, reviens à Normal ou Prudent."))
     return card(*v.toTypedArray())
+}
+
+/** Interrupteur visible du lissage automatique : points placés là où la courbe se plie et lissage des couches, pour les trois profils. S'applique à chaque envoi de courbe (jeu choisi, couche ou préréglage modifié). */
+internal fun MainActivity.lissageCard(): View {
+    val pr = scufProfile
+    val on = CurvePoints.placementAuto
+    fun etat(p: List<Pair<Int, Int>>?) = when {
+        p == null -> "aucune courbe réglée par l'appli"
+        p.map { it.first } != CurvePoints.EVEN -> "points placés automatiquement ✔"
+        else -> "points tous les 10 %"
+    }
+    return card(
+        title("〰️ Lissage des courbes — profil ${pr + 1}"),
+        body("Les 11 points d'une courbe se placent là où elle se plie, pour que la manette suive la vraie courbe de plus près. Valable pour les sticks et les gâchettes, les couches, les préréglages et chaque jeu choisi. Les points tracés à la main ne bougent pas."),
+        switchRow("Lissage automatique", on) { v ->
+            CurvePoints.placementAuto = v
+            val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("placementAuto", v)
+            for (p in 0..2) for (s in 0..1) ed.putBoolean("lisse_${p}_$s", v).putBoolean("triglisse_${p}_$s", v)
+            ed.apply()
+            if (layersReady(false)) applyLayers()
+            toast(if (v) "Lissage automatique allumé" else "Lissage automatique coupé")
+            rebuildKeepScroll()
+        },
+        body((if (on) "Allumé : appliqué à la prochaine courbe envoyée (jeu choisi, couche ou préréglage modifié).\n" else "Coupé : les points restent tous les 10 %.\n") +
+            "Stick gauche : ${etat(stickPreset(pr, 0))}\nStick droit : ${etat(stickPreset(pr, 1))}\n" +
+            "L2 : ${etat(trigPreset(pr, 0))}\nR2 : ${etat(trigPreset(pr, 1))}")
+    )
 }

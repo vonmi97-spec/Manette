@@ -64,6 +64,7 @@ internal fun MainActivity.liveTriggersCard(): View {
 
 internal fun MainActivity.buildTriggers() {
     content.addView(actionsGachettesCard())
+    content.addView(lissageCard())
     if (trigSub == 0) {
         content.addView(liveTriggersCard())
         content.addView(neutreCard("trig"))

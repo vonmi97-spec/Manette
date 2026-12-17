@@ -236,6 +236,7 @@ internal fun MainActivity.presetSwitches(pref: String, cibles: List<String>, nom
 
 internal fun MainActivity.buildPresetsTab() {
     content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
+    content.addView(lissageCard())
     content.addView(jeuxCard())
     content.addView(packsCard())
     content.addView(modesCard())

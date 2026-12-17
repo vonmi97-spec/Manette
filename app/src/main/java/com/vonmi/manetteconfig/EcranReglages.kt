@@ -52,15 +52,7 @@ internal fun MainActivity.buildSettings() {
         body(etatCanalProfil()),
         twoButtons("Réglages de la notification", { ouvrirReglagesNotif() }, "Tester (5 s)", { testerNotifProfil() }),
     ))
-    content.addView(card(
-        title("Placement automatique des points"),
-        body("Une courbe n'a que 11 points, reliés par des droites. Quand une courbe se plie vite (départ raide), les points se resserrent là où elle se plie, à la place d'un point tous les 10 %. Ils ne changent que si la manette suit alors la courbe plus fidèlement (au moins 0,5 point de plus) ; sinon, les points restent tous les 10 %. Concerne les courbes des couches et les changements automatiques."),
-        switchRow("Placer les points automatiquement", CurvePoints.placementAuto) { on ->
-            CurvePoints.placementAuto = on
-            getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("placementAuto", on).apply()
-        },
-        body("Les courbes déjà envoyées à la manette ne changent qu'au prochain envoi (réglage de couche, changement automatique, préréglage de jeu).")
-    ))
+    content.addView(lissageCard())
     content.addView(backupCard())
     content.addView(card(
         title("Connexion"),
