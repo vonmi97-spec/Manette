@@ -52,7 +52,7 @@ class CourbesTest {
                 assertEquals("$seq", 11, res.size)
                 if (res != base) {
                     valide(res)
-                    assertTrue("$seq", CurvePoints.ecartMax(f, res) <= CurvePoints.ecartMax(f, base) - 0.5 + 1e-9)
+                    assertTrue("$seq", CurvePoints.ecartMax(f, res) <= CurvePoints.ecartMax(f, base) - 0.2 + 1e-9)
                 }
             }
         } finally {
@@ -69,6 +69,43 @@ class CourbesTest {
         valide(res)
         assertTrue("avant ${CurvePoints.ecartMax(f, base)}", CurvePoints.ecartMax(f, base) > 5.0)
         assertTrue("après ${CurvePoints.ecartMax(f, res)}", CurvePoints.ecartMax(f, res) < 1.5)
+    }
+
+    @Test
+    fun lePlacementOptimalRameneLesCourbesDouceEtCubiqueSousUnDemiPoint() {
+        // Anciennement 0,70 et 0,86 point d'écart avec les points tous les 10 % : le placement optimal descend à 0,2 et 0,5
+        val douce = { x: Double -> 100.0 * Math.pow(x / 100.0, 1.6) }
+        val cube = { x: Double -> 100.0 * Math.pow(x / 100.0, 3.0) }
+        for (f in listOf(douce, cube)) {
+            val grille = CurvePoints.EVEN.map { x -> x to Math.round(f(x.toDouble())).toInt().coerceIn(0, 100) }
+            val res = CurvePoints.adapter(f, grille)
+            valide(res)
+            assertNotEquals(grille, res)
+            assertTrue("après ${CurvePoints.ecartMax(f, res)}", CurvePoints.ecartMax(f, res) < 0.6)
+        }
+    }
+
+    @Test
+    fun uneZoneMorteSuivieDUneDroiteEstSuivieSansEcart() {
+        // 0 jusqu'à 8 %, puis une droite : 11 points suffisent pour la suivre exactement
+        val f = { x: Double -> if (x < 8.0) 0.0 else (x - 8.0) * 100.0 / 92.0 }
+        val grille = CurvePoints.EVEN.map { x -> x to Math.round(f(x.toDouble())).toInt().coerceIn(0, 100) }
+        val res = CurvePoints.adapter(f, grille)
+        valide(res)
+        assertTrue("après ${CurvePoints.ecartMax(f, res)}", CurvePoints.ecartMax(f, res) < 0.1)
+    }
+
+    @Test
+    fun lesPointsPlacesPassentLeGardeFouEtResteDesCourbesAcceptees() {
+        val formes = Curve.values().toList()
+        for (seq in formes.map { listOf(it) } + formes.map { listOf(it, Curve.SMOOTH) }) {
+            val res = pointsDeFormes(seq)
+            valide(res)
+            for (code in ScufProtocol.ECRITURES_COURBE) {
+                val trame = ScufProtocol.read(code, 0, 0, res.size, *res.flatMap { listOf(it.first, it.second) }.toIntArray())
+                assertTrue("$seq", ScufProtocol.refus(trame) == null)
+            }
+        }
     }
 
     @Test

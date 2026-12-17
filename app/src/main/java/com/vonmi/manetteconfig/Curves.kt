@@ -144,41 +144,85 @@ object CurvePoints {
         }
     }
 
-    /** Dix entrées de plus en plus serrées là où la courbe se plie (densité proportionnelle à la racine de sa courbure) ; null si ça ne tient pas en 11 points. */
-    private fun entreesAdaptees(f: (Double) -> Double): List<Int>? {
+    /**
+     * Les 11 entrées (0 et 100 compris) qui rapprochent le plus la manette de la courbe [f] une fois les points reliés par des droites.
+     * On cherche d'abord le plus petit écart maximal possible avec 10 segments, puis, parmi les placements qui restent à 0,05 point de cet écart,
+     * celui qui colle le mieux à la courbe (moindres carrés). Null si rien ne tient en 11 points.
+     */
+    private fun entreesOptimales(f: (Double) -> Double): List<Int>? {
         val v = DoubleArray(101) { f(it.toDouble()) }
-        val dens = DoubleArray(101)
-        for (i in 1..99) dens[i] = Math.sqrt(Math.abs(v[i - 1] - 2 * v[i] + v[i + 1])) + 0.001
-        dens[0] = dens[1]; dens[100] = dens[99]
-        val cumul = DoubleArray(101)
-        for (i in 1..100) cumul[i] = cumul[i - 1] + (dens[i - 1] + dens[i]) / 2
-        val xs = ArrayList<Int>()
-        xs.add(0)
-        var i = 1
-        for (k in 1..9) {
-            val cible = cumul[100] * k / 10
-            while (i < 100 && cumul[i] < cible) i++
-            val x = (i - 1) + (cible - cumul[i - 1]) / (cumul[i] - cumul[i - 1])
-            xs.add(Math.round(x).toInt().coerceIn(xs.last() + 1, 100 - (10 - k)))
+        val y = IntArray(101) { Math.round(v[it]).toInt().coerceIn(0, 100) }
+        y[0] = 0; y[100] = 100
+        // Pour chaque segment possible i → j : pire écart avec la courbe, et somme des carrés des écarts
+        val pire = Array(101) { DoubleArray(101) }
+        val carres = Array(101) { DoubleArray(101) }
+        for (i in 0 until 100) for (j in i + 1..100) {
+            var m = 0.0
+            var s = 0.0
+            val dy = (y[j] - y[i]).toDouble()
+            val h = (j - i).toDouble()
+            for (x in i..j) {
+                val e = y[i] + dy * (x - i) / h - v[x]
+                val a = Math.abs(e)
+                if (a > m) m = a
+                s += e * e
+            }
+            pire[i][j] = m
+            carres[i][j] = s
         }
-        xs.add(100)
-        return xs.takeIf { l -> l.zipWithNext().all { (a, b) -> b > a } }
+        val inf = Double.MAX_VALUE
+        // 1) plus petit pire écart possible avec 10 segments
+        var avant = DoubleArray(101) { inf }
+        avant[0] = 0.0
+        for (k in 1..10) {
+            val ici = DoubleArray(101) { inf }
+            for (j in k..100) for (i in k - 1 until j) {
+                if (avant[i] < inf) {
+                    val c = maxOf(avant[i], pire[i][j])
+                    if (c < ici[j]) ici[j] = c
+                }
+            }
+            avant = ici
+        }
+        if (avant[100] >= inf) return null
+        val limite = avant[100] + 0.05
+        // 2) parmi les placements sous cette limite, le plus proche de la courbe en moyenne
+        var cout = DoubleArray(101) { inf }
+        cout[0] = 0.0
+        val pred = Array(11) { IntArray(101) { -1 } }
+        for (k in 1..10) {
+            val ici = DoubleArray(101) { inf }
+            for (j in k..100) for (i in k - 1 until j) {
+                if (cout[i] < inf && pire[i][j] <= limite) {
+                    val c = cout[i] + carres[i][j]
+                    if (c < ici[j]) { ici[j] = c; pred[k][j] = i }
+                }
+            }
+            cout = ici
+        }
+        if (cout[100] >= inf) return null
+        val xs = ArrayList<Int>()
+        var j = 100
+        xs.add(j)
+        for (k in 10 downTo 1) { j = pred[k][j]; if (j < 0) return null; xs.add(j) }
+        xs.reverse()
+        return xs.takeIf { l -> l.size == 11 && l.first() == 0 && l.zipWithNext().all { (a, b) -> b > a } }
     }
 
     /** Réglage « Placement automatique des points » (Réglages) : lu au démarrage de l'appli, actif par défaut. */
     @Volatile var placementAuto = true
 
     /**
-     * 11 points pour la courbe continue [f] : ceux de [base] (tous les 10 %, comme avant), ou placés plus serrés là où la courbe se plie.
-     * Les points adaptés ne sont gardés que s'ils rapprochent la manette de la courbe d'au moins 0,5 point de % ; sinon [base] reste tel quel (de même si [base] ne va pas de 0 à 100).
+     * 11 points pour la courbe continue [f] : ceux de [base] (tous les 10 %, comme avant), ou placés au mieux, plus serrés là où la courbe se plie.
+     * Les points placés ne sont gardés que s'ils rapprochent la manette de la courbe d'au moins 0,2 point de % ; sinon [base] reste tel quel (de même si [base] ne va pas de 0 à 100).
      */
     fun adapter(f: (Double) -> Double, base: List<Pair<Int, Int>> = echantillonner(f, EVEN)): List<Pair<Int, Int>> {
         if (!placementAuto) return base
         // Une courbe qui ne part pas de 0 ou n'arrive pas à 100 (départ relevé, essai) garde ses points tels quels
         if (base.size != 11 || base.first() != 0 to 0 || base.last() != 100 to 100) return base
-        val xs = entreesAdaptees(f) ?: return base
+        val xs = entreesOptimales(f) ?: return base
         val adaptes = clean(echantillonner(f, xs)) ?: return base
-        return if (ecartMax(f, adaptes) <= ecartMax(f, base) - 0.5) adaptes else base
+        return if (ecartMax(f, adaptes) <= ecartMax(f, base) - 0.2) adaptes else base
     }
 
     /**
