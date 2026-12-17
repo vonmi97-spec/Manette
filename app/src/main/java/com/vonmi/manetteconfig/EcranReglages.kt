@@ -179,7 +179,8 @@ internal fun MainActivity.refreshConfig() {
         val sp = points(cfg[cfgKey(0x63, pr, side)])
         if (sp != null) box.addView(PointsView(this).apply { set(sp) })
         else box.addView(body("pas encore lue"))
-        box.addView(body("Points : " + (sp?.joinToString(" ") { "${it.first}→${it.second}" } ?: "—")))
+        box.addView(body("Points : " + (sp?.joinToString(" ") { "${it.first}→${it.second}" } ?: "—") +
+            (sp?.let { "   (${it.size} ${if (it.size > 1) "points" else "point"})" } ?: "")))
         box.addView(label("Gâchette ${if (side == 0) "L2" else "R2"} — courbe"))
         val tp = points(cfg[cfgKey(0x65, pr, side)])
         if (tp != null) box.addView(PointsView(this).apply { set(tp) })
