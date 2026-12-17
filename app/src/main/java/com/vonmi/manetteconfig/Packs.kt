@@ -63,7 +63,8 @@ internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
     val pr = scufProfile
     jeuReglageInterne(jeuAjusteAuPack(g, pk))
     remplirReglesSticks(g, pk)
-    main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500)
+    // Le pack part dès que les réglages de base sont écrits, relus et contrôlés (au plus tard 8,5 s après, comme avant avec 2 s de marge)
+    etapeEcriture(600L, 8500L, apresLesAutres = true) { if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }
 }
 
 internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {

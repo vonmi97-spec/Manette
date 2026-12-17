@@ -40,9 +40,55 @@ internal fun MainActivity.relire() { if (scuf.ready) readConfig(scufProfile) els
 // Une seule sauvegarde des réglages d'origine (base_<profil>) ; la manette reçoit toujours
 // le résultat recalculé à partir de cette base et de tous les modes actifs.
 
+/**
+ * Vrai quand rien n'attend plus d'être envoyé à la manette et que chaque bloc écrit ces 15 dernières secondes a été relu après son écriture
+ * (la manette a répondu : l'écriture est faite, la mémoire de l'appli est à jour).
+ */
+internal fun MainActivity.fileFinie(): Boolean {
+    if (!scuf.inactif()) return false
+    val maintenant = System.currentTimeMillis()
+    return envoiMs.none { (cle, t) -> maintenant - t < 15000L && (lectureMs[cle] ?: 0L) <= t }
+}
+
+/** Comme [fileFinie], et plus aucune étape d'écriture planifiée n'attend de commencer. */
+internal fun MainActivity.manetteFinie(): Boolean = etapesEcriture == 0 && fileFinie()
+
+/** Attend que [fini] soit vrai deux fois de suite (à 0,1 s d'écart), au plus tôt après [minMs], au plus tard après [maxMs] (l'ancien délai fixe), puis lance [action]. */
+private fun MainActivity.attendreFin(minMs: Long, maxMs: Long, fini: () -> Boolean, action: () -> Unit) {
+    val limite = System.currentTimeMillis() + maxMs
+    var calmes = 0
+    fun essai() {
+        calmes = if (fini()) calmes + 1 else 0
+        if (calmes >= 2 || System.currentTimeMillis() >= limite) action() else main.postDelayed({ essai() }, 100)
+    }
+    main.postDelayed({ essai() }, minOf(minMs, maxMs))
+}
+
+/** Lance [action] dès que la manette a tout fini (étapes planifiées comprises) : à la place d'une attente fixe, avec cette attente comme limite. */
+internal fun MainActivity.quandManetteFinie(minMs: Long, maxMs: Long, action: () -> Unit) = attendreFin(minMs, maxMs, { manetteFinie() }, action)
+
+/**
+ * Étape qui écrit dans la manette, lancée dès que les écritures d'avant sont faites et relues. Tant qu'elle n'a pas commencé, [manetteFinie] reste faux,
+ * pour que rien ne parte avant elle (par exemple le pack d'un jeu, ou le profil suivant).
+ */
+internal fun MainActivity.etapeEcriture(minMs: Long, maxMs: Long, apresLesAutres: Boolean = false, action: () -> Unit) {
+    etapesEcriture++
+    // Une étape qui doit passer après toutes les autres (le pack d'un jeu) attend qu'il n'en reste qu'elle
+    attendreFin(minMs, maxMs, { (!apresLesAutres || etapesEcriture <= 1) && fileFinie() }) {
+        etapesEcriture = maxOf(0, etapesEcriture - 1)
+        action()
+    }
+}
+
 internal fun MainActivity.startVerify() {
     main.removeCallbacks(verifyRun)
-    main.postDelayed(verifyRun, 3000)
+    verifLimite = System.currentTimeMillis() + 3000L
+    main.postDelayed(verifyRun, 400)
+}
+
+/** La vérification part dès que toutes les écritures sont relues (plus de délai fixe de 3 s), et au plus tard à l'ancienne échéance. */
+internal fun MainActivity.verifierQuandFini() {
+    if (fileFinie() || System.currentTimeMillis() >= verifLimite) verifyNow() else main.postDelayed(verifyRun, 100)
 }
 
 internal fun MainActivity.verifyNow() {

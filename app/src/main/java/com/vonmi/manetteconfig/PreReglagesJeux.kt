@@ -166,14 +166,15 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
         if (scuf.ready) readConfig(depart)
         saveState(); refreshHeader(); toast(message); rebuildKeepScroll()
     }
-    // Attend la fin des écritures du profil en cours : un minimum de temps (les réglages se posent par étapes), puis plus rien en attente dans la manette
-    fun attendre(debut: Long, minimum: Long, maximum: Long, suite: () -> Unit) {
+    // Attend la fin des écritures du profil en cours : plus d'étape planifiée (zones, contrôle, pack), plus rien à envoyer et tout relu, deux fois de suite
+    fun attendre(debut: Long, minimum: Long, maximum: Long, calmes: Int = 0, suite: () -> Unit) {
         main.postDelayed({
             val ecoule = System.currentTimeMillis() - debut
+            val calme = if (ecoule >= minimum && manetteFinie()) calmes + 1 else 0
             if (!scuf.ready) fin("Connexion perdue : arrêt du réglage sur les 3 profils")
-            else if ((ecoule >= minimum && scuf.inactif()) || ecoule >= maximum) suite()
-            else attendre(debut, minimum, maximum, suite)
-        }, 500)
+            else if (calme >= 2 || ecoule >= maximum) suite()
+            else attendre(debut, minimum, maximum, calme, suite)
+        }, 200)
     }
     fun etape(i: Int) {
         if (!scuf.ready) { fin("Connexion perdue : arrêt du réglage sur les 3 profils"); return }
@@ -185,7 +186,7 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
             toast("Profil ${p + 1} : ${g.nom} (pack ${packChoisi(g)?.nom ?: "préréglage du jeu"})…")
             val debut = System.currentTimeMillis()
             if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
-            attendre(debut, if (on) 9000L else 4500L, if (on) 40000L else 20000L) { etape(i + 1) }
+            attendre(debut, if (on) 1500L else 800L, if (on) 40000L else 20000L) { etape(i + 1) }
         }
         if (i == 0 || profilLu(p)) { lancer(); return }
         readConfig(p)
@@ -246,13 +247,14 @@ internal fun MainActivity.jeuReglageInterne(g: JeuReglage) {
     combinerPourJeu(g, pr)
     saveState()
     applyLayers()
-    main.postDelayed({
+    // Les zones partent quand les courbes et blocs d'avant sont écrits et relus (au plus tard 3,8 s après), puis le contrôle des zones quand elles sont relues aussi
+    etapeEcriture(400L, 3800L) {
         for (i in 0..3) ecrireZone16(if (i < 2) 0x11 else 0x15, i % 2, 0, g.zones[i])
         for (sd in 0..1) { val f = (formeFinale(pr, sd) ?: 0).toByte(); writeAdv(0x13, sd) { it[0] = f; it[3] = 1; it[4] = 2 } }   // forme du jeu et des courbes, anti-dérive active, minuteur 2 s
         toast("${g.nom} : réglages appliqués")
         rebuildKeepScroll()
-    }, 1800)
-    main.postDelayed({ verifierZones((0..3).map { Triple(if (it < 2) 0x11 else 0x15, it % 2, g.zones[it]) }, null) }, 4500)
+        etapeEcriture(400L, 3000L) { verifierZones((0..3).map { Triple(if (it < 2) 0x11 else 0x15, it % 2, g.zones[it]) }, null) }
+    }
 }
 
 internal fun MainActivity.jeuReglageRetirer(g: JeuReglage) {
@@ -292,9 +294,9 @@ internal fun MainActivity.jeuReglageRetirer(g: JeuReglage) {
     ed.remove("${g.id}Avant_$pr").apply()
     setStreams(modeFor(currentTab))
     applyLayers()
-    main.postDelayed({
+    etapeEcriture(400L, 3800L) {
         for (i in 0..3) ecrireZone16(if (i < 2) 0x11 else 0x15, i % 2, 0, avant.getJSONObject(i).getInt("zone"))
         toast("${g.nom} retiré : tes réglages d'avant sont revenus")
         rebuildKeepScroll()
-    }, 1800)
+    }
 }

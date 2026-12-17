@@ -276,6 +276,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         lectureEnCours = false; aLire.clear()
         main.removeCallbacks(keepAlive)
         main.removeCallbacks(suiviProfil)
+        lienRapideRaz()
         gatt?.disconnect(); gatt?.close(); gatt = null
         queue.clear(); busy = false
         synchronized(awaiting) { awaiting.clear() }
@@ -283,6 +284,44 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
 
     /** Vrai quand plus rien n'attend d'être écrit dans la manette : le changement précédent est fini. */
     fun inactif(): Boolean = !busy && queue.isEmpty()
+
+    // Lien rapide pendant les envois en série : priorité haute demandée à Android, remise en équilibré 2 s après le dernier envoi.
+    // Rien n'est écrit dans la manette : seul le rythme des échanges Bluetooth change, et la manette peut le refuser.
+    private var lienRapideActif = false
+
+    private val retourEquilibre = Runnable {
+        lienRapideActif = false
+        demanderPriorite(BluetoothGatt.CONNECTION_PRIORITY_BALANCED)
+    }
+
+    private fun demanderPriorite(priorite: Int) {
+        try { gatt?.requestConnectionPriority(priorite) } catch (_: Throwable) { }
+    }
+
+    private fun lienRapide() {
+        if (!lienRapideActif) { lienRapideActif = true; demanderPriorite(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
+        main.removeCallbacks(retourEquilibre)
+        main.postDelayed(retourEquilibre, 2000)
+    }
+
+    private fun lienRapideRaz() {
+        main.removeCallbacks(retourEquilibre)
+        lienRapideActif = false
+        lotTrames = 0; lotMs = 0L
+    }
+
+    // Mesure du temps de chaque envoi (écriture avec réponse) : écrite dans le journal à la fin de chaque série, pour voir si le lien rapide change quelque chose
+    private var debutTrame = 0L
+    private var lotTrames = 0
+    private var lotMs = 0L
+
+    private fun mesurerTrame() {
+        if (debutTrame > 0L) { lotTrames++; lotMs += android.os.SystemClock.elapsedRealtime() - debutTrame }
+        if (queue.isEmpty()) {
+            if (lotTrames >= 4) log("Envois : $lotTrames trames, ${lotMs / lotTrames} ms par trame en moyenne (${if (lienRapideActif) "priorité haute demandée" else "priorité équilibrée"})")
+            lotTrames = 0; lotMs = 0L
+        }
+    }
 
     fun send(frame: ByteArray) {
         // Dernier garde-fou : aucune trame ne part si son code n'est pas dans les listes connues
@@ -343,7 +382,10 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         val g = gatt ?: return
         val c = writeChar ?: return
         val f = queue.removeFirstOrNull() ?: return
+        // Série d'au moins 4 trames (activation d'un jeu, lecture complète) : lien rapide ; un changement isolé (2 trames) ou la lecture du profil toutes les 10 s n'en demandent pas
+        if (queue.size >= 3) lienRapide()
         busy = true
+        debutTrame = android.os.SystemClock.elapsedRealtime()
         ScufProtocol.parse(f)?.let { synchronized(awaiting) { awaiting.add(it.second); if (awaiting.size > 50) awaiting.removeAt(0) } }
         log("→ " + describe(f))
         val ok = if (Build.VERSION.SDK_INT >= 33) {
@@ -377,6 +419,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
                 lectureEnCours = false; aLire.clear()
                 main.removeCallbacks(keepAlive)
                 main.removeCallbacks(suiviProfil)
+                main.post { lienRapideRaz() }
                 val dev = lastDevice
                 if (!userClosed && dev != null && retries < 5) {
                     retries++
@@ -450,7 +493,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
-            main.post { busy = false; pump() }
+            main.post { mesurerTrame(); busy = false; pump() }
         }
 
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {

@@ -212,7 +212,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ----- Vérification : relecture de la manette et comparaison avec ce qui a été envoyé -----
     internal val verifyExpect = mutableMapOf<String, ByteArray>()
-    internal val verifyRun = Runnable { verifyNow() }
+    internal val verifyRun = Runnable { verifierQuandFini() }
+    /** Heure limite de la vérification en cours : passé ce moment, elle part même si une relecture manque (comme l'ancien délai fixe de 3 s). */
+    internal var verifLimite = 0L
+    /** Étapes d'écriture planifiées (zones d'un jeu, contrôle, pack) qui n'ont pas encore commencé : tant qu'il y en a, la manette n'a pas fini. */
+    internal var etapesEcriture = 0
     /** Vrai quand les réglages viennent d'un changement d'action de gâchette : la vérification reste silencieuse (sauf si un réglage n'est pas confirmé). */
     internal var verifSilencieuse = false
 

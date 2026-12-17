@@ -56,9 +56,13 @@ internal fun MainActivity.essaiJeuDemande(essai: Int) {
     val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, pr) }
     if (actifs.size == 1 && actifs[0].id == g.id) { toast("${g.nom} est déjà appliqué sur le profil ${pr + 1}"); return }
     // Les autres jeux actifs sont retirés un par un (leurs réglages d'avant reviennent), puis celui-ci s'applique sur une base propre
-    var delai = 0L
-    for (o in actifs) { main.postDelayed({ jeuReglageRetirer(o) }, delai); delai += 2600L }
-    main.postDelayed({ jeuReglageActiver(g) }, delai)
+    // Chaque retrait part quand le précédent est fini dans la manette (au plus tard 4,6 s après), puis le jeu s'active
+    fun suite(i: Int) {
+        if (i >= actifs.size) { jeuReglageActiver(g); return }
+        jeuReglageRetirer(actifs[i])
+        quandManetteFinie(600L, 4600L) { suite(i + 1) }
+    }
+    suite(0)
 }
 
 internal fun MainActivity.noterJeuRecent(id: String) {
