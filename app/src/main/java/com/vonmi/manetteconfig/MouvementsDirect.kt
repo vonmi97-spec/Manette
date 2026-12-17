@@ -1,0 +1,103 @@
+package com.vonmi.manetteconfig
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.Manifest
+import android.bluetooth.BluetoothManager
+import android.content.pm.PackageManager
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.hardware.input.InputManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONObject
+
+// Mouvements en direct, affichage et orientation.
+
+internal fun MainActivity.gachettesSuiviActif(): Boolean {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+    return (0..1).any { p.contains("tient_${pr}_$it") || p.contains("relache_${pr}_$it") ||
+        (0..1).any { st -> p.contains("sTient_${pr}_${it}_$st") || p.contains("sRelache_${pr}_${it}_$st") } }
+}
+
+/** Vrai tant qu'un stick a un réglage « quand l'autre stick est poussé ou relâché » : le flux des sticks est alors demandé. */
+internal fun MainActivity.sticksSuiviActif(): Boolean {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+    return (0..1).any { p.contains("sPousse_${pr}_$it") || p.contains("sRepos_${pr}_$it") ||
+        (0..1).any { c -> p.contains("gPousse_${pr}_${it}_$c") || p.contains("gRepos_${pr}_${it}_$c") } }
+}
+
+/** Flux demandé : 0 aucun, 1 sticks, 2 gâchettes, 3 les deux (les gâchettes sont ajoutées tant qu'un réglage tenue / lâchée existe, les sticks tant qu'un réglage « autre stick » existe). */
+internal fun MainActivity.modeFor(tab: Int): Int {
+    val base = when (tab) { 2 -> if (stickSub == 0) 1 else 0; 3 -> if (trigSub == 0) 2 else 0; else -> 0 }
+    return base or (if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0)
+}
+
+/** 0 = aucun flux, 1 = sticks, 2 = gâchettes. */
+internal fun MainActivity.setStreams(modeDemande: Int) {
+    val mode = modeDemande
+    if (!scuf.ready) { streaming = 0; return }
+    if (streaming == mode) return
+    when (streaming) {
+        1 -> scuf.send(ScufProtocol.read(0x2c, 0))
+        2 -> { scuf.send(ScufProtocol.read(0x2a, 0)); scuf.send(ScufProtocol.read(0x2e, 0)) }
+        3 -> { scuf.send(ScufProtocol.read(0x2c, 0)); scuf.send(ScufProtocol.read(0x2a, 0)); scuf.send(ScufProtocol.read(0x2e, 0)) }
+    }
+    when (mode) {
+        1 -> scuf.send(ScufProtocol.read(0x2c, 1))
+        2 -> { scuf.send(ScufProtocol.read(0x2a, 1)); scuf.send(ScufProtocol.read(0x2e, 1)) }
+        3 -> { scuf.send(ScufProtocol.read(0x2c, 1)); scuf.send(ScufProtocol.read(0x2a, 1)); scuf.send(ScufProtocol.read(0x2e, 1)) }
+    }
+    streaming = mode
+}
+
+/** Applique tout de suite les zones connues aux vues en direct (sans attendre le flux de la manette). */
+internal fun MainActivity.majZonesLive() {
+    liveL?.let { it.zoneInt = zone16(0x11, 0, 0); it.zoneExt = zone16(0x11, 0, 2); it.preset = zonesDePreset(0x11, 0); it.invalidate() }
+    liveR?.let { it.zoneInt = zone16(0x11, 1, 0); it.zoneExt = zone16(0x11, 1, 2); it.preset = zonesDePreset(0x11, 1); it.invalidate() }
+    if (liveT.size == 2) for (k in 0..1) { liveT[k].zoneInt = zone16(0x15, k, 0); liveT[k].zoneExt = zone16(0x15, k, 2); liveT[k].preset = zonesDePreset(0x15, k); liveT[k].invalidate() }
+}
+
+@Suppress("DEPRECATION")
+internal fun MainActivity.currentDisplay(): android.view.Display? =
+    if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay
+
+/** Fréquence d'affichage : toujours le maximum de l'écran (120 Hz sur le Redmi). */
+internal fun MainActivity.applyRefresh() {
+    val d = currentDisplay() ?: return
+    val cur = d.mode
+    val target = d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+        .maxByOrNull { it.refreshRate }
+    val lp = window.attributes
+    lp.preferredDisplayModeId = target?.modeId ?: 0
+    lp.preferredRefreshRate = target?.refreshRate ?: 0f
+    window.attributes = lp
+}
+
+internal fun MainActivity.applyOrientation() {
+    requestedOrientation = when (getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("orientation_v2", 2)) {
+        1 -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        2 -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+    }
+}

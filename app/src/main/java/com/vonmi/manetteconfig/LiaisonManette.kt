@@ -1,0 +1,386 @@
+package com.vonmi.manetteconfig
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.Manifest
+import android.bluetooth.BluetoothManager
+import android.content.pm.PackageManager
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.hardware.input.InputManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONObject
+
+// Lecture et écriture de la configuration dans la manette, vérification, connexion.
+
+internal fun MainActivity.relire() { if (scuf.ready) readConfig(scufProfile) else { toast("Connexion à la manette…"); autoConnect() } }
+
+// ----- Modes combinables : jeux, sensibilité, course, anneaux, zones -----
+// Une seule sauvegarde des réglages d'origine (base_<profil>) ; la manette reçoit toujours
+// le résultat recalculé à partir de cette base et de tous les modes actifs.
+
+internal fun MainActivity.startVerify() {
+    main.removeCallbacks(verifyRun)
+    main.postDelayed(verifyRun, 3000)
+}
+
+internal fun MainActivity.verifyNow() {
+    val silence = verifSilencieuse
+    verifSilencieuse = false
+    if (verifyExpect.isEmpty()) return
+    val pr = scufProfile
+    val noms = mapOf(0x63 to "courbe stick", 0x65 to "courbe gâchette", 0x11 to "zones mortes stick", 0x15 to "zones mortes gâchette", 0x13 to "réglages avancés stick")
+    val ko = mutableListOf<String>()
+    for ((k, attendu) in verifyExpect) {
+        val parts = k.split(":")
+        val lu = cfg[k]?.let { if (it.size > 3) it.copyOfRange(3, it.size) else null }
+        if (lu == null || !lu.copyOf(minOf(lu.size, attendu.size)).contentEquals(attendu.copyOf(minOf(lu.size, attendu.size))) || lu.size < attendu.size) {
+            val code = parts[0].toIntOrNull() ?: 0; val side = parts.getOrNull(2)?.toIntOrNull() ?: 0
+            ko.add("${noms[code] ?: hex2(code)} ${if (side == 0) "gauche" else "droit(e)"}")
+        }
+    }
+    val total = verifyExpect.size
+    val avecCourbes = verifyExpect.keys.any { it.startsWith("${0x63}:") || it.startsWith("${0x65}:") }
+    verifyExpect.clear()
+    val heure = java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date())
+    val res = if (ko.isEmpty()) "✔ Vérifié à $heure : $total/$total réglages confirmés dans la manette"
+              else "⚠ Vérifié à $heure : ${total - ko.size}/$total confirmés. Non confirmés : ${ko.joinToString()}"
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("verif_$pr", res).apply()
+    if (silence && ko.isEmpty()) { rebuildKeepScroll(); return }
+    AlertDialog.Builder(this).setTitle(if (ko.isEmpty()) "Réglages appliqués ✔" else "Vérification")
+        .setMessage(res + if (ko.isEmpty()) "" else "\n\nRéessaie avec la manette bien connectée (Relire, puis réactive l'interrupteur).")
+        .setPositiveButton("OK", null)
+        .apply {
+            if (!avecCourbes) return@apply
+            val box = LinearLayout(this@verifyNow).apply {
+                orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0)
+                addView(curvesRow(0x63, "Joystick gauche", "Joystick droit"))
+                addView(curvesRow(0x65, "Gâchette L2", "Gâchette R2"))
+            }
+            setView(ScrollView(this@verifyNow).apply { addView(box) })
+        }.show()
+    rebuildKeepScroll()
+}
+
+/** Vrai si le bloc [cle] contient déjà [attendu] d'après une lecture faite après notre dernière écriture : inutile de le réécrire. */
+internal fun MainActivity.dejaEnPlace(cle: String, attendu: ByteArray): Boolean {
+    if (!ecritureMinimale) return false
+    val lu = cfg[cle]?.let { if (it.size > 3) it.copyOfRange(3, it.size) else null } ?: return false
+    if (lu.size < attendu.size || !lu.copyOf(attendu.size).contentEquals(attendu)) return false
+    return (lectureMs[cle] ?: 0L) > (envoiMs[cle] ?: 0L)
+}
+
+internal fun MainActivity.sendCurve(read: Int, side: Int, pts: List<Pair<Int, Int>>) {
+    val cle = cfgKey(read, scufProfile, side)
+    val attendu = byteArrayOf(pts.size.toByte()) + ByteArray(pts.size * 2) { i -> (if (i % 2 == 0) pts[i / 2].first else pts[i / 2].second).toByte() }
+    verifyExpect[cle] = attendu
+    if (dejaEnPlace(cle, attendu)) return
+    envoiMs[cle] = System.currentTimeMillis()
+    val args = mutableListOf(scufProfile, side, pts.size)
+    pts.forEach { args.add(it.first); args.add(it.second) }
+    scuf.send(ScufProtocol.read(read + 1, *args.toIntArray()))
+    scuf.send(ScufProtocol.read(read, scufProfile, side))
+}
+
+internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
+    val cle = cfgKey(read, scufProfile, side)
+    verifyExpect[cle] = data.copyOf()
+    // La mémoire des zones suit ce qui est envoyé (préréglages compris), sinon la remise automatique l'annulerait
+    if ((read == 0x11 || read == 0x15) && data.size >= 4) getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
+        .putString(cleZone(scufProfile, read, side), (0..3).joinToString(",") { (data[it].toInt() and 0xFF).toString() }).apply()
+    if (dejaEnPlace(cle, data)) return
+    envoiMs[cle] = System.currentTimeMillis()
+    val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
+    scuf.send(ScufProtocol.read(read + 1, *args))
+    scuf.send(ScufProtocol.read(read, scufProfile, side))
+}
+
+/** Remet dans la manette un réglage sauvegardé avant les modes (« clé=octets » ou « poll=n »). */
+internal fun MainActivity.restoreEntry(entry: String) {
+    val kv = entry.split("=", limit = 2); if (kv.size != 2) return
+    val (k, v) = kv[0] to kv[1]
+    if (k == "poll") { v.toIntOrNull()?.takeIf { it in 0..3 }?.let { scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, it)) }; return }
+    val parts = k.split(":")
+    if (parts.size != 3 || v.length % 2 != 0) return
+    val code = parts[0].toInt(); val side = parts[2].toInt()
+    val bytes = ByteArray(v.length / 2) { i -> v.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
+    if (bytes.size < 4) return
+    if (code == 0x63 || code == 0x65) points(bytes)?.let { sendCurve(code, side, it) }
+    else sendBlock(code, side, bytes.copyOfRange(3, bytes.size))
+}
+
+/** Renvoie à la manette les réglages affichés d'une gâchette (courbe, zones mortes, avancés) puis les vérifie à la relecture. */
+internal fun MainActivity.ecrireGachette(side: Int) {
+    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+    val pr = scufProfile
+    val pts = points(cfg[cfgKey(0x65, pr, side)])
+    if (pts == null) { toast("Réglages pas encore lus : appuie sur « Relire »"); return }
+    sendCurve(0x65, side, pts)
+    for (code in listOf(0x15, 0x17)) {
+        val p = cfg[cfgKey(code, pr, side)]
+        if (p != null && p.size >= 4 && p[2].toInt() == 0) sendBlock(code, side, p.copyOfRange(3, p.size))
+    }
+    startVerify()
+    toast("Réglages de ${if (side == 0) "L2" else "R2"} envoyés, vérification en cours…")
+}
+
+/** Attend la vraie réponse de la manette à la relecture (pas un délai fixe), puis dit si le réglage est gardé. */
+internal fun MainActivity.verifierEcriture(input: Int, sortie: Int?, clavier: Boolean = false) {
+    verifEnCours = Triple(input, sortie, clavier)
+    main.postDelayed({
+        if (verifEnCours != null) {   // aucune réponse reçue
+            verifEnCours = null
+            toast("⚠ Pas de réponse de la manette à la relecture : touche « Relire »")
+        }
+    }, 5000)
+}
+
+internal fun MainActivity.resultatVerification() {
+    val (input, sortie, clavier) = verifEnCours ?: return
+    verifEnCours = null
+    val lu = lastRemap.firstOrNull { it.first == input }
+    val ok = if (clavier) ScufProtocol.clavier.containsKey(input) else lu != null && lu.second == sortie && !ScufProtocol.clavier.containsKey(input)
+    if (ok) toast("✔ Écrit dans la manette et relu")
+    else AlertDialog.Builder(this).setTitle("⚠ La manette n'a pas gardé ce réglage")
+        .setMessage("Relu : " + (if (lu == null) "entrée absente de la table" else actionTexte(input, lu.second)) +
+            "\n\nTable brute :\n$tableBrute\n\nEnvoie-moi une capture de ce message.")
+        .setPositiveButton("OK", null).show()
+    rebuildKeepScroll()
+}
+
+internal fun MainActivity.controlerStandard(profil: Int, table: List<Pair<Int, Int?>>) {
+    val (p, codes) = attenteStandard ?: return
+    if (p != profil) return
+    attenteStandard = null
+    val lue = table.toMap()
+    val bons = codes.count { lue[it] == it }
+    AlertDialog.Builder(this).setTitle(if (bons == codes.size) "Boutons remis ✔" else "⚠ Réparation incomplète")
+        .setMessage("$bons boutons sur ${codes.size} relus avec leur action normale (profil ${p + 1})." +
+            if (bons == codes.size) "\nTeste-les sur la console."
+            else "\nEnvoie une capture de la carte « Réparer les boutons » (Paramètres).")
+        .setPositiveButton("OK", null).show()
+}
+
+/** Relit le bloc [readCode] (profil, côté), modifie un octet et le renvoie avec la commande d'écriture (readCode + 1). */
+internal fun MainActivity.writeAdv(readCode: Int, side: Int, reconstruire: Boolean = true, mutate: (ByteArray) -> Unit) {
+    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+    val key = cfgKey(readCode, scufProfile, side)
+    val p = cfg[key]
+    if (p == null || p.size < 4 || p[2].toInt() != 0) { toast("Réglage pas encore lu : appuie sur « Relire »"); return }
+    val data = p.copyOfRange(3, p.size)
+    mutate(data)
+    envoiMs[key] = System.currentTimeMillis()
+    val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
+    scuf.send(ScufProtocol.read(readCode + 1, *args))
+    scuf.send(ScufProtocol.read(readCode, scufProfile, side))
+    cfg[key] = p.copyOfRange(0, 3) + data
+    if (reconstruire) rebuildKeepScroll()
+}
+
+internal fun MainActivity.advByte(readCode: Int, side: Int, idx: Int): Int? {
+    val p = cfg[cfgKey(readCode, scufProfile, side)] ?: return null
+    return p.getOrNull(3 + idx)?.toInt()?.and(0xFF)
+}
+
+internal fun MainActivity.majMaintien(demander: Boolean = false) {
+    val veut = scuf.ready && (gachettesSuiviActif() || sticksSuiviActif())
+    val i = android.content.Intent(this, SuiviService::class.java)
+    try {
+        if (!veut) { stopService(i); return }
+        startForegroundService(i)
+        if (demander && !maintienDemande) {
+            maintienDemande = true
+            val pf = getSharedPreferences("etat", Context.MODE_PRIVATE)
+            if (Build.VERSION.SDK_INT >= 33 && !pf.getBoolean("notifDemandee", false) &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                pf.edit().putBoolean("notifDemandee", true).apply()
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 43)
+            } else infoMaintien()
+        }
+    } catch (_: Throwable) { }
+}
+
+/** Une seule fois : rappelle de mettre l'appli « Sans restriction » dans l'économie d'énergie, sinon certains téléphones la coupent quand même. */
+internal fun MainActivity.infoMaintien() {
+    val pf = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    if (pf.getBoolean("maintienInfo", false)) return
+    pf.edit().putBoolean("maintienInfo", true).apply()
+    AlertDialog.Builder(this).setTitle("Garder les changements automatiques écran éteint")
+        .setMessage("Sur Xiaomi, le système peut couper l'appli en arrière-plan. Dans les réglages de l'appli, mets « Économie d'énergie » sur « Sans restriction ».")
+        .setPositiveButton("Ouvrir les réglages") { _, _ ->
+            try { startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null))) } catch (_: Throwable) { }
+        }
+        .setNegativeButton("Plus tard", null).show()
+}
+
+/** Reconnecte automatiquement la dernière manette SCUF utilisée. */
+internal fun MainActivity.autoConnect() {
+    val addr = getSharedPreferences("scuf", Context.MODE_PRIVATE).getString("addr", null) ?: return
+    if (Build.VERSION.SDK_INT >= 31 &&
+        checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+    val adapter = (getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter ?: return
+    if (!adapter.isEnabled) return
+    try { scuf.connect(adapter.getRemoteDevice(addr)) } catch (_: Exception) { }
+}
+
+internal fun MainActivity.pickDevice() {
+    if (Build.VERSION.SDK_INT >= 31 &&
+        checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+        requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), 42)
+        return
+    }
+    val adapter = (getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+    if (adapter == null || !adapter.isEnabled) { toast("Active le Bluetooth"); return }
+    @Suppress("MissingPermission")
+    val devices = adapter.bondedDevices.toList()
+    if (devices.isEmpty()) { toast("Aucun appareil appairé"); return }
+    @Suppress("MissingPermission")
+    val names = devices.map { (it.name ?: "Sans nom") + "  " + it.address }.toTypedArray()
+    AlertDialog.Builder(this).setTitle("Choisis ta manette")
+        .setItems(names) { _, which ->
+            getSharedPreferences("scuf", Context.MODE_PRIVATE).edit().putString("addr", devices[which].address).apply()
+            scuf.connect(devices[which])
+        }
+        .setNegativeButton("Annuler", null).show()
+}
+
+internal fun MainActivity.cfgKey(code: Int, profile: Int, side: Int) = "$code:$profile:$side"
+
+internal fun MainActivity.readConfig(profile: Int) {
+    scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD))
+    scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
+    scuf.send(ScufProtocol.readRemap(profile))
+    for (side in 0..1) for (c in ScufProtocol.SIDE_READS) scuf.send(ScufProtocol.read(c, profile, side))
+}
+
+internal fun MainActivity.scheduleRefresh() {
+    main.removeCallbacks(refreshCfg); main.postDelayed(refreshCfg, 150)
+}
+
+internal fun MainActivity.asciiRun(p: ByteArray): String? {
+    var best = ""; var cur = StringBuilder()
+    for (b in p) {
+        val v = b.toInt() and 0xFF
+        if (v in 0x20..0x7E) cur.append(v.toChar()) else { if (cur.length > best.length) best = cur.toString(); cur = StringBuilder() }
+    }
+    if (cur.length > best.length) best = cur.toString()
+    return best.takeIf { it.length >= 6 }
+}
+
+internal fun MainActivity.points(p: ByteArray?): List<Pair<Int, Int>>? {
+    if (p == null || p.size < 4 || p[2].toInt() != 0) return null
+    val n = p[3].toInt() and 0xFF
+    val out = mutableListOf<Pair<Int, Int>>()
+    for (i in 0 until n) {
+        val a = 4 + i * 2
+        if (a + 1 >= p.size) break
+        out.add((p[a].toInt() and 0xFF) to (p[a + 1].toInt() and 0xFF))
+    }
+    return out
+}
+
+internal fun MainActivity.rawData(p: ByteArray?): String =
+    if (p == null) "—" else if (p.size > 3) ScufProtocol.hex(p.copyOfRange(3, p.size)) else "(vide)"
+
+internal fun MainActivity.stickPoints(side: Int): List<Pair<Int, Int>> = adapterRaideur(stickBase(side), "stick", side)
+
+/** Forme du stick sans adaptation à la raideur. */
+internal fun MainActivity.stickBase(side: Int): List<Pair<Int, Int>> {
+    val curve = Curve.values()[stickType[side]]
+    val pts = mutableListOf(0 to 0)
+    var prev = 0
+    for (x in 10..90 step 10) {
+        var y = (curveValue(x / 100f, stickDz[side], stickSens[side], curve) * 100).toInt().coerceIn(0, 100)
+        if (y < prev) y = prev
+        prev = y
+        pts.add(x to y)
+    }
+    pts.add(100 to 100)
+    return pts
+}
+
+/** Adapte une forme de préréglage à la raideur réglée du côté (Réglable, Très raide, Ultra raide) : la raideur agit d'abord, puis la forme. */
+internal fun MainActivity.adapterRaideur(pts: List<Pair<Int, Int>>, kind: String, side: Int): List<Pair<Int, Int>> {
+    val raide = courbePerso(scufProfile, kind, side) ?: return pts
+    return CurvePoints.even(CurvePoints.compose(raide, pts))
+}
+
+internal fun MainActivity.triggerPoints(side: Int): List<Pair<Int, Int>> = adapterRaideur(triggerBase(side), "trig", side)
+
+/** Forme de la gâchette sans adaptation à la raideur. */
+internal fun MainActivity.triggerBase(side: Int): List<Pair<Int, Int>> {
+    val pts = mutableListOf(0 to 0)
+    var prev = 0
+    for (x in 10..90 step 10) {
+        val start = trigStart[side]; val end = trigEnd[side].coerceAtLeast(start + 10)
+        val n = ((x - start).toFloat() / (end - start)).coerceIn(0f, 1f)
+        val mode = trigMode[side]
+        val v = if (mode >= TRIG_MODES.size) Curve.values()[mode - TRIG_MODES.size].apply(n) else when (mode) {
+            1 -> (n * 2f).coerceAtMost(1f)
+            2 -> if (x > start) 1f else 0f
+            3 -> n * n
+            else -> n
+        }
+        var y = (v * 100).toInt().coerceIn(0, 100)
+        if (y < prev) y = prev
+        prev = y
+        pts.add(x to y)
+    }
+    pts.add(100 to 100)
+    return pts
+}
+
+internal fun MainActivity.writeTriggerCurve(side: Int, pts: List<Pair<Int, Int>>) {
+    val args = mutableListOf(scufProfile, side, pts.size)
+    pts.forEach { args.add(it.first); args.add(it.second) }
+    scuf.send(ScufProtocol.read(0x66, *args.toIntArray()))
+    scuf.send(ScufProtocol.read(0x65, scufProfile, side))
+}
+
+/** Course courte : 100 % atteint à mi-course. Course longue : course complète linéaire. */
+internal fun MainActivity.travelPoints(short: Boolean): List<Pair<Int, Int>> =
+    (0..100 step 10).map { x -> x to (if (short) (x * 2).coerceAtMost(100) else x) }
+
+/** Reconnaît la course à partir de la courbe enregistrée : 0 = longue, 1 = courte, 2 = personnalisée, -1 = inconnue. */
+internal fun MainActivity.travelType(pts: List<Pair<Int, Int>>?): Int {
+    if (pts == null || pts.size != 11) return -1
+    if (pts.all { (x, y) -> Math.abs(y - x) <= 3 }) return 0
+    val atteint = pts.firstOrNull { it.second >= 98 }?.first ?: 100
+    val croissante = pts.zipWithNext().all { (a, b) -> b.second >= a.second }
+    return if (croissante && atteint <= 60) 1 else 2
+}
+
+internal fun MainActivity.versTCourbe(c: Int) = Integer.signum(c) * Math.round(Math.pow(Math.abs(c) / 100.0, 2.0) * 1000.0).toInt()
+
+/** Relit les zones et l'anti-dérive après l'application ; ce qui n'a pas été gardé est renvoyé une fois, puis l'écran est rafraîchi. */
+internal fun MainActivity.verifierZones(zones: List<Triple<Int, Int, Int>>, prop: JSONObject?) {
+    var repris = 0
+    for ((code, sd, z) in zones) if (zone16(code, sd, 0) != z) { ecrireZone16(code, sd, 0, z); repris++ }
+    if (prop != null) for (sd in 0..1) {
+        val voulu = prop.getJSONArray("sticks").getJSONObject(sd).getBoolean("anti")
+        if ((advByte(0x13, sd, 3) == 1) != voulu) { writeAdv(0x13, sd) { it[3] = if (voulu) 1 else 0; if (voulu && it[4].toInt() == 0) it[4] = 1 }; repris++ }
+    }
+    if (repris > 0) toast("$repris réglage(s) renvoyé(s) à la manette")
+    main.postDelayed({ rebuildKeepScroll() }, 1800)
+}
