@@ -302,6 +302,30 @@ class JeuxTest {
     }
 
     @Test
+    fun leReglageDeBaseDeChaqueJeuVientDesObjectifsEtDesProfils() {
+        // numéros de la liste des courses (COURSES) : 1, 2, 5, 10, 25, 50, 75, 100 %, puis longue et ultra longue
+        val courses = listOf(1, 2, 5, 10, 25, 50, 75, 100, CurvePoints.LONGUE, CurvePoints.ULTRA_LONGUE)
+        val zoneStick = mapOf("precis" to 4, "equilibre" to 5, "reactif" to 6)
+        val zoneGachette = mapOf("precis" to 1, "equilibre" to 2, "reactif" to 3)
+        for (j in JEUX_REGLAGE) {
+            val os = OBJECTIFS_JEU[j.id]!!; val og = OBJECTIFS_GACHETTES[j.id]!!
+            assertTrue("${j.id} : l'intensité de courbe doit rester à 0", j.courbes.all { it == 0 })
+            for (sd in 0..1) {
+                val obj = if (sd == 0) os.first else os.second
+                // exception : le stick droit de F1 (rapports) garde sa zone large et sa sensibilité maximale
+                val rapports = j.id == "f1" && sd == 1
+                assertEquals("${j.id} stick $sd : zone", if (rapports) 10 else zoneStick[obj], j.zones[sd])
+                assertEquals("${j.id} stick $sd : sensibilité", if (rapports) 4 else if (obj == "reactif") 2 else 1, j.sens[sd])
+                val objG = if (sd == 0) og.first else og.second
+                assertEquals("${j.id} gâchette $sd : zone", zoneGachette[objG], j.zones[2 + sd])
+                val action = actionPourJeu(j.id, sd, objG)
+                assertEquals("${j.id} gâchette $sd : course", profilGachette(j.id, sd, action)!!.course, courses[j.course[sd]])
+            }
+            assertTrue("${j.id} : résumé vide", resumeDuJeu(j).length > 40)
+        }
+    }
+
+    @Test
     fun lesProfilsRespectentLOrdreDesObjectifs() {
         val echelle4 = listOf("precis", "equilibre", "reactif", "fond")
         // Hors jeu, puis dans chaque jeu et chaque côté : précis moins vif qu'équilibré, moins qu'un vif, moins qu'un « à fond »

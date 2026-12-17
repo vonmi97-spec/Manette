@@ -4609,7 +4609,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             })
         }
         vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1}, les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main. Appui long sur l'icône de l'appli : un raccourci par jeu (les derniers utilisés en premier), qui ouvre l'appli et applique le jeu dès que la manette est prête."))
-        actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${it.resume}")) }
+        actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${resumeDuJeu(it)}")) }
         vues.add(button("Refaire les préréglages de tous les jeux") {
             val n = refairePreReglagesJeux()
             toast("$n préréglages de jeux refaits (un par réglage de gâchette et de stick)")

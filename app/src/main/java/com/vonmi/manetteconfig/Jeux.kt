@@ -3,42 +3,33 @@ package com.vonmi.manetteconfig
 // Données et règles des jeux : préréglages de chaque jeu, actions et réglages de gâchettes et de sticks, règles « Quand je… passe à ».
 // Aucune de ces déclarations n'utilise l'écran ni la manette : elles se lisent et se modifient ici sans toucher à MainActivity.
 
-internal class JeuReglage(val id: String, val nom: String, val emoji: String, val souhait: String, val resume: String,
-                         val courbes: IntArray, val zones: IntArray, val sens: IntArray, val course: IntArray)
+/**
+ * Réglage de base d'un jeu écrit à l'activation, refait à partir des objectifs et des profils (courbes) du jeu :
+ * courbes = intensité de courbe de chaque stick puis de chaque gâchette, toujours 0 (la forme vient des profils, une intensité en plus la doublerait) ;
+ * zones = zone morte en % du stick gauche, du stick droit, de L2 et de R2 : plus la courbe est vive au centre, plus la zone est large (sticks : précis 4, équilibré 5, vif 6 ;
+ * gâchettes : précis 1, équilibré 2, vif 3) ; sens = sensibilité des sticks (1 Normale 100 %, 2 Réactive 120 % si le stick est vif) ;
+ * course = course de L2 et de R2 (numéro dans la liste des courses), celle du profil de leur action de base.
+ * Exception : le stick droit de F1 (les rapports) garde sa zone large (10 %) et sa sensibilité maximale (4), pour que le geste de bascule reste net sans bascule par erreur.
+ */
+internal class JeuReglage(val id: String, val nom: String, val emoji: String, val courbes: IntArray, val zones: IntArray, val sens: IntArray, val course: IntArray)
 
 internal val JEUX_REGLAGE = listOf(
-    JeuReglage("fc24", "EA FC 24", "⚽",
-        "EA FC 24 sur PS5 : dribble précis, feintes au stick droit, sprint avec R2, défense réactive",
-        "Stick gauche (déplacement, dribble) : courbe légèrement vive, zone 8 %. Stick droit (feintes) : courbe 12, zone 6 %. L2 (jockey, tenu) : quart de course, courbe droite, zone 3 %. R2 (sprint) : quart de course au repos, 10 % de course avec départ vif dès que tu pousses le stick gauche, zone 2 %.",
-        intArrayOf(20, 12, 0, 60), intArrayOf(8, 6, 3, 2), intArrayOf(2, 1), intArrayOf(4, 4)),
-    JeuReglage("f1", "F1 2025", "🏎️",
-        "F1 25 (EA Sports) sur PS5 : direction précise et progressive au stick gauche, accélérateur R2 et frein L2 progressifs et bien modulables, passage des rapports au stick droit (haut = rapport supérieur, bas = rétrogradation)",
-        "Stick gauche (direction) : progressif en S, courbe très légère, zone 3 % (si tu règles Steering Linearity dans le jeu, passe ce stick en Normale 100 % pour ne pas adoucir deux fois). Stick droit (rapports : haut = monter, bas = rétrograder) : franc, 100 % dès la moitié de la course, zone 10 %. L2 (frein) et R2 (accélérateur) : courbe droite pour doser finement, zone 2 %.",
-        intArrayOf(-15, 30, 0, 0), intArrayOf(3, 10, 2, 2), intArrayOf(9, 4), intArrayOf(7, 7)),
-    JeuReglage("dav", "Dragon Age: The Veilguard", "🐉",
-        "Dragon Age The Veilguard sur PS5 : jeu d'action-RPG, déplacement fluide, caméra souple au stick droit, combats et compétences avec L2 et R2",
-        "Stick gauche : sensibilité normale, zone 8 %. Stick droit (caméra) : préréglage progressif en S, courbe douce, zone 8 %. L2 (raccourcis de compétences) : course de 10 %, zone 2 %. R2 (viser, tirer) : quart de course au repos, 10 % dès que tu pousses le stick gauche, zone 2 %.",
-        intArrayOf(10, -10, 0, 0), intArrayOf(8, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 4)),
-    JeuReglage("w3", "The Witcher 3: Wild Hunt", "🐺",
-        "The Witcher 3 Wild Hunt sur PS5 : déplacement et esquives précis, caméra souple, signes et arbalète avec L2 et R2",
-        "Stick gauche : sensibilité normale, zone 10 % (anti-dérive des vieux sticks). Stick droit (caméra) : progressif en S, courbe douce, zone 8 %. L2 (parade, sens de sorceleur) : course de 10 %, zone 2 %. R2 (signes) : quart de course au repos, 10 % dès que tu pousses le stick gauche, zone 2 %.",
-        intArrayOf(0, -10, 0, 0), intArrayOf(10, 8, 2, 2), intArrayOf(1, 9), intArrayOf(3, 4)),
-    JeuReglage("nba2k26", "NBA 2K26", "🏀",
-        "NBA 2K26 sur PS5 : dribble réactif au stick gauche, tir précis au stick droit (Shot Stick), sprint avec R2, défense avec L2",
-        "Stick gauche (dribble) : préréglage réactif, zone 8 %. Stick droit (Shot Stick) : précision, courbe douce, zone 5 % . À l'activation du jeu, le stick droit prend « Tir ultra précis » : courbe un cran plus douce, aucun changement automatique pendant le tir. R2 (sprint) : quart de course au repos, 10 % dès que tu pousses le stick gauche, L2 (protection, défense) : quart de course, zone 3 %.",
-        intArrayOf(20, -10, 0, 40), intArrayOf(8, 5, 3, 3), intArrayOf(2, 0), intArrayOf(4, 4)),
-    JeuReglage("swo", "Star Wars Outlaws", "🚀",
-        "Star Wars Outlaws sur PS5 : déplacement et couvertures précis, visée fine au stick droit, tir avec R2, visée avec L2",
-        "Stick gauche : sensibilité normale, zone 8 %. Stick droit (visée) : visée fine, courbe douce, zone 6 %. L2 (viser) : gâchette longue, R2 (tirer) : quart de course, zone 3 %.",
-        intArrayOf(0, -15, 0, 0), intArrayOf(8, 6, 3, 3), intArrayOf(1, 10), intArrayOf(8, 4)),
-    JeuReglage("horizon", "Horizon Forbidden West", "🏹",
-        "Horizon Forbidden West sur PS5 : visée à l'arc au stick droit précis, L2 pour viser (arc qui se lève dès l'appui), R2 pour tirer en course courte",
-        "Stick gauche (déplacement) : sensibilité normale, zone 8 %. Stick droit (visée) : précision, courbe douce, zone 6 %. L2 (viser) : course instantanée, réaction vive, zone 2 %. R2 (tirer) : 5 % de course, zone 1 %.",
-        intArrayOf(0, -15, 20, 0), intArrayOf(8, 6, 2, 1), intArrayOf(1, 0), intArrayOf(0, 2)),
-    JeuReglage("cp2077", "Cyberpunk 2077", "🌃",
-        "Cyberpunk 2077 sur PS5 : déplacement vif au stick gauche, visée précise au stick droit, L2 pour viser (ou freiner en voiture), R2 pour tirer (ou accélérer)",
-        "Stick gauche (déplacement, conduite) : sensibilité normale, courbe un peu vive, zone 8 %. Stick droit (visée) : progressif en S, courbe douce, zone 6 %. L2 (viser, freiner) : demi-course, zone 2 %. R2 (tirer, accélérer) : quart de course au repos, 10 % dès que tu pousses le stick gauche, zone 2 %.",
-        intArrayOf(10, -12, 0, 10), intArrayOf(8, 6, 2, 2), intArrayOf(1, 9), intArrayOf(5, 4))
+    // EA FC 24 sur PS5 : dribble précis, feintes au stick droit, sprint avec R2, défense réactive
+    JeuReglage("fc24", "EA FC 24", "⚽", intArrayOf(0, 0, 0, 0), intArrayOf(6, 5, 2, 2), intArrayOf(2, 1), intArrayOf(4, 4)),
+    // F1 25 (EA Sports) sur PS5 : direction précise et progressive au stick gauche, accélérateur R2 et frein L2 progressifs et bien modulables, passage des rapports au stick droit (haut = rapport supérieur, bas = rétrogradation)
+    JeuReglage("f1", "F1 2025", "🏎️", intArrayOf(0, 0, 0, 0), intArrayOf(4, 10, 2, 2), intArrayOf(1, 4), intArrayOf(4, 5)),
+    // Dragon Age The Veilguard sur PS5 : jeu d'action-RPG, déplacement fluide, caméra souple au stick droit, combats et compétences avec L2 et R2
+    JeuReglage("dav", "Dragon Age: The Veilguard", "🐉", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 2, 2), intArrayOf(1, 1), intArrayOf(4, 4)),
+    // The Witcher 3 Wild Hunt sur PS5 : déplacement et esquives précis, caméra souple, signes et arbalète avec L2 et R2
+    JeuReglage("w3", "The Witcher 3: Wild Hunt", "🐺", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 2, 2), intArrayOf(1, 1), intArrayOf(4, 4)),
+    // NBA 2K26 sur PS5 : dribble réactif au stick gauche, tir précis au stick droit (Shot Stick), sprint avec R2, défense avec L2
+    JeuReglage("nba2k26", "NBA 2K26", "🏀", intArrayOf(0, 0, 0, 0), intArrayOf(6, 4, 2, 2), intArrayOf(2, 1), intArrayOf(4, 4)),
+    // Star Wars Outlaws sur PS5 : déplacement et couvertures précis, visée fine au stick droit, tir avec R2, visée avec L2
+    JeuReglage("swo", "Star Wars Outlaws", "🚀", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4)),
+    // Horizon Forbidden West sur PS5 : visée à l'arc au stick droit précis, L2 pour viser (arc qui se lève dès l'appui), R2 pour tirer en course courte
+    JeuReglage("horizon", "Horizon Forbidden West", "🏹", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 5)),
+    // Cyberpunk 2077 sur PS5 : déplacement vif au stick gauche, visée précise au stick droit, L2 pour viser (ou freiner en voiture), R2 pour tirer (ou accélérer)
+    JeuReglage("cp2077", "Cyberpunk 2077", "🌃", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4))
 )
 
 /** Objectif de la courbe pour (stick gauche, stick droit) selon le jeu : précis, équilibré ou réactif. */
@@ -68,9 +59,9 @@ internal val ACTIONS_STICK = listOf(ActionStick("precis", "🎯", "Précis"), Ac
 
 /** Types de capuchon de stick (concave, dôme, creux) : leurs réglages sont dans REGLAGES_STICKS, avec le type à la place du jeu. */
 internal val TYPES_STICK = listOf(
-    JeuReglage("concave", "Stick concave", "🕹️", "", "", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf()),
-    JeuReglage("dome", "Stick dôme", "🕹️", "", "", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf()),
-    JeuReglage("creux", "Stick creux", "🕹️", "", "", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf())
+    JeuReglage("concave", "Stick concave", "🕹️", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf()),
+    JeuReglage("dome", "Stick dôme", "🕹️", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf()),
+    JeuReglage("creux", "Stick creux", "🕹️", intArrayOf(), intArrayOf(), intArrayOf(), intArrayOf())
 )
 
 /** Autre réglage de stick propre à un jeu ; variante prise quand « declencheur » (0 = L2 tenue, 1 = R2 tenue, 2 = l'autre stick poussé) est vrai, base sinon. */
@@ -462,3 +453,22 @@ internal val PROFILS_STICK_ACTION = mapOf(
 
 /** Courbes d'un stick pour un objectif dans un jeu : celles du jeu, sinon celles du cran hors jeu. */
 internal fun profilStick(jeuId: String, side: Int, objectif: String): List<Curve>? = PROFILS_STICK_JEU["$jeuId|$side|$objectif"] ?: PROFILS_STICK_ACTION[objectif]
+
+/** Résumé du réglage d'un jeu, calculé à partir de ses données (objectifs, courbes, zones, courses) : il ne peut pas se démentir d'une version à l'autre. */
+internal fun resumeDuJeu(g: JeuReglage): String {
+    fun nomObjectif(o: String) = when (o) { "precis" -> "précis"; "reactif" -> "vif"; else -> "équilibré" }
+    fun courbes(formes: List<Curve>?) = formes?.joinToString(" + ") { it.label } ?: "—"
+    val sticks = OBJECTIFS_JEU[g.id]?.let { o ->
+        (0..1).joinToString(" ; ") { sd ->
+            val obj = if (sd == 0) o.first else o.second
+            "stick ${if (sd == 0) "gauche" else "droit"} ${nomObjectif(obj)} (${courbes(profilStick(g.id, sd, obj))}, zone ${g.zones[sd]} %)"
+        }
+    } ?: ""
+    val origine = reglagesOrigine(g)
+    val gachettes = (0..1).joinToString(" ; ") { sd ->
+        val a = ACTIONS_GACHETTE.firstOrNull { it.id == origine["act$sd"] }
+        val p = a?.let { profilGachette(g.id, sd, it.id) }
+        "${if (sd == 0) "L2" else "R2"} ${a?.let { nomActionJeu(g.id, sd, it) } ?: "—"} (${courbes(p?.formes)}, course ${p?.course ?: "—"} %, zone ${g.zones[2 + sd]} %)"
+    }
+    return "$sticks. $gachettes."
+}
