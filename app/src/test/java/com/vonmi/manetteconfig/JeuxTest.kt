@@ -192,6 +192,101 @@ class JeuxTest {
     }
 
     @Test
+    fun lesProfilsDeGachettesViennentDuCatalogue() {
+        val courses = listOf(1, 2, 5, 10, 25, 50, 75, 100, CurvePoints.LONGUE, CurvePoints.ULTRA_LONGUE)
+        val tous = PROFILS_ACTION.map { "action ${it.key}" to it.value } + PROFILS_JEU.map { it.key to it.value }
+        for ((nom, p) in tous) {
+            assertTrue("$nom : course hors de la liste (${p.course})", p.course in courses)
+            assertTrue("$nom : une ou deux formes", p.formes.size <= 2)
+            assertTrue("$nom : forme à paliers interdite", Curve.STEPPED !in p.formes)
+        }
+        for (cle in PROFILS_JEU.keys) assertTrue("$cle : absent de NOMS_ACTIONS_JEU", NOMS_ACTIONS_JEU.containsKey(cle))
+        for (id in PROFILS_ACTION.keys) assertTrue("$id : action inconnue", id in actionIds)
+    }
+
+    @Test
+    fun lesPreReglagesDeGachettesCouvrentToutesLesEntrees() {
+        val entrees = entreesPresetsGachettes()
+        val noms = entrees.map { it.nom }
+        assertEquals("noms en double", noms.size, noms.toSet().size)
+        for (e in entrees) {
+            assertTrue("${e.nom} : séparateur interdit dans un nom", !e.nom.contains(";") && !e.nom.contains("|"))
+            assertTrue("${e.nom} : côté", e.side in 0..1)
+            assertTrue("${e.nom} : jeu inconnu", e.jeuId == null || JEUX_REGLAGE.any { it.id == e.jeuId })
+        }
+        // chaque réglage de gâchette d'un jeu a son préréglage, au nom que la carte lui donne
+        for (r in REGLAGES_GACHETTES) {
+            val g = JEUX_REGLAGE.first { it.id == r.jeu }
+            val nom = "${g.nom} — ${r.nom} · ${if (r.side == 0) "L2" else "R2"}"
+            assertTrue("$nom : pas de préréglage", nom in noms)
+        }
+        // chaque jeu a le sien, côté L2 et côté R2, et chaque action existe hors jeu des deux côtés
+        for (g in JEUX_REGLAGE) for (cote in listOf("L2", "R2")) assertTrue("${g.nom} · $cote", "${g.nom} · $cote" in noms)
+        for (a in ACTIONS_GACHETTE) for (cote in listOf("L2", "R2")) assertTrue("${a.nom} · $cote", "${a.nom} · $cote" in noms)
+    }
+
+    @Test
+    fun chaqueActionDeLaListeADeCourbeSaufAFond() {
+        // Liste « Action de chaque gâchette » hors jeu : les mêmes profils d'action, « à fond » gardant la courbe de son objectif
+        for (a in ACTIONS_GACHETTE) {
+            val profil = profilGachette("", 0, a.id)
+            if (a.id == "accelmax") assertNull(profil) else assertNotNull("${a.id} : pas de profil", profil)
+        }
+    }
+
+    @Test
+    fun chaqueActionNommeeADeCourbeSaufAFond() {
+        for (cle in NOMS_ACTIONS_JEU.keys) {
+            val p = cle.split("|")
+            val profil = profilGachette(p[0], p[1].toInt(), p[2])
+            if (p[2] == "accelmax") assertNull("$cle : « à fond » garde la courbe de son objectif", profil)
+            else assertNotNull("$cle : pas de profil", profil)
+        }
+    }
+
+    /** Sortie moyenne (de 0 à 1) du profil sur toute la course : plus elle est haute, plus la gâchette est vive. Sert de repère aux tests. */
+    private fun reactivite(p: ProfilGachette): Double {
+        val course = when (p.course) {
+            CurvePoints.LONGUE -> CurvePoints.longue()
+            CurvePoints.ULTRA_LONGUE -> CurvePoints.ultraLongue()
+            else -> CurvePoints.travel(p.course)
+        }
+        var total = 0.0
+        for (x in 0..100) {
+            var y = x / 100f
+            for (c in p.formes) y = c.apply(y)
+            total += CurvePoints.at(course, Math.round(y * 100f).coerceIn(0, 100))
+        }
+        return total / 101.0 / 100.0
+    }
+
+    @Test
+    fun lesProfilsRespectentLOrdreDesObjectifs() {
+        for (j in JEUX_REGLAGE) {
+            for (side in 0..1) {
+                val parObjectif = HashMap<String, MutableList<Double>>()
+                for (a in ACTIONS_GACHETTE) {
+                    if (NOMS_ACTIONS_JEU["${j.id}|$side|${a.id}"] == null) continue
+                    val profil = profilGachette(j.id, side, a.id) ?: continue
+                    parObjectif.getOrPut(a.objectif) { ArrayList() }.add(reactivite(profil))
+                }
+                val precis = parObjectif["precis"]
+                val equilibre = parObjectif["equilibre"]
+                val reactif = parObjectif["reactif"]
+                if (precis != null && equilibre != null) {
+                    assertTrue("${j.id}|$side : un réglage précis est plus vif qu'un équilibré", (precis.maxOrNull() ?: 0.0) < (equilibre.minOrNull() ?: 1.0))
+                }
+                if (equilibre != null && reactif != null) {
+                    assertTrue("${j.id}|$side : un réglage équilibré est plus vif qu'un vif", (equilibre.maxOrNull() ?: 0.0) < (reactif.minOrNull() ?: 1.0))
+                }
+                if (precis != null && reactif != null) {
+                    assertTrue("${j.id}|$side : un réglage précis est plus vif qu'un vif", (precis.maxOrNull() ?: 0.0) < (reactif.minOrNull() ?: 1.0))
+                }
+            }
+        }
+    }
+
+    @Test
     fun lesObjectifsDesSticksSuiventLesTables() {
         for (j in JEUX_REGLAGE) {
             assertEquals(OBJECTIFS_JEU[j.id]?.first, baseStickDuJeu(j.id, 0))

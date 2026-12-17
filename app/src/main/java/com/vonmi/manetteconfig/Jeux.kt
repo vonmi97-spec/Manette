@@ -320,3 +320,76 @@ internal val OBJECTIFS_GACHETTES = mapOf(
 
 /** Pack d'un jeu : le réglage de chaque stick (sg, sd) et de chaque gâchette (l2, r2), par identifiant ; vide = celui du préréglage du jeu. */
 internal class PackJeu(val jeu: String, val id: String, val nom: String, val sg: String, val sd: String, val l2: String, val r2: String)
+
+/**
+ * Réglage fin d'une gâchette pour une action, pris dans le catalogue de l'appli : course (en % de la course, ou CurvePoints.LONGUE / ULTRA_LONGUE comme
+ * dans la liste des courses) et une ou deux formes de courbe appliquées l'une après l'autre, comme les couches de courbe. Valeurs choisies d'après l'usage
+ * de l'action, à vérifier en jeu.
+ */
+internal class ProfilGachette(val course: Int, val formes: List<Curve>)
+
+/**
+ * Profil de chaque action de gâchette, sauf « à fond » (qui garde la courbe de son objectif). Précis : course complète et départ doux ; équilibré : course
+ * partielle ; vif : course très courte. Chaque jeu peut en remplacer certains (PROFILS_JEU).
+ */
+internal val PROFILS_ACTION = mapOf(
+    "tir" to ProfilGachette(5, listOf(Curve.SINUSOIDAL)),
+    "sprint" to ProfilGachette(25, listOf(Curve.DYNAMIC)),
+    "frein" to ProfilGachette(25, listOf(Curve.SINUSOIDAL)),
+    "accel" to ProfilGachette(50, listOf(Curve.DYNAMIC)),
+    "visee" to ProfilGachette(100, listOf(Curve.ENHANCED_PLUS)),
+    "accelfin" to ProfilGachette(75, listOf(Curve.ENHANCED)),
+    "freinfin" to ProfilGachette(100, listOf(Curve.XBOX_DELAYED))
+)
+
+/**
+ * Profils propres à un jeu, « jeu|côté|action » comme NOMS_ACTIONS_JEU.
+ * F1 : accélérateur de pluie très doux au départ, frein précis en continu. Sports : sprint dosé en dribble. Arcs (Dragon Age, Horizon) : corde tendue,
+ * départ doux puis ferme. Cyberpunk : accélérateur de véhicule, franc au départ puis dosé sur toute la course.
+ */
+internal val PROFILS_JEU = mapOf(
+    "f1|1|visee" to ProfilGachette(100, listOf(Curve.SMOOTH)),
+    "f1|0|visee" to ProfilGachette(100, listOf(Curve.ENHANCED)),
+    "fc24|1|accelfin" to ProfilGachette(75, listOf(Curve.ENHANCED_PRO)),
+    "nba2k26|1|visee" to ProfilGachette(75, listOf(Curve.CODA)),
+    "dav|1|visee" to ProfilGachette(100, listOf(Curve.SMOOTHERSTEP)),
+    "horizon|1|visee" to ProfilGachette(100, listOf(Curve.SMOOTHERSTEP)),
+    "cp2077|1|accel" to ProfilGachette(100, listOf(Curve.SINUSOIDAL))
+)
+
+/** Profil d'une action de gâchette dans un jeu : celui du jeu s'il en a un, sinon celui de l'action ; null pour « à fond ». */
+internal fun profilGachette(jeuId: String, side: Int, action: String): ProfilGachette? = PROFILS_JEU["$jeuId|$side|$action"] ?: PROFILS_ACTION[action]
+
+/** Points (tous les 10 %) de une ou deux formes de courbe appliquées l'une après l'autre ; sans forme, la droite. */
+internal fun pointsDeFormes(formes: List<Curve>): List<Pair<Int, Int>> {
+    fun points(c: Curve) = (0..10).map { it * 10 to (c.apply(it / 10f) * 100).toInt().coerceIn(0, 100) }
+    if (formes.isEmpty()) return points(Curve.LINEAR)
+    var p = points(formes[0])
+    for (c in formes.drop(1)) p = CurvePoints.even(CurvePoints.compose(p, points(c)))
+    return p
+}
+
+/** Préréglage de courbe de gâchette à enregistrer : son nom, et l'action dont il reprend la courbe (dans le jeu, ou hors jeu si jeuId est null). */
+internal class EntreePreset(val nom: String, val jeuId: String?, val side: Int, val action: ActionGachette)
+
+/**
+ * Tous les préréglages de courbe de gâchette de la carte « Action de chaque gâchette » : celui de chaque jeu, un par réglage de jeu (REGLAGES_GACHETTES, variantes comprises)
+ * et un par action hors jeu. Chaque nom est celui que la carte donne au préréglage quand on choisit l'entrée, donc choisir l'entrée remet le même préréglage.
+ */
+internal fun entreesPresetsGachettes(): List<EntreePreset> {
+    val liste = ArrayList<EntreePreset>()
+    for (g in JEUX_REGLAGE) {
+        if (OBJECTIFS_GACHETTES[g.id] == null) continue
+        val origine = reglagesOrigine(g)
+        for (side in 0..1) {
+            val cote = if (side == 0) "L2" else "R2"
+            ACTIONS_GACHETTE.firstOrNull { it.id == origine["act$side"] }?.let { liste.add(EntreePreset("${g.nom} · $cote", g.id, side, it)) }
+            for (r in REGLAGES_GACHETTES) {
+                if (r.jeu != g.id || r.side != side) continue
+                ACTIONS_GACHETTE.firstOrNull { it.id == r.base }?.let { liste.add(EntreePreset("${g.nom} — ${r.nom} · $cote", g.id, side, it)) }
+            }
+        }
+    }
+    for (side in 0..1) for (a in ACTIONS_GACHETTE) liste.add(EntreePreset("${a.nom} · ${if (side == 0) "L2" else "R2"}", null, side, a))
+    return liste
+}

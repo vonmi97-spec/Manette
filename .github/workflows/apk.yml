@@ -22,7 +22,6 @@ jobs:
           echo "SIGNING_KEY_FILE=$RUNNER_TEMP/cle.keystore" >> "$GITHUB_ENV"
           echo "SIGNING_PASSWORD=manetteconfig" >> "$GITHUB_ENV"
       - name: Tests des règles des jeux
-        continue-on-error: true
         run: |
           set -o pipefail
           gradle testDebugUnitTest --no-daemon --console=plain 2>&1 | tee test.log

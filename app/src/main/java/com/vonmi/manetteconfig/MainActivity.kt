@@ -147,6 +147,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scuf = ScufBle(applicationContext, this)
         loadNames()
         try { loadState() } catch (_: Throwable) { getSharedPreferences("etat", MODE_PRIVATE).edit().clear().apply() }
+        try { creerPreReglagesGachettesUneFois() } catch (_: Throwable) { }
         if (outNames.isEmpty()) { outNames[0x08] = "Croix"; saveNames() }
         inputManager = getSystemService(Context.INPUT_SERVICE) as InputManager
         window.decorView.setBackgroundColor(BG)
@@ -1457,7 +1458,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val version = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Throwable) { "?" }
         val v = mutableListOf<View>(
             title("🎯 Action de chaque gâchette"),
-            body("Choisis ce que fait chaque gâchette : la courbe et la course sont écrites dans la manette tout de suite. Version $version."),
+            body("Choisis ce que fait chaque gâchette : la courbe et la course sont écrites dans la manette tout de suite. Chaque entrée a aussi son préréglage de courbe, du même nom, dans la liste des préréglages de gâchette. Version $version."),
             repliable("ℹ️ Comment lire ces menus", listOf(body(
                 "• Une section par jeu (🎮) : « Préréglage du jeu » vient de son préréglage, les autres sont d'autres façons de jouer (avec une variante quand l'autre gâchette est tenue).\n" +
                 "• « Quand je tiens ou lâche… passe à » : une gâchette peut changer l'autre. « Quand je pousse ou relâche le stick… » : un stick peut changer la gâchette. « Rien » = aucune règle.")),
@@ -4060,7 +4061,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             else main.post { rebuildKeepScroll() }
             return
         }
-        val (seq, pts) = combinaisonPour(a.objectif)
+        // Course et courbe choisies pour cette action dans le catalogue de l'appli (profilGachette) : celles du jeu s'il y en a un, sinon celles de l'action ; « à fond » garde celles de son objectif
+        val profil = profilGachette(jeu?.id ?: "", side, a.id)
+        val (seq, pts) = if (profil != null) profil.formes to pointsDeFormes(profil.formes) else combinaisonPour(a.objectif)
         val lettres = listOf("A", "B", "C", "D")
         val ed = prefs.edit()
         for (i in 0..3) {
@@ -4091,7 +4094,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 }
             }
         }
-        val pct = courseObjectif(a.objectif)
+        val pct = profil?.course ?: courseObjectif(a.objectif)
         val cote = if (side == 0) "L2" else "R2"
         val nomA = if (jeu != null && raison == null) (reglage?.nom ?: nomActionJeu(jeu.id, side, a)) else nomAction(side, a)
         val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else "${jeu.nom} · $cote") else "$nomA · $cote"
@@ -4159,7 +4162,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val kind = if (stick) "" else "trig"
             for (side in 0..1) {
                 val objectif = if (side == 0) objectifs.first else objectifs.second
-                val (seq, pts) = combinaisonPour(objectif)
+                // Gâchette : course et courbe choisies pour l'action du jeu dans le catalogue de l'appli (profilGachette), sinon celles de l'objectif
+                val profilT = if (stick) null else profilGachette(g.id, side, actionPourJeu(g.id, side, objectif))
+                val (seq, pts) = if (profilT != null) profilT.formes to pointsDeFormes(profilT.formes) else combinaisonPour(objectif)
                 // Forme du stick adaptée à l'action : précis = cercle, équilibré = carré arrondi, réactif = carré
                 if (stick) {
                     val forme = formePour(objectif, side)
@@ -4184,7 +4189,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 ed.apply()
                 // Gâchette : la course suit l'action de la gâchette dans le jeu (réactif court, précis progressif)
                 if (!stick) {
-                    val pct = when (objectif) { "reactif" -> 10; "precis" -> 100; else -> 25 }
+                    val pct = profilT?.course ?: when (objectif) { "reactif" -> 10; "precis" -> 100; else -> 25 }
                     ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", actionPourJeu(g.id, side, objectif)).remove("valeurGachette_${pr}_$side").apply()
                     trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
                 }
@@ -4322,17 +4327,40 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
+    /** Courbe d'une action de gâchette (11 points) : celle de son profil dans le catalogue, sinon celle de son objectif (« à fond »). */
+    private fun pointsGachette(jeuId: String?, side: Int, a: ActionGachette): List<Pair<Int, Int>> =
+        profilGachette(jeuId ?: "", side, a.id)?.let { pointsDeFormes(it.formes) } ?: combinaisonPour(a.objectif).second
+
+    /** Enregistre le préréglage de courbe de chaque réglage de gâchette (liste de entreesPresetsGachettes), sans rien activer ; un préréglage du même nom est remplacé. */
+    private fun refairePreReglagesGachettes(): Int {
+        val liste = savedPresets(false)
+        val entrees = entreesPresetsGachettes()
+        for (e in entrees) {
+            liste.removeAll { it.first == e.nom }
+            liste.add(e.nom to pointsGachette(e.jeuId, e.side, e.action))
+        }
+        storePresets(false, liste)
+        return entrees.size
+    }
+
+    /** Une fois par version : crée les préréglages de toutes les gâchettes pour qu'ils soient déjà dans la liste, sans attendre qu'on choisisse chaque réglage. */
+    private fun creerPreReglagesGachettesUneFois() {
+        val prefs = getSharedPreferences("etat", MODE_PRIVATE)
+        if (prefs.getInt("presetsGachettesVersion", 0) >= 342) return
+        refairePreReglagesGachettes()
+        prefs.edit().putInt("presetsGachettesVersion", 342).apply()
+    }
+
     /** Recalcule, pour tous les jeux, la combinaison de chaque côté avec toutes les courbes et l'enregistre en préréglage nommé (sans l'activer). */
     private fun refairePreReglagesJeux(): Int {
-        var n = 0
-        for (g in JEUX_REGLAGE) for (stick in listOf(true, false)) {
-            val objectifs = (if (stick) OBJECTIFS_JEU else OBJECTIFS_GACHETTES)[g.id] ?: continue
+        var n = refairePreReglagesGachettes()
+        for (g in JEUX_REGLAGE) {
+            val objectifs = OBJECTIFS_JEU[g.id] ?: continue
             for (side in 0..1) {
-                val (_, pts) = combinaisonPour(if (side == 0) objectifs.first else objectifs.second)
-                val cote = if (stick) (if (side == 0) "Gauche" else "Droit") else (if (side == 0) "L2" else "R2")
-                val nom = "${g.nom} · $cote"
-                val liste = savedPresets(stick); liste.removeAll { it.first == nom }
-                liste.add(nom to pts); storePresets(stick, liste)
+                val objectif = if (side == 0) objectifs.first else objectifs.second
+                val nom = "${g.nom} · ${if (side == 0) "Gauche" else "Droit"}"
+                val liste = savedPresets(true); liste.removeAll { it.first == nom }
+                liste.add(nom to combinaisonPour(objectif).second); storePresets(true, liste)
                 n++
             }
         }
@@ -4562,7 +4590,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${it.resume}")) }
         vues.add(button("Refaire les préréglages de tous les jeux") {
             val n = refairePreReglagesJeux()
-            toast("$n préréglages de jeux refaits avec toutes les courbes")
+            toast("$n préréglages de jeux refaits (gâchettes : un par réglage)")
             rebuildKeepScroll()
         })
         return card(*vues.toTypedArray())
