@@ -1,0 +1,176 @@
+package com.vonmi.manetteconfig
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.Manifest
+import android.bluetooth.BluetoothManager
+import android.content.pm.PackageManager
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.hardware.input.InputManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONObject
+
+// Réglages de sticks par jeu : choix, règles, capuchons, pack Tournoi.
+
+internal fun MainActivity.nomStickObj(o: String): String = when (o) { "precis" -> "précis"; "equilibre" -> "équilibré"; else -> "vif" }
+
+internal fun MainActivity.capuchonType(pr: Int, side: Int): String? = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("capType_${pr}_$side", null)
+
+internal fun MainActivity.capuchonHauteur(pr: Int, side: Int): String? = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("capHaut_${pr}_$side", null)
+
+/**
+ * Décalage de la hauteur de la courbe selon la hauteur du stick : un stick court fait un grand mouvement pour un petit geste du pouce, donc courbe plus basse ;
+ * un stick long demande plus de débattement, donc courbe plus haute. Appliqué à toutes les courbes de ce stick (hypothèse à vérifier en jeu).
+ */
+internal fun MainActivity.ajusteHauteur(pr: Int, side: Int): Int = when (capuchonHauteur(pr, side)) { "court" -> -6; "long" -> 6; else -> 0 }
+
+/** Décalage selon le type : le concave cale le pouce (courbe un peu plus haute), le creux un peu moins, le dôme laisse glisser pour les corrections fines (plus basse). */
+internal fun MainActivity.ajusteType(type: String?): Int = when (type) { "concave" -> 4; "creux" -> 2; "dome" -> -4; else -> 0 }
+
+internal fun MainActivity.nomType(type: String?): String = when (type) { "concave" -> "concave"; "dome" -> "dôme"; "creux" -> "creux"; else -> "" }
+
+/** Préréglage d'un jeu avec son changement automatique (id « auto ») : la base du jeu, et une variante quand L2 / R2 est tenue ou que l'autre stick est poussé. Remplit les menus « Quand je… passe à ». */
+internal fun MainActivity.autoJeu(jeu: String, side: Int): ReglageStick {
+    val g = reglesDefaut(jeu, side)
+    val base = OBJECTIFS_JEU[jeu]?.let { if (side == 0) it.first else it.second } ?: "equilibre"
+    return ReglageStick(jeu, side, "auto", "préréglage du jeu avec changements automatiques (L2 : ${nomStickObj(g[0])}, R2 : ${nomStickObj(g[1])}, autre stick : ${nomStickObj(g[2])})", base, null, null, 0, g)
+}
+
+/** Préréglage d'un jeu pour un type de capuchon (id « cap_concave », « cap_dome » ou « cap_creux ») : objectif et variante propres au jeu, décalage de courbe propre au type. */
+internal fun MainActivity.capJeu(jeu: String, side: Int, type: String, desc: String, base: String, declencheur: Int? = null, variante: String? = null) =
+    ReglageStick(jeu, side, "cap_$type", "stick ${nomType(type)} : $desc", base, declencheur, variante, ajusteType(type),
+        (0..2).map { d -> if (d == declencheur && variante != null) variante else reglesDefaut(jeu, side)[d] })
+
+/** Tir ultra précis pour un type de capuchon : courbe un cran plus douce que « Précis » (en plus du décalage du type), aucun changement automatique. */
+internal fun MainActivity.capUltra(jeu: String, side: Int, type: String) =
+    ReglageStick(jeu, side, "cap_$type", "stick ${nomType(type)} : tir ultra précis, rien ne change pendant le tir", "precis", null, null, ajusteType(type) - 6, null)
+
+/**
+ * Réglage de stick par identifiant : celui de la liste, ou « cap » = le préréglage du jeu adapté au type de capuchon choisi pour ce stick (null tant que le type n'est pas choisi).
+ */
+internal fun MainActivity.reglageDe(jeuId: String, side: Int, reglageId: String): ReglageStick? {
+    REGLAGES_STICKS.firstOrNull { it.jeu == jeuId && it.side == side && it.id == reglageId }?.let { return it }
+    if (reglageId != "cap") return null
+    val type = capuchonType(scufProfile, side) ?: return null
+    REGLAGES_STICKS.firstOrNull { it.jeu == jeuId && it.side == side && it.id == "cap_$type" }?.let { return it }
+    val o = OBJECTIFS_JEU[jeuId] ?: return null
+    return ReglageStick(jeuId, side, "cap", "adapté à mon stick ${nomType(type)}", if (side == 0) o.first else o.second, null, null, ajusteType(type))
+}
+
+/** Réglage de stick d'un jeu pour un pack (null = préréglage du jeu) : celui du pack, sinon celui du type de capuchon, sinon les changements automatiques du jeu. */
+internal fun MainActivity.reglageStickPack(g: JeuReglage, side: Int, pack: PackJeu?): ReglageStick? {
+    val rid0 = (if (side == 0) pack?.sg else pack?.sd).orEmpty()
+    val rid = if (rid0.isEmpty()) (if (capuchonType(scufProfile, side) != null) "cap" else (STICK_DEFAUT_JEU["${g.id}|$side"] ?: "auto")) else rid0
+    return reglageDe(g.id, side, rid)
+}
+
+internal fun MainActivity.regleStickDe(valeur: String, side: Int): RegleStick? {
+    ACTIONS_STICK.firstOrNull { it.id == valeur }?.let { return RegleStick(it.id, null, null, it.nom) }
+    val rid = valeur.substringAfter(":", "")
+    val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == valeur.substringBefore(":") } ?: return null
+    if (rid.isEmpty()) return null
+    if (rid == "base") return baseStickDuJeu(jeu.id, side)?.let { RegleStick(it, jeu, null, "${jeu.nom} — préréglage du jeu") }
+    val r = reglageDe(jeu.id, side, rid) ?: return null
+    return RegleStick(r.base, jeu, r, "${jeu.nom} — ${r.nom}")
+}
+
+/** Valeur de règle d'une entrée de stick : « jeu:réglage » ; le préréglage d'un jeu et ses changements automatiques sont « jeu:base ». */
+internal fun MainActivity.cleStick(jeuId: String, reglage: ReglageStick?): String = "$jeuId:${if (reglage == null || reglage.id == "auto") "base" else reglage.id}"
+
+/**
+ * Entrée 🎮 du jeu qui correspond à une action de stick, pour remplir un menu : le préréglage du jeu si c'est sa base, sinon un réglage du jeu de même base
+ * (celui de la source d'abord, puis un réglage simple) ; l'action seule s'il n'y en a pas.
+ */
+internal fun MainActivity.cleStickPourAction(jeuId: String, side: Int, action: String?, source: Int): String? {
+    if (action == null) return null
+    if (baseStickDuJeu(jeuId, side) == action) return "$jeuId:base"
+    val candidats = REGLAGES_STICKS.filter { it.jeu == jeuId && it.side == side && it.base == action && !it.id.startsWith("auto") && !it.id.startsWith("cap_") && it.id != "tournoi" }
+    val r = candidats.firstOrNull { it.declencheur == source } ?: candidats.firstOrNull { it.declencheur == null } ?: candidats.firstOrNull()
+    return if (r != null) "$jeuId:${r.id}" else action
+}
+
+internal fun MainActivity.regleGachetteDe(valeur: String, cible: Int): RegleGachette? {
+    ACTIONS_GACHETTE.firstOrNull { it.id == valeur }?.let { return RegleGachette(it.id, null, null, nomAction(cible, it)) }
+    val rid = valeur.substringAfter(":", "")
+    val jeu = JEUX_REGLAGE.firstOrNull { it.id == valeur.substringBefore(":") } ?: return null
+    if (rid.isEmpty()) return null
+    if (rid == "base") return reglagesOrigine(jeu)["act$cible"]?.let { RegleGachette(it, jeu, null, "${jeu.nom} — préréglage du jeu") }
+    val r = REGLAGES_GACHETTES.firstOrNull { it.jeu == jeu.id && it.side == cible && it.id == rid } ?: return null
+    return RegleGachette(r.base, jeu, r, "${jeu.nom} — ${r.nom}")
+}
+
+/** Remplit tout de suite les menus « Quand je… passe à » des sticks pour un jeu et un pack : préférences seulement, sans attendre la lecture de la manette. */
+internal fun MainActivity.remplirReglesSticks(g: JeuReglage, pack: PackJeu?) {
+    val pr = scufProfile
+    val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
+    for (side in 0..1) {
+        val r = reglageStickPack(g, side, pack)
+        ed.putString("reglageStick_${pr}_$side", g.id + (r?.let { ":" + it.id } ?: ""))
+        ecrireReglesStick(ed, pr, side, g.id, r, true)
+    }
+    ed.apply()
+}
+
+/**
+ * Écrit les règles d'un stick (menus « Quand je… passe à ») : une action par source (L2, R2, l'autre stick), relâchée = retour à la base du réglage.
+ * « completer » remplit les sources que le réglage ne prévoit pas avec les changements automatiques du jeu : aucun menu ne reste à « Rien » à l'activation d'un jeu.
+ */
+internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, reglage: ReglageStick?, completer: Boolean) {
+    // Stick sans règles (ex. les rapports de F1) : les menus « Quand je… passe à » sont vidés
+    if ("$jeuId|$side" in STICKS_SANS_REGLES || (reglage != null && "$jeuId|$side|${reglage.id}" in REGLAGES_SANS_REGLES)) {
+        for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
+        ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side")
+        return
+    }
+    val rg = reglage?.regles
+    val defaut = if (completer && reglage != null && REGLES_DEFAUT.containsKey("$jeuId|$side")) reglesDefaut(jeuId, side) else null
+    fun varianteDe(src: Int): String? = (rg?.getOrNull(src) ?: (if (reglage != null && reglage.declencheur == src) reglage.variante else null) ?: defaut?.getOrNull(src))
+        ?.let { cleStickPourAction(jeuId, side, it, src) }
+    // Relâché : retour à l'entrée elle-même (son décalage de courbe est gardé)
+    val retour = reglage?.let { cleStick(jeuId, it) }
+    for (src in 0..1) {
+        val variante = varianteDe(src)
+        val kT = "sTient_${pr}_${src}_$side"; val kR = "sRelache_${pr}_${src}_$side"
+        if (variante != null) ed.putString(kT, variante).putString(kR, retour) else ed.remove(kT).remove(kR)
+    }
+    // Déclencheur « l'autre stick poussé » : la variante quand il est poussé, l'entrée elle-même quand il est relâché
+    val kP = "sPousse_${pr}_$side"; val kRe = "sRepos_${pr}_$side"
+    val varP = varianteDe(2)
+    if (varP != null) ed.putString(kP, varP).putString(kRe, retour) else ed.remove(kP).remove(kRe)
+}
+
+/**
+ * Réglage « tournoi » du stick gauche : celui du pack (vif, précis quand L2 ou R2 est tenue) avec, en plus, le changement automatique de l'autre stick (précis quand il est poussé).
+ * Il porte les trois sources à la fois (L2, R2, autre stick) ; la source que le pack ne règle pas garde le changement automatique du jeu.
+ */
+internal fun MainActivity.reglagesTournoi(): List<ReglageStick> = mapOf("fc24" to "vifjockey", "dav" to "vifvisee", "w3" to "vifparade", "nba2k26" to "vifprotec", "swo" to "vifvisee", "horizon" to "vifarc", "cp2077" to "vifvisee").mapNotNull { (jeu, rid) ->
+    val v = REGLAGES_STICKS_BASE.firstOrNull { it.jeu == jeu && it.side == 0 && it.id == rid } ?: return@mapNotNull null
+    val d = v.declencheur ?: return@mapNotNull null
+    val jeuxRegles = reglesDefaut(jeu, 0)
+    val regles = List(3) { s -> if (s == d) (v.variante ?: v.base) else if (s == 2) "precis" else jeuxRegles[s] }
+    ReglageStick(jeu, 0, "tournoi", "Tournoi : ${v.nom.substringBefore(" (")}, précis aussi quand l'autre stick est poussé", v.base, null, null, 0, regles)
+}
+
+internal fun MainActivity.plusVifStick(x: String) = if (x == "precis") "equilibre" else "reactif"

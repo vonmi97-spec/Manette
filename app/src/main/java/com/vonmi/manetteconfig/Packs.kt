@@ -1,0 +1,109 @@
+package com.vonmi.manetteconfig
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.Manifest
+import android.bluetooth.BluetoothManager
+import android.content.pm.PackageManager
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.hardware.input.InputManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONObject
+
+// Packs par jeu : choix, application, pack par défaut du profil.
+
+internal fun MainActivity.packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
+
+/** Pack choisi pour un jeu (null = préréglage du jeu). */
+/**
+ * Le préréglage du jeu avec ce que le pack ajoute : zones mortes et sensibilité des sticks, zones mortes des gâchettes, calculées sur l'objectif
+ * que le pack donne à chaque stick et à chaque gâchette (un pack Compétitif aux sticks vifs a donc des zones plus larges et la sensibilité Réactive,
+ * un pack Précision aux courbes douces des zones plus fines). La course vient de l'action de la gâchette, posée par le pack.
+ * Le stick droit de F1 (les rapports) garde sa zone et sa sensibilité.
+ */
+internal fun MainActivity.jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReglage {
+    if (pack == null) return g
+    val zones = g.zones.copyOf(); val sens = g.sens.copyOf()
+    for (side in 0..1) {
+        if (!(g.id == "f1" && side == 1)) {
+            val objStick = reglageStickPack(g, side, pack)?.base ?: baseStickDuJeu(g.id, side)
+            if (objStick != null) { zones[side] = zoneStickObjectif(objStick); sens[side] = sensStickObjectif(objStick) }
+        }
+        val rid = if (side == 0) pack.l2 else pack.r2
+        val action = REGLAGES_GACHETTES.firstOrNull { it.jeu == g.id && it.side == side && it.id == rid }?.base ?: reglagesOrigine(g)["act$side"]
+        ACTIONS_GACHETTE.firstOrNull { it.id == action }?.let { zones[2 + side] = zoneGachetteObjectif(it.objectif) }
+    }
+    return JeuReglage(g.id, g.nom, g.emoji, g.courbes, zones, sens, g.course)
+}
+
+/** Réglage du jeu avec son pack, comme à l'activation : base du jeu ajustée au pack, puis le pack lui-même une fois les écritures de base finies. */
+internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
+    val pr = scufProfile
+    jeuReglageInterne(jeuAjusteAuPack(g, pk))
+    remplirReglesSticks(g, pk)
+    main.postDelayed({ if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }, 6500)
+}
+
+internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
+    // Rien de choisi pour ce profil : le pack du profil. « jeu » = choix explicite du préréglage du jeu seul (aucun pack).
+    val defaut = packParDefaut(scufProfile)
+    val id = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null) ?: defaut
+    // Un pack qui n'existe plus (ex. Dynamique, Confort) est remplacé par le pack du profil, ou par Tournoi
+    return PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == id }
+        ?: (if (id == "jeu") null else PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == defaut } ?: PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == "tournoi" })
+}
+
+/** Pack d'un jeu quand aucun n'a été choisi pour le profil : profil 1 = Tournoi, profil 2 = Compétitif, profil 3 = Précision. */
+internal fun MainActivity.packParDefaut(profil: Int) = when (profil) { 1 -> "competitif"; 2 -> "precision"; else -> "tournoi" }
+
+/**
+ * Règle d'un coup les deux sticks et L2 / R2 d'un jeu selon un pack (null = préréglage du jeu) : tout est préparé, puis une seule écriture dans la manette.
+ */
+internal fun MainActivity.packAppliquer(g: JeuReglage, pack: PackJeu?, essai: Int = 0) {
+    if (essai == 0) remplirReglesSticks(g, pack)
+    if (!layersReady()) {
+        if (scuf.ready && essai < 3) main.postDelayed({ packAppliquer(g, pack, essai + 1) }, 3000)
+        return
+    }
+    for (side in 0..1) {
+        // Un stick que le pack ne fixe pas suit le préréglage du jeu : réglage de son type de capuchon s'il est choisi, sinon préréglage du jeu avec ses changements automatiques
+        val r = reglageStickPack(g, side, pack)
+        val base = r?.base ?: OBJECTIFS_JEU[g.id]?.let { if (side == 0) it.first else it.second } ?: "equilibre"
+        actionStickAppliquer(side, base, jeuId = g.id, reglageId = r?.id, sansEcriture = true, completer = true)
+    }
+    for (side in 0..1) {
+        val rid = (if (side == 0) pack?.l2 else pack?.r2).orEmpty()
+        val r = REGLAGES_GACHETTES.firstOrNull { it.jeu == g.id && it.side == side && it.id == rid }
+        actionGachetteAppliquer(side, r?.base ?: reglagesOrigine(g)["act$side"], jeuId = g.id, reglageId = r?.id, sansEcriture = true, completer = true)
+    }
+    saveState()
+    verifSilencieuse = true
+    applyLayers()
+    val nomPack = "${g.nom} — pack ${pack?.nom ?: "préréglage du jeu"}"
+    dernierChangementStick = "$nomPack à ${heure()}"
+    dernierChangementGachette = "$nomPack à ${heure()}"
+    setStreams(modeFor(currentTab))
+    main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
+}

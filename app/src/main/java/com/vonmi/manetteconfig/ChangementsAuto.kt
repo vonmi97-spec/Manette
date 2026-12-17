@@ -1,0 +1,542 @@
+package com.vonmi.manetteconfig
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.Manifest
+import android.bluetooth.BluetoothManager
+import android.content.pm.PackageManager
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.hardware.input.InputManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import org.json.JSONObject
+
+// Changements automatiques de réglage (gâchette tenue, autre stick poussé) et combinaison des formes.
+
+internal fun MainActivity.heure(): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.FRANCE).format(java.util.Date())
+
+/** Ligne d'état de la carte « Action de chaque gâchette » : valeurs en direct et dernier changement automatique. */
+internal fun MainActivity.majInfoSuivi(force: Boolean = false) {
+    val t = suiviInfo ?: return
+    val now = System.currentTimeMillis()
+    if (!force && now - infoMaj < 150) return
+    infoMaj = now
+    val etat = if (now - dernierSignal < 3000) "signal des gâchettes reçu"
+        else "aucun signal des gâchettes : la manette n'est pas connectée à l'appli (Bluetooth)"
+    t.text = "L2 ${(gachetteVal[0] * 100).toInt()} % · R2 ${(gachetteVal[1] * 100).toInt()} % — $etat\nDernier changement : $dernierChangementGachette"
+}
+
+/**
+ * Suit L2 et R2 par le flux Bluetooth de l'appli avec la manette (celui des barres de la page Gâchettes).
+ * Tenue : l'autre gâchette passe à l'action « quand je tiens » ; lâchée : à l'action « quand je lâche ».
+ * Seuils 35 % (tenue) et 10 % (lâchée) pour éviter les rebonds.
+ */
+internal fun MainActivity.suiviGachettes() {
+    for (s in 0..1) {
+        val v = gachetteVal[s]
+        val tenue = v > 0.35f
+        val lachee = v < 0.10f
+        val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+        val pr = scufProfile
+        if (!gachetteTenue[s]) {
+            if (!tenue) continue
+            gachetteTenue[s] = true
+            prefs.getString("tient_${pr}_$s", null)?.let { demanderAction(1 - s, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
+            for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
+        } else if (lachee) {
+            gachetteTenue[s] = false
+            prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, gachetteGardee(1 - s) ?: it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
+            for (st in 0..1) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> demanderStick(st, regleEncoreTenue(st) ?: rel, "relâchement de ${if (s == 0) "L2" else "R2"}") }
+        }
+    }
+}
+
+/** Action qu'un stick garde parce qu'une autre source (L2, R2 ou l'autre stick) est encore tenue ; null si aucune. Évite de revenir à la base alors qu'on tient toujours une autre gâchette. */
+internal fun MainActivity.regleEncoreTenue(st: Int): String? {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    for (src in 0..1) if (gachetteTenue[src]) prefs.getString("sTient_${pr}_${src}_$st", null)?.let { return it }
+    if (autreStickPousse[1 - st]) prefs.getString("sPousse_${pr}_$st", null)?.let { return it }
+    return null
+}
+
+/** Action qu'une gâchette garde parce qu'une autre source est encore active (l'autre gâchette tenue, ou un stick poussé qui a une règle pour elle) ; null si aucune. */
+internal fun MainActivity.gachetteGardee(c: Int): String? {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    if (gachetteTenue[1 - c]) prefs.getString("tient_${pr}_${1 - c}", null)?.let { return it }
+    for (src in 0..1) if (autreStickPousse[src]) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { return it }
+    return null
+}
+
+/**
+ * Suivi du mouvement des sticks : quand un stick est poussé (plus de 50 % pendant 0,3 s) ou revient au repos (moins de 15 % pendant 0,5 s),
+ * l'autre stick passe à l'action prévue (réglages sPousse_ et sRepos_ du stick visé). Les seuils et les délais évitent de changer à chaque va-et-vient.
+ */
+internal fun MainActivity.suiviSticks(amplitude: FloatArray) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    val maintenant = System.currentTimeMillis()
+    for (src in 0..1) {
+        val cible = 1 - src
+        val nom = if (src == 0) "gauche" else "droit"
+        val franchi = if (!autreStickPousse[src]) amplitude[src] > 0.5f else amplitude[src] < 0.15f
+        if (!franchi) { autreStickDepuis[src] = 0L; continue }
+        if (autreStickDepuis[src] == 0L) autreStickDepuis[src] = maintenant
+        val delais = delaisSticksMs()
+        if (maintenant - autreStickDepuis[src] < (if (autreStickPousse[src]) delais.second else delais.first)) continue
+        autreStickDepuis[src] = 0L
+        autreStickPousse[src] = !autreStickPousse[src]
+        if (autreStickPousse[src]) {
+            prefs.getString("sPousse_${pr}_$cible", null)?.let { demanderStick(cible, it, "stick $nom poussé") }
+            for (c in 0..1) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { if (!(gachetteTenue[1 - c] && prefs.contains("tient_${pr}_${1 - c}"))) demanderAction(c, it, "stick $nom poussé") }
+        } else {
+            prefs.getString("sRepos_${pr}_$cible", null)?.let { rep -> demanderStick(cible, regleEncoreTenue(cible) ?: rep, "stick $nom relâché") }
+            for (c in 0..1) prefs.getString("gRepos_${pr}_${src}_$c", null)?.let { rep -> demanderAction(c, gachetteGardee(c) ?: rep, "stick $nom relâché") }
+        }
+    }
+}
+
+/** Demande l'action d'un stick, dans la même file que les gâchettes (une écriture toutes les 2,5 s au plus). */
+internal fun MainActivity.demanderStick(side: Int, id: String, raison: String) {
+    stickVoulu[side] = id; raisonStick[side] = raison
+    appliquerVoulues()
+}
+
+/**
+ * Applique à un stick l'action choisie (précis, équilibré, vif) : couches de courbe, forme et préréglage nommé, puis écrit dans la manette (codes connus seulement).
+ * id = null : l'action est détachée, les réglages actuels restent. Un choix explicite peut être le réglage d'un jeu, avec sa variante quand une gâchette est tenue.
+ */
+internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false, completer: Boolean = false) {
+    val pr = scufProfile
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val a = ACTIONS_STICK.firstOrNull { it.id == id }
+    if (a == null) { prefs.edit().remove("actionStick_${pr}_$side").remove("valeurStick_${pr}_$side").also { if (raison == null) it.remove("reglageStick_${pr}_$side") }.apply(); return }
+    val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
+    val reglage = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
+    if (!layersReady(avertir = raison == null)) {
+        // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
+        if (scuf.ready && essai < 3) main.postDelayed({ actionStickAppliquer(side, id, essai + 1, raison, jeuId, reglageId, sansEcriture, completer) }, 3000)
+        else main.post { rebuildKeepScroll() }
+        return
+    }
+    // Courbes de ce stick dans ce jeu, prises dans les courbes ajoutées à l'appli (profilStick) ; sans profil, celles de l'objectif
+    val formesStick = profilStick(jeu?.id ?: "", side, a.id)
+    val (seq, pts) = if (formesStick != null) formesStick to pointsDeFormes(formesStick) else combinaisonPour(a.id)
+    val ajuste = (reglage?.ajuste ?: 0) + ajusteHauteur(pr, side)
+    val lettres = listOf("A", "B", "C", "D")
+    val ed = prefs.edit()
+    for (i in 0..3) {
+        val l = lettres[i]
+        ed.putInt("curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
+            .putBoolean("curveOn${l}_${pr}_$side", true)
+            .putInt("curveH${l}_${pr}_$side", if (i == 0) (hauteurPour(a.id) + ajuste).coerceIn(-20, 20) else 0)
+    }
+    // Choix explicite : le réglage de jeu est retenu pour ce stick, avec la variante quand une gâchette est tenue
+    if (raison == null) {
+        if (jeu != null) ed.putString("reglageStick_${pr}_$side", jeu.id + (reglage?.let { ":" + it.id } ?: "")) else ed.remove("reglageStick_${pr}_$side")
+        if (jeu != null) {
+            ecrireReglesStick(ed, pr, side, jeu.id, reglage, completer)
+        }
+    }
+    val forme = formePour(a.id, side)
+    val cote = if (side == 0) "Gauche" else "Droit"
+    val nomA = if (jeu != null) (reglage?.nom ?: "préréglage ${jeu.nom} (${a.nom})") else a.nom
+    val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else nomPresetJeu(jeu, side, true)) else "${a.nom} · $cote"
+    ed.putInt("formeStick_${pr}_$side", forme).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
+        .putString("presetNom_${pr}_s$side", nom).putInt("presetForme_$nom", forme).apply()
+    saveStickPreset(side, pts)
+    val liste = savedPresets(true); liste.removeAll { it.first == nom }
+    liste.add(nom to pts); storePresets(true, liste)
+    presetSel.remove("s$side")
+    majDiagonale(side)
+    if (!sansEcriture) {
+        saveState(); verifSilencieuse = true
+        ecritureMinimale = raison != null
+        try { applyLayers() } finally { ecritureMinimale = false }
+    }
+    dernierChangementStick = "${if (side == 0) "stick gauche" else "stick droit"} → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "") + (capuchonHauteur(pr, side)?.let { " [stick $it]" } ?: "")
+    if (jeu != null && raison == null) setStreams(modeFor(currentTab))
+    if (!sansEcriture) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500) }
+}
+
+/** Demande l'action pour une gâchette ; un changement toutes les 2,5 s au plus (ménage la manette), le dernier demandé est gardé. */
+internal fun MainActivity.demanderAction(side: Int, id: String, raison: String) {
+    actionVoulue[side] = id; raisonAuto[side] = raison
+    appliquerVoulues()
+}
+
+/** Jeux activés pour ce profil, avec leur vitesse conseillée. */
+internal fun MainActivity.jeuxActifsVitesse(): List<Pair<JeuReglage, Int>> =
+    JEUX_REGLAGE.filter { jeuReglageActif(it, scufProfile) }.mapNotNull { g -> VITESSE_JEU[g.id]?.let { g to it } }
+
+/** Vitesse choisie à la main dans les cartes Sticks et Gâchettes ; null = selon le jeu activé. */
+internal fun MainActivity.vitesseChoisie(): Int? = getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("vitesseAuto", -1).takeIf { it in 0..3 }
+
+/** Vitesse appliquée : celle choisie à la main, sinon la plus rapide des jeux activés, sinon rapide. */
+internal fun MainActivity.vitesseAuto(): Int = vitesseChoisie() ?: (jeuxActifsVitesse().maxOfOrNull { it.second } ?: 2)
+
+/** Pause minimale entre deux changements automatiques (gâchettes et sticks) ; en plus, la manette doit avoir fini d'écrire le changement précédent. */
+internal fun MainActivity.pauseAutoMs(): Long = longArrayOf(1000L, 500L, 250L, 80L)[vitesseAuto()]
+
+/** Temps qu'un stick doit rester poussé, puis relâché, pour être pris en compte (évite de changer à chaque va-et-vient). */
+internal fun MainActivity.delaisSticksMs(): Pair<Long, Long> = when (vitesseAuto()) { 0 -> 300L to 500L; 1 -> 200L to 350L; 2 -> 120L to 250L; else -> 60L to 150L }
+
+internal fun MainActivity.vitesseAutoViews(): List<View> {
+    val niveaux = listOf("Selon le jeu activé (recommandé)", "Prudent : 1 s entre deux changements", "Normal : 0,5 s", "Rapide : 0,25 s", "Maximum : dès que la manette a fini")
+    val idx = (vitesseChoisie() ?: -1) + 1
+    val actifs = jeuxActifsVitesse()
+    val info = when {
+        vitesseChoisie() != null -> "Vitesse choisie : ${NOMS_VITESSE[vitesseAuto()]}."
+        actifs.isEmpty() -> "Aucun jeu activé : vitesse Rapide."
+        else -> "Vitesse appliquée : ${NOMS_VITESSE[vitesseAuto()]} (" + actifs.joinToString(", ") { "${it.first.nom} : ${NOMS_VITESSE[it.second].lowercase()}" } + ")."
+    }
+    return listOf(label("Vitesse des changements automatiques"), spinner(niveaux, idx) { k ->
+        if (k == idx) return@spinner
+        getSharedPreferences("etat", Context.MODE_PRIVATE).edit().apply { if (k == 0) remove("vitesseAuto") else putInt("vitesseAuto", k - 1) }.apply()
+        rebuildKeepScroll()
+    }, body(info))
+}
+
+internal fun MainActivity.appliquerVoulues() {
+    val now = System.currentTimeMillis()
+    val attente = pauseAutoMs() - (now - dernierAuto)
+    if (attente > 0) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, attente); return }
+    // La manette doit avoir fini d'écrire le changement précédent (1,5 s d'attente au plus, au cas où l'envoi resterait bloqué)
+    if (!scuf.inactif() && now - dernierAuto < 1500L) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 40); return }
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    for (s in 0..1) {
+        val valeur = actionVoulue[s] ?: continue
+        actionVoulue[s] = null
+        val rg = regleGachetteDe(valeur, s)
+        val derniere = prefs.getString("valeurGachette_${scufProfile}_$s", null)
+        if (!scuf.ready || rg == null || (prefs.getString("actionGachette_${scufProfile}_$s", null) == rg.action && (derniere == null || derniere == valeur))) continue
+        dernierAuto = now
+        actionGachetteAppliquer(s, rg.action, raison = raisonAuto[s], jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
+        // Une seule écriture à la fois : l'autre gâchette attend le prochain créneau
+        if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, pauseAutoMs()) }
+        return
+    }
+    for (s in 0..1) {
+        val valeur = stickVoulu[s] ?: continue
+        stickVoulu[s] = null
+        val rg = regleStickDe(valeur, s)
+        val derniere = prefs.getString("valeurStick_${scufProfile}_$s", null)
+        if (!scuf.ready || rg == null || (prefs.getString("actionStick_${scufProfile}_$s", null) == rg.action && (derniere == null || derniere == valeur))) continue
+        dernierAuto = now
+        actionStickAppliquer(s, rg.action, raison = raisonStick[s], jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
+        if (actionVoulue.any { it != null } || stickVoulu.any { it != null }) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, pauseAutoMs()) }
+        return
+    }
+}
+
+/** Nom d'une action pour une gâchette : celui du dernier jeu activé s'il en a un, sinon le nom général. */
+internal fun MainActivity.nomAction(side: Int, a: ActionGachette): String {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    // Le réglage de jeu choisi pour cette gâchette, sinon le dernier jeu activé
+    val jeu = (prefs.getString("reglageGachette_${scufProfile}_$side", null) ?: prefs.getString("jeuGachettes_$scufProfile", null))?.substringBefore(":")
+    return nomActionJeu(jeu, side, a)
+}
+
+/**
+ * Applique à une gâchette l'action choisie : couches de courbe, course et préréglage nommé, puis écrit dans la manette (codes connus seulement).
+ * id = null : l'action est détachée, les réglages actuels restent et se modifient à la main.
+ */
+internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai: Int = 0, raison: String? = null, jeuId: String? = null, reglageId: String? = null, sansEcriture: Boolean = false, completer: Boolean = false) {
+    val pr = scufProfile
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val a = ACTIONS_GACHETTE.firstOrNull { it.id == id }
+    if (a == null) { prefs.edit().remove("actionGachette_${pr}_$side").remove("valeurGachette_${pr}_$side").also { if (raison == null) it.remove("reglageGachette_${pr}_$side") }.apply(); return }
+    val jeu = JEUX_REGLAGE.firstOrNull { it.id == jeuId }
+    val reglage = if (jeu != null && reglageId != null) REGLAGES_GACHETTES.firstOrNull { it.jeu == jeu.id && it.side == side && it.id == reglageId } else null
+    if (!layersReady(avertir = raison == null)) {
+        // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
+        if (scuf.ready && essai < 3) main.postDelayed({ actionGachetteAppliquer(side, id, essai + 1, raison, jeuId, reglageId, sansEcriture, completer) }, 3000)
+        else main.post { rebuildKeepScroll() }
+        return
+    }
+    // Course et courbe choisies pour cette action dans le catalogue de l'appli (profilGachette) : celles du jeu s'il y en a un, sinon celles de l'action ; « à fond » garde celles de son objectif
+    val profil = profilGachette(jeu?.id ?: "", side, a.id)
+    val (seq, pts) = if (profil != null) profil.formes to pointsDeFormes(profil.formes) else combinaisonPour(a.objectif)
+    val lettres = listOf("A", "B", "C", "D")
+    val ed = prefs.edit()
+    for (i in 0..3) {
+        val l = lettres[i]
+        ed.putInt("trigcurve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
+            .putBoolean("trigcurveOn${l}_${pr}_$side", true)
+            .putInt("trigcurveH${l}_${pr}_$side", 0)
+    }
+    // Choix explicite : le réglage de jeu est retenu pour cette gâchette, avec les règles du préréglage qui la font changer (l'autre gâchette tenue ou lâchée)
+    if (raison == null) {
+        if (jeu != null) ed.putString("reglageGachette_${pr}_$side", jeu.id + (reglage?.let { ":" + it.id } ?: "")) else ed.remove("reglageGachette_${pr}_$side")
+        if (jeu != null) {
+            // Règles qui font changer cette gâchette quand l'autre est tenue ou lâchée : celles du réglage choisi, sinon celles du préréglage du jeu
+            val o = reglagesOrigine(jeu)
+            // « completer » : un réglage sans variante prend celle du préréglage du jeu (à l'activation d'un jeu, aucun menu ne reste à « Rien »)
+            val propre = reglage?.variante
+            val tientR = if (reglage == null) o["tient${1 - side}"] else propre ?: (if (completer) o["tient${1 - side}"] else null)
+            val relacheR = if (reglage == null) o["relache${1 - side}"] else if (propre != null) reglage.base else (if (completer) o["relache${1 - side}"] else null)
+            val tientC = cleGachettePourAction(jeu, side, tientR)
+            // Relâché : retour à l'entrée elle-même quand le réglage a une variante, sinon à l'action de base du jeu
+            val relacheC = if (reglage != null && propre != null) "${jeu.id}:${reglage.id}" else cleGachettePourAction(jeu, side, relacheR)
+            for ((c, v) in listOf("tient" to tientC, "relache" to relacheC)) { val k = "${c}_${pr}_${1 - side}"; if (v != null) ed.putString(k, v) else ed.remove(k) }
+            // Stick gauche poussé : la règle du jeu, pour le préréglage comme pour chaque autre réglage et pack (chacun part de son propre cran)
+            val dep = stickGachetteJeu(jeu, side, reglage)
+            for (src in 0..1) {
+                val kP = "gPousse_${pr}_${src}_$side"; val kR = "gRepos_${pr}_${src}_$side"
+                if (src == 0 && dep != null) ed.putString(kP, dep.first).putString(kR, dep.second) else ed.remove(kP).remove(kR)
+            }
+        }
+    }
+    val pct = profil?.course ?: courseObjectif(a.objectif)
+    val cote = if (side == 0) "L2" else "R2"
+    val nomA = if (jeu != null && raison == null) (reglage?.nom ?: nomActionJeu(jeu.id, side, a)) else nomAction(side, a)
+    val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else nomPresetJeu(jeu, side, false)) else "$nomA · $cote"
+    val nomAff = if (jeu != null) (reglage?.nom ?: nomActionJeu(jeu.id, side, a)) else nomA
+    ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", a.id).putString("valeurGachette_${pr}_$side", if (jeu != null) "${jeu.id}:${reglage?.id ?: "base"}" else a.id)
+        .putString("presetNom_${pr}_t$side", nom).apply()
+    trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
+    saveTrigPreset(side, pts)
+    val liste = savedPresets(false); liste.removeAll { it.first == nom }
+    liste.add(nom to pts); storePresets(false, liste)
+    presetSel.remove("t$side")
+    if (!sansEcriture) {
+        saveState(); verifSilencieuse = true
+        ecritureMinimale = raison != null
+        try { applyLayers() } finally { ecritureMinimale = false }
+    }
+    dernierChangementGachette = "$cote → $nomAff à ${heure()}" + (raison?.let { " ($it)" } ?: "")
+    majInfoSuivi(true)
+    if (jeu != null && raison == null) setStreams(modeFor(currentTab))
+    if (!sansEcriture) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500) }
+}
+
+/** Meilleure association (1 à 4 couches, sans les paliers) pour un objectif, d'après les sorties à 25, 50 et 75 %. */
+internal fun MainActivity.combinaisonPour(objectif: String): Pair<List<Curve>, List<Pair<Int, Int>>> {
+    // Courbe cible complète (0 à 100 %) : chaque combinaison est jugée sur les 101 valeurs de sortie, pas sur quelques points
+    val points = when (objectif) {
+        "precis" -> listOf(0 to 0, 10 to 2, 25 to 5, 50 to 20, 75 to 50, 90 to 85, 100 to 100)
+        "reactif" -> listOf(0 to 0, 10 to 30, 25 to 50, 50 to 75, 75 to 90, 90 to 97, 100 to 100)
+        "fond" -> listOf(0 to 0, 5 to 70, 10 to 90, 25 to 97, 100 to 100)
+        else -> listOf(0 to 0, 10 to 10, 25 to 20, 50 to 50, 75 to 80, 90 to 92, 100 to 100)
+    }
+    val cible = IntArray(101) { x ->
+        val (a, b) = points.zipWithNext().first { (a, b) -> x >= a.first && x <= b.first }
+        Math.round(a.second + (b.second - a.second).toFloat() * (x - a.first) / (b.first - a.first))
+    }
+    fun reponse(seq: List<Curve>): IntArray = IntArray(101) { x ->
+        var y = x / 100f
+        for (c in seq) y = c.apply(y)
+        Math.round(y * 100f).coerceIn(0, 100)
+    }
+    val formes = Curve.values().filter { it != Curve.STEPPED }
+    var meilleur: List<Curve> = listOf(Curve.LINEAR)
+    var score = Long.MAX_VALUE
+    fun tester(seq: List<Curve>) {
+        val r = reponse(seq)
+        var s = 0L
+        for (x in 0..100) { val d = (r[x] - cible[x]).toLong(); s += d * d }
+        if (s < score) { score = s; meilleur = seq }
+    }
+    for (a in formes) tester(listOf(a))
+    for (a in formes) for (b in formes) { if (a == b) continue; tester(listOf(a, b)) }
+    // Recherche limitée à 2 couches maximum (choix de l'utilisateur)
+    // Points envoyés : 11 points tous les 10 %, comme avant
+    var p = courbeTest(meilleur[0])
+    for (c in meilleur.drop(1)) p = CurvePoints.even(CurvePoints.compose(p, courbeTest(c)))
+    return meilleur to p
+}
+
+/** Remplit les quatre couches des sticks et des gâchettes du jeu avec l'association adaptée à leur objectif. */
+internal fun MainActivity.combinerPourJeu(g: JeuReglage, pr: Int) {
+    val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
+    val lettres = listOf("A", "B", "C", "D")
+    for (stick in listOf(true, false)) {
+        val objectifs = (if (stick) OBJECTIFS_JEU else OBJECTIFS_GACHETTES)[g.id] ?: continue
+        val kind = if (stick) "" else "trig"
+        for (side in 0..1) {
+            val objectif = if (side == 0) objectifs.first else objectifs.second
+            // Gâchette : course et courbe choisies pour l'action du jeu (profilGachette) ; stick : courbe choisie pour son objectif (profilStick) ; sinon celles de l'objectif
+            val profilT = if (stick) null else profilGachette(g.id, side, actionPourJeu(g.id, side, objectif))
+            val formesJeu = if (stick) profilStick(g.id, side, objectif) else profilT?.formes
+            val (seq, pts) = if (formesJeu != null) formesJeu to pointsDeFormes(formesJeu) else combinaisonPour(objectif)
+            // Forme du stick adaptée à l'action : précis = cercle, équilibré = carré arrondi, réactif = carré
+            if (stick) {
+                val forme = formePour(objectif, side)
+                ed.putInt("formeStick_${pr}_$side", forme)
+                // Type de diagonale (calcul de l'appli) : on garde le choix d'avant pour le remettre au retrait du jeu
+                val prof = store.active
+                val cleDiag = "diagAvant_${pr}_$side"
+                if (!getSharedPreferences("etat", Context.MODE_PRIVATE).contains(cleDiag))
+                    ed.putInt(cleDiag, if (side == 0) (if (prof.leftAxial) 1 else if (prof.leftPenta) 2 else 0) else (if (prof.rightAxial) 1 else if (prof.rightPenta) 2 else 0))
+                val t = diagonalePour(forme)
+                if (side == 0) { prof.leftAxial = t == 1; prof.leftPenta = t == 2 } else { prof.rightAxial = t == 1; prof.rightPenta = t == 2 }
+                store.save()
+            }
+            for (i in 0..3) {
+                val l = lettres[i]
+                ed.putInt("${kind}curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
+                    // Les quatre interrupteurs sont allumés ; les couches en trop sont linéaires (sans effet sur le résultat)
+                    .putBoolean("${kind}curveOn${l}_${pr}_$side", true)
+                    // Hauteur réglée automatiquement pour le jeu : sur la première couche seulement
+                    .putInt("${kind}curveH${l}_${pr}_$side", if (i == 0) (hauteurPour(objectif) + (if (stick) ajusteHauteur(pr, side) else 0)).coerceIn(-20, 20) else 0)
+            }
+            ed.apply()
+            // Gâchette : la course suit l'action de la gâchette dans le jeu (réactif court, précis progressif)
+            if (!stick) {
+                val pct = profilT?.course ?: when (objectif) { "reactif" -> 10; "precis" -> 100; else -> 25 }
+                ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", actionPourJeu(g.id, side, objectif)).remove("valeurGachette_${pr}_$side").apply()
+                trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
+            }
+            if (stick) {
+                // Réglage du jeu pour ce stick : retenu, sans variante (les autres réglages se choisissent dans la carte « Action de chaque stick »)
+                ed.putString("reglageStick_${pr}_$side", g.id).putString("actionStick_${pr}_$side", objectif).remove("valeurStick_${pr}_$side")
+                for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
+                ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side")
+            }
+            if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
+            // Chaque côté devient aussi un préréglage nommé, à part, au nom de l'entrée du jeu dans l'action (nomPresetJeu)
+            val nom = nomPresetJeu(g, side, stick)
+            val liste = savedPresets(stick); liste.removeAll { it.first == nom }
+            liste.add(nom to pts); storePresets(stick, liste)
+            // Ce préréglage devient celui affiché et choisi dans l'éditeur pour ce côté
+            ed.putString("presetNom_${pr}_${if (stick) "s" else "t"}$side", nom)
+            if (stick) ed.putInt("presetForme_$nom", formePour(objectif, side))
+            presetSel.remove((if (stick) "s" else "t") + side)
+        }
+        if (!stick) {
+            // Réglage du jeu pour chaque gâchette, tiré de son préréglage : retenu pour L2 et R2, avec les règles tient / lâche
+            ed.putString("jeuGachettes_$pr", g.id)
+            val o = reglagesOrigine(g)
+            for (sd in 0..1) {
+                ed.putString("reglageGachette_${pr}_$sd", g.id)
+                for (c in listOf("tient", "relache")) {
+                    val v = o["$c$sd"]?.let { cleGachettePourAction(g, 1 - sd, it) }
+                    if (v != null) ed.putString("${c}_${pr}_$sd", v) else ed.remove("${c}_${pr}_$sd")
+                }
+            }
+        }
+    }
+    ed.apply()
+    setStreams(modeFor(currentTab))
+    // Redessine la carte pour que les interrupteurs suivent les courbes choisies
+    main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1900)
+}
+
+/**
+ * Forme du stick dans la manette : 0 cercle, 1 carré arrondi, 2 carré.
+ * En diagonale, à même poussée, le cercle donne 71 % de la force d'un axe, le carré arrondi 84 %, le carré 100 % (modèle de simulation).
+ * Stick gauche (déplacement) : carré, sauf objectif précis. Stick droit (caméra, visée) : suit l'objectif.
+ */
+internal fun MainActivity.formePour(objectif: String, side: Int): Int = when {
+    objectif == "precis" -> 0
+    side == 0 -> 2
+    objectif == "reactif" -> 2
+    else -> 1
+}
+
+/**
+ * Forme automatique d'une courbe d'après sa réactivité (sortie moyenne) : sous 38 % cercle, jusqu'à 60 % carré arrondi, au-delà carré.
+ * La courbe linéaire n'impose aucune forme (null). Seuils issus de la simulation, à vérifier à la main.
+ */
+internal fun MainActivity.formeAutoPour(c: Curve): Int? {
+    if (c == Curve.LINEAR) return null
+    val e = (0..100).map { c.apply(it / 100f).toDouble() }.average()
+    return when { e < 0.38 -> 0; e < 0.60 -> 1; else -> 2 }
+}
+
+/**
+ * Forme finale d'un stick : la plus ouverte (carré > carré arrondi > cercle) entre le jeu actif et les couches de courbe allumées ; null si rien n'en impose.
+ * Chaque couche suit sa courbe (automatique), une forme choisie, ou aucune. Sans réglage de couche enregistré pour ce stick, les couches par défaut n'imposent rien.
+ */
+internal fun MainActivity.formeFinale(pr: Int, side: Int): Int? {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val jeu = prefs.getInt("formeStick_${pr}_$side", -1).takeIf { it in 0..2 }
+    val utilisee = (0..3).any { prefs.contains("curve${'A' + it}_${pr}_$side") || prefs.contains("curveOn${'A' + it}_${pr}_$side") }
+    val couches: List<Int> = if (!utilisee) emptyList() else (0..3).mapNotNull { i ->
+        if (!prefs.getBoolean("curveOn${'A' + i}_${pr}_$side", i < 2)) return@mapNotNull null
+        // 0 automatique (suit la courbe), 1 à 3 forme choisie, 4 aucune
+        when (val v = prefs.getInt("curveForme${'A' + i}_${pr}_$side", 0)) {
+            0 -> formeAutoPour(Curve.values()[prefs.getInt("curve${'A' + i}_${pr}_$side", COUCHES_DEFAUT[i]).coerceIn(0, Curve.values().size - 1)])
+            in 1..3 -> v - 1
+            else -> null
+        }
+    }
+    return (listOfNotNull(jeu) + couches).maxOrNull()
+}
+
+/** Aligne le type de diagonale de l'appli (axiale, pentagone, radiale) sur la forme finale du stick. */
+internal fun MainActivity.majDiagonale(side: Int, forme: Int? = formeFinale(scufProfile, side)) {
+    val f = forme ?: return
+    val t = diagonalePour(f)
+    val prof = store.active
+    if (side == 0) { prof.leftAxial = t == 1; prof.leftPenta = t == 2 } else { prof.rightAxial = t == 1; prof.rightPenta = t == 2 }
+    store.save()
+}
+
+/** Type de diagonale du stick (calcul de l'appli) qui suit la forme : 0 radiale, 1 axiale, 2 pentagone. */
+internal fun MainActivity.diagonalePour(forme: Int): Int = when (forme) {
+    2 -> 1
+    1 -> 2
+    else -> 0
+}
+
+/** Hauteur de la courbe (−20 à +20) selon l'objectif : réactif monte la courbe, précis la baisse. */
+internal fun MainActivity.hauteurPour(objectif: String): Int = when (objectif) {
+    "reactif" -> 10
+    "precis" -> -10
+    else -> 0
+}
+
+/** Courbe de 11 points : moyenne pondérée des 17 formes pour un objectif. */
+internal fun MainActivity.melangePour(objectif: String): List<Pair<Int, Int>> {
+    val poids = MELANGE_POIDS[objectif] ?: return (0..10).map { it * 10 to it * 10 }
+    val formes = Curve.values()
+    return (0..10).map { i ->
+        val x = i / 10f
+        val y = poids.indices.sumOf { k -> poids[k] * formes[k].apply(x).toDouble() }
+        (i * 10) to (y * 100).toInt().coerceIn(0, 100)
+    }
+}
+
+/** Ajoute trois préréglages « Mélange · précis/équilibré/réactif » pour joysticks et gâchettes. */
+internal fun MainActivity.ajouterMelanges() {
+    for (stick in listOf(true, false)) {
+        val liste = savedPresets(stick)
+        for (obj in listOf("precis", "equilibre", "reactif")) {
+            val nom = "Mélange 17 courbes · $obj"
+            liste.removeAll { it.first == nom }
+            liste.add(nom to melangePour(obj))
+        }
+        storePresets(stick, liste)
+    }
+}
+
+/** Courbe d'une action de gâchette (11 points) : celle de son profil dans le catalogue, sinon celle de son objectif (« à fond »). */
+internal fun MainActivity.pointsGachette(jeuId: String?, side: Int, a: ActionGachette): List<Pair<Int, Int>> =
+    profilGachette(jeuId ?: "", side, a.id)?.let { pointsDeFormes(it.formes) } ?: combinaisonPour(a.objectif).second
+
+/** Courbe d'un stick pour un objectif (11 points) : celle de son profil dans les courbes ajoutées, sinon celle de son objectif. */
+internal fun MainActivity.pointsStick(jeuId: String?, side: Int, objectif: String): List<Pair<Int, Int>> =
+    profilStick(jeuId ?: "", side, objectif)?.let { pointsDeFormes(it) } ?: combinaisonPour(objectif).second
