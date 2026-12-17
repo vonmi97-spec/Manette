@@ -214,6 +214,17 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         }
     }
 
+    /** Vrai quand l'appli veut savoir si le profil change sur la manette (notification de profil). */
+    var suivreProfil = false
+
+    /** Lecture seule du profil actif (code 0x0D) toutes les 10 s, seulement quand plus rien n'attend d'être envoyé : aucune écriture dans la manette. */
+    private val suiviProfil = object : Runnable {
+        override fun run() {
+            if (ready && suivreProfil && inactif() && !lectureEnCours) send(ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(ScufProtocol.ACTIVE_PROFILE)))
+            main.postDelayed(this, 10_000)
+        }
+    }
+
     private fun log(s: String) = main.post { listener?.onLog(s) }
     private fun state(s: String) = main.post { listener?.onState(s) }
 
@@ -237,6 +248,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         ready = false
         lectureEnCours = false; aLire.clear()
         main.removeCallbacks(keepAlive)
+        main.removeCallbacks(suiviProfil)
         gatt?.disconnect(); gatt?.close(); gatt = null
         queue.clear(); busy = false
         synchronized(awaiting) { awaiting.clear() }
@@ -337,6 +349,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
                 ready = false
                 lectureEnCours = false; aLire.clear()
                 main.removeCallbacks(keepAlive)
+                main.removeCallbacks(suiviProfil)
                 val dev = lastDevice
                 if (!userClosed && dev != null && retries < 5) {
                     retries++
@@ -392,6 +405,8 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
             send(ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(ScufProtocol.ACTIVE_PROFILE)))
             main.removeCallbacks(keepAlive)
             main.postDelayed(keepAlive, 60_000)
+            main.removeCallbacks(suiviProfil)
+            main.postDelayed(suiviProfil, 4_000)
             main.postDelayed({ try { lireInfos() } catch (_: Throwable) { } }, 4000)
         }
 

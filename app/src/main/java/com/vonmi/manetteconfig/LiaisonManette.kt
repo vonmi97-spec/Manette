@@ -204,7 +204,7 @@ internal fun MainActivity.advByte(readCode: Int, side: Int, idx: Int): Int? {
 }
 
 internal fun MainActivity.majMaintien(demander: Boolean = false) {
-    val veut = scuf.ready && (gachettesSuiviActif() || sticksSuiviActif())
+    val veut = scuf.ready && (gachettesSuiviActif() || sticksSuiviActif() || notifProfilActif())
     val i = android.content.Intent(this, SuiviService::class.java)
     try {
         if (!veut) { stopService(i); return }
@@ -226,8 +226,8 @@ internal fun MainActivity.infoMaintien() {
     val pf = getSharedPreferences("etat", Context.MODE_PRIVATE)
     if (pf.getBoolean("maintienInfo", false)) return
     pf.edit().putBoolean("maintienInfo", true).apply()
-    AlertDialog.Builder(this).setTitle("Garder les changements automatiques écran éteint")
-        .setMessage("Sur Xiaomi, le système peut couper l'appli en arrière-plan. Dans les réglages de l'appli, mets « Économie d'énergie » sur « Sans restriction ».")
+    AlertDialog.Builder(this).setTitle("Garder l'appli active écran éteint")
+        .setMessage("Pour les changements automatiques et la notification du profil, l'appli doit tourner écran éteint. Sur Xiaomi, le système peut la couper en arrière-plan : dans les réglages de l'appli, mets « Économie d'énergie » sur « Sans restriction ».")
         .setPositiveButton("Ouvrir les réglages") { _, _ ->
             try { startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null))) } catch (_: Throwable) { }
         }

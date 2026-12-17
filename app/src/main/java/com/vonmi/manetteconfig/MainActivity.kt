@@ -155,6 +155,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onDestroy() {
         super.onDestroy()
         try { stopService(android.content.Intent(this, SuiviService::class.java)) } catch (_: Throwable) { }
+        retirerNotifProfil()
         scuf.listener = null
         scuf.disconnect()
     }
@@ -336,7 +337,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 42 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) pickDevice()
         else if (requestCode == 42) toast("Autorisation Bluetooth nécessaire")
-        else if (requestCode == 43) infoMaintien()
+        else if (requestCode == 43 || requestCode == 44) {
+            // Autorisation donnée : la notification du profil actif part tout de suite
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) scufActive?.let { notifierProfil(it, true, null) }
+            infoMaintien()
+        }
     }
 
     override fun onLog(line: String) {
@@ -348,6 +353,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onState(state: String) {
         bleState = state
         bleStateText?.text = state
+        // Manette pas prête : le profil actif est inconnu, la prochaine lecture sera une connexion ; plus de notification périmée
+        if (!scuf.ready) { scufActive = null; retirerNotifProfil() }
+        scuf.suivreProfil = scuf.ready && notifProfilActif()
         refreshHeader()
         if (currentTab == 0) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 200) }
         if (!scuf.ready) streaming = 0
@@ -383,13 +391,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 onState("Prête ✔ — batterie $scufBattery %"); scheduleRefresh()
             }
             ScufProtocol.DEVICE_INFO -> { scufSerial = asciiRun(payload); scufInfoBrute = ScufProtocol.hex(payload); scheduleRefresh() }
-            ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) {
-                scufActive = (payload[3].toInt() and 0xFF).coerceIn(0, 2)
-                // Pendant un réglage sur les 3 profils, le profil édité est géré par la séquence
-                if (!jeuTousEnCours) { scufProfile = scufActive!!; readConfig(scufProfile) }
-                refreshHeader()
-                if (currentTab != 5) showTab(currentTab)
-            }
+            ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) profilActifRecu((payload[3].toInt() and 0xFF).coerceIn(0, 2))
             ScufProtocol.WRITE_REMAP -> toast(if (ok) "Assignation enregistrée ✔" else "La manette a refusé l'écriture")
             0x64 -> toast(if (ok) "Courbe du stick enregistrée ✔" else "La manette a refusé la courbe")
             ScufProtocol.READ_SOCD -> if (payload.size > 3 && payload[2].toInt() == 0) {
@@ -410,6 +412,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 lectureMs[k] = System.currentTimeMillis()
                 if (request[2].toInt() == scufProfile) reappliquerZones(code, request[3].toInt())
                 if (code == 0x11 || code == 0x15) majZonesLive()
+                if (notifProfil != null) notifProfilVerifier()
                 scheduleRefresh()
                 if (premiere && currentTab in 0..4) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
             }
@@ -653,6 +656,17 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** Vrai pendant qu'un jeu se règle sur les trois profils : le profil édité change tout seul, on ne touche à rien d'autre. */
     internal var jeuTousEnCours = false
+
+    // ---------- Notification du profil actif ----------
+
+    /** Profil dont la notification attend ses lectures (null = rien en attente), profil d'avant, connexion ou changement, instant du changement. */
+    internal var notifProfil: Int? = null
+    internal var notifAvant: Int? = null
+    internal var notifConnexion = false
+    internal var notifDepuis = 0L
+
+    /** Si toutes les lectures n'arrivent pas, la notification part quand même, sans les lignes qui n'ont pas été relues. */
+    internal val notifSecours = Runnable { notifProfilEnvoyer() }
 
     // ---------- Entrées manette ----------
 
