@@ -3773,7 +3773,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             else main.post { rebuildKeepScroll() }
             return
         }
-        val (seq, pts) = combinaisonPour(a.id)
+        // Courbes de ce stick dans ce jeu, prises dans les courbes ajoutées à l'appli (profilStick) ; sans profil, celles de l'objectif
+        val formesStick = profilStick(jeu?.id ?: "", side, a.id)
+        val (seq, pts) = if (formesStick != null) formesStick to pointsDeFormes(formesStick) else combinaisonPour(a.id)
         val ajuste = (reglage?.ajuste ?: 0) + ajusteHauteur(pr, side)
         val lettres = listOf("A", "B", "C", "D")
         val ed = prefs.edit()
@@ -4162,9 +4164,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             val kind = if (stick) "" else "trig"
             for (side in 0..1) {
                 val objectif = if (side == 0) objectifs.first else objectifs.second
-                // Gâchette : course et courbe choisies pour l'action du jeu dans le catalogue de l'appli (profilGachette), sinon celles de l'objectif
+                // Gâchette : course et courbe choisies pour l'action du jeu (profilGachette) ; stick : courbe choisie pour son objectif (profilStick) ; sinon celles de l'objectif
                 val profilT = if (stick) null else profilGachette(g.id, side, actionPourJeu(g.id, side, objectif))
-                val (seq, pts) = if (profilT != null) profilT.formes to pointsDeFormes(profilT.formes) else combinaisonPour(objectif)
+                val formesJeu = if (stick) profilStick(g.id, side, objectif) else profilT?.formes
+                val (seq, pts) = if (formesJeu != null) formesJeu to pointsDeFormes(formesJeu) else combinaisonPour(objectif)
                 // Forme du stick adaptée à l'action : précis = cercle, équilibré = carré arrondi, réactif = carré
                 if (stick) {
                     val forme = formePour(objectif, side)
@@ -4343,24 +4346,43 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         return entrees.size
     }
 
-    /** Une fois par version : crée les préréglages de toutes les gâchettes pour qu'ils soient déjà dans la liste, sans attendre qu'on choisisse chaque réglage. */
+    /** Courbe d'un stick pour un objectif (11 points) : celle de son profil dans les courbes ajoutées, sinon celle de son objectif. */
+    private fun pointsStick(jeuId: String?, side: Int, objectif: String): List<Pair<Int, Int>> =
+        profilStick(jeuId ?: "", side, objectif)?.let { pointsDeFormes(it) } ?: combinaisonPour(objectif).second
+
+    /** Enregistre le préréglage de courbe de chaque réglage de stick d'un jeu et de chaque cran hors jeu, sous le nom que la carte « Action de chaque stick » leur donne. */
+    private fun refairePreReglagesSticks(): Int {
+        val liste = savedPresets(true)
+        var n = 0
+        fun ajouter(nom: String, pts: List<Pair<Int, Int>>) { liste.removeAll { it.first == nom }; liste.add(nom to pts); n++ }
+        for (r in REGLAGES_STICKS) {
+            val g = JEUX_REGLAGE.firstOrNull { it.id == r.jeu } ?: continue
+            ajouter("${g.nom} — ${r.nom} · ${if (r.side == 0) "Gauche" else "Droit"}", pointsStick(g.id, r.side, r.base))
+        }
+        for (side in 0..1) for (a in ACTIONS_STICK) ajouter("${a.nom} · ${if (side == 0) "Gauche" else "Droit"}", pointsStick(null, side, a.id))
+        storePresets(true, liste)
+        return n
+    }
+
+    /** Une fois par version : crée les préréglages de toutes les gâchettes et de tous les sticks pour qu'ils soient déjà dans la liste, sans attendre qu'on choisisse chaque réglage. */
     private fun creerPreReglagesGachettesUneFois() {
         val prefs = getSharedPreferences("etat", MODE_PRIVATE)
-        if (prefs.getInt("presetsGachettesVersion", 0) >= 343) return
+        if (prefs.getInt("presetsGachettesVersion", 0) >= 344) return
         refairePreReglagesGachettes()
-        prefs.edit().putInt("presetsGachettesVersion", 343).apply()
+        refairePreReglagesSticks()
+        prefs.edit().putInt("presetsGachettesVersion", 344).apply()
     }
 
     /** Recalcule, pour tous les jeux, la combinaison de chaque côté avec toutes les courbes et l'enregistre en préréglage nommé (sans l'activer). */
     private fun refairePreReglagesJeux(): Int {
-        var n = refairePreReglagesGachettes()
+        var n = refairePreReglagesGachettes() + refairePreReglagesSticks()
         for (g in JEUX_REGLAGE) {
             val objectifs = OBJECTIFS_JEU[g.id] ?: continue
             for (side in 0..1) {
                 val objectif = if (side == 0) objectifs.first else objectifs.second
                 val nom = "${g.nom} · ${if (side == 0) "Gauche" else "Droit"}"
                 val liste = savedPresets(true); liste.removeAll { it.first == nom }
-                liste.add(nom to combinaisonPour(objectif).second); storePresets(true, liste)
+                liste.add(nom to pointsStick(g.id, side, objectif)); storePresets(true, liste)
                 n++
             }
         }
@@ -4590,7 +4612,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${it.resume}")) }
         vues.add(button("Refaire les préréglages de tous les jeux") {
             val n = refairePreReglagesJeux()
-            toast("$n préréglages de jeux refaits (gâchettes : un par réglage)")
+            toast("$n préréglages de jeux refaits (un par réglage de gâchette et de stick)")
             rebuildKeepScroll()
         })
         return card(*vues.toTypedArray())

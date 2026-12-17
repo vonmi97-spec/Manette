@@ -421,3 +421,44 @@ internal fun entreesPresetsGachettes(): List<EntreePreset> {
     for (side in 0..1) for (a in ACTIONS_GACHETTE) liste.add(EntreePreset("${a.nom} · ${if (side == 0) "L2" else "R2"}", null, side, a))
     return liste
 }
+
+/**
+ * Courbe de chaque stick, comme pour les gâchettes : prise dans les quinze courbes ajoutées à l'appli, une par jeu, stick et objectif (« jeu|stick|objectif »).
+ * Précis : courbe douce au départ (moyenne sous 38 %, le stick reste rond) ; équilibré : entre les deux (stick droit sous 60 %, il reste carré arrondi) ;
+ * vif : monte vite. Dans un même jeu et stick, chaque cran est plus vif que le précédent (test). Ces courbes servent aussi aux changements automatiques :
+ * un stick qui passe à un autre cran prend la courbe de ce cran dans ce jeu. Valeurs choisies d'après l'usage de chaque stick, à vérifier en jeu.
+ */
+internal val PROFILS_STICK_JEU = mapOf(
+    // EA FC 24 : dribble en déplacement au stick gauche (courbe en S pour les feintes au droit)
+    "fc24|0|precis" to listOf(Curve.XBOX_DELAYED), "fc24|0|equilibre" to listOf(Curve.CODA), "fc24|0|reactif" to listOf(Curve.XBOX_INSTANT),
+    "fc24|1|precis" to listOf(Curve.QUART_CERCLE), "fc24|1|equilibre" to listOf(Curve.LOGISTIQUE), "fc24|1|reactif" to listOf(Curve.HYPERBOLE),
+    // F1 2025 : direction du stick gauche proche de la ligne droite, rapports du droit en quartique (précis) ou racine cubique (vif)
+    "f1|0|precis" to listOf(Curve.CATENAIRE), "f1|0|equilibre" to listOf(Curve.CODA), "f1|0|reactif" to listOf(Curve.XBOX_INSTANT),
+    "f1|1|precis" to listOf(Curve.QUARTIQUE), "f1|1|equilibre" to listOf(Curve.SMOOTHERSTEP), "f1|1|reactif" to listOf(Curve.RACINE_CUBIQUE),
+    // Dragon Age: The Veilguard : déplacement doux au gauche, caméra en quart de cercle (précis) ou gaussienne (vif)
+    "dav|0|precis" to listOf(Curve.ENHANCED_PLUS), "dav|0|equilibre" to listOf(Curve.ENHANCED_PRO), "dav|0|reactif" to listOf(Curve.HYPERBOLE),
+    "dav|1|precis" to listOf(Curve.QUART_CERCLE), "dav|1|equilibre" to listOf(Curve.ENHANCED), "dav|1|reactif" to listOf(Curve.GAUSS_CUMULEE),
+    // The Witcher 3 : déplacement en caténaire (précis), caméra en Enhanced + (précis) ou Rayleigh (équilibré)
+    "w3|0|precis" to listOf(Curve.CATENAIRE), "w3|0|equilibre" to listOf(Curve.SMOOTHERSTEP), "w3|0|reactif" to listOf(Curve.XBOX_INSTANT),
+    "w3|1|precis" to listOf(Curve.ENHANCED_PLUS), "w3|1|equilibre" to listOf(Curve.RAYLEIGH), "w3|1|reactif" to listOf(Curve.RACINE_CUBIQUE),
+    // NBA 2K26 : dribble et défense au gauche, Shot Stick du droit en Enhanced + (tir ultra précis)
+    "nba2k26|0|precis" to listOf(Curve.XBOX_DELAYED), "nba2k26|0|equilibre" to listOf(Curve.LOGISTIQUE), "nba2k26|0|reactif" to listOf(Curve.GAUSS_CUMULEE),
+    "nba2k26|1|precis" to listOf(Curve.ENHANCED_PLUS), "nba2k26|1|equilibre" to listOf(Curve.ENHANCED_PRO), "nba2k26|1|reactif" to listOf(Curve.XBOX_INSTANT),
+    // Star Wars Outlaws : déplacement en caténaire, visée du droit en Enhanced + (précis) ou Enhanced (équilibré)
+    "swo|0|precis" to listOf(Curve.CATENAIRE), "swo|0|equilibre" to listOf(Curve.CODA), "swo|0|reactif" to listOf(Curve.HYPERBOLE),
+    "swo|1|precis" to listOf(Curve.ENHANCED_PLUS), "swo|1|equilibre" to listOf(Curve.ENHANCED), "swo|1|reactif" to listOf(Curve.GAUSS_CUMULEE),
+    // Horizon Forbidden West : déplacement en Xbox Delayed, visée à l'arc du droit en quart de cercle (précis)
+    "horizon|0|precis" to listOf(Curve.XBOX_DELAYED), "horizon|0|equilibre" to listOf(Curve.SMOOTHERSTEP), "horizon|0|reactif" to listOf(Curve.GAUSS_CUMULEE),
+    "horizon|1|precis" to listOf(Curve.QUART_CERCLE), "horizon|1|equilibre" to listOf(Curve.ENHANCED), "horizon|1|reactif" to listOf(Curve.XBOX_INSTANT),
+    // Cyberpunk 2077 : déplacement et conduite en S, visée du droit en caténaire (précis) ou Rayleigh (équilibré)
+    "cp2077|0|precis" to listOf(Curve.ENHANCED_PLUS), "cp2077|0|equilibre" to listOf(Curve.LOGISTIQUE), "cp2077|0|reactif" to listOf(Curve.HYPERBOLE),
+    "cp2077|1|precis" to listOf(Curve.CATENAIRE), "cp2077|1|equilibre" to listOf(Curve.RAYLEIGH), "cp2077|1|reactif" to listOf(Curve.RACINE_CUBIQUE)
+)
+
+/** Courbe de chaque cran d'un stick hors jeu (liste « Action de chaque stick » sans jeu, types de capuchon). */
+internal val PROFILS_STICK_ACTION = mapOf(
+    "precis" to listOf(Curve.ENHANCED_PLUS), "equilibre" to listOf(Curve.ENHANCED_PRO), "reactif" to listOf(Curve.XBOX_INSTANT)
+)
+
+/** Courbes d'un stick pour un objectif dans un jeu : celles du jeu, sinon celles du cran hors jeu. */
+internal fun profilStick(jeuId: String, side: Int, objectif: String): List<Curve>? = PROFILS_STICK_JEU["$jeuId|$side|$objectif"] ?: PROFILS_STICK_ACTION[objectif]

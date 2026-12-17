@@ -264,6 +264,43 @@ class JeuxTest {
         return total / 101.0 / 100.0
     }
 
+    /** Sortie moyenne (de 0 à 1) d'une ou deux courbes de stick appliquées l'une après l'autre. */
+    private fun moyenneCourbes(formes: List<Curve>): Double {
+        var total = 0.0
+        for (x in 0..100) {
+            var y = x / 100f
+            for (c in formes) y = c.apply(y).coerceIn(0f, 1f)
+            total += y
+        }
+        return total / 101.0
+    }
+
+    @Test
+    fun lesProfilsDeSticksViennentDesCourbesAjoutees() {
+        val echelle = listOf("precis", "equilibre", "reactif")
+        // une entrée par jeu, stick et objectif, et rien d'autre
+        val attendues = OBJECTIFS_JEU.keys.flatMap { j -> (0..1).flatMap { s -> echelle.map { "$j|$s|$it" } } }.toSet()
+        assertEquals(attendues, PROFILS_STICK_JEU.keys)
+        assertEquals(echelle.toSet(), PROFILS_STICK_ACTION.keys)
+        for ((cle, formes) in PROFILS_STICK_JEU + PROFILS_STICK_ACTION) {
+            assertTrue("$cle : une ou deux courbes", formes.size in 1..2)
+            for (f in formes) assertTrue("$cle : $f est une courbe de base", f in COURBES_AJOUTEES)
+        }
+        // chaque stick (dans chaque jeu, puis hors jeu) : précis rond et doux, chaque cran plus vif que le précédent, équilibré du stick droit sous 60 %
+        val groupes = OBJECTIFS_JEU.keys.flatMap { j -> (0..1).map { s -> "$j|$s" to echelle.map { PROFILS_STICK_JEU["$j|$s|$it"]!! } } } +
+            listOf("hors jeu" to echelle.map { PROFILS_STICK_ACTION[it]!! })
+        for ((nom, formes) in groupes) {
+            val m = formes.map { moyenneCourbes(it) }
+            assertTrue("$nom : précis trop vif (${m[0]}), le stick ne resterait plus rond", m[0] < 0.38)
+            assertTrue("$nom : équilibré (${m[1]}) trop près de précis (${m[0]})", m[1] - m[0] >= 0.05)
+            assertTrue("$nom : vif (${m[2]}) trop près d'équilibré (${m[1]})", m[2] - m[1] >= 0.05)
+            if (nom.endsWith("|1")) assertTrue("$nom : équilibré trop vif pour un stick droit carré arrondi (${m[1]})", m[1] < 0.60)
+        }
+        // avec les gâchettes, les quinze courbes ajoutées servent quelque part
+        val utilisees = (PROFILS_STICK_JEU.values + PROFILS_STICK_ACTION.values).flatten().toSet()
+        for (c in COURBES_AJOUTEES) assertTrue("$c : jamais utilisée sur un stick", c in utilisees)
+    }
+
     @Test
     fun lesProfilsRespectentLOrdreDesObjectifs() {
         val echelle4 = listOf("precis", "equilibre", "reactif", "fond")
