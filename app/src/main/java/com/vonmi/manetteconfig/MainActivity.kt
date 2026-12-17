@@ -71,6 +71,10 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     private var scufProfile = 0
     private val cfg = mutableMapOf<String, ByteArray>()
     private var scufSerial: String? = null
+    /** Informations standard lues dans la manette (fabricant, modèle, matériel, firmware, logiciel), et réponse brute de la commande d'infos pour le cas où rien n'est fourni. */
+    private var scufInfos: Map<String, String> = emptyMap()
+    private var scufInfosLues = false
+    private var scufInfoBrute: String? = null
     private var scufBattery: Int? = null
     private var configBox: LinearLayout? = null
     private val stickType = intArrayOf(0, 0)
@@ -2835,6 +2839,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         pollingIdx?.let { e.putInt("polling", it) }
         scufBattery?.let { e.putInt("batterie", it) }
         scufSerial?.let { e.putString("serie", it) }
+        if (scufInfos.isNotEmpty()) e.putString("infosStd", scufInfos.entries.joinToString(";") { "${it.key.replace("=", " ").replace(";", " ")}=${it.value.replace("=", " ").replace(";", " ")}" })
         e.apply()
     }
 
@@ -2874,6 +2879,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (pr.contains("polling")) pollingIdx = pr.getInt("polling", 3)
         if (pr.contains("batterie")) scufBattery = pr.getInt("batterie", 0)
         scufSerial = pr.getString("serie", null)
+        scufInfos = pr.getString("infosStd", null)?.split(";")?.mapNotNull { p -> p.split("=").takeIf { it.size == 2 && it[0].isNotEmpty() }?.let { it[0] to it[1] } }?.toMap() ?: emptyMap()
     }
 
     private fun loadNames() {
@@ -3044,6 +3050,13 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         majMaintien()
     }
 
+    override fun onInfos(infos: Map<String, String>) {
+        scufInfosLues = true
+        if (infos.isNotEmpty()) scufInfos = infos
+        saveState()
+        scheduleRefresh()
+    }
+
     override fun onPayload(payload: ByteArray, request: ByteArray?) {
         val code = payload[0].toInt() and 0xFF
         val ok = payload.size > 2 && payload[2].toInt() == 0
@@ -3064,7 +3077,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 scufBattery = payload[3].toInt() and 0xFF
                 onState("Prête ✔ — batterie $scufBattery %"); scheduleRefresh()
             }
-            ScufProtocol.DEVICE_INFO -> { scufSerial = asciiRun(payload); scheduleRefresh() }
+            ScufProtocol.DEVICE_INFO -> { scufSerial = asciiRun(payload); scufInfoBrute = ScufProtocol.hex(payload); scheduleRefresh() }
             ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) {
                 scufActive = (payload[3].toInt() and 0xFF).coerceIn(0, 2)
                 scufProfile = scufActive!!
@@ -3148,7 +3161,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val pr = scufProfile
         box.addView(body("Profil actif lu : ${pr + 1}" +
             (scufBattery?.let { "   •   Batterie : $it %" } ?: "") +
-            (scufSerial?.let { "\nN° de série : $it" } ?: "")))
+            (scufSerial?.let { "\nN° de série : $it" } ?: "") +
+            scufInfos.entries.joinToString("") { "\n${it.key} : ${it.value}" } +
+            (if (scufInfos.isEmpty() && scufInfosLues) "\nFirmware : la manette ne le donne pas en Bluetooth standard (lecture seule, rien n'est écrit)" + (scufInfoBrute?.let { "\nRéponse d'infos brute : $it" } ?: "") else "")))
         for (side in 0..1) {
             val nom = if (side == 0) "gauche" else "droit"
             box.addView(label("Stick $nom — courbe de réponse"))

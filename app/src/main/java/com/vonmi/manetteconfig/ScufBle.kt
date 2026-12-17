@@ -165,6 +165,8 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         fun onPayload(payload: ByteArray, request: ByteArray?)
         /** Flux en direct (sticks : type 08, gâchettes : type 07). */
         fun onStream(payload: ByteArray) {}
+        /** Informations standard de la manette (service Device Information : fabricant, modèle, matériel, firmware, logiciel), lues sans rien écrire. */
+        fun onInfos(infos: Map<String, String>) {}
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -177,6 +179,14 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private val awaiting = ArrayList<ByteArray>()
     var ready = false
         private set
+
+    // Lecture des informations standard (firmware…) : une lecture à la fois, jamais pendant une écriture, et les écritures attendent la fin d'une lecture
+    private val aLire = ArrayDeque<Pair<String, BluetoothGattCharacteristic>>()
+    private val infos = LinkedHashMap<String, String>()
+    private var lectureEnCours = false
+    private var lectureNo = 0
+    private fun uuid16(n: String) = UUID.fromString("0000$n-0000-1000-8000-00805f9b34fb")
+    private val nomsInfos = listOf("2a29" to "Fabricant", "2a24" to "Modèle", "2a27" to "Matériel", "2a26" to "Firmware", "2a28" to "Logiciel")
 
     private val keepAlive = object : Runnable {
         override fun run() {
@@ -206,6 +216,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     fun disconnect() {
         userClosed = true
         ready = false
+        lectureEnCours = false; aLire.clear()
         main.removeCallbacks(keepAlive)
         gatt?.disconnect(); gatt?.close(); gatt = null
         queue.clear(); busy = false
@@ -222,8 +233,52 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         }
     }
 
+    /** Lit le fabricant, le modèle, le matériel, le firmware et le logiciel par le service standard Device Information : lecture seule, aucune écriture dans la manette. */
+    fun lireInfos() {
+        main.post {
+            if (!ready || gatt == null) return@post
+            aLire.clear(); infos.clear()
+            val s = gatt?.getService(uuid16("180a"))
+            if (s != null) for ((id, nom) in nomsInfos) {
+                val c = s.getCharacteristic(uuid16(id)) ?: continue
+                if ((c.properties and BluetoothGattCharacteristic.PROPERTY_READ) != 0) aLire.addLast(nom to c)
+            }
+            infoSuivante()
+        }
+    }
+
+    private fun infoSuivante() {
+        if (lectureEnCours) return
+        val g = gatt
+        if (g == null) { aLire.clear(); return }
+        val prochain = aLire.firstOrNull()
+        if (prochain == null) { listener?.onInfos(LinkedHashMap(infos)); return }
+        if (busy) { main.postDelayed({ infoSuivante() }, 300); return }
+        lectureEnCours = true
+        val no = ++lectureNo
+        val ok = try { g.readCharacteristic(prochain.second) } catch (_: Throwable) { false }
+        if (!ok) { lectureEnCours = false; aLire.removeFirstOrNull(); pump(); main.post { infoSuivante() }; return }
+        main.postDelayed({
+            if (lectureEnCours && no == lectureNo) { lectureEnCours = false; aLire.removeFirstOrNull(); log("Lecture d'info sans réponse"); pump(); infoSuivante() }
+        }, 3000)
+    }
+
+    private fun infoLue(c: BluetoothGattCharacteristic, valeur: ByteArray?, status: Int) {
+        main.post {
+            if (!lectureEnCours) return@post
+            lectureEnCours = false
+            val prochain = aLire.removeFirstOrNull()
+            if (status == BluetoothGatt.GATT_SUCCESS && valeur != null && prochain != null && prochain.second.uuid == c.uuid) {
+                val t = String(valeur, Charsets.UTF_8).trim { it.code <= 32 }
+                if (t.isNotEmpty()) { infos[prochain.first] = t; log("Info ${prochain.first} : $t") }
+            }
+            pump()
+            infoSuivante()
+        }
+    }
+
     private fun pump() {
-        if (busy) return
+        if (busy || lectureEnCours) return
         val g = gatt ?: return
         val c = writeChar ?: return
         val f = queue.removeFirstOrNull() ?: return
@@ -258,6 +313,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
                 g.requestMtu(247)
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 ready = false
+                lectureEnCours = false; aLire.clear()
                 main.removeCallbacks(keepAlive)
                 val dev = lastDevice
                 if (!userClosed && dev != null && retries < 5) {
@@ -314,6 +370,19 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
             send(ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(ScufProtocol.ACTIVE_PROFILE)))
             main.removeCallbacks(keepAlive)
             main.postDelayed(keepAlive, 60_000)
+            main.postDelayed({ try { lireInfos() } catch (_: Throwable) { } }, 4000)
+        }
+
+        override fun onCharacteristicRead(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray, status: Int) {
+            infoLue(c, value, status)
+        }
+
+        @Deprecated("Android < 13")
+        override fun onCharacteristicRead(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
+            if (Build.VERSION.SDK_INT < 33) {
+                @Suppress("DEPRECATION")
+                infoLue(c, c.value, status)
+            }
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
