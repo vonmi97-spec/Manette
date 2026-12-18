@@ -1,6 +1,7 @@
 package com.vonmi.manetteconfig
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,5 +38,32 @@ class TirInfiniPrecisTest {
     @Test
     fun saFormeEstRonde() {
         assertEquals(0, TirInfiniPrecis.FORME)
+    }
+
+    @Test
+    fun leStickDroitDesTroisPacksDe2K26EstLeTirInfiniPrecisSansChangementAutomatique() {
+        for (id in listOf("competitif", "precision", "tournoi")) {
+            val p = PACKS_CREES.first { it.jeu == "nba2k26" && it.id == id }
+            assertEquals("$id : objectif", "precis", p.sd.base.objectif)
+            assertEquals("$id : courbes", TirInfiniPrecis.FORMES, p.sd.base.formes)
+            assertNull("$id : rien ne change quand L2 est tenue", p.sd.l2)
+            assertNull("$id : rien ne change quand R2 est tenue", p.sd.r2)
+            assertNull("$id : rien ne change quand le stick gauche est poussé", p.sd.autre)
+            assertEquals("$id : forme ronde", List(3) { TirInfiniPrecis.FORME }, FORMES_CREES.getValue("nba2k26|1|$id").toList())
+            val r = reglagesSticksCrees().first { it.jeu == "nba2k26" && it.side == 1 && it.id == "c_$id" }
+            assertEquals("$id : place du tir infiniment précis", TirInfiniPrecis.AJUSTE, r.ajuste)
+            assertEquals("$id : forme du réglage", TirInfiniPrecis.FORME, r.forme)
+            assertEquals("$id : aucune règle", listOf("", "", ""), r.regles)
+        }
+    }
+
+    @Test
+    fun leTirInfiniPrecisEstPrisDOfficeALaSelectionDuJeu() {
+        assertEquals("tirmax", STICK_DEFAUT_JEU["nba2k26|1"])
+    }
+
+    @Test
+    fun lesAutresJeuxGardentLaPlaceDeLeursPacks() {
+        for (r in reglagesSticksCrees().filter { !(it.jeu == "nba2k26" && it.side == 1) }) assertEquals("${r.jeu}|${r.side}|${r.id}", 0, r.ajuste)
     }
 }

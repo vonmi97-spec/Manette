@@ -78,17 +78,19 @@ internal class ReglageStick(
 /** Sticks qui ne changent jamais d'action tout seuls (le stick droit de F1 25 sert aux rapports) : aucune règle « Quand je… passe à » n'y est écrite. */
 internal val STICKS_SANS_REGLES = setOf("f1|1")
 
-/** Réglage de stick pris d'office à l'activation d'un jeu quand aucun pack ni type de capuchon ne le fixe (« jeu|stick » → réglage) : le tir ultra précis de 2K26. */
-internal val STICK_DEFAUT_JEU = mapOf("nba2k26|1" to "tirultra")
+/** Réglage de stick pris d'office à l'activation d'un jeu quand aucun pack ni type de capuchon ne le fixe (« jeu|stick » → réglage) : le tir infiniment précis de 2K26. */
+internal val STICK_DEFAUT_JEU = mapOf("nba2k26|1" to "tirmax")
 
 /**
  * Tir « infiniment précis » de 2K26 (stick droit) : la courbe la plus douce que l'appli sait faire tout en atteignant 100 % au bord du stick. Courbe quartique (x puissance 4)
- * avec la place tout en bas (−20 %), forme ronde, rien ne change pendant le tir. Jamais pris d'office : le tir ultra précis reste le réglage par défaut du jeu.
+ * avec la place tout en bas (−20 %), forme ronde, rien ne change pendant le tir. Pris d'office à la sélection du jeu : c'est le stick droit des trois packs de 2K26 et le réglage par défaut du jeu.
  */
 internal object TirInfiniPrecis {
     val FORMES = listOf(Curve.QUARTIQUE)
     const val AJUSTE = -20
     const val FORME = 0
+    /** Texte affiché sous le pack de 2K26 : le stick droit est le même dans les trois packs. */
+    const val RESUME = "Stick droit (tous les tirs : suspension, lancer franc, layup, flotteur, dunk, tir après passe, crochet) : tir infiniment précis dans les trois packs, la courbe la plus douce, rien ne change pendant le tir."
 }
 
 /**

@@ -32,6 +32,9 @@ private fun st(objectif: String, vararg formes: Curve) = EtatStick(objectif, for
 
 private fun ga(action: String, course: Int, vararg formes: Curve) = EtatGachette(action, course, formes.toList())
 
+/** État du stick droit de NBA 2K26 dans les trois packs : le tir infiniment précis (courbe quartique, forme ronde ; la place est réglée dans reglagesSticksCrees). */
+private val TIR_INFINI = EtatStick(PRECIS, TirInfiniPrecis.FORMES)
+
 internal val PACKS_CREES: List<PackCree> = listOf(
     // ----- EA FC 24 : dribble au stick gauche, feintes au droit, jockey L2, sprint R2 (le dribble fin de R2 pendant un geste a été essayé en jeu) -----
     PackCree("fc24", "competitif", "Compétitif",
@@ -111,19 +114,21 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE))),
 
     // ----- NBA 2K26 : dribble et défense au stick gauche, mouvements et tir au stick droit, protection L2, sprint R2 -----
+    // Stick droit des trois packs : le tir infiniment précis (TirInfiniPrecis), un seul état, jamais de changement automatique : tous les tirs (suspension, lancer franc,
+    // layup, flotteur, dunk avec R2, tir après passe avec L2, crochet) passent par ce stick et la manette ne sait pas lequel arrive
     PackCree("nba2k26", "competitif", "Compétitif",
         sg = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(EQUI, Curve.LOGISTIQUE), autre = st(PRECIS, Curve.XBOX_DELAYED)),
-        sd = StickCree(st(VIF, Curve.XBOX_INSTANT)),
+        sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
         r2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.CODA))),
     PackCree("nba2k26", "precision", "Précision",
         sg = StickCree(st(PRECIS, Curve.XBOX_DELAYED), autre = st(EQUI, Curve.CODA)),
-        sd = StickCree(st(PRECIS, Curve.ENHANCED_PLUS)),
+        sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PRO)),
         r2 = GachetteCree(ga("visee", 100, Curve.CATENAIRE), stickG = ga("sprint", 25, Curve.PLATEAU_MOYEN))),
     PackCree("nba2k26", "tournoi", "Tournoi",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.XBOX_DELAYED)),
-        sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.CATENAIRE)),
+        sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE))),
 
@@ -195,7 +200,7 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "w3|0|competitif" to intArrayOf(1, 2, 2), "w3|0|precision" to intArrayOf(0, 1, 2), "w3|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
     "w3|1|competitif" to intArrayOf(0, 1, 2), "w3|1|precision" to intArrayOf(0, 1, 1), "w3|1|tournoi" to intArrayOf(0, 1, 2),   // caméra et visée des signes : rond, carré arrondi puis carré
     "nba2k26|0|competitif" to intArrayOf(1, 2, 2), "nba2k26|0|precision" to intArrayOf(0, 1, 2), "nba2k26|0|tournoi" to intArrayOf(1, 2, 2),   // dribble et défense : carré
-    "nba2k26|1|competitif" to intArrayOf(1, 2, 2), "nba2k26|1|precision" to intArrayOf(0, 1, 1), "nba2k26|1|tournoi" to intArrayOf(1, 2, 2),   // mouvements et tir : carré, rond en précision pour le tir ultra précis
+    "nba2k26|1|competitif" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|precision" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|tournoi" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME),   // tir infiniment précis dans les trois packs : stick rond
     "swo|0|competitif" to intArrayOf(1, 2, 2), "swo|0|precision" to intArrayOf(0, 1, 2), "swo|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
     "swo|1|competitif" to intArrayOf(0, 0, 1), "swo|1|precision" to intArrayOf(0, 0, 0), "swo|1|tournoi" to intArrayOf(0, 0, 1),   // visée : rond (même vitesse dans toutes les directions), carré arrondi en vif seulement
     "horizon|0|competitif" to intArrayOf(1, 2, 2), "horizon|0|precision" to intArrayOf(0, 1, 2), "horizon|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
@@ -224,7 +229,7 @@ internal fun reglagesSticksCrees(): List<ReglageStick> {
         val etats = listOf(Triple("_l2", c.l2, "quand L2 est tenue"), Triple("_r2", c.r2, "quand R2 est tenue"), Triple("_au", c.autre, "quand l'autre stick est poussé"))
         val cles = etats.map { (suffixe, e, _) -> if (e != null) "${p.jeu}:c_${p.id}$suffixe" else "" }
         val resume = etats.mapNotNull { (_, e, quand) -> e?.let { ", ${nomObjectifCree(it.objectif)} $quand" } }.joinToString("")
-        liste.add(ReglageStick(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomObjectifCree(c.base.objectif)}$resume", c.base.objectif, null, null, 0, cles, c.base.formes, true, formeCree(p.jeu, side, p.id, c.base.objectif)))
+        liste.add(ReglageStick(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomObjectifCree(c.base.objectif)}$resume", c.base.objectif, null, null, if (p.jeu == "nba2k26" && side == 1) TirInfiniPrecis.AJUSTE else 0, cles, c.base.formes, true, formeCree(p.jeu, side, p.id, c.base.objectif)))
         for ((suffixe, e, quand) in etats) if (e != null)
             liste.add(ReglageStick(p.jeu, side, "c_${p.id}$suffixe", "Pack ${p.nom} : ${nomObjectifCree(e.objectif)} $quand", e.objectif, null, null, 0, listOf("", "", ""), e.formes, true, formeCree(p.jeu, side, p.id, e.objectif)))
     }
