@@ -226,7 +226,7 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
 )
 
 /** Packs dont aucun menu « Quand je… passe à » ne reste vide : un état non prévu vise le réglage lui-même (aucun changement). */
-internal fun menusRemplis(p: PackCree): Boolean = p.jeu == "nba2k26" || (p.jeu == "fc24" && p.id == "tirs")
+internal fun menusRemplis(p: PackCree): Boolean = true   // tous les packs : aucun menu vide
 
 /** Forme du stick d'un état, d'après son objectif : précis, équilibré ou vif. */
 internal fun formeCree(jeu: String, side: Int, pack: String, objectif: String): Int =
@@ -249,7 +249,11 @@ internal fun reglagesSticksCrees(): List<ReglageStick> {
         val c = if (side == 0) p.sg else p.sd
         val etats = listOf(Triple("_l2", c.l2, "quand L2 est tenue"), Triple("_r2", c.r2, "quand R2 est tenue"), Triple("_au", c.autre, "quand l'autre stick est poussé"))
         // Un état que le pack ne prévoit pas vise le réglage lui-même quand les menus doivent tous être remplis (menusRemplis)
-        val cles = etats.map { (suffixe, e, _) -> if (e != null) "${p.jeu}:c_${p.id}$suffixe" else if (menusRemplis(p)) "${p.jeu}:c_${p.id}" else "" }
+        // État absent du pack : emprunté au premier autre pack du même jeu qui en a un (packs combinés), sinon le réglage lui-même
+        val cles = etats.mapIndexed { k, (suffixe, e, _) ->
+            if (e != null) "${p.jeu}:c_${p.id}$suffixe"
+            else PACKS_CREES.firstOrNull { o -> o.jeu == p.jeu && o.id != p.id && (if (side == 0) o.sg else o.sd).let { listOf(it.l2, it.r2, it.autre)[k] } != null }
+                ?.let { o -> "${p.jeu}:c_${o.id}$suffixe" } ?: "${p.jeu}:c_${p.id}" }
         val resume = etats.mapNotNull { (_, e, quand) -> e?.let { ", ${nomObjectifCree(it.objectif)} $quand" } }.joinToString("")
         liste.add(ReglageStick(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomObjectifCree(c.base.objectif)}$resume", c.base.objectif, null, null, 0, cles, c.base.formes, true, formeCree(p.jeu, side, p.id, c.base.objectif)))
         for ((suffixe, e, quand) in etats) if (e != null)
@@ -269,7 +273,10 @@ internal fun reglagesGachettesCrees(): List<ReglageGachette> {
         val autreCote = if (side == 0) "R2" else "L2"
         val etats = listOf(Triple("_au", c.autre, "quand $autreCote est tenue"), Triple("_sg", c.stickG, "quand le stick gauche est poussé"), Triple("_sd", c.stickD, "quand le stick droit est poussé"))
         // Un état que le pack ne prévoit pas vise le réglage lui-même quand les menus doivent tous être remplis (menusRemplis)
-        fun cle(suffixe: String, e: EtatGachette?): String? = if (e != null) "${p.jeu}:c_${p.id}$suffixe" else if (menusRemplis(p)) "${p.jeu}:c_${p.id}" else null
+        // État absent du pack : emprunté au premier autre pack du même jeu qui en a un (packs combinés), sinon le réglage lui-même
+        fun cle(suffixe: String, e: EtatGachette?): String? = if (e != null) "${p.jeu}:c_${p.id}$suffixe"
+            else PACKS_CREES.firstOrNull { o -> o.jeu == p.jeu && o.id != p.id && (if (side == 0) o.l2 else o.r2).let { when (suffixe) { "_au" -> it.autre; "_sg" -> it.stickG; else -> it.stickD } } != null }
+                ?.let { o -> "${p.jeu}:c_${o.id}$suffixe" } ?: "${p.jeu}:c_${p.id}"
         val resume = etats.mapNotNull { (_, e, quand) -> e?.let { ", ${nomActionCree(p.jeu, side, it.action)} $quand" } }.joinToString("")
         liste.add(ReglageGachette(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomActionCree(p.jeu, side, c.base.action)}$resume", c.base.action, null,
             ProfilGachette(c.base.course, c.base.formes), true, cle("_au", c.autre), cle("_sg", c.stickG), cle("_sd", c.stickD)))

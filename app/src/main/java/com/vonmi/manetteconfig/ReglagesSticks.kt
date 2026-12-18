@@ -158,14 +158,16 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     for (src in 0..1) {
         val variante = varianteDe(src)
         val kT = "sTient_${pr}_${src}_$side"; val kR = "sRelache_${pr}_${src}_$side"
-        if (variante != null) ed.putString(kT, variante).putString(kR, retour) else ed.remove(kT).remove(kR)
+        // Aucun menu vide : sans variante, le stick garde son réglage (il vise lui-même)
+        val v = variante ?: retour
+        if (v != null) ed.putString(kT, v).putString(kR, retour ?: v) else ed.remove(kT).remove(kR)
     }
     // Déclencheur « l'autre stick poussé » : la variante quand il est poussé, l'entrée elle-même quand il est relâché
     val kP = "sPousse_${pr}_$side"; val kRe = "sRepos_${pr}_$side"
-    val varP = varianteDe(2)
-    if (varP != null) ed.putString(kP, varP).putString(kRe, retour) else ed.remove(kP).remove(kRe)
+    val varP = varianteDe(2) ?: retour
+    if (varP != null) ed.putString(kP, varP).putString(kRe, retour ?: varP) else ed.remove(kP).remove(kRe)
     // L2 + R2 tenues ensemble : l'état prévu pour R2 (souvent le sprint), sinon celui de L2
-    val varD = varianteDe(1) ?: varianteDe(0)
+    val varD = varianteDe(1) ?: varianteDe(0) ?: retour
     if (varD != null) ed.putString("sDeux_${pr}_$side", varD) else ed.remove("sDeux_${pr}_$side")
     if (retour != null) ed.putString("sRetour_${pr}_$side", retour) else ed.remove("sRetour_${pr}_$side")
     // Packs créés (tous) : stick à fond = l'état vif du pack (sinon l'action Vif), deux sticks poussés = l'état précis du pack (sinon l'action Précis) ;
@@ -177,7 +179,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
         val e = listOf(c.l2 to "_l2", c.r2 to "_r2", c.autre to "_au").firstOrNull { it.first?.objectif == objectif }
         return if (e != null) "$jeuId:c_${pk!!.id}${e.second}" else objectif
     }
-    val fond = etatPour("reactif"); val deuxS = etatPour("precis")
+    val fond = etatPour("reactif") ?: retour; val deuxS = etatPour("precis") ?: retour
     if (fond != null) ed.putString("sFond_${pr}_$side", fond) else ed.remove("sFond_${pr}_$side")
     if (deuxS != null) ed.putString("sDeuxSticks_${pr}_$side", deuxS) else ed.remove("sDeuxSticks_${pr}_$side")
 }

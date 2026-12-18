@@ -649,9 +649,10 @@ internal fun MainActivity.ecrireReglesPlusGachette(ed: android.content.SharedPre
     val c = p?.let { if (side == 0) it.l2 else it.r2 }
     fun cle(suffixe: String) = "$jeuId:c_${p!!.id}$suffixe"
     ed.putString("gRetour_${pr}_$side", "$jeuId:$reglageId")
-    val deux = when { c?.stickD != null -> cle("_sd"); c?.stickG != null -> cle("_sg"); else -> null }
+    val soi = "$jeuId:$reglageId"
+    val deux = when { c?.stickD != null -> cle("_sd"); c?.stickG != null -> cle("_sg"); else -> soi }
     if (deux != null) ed.putString("gDeuxSticks_${pr}_$side", deux) else ed.remove("gDeuxSticks_${pr}_$side")
     val etats = if (c == null) emptyList() else listOfNotNull(c.autre?.let { it to "_au" }, c.stickG?.let { it to "_sg" }, c.stickD?.let { it to "_sd" })
     val vif = etats.minByOrNull { it.first.course }?.takeIf { c != null && it.first.course < c.base.course }
-    for (src in 0..1) { val k = "gFond_${pr}_${src}_$side"; if (vif != null) ed.putString(k, cle(vif.second)) else ed.remove(k) }
+    for (src in 0..1) ed.putString("gFond_${pr}_${src}_$side", if (vif != null) cle(vif.second) else soi)
 }
