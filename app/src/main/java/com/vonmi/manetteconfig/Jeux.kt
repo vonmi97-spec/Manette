@@ -949,7 +949,7 @@ internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor,
 
 /** Écrit les techniques du jeu dans tous les menus de changement automatique d'une gâchette. */
 internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, pack: String? = null) {
-    val t = TECHNIQUES_AUTO_GACHETTE[jeuId to side] ?: return
+    val t = pack?.let { TECHNIQUES_AUTO_GACHETTE_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_GACHETTE[jeuId to side] ?: return
     val autre = 1 - side
     val cles = listOf("tient_${pr}_$autre", "relache_${pr}_$autre", "gPousse_${pr}_0_$side", "gRepos_${pr}_0_$side", "gPousse_${pr}_1_$side", "gRepos_${pr}_1_$side",
         "gFond_${pr}_0_$side", "gFond_${pr}_1_$side", "gDeuxSticks_${pr}_$side")
@@ -1035,3 +1035,10 @@ internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<S
 /** Technique de base d'un élément pour un pack : celle du pack spécial s'il en a une, sinon celle du jeu. */
 internal fun techniqueDefaut(jeuId: String, element: Int, pack: String?): String? =
     pack?.let { TECHNIQUE_DEFAUT_PACK[Triple(jeuId, element, it)] } ?: TECHNIQUE_DEFAUT[jeuId to element]
+
+
+/** Pack spécial : techniques des menus de changement automatique d'une gâchette (même ordre que TECHNIQUES_AUTO_GACHETTE). */
+internal val TECHNIQUES_AUTO_GACHETTE_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
+    // Voleur de Veilguard : R2 garde le tir chargé à l'arc, tir à la hanche quand L2 est tenue, quand le stick gauche est poussé à fond ou avec les deux sticks (combat rapproché)
+    Triple("dav", 1, "voleur") to "hanche tircharge tircharge tircharge tircharge tircharge hanche tircharge hanche".split(" ")
+)
