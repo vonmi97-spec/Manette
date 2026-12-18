@@ -188,6 +188,8 @@ internal fun MainActivity.comptePsnCard(): View = card(
         majMaintien(true)
     },
     body("Une lecture toutes les 30 secondes, manette connectée. Si le jeu n'est pas l'un des tiens (ou à l'accueil de la PS5), rien ne change. " + SondeJeu.etat()),
+    body(Batterie.statut(batterieExclue()) + " " + Batterie.AIDE_XIAOMI),
+    button("Exclure l'appli de l'optimisation de batterie") { demanderExclusionBatterie() },
     button("Relier le compte") { demanderNpsso() },
     button("Lire le jeu en cours") { lireJeuPsn() },
     button("Oublier le compte") { prefsPsn().edit().clear().apply(); majMaintien(); toast("Compte oublié"); rebuildKeepScroll() }
