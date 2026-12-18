@@ -817,3 +817,46 @@ internal fun reglagesGachettesTechniques(): List<ReglageGachette> = TECHNIQUES_J
     val soi = "${t.jeu}:${t.id}"
     ReglageGachette(t.jeu, t.element - 2, t.id, "Technique — ${t.nom}", t.base, null, null, true, soi, soi, soi)
 }
+
+
+/** Changements automatiques remplis à la sélection du jeu avec ses techniques (stick) : L2 tenue, L2 lâchée, R2 tenue, R2 lâchée, L2 + R2, autre stick poussé, autre stick relâché, ce stick à fond, deux sticks. */
+internal val TECHNIQUES_AUTO_STICK: Map<Pair<String, Int>, List<String>> = mapOf(
+    ("f1" to 0) to "trail rapide contre epingle depart droite rapide epingle depasse".split(" "),
+    ("w3" to 0) to "tourner tourner esquive tourner roulade tourner tourner sprint esquive".split(" "),
+    ("w3" to 1) to "cible camcombat arbalete camcombat sens camcombat camcombat cible camcombat".split(" "),
+    ("cp2077" to 0) to "furtif sprint dash sprint glissade sprint sprint glissade dash".split(" "),
+    ("cp2077" to 1) to "pistolet melee pistolet melee sniper melee scan melee pistolet".split(" "),
+    ("dav" to 0) to "combat combat combat combat esquive combat combat sprint esquive".split(" "),
+    ("dav" to 1) to "cible camera visee camera visee camera camera cible cible".split(" "),
+    ("swo" to 0) to "furtif sprint furtif sprint roulade sprint sprint sprint roulade".split(" "),
+    ("swo" to 1) to "blaster hanche hanche hanche adrenaline hanche blaster hanche hanche".split(" "),
+    ("horizon" to 0) to "herbes sprint esquive sprint esquive sprint sprint sprint esquive".split(" "),
+    ("horizon" to 1) to "arc melee melee melee concentration melee focus melee arc".split(" ")
+)
+
+/** Idem pour une gâchette : autre gâchette tenue, autre lâchée, stick gauche poussé, relâché, stick droit poussé, relâché, stick gauche à fond, stick droit à fond, deux sticks. */
+internal val TECHNIQUES_AUTO_GACHETTE: Map<Pair<String, Int>, List<String>> = mapOf(
+    ("w3" to 0) to "parade parade parade parade contre parade contre contre parade".split(" "),
+    ("w3" to 1) to "signealt signe signe signe signe signe signe signealt signealt".split(" "),
+    ("cp2077" to 0) to "viser viser bloquer viser viser viser frein viser bloquer".split(" "),
+    ("cp2077" to 1) to "tirer tirer forte tirer tirer tirer accel tirer forte".split(" "),
+    ("dav" to 0) to "competences competences competences competences competences competences competences competences competences".split(" "),
+    ("dav" to 1) to "visertirer hanche hanche visertirer visertirer visertirer hanche visertirer hanche".split(" ")
+)
+
+/** Écrit les techniques du jeu dans tous les menus de changement automatique d'un stick (rien si le jeu n'en a pas pour ce stick). */
+internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String) {
+    val t = TECHNIQUES_AUTO_STICK[jeuId to side] ?: return
+    val cles = listOf("sTient_${pr}_0_$side", "sRelache_${pr}_0_$side", "sTient_${pr}_1_$side", "sRelache_${pr}_1_$side", "sDeux_${pr}_$side",
+        "sPousse_${pr}_$side", "sRepos_${pr}_$side", "sFond_${pr}_$side", "sDeuxSticks_${pr}_$side")
+    for (i in cles.indices) ed.putString(cles[i], "$jeuId:tq_${t[i]}")
+}
+
+/** Écrit les techniques du jeu dans tous les menus de changement automatique d'une gâchette. */
+internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String) {
+    val t = TECHNIQUES_AUTO_GACHETTE[jeuId to side] ?: return
+    val autre = 1 - side
+    val cles = listOf("tient_${pr}_$autre", "relache_${pr}_$autre", "gPousse_${pr}_0_$side", "gRepos_${pr}_0_$side", "gPousse_${pr}_1_$side", "gRepos_${pr}_1_$side",
+        "gFond_${pr}_0_$side", "gFond_${pr}_1_$side", "gDeuxSticks_${pr}_$side")
+    for (i in cles.indices) ed.putString(cles[i], "$jeuId:tq_${t[i]}")
+}

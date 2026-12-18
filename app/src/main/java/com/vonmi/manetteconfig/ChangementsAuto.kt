@@ -656,4 +656,6 @@ internal fun MainActivity.ecrireReglesPlusGachette(ed: android.content.SharedPre
     ed.putString("gDeuxSticks_${pr}_$side", deux)
     val vif = etats.minByOrNull { it.first.course }?.takeIf { c != null && it.first.course < c.base.course }
     for (src in 0..1) ed.putString("gFond_${pr}_${src}_$side", if (vif != null) "$jeuId:c_${vif.third}${vif.second}" else soi)
+    // Jeux avec techniques de gâchette : elles remplissent tous les menus
+    ecrireTechniquesGachette(ed, pr, side, jeuId)
 }
