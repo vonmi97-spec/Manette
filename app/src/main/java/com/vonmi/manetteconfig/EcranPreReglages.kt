@@ -468,31 +468,29 @@ internal fun MainActivity.buildPresetEditor(stick: Boolean, side: Int) {
     content.addView(card(*views.toTypedArray()))
 }
 
-/** Carte de l'onglet Préréglages : un pack par jeu (préréglage du jeu, compétitif, précision, tournoi), appliqué automatiquement à l'activation du jeu. */
+/** Carte de l'onglet Préréglages : un pack par jeu (compétitif, précision, tournoi), appliqué automatiquement à l'activation du jeu. Seuls ces packs créés s'appliquent. */
 internal fun MainActivity.packsCard(): View {
     val pr = scufProfile
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val v = mutableListOf<View>(
         title("📦 Packs par jeu"),
-        body("Par défaut : profil 1 = Tournoi, profil 2 = Compétitif, profil 3 = Précision (choisis « Préréglage du jeu » pour n'avoir aucun pack). Pour chaque jeu, un pack règle d'un coup les deux sticks et L2 / R2 avec leurs variantes (précision en plus quand une gâchette est tenue). Le pack choisi s'applique tout de suite si le jeu est activé, et automatiquement à chaque activation du jeu ensuite.")
+        body("Par défaut : profil 1 = Tournoi, profil 2 = Compétitif, profil 3 = Précision. Seuls ces packs, créés pour la manette, s'appliquent à un jeu : le préréglage intégré du jeu n'est plus proposé. Pour chaque jeu, un pack règle d'un coup les deux sticks et L2 / R2 avec leurs variantes (précision en plus quand une gâchette est tenue). Le pack choisi s'applique tout de suite si le jeu est activé, et automatiquement à chaque activation du jeu ensuite.")
     )
     for (g in JEUX_REGLAGE) {
         val packs = packsDuJeu(g)
         if (packs.isEmpty()) continue
-        val choisi = packChoisi(g)
+        val choisi = packChoisi(g) ?: continue
         val actif = jeuReglageActif(g, pr)
         v.add(label("${g.emoji} ${g.nom}" + if (actif) " · activé" else ""))
-        v.add(spinner(listOf("Préréglage du jeu") + packs.map { it.nom }, if (choisi == null) 0 else packs.indexOf(choisi) + 1) { k ->
-            val nouveau = if (k == 0) null else packs[k - 1]
-            prefs.edit().putString("packJeu_${pr}_${g.id}", nouveau?.id ?: "jeu").apply()
+        v.add(spinner(packs.map { it.nom }, packs.indexOf(choisi).coerceAtLeast(0)) { k ->
+            val nouveau = packs[k]
+            prefs.edit().putString("packJeu_${pr}_${g.id}", nouveau.id).apply()
             if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, nouveau) else rebuildKeepScroll()
         })
-        v.add(body(RESUMES_PACKS[choisi?.id ?: "jeu"] ?: ""))
-        if (choisi != null) {
-            val aj = jeuAjusteAuPack(g, choisi)
-            fun nomSens(i: Int) = SENSIBILITES[i].first.substringBefore(" —")
-            v.add(body("Ajouté au préréglage du jeu : zones mortes ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}."))
-        }
+        v.add(body(RESUMES_PACKS[choisi.id] ?: ""))
+        val aj = jeuAjusteAuPack(g, choisi)
+        fun nomSens(i: Int) = SENSIBILITES[i].first.substringBefore(" —")
+        v.add(body("Zones mortes du pack : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}."))
     }
     v.add(body("Ce sont des valeurs que j'ai choisies d'après les commandes des jeux, à ajuster ensuite dans les cartes « Action de chaque stick » et « Action de chaque gâchette »."))
     return card(*v.toTypedArray())

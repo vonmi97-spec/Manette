@@ -123,13 +123,11 @@ private fun MainActivity.ligneZones(titre: String, code: Int, pr: Int, gauche: S
 
 /** Nom du pack d'un jeu sur un profil, comme le choisit l'appli (à défaut, le pack par défaut du profil). */
 private fun MainActivity.packNomPour(g: JeuReglage, pr: Int): String {
-    val defaut = packParDefaut(pr)
-    val id = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packJeu_${pr}_${g.id}", null) ?: defaut
-    if (id == "jeu") return "préréglage du jeu"
-    val pack = PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == id }
-        ?: PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == defaut }
-        ?: PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == "tournoi" }
-    return if (pack == null) "préréglage du jeu" else "pack ${pack.nom}"
+    val packs = packsDuJeu(g)
+    val choix = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packJeu_${pr}_${g.id}", null)
+    val id = packRetenu(choix, packParDefaut(pr), packs.map { it.id })
+    val pack = packs.firstOrNull { it.id == id }
+    return if (pack == null) "aucun pack" else "pack ${pack.nom}"
 }
 
 /** Les jeux réglés par l'appli sur ce profil, avec leur pack. */

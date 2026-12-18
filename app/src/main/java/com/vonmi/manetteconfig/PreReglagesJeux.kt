@@ -183,7 +183,7 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
         scufProfile = p
         fun lancer() {
             if (!on && !jeuReglageActif(g, p)) { etape(i + 1); return }
-            toast("Profil ${p + 1} : ${g.nom} (pack ${packChoisi(g)?.nom ?: "préréglage du jeu"})…")
+            toast("Profil ${p + 1} : ${g.nom} (pack ${packChoisi(g)?.nom ?: "aucun"})…")
             val debut = System.currentTimeMillis()
             if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
             attendre(debut, if (on) 1500L else 800L, if (on) 40000L else 20000L) { etape(i + 1) }

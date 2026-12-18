@@ -36,7 +36,6 @@ import org.json.JSONObject
 
 internal fun MainActivity.packsDuJeu(g: JeuReglage) = PACKS_JEU.filter { it.jeu == g.id }
 
-/** Pack choisi pour un jeu (null = préréglage du jeu). */
 /**
  * Le préréglage du jeu avec ce que le pack ajoute : zones mortes et sensibilité des sticks, zones mortes des gâchettes, calculées sur l'objectif
  * que le pack donne à chaque stick et à chaque gâchette (un pack Compétitif aux sticks vifs a donc des zones plus larges et la sensibilité Réactive,
@@ -67,20 +66,27 @@ internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
     etapeEcriture(600L, 8500L, apresLesAutres = true) { if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }
 }
 
+/**
+ * Identifiant du pack retenu pour un jeu : le choix enregistré s'il existe, sinon le pack du profil, sinon Tournoi.
+ * Seuls les packs créés pour la manette s'appliquent : un ancien choix « jeu » (le préréglage du jeu seul) ou un pack qui n'existe plus
+ * (ex. Dynamique, Confort) retombe sur le pack du profil.
+ */
+internal fun packRetenu(choix: String?, defaut: String, disponibles: List<String>): String? =
+    listOfNotNull(choix, defaut, "tournoi").firstOrNull { it in disponibles }
+
+/** Pack d'un jeu pour le profil en cours : toujours un pack créé (voir packRetenu). */
 internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
-    // Rien de choisi pour ce profil : le pack du profil. « jeu » = choix explicite du préréglage du jeu seul (aucun pack).
-    val defaut = packParDefaut(scufProfile)
-    val id = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null) ?: defaut
-    // Un pack qui n'existe plus (ex. Dynamique, Confort) est remplacé par le pack du profil, ou par Tournoi
-    return PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == id }
-        ?: (if (id == "jeu") null else PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == defaut } ?: PACKS_JEU.firstOrNull { it.jeu == g.id && it.id == "tournoi" })
+    val packs = packsDuJeu(g)
+    val choix = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null)
+    val id = packRetenu(choix, packParDefaut(scufProfile), packs.map { it.id })
+    return packs.firstOrNull { it.id == id }
 }
 
 /** Pack d'un jeu quand aucun n'a été choisi pour le profil : profil 1 = Tournoi, profil 2 = Compétitif, profil 3 = Précision. */
 internal fun MainActivity.packParDefaut(profil: Int) = when (profil) { 1 -> "competitif"; 2 -> "precision"; else -> "tournoi" }
 
 /**
- * Règle d'un coup les deux sticks et L2 / R2 d'un jeu selon un pack (null = préréglage du jeu) : tout est préparé, puis une seule écriture dans la manette.
+ * Règle d'un coup les deux sticks et L2 / R2 d'un jeu selon un pack (packChoisi n'en rend plus null) : tout est préparé, puis une seule écriture dans la manette.
  */
 internal fun MainActivity.packAppliquer(g: JeuReglage, pack: PackJeu?, essai: Int = 0) {
     if (essai == 0) remplirReglesSticks(g, pack)
