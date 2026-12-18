@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Manette Config</string>
+    <string name="widget_nom">Manette Config</string>
+    <string name="widget_description">Profil actif, batterie et les 8 jeux de ta manette en un geste</string>
 </resources>

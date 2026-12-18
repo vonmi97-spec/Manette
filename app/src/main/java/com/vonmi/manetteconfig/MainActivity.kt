@@ -157,6 +157,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         super.onDestroy()
         try { stopService(android.content.Intent(this, SuiviService::class.java)) } catch (_: Throwable) { }
         retirerNotifProfil()
+        majWidget(hors = true)
         scuf.listener = null
         scuf.disconnect()
     }
@@ -175,6 +176,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onInputDeviceChanged(deviceId: Int) { refreshHeader() }
 
     internal fun refreshHeader() {
+        majWidget()
         if (!::headerState.isInitialized) return
         if (scuf.ready) {
             headerState.text = "● $bleState  ·  touche pour relire"

@@ -225,6 +225,7 @@ internal fun MainActivity.jeuReglageActiver(g: JeuReglage) {
     // et le pack, le capuchon de chaque stick et leurs changements automatiques s'appliquent une fois les réglages de base écrits
     jeuReglageAvecPack(g, packChoisi(g))
     try { noterJeuRecent(g.id) } catch (_: Throwable) { }
+    majWidget()
 }
 
 internal fun MainActivity.jeuReglageInterne(g: JeuReglage) {
@@ -292,6 +293,7 @@ internal fun MainActivity.jeuReglageRetirer(g: JeuReglage) {
     }
     store.save()
     ed.remove("${g.id}Avant_$pr").apply()
+    majWidget()
     setStreams(modeFor(currentTab))
     applyLayers()
     etapeEcriture(400L, 3800L) {
