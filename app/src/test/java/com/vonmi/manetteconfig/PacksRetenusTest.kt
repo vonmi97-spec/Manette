@@ -41,8 +41,9 @@ class PacksRetenusTest {
     fun chaqueJeuATroisPacksEtUnPackEstToujoursRetenu() {
         for (g in JEUX_REGLAGE) {
             val packs = PACKS_JEU.filter { it.jeu == g.id }.map { it.id }
-            assertEquals(g.id, ids.sorted(), packs.sorted())
-            for (choix in listOf(null, "jeu", "dynamique", "confort", "competitif", "precision", "tournoi")) {
+            // trois packs par jeu, plus « Sans ABS ni antipatinage » pour F1 seulement
+            assertEquals(g.id, (ids + (if (g.id == "f1") listOf(AntiBlocage.PACK) else emptyList())).sorted(), packs.sorted())
+            for (choix in listOf(null, "jeu", "dynamique", "confort", "competitif", "precision", "tournoi", AntiBlocage.PACK)) {
                 for (defaut in ids) {
                     val retenu = packRetenu(choix, defaut, packs) ?: error("${g.id} / $choix / $defaut : aucun pack retenu")
                     assertTrue("${g.id} / $choix / $defaut", retenu in packs)
@@ -54,6 +55,6 @@ class PacksRetenusTest {
     @Test
     fun ilNeResteAucunResumeDuPreReglageDuJeu() {
         assertFalse(RESUMES_PACKS.containsKey("jeu"))
-        for (id in ids) assertTrue(id, RESUMES_PACKS.containsKey(id))
+        for (id in ids + AntiBlocage.PACK) assertTrue(id, RESUMES_PACKS.containsKey(id))
     }
 }
