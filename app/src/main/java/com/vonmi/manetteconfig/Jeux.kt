@@ -430,7 +430,7 @@ internal fun sensStickObjectif(objectif: String): Int = if (objectif == "reactif
 internal class PackJeu(val jeu: String, val id: String, val nom: String, val sg: String, val sd: String, val l2: String, val r2: String)
 
 /**
- * Réglage fin d'une gâchette pour une action, pris dans les courbes ajoutées à l'appli (pas les huit courbes de base, Linéaire à Par paliers) : course (en % de la
+ * Réglage fin d'une gâchette pour une action, pris dans les courbes ajoutées à l'appli (pas les cinq courbes de base gardées, Dynamique à Par paliers) : course (en % de la
  * course, ou CurvePoints.LONGUE / ULTRA_LONGUE comme dans la liste des courses) et une ou deux formes appliquées l'une après l'autre, comme les couches de courbe.
  * Valeurs choisies d'après l'usage de l'action, à vérifier en jeu.
  */

@@ -96,6 +96,29 @@ enum class Curve(val label: String) {
     }
 }
 
+/**
+ * Courbes de l'application officielle SCUF, retirées en 3.403 : plus proposées nulle part (listes, couches, préréglages, packs).
+ * Elles restent dans l'énumération seulement pour que les numéros enregistrés ne bougent pas ; LINEAR sert encore de « aucune courbe » en interne.
+ */
+internal val COURBES_RETIREES: Set<Curve> = setOf(Curve.LINEAR, Curve.EXPO, Curve.AGGRESSIVE)
+
+/** Courbes proposées dans toutes les listes, dans l'ordre des numéros enregistrés. */
+internal val COURBES: List<Curve> = Curve.values().filter { it !in COURBES_RETIREES }
+
+/**
+ * Courbe qui prend la place d'une courbe retirée dans les réglages déjà enregistrés : la plus proche des courbes gardées (écart moyen sur 101 points).
+ * Une courbe gardée se remplace elle-même.
+ */
+internal fun Curve.remplacante(): Curve = when (this) {
+    Curve.LINEAR -> Curve.CODA
+    Curve.EXPO -> Curve.XBOX_DELAYED
+    Curve.AGGRESSIVE -> Curve.LOGARITHMIC
+    else -> this
+}
+
+/** Courbe d'un numéro enregistré (numéro d'énumération) ; une courbe retirée est remplacée par la plus proche. */
+internal fun courbeEnregistree(numero: Int): Curve = Curve.values()[numero.coerceIn(0, Curve.values().size - 1)].remplacante()
+
 enum class TriggerMode(val label: String) {
     FULL("Course complète"),
     SHORT("Course courte (comme gâchette bloquée)"),

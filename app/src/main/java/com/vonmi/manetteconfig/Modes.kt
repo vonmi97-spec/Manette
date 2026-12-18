@@ -100,8 +100,8 @@ internal fun MainActivity.niveauRaide(pr: Int, kind: String, side: Int): Int = w
 
 /** Course adaptée à une forme de gâchette : 100 % atteint à ce pourcentage (au moins 10 % imposé par l'appli). */
 internal fun MainActivity.formeCourse(c: Curve): Int = when (c) {
-    Curve.AGGRESSIVE, Curve.XBOX_INSTANT, Curve.ENHANCED_PLUS, Curve.ENHANCED_PRO, Curve.CODA -> 10
-    Curve.LINEAR, Curve.SMOOTH -> 100
+    Curve.XBOX_INSTANT, Curve.ENHANCED_PLUS, Curve.ENHANCED_PRO, Curve.CODA -> 10
+    Curve.SMOOTH -> 100
     else -> 25
 }
 

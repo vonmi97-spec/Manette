@@ -151,7 +151,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     val ed = prefs.edit()
     for (i in 0..3) {
         val l = lettres[i]
-        ed.putInt("curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
+        ed.putInt("curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR.remplacante() }.ordinal)
             .putBoolean("curveOn${l}_${pr}_$side", true)
             .putInt("curveH${l}_${pr}_$side", places.getOrElse(i) { 0 })
     }
@@ -289,7 +289,7 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
     val ed = prefs.edit()
     for (i in 0..3) {
         val l = lettres[i]
-        ed.putInt("trigcurve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
+        ed.putInt("trigcurve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR.remplacante() }.ordinal)
             .putBoolean("trigcurveOn${l}_${pr}_$side", true)
             .putInt("trigcurveH${l}_${pr}_$side", places.getOrElse(i) { 0 })
     }
@@ -366,7 +366,7 @@ internal fun MainActivity.combinaisonPour(objectif: String): Pair<List<Curve>, L
         for (c in seq) y = c.apply(y)
         Math.round(y * 100f).coerceIn(0, 100)
     }
-    val formes = Curve.values().filter { it != Curve.STEPPED }
+    val formes = COURBES.filter { it != Curve.STEPPED }
     var meilleur: List<Curve> = listOf(Curve.LINEAR)
     var score = Long.MAX_VALUE
     fun tester(seq: List<Curve>) {
@@ -415,7 +415,7 @@ internal fun MainActivity.combinerPourJeu(g: JeuReglage, pr: Int) {
             }
             for (i in 0..3) {
                 val l = lettres[i]
-                ed.putInt("${kind}curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
+                ed.putInt("${kind}curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR.remplacante() }.ordinal)
                     // Les quatre interrupteurs sont allumés ; les couches en trop sont linéaires (sans effet sur le résultat)
                     .putBoolean("${kind}curveOn${l}_${pr}_$side", true)
                     // Place réglée automatiquement pour le jeu : répartie entre les couches de la courbe
@@ -501,7 +501,7 @@ internal fun MainActivity.formeFinale(pr: Int, side: Int): Int? {
         if (!prefs.getBoolean("curveOn${'A' + i}_${pr}_$side", i < 2)) return@mapNotNull null
         // 0 automatique (suit la courbe), 1 à 3 forme choisie, 4 aucune
         when (val v = prefs.getInt("curveForme${'A' + i}_${pr}_$side", 0)) {
-            0 -> formeAutoPour(Curve.values()[prefs.getInt("curve${'A' + i}_${pr}_$side", COUCHES_DEFAUT[i]).coerceIn(0, Curve.values().size - 1)])
+            0 -> formeAutoPour(courbeEnregistree(prefs.getInt("curve${'A' + i}_${pr}_$side", COUCHES_DEFAUT[i])))
             in 1..3 -> v - 1
             else -> null
         }

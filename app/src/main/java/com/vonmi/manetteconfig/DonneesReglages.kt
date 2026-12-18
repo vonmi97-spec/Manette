@@ -96,12 +96,28 @@ internal val ROLES_STICK = mapOf(
     "cp2077|0" to "Déplacement / conduite", "cp2077|1" to "Visée / caméra"
 )
 
-internal val COUCHES_DEFAUT = intArrayOf(Curve.AGGRESSIVE.ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.ordinal, Curve.LINEAR.ordinal)
+/** Courbes des quatre couches tant que rien n'est enregistré : les remplaçantes des anciennes Agressive, Douce, Linéaire, Linéaire (les deux dernières couches sont coupées par défaut). */
+internal val COUCHES_DEFAUT = intArrayOf(Curve.AGGRESSIVE.remplacante().ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.remplacante().ordinal, Curve.LINEAR.remplacante().ordinal)
 
-/** Poids (23 formes dans l'ordre de Curve, STEPPED à 0) : moyenne pondérée qui se rapproche de chaque objectif. Calculés par simulation, à vérifier sur la manette. */
+/**
+ * Position d'une ligne de la liste des préréglages telle qu'elle était enregistrée avant la 3.403 (toutes les courbes, puis « Personnalisé », puis les ★)
+ * dans la liste d'aujourd'hui (seulement les courbes proposées, puis la ligne cachée « courbe modifiée », puis les ★).
+ * Une courbe retirée passe à sa remplaçante ; les modes de gâchette qui précèdent les formes ne bougent pas.
+ */
+internal fun positionApresRetrait(stick: Boolean, ancienne: Int): Int {
+    val debut = if (stick) 0 else TRIG_MODES.size
+    val finAnciennes = debut + Curve.values().size
+    return when {
+        ancienne < debut -> ancienne
+        ancienne < finAnciennes -> debut + COURBES.indexOf(Curve.values()[ancienne - debut].remplacante())
+        else -> debut + COURBES.size + (ancienne - finAnciennes)
+    }
+}
+
+/** Poids (23 formes dans l'ordre de Curve, STEPPED à 0) : moyenne pondérée qui se rapproche de chaque objectif. Calculés par simulation, à vérifier sur la manette. Les courbes retirées ont un poids nul (celui d'Exponentielle est passé à Xbox Delayed, celui d'Agressive à Logarithmique). */
 internal val MELANGE_POIDS: Map<String, DoubleArray> = mapOf(
     "precis" to doubleArrayOf(0.0, 0.1002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.8842, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0157, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
-    "equilibre" to doubleArrayOf(0.0, 0.0747, 0.0278, 0.0054, 0.0917, 0.0, 0.1468, 0.0, 0.0009, 0.0247, 0.0113, 0.0363, 0.0201, 0.0, 0.0272, 0.0225, 0.3321, 0.0455, 0.0, 0.017, 0.0, 0.116, 0.0),
+    "equilibre" to doubleArrayOf(0.0, 0.0747, 0.0, 0.0054, 0.0, 0.0, 0.2385, 0.0, 0.0009, 0.0247, 0.0113, 0.0363, 0.0479, 0.0, 0.0272, 0.0225, 0.3321, 0.0455, 0.0, 0.017, 0.0, 0.116, 0.0),
     "reactif" to doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6145, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1143, 0.0, 0.0, 0.1501, 0.0, 0.0706, 0.0, 0.0504)
 )
 
