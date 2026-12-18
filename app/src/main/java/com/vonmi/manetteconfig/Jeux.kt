@@ -826,13 +826,34 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("horizon", 1, "tq_outils", "Visée lance-pièges, lance-corde et outils", "precis"),
 )
 
+/** Techniques de visée très fine : la courbe la plus douce de l'appli (quartique). */
+private val TECHNIQUES_ULTRA_FINES = setOf("tq_sniper", "tq_arc", "tq_concentration", "tq_arbalete", "tq_blaster", "tq_epingle")
+
+/** Nouvelles courbes de l'appli par objectif : précis = caténaire (quartique pour la visée très fine), équilibré = smootherstep, vif = hyperbole. */
+internal fun formesTechniqueStick(t: TechniqueJeu): List<Curve> = when {
+    t.id in TECHNIQUES_ULTRA_FINES -> listOf(Curve.QUARTIQUE)
+    t.base == "precis" -> listOf(Curve.CATENAIRE)
+    t.base == "reactif" -> listOf(Curve.HYPERBOLE)
+    else -> listOf(Curve.SMOOTHERSTEP)
+}
+
+/** Nouvelles courbes par action de gâchette : tir = hyperbole, visée = Gauss cumulée, frein = logistique, accélération progressive = smootherstep, pleine = racine cubique. */
+internal fun formesTechniqueGachette(action: String): List<Curve> = when (action) {
+    "tir" -> listOf(Curve.HYPERBOLE)
+    "visee" -> listOf(Curve.GAUSS_CUMULEE)
+    "frein", "freinfin" -> listOf(Curve.LOGISTIQUE)
+    "accelmax" -> listOf(Curve.RACINE_CUBIQUE)
+    else -> listOf(Curve.SMOOTHERSTEP)
+}
+
 internal fun reglagesSticksTechniques(): List<ReglageStick> = TECHNIQUES_JEUX.filter { it.element < 2 }.map { t ->
-    ReglageStick(t.jeu, t.element, t.id, "Technique — ${t.nom}", t.base, regles = List(3) { "${t.jeu}:${t.id}" }, explicite = true)
+    ReglageStick(t.jeu, t.element, t.id, "Technique — ${t.nom}", t.base, regles = List(3) { "${t.jeu}:${t.id}" }, formes = formesTechniqueStick(t), explicite = true)
 }
 
 internal fun reglagesGachettesTechniques(): List<ReglageGachette> = TECHNIQUES_JEUX.filter { it.element >= 2 }.map { t ->
     val soi = "${t.jeu}:${t.id}"
-    ReglageGachette(t.jeu, t.element - 2, t.id, "Technique — ${t.nom}", t.base, null, null, true, soi, soi, soi)
+    val course = profilGachette(t.jeu, t.element - 2, t.base)?.course ?: 100
+    ReglageGachette(t.jeu, t.element - 2, t.id, "Technique — ${t.nom}", t.base, null, ProfilGachette(course, formesTechniqueGachette(t.base)), true, soi, soi, soi)
 }
 
 
