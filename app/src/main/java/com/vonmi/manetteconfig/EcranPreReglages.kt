@@ -247,8 +247,7 @@ internal fun MainActivity.buildPresetsTab() {
 }
 
 /** Monte (+) ou baisse (−) la courbe au milieu, sans toucher aux extrémités (0 et 100). */
-internal fun MainActivity.decaler(p: List<Pair<Int, Int>>, d: Int): List<Pair<Int, Int>> =
-    if (d == 0) p else p.map { (x, y) -> x to Math.round(y + d * Math.sin(Math.PI * x / 100.0)).toInt().coerceIn(0, 100) }
+internal fun MainActivity.decaler(p: List<Pair<Int, Int>>, d: Int): List<Pair<Int, Int>> = decalerPoints(p, d)
 
 /** Remet d'un coup l'assignation d'origine : boutons standard, croix et palettes modifiées par l'appli. */
 internal fun MainActivity.toutRemettreCard(): View {

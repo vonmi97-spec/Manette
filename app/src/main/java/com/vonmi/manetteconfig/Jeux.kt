@@ -460,6 +460,60 @@ internal fun couchesContinues(couches: List<Pair<Curve, Int>>): (Double) -> Doub
     v
 }
 
+/** Place d'une couche de courbe (−20 à +20 %) : monte (+) ou baisse (−) la courbe au milieu, sans toucher aux extrémités (0 et 100). Même calcul que le curseur « Place de la courbe ». */
+internal fun decalerPoints(p: List<Pair<Int, Int>>, d: Int): List<Pair<Int, Int>> =
+    if (d == 0) p else p.map { (x, y) -> x to Math.round(y + d * Math.sin(Math.PI * x / 100.0)).toInt().coerceIn(0, 100) }
+
+/** Place automatique (−20 à +20 %) d'un objectif : réactif monte la courbe, précis la baisse, équilibré la laisse. */
+internal fun placeObjectif(objectif: String): Int = when (objectif) {
+    "reactif" -> 10
+    "precis" -> -10
+    else -> 0
+}
+
+/** Partage une place totale (limitée à −20 / +20 %) entre [couches] couches : la somme reste égale au total, un écart d'un point au plus entre deux couches. */
+internal fun repartirPlace(total: Int, couches: Int): List<Int> {
+    if (couches <= 0) return emptyList()
+    val t = total.coerceIn(-20, 20)
+    val base = t / couches
+    val reste = t - base * couches
+    val sens = if (reste >= 0) 1 else -1
+    return List(couches) { i -> base + (if (i < Math.abs(reste)) sens else 0) }
+}
+
+/** Sorties jamais décroissantes : une place négative ne doit pas faire reculer la sortie quand on pousse plus loin. */
+internal fun croissant(p: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
+    var haut = 0
+    return p.map { (x, y) -> haut = maxOf(haut, y); x to haut }
+}
+
+/** La plus haute valeur atteinte jusque-là par [f] (échantillonnée tous les 0,25 %) : la courbe continue que la manette peut suivre. */
+internal fun enveloppeCroissante(f: (Double) -> Double): (Double) -> Double {
+    val pas = 0.25
+    var haut = 0.0
+    val valeurs = DoubleArray(401) { i -> haut = maxOf(haut, f(i * pas)); haut }
+    return { x ->
+        val k = (x.coerceIn(0.0, 100.0) / pas)
+        val i = minOf(k.toInt(), 399)
+        valeurs[i] + (valeurs[i + 1] - valeurs[i]) * (k - i)
+    }
+}
+
+/**
+ * Les 11 points de une ou deux formes appliquées l'une après l'autre, chacune avec sa place (−20 à +20 %), comme à l'écran des couches ; sorties jamais décroissantes.
+ * Toutes les places à 0 : exactement pointsDeFormes. Placement automatique des points comme pour les courbes sans place.
+ */
+internal fun pointsDeFormesPlacees(formes: List<Curve>, places: List<Int>): List<Pair<Int, Int>> {
+    if (formes.isEmpty() || places.all { it == 0 }) return pointsDeFormes(formes)
+    fun place(i: Int) = places.getOrElse(i) { 0 }
+    var p = croissant(decalerPoints(pointsDeForme(formes[0]), place(0)))
+    for (i in 1 until formes.size) p = croissant(CurvePoints.even(CurvePoints.compose(p, croissant(decalerPoints(pointsDeForme(formes[i]), place(i))))))
+    return CurvePoints.adapter(enveloppeCroissante(couchesContinues(formes.mapIndexed { i, c -> c to place(i) })), p)
+}
+
+/** Les 11 points de [formes] avec la place totale [total] (−20 à +20 %) répartie entre les couches ; total 0 : exactement pointsDeFormes. */
+internal fun pointsPlaces(formes: List<Curve>, total: Int): List<Pair<Int, Int>> = pointsDeFormesPlacees(formes, repartirPlace(total, formes.size))
+
 /** Préréglage de courbe de gâchette à enregistrer : son nom, et l'action dont il reprend la courbe (dans le jeu, ou hors jeu si jeuId est null). */
 internal class EntreePreset(val nom: String, val jeuId: String?, val side: Int, val action: ActionGachette, val formes: List<Curve>? = null)
 

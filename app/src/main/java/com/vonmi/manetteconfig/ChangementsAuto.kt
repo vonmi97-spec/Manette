@@ -143,15 +143,17 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     }
     // Courbes de ce stick dans ce jeu, prises dans les courbes ajoutées à l'appli (profilStick) ; sans profil, celles de l'objectif
     val formesStick = reglage?.formes ?: profilStick(jeu?.id ?: "", side, a.id)
-    val (seq, pts) = if (formesStick != null) formesStick to pointsDeFormes(formesStick) else combinaisonPour(a.id)
-    val ajuste = (reglage?.ajuste ?: 0) + ajusteHauteur(pr, side)
+    // Place automatique de la courbe (selon l'objectif et la hauteur du stick) : répartie entre les couches, et appliquée aux points enregistrés et envoyés
+    val placeTotale = hauteurPour(a.id) + (reglage?.ajuste ?: 0) + ajusteHauteur(pr, side)
+    val (seq, pts) = if (formesStick != null) formesStick to pointsPlaces(formesStick, placeTotale) else combinaisonPlacee(a.id, placeTotale)
+    val places = repartirPlace(placeTotale, seq.size)
     val lettres = listOf("A", "B", "C", "D")
     val ed = prefs.edit()
     for (i in 0..3) {
         val l = lettres[i]
         ed.putInt("curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
             .putBoolean("curveOn${l}_${pr}_$side", true)
-            .putInt("curveH${l}_${pr}_$side", if (i == 0) (hauteurPour(a.id) + ajuste).coerceIn(-20, 20) else 0)
+            .putInt("curveH${l}_${pr}_$side", places.getOrElse(i) { 0 })
     }
     // Choix explicite : le réglage de jeu est retenu pour ce stick, avec la variante quand une gâchette est tenue
     if (raison == null) {
@@ -279,14 +281,17 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
     }
     // Course et courbe choisies pour cette action dans le catalogue de l'appli (profilGachette) : celles du jeu s'il y en a un, sinon celles de l'action ; « à fond » garde celles de son objectif
     val profil = reglage?.profil ?: profilGachette(jeu?.id ?: "", side, a.id)
-    val (seq, pts) = if (profil != null) profil.formes to pointsDeFormes(profil.formes) else combinaisonPour(a.objectif)
+    // Place automatique de la courbe selon l'objectif de l'action (précis plus bas, réactif plus haut), répartie entre les couches et appliquée aux points
+    val placeTotale = hauteurPour(a.objectif)
+    val (seq, pts) = if (profil != null) profil.formes to pointsPlaces(profil.formes, placeTotale) else combinaisonPlacee(a.objectif, placeTotale)
+    val places = repartirPlace(placeTotale, seq.size)
     val lettres = listOf("A", "B", "C", "D")
     val ed = prefs.edit()
     for (i in 0..3) {
         val l = lettres[i]
         ed.putInt("trigcurve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
             .putBoolean("trigcurveOn${l}_${pr}_$side", true)
-            .putInt("trigcurveH${l}_${pr}_$side", 0)
+            .putInt("trigcurveH${l}_${pr}_$side", places.getOrElse(i) { 0 })
     }
     // Choix explicite : le réglage de jeu est retenu pour cette gâchette, avec les règles du préréglage qui la font changer (l'autre gâchette tenue ou lâchée)
     if (raison == null) {
@@ -391,7 +396,10 @@ internal fun MainActivity.combinerPourJeu(g: JeuReglage, pr: Int) {
             // Gâchette : course et courbe choisies pour l'action du jeu (profilGachette) ; stick : courbe choisie pour son objectif (profilStick) ; sinon celles de l'objectif
             val profilT = if (stick) null else profilGachette(g.id, side, actionPourJeu(g.id, side, objectif))
             val formesJeu = if (stick) profilStick(g.id, side, objectif) else profilT?.formes
-            val (seq, pts) = if (formesJeu != null) formesJeu to pointsDeFormes(formesJeu) else combinaisonPour(objectif)
+            // Place automatique de la courbe : selon l'objectif (et la hauteur du stick), répartie entre les couches et appliquée aux points
+            val placeTotale = hauteurPour(objectif) + (if (stick) ajusteHauteur(pr, side) else 0)
+            val (seq, pts) = if (formesJeu != null) formesJeu to pointsPlaces(formesJeu, placeTotale) else combinaisonPlacee(objectif, placeTotale)
+            val places = repartirPlace(placeTotale, seq.size)
             // Forme du stick adaptée à l'action : précis = cercle, équilibré = carré arrondi, réactif = carré
             if (stick) {
                 val forme = formePour(objectif, side)
@@ -410,8 +418,8 @@ internal fun MainActivity.combinerPourJeu(g: JeuReglage, pr: Int) {
                 ed.putInt("${kind}curve${l}_${pr}_$side", seq.getOrElse(i) { Curve.LINEAR }.ordinal)
                     // Les quatre interrupteurs sont allumés ; les couches en trop sont linéaires (sans effet sur le résultat)
                     .putBoolean("${kind}curveOn${l}_${pr}_$side", true)
-                    // Hauteur réglée automatiquement pour le jeu : sur la première couche seulement
-                    .putInt("${kind}curveH${l}_${pr}_$side", if (i == 0) (hauteurPour(objectif) + (if (stick) ajusteHauteur(pr, side) else 0)).coerceIn(-20, 20) else 0)
+                    // Place réglée automatiquement pour le jeu : répartie entre les couches de la courbe
+                    .putInt("${kind}curveH${l}_${pr}_$side", places.getOrElse(i) { 0 })
             }
             // Lissage de ce côté selon l'interrupteur « Lissage automatique » (courbe plus douce, points placés automatiquement)
             ed.putBoolean("${kind}lisse_${pr}_$side", CurvePoints.placementAuto)
@@ -518,10 +526,12 @@ internal fun MainActivity.diagonalePour(forme: Int): Int = when (forme) {
 }
 
 /** Hauteur de la courbe (−20 à +20) selon l'objectif : réactif monte la courbe, précis la baisse. */
-internal fun MainActivity.hauteurPour(objectif: String): Int = when (objectif) {
-    "reactif" -> 10
-    "precis" -> -10
-    else -> 0
+internal fun MainActivity.hauteurPour(objectif: String): Int = placeObjectif(objectif)
+
+/** Meilleure association pour un objectif (combinaisonPour), avec la place totale [total] appliquée aux points ; total 0 : exactement celle de combinaisonPour. */
+internal fun MainActivity.combinaisonPlacee(objectif: String, total: Int): Pair<List<Curve>, List<Pair<Int, Int>>> {
+    val (seq, pts) = combinaisonPour(objectif)
+    return seq to (if (total == 0) pts else pointsPlaces(seq, total))
 }
 
 /** Courbe de 11 points : moyenne pondérée des 17 formes pour un objectif. */
@@ -550,8 +560,8 @@ internal fun MainActivity.ajouterMelanges() {
 
 /** Courbe d'une action de gâchette (11 points) : celle de son profil dans le catalogue, sinon celle de son objectif (« à fond »). */
 internal fun MainActivity.pointsGachette(jeuId: String?, side: Int, a: ActionGachette): List<Pair<Int, Int>> =
-    profilGachette(jeuId ?: "", side, a.id)?.let { pointsDeFormes(it.formes) } ?: combinaisonPour(a.objectif).second
+    profilGachette(jeuId ?: "", side, a.id)?.let { pointsPlaces(it.formes, hauteurPour(a.objectif)) } ?: combinaisonPlacee(a.objectif, hauteurPour(a.objectif)).second
 
 /** Courbe d'un stick pour un objectif (11 points) : celle de son profil dans les courbes ajoutées, sinon celle de son objectif. */
-internal fun MainActivity.pointsStick(jeuId: String?, side: Int, objectif: String): List<Pair<Int, Int>> =
-    profilStick(jeuId ?: "", side, objectif)?.let { pointsDeFormes(it) } ?: combinaisonPour(objectif).second
+internal fun MainActivity.pointsStick(jeuId: String?, side: Int, objectif: String, ajuste: Int = 0): List<Pair<Int, Int>> =
+    profilStick(jeuId ?: "", side, objectif)?.let { pointsPlaces(it, hauteurPour(objectif) + ajuste) } ?: combinaisonPlacee(objectif, hauteurPour(objectif) + ajuste).second
