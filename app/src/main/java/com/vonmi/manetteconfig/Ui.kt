@@ -184,22 +184,29 @@ internal fun MainActivity.toast(s: String) = Toast.makeText(this, s, Toast.LENGT
 
 internal fun MainActivity.rounded(color: Int, r: Float) = GradientDrawable().apply { setColor(color); cornerRadius = r }
 
-/** Sous-menu repliable : toucher le titre déplie ou replie son contenu. */
-internal fun MainActivity.repliable(titre: String, contenu: List<View>, ouvert: Boolean = true, couleur: Int = ACCENT): View {
+/**
+ * Sous-menu repliable : toucher le titre déplie ou replie son contenu. Avec une [cle], l'état ouvert ou fermé est gardé : il survit à la
+ * reconstruction de l'écran (chaque changement d'interrupteur en fait une) et [ouvert] ne sert que la première fois.
+ */
+internal fun MainActivity.repliable(titre: String, contenu: List<View>, ouvert: Boolean = true, couleur: Int = ACCENT, cle: String? = null): View {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val depart = if (cle != null) prefs.getBoolean("ouv_$cle", ouvert) else ouvert
     val corps = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        visibility = if (ouvert) View.VISIBLE else View.GONE
+        visibility = if (depart) View.VISIBLE else View.GONE
         contenu.forEach { addView(it) }
     }
     val entete = TextView(this).apply {
-        text = (if (ouvert) "▾ " else "▸ ") + titre
+        text = (if (depart) "▾ " else "▸ ") + titre
         textSize = 15f; setTextColor(couleur); typeface = Typeface.DEFAULT_BOLD
-        setPadding(0, dp(8), 0, dp(8))
+        gravity = Gravity.CENTER_VERTICAL; minHeight = dp(44)
+        setPadding(0, dp(6), 0, dp(6))
     }
     entete.setOnClickListener {
         val voir = corps.visibility != View.VISIBLE
         corps.visibility = if (voir) View.VISIBLE else View.GONE
         entete.text = (if (voir) "▾ " else "▸ ") + titre
+        if (cle != null) prefs.edit().putBoolean("ouv_$cle", voir).apply()
     }
     return LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(entete); addView(corps) }
 }
@@ -265,8 +272,17 @@ internal fun MainActivity.title(s: String) = TextView(this).apply {
     text = s; textSize = 15f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; setPadding(0, 0, 0, dp(4))
 }
 
+/** Longueur au-delà de laquelle un texte d'aide est replié sur quelques lignes ; un appui le déplie en entier. */
+internal const val TEXTE_LONG = 230
+
 internal fun MainActivity.body(s: String) = TextView(this).apply {
     text = s; textSize = 12.5f; setTextColor(MUTED); setPadding(0, dp(1), 0, dp(5)); setLineSpacing(0f, 1.1f)
+    // Un long texte d'aide ne prend plus l'écran : quatre lignes puis « … », un appui le lit en entier (et un second le replie)
+    if (s.length > TEXTE_LONG) {
+        maxLines = 4; ellipsize = android.text.TextUtils.TruncateAt.END
+        var replie = true
+        setOnClickListener { replie = !replie; maxLines = if (replie) 4 else Int.MAX_VALUE }
+    }
 }
 
 internal fun MainActivity.label(s: String) = TextView(this).apply {

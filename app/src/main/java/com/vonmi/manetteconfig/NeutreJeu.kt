@@ -153,34 +153,42 @@ internal fun MainActivity.appliquerNeutreJeu(g: JeuReglage, reconstruire: Boolea
     if (reconstruire) rebuildKeepScroll()
 }
 
-/** Carte de l'onglet Préréglages : par jeu, un interrupteur qui annule la zone morte du jeu sur les sticks, et la fiche de ce que le jeu applique d'autre. */
+/**
+ * Carte de l'onglet Préréglages : une section repliable par jeu (ouverte pour le jeu activé, état gardé), avec l'interrupteur qui annule la zone morte du jeu
+ * sur les sticks, les curseurs de zone et, derrière un « ℹ️ », la fiche de ce que le jeu applique d'autre.
+ */
 internal fun MainActivity.neutreJeuCard(): View {
     val pr = scufProfile
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val v = mutableListOf<View>(
         title("🛡️ Neutraliser les options du jeu"),
-        body("Un jeu applique ses propres options (zone morte, courbe, sensibilité) à ce que la manette envoie, et rien ne peut les couper depuis la manette. Cet interrupteur en annule la zone morte : la courbe des sticks saute à la valeur de la zone du jeu dès le premier pour cent, puis suit ton pack. Il passe en dernier, après le pack, sur tous les états des sticks. Il s'allume tout seul à la sélection d'un jeu et agit tout de suite quand la zone d'origine du jeu est connue (Cyberpunk 2077 : 15 %) ; sinon il attend que tu règles la zone (0 % = rien)."),
-        body("La zone d'origine n'est publiée que pour Cyberpunk 2077. Pour les autres, règle le curseur en jouant, sans ouvrir les menus du jeu : pousse le stick très doucement et monte la valeur jusqu'à ce que le personnage réagisse tout de suite. S'il avance seul ou au moindre effleurement, baisse. Si tu as changé la zone dans le jeu, mets la même valeur dans le curseur. Un seul réglage par jeu, valable sur les trois profils. Coupe l'interrupteur et tout revient.")
+        body("Annule la zone morte du jeu : la courbe des sticks saute à la zone du jeu dès 1 %, puis suit ton pack. S'allume tout seul à la sélection d'un jeu."),
+        repliable("ℹ️ Comment ça marche", listOf(
+            body("Un jeu applique ses propres options (zone morte, courbe, sensibilité) à ce que la manette envoie, et rien ne peut les couper depuis la manette. Cet interrupteur en annule la zone morte : la courbe des sticks saute à la valeur de la zone du jeu dès le premier pour cent, puis suit ton pack. Il passe en dernier, après le pack, sur tous les états des sticks. Il s'allume tout seul à la sélection d'un jeu et agit tout de suite quand la zone d'origine du jeu est connue (Cyberpunk 2077 : 15 %) ; sinon il attend que tu règles la zone (0 % = rien)."),
+            body("La zone d'origine n'est publiée que pour Cyberpunk 2077. Pour les autres, règle le curseur en jouant, sans ouvrir les menus du jeu : pousse le stick très doucement et monte la valeur jusqu'à ce que le personnage réagisse tout de suite. S'il avance seul ou au moindre effleurement, baisse. Si tu as changé la zone dans le jeu, mets la même valeur dans le curseur. Un seul réglage par jeu, valable sur les trois profils. Coupe l'interrupteur et tout revient.")
+        ), ouvert = false, couleur = MUTED, cle = "neutre_aide")
     )
     for (g in JEUX_REGLAGE) {
         val o = OPTIONS_JEUX.firstOrNull { it.jeu == g.id } ?: continue
         val on = neutreJeuActif(g.id)
-        v.add(label("${g.emoji} ${g.nom}" + if (jeuReglageActif(g, pr)) " · activé" else ""))
-        v.add(switchRow("Annuler la zone morte du jeu sur les sticks", on) { c ->
+        val actif = jeuReglageActif(g, pr)
+        val bloc = mutableListOf<View>()
+        bloc.add(switchRow("Annuler la zone morte du jeu sur les sticks", on) { c ->
             prefs.edit().putBoolean(cleNeutreJeu(g.id), c).apply()
             appliquerNeutreJeu(g, true)
         })
         if (on) for (side in 0..1) {
             if (!zoneJeuPossible(g.id, side)) {
-                v.add(body("Stick droit : il garde la zone du jeu (passage des rapports)."))
+                bloc.add(body("Stick droit : il garde la zone du jeu (passage des rapports)."))
                 continue
             }
-            v.add(liveSlider("Zone du jeu · stick ${if (side == 0) "gauche" else "droit"}", 0, NeutreJeu.ZONE_MAX, zoneJeu(g.id, side), "%") { x ->
+            bloc.add(liveSlider("Zone du jeu · stick ${if (side == 0) "gauche" else "droit"}", 0, NeutreJeu.ZONE_MAX, zoneJeu(g.id, side), "%") { x ->
                 prefs.edit().putInt(cleZoneJeu(g.id, side), x).apply()
                 appliquerNeutreJeu(g, false)
             })
         }
-        v.add(body(o.resume))
+        bloc.add(repliable("ℹ️ Ce que fait le jeu", listOf(body(o.resume)), ouvert = false, couleur = MUTED, cle = "fiche_${g.id}"))
+        v.add(repliable("${g.emoji} ${g.nom}" + (if (actif) " · activé" else "") + (if (on) "" else " · coupé"), bloc, ouvert = actif, cle = "neutre_${g.id}"))
     }
     v.add(body("Les courbes de réponse et les sensibilités d'un jeu ne s'annulent pas depuis la manette : chaque fiche dit ce qui a été trouvé et ce qu'il faut y laisser. Les noms de menus et les valeurs d'origine viennent de guides et ne sont pas vérifiés dans les jeux."))
     return card(*v.toTypedArray())

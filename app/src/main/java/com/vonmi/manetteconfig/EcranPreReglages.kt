@@ -475,23 +475,28 @@ internal fun MainActivity.packsCard(): View {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val v = mutableListOf<View>(
         title("📦 Packs par jeu"),
-        body("Par défaut : profil 1 = Tournoi, profil 2 = Compétitif, profil 3 = Précision. Seuls ces packs, créés pour la manette, s'appliquent à un jeu : le préréglage intégré du jeu n'est plus proposé. Pour chaque jeu, un pack règle d'un coup les deux sticks et L2 / R2 avec leurs variantes (précision en plus quand une gâchette est tenue). Le pack choisi s'applique tout de suite si le jeu est activé, et automatiquement à chaque activation du jeu ensuite.")
+        body("Un pack par jeu règle d'un coup les deux sticks et L2 / R2. Par défaut : profil 1 Tournoi, profil 2 Compétitif, profil 3 Précision."),
+        repliable("ℹ️ Comment ça marche", listOf(
+            body("Par défaut : profil 1 = Tournoi, profil 2 = Compétitif, profil 3 = Précision. Seuls ces packs, créés pour la manette, s'appliquent à un jeu : le préréglage intégré du jeu n'est plus proposé. Pour chaque jeu, un pack règle d'un coup les deux sticks et L2 / R2 avec leurs variantes (précision en plus quand une gâchette est tenue). Le pack choisi s'applique tout de suite si le jeu est activé, et automatiquement à chaque activation du jeu ensuite.")
+        ), ouvert = false, couleur = MUTED, cle = "packs_aide")
     )
     for (g in JEUX_REGLAGE) {
         val packs = packsDuJeu(g)
         if (packs.isEmpty()) continue
         val choisi = packChoisi(g) ?: continue
         val actif = jeuReglageActif(g, pr)
-        v.add(label("${g.emoji} ${g.nom}" + if (actif) " · activé" else ""))
-        v.add(spinner(packs.map { it.nom }, packs.indexOf(choisi).coerceAtLeast(0)) { k ->
-            val nouveau = packs[k]
-            prefs.edit().putString("packJeu_${pr}_${g.id}", nouveau.id).apply()
-            if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, nouveau) else rebuildKeepScroll()
-        })
-        v.add(body(RESUMES_PACKS[choisi.id] ?: ""))
         val aj = jeuAjusteAuPack(g, choisi)
         fun nomSens(i: Int) = SENSIBILITES[i].first.substringBefore(" —")
-        v.add(body("Zones mortes du pack : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}."))
+        val bloc = listOf<View>(
+            spinner(packs.map { it.nom }, packs.indexOf(choisi).coerceAtLeast(0)) { k ->
+                val nouveau = packs[k]
+                prefs.edit().putString("packJeu_${pr}_${g.id}", nouveau.id).apply()
+                if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, nouveau) else rebuildKeepScroll()
+            },
+            body(RESUMES_PACKS[choisi.id] ?: ""),
+            body("Zones mortes du pack : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}.")
+        )
+        v.add(repliable("${g.emoji} ${g.nom} — ${choisi.nom}" + (if (actif) " · activé" else ""), bloc, ouvert = actif, cle = "packs_${g.id}"))
     }
     v.add(body("Ce sont des valeurs que j'ai choisies d'après les commandes des jeux, à ajuster ensuite dans les cartes « Action de chaque stick » et « Action de chaque gâchette »."))
     return card(*v.toTypedArray())
@@ -502,7 +507,7 @@ internal fun MainActivity.jeuxCard(): View {
     val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, pr) }
     val vues = ArrayList<View>()
     vues.add(title("🎮 Préréglages de jeux" + if (actifs.isNotEmpty()) " — ${actifs.joinToString(", ") { it.nom }}" else ""))
-    vues.add(switchRow("Appliquer aux 3 profils", getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("jeuxTousProfils", false)) { on ->
+    vues.add(switchRow("Appliquer aux 3 profils (environ 30 s, ne touche à rien)", getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("jeuxTousProfils", false)) { on ->
         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("jeuxTousProfils", on).apply()
         rebuildKeepScroll()
     })
@@ -514,7 +519,10 @@ internal fun MainActivity.jeuxCard(): View {
             if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
         })
     }
-    vues.add(body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1} (ou pour les trois, avec « Appliquer aux 3 profils » : environ 30 s, ne touche à rien pendant ce temps ; un profil sans pack choisi reçoit Tournoi, Compétitif ou Précision pour les profils 1, 2 et 3), les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main. Appui long sur l'icône de l'appli : un raccourci par jeu (les derniers utilisés en premier), qui ouvre l'appli et applique le jeu dès que la manette est prête."))
+    vues.add(body("Un interrupteur par jeu règle d'un coup, pour le profil ${pr + 1}, les courbes, zones mortes, anti-dérive et sensibilités. Désactiver remet tes réglages d'avant."))
+    vues.add(repliable("ℹ️ Comment ça marche", listOf(
+        body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1} (ou pour les trois, avec « Appliquer aux 3 profils » : environ 30 s, ne touche à rien pendant ce temps ; un profil sans pack choisi reçoit Tournoi, Compétitif ou Précision pour les profils 1, 2 et 3), les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main. Appui long sur l'icône de l'appli : un raccourci par jeu (les derniers utilisés en premier), qui ouvre l'appli et applique le jeu dès que la manette est prête.")
+    ), ouvert = false, couleur = MUTED, cle = "jeux_aide"))
     actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${resumeDuJeu(it)}")) }
     vues.add(button("Refaire les préréglages de tous les jeux") {
         val n = refairePreReglagesJeux()
