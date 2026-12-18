@@ -84,8 +84,8 @@ internal val IN_CHOICES = arrayOf("Palette P1 (gauche ext.)", "Palette P2 (gauch
 
 internal val TRIG_MODES = arrayOf("Linéaire", "Course courte (100 % à mi-course)", "Instantanée (hair trigger)", "Progressive (précise au début)")
 
-/** Réglages précis qui ne changent jamais d'action tout seuls (« jeu|stick|réglage ») : le tir ultra précis du stick droit de 2K26. */
-internal val REGLAGES_SANS_REGLES = setOf("nba2k26|1|tirultra", "nba2k26|1|tirmax", "nba2k26|1|cap_concave", "nba2k26|1|cap_dome", "nba2k26|1|cap_creux")
+/** Réglages précis qui ne changent jamais d'action tout seuls (« jeu|stick|réglage ») et dont les menus restent vides : les capuchons du stick droit de 2K26 (le tir ultra et infiniment précis ont leurs menus remplis, voir TirInfiniPrecis.reglesDe). */
+internal val REGLAGES_SANS_REGLES = setOf("nba2k26|1|cap_concave", "nba2k26|1|cap_dome", "nba2k26|1|cap_creux")
 
 /** Rôle de chaque stick dans chaque jeu (d'après les noms des réglages), pour nommer les réglages créés. */
 internal val ROLES_STICK = mapOf(
@@ -107,7 +107,7 @@ internal val MELANGE_POIDS: Map<String, DoubleArray> = mapOf(
 
 internal val RESUMES_PACKS = mapOf(
     AntiBlocage.PACK to "pour F1 quand l'ABS et l'antipatinage du jeu sont coupés : sticks vifs comme le Compétitif, L2 qui monte progressivement sur toute la course (jamais 100 % dès le départ), R2 en course courte (100 % atteint à mi-course) avec une courbe très douce pour que l'accélération ne fasse pas partir la voiture en tête-à-queue, et un plafond sur le frein pour que les roues ne bloquent pas. À essayer en jeu.",
-    "defense" to "pour NBA 2K26 en défense, à choisir à la main : stick gauche équilibré pour rester devant le porteur, précis en défense intense (L2) et quand le stick droit sert (mains en l'air, contre), vif quand R2 (sprint) est tenue ; L2 réactive pour la défense intense ; R2 dosée, instantanée quand L2 est tenue (déplacement rapide L2 + R2) ; stick droit en tir infiniment précis comme les autres packs.",
+    "defense" to "pour NBA 2K26, pris d'office à la sélection du jeu : stick gauche de défense équilibré pour rester devant le porteur, précis en défense intense (L2) et quand le stick droit sert (mains en l'air, contre), vif quand R2 (sprint) est tenue ; L2 réactive pour la défense intense ; R2 dosée, instantanée quand L2 est tenue (déplacement rapide L2 + R2) ; stick droit en tir infiniment précis comme les autres packs.",
     "competitif" to "créé de zéro pour ce jeu : sticks vifs aux courbes rapides, L2 et R2 réactives à course courte ; un état plus précis quand L2 est tenue (visée, jockey) ou quand l'autre stick est poussé. Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser.",
     "precision" to "créé de zéro pour ce jeu : sticks précis aux courbes douces, gâchettes à course longue ; un cran plus vif seulement quand R2 est tenue ou quand l'autre stick est poussé. Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser.",
     "tournoi" to "créé de zéro pour ce jeu : sticks vifs qui passent en précis quand L2 est tenue ou quand l'autre stick est poussé, L2 réactive, R2 instantanée qui devient plus contrôlée quand L2 est tenue (visée, jockey, parade). Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser."
@@ -117,4 +117,5 @@ internal val RESUMES_PACKS = mapOf(
  * Trois packs par jeu (compétitif, précision, tournoi) et un quatrième pour F1 seulement (sans ABS ni antipatinage), créés de zéro dans PresetsCrees (PACKS_CREES) : chaque stick et chaque gâchette a son réglage « c_pack »,
  * aucun emplacement n'est vide, donc jamais le préréglage du jeu (voir PresetsCreesTest).
  */
-internal val PACKS_JEU: List<PackJeu> = PACKS_CREES.map { PackJeu(it.jeu, it.id, it.nom, "c_${it.id}", "c_${it.id}", "c_${it.id}", "c_${it.id}") }
+/** Le stick droit des packs de 2K26 est le réglage « tir infiniment précis » lui-même : c'est lui que la carte « Action de chaque stick » affiche et applique. */
+internal val PACKS_JEU: List<PackJeu> = PACKS_CREES.map { PackJeu(it.jeu, it.id, it.nom, "c_${it.id}", if (it.jeu == "nba2k26") TirInfiniPrecis.REGLAGE else "c_${it.id}", "c_${it.id}", "c_${it.id}") }

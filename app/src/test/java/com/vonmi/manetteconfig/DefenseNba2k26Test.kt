@@ -45,11 +45,37 @@ class DefenseNba2k26Test {
     @Test
     fun lesReglagesCreesPourLePackExistentEtPortentSesFormes() {
         val sticks = reglagesSticksCrees().filter { it.jeu == "nba2k26" && it.id.startsWith("c_defense") }
-        assertEquals("deux sticks, le gauche avec trois états de rechange", 2 + 3, sticks.size)
+        assertEquals("seul le stick gauche a des réglages de pack : la base et trois états de rechange", 1 + 3, sticks.size)
+        assertTrue(sticks.all { it.side == 0 })
+        assertEquals("stick droit : le réglage tir infiniment précis", TirInfiniPrecis.REGLAGE, PACKS_JEU.first { it.jeu == "nba2k26" && it.id == "defense" }.sd)
         val base = sticks.first { it.side == 0 && it.id == "c_defense" }
         assertEquals(3, base.regles?.count { it.isNotEmpty() })
         assertEquals(listOf(1, 1, 2), FORMES_CREES.getValue("nba2k26|0|defense").toList())
         assertEquals(List(3) { TirInfiniPrecis.FORME }, FORMES_CREES.getValue("nba2k26|1|defense").toList())
         assertNotNull(RESUMES_PACKS["defense"])
+    }
+
+    @Test
+    fun lePackDefenseEstPrisDOfficeAvecLe2K26EtLesAutresJeuxGardentLePackDeLeurProfil() {
+        for (profil in 1..3) assertEquals("defense", packParDefaut(profil, "nba2k26"))
+        assertEquals("competitif", packParDefaut(1, "fc24"))
+        assertEquals("precision", packParDefaut(2, "f1"))
+        assertEquals("tournoi", packParDefaut(3, "cp2077"))
+        assertEquals("tournoi", packParDefaut(3))
+    }
+
+    @Test
+    fun aucunMenuDe2K26NeResteVide() {
+        val bases = PACKS_CREES.filter { it.jeu == "nba2k26" }.map { "c_${it.id}" }
+        val sticks = reglagesSticksCrees().filter { it.jeu == "nba2k26" && it.id in bases }
+        assertEquals(PACKS_CREES.count { it.jeu == "nba2k26" }, sticks.size)
+        for (r in sticks) assertTrue("${r.id} : un menu de stick est vide", r.regles.orEmpty().size == 3 && r.regles.orEmpty().all { it.isNotEmpty() })
+        val gachettes = reglagesGachettesCrees().filter { it.jeu == "nba2k26" && it.id in bases }
+        assertEquals(PACKS_CREES.count { it.jeu == "nba2k26" } * 2, gachettes.size)
+        for (r in gachettes) {
+            assertNotNull("${r.side}|${r.id} : L2/R2 tenue", r.cleAutre)
+            assertNotNull("${r.side}|${r.id} : stick gauche poussé", r.cleStickG)
+            assertNotNull("${r.side}|${r.id} : stick droit poussé", r.cleStickD)
+        }
     }
 }

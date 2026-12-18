@@ -79,7 +79,7 @@ internal class ReglageStick(
 internal val STICKS_SANS_REGLES = setOf("f1|1")
 
 /** Réglage de stick pris d'office à l'activation d'un jeu quand aucun pack ni type de capuchon ne le fixe (« jeu|stick » → réglage) : le tir infiniment précis de 2K26. */
-internal val STICK_DEFAUT_JEU = mapOf("nba2k26|1" to "tirmax")
+internal val STICK_DEFAUT_JEU = mapOf("nba2k26|1" to TirInfiniPrecis.REGLAGE)
 
 /**
  * Tir « infiniment précis » de 2K26 (stick droit) : la courbe la plus douce que l'appli sait faire tout en atteignant 100 % au bord du stick. Courbe quartique (x puissance 4)
@@ -89,8 +89,31 @@ internal object TirInfiniPrecis {
     val FORMES = listOf(Curve.QUARTIQUE)
     const val AJUSTE = -20
     const val FORME = 0
+    /** Identifiant de son réglage de stick (carte « Action de chaque stick ») : le stick droit des packs de 2K26 le désigne directement. */
+    const val REGLAGE = "tirmax"
+    /** Menus « Quand je… passe à » (L2, R2, autre stick) d'un réglage du stick droit de 2K26 qui ne change jamais : tous remplis, chacun vise le réglage lui-même (aucun changement). */
+    fun reglesDe(id: String): List<String> = List(3) { "nba2k26:$id" }
     /** Texte affiché sous le pack de 2K26 : le stick droit est le même dans les trois packs. */
-    const val RESUME = "Stick droit (tous les tirs : suspension, lancer franc, layup, flotteur, dunk, tir après passe, crochet) : tir infiniment précis dans les trois packs, la courbe la plus douce, rien ne change pendant le tir."
+    const val RESUME = "Stick droit (tous les tirs : suspension, lancer franc, layup, flotteur, dunk, tir après passe, crochet) : tir infiniment précis dans tous les packs, la courbe la plus douce, rien ne change pendant le tir. Chaque technique de tir a aussi son préréglage nommé dans la carte « Action de chaque stick »."
+
+    /** Techniques de tir de 2K26 (identifiant, nom) : toutes passent par le stick droit, la manette ne sait pas laquelle arrive, elles ont donc toutes les mêmes réglages infiniment précis. */
+    val TECHNIQUES = listOf(
+        "tir_suspension" to "Tir en suspension",
+        "tir_planche" to "Tir sur planche",
+        "tir_lancerfranc" to "Lancer franc",
+        "tir_flotteur" to "Flotteur",
+        "tir_layup" to "Layup",
+        "tir_berceau" to "Layup en berceau",
+        "tir_dunk" to "Dunk",
+        "tir_apresspasse" to "Tir après passe (L2 tenue)",
+        "tir_crochet" to "Crochet dos au panier"
+    )
+}
+
+/** Un préréglage du stick droit par technique de tir de 2K26, nommé d'après elle : même courbe, même place et même forme que le tir infiniment précis, menus « Quand je… passe à » tous remplis (ils visent le préréglage lui-même). */
+internal fun reglagesTirTechniques(): List<ReglageStick> = TirInfiniPrecis.TECHNIQUES.map { (id, nom) ->
+    ReglageStick("nba2k26", 1, id, "$nom : tir infiniment précis", "precis", ajuste = TirInfiniPrecis.AJUSTE, regles = TirInfiniPrecis.reglesDe(id),
+        formes = TirInfiniPrecis.FORMES, explicite = true, forme = TirInfiniPrecis.FORME)
 }
 
 /**

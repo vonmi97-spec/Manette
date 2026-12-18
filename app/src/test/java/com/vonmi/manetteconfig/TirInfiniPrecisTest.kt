@@ -41,8 +41,9 @@ class TirInfiniPrecisTest {
     }
 
     @Test
-    fun leStickDroitDesTroisPacksDe2K26EstLeTirInfiniPrecisSansChangementAutomatique() {
-        for (id in listOf("competitif", "precision", "tournoi")) {
+    fun leStickDroitDesPacksDe2K26EstLeReglageTirInfiniPrecisSansChangementAutomatique() {
+        for (p in PACKS_JEU.filter { it.jeu == "nba2k26" }) assertEquals("${p.id} : stick droit", TirInfiniPrecis.REGLAGE, p.sd)
+        for (id in listOf("competitif", "precision", "tournoi", "defense")) {
             val p = PACKS_CREES.first { it.jeu == "nba2k26" && it.id == id }
             assertEquals("$id : objectif", "precis", p.sd.base.objectif)
             assertEquals("$id : courbes", TirInfiniPrecis.FORMES, p.sd.base.formes)
@@ -50,20 +51,44 @@ class TirInfiniPrecisTest {
             assertNull("$id : rien ne change quand R2 est tenue", p.sd.r2)
             assertNull("$id : rien ne change quand le stick gauche est poussé", p.sd.autre)
             assertEquals("$id : forme ronde", List(3) { TirInfiniPrecis.FORME }, FORMES_CREES.getValue("nba2k26|1|$id").toList())
-            val r = reglagesSticksCrees().first { it.jeu == "nba2k26" && it.side == 1 && it.id == "c_$id" }
-            assertEquals("$id : place du tir infiniment précis", TirInfiniPrecis.AJUSTE, r.ajuste)
-            assertEquals("$id : forme du réglage", TirInfiniPrecis.FORME, r.forme)
-            assertEquals("$id : aucune règle", listOf("", "", ""), r.regles)
         }
+        assertTrue("aucun réglage de pack pour ce stick : c'est le réglage tir infiniment précis", reglagesSticksCrees().none { it.jeu == "nba2k26" && it.side == 1 })
     }
 
     @Test
     fun leTirInfiniPrecisEstPrisDOfficeALaSelectionDuJeu() {
-        assertEquals("tirmax", STICK_DEFAUT_JEU["nba2k26|1"])
+        assertEquals(TirInfiniPrecis.REGLAGE, STICK_DEFAUT_JEU["nba2k26|1"])
+        assertEquals("tirmax", TirInfiniPrecis.REGLAGE)
     }
 
     @Test
-    fun lesAutresJeuxGardentLaPlaceDeLeursPacks() {
-        for (r in reglagesSticksCrees().filter { !(it.jeu == "nba2k26" && it.side == 1) }) assertEquals("${r.jeu}|${r.side}|${r.id}", 0, r.ajuste)
+    fun lesRéglagesDesPacksGardentLaPlaceDeLeurObjectif() {
+        for (r in reglagesSticksCrees()) assertEquals("${r.jeu}|${r.side}|${r.id}", 0, r.ajuste)
+    }
+
+    @Test
+    fun chaqueTechniqueDeTirADonSonPreReglageNommeAvecLesMemesReglages() {
+        val liste = reglagesTirTechniques()
+        assertEquals(TirInfiniPrecis.TECHNIQUES.size, liste.size)
+        assertEquals("identifiants en double", liste.size, liste.map { it.id }.toSet().size)
+        assertEquals("noms en double", liste.size, liste.map { it.nom }.toSet().size)
+        for (r in liste) {
+            assertEquals("${r.id} : jeu", "nba2k26", r.jeu)
+            assertEquals("${r.id} : stick droit", 1, r.side)
+            assertEquals("${r.id} : objectif", "precis", r.base)
+            assertEquals("${r.id} : place", TirInfiniPrecis.AJUSTE, r.ajuste)
+            assertEquals("${r.id} : courbes", TirInfiniPrecis.FORMES, r.formes)
+            assertEquals("${r.id} : forme", TirInfiniPrecis.FORME, r.forme)
+            assertTrue("${r.id} : réglage créé de zéro", r.explicite)
+            assertTrue("${r.id} : nom avec un séparateur interdit", !r.nom.contains(";") && !r.nom.contains("|"))
+            assertTrue("${r.id} : le nom dit la technique", r.nom.startsWith(TirInfiniPrecis.TECHNIQUES.first { it.first == r.id }.second))
+            assertEquals("${r.id} : trois menus remplis, qui visent le préréglage lui-même", List(3) { "nba2k26:${r.id}" }, r.regles)
+        }
+        assertTrue("aucun identifiant ne reprend celui du tir infiniment précis", liste.none { it.id == TirInfiniPrecis.REGLAGE })
+    }
+
+    @Test
+    fun lesMenusDuTirInfiniPrecisSontRemplisEtVisentLuiMeme() {
+        assertEquals(List(3) { "nba2k26:tirmax" }, TirInfiniPrecis.reglesDe(TirInfiniPrecis.REGLAGE))
     }
 }

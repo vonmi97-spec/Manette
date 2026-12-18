@@ -1,6 +1,7 @@
 package com.vonmi.manetteconfig
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -34,7 +35,7 @@ class PresetsCreesTest {
         for (p in PACKS_JEU) {
             val nom = "${p.jeu}|${p.id}"
             assertEquals("$nom : stick gauche", "c_${p.id}", p.sg)
-            assertEquals("$nom : stick droit", "c_${p.id}", p.sd)
+            assertEquals("$nom : stick droit", if (p.jeu == "nba2k26") TirInfiniPrecis.REGLAGE else "c_${p.id}", p.sd)
             assertEquals("$nom : L2", "c_${p.id}", p.l2)
             assertEquals("$nom : R2", "c_${p.id}", p.r2)
             for (side in 0..1) assertTrue("$nom : réglage de gâchette $side absent", REGLAGES_GACHETTES.any { it.jeu == p.jeu && it.side == side && it.id == "c_${p.id}" })
@@ -132,7 +133,11 @@ class PresetsCreesTest {
                 assertTrue("$nom : $cle n'existe pas", sticks.any { it.jeu == r.jeu && it.side == r.side && it.id == cle.substringAfter(":") })
             }
         }
-        for (p in PACKS_CREES) for (side in 0..1) assertTrue("${p.jeu}|${p.id}|$side", sticks.any { it.jeu == p.jeu && it.side == side && it.id == "c_${p.id}" })
+        for (p in PACKS_CREES) for (side in 0..1) {
+            val present = sticks.any { it.jeu == p.jeu && it.side == side && it.id == "c_${p.id}" }
+            // sauf le stick droit de 2K26, qui est le réglage « tir infiniment précis »
+            if (p.jeu == "nba2k26" && side == 1) assertFalse("${p.jeu}|${p.id}|$side", present) else assertTrue("${p.jeu}|${p.id}|$side", present)
+        }
     }
 
     @Test

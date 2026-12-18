@@ -96,6 +96,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         loadNames()
         try { loadState() } catch (_: Throwable) { getSharedPreferences("etat", MODE_PRIVATE).edit().clear().apply() }
         try { creerPreReglagesGachettesUneFois() } catch (_: Throwable) { }
+        try { packDefense2k26UneFois() } catch (_: Throwable) { }
         if (outNames.isEmpty()) { outNames[0x08] = "Croix"; saveNames() }
         inputManager = getSystemService(Context.INPUT_SERVICE) as InputManager
         window.decorView.setBackgroundColor(BG)
@@ -493,8 +494,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ReglageStick("nba2k26", 0, "defense", "Défense équilibrée, vive en intense (L2)", "equilibre", 0, "reactif"),
         ReglageStick("nba2k26", 1, "equilibre", "Tir / feinte équilibré", "equilibre"),
         ReglageStick("nba2k26", 1, "vif", "Tir / feinte vif", "reactif"),
-        ReglageStick("nba2k26", 1, "tirultra", "Tir ultra précis (courbe plus douce, rien ne change pendant le tir)", "precis", ajuste = -6),
-        ReglageStick("nba2k26", 1, "tirmax", "Tir infiniment précis (courbe la plus douce, rien ne change pendant le tir)", "precis", ajuste = TirInfiniPrecis.AJUSTE, formes = TirInfiniPrecis.FORMES, forme = TirInfiniPrecis.FORME),
+        ReglageStick("nba2k26", 1, "tirultra", "Tir ultra précis (courbe plus douce, rien ne change pendant le tir)", "precis", ajuste = -6, regles = TirInfiniPrecis.reglesDe("tirultra"), explicite = true),
+        ReglageStick("nba2k26", 1, "tirmax", "Tir infiniment précis (courbe la plus douce, rien ne change pendant le tir)", "precis", ajuste = TirInfiniPrecis.AJUSTE, regles = TirInfiniPrecis.reglesDe(TirInfiniPrecis.REGLAGE), formes = TirInfiniPrecis.FORMES, explicite = true, forme = TirInfiniPrecis.FORME),
         ReglageStick("swo", 0, "vif", "Déplacement vif (esquive)", "reactif"),
         ReglageStick("swo", 0, "furtif", "Déplacement précis (furtivité)", "precis"),
         ReglageStick("swo", 1, "vise", "Caméra équilibrée, précise en visée (L2)", "equilibre", 0, "precis"),
@@ -665,7 +666,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     )
 
     /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
-    internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() + reglagesSticksCrees() }
+    internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() + reglagesSticksCrees() + reglagesTirTechniques() }
 
     internal var dernierChangementStick = "aucun pour l'instant"
 

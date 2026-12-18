@@ -32,7 +32,7 @@ private fun st(objectif: String, vararg formes: Curve) = EtatStick(objectif, for
 
 private fun ga(action: String, course: Int, vararg formes: Curve) = EtatGachette(action, course, formes.toList())
 
-/** État du stick droit de NBA 2K26 dans les trois packs : le tir infiniment précis (courbe quartique, forme ronde ; la place est réglée dans reglagesSticksCrees). */
+/** État du stick droit de NBA 2K26 dans les packs : le tir infiniment précis (courbe quartique, forme ronde). Le pack désigne le réglage « tirmax » (PACKS_JEU), qui porte la place. */
 private val TIR_INFINI = EtatStick(PRECIS, TirInfiniPrecis.FORMES)
 
 internal val PACKS_CREES: List<PackCree> = listOf(
@@ -131,7 +131,7 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE))),
-    // Défense (à choisir à la main, jamais pris d'office) : stick gauche équilibré pour rester devant le porteur, précis en défense intense (L2) et quand le stick droit sert (mains en l'air, contre),
+    // Défense (pack de 2K26 pris d'office à la sélection du jeu) : stick gauche équilibré pour rester devant le porteur, précis en défense intense (L2) et quand le stick droit sert (mains en l'air, contre),
     // vif quand R2 (sprint) est tenue ; L2 réactive pour la défense intense ; R2 dosée, instantanée quand L2 est tenue (déplacement rapide L2 + R2) ; stick droit comme les autres packs
     PackCree("nba2k26", "defense", "Défense",
         sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE), r2 = st(VIF, Curve.XBOX_INSTANT), autre = st(PRECIS, Curve.XBOX_DELAYED)),
@@ -233,11 +233,14 @@ private fun nomActionCree(jeu: String, side: Int, action: String): String =
 internal fun reglagesSticksCrees(): List<ReglageStick> {
     val liste = ArrayList<ReglageStick>()
     for (p in PACKS_CREES) for (side in 0..1) {
+        // Le stick droit de 2K26 est le réglage « tir infiniment précis » (TirInfiniPrecis.REGLAGE), pas un réglage du pack
+        if (p.jeu == "nba2k26" && side == 1) continue
         val c = if (side == 0) p.sg else p.sd
         val etats = listOf(Triple("_l2", c.l2, "quand L2 est tenue"), Triple("_r2", c.r2, "quand R2 est tenue"), Triple("_au", c.autre, "quand l'autre stick est poussé"))
-        val cles = etats.map { (suffixe, e, _) -> if (e != null) "${p.jeu}:c_${p.id}$suffixe" else "" }
+        // 2K26 : un état que le pack ne prévoit pas vise le réglage lui-même (aucun changement), pour qu'aucun menu ne reste vide
+        val cles = etats.map { (suffixe, e, _) -> if (e != null) "${p.jeu}:c_${p.id}$suffixe" else if (p.jeu == "nba2k26") "${p.jeu}:c_${p.id}" else "" }
         val resume = etats.mapNotNull { (_, e, quand) -> e?.let { ", ${nomObjectifCree(it.objectif)} $quand" } }.joinToString("")
-        liste.add(ReglageStick(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomObjectifCree(c.base.objectif)}$resume", c.base.objectif, null, null, if (p.jeu == "nba2k26" && side == 1) TirInfiniPrecis.AJUSTE else 0, cles, c.base.formes, true, formeCree(p.jeu, side, p.id, c.base.objectif)))
+        liste.add(ReglageStick(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomObjectifCree(c.base.objectif)}$resume", c.base.objectif, null, null, 0, cles, c.base.formes, true, formeCree(p.jeu, side, p.id, c.base.objectif)))
         for ((suffixe, e, quand) in etats) if (e != null)
             liste.add(ReglageStick(p.jeu, side, "c_${p.id}$suffixe", "Pack ${p.nom} : ${nomObjectifCree(e.objectif)} $quand", e.objectif, null, null, 0, listOf("", "", ""), e.formes, true, formeCree(p.jeu, side, p.id, e.objectif)))
     }
@@ -254,7 +257,8 @@ internal fun reglagesGachettesCrees(): List<ReglageGachette> {
         val c = if (side == 0) p.l2 else p.r2
         val autreCote = if (side == 0) "R2" else "L2"
         val etats = listOf(Triple("_au", c.autre, "quand $autreCote est tenue"), Triple("_sg", c.stickG, "quand le stick gauche est poussé"), Triple("_sd", c.stickD, "quand le stick droit est poussé"))
-        fun cle(suffixe: String, e: EtatGachette?): String? = if (e != null) "${p.jeu}:c_${p.id}$suffixe" else null
+        // 2K26 : un état que le pack ne prévoit pas vise le réglage lui-même (aucun changement), pour qu'aucun menu ne reste vide
+        fun cle(suffixe: String, e: EtatGachette?): String? = if (e != null) "${p.jeu}:c_${p.id}$suffixe" else if (p.jeu == "nba2k26") "${p.jeu}:c_${p.id}" else null
         val resume = etats.mapNotNull { (_, e, quand) -> e?.let { ", ${nomActionCree(p.jeu, side, it.action)} $quand" } }.joinToString("")
         liste.add(ReglageGachette(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomActionCree(p.jeu, side, c.base.action)}$resume", c.base.action, null,
             ProfilGachette(c.base.course, c.base.formes), true, cle("_au", c.autre), cle("_sg", c.stickG), cle("_sd", c.stickD)))

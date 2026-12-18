@@ -125,7 +125,7 @@ private fun MainActivity.ligneZones(titre: String, code: Int, pr: Int, gauche: S
 private fun MainActivity.packNomPour(g: JeuReglage, pr: Int): String {
     val packs = packsDuJeu(g)
     val choix = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packJeu_${pr}_${g.id}", null)
-    val id = packRetenu(choix, packParDefaut(pr), packs.map { it.id })
+    val id = packRetenu(choix, packParDefaut(pr, g.id), packs.map { it.id })
     val pack = packs.firstOrNull { it.id == id }
     return if (pack == null) "aucun pack" else "pack ${pack.nom}"
 }
