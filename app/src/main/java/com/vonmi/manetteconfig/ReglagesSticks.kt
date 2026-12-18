@@ -189,6 +189,9 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     // NBA 2K26, stick droit (tir infiniment précis) : une technique de tir dans chaque menu de changement automatique (toutes ont la même courbe)
     if (jeuId == "nba2k26" && side == 1 && (reglage?.id == TirInfiniPrecis.REGLAGE || reglage?.id?.startsWith("tir_") == true))
         for ((cle, tech) in TIRS_PAR_DECLENCHEUR) ed.putString("${cle.replace("PR", pr.toString())}_$side", "nba2k26:$tech")
+    // FC 24, stick droit (gestes techniques) : un geste dans chaque menu de changement automatique, pour le pack comme pour un geste choisi
+    if (jeuId == "fc24" && side == 1 && (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("geste_") == true))
+        for ((cle, geste) in GESTES_PAR_DECLENCHEUR) ed.putString("${cle.replace("PR", pr.toString())}_$side", "fc24:$geste")
 }
 
 /**
@@ -254,4 +257,18 @@ internal val TIRS_PAR_DECLENCHEUR = listOf(
     "sRepos_PR" to "tir_lancerfranc",     // stick gauche relâché (arrêté) : lancer franc
     "sFond_PR" to "tir_flotteur",         // stick droit à fond : flotteur
     "sDeuxSticks_PR" to "tir_crochet"     // les deux sticks poussés : crochet dos au panier
+)
+
+
+/** Stick droit de FC 24 : le geste technique de chaque menu « Quand je… passe à » (clé sans le stick, « PR » = profil), d'après la touche qui l'accompagne dans le jeu. */
+internal val GESTES_PAR_DECLENCHEUR = listOf(
+    "sTient_PR_0" to "geste_stopgo",       // L2 tenue (jockey) : stop and go, grosse feinte
+    "sRelache_PR_0" to "geste_feintecorps", // L2 lâchée : feinte de corps
+    "sTient_PR_1" to "geste_passement",    // R2 tenue (sprint) : passement de jambes en course
+    "sRelache_PR_1" to "geste_feinteavant", // R2 lâchée : feinte vers l'avant et crochet
+    "sDeux_PR" to "geste_roulette",         // L2 + R2 : roulette
+    "sPousse_PR" to "geste_elastico",       // stick gauche poussé (en mouvement) : elastico
+    "sRepos_PR" to "geste_rateau",          // stick gauche relâché (arrêté) : râteau latéral
+    "sFond_PR" to "geste_arcenciel",        // stick droit à fond : arc-en-ciel
+    "sDeuxSticks_PR" to "geste_talonnade"   // les deux sticks poussés : talonnade
 )

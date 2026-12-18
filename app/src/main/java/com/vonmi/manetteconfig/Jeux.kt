@@ -683,3 +683,35 @@ internal fun resumeDuJeu(g: JeuReglage): String {
     }
     return "$sticks. $gachettes."
 }
+
+
+/**
+ * Gestes techniques de FC 24 faits au stick droit (noms français du jeu, commandes d'après les guides) : un préréglage par geste pour le stick droit,
+ * tous vifs (le geste part d'un coup sec, pleine amplitude) et de forme carrée (les feintes partent dans les huit directions à fond). La manette ne sait pas quel geste arrive :
+ * tous ont la même courbe. Ils remplissent, à la sélection du jeu, chaque menu de changement automatique du stick droit (GESTES_PAR_DECLENCHEUR).
+ */
+internal object GestesFc24 {
+    val FORMES = listOf(Curve.HYPERBOLE)
+    const val FORME = 2
+    val GESTES = listOf(
+        "geste_feintecorps" to "Feinte de corps (stick droit à gauche / droite)",
+        "geste_feinteavant" to "Feinte vers l'avant et crochet (stick droit 2× vers le bas)",
+        "geste_rateau" to "Râteau latéral (stick droit maintenu à gauche / droite)",
+        "geste_passement" to "Passement de jambes (rotation du stick droit)",
+        "geste_passementinv" to "Passement de jambes inversé",
+        "geste_roulette" to "Roulette (tour complet du stick droit)",
+        "geste_talonnade" to "Talonnade (stick droit avant puis arrière)",
+        "geste_arcenciel" to "Arc-en-ciel (stick droit bas, haut, haut)",
+        "geste_elastico" to "Elastico (demi-tour droite vers gauche)",
+        "geste_elasticoinv" to "Elastico inversé",
+        "geste_stopgo" to "Stop and go / grosse feinte (L2 + stick droit)",
+        "geste_croqueta" to "Croqueta (L1 + stick droit à gauche / droite)",
+        "geste_rateauroulette" to "Râteau et roulette (L1 + stick droit arrière, avant)",
+        "geste_tornado" to "Tornado (feinte de tir puis rotation)"
+    )
+    fun reglesDe(id: String): List<String> = List(3) { "fc24:$id" }
+}
+
+internal fun reglagesGestesFc24(): List<ReglageStick> = GestesFc24.GESTES.map { (id, nom) ->
+    ReglageStick("fc24", 1, id, "Geste : $nom", "reactif", regles = GestesFc24.reglesDe(id), formes = GestesFc24.FORMES, explicite = true, forme = GestesFc24.FORME)
+}
