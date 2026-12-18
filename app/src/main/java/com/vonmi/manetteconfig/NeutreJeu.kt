@@ -187,6 +187,7 @@ internal fun MainActivity.neutreJeuCard(): View {
                 appliquerNeutreJeu(g, false)
             })
         }
+        if (g.id == "f1") bloc.addAll(lineariteFreinVues(g))
         bloc.add(repliable("ℹ️ Ce que fait le jeu", listOf(body(o.resume)), ouvert = false, couleur = MUTED, cle = "fiche_${g.id}"))
         v.add(repliable("${g.emoji} ${g.nom}" + (if (actif) " · activé" else "") + (if (on) "" else " · coupé"), bloc, ouvert = actif, cle = "neutre_${g.id}"))
     }

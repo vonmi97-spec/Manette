@@ -495,7 +495,7 @@ internal fun MainActivity.packsCard(): View {
             },
             body(RESUMES_PACKS[choisi.id] ?: ""),
             body("Zones mortes du pack : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}.")
-        )
+        ) + (if (g.id == "f1" && choisi.id == AntiBlocage.PACK) plafondFreinVues(g) else emptyList())
         v.add(repliable("${g.emoji} ${g.nom} — ${choisi.nom}" + (if (actif) " · activé" else ""), bloc, ouvert = actif, cle = "packs_${g.id}"))
     }
     v.add(body("Ce sont des valeurs que j'ai choisies d'après les commandes des jeux, à ajuster ensuite dans les cartes « Action de chaque stick » et « Action de chaque gâchette »."))

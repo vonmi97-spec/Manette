@@ -106,13 +106,14 @@ internal val MELANGE_POIDS: Map<String, DoubleArray> = mapOf(
 )
 
 internal val RESUMES_PACKS = mapOf(
+    AntiBlocage.PACK to "pour F1 quand l'ABS et l'antipatinage du jeu sont coupés : sticks vifs comme le Compétitif, L2 et R2 qui montent progressivement sur toute la course (jamais 100 % dès le départ), et un plafond sur le frein pour que les roues ne bloquent pas. À essayer en jeu.",
     "competitif" to "créé de zéro pour ce jeu : sticks vifs aux courbes rapides, L2 et R2 réactives à course courte ; un état plus précis quand L2 est tenue (visée, jockey) ou quand l'autre stick est poussé. Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser.",
     "precision" to "créé de zéro pour ce jeu : sticks précis aux courbes douces, gâchettes à course longue ; un cran plus vif seulement quand R2 est tenue ou quand l'autre stick est poussé. Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser.",
     "tournoi" to "créé de zéro pour ce jeu : sticks vifs qui passent en précis quand L2 est tenue ou quand l'autre stick est poussé, L2 réactive, R2 instantanée qui devient plus contrôlée quand L2 est tenue (visée, jockey, parade). Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser."
 )
 
 /**
- * Trois packs par jeu (compétitif, précision, tournoi), créés de zéro dans PresetsCrees (PACKS_CREES) : chaque stick et chaque gâchette a son réglage « c_pack »,
+ * Trois packs par jeu (compétitif, précision, tournoi) et un quatrième pour F1 seulement (sans ABS ni antipatinage), créés de zéro dans PresetsCrees (PACKS_CREES) : chaque stick et chaque gâchette a son réglage « c_pack »,
  * aucun emplacement n'est vide, donc jamais le préréglage du jeu (voir PresetsCreesTest).
  */
 internal val PACKS_JEU: List<PackJeu> = PACKS_CREES.map { PackJeu(it.jeu, it.id, it.nom, "c_${it.id}", "c_${it.id}", "c_${it.id}", "c_${it.id}") }

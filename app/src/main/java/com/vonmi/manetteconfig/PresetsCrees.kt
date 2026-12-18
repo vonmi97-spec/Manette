@@ -66,6 +66,13 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("freinfin", 100, Curve.ENHANCED_PLUS)),
         r2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("accelfin", 75, Curve.ENHANCED_PRO), stickG = ga("accel", 50, Curve.CODA))),
+    // Quatrième pack de F1 seulement, pour jouer sans ABS ni antipatinage : sticks vifs du Compétitif, mais L2 et R2 montent progressivement sur toute la course
+    // (jamais 100 % dès le départ), et le frein reçoit en dernier un plafond (AntiBlocage) pour que les roues ne bloquent pas
+    PackCree("f1", AntiBlocage.PACK, "Sans ABS ni antipatinage",
+        sg = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.CATENAIRE)),
+        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
+        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), autre = ga("freinfin", 100, Curve.QUARTIQUE)),
+        r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), autre = ga("accelfin", 75, Curve.ENHANCED_PRO))),
 
     // ----- Dragon Age: The Veilguard : déplacement et caméra, compétences L2, tir et sorts R2 -----
     PackCree("dav", "competitif", "Compétitif",
@@ -179,6 +186,7 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "fc24|0|competitif" to intArrayOf(1, 2, 2), "fc24|0|precision" to intArrayOf(0, 1, 2), "fc24|0|tournoi" to intArrayOf(1, 2, 2),   // dribble et déplacement : carré pour garder la vitesse en diagonale, rond seulement en précision
     "fc24|1|competitif" to intArrayOf(1, 2, 2), "fc24|1|precision" to intArrayOf(0, 1, 2), "fc24|1|tournoi" to intArrayOf(1, 2, 2),   // gestes techniques : carré, les feintes partent dans les huit directions à pleine amplitude
     "f1|0|competitif" to intArrayOf(0, 1, 1), "f1|0|precision" to intArrayOf(0, 0, 1), "f1|0|tournoi" to intArrayOf(0, 1, 1),   // direction : rond ou carré arrondi, un seul axe sert vraiment
+    "f1|0|${AntiBlocage.PACK}" to intArrayOf(0, 1, 1), "f1|1|${AntiBlocage.PACK}" to intArrayOf(0, 1, 2),   // pack sans ABS ni antipatinage : mêmes formes que le Compétitif
     "f1|1|competitif" to intArrayOf(0, 1, 2), "f1|1|precision" to intArrayOf(0, 1, 2), "f1|1|tournoi" to intArrayOf(0, 1, 2),   // rapports : comme avant (rond en précis, carré en vif), la zone et la sensibilité ne bougent pas
     "dav|0|competitif" to intArrayOf(1, 2, 2), "dav|0|precision" to intArrayOf(0, 1, 2), "dav|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
     "dav|1|competitif" to intArrayOf(0, 1, 2), "dav|1|precision" to intArrayOf(0, 1, 1), "dav|1|tournoi" to intArrayOf(0, 1, 2),   // caméra : rond, carré arrondi puis carré selon la vivacité

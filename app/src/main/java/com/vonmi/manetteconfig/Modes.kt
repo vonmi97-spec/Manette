@@ -187,7 +187,8 @@ internal fun MainActivity.applyLayers() {
                 (if (neutreS(pr, kind, "courbe", side)) (courbePerso(pr, kind, side) ?: (0..10).map { it * 10 to it * 10 })
                  else courbeModes(pr, code, side)) else null
             // « Neutraliser les options du jeu » : la zone morte du jeu est annulée en dernier sur la courbe des sticks, après le pack et tous leurs états
-            val curve = if (code == 0x63) compenseZoneJeu(pr, side, curveCouches) else curveCouches
+            // F1, frein (L2) : plafond du pack « Sans ABS ni antipatinage » et linéarité du jeu annulée, posés en dernier (voir AntiBlocage.kt)
+            val curve = when (code) { 0x63 -> compenseZoneJeu(pr, side, curveCouches); 0x65 -> freinDeF1(pr, side, curveCouches); else -> curveCouches }
             val adapt = adaptationAuto(pr, kind) && niveauRaide(pr, kind, side) > 0
             val touched = curve != null || adapt || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
                 (code == 0x11 && zonePlusActive(pr, "stick")) ||
