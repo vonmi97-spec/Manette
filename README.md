@@ -5,7 +5,7 @@ Appli Android de réglage et de test pour manette SCUF / DualSense.
 ## Fonctions
 - **Manette** : détection Bluetooth/USB, identifiant, batterie (Android 12+), test de vibration
 - **Test** : visualisation en direct des sticks, gâchettes et boutons (brut vs réglé)
-- **Sticks** : zone morte, sensibilité, 5 courbes de réponse, inversion de l'axe Y
+- **Sticks** : zone morte, sensibilité, 23 courbes de réponse, inversion de l'axe Y
 - **Gâchettes** : course complète / courte / instantanée, seuil, intensité de vibration
 - **Palettes** : fiche d'assignation P1–P4, SAX, G1–G2 + vérification de la touche envoyée
 - **Profils** : plusieurs profils, préréglages (FPS, Battle Royale, Basket/Sport, Course, Combat), partage/import JSON

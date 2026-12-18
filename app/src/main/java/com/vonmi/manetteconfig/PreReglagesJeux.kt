@@ -64,7 +64,7 @@ internal fun MainActivity.supprimerPreset(stick: Boolean, nom: String) {
             if (index < 0) return@setPositiveButton
             list.removeAt(index); storePresets(stick, list)
             // La liste est commune aux deux côtés : on décale la sélection de chacun
-            val perso = if (stick) Curve.values().size else TRIG_ALL.size
+            val perso = if (stick) COURBES.size else TRIG_ALL.size
             for (side in 0..1) {
                 val key = (if (stick) "s" else "t") + side
                 val choisi = (presetSel[key] ?: continue) - perso - 1

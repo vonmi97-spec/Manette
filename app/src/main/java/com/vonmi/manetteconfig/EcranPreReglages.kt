@@ -19,6 +19,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AbsListView
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -301,10 +302,11 @@ internal fun MainActivity.buildPresetEditor(stick: Boolean, side: Int) {
     val key = (if (stick) "s" else "t") + side
     val nom = if (stick) (if (side == 0) "joystick gauche" else "joystick droit") else (if (side == 0) "gâchette gauche (L2)" else "gâchette droite (R2)")
     val read = if (stick) 0x63 else 0x65
-    val builtins: List<String> = if (stick) Curve.values().map { it.label } else TRIG_ALL
+    val builtins: List<String> = if (stick) COURBES.map { it.label } else TRIG_ALL
     val saved = savedPresets(stick)
+    // Ligne cachée de la liste (jamais proposée) : l'état « points modifiés à la main » ou « courbe actuelle de la manette », sans courbe de la liste choisie
     val customIdx = builtins.size
-    val options = builtins + listOf("Personnalisé") + saved.map { "★ " + it.first }
+    val options = builtins + listOf("Courbe actuelle (modifiable)") + saved.map { "★ " + it.first }
     val actuelle = points(cfg[cfgKey(read, scufProfile, side)])?.takeIf { it.size == 11 }
     val nomActif = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("presetNom_${scufProfile}_$key", null)
     val indexActif = nomActif?.let { n -> saved.indexOfFirst { it.first == n }.takeIf { it >= 0 }?.let { customIdx + 1 + it } }
@@ -334,7 +336,10 @@ internal fun MainActivity.buildPresetEditor(stick: Boolean, side: Int) {
         majSuppr()
     }
 
-    fun generate(i: Int): List<Pair<Int, Int>> = if (stick) { stickType[side] = i; stickPoints(side) } else { trigMode[side] = i; triggerPoints(side) }
+    // La position dans la liste est celle des courbes proposées ; le numéro enregistré reste celui de l'énumération
+    fun generate(i: Int): List<Pair<Int, Int>> =
+        if (stick) { stickType[side] = COURBES[i].ordinal; stickPoints(side) }
+        else { trigMode[side] = if (i < TRIG_MODES.size) i else TRIG_MODES.size + COURBES[i - TRIG_MODES.size].ordinal; triggerPoints(side) }
 
     fun applyPreset(i: Int) {
         val pts = when {
@@ -368,6 +373,10 @@ internal fun MainActivity.buildPresetEditor(stick: Boolean, side: Int) {
     sp.adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, options) {
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
             (super.getView(position, convertView, parent) as TextView).apply { setTextColor(ACCENT); textSize = 16f }
+        // La ligne « courbe actuelle (modifiable) » n'apparaît pas dans la liste déroulante : elle ne s'affiche que quand elle est l'état en cours
+        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
+            if (position == customIdx) View(context).apply { layoutParams = AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0) }
+            else super.getDropDownView(position, convertView?.takeIf { it is TextView }, parent)
     }.also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
     sp.setSelection(sel)
     var first = true
@@ -378,7 +387,7 @@ internal fun MainActivity.buildPresetEditor(stick: Boolean, side: Int) {
             sel = position; presetSel[key] = position
             // Une forme de gâchette règle sa course automatiquement, les curseurs suivent
             if (!stick && position >= TRIG_MODES.size && position < customIdx) {
-                trigStart[side] = 0; trigEnd[side] = formeCourse(Curve.values()[position - TRIG_MODES.size])
+                trigStart[side] = 0; trigEnd[side] = formeCourse(COURBES[position - TRIG_MODES.size])
                 refreshTrigSliders()
             }
             applyPreset(position)
@@ -453,12 +462,12 @@ internal fun MainActivity.buildPresetEditor(stick: Boolean, side: Int) {
     views.add(button("Écrire dans la manette") {
         if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
         val pts = ed.points()
-        AlertDialog.Builder(this).setMessage("Écrire « ${options[sel]} » pour le $nom dans le profil ${scufProfile + 1} ?")
+        AlertDialog.Builder(this).setMessage("Écrire ${if (sel == customIdx) "la courbe modifiée" else "« ${options[sel]} »"} pour le $nom dans le profil ${scufProfile + 1} ?")
             .setPositiveButton("Écrire") { _, _ ->
                 sendCurve(read, side, pts)
                 startVerify()
                 if (stick) {
-                    val f = if (sel < customIdx) formeAutoPour(Curve.values()[sel])
+                    val f = if (sel < customIdx) formeAutoPour(COURBES[sel])
                         else if (sel > customIdx) getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("presetForme_${saved[sel - customIdx - 1].first}", -1).takeIf { it in 0..2 }
                         else null
                     if (f != null) {

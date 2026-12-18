@@ -330,7 +330,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     internal var pollingIdx: Int? = null
 
-    // ----- Préréglages (intégrés, « Personnalisé » et préréglages enregistrés) -----
+    // ----- Préréglages (courbes proposées, courbe modifiée à la main et préréglages enregistrés) -----
 
     internal val presetSel = mutableMapOf<String, Int>()
     internal val customPts = mutableMapOf<String, List<Pair<Int, Int>>>()
@@ -444,8 +444,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     internal val trigMode = intArrayOf(0, 0)
     internal val trigStart = intArrayOf(0, 0)
     internal val trigEnd = intArrayOf(100, 100)
-    // Modes de gâchette puis mêmes formes que les sticks (indices >= TRIG_MODES.size)
-    internal val TRIG_ALL: List<String> = TRIG_MODES.toList() + Curve.values().map { "Forme : " + it.label }
+    // Modes de gâchette puis mêmes formes que les sticks (courbes proposées seulement ; position >= TRIG_MODES.size, mode enregistré = TRIG_MODES.size + numéro de la courbe)
+    internal val TRIG_ALL: List<String> = TRIG_MODES.toList() + COURBES.map { "Forme : " + it.label }
 
     // ----- Préréglages de jeu : un interrupteur applique tous les réglages (valeurs choisies pour le jeu, pas un calcul de l'appli) -----
 

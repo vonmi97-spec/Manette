@@ -132,7 +132,7 @@ internal fun MainActivity.dualCurveCard(stick: Boolean): View {
     val kind = if (stick) "" else "trig"
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    val ordre = Curve.values().toList()
+    val ordre = COURBES
     val labels = ordre.map { it.label }
     val v = mutableListOf<View>(
         title(if (stick) "Courbes par stick" else "Courbes par gâchette"),
@@ -147,9 +147,9 @@ internal fun MainActivity.dualCurveCard(stick: Boolean): View {
         val apercus = Array(4) { CourbeApercu(this) }
         val place = IntArray(4)
         var lisse = prefs.getBoolean("${kind}lisse_${pr}_$side", true)
-        val defauts = intArrayOf(Curve.AGGRESSIVE.ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.ordinal, Curve.LINEAR.ordinal)
         for (i in 0..3) {
-            formes[i] = prefs.getInt("${kind}curve${'A' + i}_${pr}_$side", defauts[i])
+            // Un numéro enregistré d'une courbe retirée devient sa remplaçante : l'aperçu, la liste et la courbe envoyée disent la même chose
+            formes[i] = courbeEnregistree(prefs.getInt("${kind}curve${'A' + i}_${pr}_$side", COUCHES_DEFAUT[i])).ordinal
             allumees[i] = prefs.getBoolean("${kind}curveOn${'A' + i}_${pr}_$side", i < 2)
             place[i] = prefs.getInt("${kind}curveH${'A' + i}_${pr}_$side", 0).coerceIn(-20, 20)
             apercus[i].pts = decaler(courbeTest(Curve.values()[formes[i]]), place[i])

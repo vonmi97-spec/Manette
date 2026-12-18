@@ -63,7 +63,9 @@ internal fun MainActivity.saveState() {
     e.putInt("section", scufSection).putInt("profil", scufProfile).putInt("stickSub", stickSub).putInt("trigSub", trigSub)
     e.putString("presetSel", presetSel.entries.joinToString(";") { "${it.key}=${it.value}" })
     e.putInt("curveCount", Curve.values().size)
-    e.putInt("trigCount", TRIG_ALL.size)
+    e.putInt("trigCount", TRIG_MODES.size + Curve.values().size)
+    // 403 : les positions de presetSel suivent la liste des courbes proposées (sans Linéaire, Exponentielle, Agressive ni « Personnalisé »)
+    e.putInt("presetSelVer", 403)
     e.putString("customSens", customSens.entries.joinToString(";") { "${it.key}=${it.value}" })
     e.putString("customPts", customPts.entries.joinToString(";") { "${it.key}=${ptsToStr(it.value)}" })
     e.putString("customBase", customBase.entries.joinToString(";") { "${it.key}=${ptsToStr(it.value)}" })
@@ -83,19 +85,24 @@ internal fun MainActivity.loadState() {
     stickSub = pr.getInt("stickSub", 0).coerceIn(0, 1)
     trigSub = pr.getInt("trigSub", 0).coerceIn(0, 1)
     fun pairs(k: String) = pr.getString(k, "")!!.split(";").mapNotNull { val a = it.split("=", limit = 2); if (a.size == 2) a[0] to a[1] else null }
-    // Anciennes sauvegardes (avant les courbes ajoutées) : l'index « Personnalisé » des sticks est décalé
+    // Anciennes sauvegardes (avant les courbes ajoutées) : l'index de la ligne après les courbes est décalé
     val nbSauvees = pr.getInt("curveCount", if (pr.getInt("curveVer", 1) >= 2) 8 else 5)
     val ajoutees = Curve.values().size - nbSauvees
     // Idem pour les gâchettes : les formes des sticks ont été ajoutées après les modes
     val nbTrig = pr.getInt("trigCount", TRIG_MODES.size)
-    val ajouteesTrig = TRIG_ALL.size - nbTrig
+    val ajouteesTrig = TRIG_MODES.size + Curve.values().size - nbTrig
+    // Avant la 3.403 les positions comptaient toutes les courbes : on les ramène à la liste d'aujourd'hui (courbes retirées → plus proche)
+    val listeActuelle = pr.getInt("presetSelVer", 0) >= 403
     pairs("presetSel").forEach { (k, v) ->
         v.toIntOrNull()?.let { n ->
-            presetSel[k] = when {
-                k.startsWith("s") && n >= nbSauvees -> n + ajoutees
-                k.startsWith("t") && n >= nbTrig -> n + ajouteesTrig
+            val stick = k.startsWith("s")
+            if (listeActuelle) { presetSel[k] = n; return@let }
+            val ancienne = when {
+                stick && n >= nbSauvees -> n + ajoutees
+                !stick && n >= nbTrig -> n + ajouteesTrig
                 else -> n
             }
+            presetSel[k] = positionApresRetrait(stick, ancienne)
         }
     }
     pairs("customSens").forEach { (k, v) -> v.toIntOrNull()?.let { customSens[k] = it } }
