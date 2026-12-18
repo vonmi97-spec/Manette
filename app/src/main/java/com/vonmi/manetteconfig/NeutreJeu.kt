@@ -13,6 +13,9 @@ object NeutreJeu {
     /** Zone morte de jeu qu'on peut annuler, en % de la course du stick. */
     const val ZONE_MAX = 30
 
+    /** Interrupteur d'un jeu jamais réglé : allumé, donc la sélection du jeu l'active ; il n'agit qu'une fois la zone du jeu réglée (0 % = rien). */
+    const val PAR_DEFAUT = true
+
     /** Sortie (en %) de la courbe [p] une fois la zone [zone] annulée, pour une entrée [x] en %. */
     fun sortie(p: List<Pair<Int, Int>>, zone: Int, x: Double): Double {
         val z = zone.coerceIn(0, ZONE_MAX)
@@ -61,7 +64,7 @@ internal val OPTIONS_JEUX = listOf(
     OptionsJeu("fc24", "Pas de zone morte ni de courbe de stick trouvée dans ce jeu : rien à annuler. À garder par défaut : sensibilité de changement au stick droit, sensibilité de la passe de précision, résistance des gâchettes."),
     OptionsJeu("f1", "Réglages > Commandes > Étalonnage : zone morte, linéarité et saturation de la direction, de l'accélérateur et du frein (à 0 par défaut, sauf la linéarité du frein à 25 : à mettre à 0). Taux de direction à 100 %. Le stick droit (les rapports) garde la zone du jeu."),
     OptionsJeu("dav", "Zones mortes des sticks et des gâchettes : au minimum. Sensibilités horizontale et verticale : au réglage par défaut du jeu."),
-    OptionsJeu("w3", "Pas de zone morte trouvée dans ce jeu. Réponse du mouvement : Standard. Sensibilité du stick droit : par défaut."),
+    OptionsJeu("w3", "Pas de zone morte trouvée dans ce jeu. Options > Gameplay > Réponse du mouvement : Alternative, sans délai au changement de direction (Standard en ajoute un). Une sensibilité de stick existe d'après une base d'accessibilité, mais je n'ai pas trouvé son échelle : laisse-la par défaut."),
     OptionsJeu("nba2k26", "Pas de zone morte ni de courbe de stick trouvée dans ce jeu. Fonction et orientation du stick droit (Pro Stick) : à garder comme tu les joues."),
     OptionsJeu("swo", "Zones mortes de la manette : au minimum. Sensibilités de visée, de tir à la hanche et de caméra (1 à 10) : au réglage par défaut du jeu."),
     OptionsJeu("horizon", "Accessibilité : zone morte des sticks gauche et droit au minimum. Sensibilités : au réglage par défaut du jeu."),
@@ -77,8 +80,12 @@ internal fun cleZoneJeu(jeuId: String, side: Int) = "zoneJeu_${jeuId}_$side"
 /** Faux pour le stick droit de F1 : il sert aux rapports et garde la zone du jeu. */
 internal fun zoneJeuPossible(jeuId: String, side: Int) = !(jeuId == "f1" && side == 1)
 
+/** Vrai si l'interrupteur est allumé mais qu'aucune zone n'est réglée sur un stick où elle peut l'être : il n'a alors encore aucun effet. */
+internal fun neutreSansEffet(jeuId: String, allume: Boolean, zones: List<Int>): Boolean =
+    allume && (0..1).none { zoneJeuPossible(jeuId, it) && zones.getOrElse(it) { 0 } > 0 }
+
 internal fun MainActivity.neutreJeuActif(jeuId: String): Boolean =
-    getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean(cleNeutreJeu(jeuId), false)
+    getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean(cleNeutreJeu(jeuId), NeutreJeu.PAR_DEFAUT)
 
 internal fun MainActivity.zoneJeu(jeuId: String, side: Int): Int =
     getSharedPreferences("etat", Context.MODE_PRIVATE).getInt(cleZoneJeu(jeuId, side), 0).coerceIn(0, NeutreJeu.ZONE_MAX)
@@ -118,7 +125,7 @@ internal fun MainActivity.neutreJeuCard(): View {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val v = mutableListOf<View>(
         title("🛡️ Neutraliser les options du jeu"),
-        body("Un jeu applique ses propres options (zone morte, courbe, sensibilité) à ce que la manette envoie, et rien ne peut les couper depuis la manette. Cet interrupteur en annule la zone morte : la courbe des sticks saute à la valeur de la zone du jeu dès le premier pour cent, puis suit ton pack. Il passe en dernier, après le pack, sur tous les états des sticks."),
+        body("Un jeu applique ses propres options (zone morte, courbe, sensibilité) à ce que la manette envoie, et rien ne peut les couper depuis la manette. Cet interrupteur en annule la zone morte : la courbe des sticks saute à la valeur de la zone du jeu dès le premier pour cent, puis suit ton pack. Il passe en dernier, après le pack, sur tous les états des sticks. Il s'allume tout seul à la sélection d'un jeu, mais n'agit qu'une fois la zone du jeu réglée (0 % = rien)."),
         body("Règle le curseur en jouant, sans ouvrir les menus du jeu : pousse le stick très doucement et monte la valeur jusqu'à ce que le personnage réagisse tout de suite. S'il avance seul ou au moindre effleurement, baisse. Un seul réglage par jeu, valable sur les trois profils. Coupe l'interrupteur et tout revient.")
     )
     for (g in JEUX_REGLAGE) {

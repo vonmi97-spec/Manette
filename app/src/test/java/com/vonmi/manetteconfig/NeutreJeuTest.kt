@@ -107,6 +107,21 @@ class NeutreJeuTest {
     }
 
     @Test
+    fun linterrupteurSAllumeAvecLeJeuMaisNAgitQuApresLeReglageDeLaZone() {
+        assertTrue(NeutreJeu.PAR_DEFAUT)
+        assertTrue(neutreSansEffet("dav", true, listOf(0, 0)))
+        assertFalse(neutreSansEffet("dav", true, listOf(8, 0)))
+        assertFalse(neutreSansEffet("dav", true, listOf(0, 5)))
+        assertFalse(neutreSansEffet("dav", false, listOf(0, 0)))
+    }
+
+    @Test
+    fun surF1SeulLeStickGaucheCompteDansLeReglage() {
+        assertTrue(neutreSansEffet("f1", true, listOf(0, 12)))
+        assertFalse(neutreSansEffet("f1", true, listOf(6, 0)))
+    }
+
+    @Test
     fun chaqueJeuADeSaFiche() {
         assertEquals(JEUX_REGLAGE.map { it.id }, OPTIONS_JEUX.map { it.jeu })
         assertTrue(OPTIONS_JEUX.all { it.resume.length > 20 })
