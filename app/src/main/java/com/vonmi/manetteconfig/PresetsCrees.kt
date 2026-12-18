@@ -102,6 +102,13 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.CATENAIRE)),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
         r2 = GachetteCree(ga("accelmax", 2, Curve.RACINE_CUBIQUE), autre = ga("sprint", 25, Curve.CODA))),
+    // Voleur (pack spécial, classe Voleur / Rogue : Duelliste, Saboteur, Sauteur de Voile) : déplacement vif pour esquiver, caméra vive pour suivre le duel,
+    // visée précise à l'arc tant que R2 est tenue (tir chargé), compétences L2 instantanées
+    PackCree("dav", "voleur", "Voleur",
+        sg = StickCree(st(VIF, Curve.HYPERBOLE), r2 = st(EQUI, Curve.ENHANCED)),
+        sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), r2 = st(PRECIS, Curve.QUART_CERCLE)),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
+        r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), autre = ga("tir", 5, Curve.HYPERBOLE))),
 
     // ----- The Witcher 3 : épée et parade L2, signes R2 -----
     PackCree("w3", "competitif", "Compétitif",
@@ -228,6 +235,7 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "f1|1|competitif" to intArrayOf(0, 1, 2), "f1|1|precision" to intArrayOf(0, 1, 2), "f1|1|tournoi" to intArrayOf(0, 1, 2),   // rapports : comme avant (rond en précis, carré en vif), la zone et la sensibilité ne bougent pas
     "dav|0|competitif" to intArrayOf(1, 2, 2), "dav|0|precision" to intArrayOf(0, 1, 2), "dav|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
     "dav|1|competitif" to intArrayOf(0, 1, 2), "dav|1|precision" to intArrayOf(0, 1, 1), "dav|1|tournoi" to intArrayOf(0, 1, 2),   // caméra : rond, carré arrondi puis carré selon la vivacité
+    "dav|0|voleur" to intArrayOf(1, 2, 2), "dav|1|voleur" to intArrayOf(0, 1, 2),   // voleur : déplacement carré pour les esquives, visée à l'arc ronde
     "w3|0|competitif" to intArrayOf(1, 2, 2), "w3|0|precision" to intArrayOf(0, 1, 2), "w3|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
     "w3|1|competitif" to intArrayOf(0, 1, 2), "w3|1|precision" to intArrayOf(0, 1, 1), "w3|1|tournoi" to intArrayOf(0, 1, 2),   // caméra et visée des signes : rond, carré arrondi puis carré
     "nba2k26|0|competitif" to intArrayOf(1, 2, 2), "nba2k26|0|precision" to intArrayOf(0, 1, 2), "nba2k26|0|tournoi" to intArrayOf(1, 2, 2),   // dribble et défense : carré

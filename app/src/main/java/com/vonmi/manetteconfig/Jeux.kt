@@ -753,6 +753,12 @@ internal class TechniqueJeu(val jeu: String, val element: Int, val id: String, v
  * qui lui convient (précis, équilibré, vif ; ou l'action de la gâchette) et ses menus de changement automatique visent le préréglage lui-même.
  */
 internal val TECHNIQUES_JEUX = listOf(
+    // Dragon Age: The Veilguard, classe Voleur
+    TechniqueJeu("dav", 0, "tq_esquiveparfaite", "Esquive parfaite (Rond au dernier moment)", "reactif"),
+    TechniqueJeu("dav", 0, "tq_pasvoile", "Saut de Voile / déplacement éclair (Sauteur de Voile)", "reactif"),
+    TechniqueJeu("dav", 1, "tq_duel", "Duel aux dagues : suivre la cible pendant les enchaînements", "reactif"),
+    TechniqueJeu("dav", 1, "tq_arcvoleur", "Arc du voleur : tir chargé (pendant R2 maintenu)", "precis"),
+    TechniqueJeu("dav", 3, "tq_tircharge", "Tir chargé à l'arc (maintenir puis relâcher R2)", "visee"),
     // Kingdom Come: Deliverance 2 (PS5) : L2 parer / bander l'arc, R2 attaquer / décocher, stick droit = caméra et direction d'attaque, R3 accroupi / verrouillage
     TechniqueJeu("kcd2", 0, "tq_deplacement", "Déplacement en combat (garder la distance)", "equilibre"),
     TechniqueJeu("kcd2", 0, "tq_esquive", "Esquive / pas de côté (stick gauche + Rond)", "reactif"),
@@ -867,7 +873,7 @@ internal val TECHNIQUES_JEUX = listOf(
 )
 
 /** Techniques de visée très fine : la courbe la plus douce de l'appli (quartique). */
-private val TECHNIQUES_ULTRA_FINES = setOf("tq_sniper", "tq_arc", "tq_concentration", "tq_arbalete", "tq_blaster", "tq_epingle", "tq_crochetage")
+private val TECHNIQUES_ULTRA_FINES = setOf("tq_sniper", "tq_arc", "tq_concentration", "tq_arbalete", "tq_blaster", "tq_epingle", "tq_crochetage", "tq_arcvoleur")
 
 /** Nouvelles courbes de l'appli par objectif : précis = caténaire (quartique pour la visée très fine), équilibré = smootherstep, vif = hyperbole. */
 internal fun formesTechniqueStick(t: TechniqueJeu): List<Curve> = when {
@@ -1014,13 +1020,16 @@ internal fun techniqueVisible(jeuId: String, rid: String, packEnCours: String?):
 
 /** Pack spécial : technique de base propre au pack (passe avant TECHNIQUE_DEFAUT), clé (jeu, élément, pack). */
 internal val TECHNIQUE_DEFAUT_PACK: Map<Triple<String, Int, String>, String> = mapOf(
-    Triple("cp2077", 0, "piratage") to "tq_furtif", Triple("cp2077", 1, "piratage") to "tq_scan"
+    Triple("cp2077", 0, "piratage") to "tq_furtif", Triple("cp2077", 1, "piratage") to "tq_scan",
+    Triple("dav", 0, "voleur") to "tq_esquive", Triple("dav", 1, "voleur") to "tq_duel", Triple("dav", 3, "voleur") to "tq_tircharge"
 )
 
 /** Pack spécial : techniques de ses menus de changement automatique (même ordre que TECHNIQUES_AUTO_STICK). */
 internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
     Triple("cp2077", 0, "piratage") to "furtif furtif dash furtif glissade furtif furtif sprint dash".split(" "),
-    Triple("cp2077", 1, "piratage") to "scan scan pistolet scan sniper scan scan melee pistolet".split(" ")
+    Triple("cp2077", 1, "piratage") to "scan scan pistolet scan sniper scan scan melee pistolet".split(" "),
+    Triple("dav", 0, "voleur") to "esquive esquive combat esquive pasvoile esquive esquive esquiveparfaite pasvoile".split(" "),
+    Triple("dav", 1, "voleur") to "cible duel arcvoleur duel arcvoleur duel duel cible duel".split(" ")
 )
 
 /** Technique de base d'un élément pour un pack : celle du pack spécial s'il en a une, sinon celle du jeu. */
