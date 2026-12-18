@@ -281,7 +281,7 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
 )
 
 /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
-internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() + reglagesGachettesCrees() + reglagesGachettesCombines() }
+internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() + reglagesGachettesCrees() + reglagesGachettesCombines() + reglagesGachettesTechniques() }
 
 /**
  * Réglages de gâchette créés à partir des données déjà là (actions nommées dans chaque jeu, préréglage et règles du jeu) : hypothèses à vérifier en jeu.
@@ -720,4 +720,100 @@ internal object GestesFc24 {
 
 internal fun reglagesGestesFc24(): List<ReglageStick> = GestesFc24.GESTES.map { (id, nom) ->
     ReglageStick("fc24", 1, id, "Geste — $nom", "reactif", regles = GestesFc24.reglesDe(id), formes = GestesFc24.FORMES, explicite = true, forme = GestesFc24.FORME)
+}
+
+
+/** Technique d'un jeu pour un élément de la manette (0 stick gauche, 1 stick droit, 2 L2, 3 R2) : base = objectif du stick ou action de la gâchette. */
+internal class TechniqueJeu(val jeu: String, val element: Int, val id: String, val nom: String, val base: String)
+
+/**
+ * Techniques de pilotage, de combat et de déplacement par jeu (commandes PS5 par défaut, d'après les guides des jeux) : chacune est un préréglage
+ * nommé dans la carte « Action » de son stick ou de sa gâchette. La manette ne sait pas quelle technique arrive : le préréglage règle la sensibilité
+ * qui lui convient (précis, équilibré, vif ; ou l'action de la gâchette) et ses menus de changement automatique visent le préréglage lui-même.
+ */
+internal val TECHNIQUES_JEUX = listOf(
+    TechniqueJeu("f1", 0, "tq_epingle", "Virage lent / épingle : braquage précis et ample", "precis"),
+    TechniqueJeu("f1", 0, "tq_rapide", "Virage rapide : petits gestes fins à haute vitesse", "precis"),
+    TechniqueJeu("f1", 0, "tq_chicane", "Chicane : changement de direction vif gauche-droite", "reactif"),
+    TechniqueJeu("f1", 0, "tq_trail", "Freinage dégressif en courbe (trail braking) : braquage progressif", "precis"),
+    TechniqueJeu("f1", 0, "tq_contre", "Contre-braquage : rattraper une glisse", "reactif"),
+    TechniqueJeu("f1", 0, "tq_droite", "Ligne droite / DRS : volant stable", "equilibre"),
+    TechniqueJeu("f1", 0, "tq_vibreurs", "Attaque des vibreurs : trajectoire serrée", "equilibre"),
+    TechniqueJeu("f1", 0, "tq_depasse", "Dépassement / défense de position : écart rapide", "reactif"),
+    TechniqueJeu("f1", 0, "tq_depart", "Départ et sortie des stands", "equilibre"),
+    TechniqueJeu("f1", 0, "tq_pluie", "Piste mouillée : direction douce", "precis"),
+    TechniqueJeu("w3", 0, "tq_esquive", "Esquive (Rond + direction du stick gauche)", "reactif"),
+    TechniqueJeu("w3", 0, "tq_roulade", "Roulade (Croix + direction du stick gauche)", "reactif"),
+    TechniqueJeu("w3", 0, "tq_sprint", "Sprint (maintenir Croix)", "equilibre"),
+    TechniqueJeu("w3", 0, "tq_tourner", "Tourner autour de l'ennemi en combat", "equilibre"),
+    TechniqueJeu("w3", 0, "tq_escalade", "Saut, escalade et corniches (Rond)", "precis"),
+    TechniqueJeu("w3", 0, "tq_ablette", "Galop d'Ablette", "equilibre"),
+    TechniqueJeu("w3", 0, "tq_nage", "Nage (maintenir Croix pour nager vite)", "equilibre"),
+    TechniqueJeu("w3", 1, "tq_camcombat", "Caméra de combat : suivre la cible", "reactif"),
+    TechniqueJeu("w3", 1, "tq_cible", "Verrouiller / changer de cible (R3)", "equilibre"),
+    TechniqueJeu("w3", 1, "tq_arbalete", "Visée à l'arbalète", "precis"),
+    TechniqueJeu("w3", 1, "tq_sens", "Sens de sorceleur : regarder les indices", "precis"),
+    TechniqueJeu("w3", 1, "tq_camcheval", "Caméra à cheval", "equilibre"),
+    TechniqueJeu("w3", 2, "tq_parade", "Parade (maintenir L2)", "visee"),
+    TechniqueJeu("w3", 2, "tq_contre", "Contre-attaque (L2 au bon moment)", "tir"),
+    TechniqueJeu("w3", 2, "tq_sens", "Sens de sorceleur (maintenir L2 hors combat)", "visee"),
+    TechniqueJeu("w3", 3, "tq_signe", "Lancer un signe (R2)", "tir"),
+    TechniqueJeu("w3", 3, "tq_signealt", "Signe en mode alternatif (maintenir R2)", "visee"),
+    TechniqueJeu("cp2077", 0, "tq_sprint", "Sprint (L3)", "reactif"),
+    TechniqueJeu("cp2077", 0, "tq_glissade", "Glissade (Rond pendant le sprint)", "reactif"),
+    TechniqueJeu("cp2077", 0, "tq_dash", "Esquive / dash (Rond 2 fois + direction)", "reactif"),
+    TechniqueJeu("cp2077", 0, "tq_furtif", "Accroupi, déplacement furtif", "precis"),
+    TechniqueJeu("cp2077", 0, "tq_voiture", "Conduite en voiture : direction", "equilibre"),
+    TechniqueJeu("cp2077", 0, "tq_moto", "Conduite à moto : direction fine", "precis"),
+    TechniqueJeu("cp2077", 1, "tq_pistolet", "Visée au pistolet / fusil", "precis"),
+    TechniqueJeu("cp2077", 1, "tq_sniper", "Visée au fusil de précision", "precis"),
+    TechniqueJeu("cp2077", 1, "tq_melee", "Combat au corps à corps : caméra vive", "reactif"),
+    TechniqueJeu("cp2077", 1, "tq_scan", "Scan et piratage rapide (L1)", "precis"),
+    TechniqueJeu("cp2077", 1, "tq_camconduite", "Caméra en conduite", "equilibre"),
+    TechniqueJeu("cp2077", 2, "tq_viser", "Viser (maintenir L2)", "visee"),
+    TechniqueJeu("cp2077", 2, "tq_bloquer", "Bloquer au corps à corps (maintenir L2)", "visee"),
+    TechniqueJeu("cp2077", 2, "tq_frein", "Freiner / marche arrière (conduite)", "frein"),
+    TechniqueJeu("cp2077", 3, "tq_tirer", "Tirer (R2)", "tir"),
+    TechniqueJeu("cp2077", 3, "tq_forte", "Attaque forte au corps à corps (maintenir R2)", "tir"),
+    TechniqueJeu("cp2077", 3, "tq_accel", "Accélérer (conduite)", "accel"),
+    TechniqueJeu("dav", 0, "tq_esquive", "Esquive / roulade (Rond + direction)", "reactif"),
+    TechniqueJeu("dav", 0, "tq_sprint", "Sprint (maintenir L3)", "equilibre"),
+    TechniqueJeu("dav", 0, "tq_combat", "Déplacement en combat autour des ennemis", "equilibre"),
+    TechniqueJeu("dav", 0, "tq_saut", "Saut, escalade et passages étroits (Croix)", "precis"),
+    TechniqueJeu("dav", 1, "tq_camera", "Caméra et verrouillage (R3)", "equilibre"),
+    TechniqueJeu("dav", 1, "tq_cible", "Changer de cible (stick droit ← ou →)", "reactif"),
+    TechniqueJeu("dav", 1, "tq_visee", "Visée à distance (pendant R2 maintenu)", "precis"),
+    TechniqueJeu("dav", 2, "tq_competences", "Raccourcis de compétences des compagnons (maintenir L2)", "visee"),
+    TechniqueJeu("dav", 3, "tq_visertirer", "Viser puis tirer (maintenir R2, relâcher pour tirer)", "visee"),
+    TechniqueJeu("dav", 3, "tq_hanche", "Tir à la hanche (R2 bref)", "tir"),
+    TechniqueJeu("swo", 0, "tq_sprint", "Course / sprint (L3)", "equilibre"),
+    TechniqueJeu("swo", 0, "tq_furtif", "Couverture et déplacement furtif", "precis"),
+    TechniqueJeu("swo", 0, "tq_roulade", "Roulade de combat", "reactif"),
+    TechniqueJeu("swo", 0, "tq_speeder", "Pilotage du speeder (L1 / R1 pour esquiver)", "equilibre"),
+    TechniqueJeu("swo", 0, "tq_escalade", "Escalade et grappin", "precis"),
+    TechniqueJeu("swo", 1, "tq_blaster", "Visée au blaster (maintenir L2)", "precis"),
+    TechniqueJeu("swo", 1, "tq_hanche", "Tir à la hanche (R2 sans viser)", "equilibre"),
+    TechniqueJeu("swo", 1, "tq_adrenaline", "Montée d'adrénaline (L3 + R3) : marquer les cibles", "precis"),
+    TechniqueJeu("swo", 1, "tq_camspeeder", "Caméra du speeder", "equilibre"),
+    TechniqueJeu("swo", 1, "tq_vaisseau", "Vaisseau : visée en combat spatial", "reactif"),
+    TechniqueJeu("horizon", 0, "tq_sprint", "Sprint (L3)", "reactif"),
+    TechniqueJeu("horizon", 0, "tq_esquive", "Esquive / roulade (Rond)", "reactif"),
+    TechniqueJeu("horizon", 0, "tq_herbes", "Discrétion dans les hautes herbes", "precis"),
+    TechniqueJeu("horizon", 0, "tq_escalade", "Escalade et grappin (Croix)", "precis"),
+    TechniqueJeu("horizon", 0, "tq_monture", "Monture", "equilibre"),
+    TechniqueJeu("horizon", 0, "tq_planeur", "Planeur (Ailebouclier)", "equilibre"),
+    TechniqueJeu("horizon", 1, "tq_arc", "Visée à l'arc (maintenir L2)", "precis"),
+    TechniqueJeu("horizon", 1, "tq_concentration", "Concentration (R3, ralenti pendant la visée)", "precis"),
+    TechniqueJeu("horizon", 1, "tq_focus", "Focus : cibler les parties des machines", "precis"),
+    TechniqueJeu("horizon", 1, "tq_melee", "Caméra en combat de mêlée", "reactif"),
+    TechniqueJeu("horizon", 1, "tq_outils", "Visée lance-pièges, lance-corde et outils", "precis"),
+)
+
+internal fun reglagesSticksTechniques(): List<ReglageStick> = TECHNIQUES_JEUX.filter { it.element < 2 }.map { t ->
+    ReglageStick(t.jeu, t.element, t.id, "Technique — ${t.nom}", t.base, regles = List(3) { "${t.jeu}:${t.id}" }, explicite = true)
+}
+
+internal fun reglagesGachettesTechniques(): List<ReglageGachette> = TECHNIQUES_JEUX.filter { it.element >= 2 }.map { t ->
+    val soi = "${t.jeu}:${t.id}"
+    ReglageGachette(t.jeu, t.element - 2, t.id, "Technique — ${t.nom}", t.base, null, null, true, soi, soi, soi)
 }
