@@ -60,10 +60,9 @@ class TirsFc24Test {
     }
 
     @Test
-    fun seulLePackTirsRemplitTousSesMenusEnFc24() {
-        // seuls les packs qui le demandent (menusRemplis) remplissent les menus avec le réglage lui-même
-        assertTrue(menusRemplis(pack))
-        for (p in PACKS_CREES.filter { it.jeu == "fc24" && it.id != TirsFc24.PACK }) assertTrue("${p.id} : menus laissés vides quand rien n'est prévu", !menusRemplis(p))
+    fun tousLesPacksRemplissentTousLeursMenus() {
+        // depuis la 3.405 : aucun menu vide, un état absent est emprunté à un autre pack du jeu
+        for (p in PACKS_CREES) assertTrue("${p.jeu}/${p.id} : menus remplis", menusRemplis(p))
     }
 
     @Test
