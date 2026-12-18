@@ -1,0 +1,269 @@
+package com.vonmi.manetteconfig
+
+import android.app.AlertDialog
+import android.content.Context
+import android.text.InputType
+import android.view.View
+import android.widget.EditText
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+// Essai : lire le jeu en cours sur le compte PlayStation (la même « présence » que montre l'appli PlayStation). Méthode non officielle de Sony,
+// décrite par la bibliothèque libre psn-api. Lecture seule : rien n'est écrit dans la manette.
+
+/** Jetons d'accès au compte : l'accès dure environ une heure, le jeton de renouvellement environ deux mois (heures en millisecondes, 0 = inconnue). */
+class JetonsPsn(val acces: String, val accesFinMs: Long, val renouvellement: String?, val renouvellementFinMs: Long)
+
+/** Ce que Sony indique du compte : statut, console, et le jeu en cours s'il y en a un. */
+class PresencePsn(val statut: String?, val plateforme: String?, val jeu: String?, val idTitre: String?)
+
+/**
+ * Lecture de la présence du compte PlayStation : le jeton NPSSO (copié une fois depuis le site de Sony) est échangé contre un code, puis contre un accès
+ * renouvelable ; avec cet accès, la présence du compte donne le jeu lancé. Les fonctions pures servent aux tests ; les fonctions réseau sont bloquantes.
+ */
+object PsnPresence {
+    const val CLIENT_ID = "09515159-7237-4370-9b40-3806e67c0891"
+    const val REDIRECTION = "com.scee.psxandroid.scecompcall://redirect"
+    const val PORTEE = "psn:mobile.v2.core psn:clientapp"
+
+    /** Identifiants publics de l'appli PlayStation (client_id:secret), repris tels quels de la bibliothèque psn-api. */
+    const val BASIC = "Basic MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A="
+    const val URL_AUTORISATION = "https://ca.account.sony.com/api/authz/v3/oauth/authorize"
+    const val URL_JETON = "https://ca.account.sony.com/api/authz/v3/oauth/token"
+    const val URL_PRESENCE = "https://m.np.playstation.com/api/userProfile/v1/internal/users/me/basicPresences?type=primary"
+
+    /** Guillemets qui peuvent entourer le jeton quand on le copie (droits, apostrophe, typographiques). */
+    private const val GUILLEMETS = "\"'“”"
+
+    private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
+
+    // ---------- Fonctions pures ----------
+
+    /** Jeton NPSSO d'après ce que la personne a collé : le jeton seul, ou la réponse complète {"npsso":"…"} ; null si ça n'y ressemble pas. */
+    fun npsso(saisie: String): String? {
+        val brut = Regex("\"npsso\"\\s*:\\s*\"([^\"]+)\"").find(saisie)?.groupValues?.get(1) ?: saisie
+        val net = brut.trim().trim { it in GUILLEMETS }.trim()
+        return net.takeIf { Regex("[A-Za-z0-9]{32,128}").matches(it) }
+    }
+
+    /** Adresse de la demande de code (le jeton NPSSO part dans un en-tête Cookie, jamais dans l'adresse). */
+    fun urlAutorisation(): String =
+        URL_AUTORISATION + "?access_type=offline&client_id=" + CLIENT_ID + "&redirect_uri=" + enc(REDIRECTION) + "&response_type=code&scope=" + enc(PORTEE)
+
+    fun corpsCode(code: String): String = "code=" + enc(code) + "&redirect_uri=" + enc(REDIRECTION) + "&grant_type=authorization_code&token_format=jwt"
+
+    fun corpsRenouvellement(renouvellement: String): String =
+        "refresh_token=" + enc(renouvellement) + "&grant_type=refresh_token&token_format=jwt&scope=" + enc(PORTEE)
+
+    /** Code d'accès dans l'adresse de redirection (« …redirect/?code=v3.XXXX&cid=… »), null s'il n'y est pas. */
+    fun codeRedirection(location: String?): String? {
+        val q = (location ?: return null).substringAfter('?', "")
+        val code = q.split("&").firstOrNull { it.startsWith("code=") }?.substringAfter("code=") ?: return null
+        return URLDecoder.decode(code, "UTF-8").takeIf { it.isNotEmpty() }
+    }
+
+    private fun chaine(o: JSONObject, cle: String): String? = if (!o.has(cle) || o.isNull(cle)) null else o.optString(cle).ifEmpty { null }
+
+    /** Jetons d'après la réponse de Sony ; null si elle ne contient pas d'accès (jeton refusé, réponse d'erreur). */
+    fun jetons(json: String, maintenantMs: Long): JetonsPsn? {
+        val o = try { JSONObject(json) } catch (e: Exception) { return null }
+        val acces = chaine(o, "access_token") ?: return null
+        val dureeAcces = o.optLong("expires_in", 0L)
+        val dureeRenouv = o.optLong("refresh_token_expires_in", 0L)
+        return JetonsPsn(
+            acces, if (dureeAcces > 0) maintenantMs + dureeAcces * 1000 else 0L,
+            chaine(o, "refresh_token"), if (dureeRenouv > 0) maintenantMs + dureeRenouv * 1000 else 0L
+        )
+    }
+
+    /** Jetons après un renouvellement : si Sony ne redonne pas de jeton de renouvellement, on garde l'ancien. */
+    fun fusionner(ancien: JetonsPsn, nouveau: JetonsPsn): JetonsPsn =
+        if (nouveau.renouvellement != null) nouveau
+        else JetonsPsn(nouveau.acces, nouveau.accesFinMs, ancien.renouvellement, ancien.renouvellementFinMs)
+
+    /** Présence d'après la réponse de Sony ; null si elle n'en contient pas (erreur, réponse illisible). */
+    fun presence(json: String): PresencePsn? {
+        val racine = try { JSONObject(json) } catch (e: Exception) { return null }
+        val bp = racine.optJSONObject("basicPresence") ?: return null
+        val plate = bp.optJSONObject("primaryPlatformInfo")
+        val jeux = bp.optJSONArray("gameTitleInfoList")
+        val jeu = if (jeux != null && jeux.length() > 0) jeux.optJSONObject(0) else null
+        return PresencePsn(
+            plate?.let { chaine(it, "onlineStatus") }, plate?.let { chaine(it, "platform") },
+            jeu?.let { chaine(it, "titleName") }, jeu?.let { chaine(it, "npTitleId") }
+        )
+    }
+
+    /** Résumé lisible de la présence. */
+    fun resume(p: PresencePsn): String {
+        val statut = p.statut?.let { when (it) { "online" -> "en ligne"; "offline" -> "hors ligne"; else -> it } } ?: "inconnu"
+        val jeu = p.jeu?.let { it + (p.idTitre?.let { id -> " ($id)" } ?: "") } ?: "aucun jeu indiqué"
+        return "Statut : $statut (${p.plateforme ?: "?"})\nJeu : $jeu"
+    }
+
+    /** Ligne d'état du compte relié, pour la carte. */
+    fun statut(j: JetonsPsn?, maintenantMs: Long): String = when {
+        j == null -> "Compte non relié."
+        j.renouvellementFinMs in 1..maintenantMs -> "Accès expiré : relie de nouveau le compte."
+        j.renouvellementFinMs > 0 -> "Compte relié ✔ (renouvelé tout seul jusqu'au ${SimpleDateFormat("dd/MM/yyyy", Locale.FRANCE).format(Date(j.renouvellementFinMs))})"
+        else -> "Compte relié ✔"
+    }
+
+    // ---------- Réseau (bloquant : hors du fil de l'interface) ----------
+
+    class ReponseHttp(val code: Int, val corps: String, val location: String?)
+
+    class Echange(val jetons: JetonsPsn?, val erreur: String?)
+
+    private fun requete(url: String, methode: String, entetes: Map<String, String>, corps: String? = null): ReponseHttp {
+        val c = URL(url).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = methode
+            // La redirection contient le code : on la lit au lieu de la suivre
+            c.instanceFollowRedirects = false
+            c.connectTimeout = 10000
+            c.readTimeout = 10000
+            for ((k, v) in entetes) c.setRequestProperty(k, v)
+            if (corps != null) { c.doOutput = true; c.outputStream.use { it.write(corps.toByteArray(Charsets.UTF_8)) } }
+            val code = c.responseCode
+            val flux = try { if (code >= 400) c.errorStream else c.inputStream } catch (e: IOException) { null }
+            val texte = flux?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            return ReponseHttp(code, texte, c.getHeaderField("Location"))
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    private fun entetesJeton(): Map<String, String> = mapOf("Content-Type" to "application/x-www-form-urlencoded", "Authorization" to BASIC)
+
+    private fun echange(rep: ReponseHttp, maintenantMs: Long): Echange {
+        val j = jetons(rep.corps, maintenantMs)
+        return if (j != null) Echange(j, null) else Echange(null, "Sony n'a pas donné d'accès (HTTP ${rep.code}).")
+    }
+
+    /** Jeton NPSSO → code → jetons. */
+    fun echangerNpsso(npsso: String, maintenantMs: Long): Echange {
+        val a = requete(urlAutorisation(), "GET", mapOf("Cookie" to "npsso=$npsso"))
+        val code = codeRedirection(a.location)
+            ?: return Echange(null, "Sony a refusé le jeton NPSSO (HTTP ${a.code}). Il est peut-être expiré : recopie-le depuis ca.account.sony.com/api/v1/ssocookie.")
+        return echange(requete(URL_JETON, "POST", entetesJeton(), corpsCode(code)), maintenantMs)
+    }
+
+    fun renouveler(renouvellement: String, maintenantMs: Long): Echange =
+        echange(requete(URL_JETON, "POST", entetesJeton(), corpsRenouvellement(renouvellement)), maintenantMs)
+
+    fun lirePresence(acces: String): ReponseHttp =
+        requete(URL_PRESENCE, "GET", mapOf("Authorization" to "Bearer $acces", "Accept" to "application/json"))
+}
+
+// ---------- Carte de l'onglet Préréglages ----------
+
+/** Les jetons restent dans leur propre fichier, exclu des sauvegardes Google (res/xml/regles_*.xml). */
+private fun MainActivity.prefsPsn() = getSharedPreferences("psn", Context.MODE_PRIVATE)
+
+private fun MainActivity.jetonsGardes(): JetonsPsn? {
+    val p = prefsPsn()
+    val acces = p.getString("acces", null) ?: return null
+    return JetonsPsn(acces, p.getLong("accesFin", 0L), p.getString("renouv", null), p.getLong("renouvFin", 0L))
+}
+
+private fun MainActivity.garderJetons(j: JetonsPsn) {
+    prefsPsn().edit().putString("acces", j.acces).putLong("accesFin", j.accesFinMs).putString("renouv", j.renouvellement).putLong("renouvFin", j.renouvellementFinMs).apply()
+}
+
+internal fun MainActivity.comptePsnCard(): View = card(
+    title("🎮 Compte PlayStation (essai)"),
+    body("Autre piste pour connaître le jeu lancé sur la PS5 : lire l'activité de ton compte PlayStation. Méthode non officielle, qui peut cesser de marcher. Lecture seule, rien n'est écrit dans la manette."),
+    body("Pour relier : connecte-toi sur playstation.com dans le navigateur du téléphone, ouvre ca.account.sony.com/api/v1/ssocookie et copie la valeur de « npsso ». Ce jeton ouvre ton compte : ne le partage jamais. L'appli ne le garde pas."),
+    body(PsnPresence.statut(jetonsGardes(), System.currentTimeMillis())),
+    button("Relier le compte") { demanderNpsso() },
+    button("Lire le jeu en cours") { lireJeuPsn() },
+    button("Oublier le compte") { prefsPsn().edit().clear().apply(); toast("Compte oublié"); rebuildKeepScroll() }
+)
+
+private fun MainActivity.demanderNpsso() {
+    val champ = EditText(this).apply {
+        hint = "Jeton NPSSO"
+        // Champ masqué : le jeton ne s'affiche pas à l'écran
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        setSingleLine(true)
+    }
+    AlertDialog.Builder(this).setTitle("Relier le compte PlayStation")
+        .setMessage("Colle la valeur de « npsso » (ou la réponse complète de la page de Sony).")
+        .setView(champ)
+        .setPositiveButton("Relier") { _, _ ->
+            val n = PsnPresence.npsso(champ.text.toString())
+            if (n == null) toast("Jeton non reconnu : colle la valeur de « npsso »") else relierCompte(n)
+        }.setNegativeButton("Annuler", null).show()
+}
+
+private fun MainActivity.message(titre: String, texte: String) {
+    runOnUiThread { AlertDialog.Builder(this).setTitle(titre).setMessage(texte).setPositiveButton("OK", null).show() }
+}
+
+private fun erreurReseau(e: Exception): String = "Connexion impossible (${e.javaClass.simpleName}). Vérifie que le téléphone a internet."
+
+private fun MainActivity.relierCompte(npsso: String) {
+    toast("Connexion au compte PlayStation…")
+    Thread {
+        val e = try { PsnPresence.echangerNpsso(npsso, System.currentTimeMillis()) } catch (ex: Exception) { PsnPresence.Echange(null, erreurReseau(ex)) }
+        val j = e.jetons
+        if (j == null) message("Compte non relié", e.erreur ?: "Échec.")
+        else runOnUiThread { garderJetons(j); toast("Compte relié ✔"); rebuildKeepScroll() }
+    }.start()
+}
+
+/** Renouvelle l'accès avec le jeton de renouvellement : (nouveaux jetons déjà gardés, null) ou (null, message d'erreur). */
+private fun MainActivity.renouvelerAcces(j: JetonsPsn): Pair<JetonsPsn?, String?> {
+    val r = j.renouvellement
+    val maintenant = System.currentTimeMillis()
+    if (r == null || j.renouvellementFinMs in 1..maintenant) return null to "L'accès a expiré : relie de nouveau le compte avec un nouveau jeton NPSSO."
+    val e = PsnPresence.renouveler(r, maintenant)
+    val n = e.jetons ?: return null to ((e.erreur ?: "Renouvellement refusé.") + " Relie de nouveau le compte avec un nouveau jeton NPSSO.")
+    val f = PsnPresence.fusionner(j, n)
+    garderJetons(f)
+    return f to null
+}
+
+private fun MainActivity.lireJeuPsn() {
+    val depart = jetonsGardes()
+    if (depart == null) { toast("Relie d'abord le compte"); return }
+    toast("Lecture du compte PlayStation…")
+    Thread {
+        val texte = try {
+            var j = depart
+            var erreur: String? = null
+            if (System.currentTimeMillis() > j.accesFinMs - 60000) {
+                val (n, e) = renouvelerAcces(j)
+                if (n != null) j = n else erreur = e
+            }
+            var rep = if (erreur == null) PsnPresence.lirePresence(j.acces) else null
+            // Accès refusé (révoqué avant son heure) : un renouvellement, puis un seul nouvel essai
+            if (rep != null && rep.code == 401) {
+                val (n, e) = renouvelerAcces(j)
+                if (n != null) { j = n; rep = PsnPresence.lirePresence(j.acces) } else { erreur = e; rep = null }
+            }
+            when {
+                rep == null -> erreur ?: "Lecture impossible."
+                rep.code !in 200..299 -> "Sony a répondu HTTP ${rep.code}.\n\n${rep.corps.take(500)}"
+                else -> {
+                    val p = PsnPresence.presence(rep.corps)
+                    if (p == null) "Réponse illisible.\n\n${rep.corps.take(700)}"
+                    else PsnPresence.resume(p) +
+                        (if (p.jeu == null) "\n\nSi un jeu est bien lancé, ton statut est peut-être réglé sur « Apparaître hors ligne » (réglages de la PS5)." else "") +
+                        "\n\nRéponse brute :\n" + rep.corps.take(1200)
+                }
+            }
+        } catch (e: Exception) {
+            erreurReseau(e)
+        }
+        message("Réponse du compte PlayStation", texte)
+    }.start()
+}

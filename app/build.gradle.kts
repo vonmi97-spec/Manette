@@ -11,8 +11,8 @@ android {
         applicationId = "com.vonmi.manetteconfig"
         minSdk = 26
         targetSdk = 34
-        versionCode = 428
-        versionName = "3.389"
+        versionCode = 429
+        versionName = "3.390"
     }
 
     // Clé fixe : chaque nouvelle version s'installe par-dessus la précédente
@@ -51,4 +51,6 @@ android {
 dependencies {
     // Seulement pour les tests de Jeux.kt (jamais dans l'APK)
     testImplementation("junit:junit:4.13.2")
+    // Vraie lecture du JSON dans les tests (celle d'Android n'existe pas hors du téléphone) ; jamais dans l'APK
+    testImplementation("org.json:json:20231013")
 }
