@@ -58,7 +58,7 @@ class DefenseNba2k26Test {
     @Test
     fun lePackDefenseEstPrisDOfficeAvecLe2K26EtLesAutresJeuxGardentLePackDeLeurProfil() {
         for (profil in 1..3) assertEquals("defense", packParDefaut(profil, "nba2k26"))
-        assertEquals("competitif", packParDefaut(1, "fc24"))
+        assertEquals("competitif", packParDefaut(1, "w3"))
         assertEquals("precision", packParDefaut(2, "f1"))
         assertEquals("tournoi", packParDefaut(3, "cp2077"))
         assertEquals("tournoi", packParDefaut(3))

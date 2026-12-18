@@ -97,6 +97,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { loadState() } catch (_: Throwable) { getSharedPreferences("etat", MODE_PRIVATE).edit().clear().apply() }
         try { creerPreReglagesGachettesUneFois() } catch (_: Throwable) { }
         try { packDefense2k26UneFois() } catch (_: Throwable) { }
+        try { packTirsFc24UneFois() } catch (_: Throwable) { }
         if (outNames.isEmpty()) { outNames[0x08] = "Croix"; saveNames() }
         inputManager = getSystemService(Context.INPUT_SERVICE) as InputManager
         window.decorView.setBackgroundColor(BG)
@@ -666,7 +667,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     )
 
     /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
-    internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() + reglagesSticksCrees() + reglagesTirTechniques() }
+    internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() + reglagesSticksCrees() + reglagesTirTechniques() + reglagesTirsFc24() }
 
     internal var dernierChangementStick = "aucun pour l'instant"
 

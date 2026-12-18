@@ -52,6 +52,13 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(EQUI, Curve.ENHANCED)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PLUS)),
         r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE), stickD = ga("accelfin", 75, Curve.ENHANCED_PRO))),
+    // Tirs (pack de FC 24 pris d'office à la sélection du jeu) : tous les tirs se visent au stick gauche, donc visée précise de base ; les changements suivent l'inclinaison des sticks :
+    // stick gauche vif quand le droit est poussé, droit vif quand le gauche est poussé, sprint de R2 progressif quand le stick gauche est incliné, dribble fin quand le droit l'est
+    PackCree("fc24", "tirs", "Tirs",
+        sg = StickCree(st(PRECIS, Curve.CATENAIRE), l2 = st(PRECIS, Curve.ENHANCED_PLUS), r2 = st(EQUI, Curve.LOGISTIQUE), autre = st(VIF, Curve.XBOX_INSTANT)),
+        sd = StickCree(st(PRECIS, Curve.QUART_CERCLE), autre = st(VIF, Curve.HYPERBOLE)),
+        l2 = GachetteCree(ga("sprint", 25, Curve.CODA), autre = ga("tir", 5, Curve.XBOX_INSTANT), stickG = ga("visee", 100, Curve.ENHANCED_PRO)),
+        r2 = GachetteCree(ga("sprint", 25, Curve.LOGISTIQUE), autre = ga("visee", 100, Curve.QUARTIQUE), stickG = ga("accel", 50, Curve.SMOOTHERSTEP), stickD = ga("accelfin", 75, Curve.ENHANCED_PRO))),
 
     // ----- F1 25 : direction au stick gauche, rapports au stick droit (aucun changement automatique), frein L2, accélérateur R2 -----
     PackCree("f1", "competitif", "Compétitif",
@@ -199,6 +206,7 @@ internal val PACKS_CREES: List<PackCree> = listOf(
 internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "fc24|0|competitif" to intArrayOf(1, 2, 2), "fc24|0|precision" to intArrayOf(0, 1, 2), "fc24|0|tournoi" to intArrayOf(1, 2, 2),   // dribble et déplacement : carré pour garder la vitesse en diagonale, rond seulement en précision
     "fc24|1|competitif" to intArrayOf(1, 2, 2), "fc24|1|precision" to intArrayOf(0, 1, 2), "fc24|1|tournoi" to intArrayOf(1, 2, 2),   // gestes techniques : carré, les feintes partent dans les huit directions à pleine amplitude
+    "fc24|0|tirs" to intArrayOf(0, 1, 2), "fc24|1|tirs" to intArrayOf(0, 1, 2),   // tirs : visée ronde (même précision dans toutes les directions), le carré n'arrive que quand le stick est vif
     "f1|0|competitif" to intArrayOf(0, 1, 1), "f1|0|precision" to intArrayOf(0, 0, 1), "f1|0|tournoi" to intArrayOf(0, 1, 1),   // direction : rond ou carré arrondi, un seul axe sert vraiment
     "f1|0|${AntiBlocage.PACK}" to intArrayOf(0, 1, 1), "f1|1|${AntiBlocage.PACK}" to intArrayOf(0, 1, 2),   // pack sans ABS ni antipatinage : mêmes formes que le Compétitif
     "f1|1|competitif" to intArrayOf(0, 1, 2), "f1|1|precision" to intArrayOf(0, 1, 2), "f1|1|tournoi" to intArrayOf(0, 1, 2),   // rapports : comme avant (rond en précis, carré en vif), la zone et la sensibilité ne bougent pas
@@ -216,6 +224,9 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "cp2077|0|competitif" to intArrayOf(1, 2, 2), "cp2077|0|precision" to intArrayOf(0, 1, 2), "cp2077|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement et conduite : carré
     "cp2077|1|competitif" to intArrayOf(0, 0, 1), "cp2077|1|precision" to intArrayOf(0, 0, 0), "cp2077|1|tournoi" to intArrayOf(0, 0, 1)   // visée et caméra : rond, carré arrondi en vif seulement
 )
+
+/** Packs dont aucun menu « Quand je… passe à » ne reste vide : un état non prévu vise le réglage lui-même (aucun changement). */
+internal fun menusRemplis(p: PackCree): Boolean = p.jeu == "nba2k26" || (p.jeu == "fc24" && p.id == "tirs")
 
 /** Forme du stick d'un état, d'après son objectif : précis, équilibré ou vif. */
 internal fun formeCree(jeu: String, side: Int, pack: String, objectif: String): Int =
@@ -237,8 +248,8 @@ internal fun reglagesSticksCrees(): List<ReglageStick> {
         if (p.jeu == "nba2k26" && side == 1) continue
         val c = if (side == 0) p.sg else p.sd
         val etats = listOf(Triple("_l2", c.l2, "quand L2 est tenue"), Triple("_r2", c.r2, "quand R2 est tenue"), Triple("_au", c.autre, "quand l'autre stick est poussé"))
-        // 2K26 : un état que le pack ne prévoit pas vise le réglage lui-même (aucun changement), pour qu'aucun menu ne reste vide
-        val cles = etats.map { (suffixe, e, _) -> if (e != null) "${p.jeu}:c_${p.id}$suffixe" else if (p.jeu == "nba2k26") "${p.jeu}:c_${p.id}" else "" }
+        // Un état que le pack ne prévoit pas vise le réglage lui-même quand les menus doivent tous être remplis (menusRemplis)
+        val cles = etats.map { (suffixe, e, _) -> if (e != null) "${p.jeu}:c_${p.id}$suffixe" else if (menusRemplis(p)) "${p.jeu}:c_${p.id}" else "" }
         val resume = etats.mapNotNull { (_, e, quand) -> e?.let { ", ${nomObjectifCree(it.objectif)} $quand" } }.joinToString("")
         liste.add(ReglageStick(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomObjectifCree(c.base.objectif)}$resume", c.base.objectif, null, null, 0, cles, c.base.formes, true, formeCree(p.jeu, side, p.id, c.base.objectif)))
         for ((suffixe, e, quand) in etats) if (e != null)
@@ -257,8 +268,8 @@ internal fun reglagesGachettesCrees(): List<ReglageGachette> {
         val c = if (side == 0) p.l2 else p.r2
         val autreCote = if (side == 0) "R2" else "L2"
         val etats = listOf(Triple("_au", c.autre, "quand $autreCote est tenue"), Triple("_sg", c.stickG, "quand le stick gauche est poussé"), Triple("_sd", c.stickD, "quand le stick droit est poussé"))
-        // 2K26 : un état que le pack ne prévoit pas vise le réglage lui-même (aucun changement), pour qu'aucun menu ne reste vide
-        fun cle(suffixe: String, e: EtatGachette?): String? = if (e != null) "${p.jeu}:c_${p.id}$suffixe" else if (p.jeu == "nba2k26") "${p.jeu}:c_${p.id}" else null
+        // Un état que le pack ne prévoit pas vise le réglage lui-même quand les menus doivent tous être remplis (menusRemplis)
+        fun cle(suffixe: String, e: EtatGachette?): String? = if (e != null) "${p.jeu}:c_${p.id}$suffixe" else if (menusRemplis(p)) "${p.jeu}:c_${p.id}" else null
         val resume = etats.mapNotNull { (_, e, quand) -> e?.let { ", ${nomActionCree(p.jeu, side, it.action)} $quand" } }.joinToString("")
         liste.add(ReglageGachette(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomActionCree(p.jeu, side, c.base.action)}$resume", c.base.action, null,
             ProfilGachette(c.base.course, c.base.formes), true, cle("_au", c.autre), cle("_sg", c.stickG), cle("_sd", c.stickD)))

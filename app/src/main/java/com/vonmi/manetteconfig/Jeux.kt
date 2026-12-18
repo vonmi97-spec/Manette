@@ -116,6 +116,37 @@ internal fun reglagesTirTechniques(): List<ReglageStick> = TirInfiniPrecis.TECHN
         formes = TirInfiniPrecis.FORMES, explicite = true, forme = TirInfiniPrecis.FORME)
 }
 
+/** Une technique de tir de FC 24 : identifiant, nom, courbe de visée du stick gauche et décalage de place (s'ajoute à la place de l'objectif précis, −10 %). */
+internal class TechniqueTirFc24(val id: String, val nom: String, val courbe: Curve, val ajuste: Int)
+
+/**
+ * Tirs de FC 24 : le stick gauche vise, les boutons (Rond, R1, L1) choisissent la technique et la manette ne les lit pas ; chaque technique a donc son préréglage de visée précise,
+ * tous de forme ronde (même précision dans toutes les directions). Hypothèses d'après les commandes du jeu, à vérifier en jeu. Le pack « Tirs » est pris d'office à la sélection du jeu.
+ */
+internal object TirsFc24 {
+    const val PACK = "tirs"
+    const val FORME = 0
+    /** Menus « Quand je… passe à » (L2, R2, autre stick) d'une technique : tous remplis, chacun vise le préréglage lui-même (aucun changement pendant le tir). */
+    fun reglesDe(id: String): List<String> = List(3) { "fc24:$id" }
+
+    val TECHNIQUES = listOf(
+        TechniqueTirFc24("tir_normal", "Tir normal (Rond)", Curve.CATENAIRE, 0),
+        TechniqueTirFc24("tir_place", "Tir placé (finesse, R1 + Rond)", Curve.CATENAIRE, -5),
+        TechniqueTirFc24("tir_pique", "Tir piqué (L1 + Rond)", Curve.ENHANCED_PLUS, 0),
+        TechniqueTirFc24("tir_puissant", "Tir puissant (L1 + R1 + Rond, sans aide)", Curve.QUARTIQUE, -10),
+        TechniqueTirFc24("tir_exterieur", "Tir de l'extérieur du pied (trivela)", Curve.QUART_CERCLE, -5),
+        TechniqueTirFc24("tir_bas", "Tir bas (sous 40 % de puissance)", Curve.XBOX_DELAYED, 0),
+        TechniqueTirFc24("tir_precision", "Tir de précision (aide Précision)", Curve.QUARTIQUE, -5),
+        TechniqueTirFc24("tir_cadre", "Tir cadré (Rond, Rond)", Curve.ENHANCED_PLUS, -5)
+    )
+}
+
+/** Un préréglage du stick gauche par technique de tir de FC 24, nommé d'après elle, de forme ronde, menus « Quand je… passe à » tous remplis (ils visent le préréglage lui-même). */
+internal fun reglagesTirsFc24(): List<ReglageStick> = TirsFc24.TECHNIQUES.map { t ->
+    ReglageStick("fc24", 0, t.id, "${t.nom} : visée précise", "precis", ajuste = t.ajuste, regles = TirsFc24.reglesDe(t.id),
+        formes = listOf(t.courbe), explicite = true, forme = TirsFc24.FORME)
+}
+
 /**
  * Changements automatiques complets d'un jeu pour un stick : l'action quand L2 est tenue, quand R2 est tenue, quand l'autre stick est poussé (relâché : retour à la base du jeu).
  * Ils remplissent tous les menus « Quand je… passe à » à l'activation du jeu. Hypothèses d'après les commandes des jeux, à vérifier en jeu.
