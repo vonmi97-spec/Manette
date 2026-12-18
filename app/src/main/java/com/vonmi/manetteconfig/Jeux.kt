@@ -884,3 +884,18 @@ internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Edit
         "gFond_${pr}_0_$side", "gFond_${pr}_1_$side", "gDeuxSticks_${pr}_$side")
     for (i in cles.indices) ed.putString(cles[i], "$jeuId:tq_${t[i]}")
 }
+
+
+/**
+ * Technique prise d'office à la sélection du jeu pour chaque élément (0 stick gauche, 1 stick droit, 2 L2, 3 R2) : l'action de base du jeu,
+ * ses menus de changement automatique étant remplis avec les autres techniques. Sans entrée, l'élément garde l'action du pack.
+ */
+internal val TECHNIQUE_DEFAUT: Map<Pair<String, Int>, String> = mapOf(
+    ("f1" to 0) to "tq_rapide", ("f1" to 1) to "tq_regard", ("f1" to 2) to "tq_frein_fort", ("f1" to 3) to "tq_accel_pleine",
+    ("w3" to 0) to "tq_tourner", ("w3" to 1) to "tq_camcombat", ("w3" to 2) to "tq_parade", ("w3" to 3) to "tq_signe",
+    ("cp2077" to 0) to "tq_sprint", ("cp2077" to 1) to "tq_melee", ("cp2077" to 2) to "tq_viser", ("cp2077" to 3) to "tq_tirer",
+    ("dav" to 0) to "tq_combat", ("dav" to 1) to "tq_camera", ("dav" to 2) to "tq_competences", ("dav" to 3) to "tq_visertirer",
+    ("swo" to 0) to "tq_sprint", ("swo" to 1) to "tq_hanche", ("swo" to 2) to "tq_viser", ("swo" to 3) to "tq_tirer",
+    ("horizon" to 0) to "tq_sprint", ("horizon" to 1) to "tq_melee", ("horizon" to 2) to "tq_arc", ("horizon" to 3) to "tq_tir",
+    ("fc24" to 1) to "geste_feintecorps"
+)

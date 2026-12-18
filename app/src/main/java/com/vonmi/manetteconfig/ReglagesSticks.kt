@@ -126,7 +126,7 @@ internal fun MainActivity.remplirReglesSticks(g: JeuReglage, pack: PackJeu?) {
     val pr = scufProfile
     val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
     for (side in 0..1) {
-        val r = reglageStickPack(g, side, pack)
+        val r = TECHNIQUE_DEFAUT[g.id to side]?.let { t -> REGLAGES_STICKS.firstOrNull { it.jeu == g.id && it.side == side && it.id == t } } ?: reglageStickPack(g, side, pack)
         ed.putString("reglageStick_${pr}_$side", g.id + (r?.let { ":" + it.id } ?: ""))
         ecrireReglesStick(ed, pr, side, g.id, r, true)
     }
