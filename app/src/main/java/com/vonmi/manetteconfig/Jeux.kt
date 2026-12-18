@@ -929,8 +929,8 @@ internal val TECHNIQUE_DEFAUT: Map<Pair<String, Int>, String> = mapOf(
 internal fun reglagesSticksTechniquesPacks(): List<ReglageStick> = TECHNIQUES_JEUX.filter { it.element < 2 }.flatMap { t ->
     PACKS_CREES.filter { it.jeu == t.jeu }.map { p ->
         val c = if (t.element == 0) p.sg else p.sd
-        val etat = listOfNotNull(c.base, c.l2, c.r2, c.autre).firstOrNull { it.objectif == t.base }
-        val formes = if (t.id in TECHNIQUES_ULTRA_FINES || etat == null) formesTechniqueStick(t) else etat.formes
+        // Courbes créées pour les techniques (pas celles du pack) : précis caténaire, visée très fine quartique, équilibré smootherstep, vif hyperbole
+        val formes = formesTechniqueStick(t)
         val id = "${t.id}__${p.id}"
         ReglageStick(t.jeu, t.element, id, "Technique — ${t.nom} · pack ${p.nom}", t.base, regles = List(3) { "${t.jeu}:$id" }, formes = formes, explicite = true)
     }
@@ -944,7 +944,8 @@ internal fun reglagesGachettesTechniquesPacks(): List<ReglageGachette> = TECHNIQ
         val id = "${t.id}__${p.id}"
         val soi = "${t.jeu}:$id"
         ReglageGachette(t.jeu, side, id, "Technique — ${t.nom} · pack ${p.nom}", t.base, null,
-            ProfilGachette(etat?.course ?: c.base.course, etat?.formes ?: formesTechniqueGachette(t.base)), true, soi, soi, soi)
+            // Course du pack, courbe créée pour la technique
+            ProfilGachette(etat?.course ?: c.base.course, formesTechniqueGachette(t.base)), true, soi, soi, soi)
     }
 }
 
