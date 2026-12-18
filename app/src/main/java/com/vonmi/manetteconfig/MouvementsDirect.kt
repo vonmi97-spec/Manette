@@ -37,7 +37,7 @@ import org.json.JSONObject
 internal fun MainActivity.gachettesSuiviActif(): Boolean {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
     return (0..1).any { p.contains("tient_${pr}_$it") || p.contains("relache_${pr}_$it") ||
-        (0..1).any { st -> p.contains("sTient_${pr}_${it}_$st") || p.contains("sRelache_${pr}_${it}_$st") } }
+        (0..1).any { st -> p.contains("sTient_${pr}_${it}_$st") || p.contains("sRelache_${pr}_${it}_$st") } || p.contains("sDeux_${pr}_$it") }
 }
 
 /** Vrai tant qu'un stick a un réglage « quand l'autre stick est poussé ou relâché » : le flux des sticks est alors demandé. */

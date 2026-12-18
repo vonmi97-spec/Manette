@@ -361,7 +361,7 @@ internal fun MainActivity.actionsSticksCard(): View {
             "• Une section par jeu (🎮) : les réglages créés pour ce jeu, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé.\n" +
             "• 🕹️ Selon ton capuchon : réglages par type de stick (concave, dôme, creux). Indique ton type et ta hauteur dans « Capuchon » : tant que le type n'est pas choisi, les trois sont listés.\n" +
             "• Activer un jeu dans Préréglages applique tout seul le pack du profil : un réglage créé pour chaque stick et chaque gâchette, et les règles « Quand je… passe à ».\n" +
-            "• « Rien » = aucune règle. Si tu tiens L2 et R2 ensemble, le stick garde la règle de celle qui reste tenue.\n" +
+            "• « Rien » = aucune règle. Si tu tiens L2 et R2 ensemble, le menu « L2 + R2 ensemble » décide ; sans règle, le stick garde celle de la dernière tenue.\n" +
             "• La hauteur ajuste toutes les courbes du stick : court = un peu plus bas (il est déjà nerveux), long = un peu plus haut.")),
             ouvert = false, couleur = MUTED),
         body("Dernier changement : $dernierChangementStick")
@@ -417,6 +417,14 @@ internal fun MainActivity.actionsSticksCard(): View {
             val clePref = "${cle}_${pr}_${src}_$side"
             if (prefs.getString(clePref, null) != null) nbRegles++
             val q = "Quand je $quand ${if (src == 0) "L2" else "R2"}, ce stick passe à"
+            regBloc.add(label(q))
+            menuRegle(regBloc, side, clePref, q)
+        }
+        // L2 et R2 tenues ensemble : ce stick passe à l'action choisie, puis reprend celle de la gâchette encore tenue
+        run {
+            val clePref = "sDeux_${pr}_$side"
+            if (prefs.getString(clePref, null) != null) nbRegles++
+            val q = "Quand je tiens L2 + R2 ensemble, ce stick passe à"
             regBloc.add(label(q))
             menuRegle(regBloc, side, clePref, q)
         }

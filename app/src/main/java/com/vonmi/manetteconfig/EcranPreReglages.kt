@@ -490,12 +490,22 @@ internal fun MainActivity.packsCard(): View {
         val aj = jeuAjusteAuPack(g, choisi)
         fun nomSens(i: Int) = SENSIBILITES[i].first.substringBefore(" —")
         val bloc = listOf<View>(
-            spinner(packs.map { it.nom }, packs.indexOf(choisi).coerceAtLeast(0)) { k ->
+            spinner(packs.map { it.nom }, packs.indexOfFirst { it.id == choisi.id }.coerceAtLeast(0)) { k ->
                 val nouveau = packs[k]
                 prefs.edit().putString("packJeu_${pr}_${g.id}", nouveau.id).apply()
-                if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, nouveau) else rebuildKeepScroll()
+                if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, packChoisi(g)) else rebuildKeepScroll()
             },
             body(RESUMES_PACKS[choisi.id] ?: ""),
+            label("Combiner : prendre un élément dans un autre pack"),
+        ) + ELEMENTS_PACK.map { (e, nomE) ->
+            val cle = "packPart_${pr}_${g.id}_$e"
+            val actuel = packs.indexOfFirst { it.id == prefs.getString(cle, null) }
+            spinner(listOf("$nomE : comme le pack") + packs.map { "$nomE : pack ${it.nom}" }, actuel + 1) { k ->
+                if (k == actuel + 1) return@spinner
+                prefs.edit().apply { if (k == 0) remove(cle) else putString(cle, packs[k - 1].id) }.apply()
+                if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, packChoisi(g)) else rebuildKeepScroll()
+            }
+        } + listOf<View>(
             body("Zones mortes du pack : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}.")
         ) + (if (g.id == "f1" && choisi.id == AntiBlocage.PACK) plafondFreinVues(g) else emptyList()) +
             (if (g.id == "nba2k26") listOf<View>(body(TirInfiniPrecis.RESUME)) else emptyList())

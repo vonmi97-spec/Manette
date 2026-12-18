@@ -52,7 +52,26 @@ internal fun MainActivity.majInfoSuivi(force: Boolean = false) {
  * Tenue : l'autre gâchette passe à l'action « quand je tiens » ; lâchée : à l'action « quand je lâche ».
  * Seuils 35 % (tenue) et 10 % (lâchée) pour éviter les rebonds.
  */
+/** Vrai tant que L2 et R2 sont tenues ensemble (déclencheur « L2 + R2 »). */
+internal var deuxGachettesTenues = false
+
 internal fun MainActivity.suiviGachettes() {
+    suiviGachettesSeules()
+    // L2 + R2 ensemble : chaque stick passe à sa règle « sDeux_ » ; quand l'une est lâchée, il reprend celle de la gâchette encore tenue (ou sa base)
+    val deux = gachetteTenue[0] && gachetteTenue[1]
+    if (deux == deuxGachettesTenues) return
+    deuxGachettesTenues = deux
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    for (st in 0..1) {
+        if (!prefs.contains("sDeux_${pr}_$st")) continue
+        if (deux) prefs.getString("sDeux_${pr}_$st", null)?.let { demanderStick(st, it, "tenue de L2 + R2") }
+        else (regleEncoreTenue(st) ?: prefs.getString("sRelache_${pr}_0_$st", null) ?: prefs.getString("sRelache_${pr}_1_$st", null))
+            ?.let { demanderStick(st, it, "relâchement de L2 + R2") }
+    }
+}
+
+private fun MainActivity.suiviGachettesSeules() {
     for (s in 0..1) {
         val v = gachetteVal[s]
         val tenue = v > 0.35f
@@ -76,6 +95,7 @@ internal fun MainActivity.suiviGachettes() {
 internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
+    if (gachetteTenue[0] && gachetteTenue[1]) prefs.getString("sDeux_${pr}_$st", null)?.let { return it }
     for (src in 0..1) if (gachetteTenue[src]) prefs.getString("sTient_${pr}_${src}_$st", null)?.let { return it }
     if (autreStickPousse[1 - st]) prefs.getString("sPousse_${pr}_$st", null)?.let { return it }
     return null
@@ -434,7 +454,7 @@ internal fun MainActivity.combinerPourJeu(g: JeuReglage, pr: Int) {
                 // Réglage du jeu pour ce stick : retenu, sans variante (les autres réglages se choisissent dans la carte « Action de chaque stick »)
                 ed.putString("reglageStick_${pr}_$side", g.id).putString("actionStick_${pr}_$side", objectif).remove("valeurStick_${pr}_$side")
                 for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
-                ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side")
+                ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side").remove("sDeux_${pr}_$side")
             }
             if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
             // Chaque côté devient aussi un préréglage nommé, à part, au nom de l'entrée du jeu dans l'action (nomPresetJeu)

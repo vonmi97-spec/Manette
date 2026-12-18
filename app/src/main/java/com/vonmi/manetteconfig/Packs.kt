@@ -79,7 +79,28 @@ internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
     val packs = packsDuJeu(g)
     val choix = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null)
     val id = packRetenu(choix, packParDefaut(scufProfile, g.id), packs.map { it.id })
-    return packs.firstOrNull { it.id == id }
+    val base = packs.firstOrNull { it.id == id } ?: return null
+    return packCombine(g, base)
+}
+
+/** Éléments d'un pack qu'on peut prendre dans un autre pack du même jeu : stick gauche, stick droit, L2, R2. */
+internal val ELEMENTS_PACK = listOf("sg" to "Stick gauche", "sd" to "Stick droit", "l2" to "L2", "r2" to "R2")
+
+internal fun PackJeu.element(e: String) = when (e) { "sg" -> sg; "sd" -> sd; "l2" -> l2; else -> r2 }
+
+/** Pack d'un élément choisi à part (null = celui du pack du jeu). */
+internal fun MainActivity.packElement(g: JeuReglage, e: String): PackJeu? {
+    val id = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packPart_${scufProfile}_${g.id}_$e", null) ?: return null
+    return packsDuJeu(g).firstOrNull { it.id == id }
+}
+
+/** Pack du jeu avec, pour chaque élément choisi à part, l'élément d'un autre pack (ex. stick gauche du pack Défense, gâchettes du pack Compétitif). */
+internal fun MainActivity.packCombine(g: JeuReglage, base: PackJeu): PackJeu {
+    val parts = ELEMENTS_PACK.map { (e, _) -> packElement(g, e)?.takeIf { it.id != base.id } }
+    if (parts.all { it == null }) return base
+    val noms = ELEMENTS_PACK.indices.mapNotNull { i -> parts[i]?.let { "${ELEMENTS_PACK[i].second} ${it.nom}" } }
+    fun el(i: Int) = (parts[i] ?: base).element(ELEMENTS_PACK[i].first)
+    return PackJeu(base.jeu, base.id, "${base.nom} + ${noms.joinToString(", ")}", el(0), el(1), el(2), el(3))
 }
 
 /**
@@ -95,19 +116,20 @@ internal fun packParDefaut(profil: Int, jeuId: String = ""): String = when (jeuI
 /** Une fois : le pack Défense devient le pack de 2K26 sur chaque profil, même si un autre y avait été choisi avant (voir packParDefaut). */
 internal fun MainActivity.packDefense2k26UneFois() {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (prefs.getBoolean("packDefense2k26", false)) return
+    if (prefs.getBoolean("packDefense2k26b", false)) return
     val ed = prefs.edit()
-    for (pr in 1..3) ed.remove("packJeu_${pr}_nba2k26")
-    ed.putBoolean("packDefense2k26", true).apply()
+    // Profils 0, 1 et 2 (la version d'avant oubliait le profil 1, qui gardait son ancien pack)
+    for (pr in 0..2) ed.remove("packJeu_${pr}_nba2k26")
+    ed.putBoolean("packDefense2k26b", true).apply()
 }
 
 /** Une fois : le pack Tirs devient le pack de FC 24 sur chaque profil, même si un autre y avait été choisi avant (voir packParDefaut). */
 internal fun MainActivity.packTirsFc24UneFois() {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (prefs.getBoolean("packTirsFc24", false)) return
+    if (prefs.getBoolean("packTirsFc24b", false)) return
     val ed = prefs.edit()
-    for (pr in 1..3) ed.remove("packJeu_${pr}_fc24")
-    ed.putBoolean("packTirsFc24", true).apply()
+    for (pr in 0..2) ed.remove("packJeu_${pr}_fc24")
+    ed.putBoolean("packTirsFc24b", true).apply()
 }
 
 /**

@@ -141,7 +141,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     // Stick sans règles (ex. les rapports de F1) : les menus « Quand je… passe à » sont vidés
     if ("$jeuId|$side" in STICKS_SANS_REGLES || (reglage != null && "$jeuId|$side|${reglage.id}" in REGLAGES_SANS_REGLES)) {
         for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
-        ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side")
+        ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side").remove("sDeux_${pr}_$side")
         return
     }
     val rg = reglage?.regles
@@ -164,6 +164,9 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     val kP = "sPousse_${pr}_$side"; val kRe = "sRepos_${pr}_$side"
     val varP = varianteDe(2)
     if (varP != null) ed.putString(kP, varP).putString(kRe, retour) else ed.remove(kP).remove(kRe)
+    // L2 + R2 tenues ensemble : l'état prévu pour R2 (souvent le sprint), sinon celui de L2
+    val varD = varianteDe(1) ?: varianteDe(0)
+    if (varD != null) ed.putString("sDeux_${pr}_$side", varD) else ed.remove("sDeux_${pr}_$side")
 }
 
 /**

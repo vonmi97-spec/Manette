@@ -284,7 +284,7 @@ internal fun MainActivity.jeuReglageRetirer(g: JeuReglage) {
     for (sd in 0..1) if (prefs.getString("reglageStick_${pr}_$sd", null)?.substringBefore(":") == g.id) {
         ed.remove("reglageStick_${pr}_$sd").remove("actionStick_${pr}_$sd").remove("valeurStick_${pr}_$sd")
         for (src in 0..1) ed.remove("sTient_${pr}_${src}_$sd").remove("sRelache_${pr}_${src}_$sd")
-        ed.remove("sPousse_${pr}_$sd").remove("sRepos_${pr}_$sd")
+        ed.remove("sPousse_${pr}_$sd").remove("sRepos_${pr}_$sd").remove("sDeux_${pr}_$sd")
     }
     // Type de diagonale d'avant (zone axiale ou pentagone) remis tel qu'il était
     val profil = store.active
