@@ -79,8 +79,7 @@ internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
     val packs = packsDuJeu(g)
     val choix = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null)
     val id = packRetenu(choix, packParDefaut(scufProfile, g.id), packs.map { it.id })
-    val base = packs.firstOrNull { it.id == id } ?: return null
-    return packCombine(g, base)
+    return packs.firstOrNull { it.id == id }
 }
 
 /** Éléments d'un pack qu'on peut prendre dans un autre pack du même jeu : stick gauche, stick droit, L2, R2. */
