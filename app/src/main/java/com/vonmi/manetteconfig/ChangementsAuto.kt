@@ -101,18 +101,16 @@ internal fun MainActivity.suiviSticks(amplitude: FloatArray) {
     for (src in 0..1) {
         val cible = 1 - src
         val nom = if (src == 0) "gauche" else "droit"
-        // Stick droit de FC 24 (gestes techniques) : pris en compte dès 20 %, sans délai, et sans attendre la pause de la file, pour que R2 change avant que le jeu lise le coup de stick
-        val geste = src == 1 && JEUX_REGLAGE.any { it.id == "fc24" && jeuReglageActif(it, pr) }
-        val franchi = SeuilsSticks.franchi(autreStickPousse[src], amplitude[src], geste)
+        val franchi = if (!autreStickPousse[src]) amplitude[src] > 0.5f else amplitude[src] < 0.15f
         if (!franchi) { autreStickDepuis[src] = 0L; continue }
         if (autreStickDepuis[src] == 0L) autreStickDepuis[src] = maintenant
         val delais = delaisSticksMs()
-        if (maintenant - autreStickDepuis[src] < SeuilsSticks.attenteMs(autreStickPousse[src], geste, delais.first, delais.second)) continue
+        if (maintenant - autreStickDepuis[src] < (if (autreStickPousse[src]) delais.second else delais.first)) continue
         autreStickDepuis[src] = 0L
         autreStickPousse[src] = !autreStickPousse[src]
         if (autreStickPousse[src]) {
-            prefs.getString("sPousse_${pr}_$cible", null)?.let { demanderStick(cible, it, "stick $nom poussé", geste) }
-            for (c in 0..1) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { if (!(gachetteTenue[1 - c] && prefs.contains("tient_${pr}_${1 - c}"))) demanderAction(c, it, "stick $nom poussé", geste) }
+            prefs.getString("sPousse_${pr}_$cible", null)?.let { demanderStick(cible, it, "stick $nom poussé") }
+            for (c in 0..1) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { if (!(gachetteTenue[1 - c] && prefs.contains("tient_${pr}_${1 - c}"))) demanderAction(c, it, "stick $nom poussé") }
         } else {
             prefs.getString("sRepos_${pr}_$cible", null)?.let { rep -> demanderStick(cible, regleEncoreTenue(cible) ?: rep, "stick $nom relâché") }
             for (c in 0..1) prefs.getString("gRepos_${pr}_${src}_$c", null)?.let { rep -> demanderAction(c, gachetteGardee(c) ?: rep, "stick $nom relâché") }
@@ -120,28 +118,10 @@ internal fun MainActivity.suiviSticks(amplitude: FloatArray) {
     }
 }
 
-/**
- * Seuils du suivi des sticks. Un stick est « poussé » au-delà de 50 % et « relâché » sous 15 %. Le stick droit des gestes de FC 24 est poussé dès 20 %, sans délai :
- * dans ce jeu R2 + stick droit est la commande « Knock-On », qui pousse le ballon, et R2 doit avoir changé avant que le jeu lise le coup de stick.
- */
-internal object SeuilsSticks {
-    const val POUSSE = 0.5f
-    const val POUSSE_GESTE = 0.2f
-    const val RELACHE = 0.15f
-
-    /** Vrai quand le stick change d'état : [poussait] = état actuel (poussé ou non), [geste] = stick des gestes, qui est poussé plus tôt. */
-    fun franchi(poussait: Boolean, amplitude: Float, geste: Boolean): Boolean =
-        if (!poussait) amplitude > (if (geste) POUSSE_GESTE else POUSSE) else amplitude < RELACHE
-
-    /** Temps que le stick doit rester dans son nouvel état avant d'être pris en compte : aucun pour pousser le stick des gestes, sinon les délais de la vitesse choisie. */
-    fun attenteMs(poussait: Boolean, geste: Boolean, delaiPousse: Long, delaiRelache: Long): Long =
-        if (poussait) delaiRelache else if (geste) 0L else delaiPousse
-}
-
 /** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
-internal fun MainActivity.demanderStick(side: Int, id: String, raison: String, urgent: Boolean = false) {
+internal fun MainActivity.demanderStick(side: Int, id: String, raison: String) {
     fileAuto.ajouter(DemandeAuto(true, side, id, raison))
-    appliquerVoulues(urgent)
+    appliquerVoulues()
 }
 
 /**
@@ -205,9 +185,9 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
 }
 
 /** Demande l'action pour une gâchette : elle entre dans la file des changements automatiques, un changement part à la fois (pause selon la vitesse choisie). */
-internal fun MainActivity.demanderAction(side: Int, id: String, raison: String, urgent: Boolean = false) {
+internal fun MainActivity.demanderAction(side: Int, id: String, raison: String) {
     fileAuto.ajouter(DemandeAuto(false, side, id, raison))
-    appliquerVoulues(urgent)
+    appliquerVoulues()
 }
 
 /** Jeux activés pour ce profil, avec leur vitesse conseillée. */
@@ -242,13 +222,12 @@ internal fun MainActivity.vitesseAutoViews(): List<View> {
     }, body(info))
 }
 
-internal fun MainActivity.appliquerVoulues(urgent: Boolean = false) {
+internal fun MainActivity.appliquerVoulues() {
     if (fileAuto.estVide()) return
     val now = System.currentTimeMillis()
     // Des changements qui s'enchaînent (deux demandes en attente, ou le dernier changement date de moins de 2 s) : lien Bluetooth rapide, remis en équilibré 2 s après le dernier
     if (scuf.ready && (fileAuto.taille >= 2 || now - dernierAuto < 2000L)) scuf.lienRapide()
-    // Demande urgente (stick des gestes de FC 24) : la pause entre deux changements est sautée, la manette doit seulement avoir fini d'écrire le précédent
-    val attente = if (urgent) 0L else pauseAutoMs() - (now - dernierAuto)
+    val attente = pauseAutoMs() - (now - dernierAuto)
     if (attente > 0) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, attente); return }
     // La manette doit avoir fini d'écrire le changement précédent (1,5 s d'attente au plus, au cas où l'envoi resterait bloqué)
     if (!scuf.inactif() && now - dernierAuto < 1500L) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 40); return }
