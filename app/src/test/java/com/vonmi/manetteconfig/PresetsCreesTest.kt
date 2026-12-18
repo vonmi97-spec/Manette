@@ -23,10 +23,11 @@ class PresetsCreesTest {
 
     @Test
     fun chaqueJeuATroisPacksComplets() {
-        // Trois packs par jeu, et un quatrième pour F1 seulement (sans ABS ni antipatinage)
-        assertEquals("trois packs par jeu et un de plus pour F1", JEUX_REGLAGE.size * 3 + 1, PACKS_CREES.size)
+        // Trois packs par jeu, et un quatrième pour F1 (sans ABS ni antipatinage) et pour 2K26 (défense)
+        val supplementaires = mapOf("f1" to AntiBlocage.PACK, "nba2k26" to "defense")
+        assertEquals("trois packs par jeu et un de plus pour F1 et 2K26", JEUX_REGLAGE.size * 3 + supplementaires.size, PACKS_CREES.size)
         for (j in JEUX_REGLAGE) {
-            val attendus = listOf("competitif", "precision", "tournoi") + (if (j.id == "f1") listOf(AntiBlocage.PACK) else emptyList())
+            val attendus = listOf("competitif", "precision", "tournoi") + listOfNotNull(supplementaires[j.id])
             assertEquals("${j.id} : packs", attendus, PACKS_CREES.filter { it.jeu == j.id }.map { it.id })
         }
         assertEquals(PACKS_CREES.size, PACKS_JEU.size)
