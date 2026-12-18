@@ -68,12 +68,13 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         r2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("accelfin", 75, Curve.ENHANCED_PRO), stickG = ga("accel", 50, Curve.CODA))),
     // Quatrième pack de F1 seulement, pour jouer sans ABS ni antipatinage : sticks vifs du Compétitif, mais L2 et R2 montent progressivement sur toute la course
     // (jamais 100 % dès le départ), et le frein reçoit en dernier un plafond (AntiBlocage) pour que les roues ne bloquent pas.
-    // L2 : puissance 2,5 (le frein est bon). R2 : puissance 4 (quartique), car sans antipatinage la puissance 2,5 donnait des tête-à-queue en sortie de virage
+    // L2 : course longue, puissance 2,5 (le frein est bon). R2 : course courte (100 % atteint à mi-course) et puissance 4 (quartique), car sans antipatinage
+    // une accélération vive donnait des tête-à-queue en sortie de virage : la courbe douce est calculée sur cette course courte
     PackCree("f1", AntiBlocage.PACK, "Sans ABS ni antipatinage",
         sg = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), autre = ga("freinfin", 100, Curve.QUARTIQUE)),
-        r2 = GachetteCree(ga("visee", 100, Curve.QUARTIQUE), autre = ga("accelfin", 75, Curve.QUARTIQUE))),
+        r2 = GachetteCree(ga("visee", 50, Curve.QUARTIQUE), autre = ga("accelfin", 50, Curve.QUARTIQUE))),
 
     // ----- Dragon Age: The Veilguard : déplacement et caméra, compétences L2, tir et sorts R2 -----
     PackCree("dav", "competitif", "Compétitif",

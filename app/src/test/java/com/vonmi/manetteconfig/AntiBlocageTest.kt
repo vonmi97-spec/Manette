@@ -77,10 +77,25 @@ class AntiBlocageTest {
     fun seulF1ADuPackSansAssistanceEtSesGachettesNeMontentJamaisA100DesLeDepart() {
         assertEquals(listOf("f1"), PACKS_CREES.filter { it.id == AntiBlocage.PACK }.map { it.jeu })
         val pack = PACKS_CREES.first { it.id == AntiBlocage.PACK }
-        for (e in listOfNotNull(pack.l2.base, pack.l2.autre) + listOfNotNull(pack.r2.base, pack.r2.autre)) {
+        for (e in listOfNotNull(pack.l2.base, pack.l2.autre)) {
             assertTrue("${e.action} : course ${e.course}", e.course >= 75)
             // à un quart de course, la sortie reste loin de 100 % (ni « à fond », ni « vif »)
             assertTrue("${e.action} : trop vif à 25 % de course", CurvePoints.atD(pointsDeFormes(e.formes), 25.0) < 25.0)
+        }
+    }
+
+    @Test
+    fun r2DuPackSansAssistanceEstEnCourseCourteAvecUneCourbeTresDouce() {
+        val pack = PACKS_CREES.first { it.jeu == "f1" && it.id == AntiBlocage.PACK }
+        for (e in listOfNotNull(pack.r2.base, pack.r2.autre)) {
+            // course courte : 100 % atteint à mi-course, mais jamais 100 % dès le départ
+            assertEquals("${e.action} : course", 50, e.course)
+            val p = pointsDeFormes(e.formes)
+            valide(p, "R2 ${e.action}")
+            // sans antipatinage, l'accélération reste douce : au quart de la montée 1 % environ, à la moitié 10 % au plus (le frein, en puissance 2,5, donne 18 %)
+            assertTrue("${e.action} : trop vive à 25 % : ${CurvePoints.atD(p, 25.0)}", CurvePoints.atD(p, 25.0) < 5.0)
+            assertTrue("${e.action} : trop vive à 50 % : ${CurvePoints.atD(p, 50.0)}", CurvePoints.atD(p, 50.0) < 10.0)
+            assertTrue("${e.action} : doit monter jusqu'à 100 %", CurvePoints.atD(p, 100.0) >= 99.0)
         }
     }
 

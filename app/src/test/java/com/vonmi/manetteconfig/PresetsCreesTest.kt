@@ -92,6 +92,8 @@ class PresetsCreesTest {
             assertNotNull("$nom : action inconnue", action)
             assertTrue("$nom : action sans nom dans ce jeu", NOMS_ACTIONS_JEU.containsKey("${p.jeu}|$side|${e.action}"))
             assertTrue("$nom : course ${e.course} hors de la liste", e.course in courses)
+            // R2 du pack sans ABS ni antipatinage : course courte et courbe très douce, hors de la règle objectif / course (voir AntiBlocageTest)
+            if (p.jeu == "f1" && p.id == AntiBlocage.PACK && side == 1) continue
             val v = vivacite(e.formes)
             when (action?.objectif) {
                 "reactif" -> assertTrue("$nom : réactif ($v, course ${e.course})", v >= 0.60 && e.course <= 10)
