@@ -189,7 +189,7 @@ internal fun MainActivity.neutreJeuCard(): View {
         }
         if (g.id == "f1") bloc.addAll(lineariteFreinVues(g))
         bloc.add(repliable("ℹ️ Ce que fait le jeu", listOf(body(o.resume)), ouvert = false, couleur = MUTED, cle = "fiche_${g.id}"))
-        v.add(repliable("${g.emoji} ${g.nom}" + (if (actif) " · activé" else "") + (if (on) "" else " · coupé"), bloc, ouvert = actif, cle = "neutre_${g.id}"))
+        v.add(repliable("${g.emoji} ${g.nom}" + (if (actif) " · activé" else "") + (if (on) "" else " · coupé"), bloc, ouvert = actif, couleur = CouleursSections.JEUX, cle = "neutre_${g.id}"))
     }
     v.add(body("Les courbes de réponse et les sensibilités d'un jeu ne s'annulent pas depuis la manette : chaque fiche dit ce qui a été trouvé et ce qu'il faut y laisser. Les noms de menus et les valeurs d'origine viennent de guides et ne sont pas vérifiés dans les jeux."))
     return card(*v.toTypedArray())

@@ -188,7 +188,7 @@ internal fun MainActivity.rounded(color: Int, r: Float) = GradientDrawable().app
  * Sous-menu repliable : toucher le titre déplie ou replie son contenu. Avec une [cle], l'état ouvert ou fermé est gardé : il survit à la
  * reconstruction de l'écran (chaque changement d'interrupteur en fait une) et [ouvert] ne sert que la première fois.
  */
-internal fun MainActivity.repliable(titre: String, contenu: List<View>, ouvert: Boolean = true, couleur: Int = ACCENT, cle: String? = null): View {
+internal fun MainActivity.repliable(titre: String, contenu: List<View>, ouvert: Boolean = true, couleur: Int = CouleursSections.pour(titre), cle: String? = null): View {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val depart = if (cle != null) prefs.getBoolean("ouv_$cle", ouvert) else ouvert
     val corps = LinearLayout(this).apply {
@@ -225,6 +225,14 @@ internal fun MainActivity.card(vararg children: View): LinearLayout = LinearLayo
     layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
     // Carte repliable : un appui sur le titre la replie / déplie (état mémorisé)
     val t = children.firstOrNull() as? TextView
+    // Couleur de la famille de la section : titre et barre sur le côté de la carte
+    val couleurCarte = if (t != null && t.tag == "titre") CouleursSections.pour(t.text.toString()) else null
+    if (t != null && couleurCarte != null) {
+        background = android.graphics.drawable.LayerDrawable(arrayOf<android.graphics.drawable.Drawable>(rounded(couleurCarte, dp(14).toFloat()), rounded(CARD, dp(14).toFloat())))
+            .apply { setLayerInset(1, dp(5), 0, 0, 0) }
+        setPadding(dp(17), dp(8), dp(12), dp(8))
+        t.setTextColor(couleurCarte)
+    }
     if (t != null && t.tag == "titre" && children.size > 1) {
         val base = t.text.toString()
         val key = "pli_" + base.substringBefore(" (").substringBefore(" — actif").substringBefore(" — profil")
@@ -240,7 +248,7 @@ internal fun MainActivity.card(vararg children: View): LinearLayout = LinearLayo
         fun appliquer(replie: Boolean) {
             val sb = android.text.SpannableStringBuilder()
             sb.append(if (replie) "▸  " else "▾  ")
-            sb.setSpan(android.text.style.ForegroundColorSpan(ACCENT), 0, sb.length, 0)
+            sb.setSpan(android.text.style.ForegroundColorSpan(couleurCarte ?: ACCENT), 0, sb.length, 0)
             val d0 = sb.length
             sb.append(principal)
             if (detail.isNotEmpty()) {
