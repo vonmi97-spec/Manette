@@ -235,7 +235,33 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.SMOOTHERSTEP)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.QUARTIQUE)),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
-        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO)))
+        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+    // Postures de Ghost of Tsushima : un pack par style de combat (Pierre, Eau, Vent, Lune, Fantôme)
+    PackCree("got", "pierre", "Pierre",
+        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(VIF, Curve.HYPERBOLE)),
+        sd = StickCree(st(EQUI, Curve.ENHANCED_PRO), l2 = st(PRECIS, Curve.CATENAIRE)),
+        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+    PackCree("got", "eau", "Eau",
+        sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE)),
+        sd = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE)),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+    PackCree("got", "vent", "Vent",
+        sg = StickCree(st(VIF, Curve.XBOX_INSTANT), autre = st(PRECIS, Curve.CATENAIRE)),
+        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.QUARTIQUE)),
+        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
+        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+    PackCree("got", "lune", "Lune",
+        sg = StickCree(st(PRECIS, Curve.ENHANCED_PLUS), r2 = st(EQUI, Curve.CODA)),
+        sd = StickCree(st(EQUI, Curve.PLATEAU_MOYEN), l2 = st(PRECIS, Curve.CATENAIRE)),
+        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
+        r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO))),
+    PackCree("got", "fantome", "Fantôme",
+        sg = StickCree(st(VIF, Curve.HYPERBOLE), autre = st(EQUI, Curve.PLATEAU_MOYEN)),
+        sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.QUART_CERCLE)),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
+        r2 = GachetteCree(ga("accelmax", 2, Curve.RACINE_CUBIQUE), autre = ga("sprint", 25, Curve.CODA)))
 )
 
 /**
@@ -267,7 +293,12 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "kcd2|0|competitif" to intArrayOf(1, 2, 2), "kcd2|0|precision" to intArrayOf(0, 1, 2), "kcd2|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
     "kcd2|1|competitif" to intArrayOf(0, 0, 1), "kcd2|1|precision" to intArrayOf(0, 0, 0), "kcd2|1|tournoi" to intArrayOf(0, 0, 1),   // direction d'attaque et arc : rond, carré arrondi en vif seulement
     "got|0|competitif" to intArrayOf(1, 2, 2), "got|0|precision" to intArrayOf(0, 1, 2), "got|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
-    "got|1|competitif" to intArrayOf(0, 0, 1), "got|1|precision" to intArrayOf(0, 0, 0), "got|1|tournoi" to intArrayOf(0, 0, 1)   // caméra et arc : rond, carré arrondi en vif seulement
+    "got|1|competitif" to intArrayOf(0, 0, 1), "got|1|precision" to intArrayOf(0, 0, 0), "got|1|tournoi" to intArrayOf(0, 0, 1),   // caméra et arc : rond, carré arrondi en vif seulement
+    "got|0|pierre" to intArrayOf(1, 2, 2), "got|1|pierre" to intArrayOf(0, 0, 1),
+    "got|0|eau" to intArrayOf(1, 2, 2), "got|1|eau" to intArrayOf(0, 0, 1),
+    "got|0|vent" to intArrayOf(1, 2, 2), "got|1|vent" to intArrayOf(0, 0, 1),
+    "got|0|lune" to intArrayOf(1, 2, 2), "got|1|lune" to intArrayOf(0, 0, 1),
+    "got|0|fantome" to intArrayOf(1, 2, 2), "got|1|fantome" to intArrayOf(0, 0, 1)
 )
 
 /** Packs dont aucun menu « Quand je… passe à » ne reste vide : un état non prévu vise le réglage lui-même (aucun changement). */

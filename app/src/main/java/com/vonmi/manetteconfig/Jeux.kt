@@ -1069,7 +1069,12 @@ internal fun techniqueVisible(jeuId: String, rid: String, packEnCours: String?):
 /** Pack spécial : technique de base propre au pack (passe avant TECHNIQUE_DEFAUT), clé (jeu, élément, pack). */
 internal val TECHNIQUE_DEFAUT_PACK: Map<Triple<String, Int, String>, String> = mapOf(
     Triple("cp2077", 0, "piratage") to "tq_furtif", Triple("cp2077", 1, "piratage") to "tq_scan",
-    Triple("dav", 0, "voleur") to "tq_esquive", Triple("dav", 1, "voleur") to "tq_duel", Triple("dav", 3, "voleur") to "tq_tircharge"
+    Triple("dav", 0, "voleur") to "tq_esquive", Triple("dav", 1, "voleur") to "tq_duel", Triple("dav", 3, "voleur") to "tq_tircharge",
+    Triple("got", 1, "pierre") to "tq_pierre",
+    Triple("got", 1, "eau") to "tq_eau",
+    Triple("got", 1, "vent") to "tq_vent",
+    Triple("got", 1, "lune") to "tq_lune",
+    Triple("got", 1, "fantome") to "tq_fantome"
 )
 
 /** Pack spécial : techniques de ses menus de changement automatique (même ordre que TECHNIQUES_AUTO_STICK). */
@@ -1077,7 +1082,12 @@ internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<S
     Triple("cp2077", 0, "piratage") to "furtif furtif dash furtif glissade furtif furtif sprint dash".split(" "),
     Triple("cp2077", 1, "piratage") to "scan scan pistolet scan sniper scan scan melee pistolet".split(" "),
     Triple("dav", 0, "voleur") to "esquive esquive combat esquive pasvoile esquive esquive esquiveparfaite pasvoile".split(" "),
-    Triple("dav", 1, "voleur") to "cible duel arcvoleur duel arcvoleur duel duel cible duel".split(" ")
+    Triple("dav", 1, "voleur") to "cible duel arcvoleur duel arcvoleur duel duel cible duel".split(" "),
+    Triple("got", 1, "pierre") to "arc pierre pierre pierre arclong pierre duel pierre pierre".split(" "),
+    Triple("got", 1, "eau") to "arc eau eau eau arclong eau duel eau eau".split(" "),
+    Triple("got", 1, "vent") to "arc vent vent vent arclong vent duel vent vent".split(" "),
+    Triple("got", 1, "lune") to "arc lune lune lune arclong lune duel lune lune".split(" "),
+    Triple("got", 1, "fantome") to "arc fantome fantome fantome arclong fantome duel fantome fantome".split(" ")
 )
 
 /** Technique de base d'un élément pour un pack : celle du pack spécial s'il en a une, sinon celle du jeu. */

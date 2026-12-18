@@ -99,7 +99,7 @@ internal fun packAssocieAuto(profil: Int, base: String, disponibles: List<String
 internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    val cle = "techniquesCourbes1_$pr"
+    val cle = "posturesGot1_$pr"
     if (prefs.getBoolean(cle, false)) return
     if (!layersReady(avertir = false)) { if (essai < 20) main.postDelayed({ packsAssociesUneFois(essai + 1) }, 3000); return }
     prefs.edit().putBoolean(cle, true).apply()
@@ -134,6 +134,8 @@ internal fun MainActivity.packCombine(g: JeuReglage, base: PackJeu): PackJeu {
  */
 internal fun packParDefaut(profil: Int, jeuId: String = ""): String = when (jeuId) {
     "fc24" -> TirsFc24.PACK
+    // Ghost of Tsushima : un style de combat par profil (1 Pierre, 2 Eau, 3 Vent)
+    "got" -> when (profil) { 1 -> "eau"; 2 -> "vent"; else -> "pierre" }
     else -> when (profil) { 1 -> "competitif"; 2 -> "precision"; else -> "tournoi" }
 }
 

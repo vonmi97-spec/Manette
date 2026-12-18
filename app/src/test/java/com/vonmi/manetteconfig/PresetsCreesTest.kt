@@ -25,10 +25,10 @@ class PresetsCreesTest {
     @Test
     fun chaqueJeuATroisPacksComplets() {
         // Trois packs par jeu, et un quatrième pour F1 (sans ABS ni antipatinage), pour 2K26 (défense) et pour FC 24 (tirs)
-        val supplementaires = mapOf("f1" to AntiBlocage.PACK, "fc24" to TirsFc24.PACK, "cp2077" to "piratage", "dav" to "voleur")
-        assertEquals("trois packs par jeu et un de plus pour F1, FC 24, Cyberpunk et Veilguard", JEUX_REGLAGE.size * 3 + supplementaires.size, PACKS_CREES.size)
+        val supplementaires = mapOf("f1" to listOf(AntiBlocage.PACK), "fc24" to listOf(TirsFc24.PACK), "cp2077" to listOf("piratage"), "dav" to listOf("voleur"), "got" to listOf("pierre", "eau", "vent", "lune", "fantome"))
+        assertEquals("trois packs par jeu plus les packs spéciaux", JEUX_REGLAGE.size * 3 + supplementaires.values.sumOf { it.size }, PACKS_CREES.size)
         for (j in JEUX_REGLAGE) {
-            val attendus = listOf("competitif", "precision", "tournoi") + listOfNotNull(supplementaires[j.id])
+            val attendus = listOf("competitif", "precision", "tournoi") + supplementaires[j.id].orEmpty()
             assertEquals("${j.id} : packs", attendus, PACKS_CREES.filter { it.jeu == j.id }.map { it.id })
         }
         assertEquals(PACKS_CREES.size, PACKS_JEU.size)
