@@ -428,6 +428,12 @@ internal fun MainActivity.actionsSticksCard(): View {
             regBloc.add(label(q))
             menuRegle(regBloc, side, clePref, q)
         }
+        // Ce stick poussé à fond, et les deux sticks poussés ensemble
+        for ((clePref, q) in listOf("sFond_${pr}_$side" to "Quand je pousse ce stick à fond, il passe à", "sDeuxSticks_${pr}_$side" to "Quand je pousse les deux sticks ensemble, ce stick passe à")) {
+            if (prefs.getString(clePref, null) != null) nbRegles++
+            regBloc.add(label(q))
+            menuRegle(regBloc, side, clePref, q)
+        }
         // Quand l'autre stick est poussé (plus de 50 % pendant 0,3 s) ou relâché : ce stick passe à l'action choisie (suivi en direct des deux sticks)
         val autre = if (side == 0) "droit" else "gauche"
         for ((cle, quand) in listOf("sPousse" to "pousse", "sRepos" to "relâche")) {

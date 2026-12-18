@@ -141,7 +141,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     // Stick sans règles (ex. les rapports de F1) : les menus « Quand je… passe à » sont vidés
     if ("$jeuId|$side" in STICKS_SANS_REGLES || (reglage != null && "$jeuId|$side|${reglage.id}" in REGLAGES_SANS_REGLES)) {
         for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
-        ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side").remove("sDeux_${pr}_$side")
+        ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side").remove("sDeux_${pr}_$side").remove("sFond_${pr}_$side").remove("sDeuxSticks_${pr}_$side").remove("sRetour_${pr}_$side")
         return
     }
     val rg = reglage?.regles
@@ -167,6 +167,19 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     // L2 + R2 tenues ensemble : l'état prévu pour R2 (souvent le sprint), sinon celui de L2
     val varD = varianteDe(1) ?: varianteDe(0)
     if (varD != null) ed.putString("sDeux_${pr}_$side", varD) else ed.remove("sDeux_${pr}_$side")
+    if (retour != null) ed.putString("sRetour_${pr}_$side", retour) else ed.remove("sRetour_${pr}_$side")
+    // Packs créés (tous) : stick à fond = l'état vif du pack (sinon l'action Vif), deux sticks poussés = l'état précis du pack (sinon l'action Précis) ;
+    // rien quand la base l'est déjà. Les autres réglages n'ont pas ces règles.
+    val pk = PACKS_CREES.firstOrNull { it.jeu == jeuId && reglage?.id == "c_${it.id}" }
+    val c = pk?.let { if (side == 0) it.sg else it.sd }
+    fun etatPour(objectif: String): String? {
+        if (c == null || c.base.objectif == objectif) return null
+        val e = listOf(c.l2 to "_l2", c.r2 to "_r2", c.autre to "_au").firstOrNull { it.first?.objectif == objectif }
+        return if (e != null) "$jeuId:c_${pk!!.id}${e.second}" else objectif
+    }
+    val fond = etatPour("reactif"); val deuxS = etatPour("precis")
+    if (fond != null) ed.putString("sFond_${pr}_$side", fond) else ed.remove("sFond_${pr}_$side")
+    if (deuxS != null) ed.putString("sDeuxSticks_${pr}_$side", deuxS) else ed.remove("sDeuxSticks_${pr}_$side")
 }
 
 /**

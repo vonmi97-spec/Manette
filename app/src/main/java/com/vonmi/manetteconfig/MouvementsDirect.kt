@@ -43,7 +43,8 @@ internal fun MainActivity.gachettesSuiviActif(): Boolean {
 /** Vrai tant qu'un stick a un réglage « quand l'autre stick est poussé ou relâché » : le flux des sticks est alors demandé. */
 internal fun MainActivity.sticksSuiviActif(): Boolean {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    return (0..1).any { p.contains("sPousse_${pr}_$it") || p.contains("sRepos_${pr}_$it") ||
+    return (0..1).any { p.contains("sPousse_${pr}_$it") || p.contains("sRepos_${pr}_$it") || p.contains("sFond_${pr}_$it") || p.contains("sDeuxSticks_${pr}_$it") ||
+        p.contains("gDeuxSticks_${pr}_$it") || (0..1).any { c -> p.contains("gFond_${pr}_${it}_$c") } ||
         (0..1).any { c -> p.contains("gPousse_${pr}_${it}_$c") || p.contains("gRepos_${pr}_${it}_$c") } }
 }
 

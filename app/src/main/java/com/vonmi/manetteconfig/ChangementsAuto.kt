@@ -55,6 +55,24 @@ internal fun MainActivity.majInfoSuivi(force: Boolean = false) {
 /** Vrai tant que L2 et R2 sont tenues ensemble (déclencheur « L2 + R2 »). */
 internal var deuxGachettesTenues = false
 
+/** Stick poussé à fond (plus de 95 %, relâché sous 85 %) et les deux sticks poussés ensemble : déclencheurs « à fond » et « deux sticks ». */
+internal val stickAFond = BooleanArray(2)
+internal var deuxSticksPousses = false
+
+/** Ce que reprend un stick quand un déclencheur se relâche : une source encore active, sinon son entrée d'origine. */
+internal fun MainActivity.retourStick(st: Int): String? {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+    return regleEncoreTenue(st) ?: p.getString("sRetour_${pr}_$st", null) ?: p.getString("sRepos_${pr}_$st", null)
+        ?: p.getString("sRelache_${pr}_0_$st", null) ?: p.getString("sRelache_${pr}_1_$st", null)
+}
+
+/** Ce que reprend une gâchette quand un déclencheur de stick se relâche. */
+internal fun MainActivity.retourGachette(c: Int): String? {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+    return gachetteGardee(c) ?: p.getString("gRetour_${pr}_$c", null) ?: p.getString("gRepos_${pr}_0_$c", null)
+        ?: p.getString("gRepos_${pr}_1_$c", null) ?: p.getString("relache_${pr}_${1 - c}", null)
+}
+
 internal fun MainActivity.suiviGachettes() {
     suiviGachettesSeules()
     // L2 + R2 ensemble : chaque stick passe à sa règle « sDeux_ » ; quand l'une est lâchée, il reprend celle de la gâchette encore tenue (ou sa base)
@@ -95,7 +113,9 @@ private fun MainActivity.suiviGachettesSeules() {
 internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
+    if (stickAFond[st]) prefs.getString("sFond_${pr}_$st", null)?.let { return it }
     if (gachetteTenue[0] && gachetteTenue[1]) prefs.getString("sDeux_${pr}_$st", null)?.let { return it }
+    if (deuxSticksPousses) prefs.getString("sDeuxSticks_${pr}_$st", null)?.let { return it }
     for (src in 0..1) if (gachetteTenue[src]) prefs.getString("sTient_${pr}_${src}_$st", null)?.let { return it }
     if (autreStickPousse[1 - st]) prefs.getString("sPousse_${pr}_$st", null)?.let { return it }
     return null
@@ -105,6 +125,8 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
 internal fun MainActivity.gachetteGardee(c: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
+    for (src in 0..1) if (stickAFond[src]) prefs.getString("gFond_${pr}_${src}_$c", null)?.let { return it }
+    if (deuxSticksPousses) prefs.getString("gDeuxSticks_${pr}_$c", null)?.let { return it }
     if (gachetteTenue[1 - c]) prefs.getString("tient_${pr}_${1 - c}", null)?.let { return it }
     for (src in 0..1) if (autreStickPousse[src]) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { return it }
     return null
@@ -115,6 +137,36 @@ internal fun MainActivity.gachetteGardee(c: Int): String? {
  * l'autre stick passe à l'action prévue (réglages sPousse_ et sRepos_ du stick visé). Les seuils et les délais évitent de changer à chaque va-et-vient.
  */
 internal fun MainActivity.suiviSticks(amplitude: FloatArray) {
+    suiviSticksAutre(amplitude)
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    // Stick poussé à fond : ce stick et les gâchettes passent à leur règle « à fond », puis reprennent la leur sous 85 %
+    for (s in 0..1) {
+        val nom = if (s == 0) "gauche" else "droit"
+        val a = amplitude[s]
+        if (!stickAFond[s] && a > 0.95f) {
+            stickAFond[s] = true
+            prefs.getString("sFond_${pr}_$s", null)?.let { demanderStick(s, it, "stick $nom à fond") }
+            for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") }
+        } else if (stickAFond[s] && a < 0.85f) {
+            stickAFond[s] = false
+            if (prefs.contains("sFond_${pr}_$s")) retourStick(s)?.let { demanderStick(s, it, "stick $nom plus à fond") }
+            for (c in 0..1) if (prefs.contains("gFond_${pr}_${s}_$c")) retourGachette(c)?.let { demanderAction(c, it, "stick $nom plus à fond") }
+        }
+    }
+    // Les deux sticks poussés ensemble
+    val deux = autreStickPousse[0] && autreStickPousse[1]
+    if (deux != deuxSticksPousses) {
+        deuxSticksPousses = deux
+        val raison = if (deux) "deux sticks poussés" else "deux sticks relâchés"
+        for (st in 0..1) if (prefs.contains("sDeuxSticks_${pr}_$st"))
+            (if (deux) prefs.getString("sDeuxSticks_${pr}_$st", null) else retourStick(st))?.let { demanderStick(st, it, raison) }
+        for (c in 0..1) if (prefs.contains("gDeuxSticks_${pr}_$c"))
+            (if (deux) prefs.getString("gDeuxSticks_${pr}_$c", null) else retourGachette(c))?.let { demanderAction(c, it, raison) }
+    }
+}
+
+private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     val maintenant = System.currentTimeMillis()
@@ -326,6 +378,7 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
                 val kP = "gPousse_${pr}_${src}_$side"; val kR = "gRepos_${pr}_${src}_$side"
                 if (dep != null) ed.putString(kP, dep.first).putString(kR, dep.second) else ed.remove(kP).remove(kR)
             }
+            ecrireReglesPlusGachette(ed, pr, side, jeu.id, reglage.id)
         } else if (jeu != null) {
             // Règles qui font changer cette gâchette quand l'autre est tenue ou lâchée : celles du réglage choisi, sinon celles du préréglage du jeu
             val o = reglagesOrigine(jeu)
@@ -454,7 +507,7 @@ internal fun MainActivity.combinerPourJeu(g: JeuReglage, pr: Int) {
                 // Réglage du jeu pour ce stick : retenu, sans variante (les autres réglages se choisissent dans la carte « Action de chaque stick »)
                 ed.putString("reglageStick_${pr}_$side", g.id).putString("actionStick_${pr}_$side", objectif).remove("valeurStick_${pr}_$side")
                 for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
-                ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side").remove("sDeux_${pr}_$side")
+                ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side").remove("sDeux_${pr}_$side").remove("sFond_${pr}_$side").remove("sDeuxSticks_${pr}_$side").remove("sRetour_${pr}_$side")
             }
             if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
             // Chaque côté devient aussi un préréglage nommé, à part, au nom de l'entrée du jeu dans l'action (nomPresetJeu)
@@ -585,3 +638,20 @@ internal fun MainActivity.pointsGachette(jeuId: String?, side: Int, a: ActionGac
 /** Courbe d'un stick pour un objectif (11 points) : celle de son profil dans les courbes ajoutées, sinon celle de son objectif. */
 internal fun MainActivity.pointsStick(jeuId: String?, side: Int, objectif: String, ajuste: Int = 0): List<Pair<Int, Int>> =
     profilStick(jeuId ?: "", side, objectif)?.let { pointsPlaces(it, hauteurPour(objectif) + ajuste) } ?: combinaisonPlacee(objectif, hauteurPour(objectif) + ajuste).second
+
+
+/**
+ * Déclencheurs ajoutés pour une gâchette d'un pack créé (tous les packs) : les deux sticks poussés ensemble = l'état prévu quand le stick droit est poussé, sinon le gauche ;
+ * un stick poussé à fond = l'état du pack à la course la plus courte (le plus vif), s'il est plus vif que la base. Ailleurs, ces menus sont vidés.
+ */
+internal fun MainActivity.ecrireReglesPlusGachette(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, reglageId: String) {
+    val p = PACKS_CREES.firstOrNull { it.jeu == jeuId && reglageId == "c_${it.id}" }
+    val c = p?.let { if (side == 0) it.l2 else it.r2 }
+    fun cle(suffixe: String) = "$jeuId:c_${p!!.id}$suffixe"
+    ed.putString("gRetour_${pr}_$side", "$jeuId:$reglageId")
+    val deux = when { c?.stickD != null -> cle("_sd"); c?.stickG != null -> cle("_sg"); else -> null }
+    if (deux != null) ed.putString("gDeuxSticks_${pr}_$side", deux) else ed.remove("gDeuxSticks_${pr}_$side")
+    val etats = if (c == null) emptyList() else listOfNotNull(c.autre?.let { it to "_au" }, c.stickG?.let { it to "_sg" }, c.stickD?.let { it to "_sd" })
+    val vif = etats.minByOrNull { it.first.course }?.takeIf { c != null && it.first.course < c.base.course }
+    for (src in 0..1) { val k = "gFond_${pr}_${src}_$side"; if (vif != null) ed.putString(k, cle(vif.second)) else ed.remove(k) }
+}
