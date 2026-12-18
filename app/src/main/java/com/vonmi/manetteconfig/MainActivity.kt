@@ -133,6 +133,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         showLastCrash()
         try { autoConnect() } catch (_: Throwable) { }
         try { publierRaccourcis() } catch (_: Throwable) { }
+        try { demarrerSondeJeu() } catch (_: Throwable) { }
         if (savedInstanceState == null) jeuDemandeDepuis(intent)
     }
 
@@ -155,6 +156,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     override fun onDestroy() {
         super.onDestroy()
+        arreterSondeJeu()
         try { stopService(android.content.Intent(this, SuiviService::class.java)) } catch (_: Throwable) { }
         retirerNotifProfil()
         majWidget(hors = true)

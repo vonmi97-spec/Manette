@@ -250,7 +250,7 @@ internal fun MainActivity.advByte(readCode: Int, side: Int, idx: Int): Int? {
 }
 
 internal fun MainActivity.majMaintien(demander: Boolean = false) {
-    val veut = scuf.ready && (gachettesSuiviActif() || sticksSuiviActif() || notifProfilActif())
+    val veut = scuf.ready && (gachettesSuiviActif() || sticksSuiviActif() || notifProfilActif() || detectionJeuAutoActive())
     val i = android.content.Intent(this, SuiviService::class.java)
     try {
         if (!veut) { stopService(i); return }

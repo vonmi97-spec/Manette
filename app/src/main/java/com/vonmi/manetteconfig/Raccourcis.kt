@@ -43,18 +43,18 @@ internal fun MainActivity.jeuDemandeDepuis(i: android.content.Intent?) {
     main.postDelayed({ essaiJeuDemande(0) }, 800)
 }
 
-/** Attend que la manette soit connectée et ses réglages lus (jusqu'à 45 s), puis applique le jeu demandé. */
-internal fun MainActivity.essaiJeuDemande(essai: Int) {
+/** Attend que la manette soit connectée et ses réglages lus (jusqu'à 45 s), puis applique le jeu demandé. Silencieux (détection automatique) : aucun message à l'écran. */
+internal fun MainActivity.essaiJeuDemande(essai: Int, silencieux: Boolean = false) {
     val g = JEUX_REGLAGE.firstOrNull { it.id == jeuDemande } ?: return
     if (!layersReady(avertir = false)) {
-        if (essai < 15) main.postDelayed({ essaiJeuDemande(essai + 1) }, 3000)
-        else { jeuDemande = null; toast("${g.nom} : la manette ne répond pas, vérifie qu'elle est allumée et connectée") }
+        if (essai < 15) main.postDelayed({ essaiJeuDemande(essai + 1, silencieux) }, 3000)
+        else { jeuDemande = null; if (!silencieux) toast("${g.nom} : la manette ne répond pas, vérifie qu'elle est allumée et connectée") }
         return
     }
     jeuDemande = null
     val pr = scufProfile
     val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, pr) }
-    if (actifs.size == 1 && actifs[0].id == g.id) { toast("${g.nom} est déjà appliqué sur le profil ${pr + 1}"); return }
+    if (actifs.size == 1 && actifs[0].id == g.id) { if (!silencieux) toast("${g.nom} est déjà appliqué sur le profil ${pr + 1}"); return }
     // Les autres jeux actifs sont retirés un par un (leurs réglages d'avant reviennent), puis celui-ci s'applique sur une base propre
     // Chaque retrait part quand le précédent est fini dans la manette (au plus tard 4,6 s après), puis le jeu s'active
     fun suite(i: Int) {

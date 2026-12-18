@@ -168,7 +168,7 @@ object PsnPresence {
 /** Les jetons restent dans leur propre fichier, exclu des sauvegardes Google (res/xml/regles_*.xml). */
 private fun MainActivity.prefsPsn() = getSharedPreferences("psn", Context.MODE_PRIVATE)
 
-private fun MainActivity.jetonsGardes(): JetonsPsn? {
+internal fun MainActivity.jetonsGardes(): JetonsPsn? {
     val p = prefsPsn()
     val acces = p.getString("acces", null) ?: return null
     return JetonsPsn(acces, p.getLong("accesFin", 0L), p.getString("renouv", null), p.getLong("renouvFin", 0L))
@@ -179,13 +179,18 @@ private fun MainActivity.garderJetons(j: JetonsPsn) {
 }
 
 internal fun MainActivity.comptePsnCard(): View = card(
-    title("🎮 Compte PlayStation (essai)"),
-    body("Autre piste pour connaître le jeu lancé sur la PS5 : lire l'activité de ton compte PlayStation. Méthode non officielle, qui peut cesser de marcher. Lecture seule, rien n'est écrit dans la manette."),
+    title("🎮 Compte PlayStation"),
+    body("L'appli lit le jeu lancé sur ta PS5 dans l'activité de ton compte PlayStation et applique son préréglage. Méthode non officielle, qui peut cesser de marcher. Lecture seule, rien n'est écrit dans la manette."),
     body("Pour relier : connecte-toi sur playstation.com dans le navigateur du téléphone, ouvre ca.account.sony.com/api/v1/ssocookie et copie la valeur de « npsso ». Ce jeton ouvre ton compte : ne le partage jamais. L'appli ne le garde pas."),
     body(PsnPresence.statut(jetonsGardes(), System.currentTimeMillis())),
+    switchRow("Appliquer tout seul le jeu détecté", detectionJeuAutoVoulue()) { c ->
+        getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("detectJeuAuto", c).apply()
+        majMaintien(true)
+    },
+    body("Une lecture toutes les 30 secondes, manette connectée. Si le jeu n'est pas l'un des tiens (ou à l'accueil de la PS5), rien ne change. " + SondeJeu.etat()),
     button("Relier le compte") { demanderNpsso() },
     button("Lire le jeu en cours") { lireJeuPsn() },
-    button("Oublier le compte") { prefsPsn().edit().clear().apply(); toast("Compte oublié"); rebuildKeepScroll() }
+    button("Oublier le compte") { prefsPsn().edit().clear().apply(); majMaintien(); toast("Compte oublié"); rebuildKeepScroll() }
 )
 
 private fun MainActivity.demanderNpsso() {
@@ -216,7 +221,7 @@ private fun MainActivity.relierCompte(npsso: String) {
         val e = try { PsnPresence.echangerNpsso(npsso, System.currentTimeMillis()) } catch (ex: Exception) { PsnPresence.Echange(null, erreurReseau(ex)) }
         val j = e.jetons
         if (j == null) message("Compte non relié", e.erreur ?: "Échec.")
-        else runOnUiThread { garderJetons(j); toast("Compte relié ✔"); rebuildKeepScroll() }
+        else runOnUiThread { garderJetons(j); SondeJeu.expire = false; majMaintien(true); toast("Compte relié ✔"); rebuildKeepScroll() }
     }.start()
 }
 
@@ -232,31 +237,42 @@ private fun MainActivity.renouvelerAcces(j: JetonsPsn): Pair<JetonsPsn?, String?
     return f to null
 }
 
+/** Résultat d'une lecture de la présence : la réponse de Sony, ou un message d'erreur ; [expire] = il faut relier de nouveau le compte. */
+internal class LecturePsn(val reponse: PsnPresence.ReponseHttp?, val erreur: String?, val expire: Boolean = false)
+
+/** Lit la présence du compte (bloquant, hors du fil de l'interface) : renouvelle l'accès quand il a expiré ou que Sony le refuse. */
+internal fun MainActivity.lirePresenceCompte(depart: JetonsPsn): LecturePsn {
+    var j = depart
+    if (System.currentTimeMillis() > j.accesFinMs - 60000) {
+        val (n, e) = renouvelerAcces(j)
+        if (n == null) return LecturePsn(null, e, true)
+        j = n
+    }
+    var rep = PsnPresence.lirePresence(j.acces)
+    // Accès refusé (révoqué avant son heure) : un renouvellement, puis un seul nouvel essai
+    if (rep.code == 401) {
+        val (n, e) = renouvelerAcces(j)
+        if (n == null) return LecturePsn(null, e, true)
+        rep = PsnPresence.lirePresence(n.acces)
+    }
+    return LecturePsn(rep, null)
+}
+
 private fun MainActivity.lireJeuPsn() {
     val depart = jetonsGardes()
     if (depart == null) { toast("Relie d'abord le compte"); return }
     toast("Lecture du compte PlayStation…")
     Thread {
         val texte = try {
-            var j = depart
-            var erreur: String? = null
-            if (System.currentTimeMillis() > j.accesFinMs - 60000) {
-                val (n, e) = renouvelerAcces(j)
-                if (n != null) j = n else erreur = e
-            }
-            var rep = if (erreur == null) PsnPresence.lirePresence(j.acces) else null
-            // Accès refusé (révoqué avant son heure) : un renouvellement, puis un seul nouvel essai
-            if (rep != null && rep.code == 401) {
-                val (n, e) = renouvelerAcces(j)
-                if (n != null) { j = n; rep = PsnPresence.lirePresence(j.acces) } else { erreur = e; rep = null }
-            }
+            val l = lirePresenceCompte(depart)
+            val rep = l.reponse
             when {
-                rep == null -> erreur ?: "Lecture impossible."
+                rep == null -> l.erreur ?: "Lecture impossible."
                 rep.code !in 200..299 -> "Sony a répondu HTTP ${rep.code}.\n\n${rep.corps.take(500)}"
                 else -> {
                     val p = PsnPresence.presence(rep.corps)
                     if (p == null) "Réponse illisible.\n\n${rep.corps.take(700)}"
-                    else PsnPresence.resume(p) +
+                    else PsnPresence.resume(p) + "\n" + CorrespondanceJeu.resume(p.jeu) +
                         (if (p.jeu == null) "\n\nSi un jeu est bien lancé, ton statut est peut-être réglé sur « Apparaître hors ligne » (réglages de la PS5)." else "") +
                         "\n\nRéponse brute :\n" + rep.corps.take(1200)
                 }
