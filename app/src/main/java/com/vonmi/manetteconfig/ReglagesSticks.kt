@@ -200,7 +200,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
  * Réglage « tournoi » du stick gauche : celui du pack (vif, précis quand L2 ou R2 est tenue) avec, en plus, le changement automatique de l'autre stick (précis quand il est poussé).
  * Il porte les trois sources à la fois (L2, R2, autre stick) ; la source que le pack ne règle pas garde le changement automatique du jeu.
  */
-internal fun MainActivity.reglagesTournoi(): List<ReglageStick> = mapOf("fc24" to "vifjockey", "dav" to "vifvisee", "w3" to "vifparade", "nba2k26" to "vifprotec", "swo" to "vifvisee", "horizon" to "vifarc", "cp2077" to "vifvisee", "kcd2" to "vifvisee").mapNotNull { (jeu, rid) ->
+internal fun MainActivity.reglagesTournoi(): List<ReglageStick> = mapOf("fc24" to "vifjockey", "dav" to "vifvisee", "w3" to "vifparade", "nba2k26" to "vifprotec", "swo" to "vifvisee", "horizon" to "vifarc", "cp2077" to "vifvisee", "kcd2" to "vifvisee", "got" to "vifvisee").mapNotNull { (jeu, rid) ->
     val v = REGLAGES_STICKS_BASE.firstOrNull { it.jeu == jeu && it.side == 0 && it.id == rid } ?: return@mapNotNull null
     val d = v.declencheur ?: return@mapNotNull null
     val jeuxRegles = reglesDefaut(jeu, 0)

@@ -94,7 +94,8 @@ internal val ROLES_STICK = mapOf(
     "nba2k26|0" to "Dribble / défense", "nba2k26|1" to "Tir / feinte", "swo|0" to "Déplacement", "swo|1" to "Caméra",
     "horizon|0" to "Déplacement", "horizon|1" to "Caméra",
     "cp2077|0" to "Déplacement / conduite", "cp2077|1" to "Visée / caméra",
-    "kcd2|0" to "Déplacement / cheval", "kcd2|1" to "Caméra / direction d'attaque"
+    "kcd2|0" to "Déplacement / cheval", "kcd2|1" to "Caméra / direction d'attaque",
+    "got|0" to "Déplacement / cheval", "got|1" to "Caméra / posture / arc"
 )
 
 internal val COUCHES_DEFAUT = intArrayOf(Curve.AGGRESSIVE.ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.ordinal, Curve.LINEAR.ordinal)

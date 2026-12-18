@@ -21,7 +21,8 @@ object CorrespondanceJeu {
         "swo" to Regex("\\bstar wars outlaws\\b"),
         "horizon" to Regex("\\bhorizon forbidden west\\b"),
         "cp2077" to Regex("\\bcyberpunk 2077\\b"),
-        "kcd2" to Regex("\\bkingdom come:? deliverance (ii|2)\\b")
+        "kcd2" to Regex("\\bkingdom come:? deliverance (ii|2)\\b"),
+        "got" to Regex("\\bghost of tsushima\\b")
     )
 
     /** Ids des jeux reconnus (pour les tests). */

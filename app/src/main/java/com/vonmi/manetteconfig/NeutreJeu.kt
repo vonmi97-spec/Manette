@@ -102,7 +102,11 @@ internal val OPTIONS_JEUX = listOf(
     OptionsJeu("kcd2", 0,
         "Options > Commandes : zone morte des sticks du jeu (valeur d'origine non trouvée) ; laisse-la par défaut, l'appli règle la sienne dans la manette.",
         "pas de choix de courbe connu dans le jeu : la réponse vient de la manette.",
-        "sensibilité de la caméra et de la visée à l'arc : laisse-les par défaut, puis ajuste à ta main.")
+        "sensibilité de la caméra et de la visée à l'arc : laisse-les par défaut, puis ajuste à ta main."),
+    OptionsJeu("got", 0,
+        "Options > Commandes : zone morte du jeu (valeur d'origine non trouvée) ; laisse-la par défaut, l'appli règle la sienne dans la manette.",
+        "pas de choix de courbe connu dans le jeu : la réponse vient de la manette.",
+        "sensibilité de la caméra et de la visée : laisse-les par défaut, puis ajuste à ta main.")
 )
 
 /** Zone du jeu annulée tant que rien n'est réglé : celle des réglages d'origine du jeu (0 si elle est inconnue, ou pour le stick de F1 qui garde la sienne). */

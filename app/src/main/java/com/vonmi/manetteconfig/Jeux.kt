@@ -31,14 +31,16 @@ internal val JEUX_REGLAGE = listOf(
     // Cyberpunk 2077 sur PS5 : déplacement vif au stick gauche, visée précise au stick droit, L2 pour viser (ou freiner en voiture), R2 pour tirer (ou accélérer)
     JeuReglage("cp2077", "Cyberpunk 2077", "🌃", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4)),
     // Kingdom Come: Deliverance 2 sur PS5 : déplacement et cheval au stick gauche, caméra et direction d'attaque au stick droit, L2 parer (ou bander l'arc), R2 attaquer (ou décocher)
-    JeuReglage("kcd2", "Kingdom Come: Deliverance 2", "⚔️", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4))
+    JeuReglage("kcd2", "Kingdom Come: Deliverance 2", "⚔️", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4)),
+    // Ghost of Tsushima sur PS5 : déplacement et cheval au stick gauche, caméra et arc au stick droit, L2 viser, R2 tirer (maintenir R2 + touche = changer de posture)
+    JeuReglage("got", "Ghost of Tsushima", "🏯", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4))
 )
 
 /** Objectif de la courbe pour (stick gauche, stick droit) selon le jeu : précis, équilibré ou réactif. */
 internal val OBJECTIFS_JEU = mapOf(
     "fc24" to ("reactif" to "equilibre"), "f1" to ("precis" to "reactif"),
     "dav" to ("equilibre" to "precis"), "w3" to ("equilibre" to "precis"),
-    "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"), "cp2077" to ("equilibre" to "precis"), "kcd2" to ("equilibre" to "precis"))
+    "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"), "cp2077" to ("equilibre" to "precis"), "kcd2" to ("equilibre" to "precis"), "got" to ("equilibre" to "precis"))
 
 /** Action prédéfinie d'une gâchette : un objectif de courbe (précis, équilibré, réactif) dont découlent les couches de courbe et la course. */
 internal class ActionGachette(val id: String, val emoji: String, val nom: String, val objectif: String)
@@ -163,7 +165,8 @@ internal val REGLES_DEFAUT: Map<String, List<String>> = mapOf(
     "swo|0" to listOf("precis", "equilibre", "reactif"), "swo|1" to listOf("precis", "precis", "equilibre"),
     "horizon|0" to listOf("precis", "equilibre", "reactif"), "horizon|1" to listOf("precis", "precis", "equilibre"),
     "cp2077|0" to listOf("precis", "equilibre", "reactif"), "cp2077|1" to listOf("precis", "precis", "equilibre"),
-    "kcd2|0" to listOf("precis", "equilibre", "reactif"), "kcd2|1" to listOf("precis", "precis", "equilibre")
+    "kcd2|0" to listOf("precis", "equilibre", "reactif"), "kcd2|1" to listOf("precis", "precis", "equilibre"),
+    "got|0" to listOf("precis", "equilibre", "reactif"), "got|1" to listOf("precis", "precis", "equilibre")
 )
 
 internal fun reglesDefaut(jeu: String, side: Int): List<String> = REGLES_DEFAUT["$jeu|$side"] ?: listOf("equilibre", "equilibre", "equilibre")
@@ -189,7 +192,7 @@ internal fun cleGachettePourAction(jeu: JeuReglage, cible: Int, action: String?)
  * Vitesse conseillée par jeu (0 prudent, 1 normal, 2 rapide, 3 maximum), d'après le rythme de ses actions : course et sport enchaînent très vite
  * les changements (freinage et accélération, sprint et jockey, dribble et défense) ; les jeux d'action et d'aventure un peu moins. Hypothèses à vérifier en jeu.
  */
-internal val VITESSE_JEU = mapOf("f1" to 3, "fc24" to 3, "nba2k26" to 3, "dav" to 2, "w3" to 2, "swo" to 2, "horizon" to 2, "cp2077" to 2, "kcd2" to 2)
+internal val VITESSE_JEU = mapOf("f1" to 3, "fc24" to 3, "nba2k26" to 3, "dav" to 2, "w3" to 2, "swo" to 2, "horizon" to 2, "cp2077" to 2, "kcd2" to 2, "got" to 2)
 
 internal val NOMS_VITESSE = listOf("Prudent", "Normal", "Rapide", "Maximum")
 
@@ -226,7 +229,11 @@ internal val NOMS_ACTIONS_JEU = mapOf(
     // Kingdom Come: Deliverance 2 : L2 parer (ou bander l'arc), R2 attaquer (ou décocher)
     "kcd2|0|visee" to "Parade / bander l'arc", "kcd2|0|tir" to "Parade vive (parade parfaite)", "kcd2|0|accel" to "Parade progressive",
     "kcd2|1|tir" to "Attaque rapide", "kcd2|1|sprint" to "Attaque ajustée", "kcd2|1|visee" to "Décocher (arc tendu)",
-    "kcd2|1|accelfin" to "Attaque dosée", "kcd2|1|accelmax" to "Attaque instantanée"
+    "kcd2|1|accelfin" to "Attaque dosée", "kcd2|1|accelmax" to "Attaque instantanée",
+    // Ghost of Tsushima : L2 viser à l'arc, R2 tirer (maintenu : choisir la posture ou l'arme rapide)
+    "got|0|visee" to "Visée à l'arc", "got|0|tir" to "Visée vive", "got|0|accel" to "Visée progressive",
+    "got|1|tir" to "Tir / interaction rapide", "got|1|sprint" to "Tir ajusté", "got|1|visee" to "Tir à l'arc tendu",
+    "got|1|accelfin" to "Tir dosé", "got|1|accelmax" to "Tir instantané"
 )
 
 /** Autre réglage de gâchette propre à un jeu : action de base, et variante prise quand l'autre gâchette est tenue (L2 tenue pour R2, R2 tenue pour L2). */
@@ -289,7 +296,12 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
     ReglageGachette("kcd2", 0, "progressive", "Parade progressive / arc", "accel"),
     ReglageGachette("kcd2", 1, "rapide", "Attaque rapide", "tir", "sprint"),
     ReglageGachette("kcd2", 1, "precision", "Attaque dosée", "accelfin"),
-    ReglageGachette("kcd2", 1, "fond", "Attaque instantanée + décocher à l'arc tendu", "accelmax", "visee")
+    ReglageGachette("kcd2", 1, "fond", "Attaque instantanée + décocher à l'arc tendu", "accelmax", "visee"),
+    ReglageGachette("got", 0, "vive", "Visée vive (arc court)", "tir"),
+    ReglageGachette("got", 0, "progressive", "Visée progressive (arc long)", "accel"),
+    ReglageGachette("got", 1, "rapide", "Tir rapide", "tir", "sprint"),
+    ReglageGachette("got", 1, "precision", "Tir dosé", "accelfin"),
+    ReglageGachette("got", 1, "fond", "Tir instantané + arc tendu", "accelmax", "visee")
 )
 
 /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
@@ -337,7 +349,7 @@ internal fun nomActionJeu(jeuId: String?, side: Int, a: ActionGachette): String 
  */
 internal val GACHETTE_STICK_JEU = mapOf(
     "fc24|1" to 1, "nba2k26|1" to 2, "f1|1" to -2,
-    "dav|1" to 1, "w3|1" to 1, "swo|1" to 1, "horizon|1" to 1, "cp2077|1" to 1, "kcd2|1" to 1
+    "dav|1" to 1, "w3|1" to 1, "swo|1" to 1, "horizon|1" to 1, "cp2077|1" to 1, "kcd2|1" to 1, "got|1" to 1
 )
 
 /**
@@ -426,7 +438,9 @@ internal val OBJECTIFS_GACHETTES = mapOf(
     // Visée L2 fine (blocage au corps à corps, frein en voiture) ; tir R2 équilibré au repos, vif dès que le stick gauche est poussé
     "cp2077" to ("precis" to "equilibre"),
     // Parade L2 fine (et arc), attaque R2 équilibrée
-    "kcd2" to ("precis" to "equilibre"))
+    "kcd2" to ("precis" to "equilibre"),
+    // Visée L2 fine, tir R2 équilibré
+    "got" to ("precis" to "equilibre"))
 
 /** Pack d'un jeu : le réglage de chaque stick (sg, sd) et de chaque gâchette (l2, r2), par identifiant ; vide = celui du préréglage du jeu. */
 /**
@@ -508,7 +522,11 @@ internal val PROFILS_JEU = mapOf(
     // Kingdom Come: Deliverance 2 : parade progressive, arc en caténaire, attaque en hyperbole
     "kcd2|0|visee" to profil(100, Curve.XBOX_DELAYED), "kcd2|0|tir" to profil(5, Curve.HYPERBOLE), "kcd2|0|accel" to profil(50, Curve.CODA),
     "kcd2|1|tir" to profil(5, Curve.XBOX_INSTANT), "kcd2|1|sprint" to profil(25, Curve.LOGISTIQUE), "kcd2|1|visee" to profil(100, Curve.CATENAIRE),
-    "kcd2|1|accelfin" to profil(75, Curve.ENHANCED), "kcd2|1|accelmax" to profil(2, Curve.HYPERBOLE)
+    "kcd2|1|accelfin" to profil(75, Curve.ENHANCED), "kcd2|1|accelmax" to profil(2, Curve.HYPERBOLE),
+    // Ghost of Tsushima : visée à l'arc progressive, tir en caténaire tendu
+    "got|0|visee" to profil(100, Curve.XBOX_DELAYED), "got|0|tir" to profil(5, Curve.HYPERBOLE), "got|0|accel" to profil(50, Curve.CODA),
+    "got|1|tir" to profil(5, Curve.XBOX_INSTANT), "got|1|sprint" to profil(25, Curve.LOGISTIQUE), "got|1|visee" to profil(100, Curve.CATENAIRE),
+    "got|1|accelfin" to profil(75, Curve.ENHANCED), "got|1|accelmax" to profil(2, Curve.HYPERBOLE)
 )
 
 /** Profil d'une action de gâchette dans un jeu : celui du jeu, sinon celui de l'action (liste hors jeu). */
@@ -675,7 +693,10 @@ internal val PROFILS_STICK_JEU = mapOf(
     "cp2077|1|precis" to listOf(Curve.CATENAIRE), "cp2077|1|equilibre" to listOf(Curve.RAYLEIGH), "cp2077|1|reactif" to listOf(Curve.RACINE_CUBIQUE),
     // Kingdom Come: Deliverance 2 : déplacement en smootherstep, direction d'attaque en caténaire (précis) ou hyperbole (vif)
     "kcd2|0|precis" to listOf(Curve.CATENAIRE), "kcd2|0|equilibre" to listOf(Curve.SMOOTHERSTEP), "kcd2|0|reactif" to listOf(Curve.HYPERBOLE),
-    "kcd2|1|precis" to listOf(Curve.CATENAIRE), "kcd2|1|equilibre" to listOf(Curve.LOGISTIQUE), "kcd2|1|reactif" to listOf(Curve.HYPERBOLE)
+    "kcd2|1|precis" to listOf(Curve.CATENAIRE), "kcd2|1|equilibre" to listOf(Curve.LOGISTIQUE), "kcd2|1|reactif" to listOf(Curve.HYPERBOLE),
+    // Ghost of Tsushima : déplacement en smootherstep, caméra et arc en caténaire (précis) ou hyperbole (vif)
+    "got|0|precis" to listOf(Curve.CATENAIRE), "got|0|equilibre" to listOf(Curve.SMOOTHERSTEP), "got|0|reactif" to listOf(Curve.HYPERBOLE),
+    "got|1|precis" to listOf(Curve.CATENAIRE), "got|1|equilibre" to listOf(Curve.LOGISTIQUE), "got|1|reactif" to listOf(Curve.HYPERBOLE)
 )
 
 /** Courbe de chaque cran d'un stick hors jeu (liste « Action de chaque stick » sans jeu, types de capuchon). */
@@ -753,6 +774,28 @@ internal class TechniqueJeu(val jeu: String, val element: Int, val id: String, v
  * qui lui convient (précis, équilibré, vif ; ou l'action de la gâchette) et ses menus de changement automatique visent le préréglage lui-même.
  */
 internal val TECHNIQUES_JEUX = listOf(
+    // Ghost of Tsushima (PS5) : L1 parer, L2 viser, R2 tirer (maintenir R2 + Croix / Rond / Triangle / Carré = postures Pierre / Eau / Vent / Lune)
+    TechniqueJeu("got", 0, "tq_deplacement", "Déplacement en combat (tourner autour des ennemis)", "equilibre"),
+    TechniqueJeu("got", 0, "tq_esquive", "Esquive (Rond)", "reactif"),
+    TechniqueJeu("got", 0, "tq_roulade", "Roulade (Rond maintenu)", "reactif"),
+    TechniqueJeu("got", 0, "tq_sprint", "Course (L3)", "reactif"),
+    TechniqueJeu("got", 0, "tq_furtif", "Infiltration accroupi, hautes herbes (R3)", "precis"),
+    TechniqueJeu("got", 0, "tq_cheval", "Galop à cheval (L3)", "equilibre"),
+    TechniqueJeu("got", 0, "tq_grappin", "Grappin et escalade", "precis"),
+    TechniqueJeu("got", 1, "tq_pierre", "Posture de la Pierre (R2 + Croix) : contre les épéistes", "equilibre"),
+    TechniqueJeu("got", 1, "tq_eau", "Posture de l'Eau (R2 + Rond) : contre les porteurs de bouclier", "reactif"),
+    TechniqueJeu("got", 1, "tq_vent", "Posture du Vent (R2 + Triangle) : contre les lanciers", "reactif"),
+    TechniqueJeu("got", 1, "tq_lune", "Posture de la Lune (R2 + Carré) : contre les brutes", "equilibre"),
+    TechniqueJeu("got", 1, "tq_fantome", "Posture du Fantôme : enchaîner les éliminations", "reactif"),
+    TechniqueJeu("got", 1, "tq_duel", "Duel et face-à-face", "precis"),
+    TechniqueJeu("got", 1, "tq_arc", "Visée à l'arc court (L2)", "precis"),
+    TechniqueJeu("got", 1, "tq_arclong", "Visée à l'arc long, tir à la tête (L2)", "precis"),
+    TechniqueJeu("got", 1, "tq_camera", "Caméra en exploration", "equilibre"),
+    TechniqueJeu("got", 2, "tq_viser", "Viser à l'arc / arme à distance (maintenir L2)", "visee"),
+    TechniqueJeu("got", 2, "tq_selection", "Choisir l'arme à distance ou les flèches (L2 maintenu)", "visee"),
+    TechniqueJeu("got", 3, "tq_tirer", "Tirer la flèche (R2 pendant la visée)", "tir"),
+    TechniqueJeu("got", 3, "tq_posture", "Changer de posture (maintenir R2 + touche)", "visee"),
+    TechniqueJeu("got", 3, "tq_interagir", "Interagir / monter à cheval (R2)", "tir"),
     // Dragon Age: The Veilguard, classe Voleur
     TechniqueJeu("dav", 0, "tq_esquiveparfaite", "Esquive parfaite (Rond au dernier moment)", "reactif"),
     TechniqueJeu("dav", 0, "tq_pasvoile", "Saut de Voile / déplacement éclair (Sauteur de Voile)", "reactif"),
@@ -873,7 +916,7 @@ internal val TECHNIQUES_JEUX = listOf(
 )
 
 /** Techniques de visée très fine : la courbe la plus douce de l'appli (quartique). */
-private val TECHNIQUES_ULTRA_FINES = setOf("tq_sniper", "tq_arc", "tq_concentration", "tq_arbalete", "tq_blaster", "tq_epingle", "tq_crochetage", "tq_arcvoleur")
+private val TECHNIQUES_ULTRA_FINES = setOf("tq_sniper", "tq_arc", "tq_concentration", "tq_arbalete", "tq_blaster", "tq_epingle", "tq_crochetage", "tq_arcvoleur", "tq_arclong")
 
 /** Nouvelles courbes de l'appli par objectif : précis = caténaire (quartique pour la visée très fine), équilibré = smootherstep, vif = hyperbole. */
 internal fun formesTechniqueStick(t: TechniqueJeu): List<Curve> = when {
@@ -912,6 +955,8 @@ internal val TECHNIQUES_AUTO_STICK: Map<Pair<String, Int>, List<String>> = mapOf
     ("cp2077" to 0) to "furtif sprint dash sprint glissade sprint sprint glissade dash".split(" "),
     ("kcd2" to 0) to "deplacement deplacement deplacement deplacement esquive deplacement deplacement sprint esquive".split(" "),
     ("kcd2" to 1) to "arc direction direction direction estoc direction camera feinte direction".split(" "),
+    ("got" to 0) to "furtif deplacement deplacement deplacement esquive deplacement deplacement sprint roulade".split(" "),
+    ("got" to 1) to "arc pierre eau pierre arclong vent duel lune fantome".split(" "),
     ("cp2077" to 1) to "pistolet melee pistolet melee sniper melee scan melee pistolet".split(" "),
     ("dav" to 0) to "combat combat combat combat esquive combat combat sprint esquive".split(" "),
     ("dav" to 1) to "cible camera visee camera visee camera camera cible cible".split(" "),
@@ -934,6 +979,8 @@ internal val TECHNIQUES_AUTO_GACHETTE: Map<Pair<String, Int>, List<String>> = ma
     ("cp2077" to 0) to "viser viser bloquer viser viser viser frein viser bloquer".split(" "),
     ("kcd2" to 0) to "bander parade paradeparfaite parade paradeparfaite parade paradeparfaite paradeparfaite parade".split(" "),
     ("kcd2" to 1) to "decocher attaque attaque attaque attaque attaque combo combo combo".split(" "),
+    ("got" to 0) to "viser viser viser viser viser viser selection viser viser".split(" "),
+    ("got" to 1) to "tirer posture posture posture posture posture interagir posture posture".split(" "),
     ("cp2077" to 1) to "tirer tirer forte tirer tirer tirer accel tirer forte".split(" "),
     ("dav" to 0) to "competences competences competences competences competences competences competences competences competences".split(" "),
     ("dav" to 1) to "visertirer hanche hanche visertirer visertirer visertirer hanche visertirer hanche".split(" ")
@@ -969,7 +1016,8 @@ internal val TECHNIQUE_DEFAUT: Map<Pair<String, Int>, String> = mapOf(
     ("swo" to 0) to "tq_sprint", ("swo" to 1) to "tq_hanche", ("swo" to 2) to "tq_viser", ("swo" to 3) to "tq_tirer",
     ("horizon" to 0) to "tq_sprint", ("horizon" to 1) to "tq_melee", ("horizon" to 2) to "tq_arc", ("horizon" to 3) to "tq_tir",
     ("fc24" to 1) to "geste_feintecorps",
-    ("kcd2" to 0) to "tq_deplacement", ("kcd2" to 1) to "tq_direction", ("kcd2" to 2) to "tq_parade", ("kcd2" to 3) to "tq_attaque"
+    ("kcd2" to 0) to "tq_deplacement", ("kcd2" to 1) to "tq_direction", ("kcd2" to 2) to "tq_parade", ("kcd2" to 3) to "tq_attaque",
+    ("got" to 0) to "tq_deplacement", ("got" to 1) to "tq_pierre", ("got" to 2) to "tq_viser", ("got" to 3) to "tq_posture"
 )
 
 

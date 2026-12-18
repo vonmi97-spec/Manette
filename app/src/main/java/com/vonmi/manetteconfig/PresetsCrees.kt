@@ -218,6 +218,23 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.SMOOTHERSTEP)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.QUARTIQUE)),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
+        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+
+    // ----- Ghost of Tsushima : déplacement et cheval, caméra, postures et arc, visée L2, tir R2 -----
+    PackCree("got", "competitif", "Compétitif",
+        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(VIF, Curve.HYPERBOLE)),
+        sd = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE)),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+    PackCree("got", "precision", "Précision",
+        sg = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.SMOOTHERSTEP)),
+        sd = StickCree(st(PRECIS, Curve.CATENAIRE), l2 = st(PRECIS, Curve.QUARTIQUE)),
+        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
+        r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO))),
+    PackCree("got", "tournoi", "Tournoi",
+        sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.SMOOTHERSTEP)),
+        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.QUARTIQUE)),
+        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
         r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO)))
 )
 
@@ -248,7 +265,9 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "cp2077|1|competitif" to intArrayOf(0, 0, 1), "cp2077|1|precision" to intArrayOf(0, 0, 0), "cp2077|1|tournoi" to intArrayOf(0, 0, 1),   // visée et caméra : rond, carré arrondi en vif seulement
     "cp2077|0|piratage" to intArrayOf(0, 1, 2), "cp2077|1|piratage" to intArrayOf(0, 0, 0),   // piratage : déplacement rond en furtif, visée des cibles toujours ronde
     "kcd2|0|competitif" to intArrayOf(1, 2, 2), "kcd2|0|precision" to intArrayOf(0, 1, 2), "kcd2|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
-    "kcd2|1|competitif" to intArrayOf(0, 0, 1), "kcd2|1|precision" to intArrayOf(0, 0, 0), "kcd2|1|tournoi" to intArrayOf(0, 0, 1)   // direction d'attaque et arc : rond, carré arrondi en vif seulement
+    "kcd2|1|competitif" to intArrayOf(0, 0, 1), "kcd2|1|precision" to intArrayOf(0, 0, 0), "kcd2|1|tournoi" to intArrayOf(0, 0, 1),   // direction d'attaque et arc : rond, carré arrondi en vif seulement
+    "got|0|competitif" to intArrayOf(1, 2, 2), "got|0|precision" to intArrayOf(0, 1, 2), "got|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
+    "got|1|competitif" to intArrayOf(0, 0, 1), "got|1|precision" to intArrayOf(0, 0, 0), "got|1|tournoi" to intArrayOf(0, 0, 1)   // caméra et arc : rond, carré arrondi en vif seulement
 )
 
 /** Packs dont aucun menu « Quand je… passe à » ne reste vide : un état non prévu vise le réglage lui-même (aucun changement). */
