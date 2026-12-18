@@ -82,7 +82,7 @@ internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
     val base = packs.firstOrNull { it.id == id } ?: return null
     val avec = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packAvec_${scufProfile}_${g.id}", null)
     // Pas de choix : second pack associé automatiquement selon le profil (profil 1 Tournoi, 2 Compétitif, 3 Précision ; un autre si c'est déjà la base)
-    val idAvec = if (avec == null) packAssocieAuto(scufProfile, base.id, packs.map { it.id }) else avec
+    val idAvec: String? = null   // un pack simple par profil : aucun second pack
     val b = packs.firstOrNull { it.id == idAvec && it.id != base.id } ?: return base
     val rid = "m_${base.id}__${b.id}"
     return PackJeu(g.id, base.id, "${base.nom} + ${b.nom}", rid, if (g.id == "nba2k26") TirInfiniPrecis.REGLAGE else rid, rid, rid)
@@ -99,12 +99,12 @@ internal fun packAssocieAuto(profil: Int, base: String, disponibles: List<String
 internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    val cle = "packsAssocies1_$pr"
+    val cle = "packsSimples1_$pr"
     if (prefs.getBoolean(cle, false)) return
     if (!layersReady(avertir = false)) { if (essai < 20) main.postDelayed({ packsAssociesUneFois(essai + 1) }, 3000); return }
     prefs.edit().putBoolean(cle, true).apply()
     val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, pr) } ?: return
-    toast("${g.nom} : packs ${packChoisi(g)?.nom ?: ""} appliqués")
+    toast("${g.nom} : pack ${packChoisi(g)?.nom ?: ""} appliqué")
     jeuReglageAvecPack(g, packChoisi(g))
 }
 
@@ -133,7 +133,6 @@ internal fun MainActivity.packCombine(g: JeuReglage, base: PackJeu): PackJeu {
  * 2K26 prend toujours Défense (stick gauche de défense, tir infiniment précis au stick droit) et FC 24 toujours Tirs (visée précise, changements selon l'inclinaison des sticks).
  */
 internal fun packParDefaut(profil: Int, jeuId: String = ""): String = when (jeuId) {
-    "nba2k26" -> "defense"
     "fc24" -> TirsFc24.PACK
     else -> when (profil) { 1 -> "competitif"; 2 -> "precision"; else -> "tournoi" }
 }
@@ -141,11 +140,11 @@ internal fun packParDefaut(profil: Int, jeuId: String = ""): String = when (jeuI
 /** Une fois : le pack Défense devient le pack de 2K26 sur chaque profil, même si un autre y avait été choisi avant (voir packParDefaut). */
 internal fun MainActivity.packDefense2k26UneFois() {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (prefs.getBoolean("packDefense2k26b", false)) return
+    if (prefs.getBoolean("packDefenseRetire", false)) return
     val ed = prefs.edit()
-    // Profils 0, 1 et 2 (la version d'avant oubliait le profil 1, qui gardait son ancien pack)
-    for (pr in 0..2) ed.remove("packJeu_${pr}_nba2k26")
-    ed.putBoolean("packDefense2k26b", true).apply()
+    // Pack Défense retiré (3.408) : 2K26 reprend le pack de chaque profil, sans second pack
+    for (pr in 0..2) ed.remove("packJeu_${pr}_nba2k26").remove("packAvec_${pr}_nba2k26")
+    ed.putBoolean("packDefenseRetire", true).apply()
 }
 
 /** Une fois : le pack Tirs devient le pack de FC 24 sur chaque profil, même si un autre y avait été choisi avant (voir packParDefaut). */

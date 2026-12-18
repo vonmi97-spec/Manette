@@ -43,7 +43,7 @@ class TirInfiniPrecisTest {
     @Test
     fun leStickDroitDesPacksDe2K26EstLeReglageTirInfiniPrecisSansChangementAutomatique() {
         for (p in PACKS_JEU.filter { it.jeu == "nba2k26" }) assertEquals("${p.id} : stick droit", TirInfiniPrecis.REGLAGE, p.sd)
-        for (id in listOf("competitif", "precision", "tournoi", "defense")) {
+        for (id in listOf("competitif", "precision", "tournoi")) {
             val p = PACKS_CREES.first { it.jeu == "nba2k26" && it.id == id }
             assertEquals("$id : objectif", "precis", p.sd.base.objectif)
             assertEquals("$id : courbes", TirInfiniPrecis.FORMES, p.sd.base.formes)

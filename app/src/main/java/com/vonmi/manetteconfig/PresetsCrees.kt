@@ -138,13 +138,6 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE))),
-    // Défense (pack de 2K26 pris d'office à la sélection du jeu) : stick gauche équilibré pour rester devant le porteur, précis en défense intense (L2) et quand le stick droit sert (mains en l'air, contre),
-    // vif quand R2 (sprint) est tenue ; L2 réactive pour la défense intense ; R2 dosée, instantanée quand L2 est tenue (déplacement rapide L2 + R2) ; stick droit comme les autres packs
-    PackCree("nba2k26", "defense", "Défense",
-        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE), r2 = st(VIF, Curve.XBOX_INSTANT), autre = st(PRECIS, Curve.XBOX_DELAYED)),
-        sd = StickCree(TIR_INFINI),
-        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
-        r2 = GachetteCree(ga("sprint", 25, Curve.LOGISTIQUE), autre = ga("tir", 5, Curve.XBOX_INSTANT))),
 
     // ----- Star Wars Outlaws : déplacement et caméra, visée L2, tir R2 -----
     PackCree("swo", "competitif", "Compétitif",
@@ -216,7 +209,6 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "w3|1|competitif" to intArrayOf(0, 1, 2), "w3|1|precision" to intArrayOf(0, 1, 1), "w3|1|tournoi" to intArrayOf(0, 1, 2),   // caméra et visée des signes : rond, carré arrondi puis carré
     "nba2k26|0|competitif" to intArrayOf(1, 2, 2), "nba2k26|0|precision" to intArrayOf(0, 1, 2), "nba2k26|0|tournoi" to intArrayOf(1, 2, 2),   // dribble et défense : carré
     "nba2k26|1|competitif" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|precision" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|tournoi" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME),
-    "nba2k26|0|defense" to intArrayOf(1, 1, 2), "nba2k26|1|defense" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME),   // défense : carré arrondi pour rester devant, carré au sprint ; tir : rond   // tir infiniment précis dans les trois packs : stick rond
     "swo|0|competitif" to intArrayOf(1, 2, 2), "swo|0|precision" to intArrayOf(0, 1, 2), "swo|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
     "swo|1|competitif" to intArrayOf(0, 0, 1), "swo|1|precision" to intArrayOf(0, 0, 0), "swo|1|tournoi" to intArrayOf(0, 0, 1),   // visée : rond (même vitesse dans toutes les directions), carré arrondi en vif seulement
     "horizon|0|competitif" to intArrayOf(1, 2, 2), "horizon|0|precision" to intArrayOf(0, 1, 2), "horizon|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
@@ -252,8 +244,7 @@ internal fun reglagesSticksCrees(): List<ReglageStick> {
         // État absent du pack : emprunté au premier autre pack du même jeu qui en a un (packs combinés), sinon le réglage lui-même
         val cles = etats.mapIndexed { k, (suffixe, e, _) ->
             if (e != null) "${p.jeu}:c_${p.id}$suffixe"
-            else PACKS_CREES.firstOrNull { o -> o.jeu == p.jeu && o.id != p.id && (if (side == 0) o.sg else o.sd).let { listOf(it.l2, it.r2, it.autre)[k] } != null }
-                ?.let { o -> "${p.jeu}:c_${o.id}$suffixe" } ?: "${p.jeu}:c_${p.id}" }
+            else "${p.jeu}:c_${p.id}" }
         val resume = etats.mapNotNull { (_, e, quand) -> e?.let { ", ${nomObjectifCree(it.objectif)} $quand" } }.joinToString("")
         liste.add(ReglageStick(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomObjectifCree(c.base.objectif)}$resume", c.base.objectif, null, null, 0, cles, c.base.formes, true, formeCree(p.jeu, side, p.id, c.base.objectif)))
         for ((suffixe, e, quand) in etats) if (e != null)
@@ -275,8 +266,7 @@ internal fun reglagesGachettesCrees(): List<ReglageGachette> {
         // Un état que le pack ne prévoit pas vise le réglage lui-même quand les menus doivent tous être remplis (menusRemplis)
         // État absent du pack : emprunté au premier autre pack du même jeu qui en a un (packs combinés), sinon le réglage lui-même
         fun cle(suffixe: String, e: EtatGachette?): String? = if (e != null) "${p.jeu}:c_${p.id}$suffixe"
-            else PACKS_CREES.firstOrNull { o -> o.jeu == p.jeu && o.id != p.id && (if (side == 0) o.l2 else o.r2).let { when (suffixe) { "_au" -> it.autre; "_sg" -> it.stickG; else -> it.stickD } } != null }
-                ?.let { o -> "${p.jeu}:c_${o.id}$suffixe" } ?: "${p.jeu}:c_${p.id}"
+            else "${p.jeu}:c_${p.id}"
         val resume = etats.mapNotNull { (_, e, quand) -> e?.let { ", ${nomActionCree(p.jeu, side, it.action)} $quand" } }.joinToString("")
         liste.add(ReglageGachette(p.jeu, side, "c_${p.id}", "Pack ${p.nom} : ${nomActionCree(p.jeu, side, c.base.action)}$resume", c.base.action, null,
             ProfilGachette(c.base.course, c.base.formes), true, cle("_au", c.autre), cle("_sg", c.stickG), cle("_sd", c.stickD)))

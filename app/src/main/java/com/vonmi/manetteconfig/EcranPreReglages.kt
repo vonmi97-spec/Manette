@@ -496,19 +496,6 @@ internal fun MainActivity.packsCard(): View {
                 if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, packChoisi(g)) else rebuildKeepScroll()
             },
             body(RESUMES_PACKS[choisi.id] ?: ""),
-            run {
-                val cleAvec = "packAvec_${pr}_${g.id}"
-                val autres = packs.filter { it.id != choisi.id }
-                val brut = prefs.getString(cleAvec, null)
-                val auto = packs.firstOrNull { it.id == packAssocieAuto(pr, choisi.id, packs.map { p -> p.id }) }
-                val actuel = when (brut) { null -> 0; "aucun" -> 1; else -> 2 + autres.indexOfFirst { it.id == brut }.coerceAtLeast(0) }
-                spinner(listOf("Combiné avec : automatique (${auto?.nom ?: "aucun"})", "Combiné avec : aucun pack") + autres.map { "Combiné avec : ${it.nom}" }, actuel) { k ->
-                    if (k == actuel) return@spinner
-                    prefs.edit().apply { when (k) { 0 -> remove(cleAvec); 1 -> putString(cleAvec, "aucun"); else -> putString(cleAvec, autres[k - 2].id) } }.apply()
-                    if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, packChoisi(g)) else rebuildKeepScroll()
-                }
-            },
-            body("⚡ Combiné avec un second pack (ex. Défense + Tournoi) : la base vient du premier ; chaque changement automatique (L2, R2, L2 + R2, l'autre stick, stick à fond, deux sticks) vient du premier pack s'il le prévoit, sinon du second. Sans second pack, un changement absent est pris dans un autre pack du jeu. Tout s'applique à l'activation du jeu."),
             body("Zones mortes du pack : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}.")
         ) + (if (g.id == "f1" && choisi.id == AntiBlocage.PACK) plafondFreinVues(g) else emptyList()) +
             (if (g.id == "nba2k26") listOf<View>(body(TirInfiniPrecis.RESUME)) else emptyList())

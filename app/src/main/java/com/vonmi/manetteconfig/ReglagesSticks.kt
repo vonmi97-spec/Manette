@@ -181,7 +181,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
             val e = listOf(cp.l2 to "_l2", cp.r2 to "_r2", cp.autre to "_au").firstOrNull { it.first?.objectif == objectif }
             if (e != null) return "$jeuId:c_${pk.id}${e.second}"
         }
-        return objectif
+        return null
     }
     val fond = etatPour("reactif") ?: retour; val deuxS = etatPour("precis") ?: retour
     if (fond != null) ed.putString("sFond_${pr}_$side", fond) else ed.remove("sFond_${pr}_$side")

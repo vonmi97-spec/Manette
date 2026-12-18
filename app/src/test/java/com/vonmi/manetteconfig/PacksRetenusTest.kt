@@ -42,8 +42,8 @@ class PacksRetenusTest {
         for (g in JEUX_REGLAGE) {
             val packs = PACKS_JEU.filter { it.jeu == g.id }.map { it.id }
             // trois packs par jeu, plus « Sans ABS ni antipatinage » pour F1, « Défense » pour 2K26 et « Tirs » pour FC 24
-            assertEquals(g.id, (ids + listOfNotNull(mapOf("f1" to AntiBlocage.PACK, "nba2k26" to "defense", "fc24" to TirsFc24.PACK)[g.id])).sorted(), packs.sorted())
-            for (choix in listOf(null, "jeu", "dynamique", "confort", "competitif", "precision", "tournoi", AntiBlocage.PACK, "defense", TirsFc24.PACK)) {
+            assertEquals(g.id, (ids + listOfNotNull(mapOf("f1" to AntiBlocage.PACK, "fc24" to TirsFc24.PACK)[g.id])).sorted(), packs.sorted())
+            for (choix in listOf(null, "jeu", "dynamique", "confort", "competitif", "precision", "tournoi", AntiBlocage.PACK, TirsFc24.PACK)) {
                 for (defaut in ids) {
                     val retenu = packRetenu(choix, defaut, packs) ?: error("${g.id} / $choix / $defaut : aucun pack retenu")
                     assertTrue("${g.id} / $choix / $defaut", retenu in packs)
@@ -55,6 +55,6 @@ class PacksRetenusTest {
     @Test
     fun ilNeResteAucunResumeDuPreReglageDuJeu() {
         assertFalse(RESUMES_PACKS.containsKey("jeu"))
-        for (id in ids + AntiBlocage.PACK + "defense" + TirsFc24.PACK) assertTrue(id, RESUMES_PACKS.containsKey(id))
+        for (id in ids + AntiBlocage.PACK + TirsFc24.PACK) assertTrue(id, RESUMES_PACKS.containsKey(id))
     }
 }
