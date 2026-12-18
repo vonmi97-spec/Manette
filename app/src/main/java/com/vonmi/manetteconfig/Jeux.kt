@@ -935,7 +935,7 @@ internal val TECHNIQUES_AUTO_GACHETTE: Map<Pair<String, Int>, List<String>> = ma
 
 /** Écrit les techniques du jeu dans tous les menus de changement automatique d'un stick (rien si le jeu n'en a pas pour ce stick). */
 internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, pack: String? = null) {
-    val t = TECHNIQUES_AUTO_STICK[jeuId to side] ?: return
+    val t = pack?.let { TECHNIQUES_AUTO_STICK_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_STICK[jeuId to side] ?: return
     val cles = listOf("sTient_${pr}_0_$side", "sRelache_${pr}_0_$side", "sTient_${pr}_1_$side", "sRelache_${pr}_1_$side", "sDeux_${pr}_$side",
         "sPousse_${pr}_$side", "sRepos_${pr}_$side", "sFond_${pr}_$side", "sDeuxSticks_${pr}_$side")
     for (i in cles.indices) ed.putString(cles[i], cleTechnique(jeuId, "tq_${t[i]}", pack))
@@ -1010,3 +1010,19 @@ internal fun techniqueVisible(jeuId: String, rid: String, packEnCours: String?):
     if (!rid.startsWith("tq_")) return true
     return if (rid.contains("__")) rid.substringAfter("__") == packEnCours else PACKS_CREES.none { it.jeu == jeuId }
 }
+
+
+/** Pack spécial : technique de base propre au pack (passe avant TECHNIQUE_DEFAUT), clé (jeu, élément, pack). */
+internal val TECHNIQUE_DEFAUT_PACK: Map<Triple<String, Int, String>, String> = mapOf(
+    Triple("cp2077", 0, "piratage") to "tq_furtif", Triple("cp2077", 1, "piratage") to "tq_scan"
+)
+
+/** Pack spécial : techniques de ses menus de changement automatique (même ordre que TECHNIQUES_AUTO_STICK). */
+internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
+    Triple("cp2077", 0, "piratage") to "furtif furtif dash furtif glissade furtif furtif sprint dash".split(" "),
+    Triple("cp2077", 1, "piratage") to "scan scan pistolet scan sniper scan scan melee pistolet".split(" ")
+)
+
+/** Technique de base d'un élément pour un pack : celle du pack spécial s'il en a une, sinon celle du jeu. */
+internal fun techniqueDefaut(jeuId: String, element: Int, pack: String?): String? =
+    pack?.let { TECHNIQUE_DEFAUT_PACK[Triple(jeuId, element, it)] } ?: TECHNIQUE_DEFAUT[jeuId to element]

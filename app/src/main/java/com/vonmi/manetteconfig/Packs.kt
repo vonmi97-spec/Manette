@@ -168,12 +168,12 @@ internal fun MainActivity.packAppliquer(g: JeuReglage, pack: PackJeu?, essai: In
     for (side in 0..1) {
         // Un stick que le pack ne fixe pas suit le préréglage du jeu : réglage de son type de capuchon s'il est choisi, sinon préréglage du jeu avec ses changements automatiques
         // La technique du jeu pour ce stick passe avant le pack (ses menus sont remplis avec les autres techniques)
-        val r = TECHNIQUE_DEFAUT[g.id to side]?.let { t -> val id = cleTechnique(g.id, t, pack?.id).substringAfter(":"); REGLAGES_STICKS.firstOrNull { it.jeu == g.id && it.side == side && it.id == id } } ?: reglageStickPack(g, side, pack)
+        val r = techniqueDefaut(g.id, side, pack?.id)?.let { t -> val id = cleTechnique(g.id, t, pack?.id).substringAfter(":"); REGLAGES_STICKS.firstOrNull { it.jeu == g.id && it.side == side && it.id == id } } ?: reglageStickPack(g, side, pack)
         val base = r?.base ?: OBJECTIFS_JEU[g.id]?.let { if (side == 0) it.first else it.second } ?: "equilibre"
         actionStickAppliquer(side, base, jeuId = g.id, reglageId = r?.id, sansEcriture = true, completer = true)
     }
     for (side in 0..1) {
-        val rid = TECHNIQUE_DEFAUT[g.id to side + 2]?.let { cleTechnique(g.id, it, pack?.id).substringAfter(":") } ?: (if (side == 0) pack?.l2 else pack?.r2).orEmpty()
+        val rid = techniqueDefaut(g.id, side + 2, pack?.id)?.let { cleTechnique(g.id, it, pack?.id).substringAfter(":") } ?: (if (side == 0) pack?.l2 else pack?.r2).orEmpty()
         val r = REGLAGES_GACHETTES.firstOrNull { it.jeu == g.id && it.side == side && it.id == rid }
         actionGachetteAppliquer(side, r?.base ?: reglagesOrigine(g)["act$side"], jeuId = g.id, reglageId = r?.id, sansEcriture = true, completer = true)
     }

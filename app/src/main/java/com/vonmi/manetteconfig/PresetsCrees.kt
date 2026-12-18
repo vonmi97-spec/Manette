@@ -189,6 +189,12 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.ENHANCED_PLUS)),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
         r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+    // Piratage (pack spécial) : déplacement furtif, visée fine des cibles à pirater en mode scan (L1), tir dosé ; vif seulement quand il faut fuir (stick gauche quand le droit est poussé)
+    PackCree("cp2077", "piratage", "Piratage",
+        sg = StickCree(st(PRECIS, Curve.ENHANCED_PLUS), r2 = st(EQUI, Curve.CODA), autre = st(VIF, Curve.HYPERBOLE)),
+        sd = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.PLATEAU_MOYEN)),
+        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
+        r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
 
     // ----- Kingdom Come: Deliverance 2 : déplacement et cheval, caméra et direction d'attaque, parade L2 (ou arc), attaque R2 (ou décocher) -----
     PackCree("kcd2", "competitif", "Compétitif",
@@ -232,6 +238,7 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "horizon|1|competitif" to intArrayOf(0, 0, 1), "horizon|1|precision" to intArrayOf(0, 0, 0), "horizon|1|tournoi" to intArrayOf(0, 0, 1),   // visée à l'arc : rond, carré arrondi en vif seulement
     "cp2077|0|competitif" to intArrayOf(1, 2, 2), "cp2077|0|precision" to intArrayOf(0, 1, 2), "cp2077|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement et conduite : carré
     "cp2077|1|competitif" to intArrayOf(0, 0, 1), "cp2077|1|precision" to intArrayOf(0, 0, 0), "cp2077|1|tournoi" to intArrayOf(0, 0, 1),   // visée et caméra : rond, carré arrondi en vif seulement
+    "cp2077|0|piratage" to intArrayOf(0, 1, 2), "cp2077|1|piratage" to intArrayOf(0, 0, 0),   // piratage : déplacement rond en furtif, visée des cibles toujours ronde
     "kcd2|0|competitif" to intArrayOf(1, 2, 2), "kcd2|0|precision" to intArrayOf(0, 1, 2), "kcd2|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
     "kcd2|1|competitif" to intArrayOf(0, 0, 1), "kcd2|1|precision" to intArrayOf(0, 0, 0), "kcd2|1|tournoi" to intArrayOf(0, 0, 1)   // direction d'attaque et arc : rond, carré arrondi en vif seulement
 )
