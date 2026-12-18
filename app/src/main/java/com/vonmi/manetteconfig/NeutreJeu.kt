@@ -98,7 +98,11 @@ internal val OPTIONS_JEUX = listOf(
     OptionsJeu("cp2077", 15,
         "Réglages > Commandes, zone intérieure de 0,15 à l'origine sur PS5 depuis la mise à jour 2.1 (de 0 à 0,49) : l'app l'annule dès la sélection du jeu. Garde-la à l'origine (« Restaurer les valeurs par défaut » si tu l'as changée) ; la zone extérieure ne s'annule pas.",
         "Options avancées, courbe de réponse « Recommandée » à l'origine ; la forme la plus linéaire est la plus neutre si tu veux la réponse brute (nom exact à vérifier dans le jeu).",
-        "sensibilités horizontale et verticale à 10 à l'origine d'après un guide, bonus de rotation : laisse-les par défaut.")
+        "sensibilités horizontale et verticale à 10 à l'origine d'après un guide, bonus de rotation : laisse-les par défaut."),
+    OptionsJeu("kcd2", 0,
+        "Options > Commandes : zone morte des sticks du jeu (valeur d'origine non trouvée) ; laisse-la par défaut, l'appli règle la sienne dans la manette.",
+        "pas de choix de courbe connu dans le jeu : la réponse vient de la manette.",
+        "sensibilité de la caméra et de la visée à l'arc : laisse-les par défaut, puis ajuste à ta main.")
 )
 
 /** Zone du jeu annulée tant que rien n'est réglé : celle des réglages d'origine du jeu (0 si elle est inconnue, ou pour le stick de F1 qui garde la sienne). */

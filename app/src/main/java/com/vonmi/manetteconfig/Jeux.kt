@@ -31,7 +31,7 @@ internal val JEUX_REGLAGE = listOf(
     // Cyberpunk 2077 sur PS5 : déplacement vif au stick gauche, visée précise au stick droit, L2 pour viser (ou freiner en voiture), R2 pour tirer (ou accélérer)
     JeuReglage("cp2077", "Cyberpunk 2077", "🌃", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4)),
     // Kingdom Come: Deliverance 2 sur PS5 : déplacement et cheval au stick gauche, caméra et direction d'attaque au stick droit, L2 parer (ou bander l'arc), R2 attaquer (ou décocher)
-    JeuReglage("kcd2", "Kingdom Come: Deliverance 2", "⚔️", intArrayOf(0, 0, 0, 0), intArrayOf(6, 5, 2, 2), intArrayOf(1, 1), intArrayOf(7, 5))
+    JeuReglage("kcd2", "Kingdom Come: Deliverance 2", "⚔️", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4))
 )
 
 /** Objectif de la courbe pour (stick gauche, stick droit) selon le jeu : précis, équilibré ou réactif. */
@@ -505,10 +505,10 @@ internal val PROFILS_JEU = mapOf(
     "cp2077|0|visee" to profil(100, Curve.XBOX_DELAYED), "cp2077|0|tir" to profil(5, Curve.HYPERBOLE), "cp2077|0|accel" to profil(50, Curve.CODA),
     "cp2077|1|tir" to profil(5, Curve.XBOX_INSTANT), "cp2077|1|sprint" to profil(25, Curve.LOGISTIQUE), "cp2077|1|visee" to profil(100, Curve.CATENAIRE),
     "cp2077|1|accel" to profil(100, Curve.RACINE_CUBIQUE), "cp2077|1|accelfin" to profil(75, Curve.ENHANCED), "cp2077|1|accelmax" to profil(2, Curve.HYPERBOLE),
-    // Kingdom Come: Deliverance 2 : parade en Gauss cumulée, arc en caténaire, attaque en hyperbole
-    "kcd2|0|visee" to profil(100, Curve.GAUSS_CUMULEE), "kcd2|0|tir" to profil(5, Curve.HYPERBOLE), "kcd2|0|accel" to profil(50, Curve.LOGISTIQUE),
-    "kcd2|1|tir" to profil(5, Curve.HYPERBOLE), "kcd2|1|sprint" to profil(25, Curve.LOGISTIQUE), "kcd2|1|visee" to profil(100, Curve.CATENAIRE),
-    "kcd2|1|accelfin" to profil(75, Curve.SMOOTHERSTEP), "kcd2|1|accelmax" to profil(2, Curve.RACINE_CUBIQUE)
+    // Kingdom Come: Deliverance 2 : parade progressive, arc en caténaire, attaque en hyperbole
+    "kcd2|0|visee" to profil(100, Curve.XBOX_DELAYED), "kcd2|0|tir" to profil(5, Curve.HYPERBOLE), "kcd2|0|accel" to profil(50, Curve.CODA),
+    "kcd2|1|tir" to profil(5, Curve.XBOX_INSTANT), "kcd2|1|sprint" to profil(25, Curve.LOGISTIQUE), "kcd2|1|visee" to profil(100, Curve.CATENAIRE),
+    "kcd2|1|accelfin" to profil(75, Curve.ENHANCED), "kcd2|1|accelmax" to profil(2, Curve.HYPERBOLE)
 )
 
 /** Profil d'une action de gâchette dans un jeu : celui du jeu, sinon celui de l'action (liste hors jeu). */

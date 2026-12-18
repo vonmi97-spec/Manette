@@ -194,18 +194,18 @@ internal val PACKS_CREES: List<PackCree> = listOf(
     PackCree("kcd2", "competitif", "Compétitif",
         sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(VIF, Curve.HYPERBOLE)),
         sd = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE)),
-        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
-        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.CATENAIRE))),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
     PackCree("kcd2", "precision", "Précision",
         sg = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.SMOOTHERSTEP)),
         sd = StickCree(st(PRECIS, Curve.CATENAIRE), l2 = st(PRECIS, Curve.QUARTIQUE)),
-        l2 = GachetteCree(ga("visee", 100, Curve.GAUSS_CUMULEE)),
-        r2 = GachetteCree(ga("accelfin", 75, Curve.SMOOTHERSTEP))),
+        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
+        r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO))),
     PackCree("kcd2", "tournoi", "Tournoi",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.SMOOTHERSTEP)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.QUARTIQUE)),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
-        r2 = GachetteCree(ga("accelmax", 2, Curve.RACINE_CUBIQUE), autre = ga("visee", 100, Curve.CATENAIRE)))
+        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO)))
 )
 
 /**

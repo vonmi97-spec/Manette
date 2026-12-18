@@ -101,6 +101,16 @@
             android:gravity="center"
             android:text="🎮"
             android:textSize="24sp" />
+        <TextView
+            android:id="@+id/w_jeu8"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_margin="3dp"
+            android:background="@drawable/widget_bouton"
+            android:gravity="center"
+            android:text="🎮"
+            android:textSize="24sp" />
     </LinearLayout>
     <LinearLayout
         android:layout_width="match_parent"
@@ -139,6 +149,16 @@
             android:textSize="24sp" />
         <TextView
             android:id="@+id/w_jeu7"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_margin="3dp"
+            android:background="@drawable/widget_bouton"
+            android:gravity="center"
+            android:text="🎮"
+            android:textSize="24sp" />
+        <TextView
+            android:id="@+id/w_jeu9"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
