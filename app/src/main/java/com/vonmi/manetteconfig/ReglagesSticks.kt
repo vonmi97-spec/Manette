@@ -186,6 +186,9 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     val fond = etatPour("reactif") ?: retour; val deuxS = etatPour("precis") ?: retour
     if (fond != null) ed.putString("sFond_${pr}_$side", fond) else ed.remove("sFond_${pr}_$side")
     if (deuxS != null) ed.putString("sDeuxSticks_${pr}_$side", deuxS) else ed.remove("sDeuxSticks_${pr}_$side")
+    // NBA 2K26, stick droit (tir infiniment précis) : une technique de tir dans chaque menu de changement automatique (toutes ont la même courbe)
+    if (jeuId == "nba2k26" && side == 1 && (reglage?.id == TirInfiniPrecis.REGLAGE || reglage?.id?.startsWith("tir_") == true))
+        for ((cle, tech) in TIRS_PAR_DECLENCHEUR) ed.putString("${cle.replace("PR", pr.toString())}_$side", "nba2k26:$tech")
 }
 
 /**
@@ -238,3 +241,17 @@ internal fun MainActivity.reglagesSticksPlus(): List<ReglageStick> {
     }
     return plus
 }
+
+
+/** Stick droit de 2K26 : la technique de tir de chaque menu « Quand je… passe à » (clé sans le stick, « PR » = profil). */
+internal val TIRS_PAR_DECLENCHEUR = listOf(
+    "sTient_PR_0" to "tir_apresspasse",   // L2 tenue : tir après passe
+    "sRelache_PR_0" to "tir_suspension",  // L2 lâchée : tir en suspension
+    "sTient_PR_1" to "tir_dunk",          // R2 tenue (sprint) : dunk
+    "sRelache_PR_1" to "tir_planche",     // R2 lâchée : tir sur planche
+    "sDeux_PR" to "tir_berceau",          // L2 + R2 : layup en berceau
+    "sPousse_PR" to "tir_layup",          // stick gauche poussé (pénétration) : layup
+    "sRepos_PR" to "tir_lancerfranc",     // stick gauche relâché (arrêté) : lancer franc
+    "sFond_PR" to "tir_flotteur",         // stick droit à fond : flotteur
+    "sDeuxSticks_PR" to "tir_crochet"     // les deux sticks poussés : crochet dos au panier
+)
