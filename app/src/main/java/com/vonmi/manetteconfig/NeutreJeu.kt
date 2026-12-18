@@ -13,7 +13,7 @@ object NeutreJeu {
     /** Zone morte de jeu qu'on peut annuler, en % de la course du stick. */
     const val ZONE_MAX = 30
 
-    /** Interrupteur d'un jeu jamais réglé : allumé, donc la sélection du jeu l'active ; il n'agit qu'une fois la zone du jeu réglée (0 % = rien). */
+    /** Interrupteur d'un jeu jamais réglé : allumé, donc la sélection du jeu l'active ; il agit dès lors que la zone du jeu est connue ou réglée (0 % = rien). */
     const val PAR_DEFAUT = true
 
     /** Sortie (en %) de la courbe [p] une fois la zone [zone] annulée, pour une entrée [x] en %. */
@@ -57,19 +57,53 @@ object NeutreJeu {
     }
 }
 
-/** Ce qu'un jeu applique de son côté, d'après des guides (noms de menus à vérifier dans le jeu) : [resume] dit ce qui est à laisser neutre dans ce jeu. */
-internal class OptionsJeu(val jeu: String, val resume: String)
+/**
+ * Ce qu'un jeu applique de son côté, d'après des guides (noms de menus à vérifier dans le jeu). [zoneDefaut] est la zone morte de stick du jeu à ses
+ * réglages d'origine, en % de la course, quand une source la donne (0 = aucune ou inconnue) : l'interrupteur l'annule dès la sélection du jeu, sans rien régler.
+ * [zone], [courbe] et [sensibilite] disent ce que fait le jeu et ce qu'il faut y laisser.
+ */
+internal class OptionsJeu(val jeu: String, val zoneDefaut: Int, val zone: String, val courbe: String, val sensibilite: String) {
+    val resume: String get() = "Zone morte : $zone\nCourbe : $courbe\nSensibilité : $sensibilite"
+}
 
 internal val OPTIONS_JEUX = listOf(
-    OptionsJeu("fc24", "Pas de zone morte ni de courbe de stick trouvée dans ce jeu : rien à annuler. À garder par défaut : sensibilité de changement au stick droit, sensibilité de la passe de précision, résistance des gâchettes."),
-    OptionsJeu("f1", "Réglages > Commandes > Étalonnage : zone morte, linéarité et saturation de la direction, de l'accélérateur et du frein (à 0 par défaut, sauf la linéarité du frein à 25 : à mettre à 0). Taux de direction à 100 %. Le stick droit (les rapports) garde la zone du jeu."),
-    OptionsJeu("dav", "Zones mortes des sticks et des gâchettes : au minimum. Sensibilités horizontale et verticale : au réglage par défaut du jeu."),
-    OptionsJeu("w3", "Pas de zone morte trouvée dans ce jeu. Options > Gameplay > Réponse du mouvement : Alternative, sans délai au changement de direction (Standard en ajoute un). Une sensibilité de stick existe d'après une base d'accessibilité, mais je n'ai pas trouvé son échelle : laisse-la par défaut."),
-    OptionsJeu("nba2k26", "Pas de zone morte ni de courbe de stick trouvée dans ce jeu. Fonction et orientation du stick droit (Pro Stick) : à garder comme tu les joues."),
-    OptionsJeu("swo", "Zones mortes de la manette : au minimum. Sensibilités de visée, de tir à la hanche et de caméra (1 à 10) : au réglage par défaut du jeu."),
-    OptionsJeu("horizon", "Accessibilité : zone morte des sticks gauche et droit au minimum. Sensibilités : au réglage par défaut du jeu."),
-    OptionsJeu("cp2077", "Options avancées : zone morte intérieure et extérieure à 0, courbe de réponse sur la forme linéaire, bonus de rotation à 0 (noms exacts à vérifier dans le jeu).")
+    OptionsJeu("fc24", 0,
+        "aucun réglage dans le jeu (des joueurs en demandent un sur le forum d'EA) : rien à annuler.",
+        "aucune courbe de stick réglable trouvée.",
+        "pas de sensibilité de stick réglable trouvée ; laisse par défaut celle du changement au stick droit, de la passe de précision et la résistance des gâchettes."),
+    OptionsJeu("f1", 0,
+        "Réglages > Commandes > Étalonnage, à 0 par défaut pour la direction, l'accélérateur et le frein : rien à annuler. Le stick droit (les rapports) garde la zone du jeu.",
+        "linéarité à 0 par défaut, sauf celle du frein à 25 : l'app ne peut pas l'annuler, mets-la à 0 une fois.",
+        "taux de direction à 100 % et saturation à 0 par défaut : laisse-les."),
+    OptionsJeu("dav", 0,
+        "curseurs des sticks et des gâchettes dans les options de commandes ; la valeur d'origine n'est publiée nulle part : lis-la dans le jeu et mets la même dans le curseur de l'app.",
+        "aucune courbe réglable trouvée.",
+        "sensibilités horizontale et verticale (valeur d'origine non publiée) : laisse-les par défaut."),
+    OptionsJeu("w3", 0,
+        "aucun réglage trouvé dans le jeu.",
+        "Options > Gameplay > Réponse du mouvement : Alternative, sans délai au changement de direction (Standard en ajoute un).",
+        "un réglage de sensibilité de stick existe d'après une base d'accessibilité, mais ni son nom ni son échelle ne sont publiés : laisse-le par défaut."),
+    OptionsJeu("nba2k26", 0,
+        "aucun réglage trouvé dans le jeu.",
+        "aucune courbe de stick trouvée.",
+        "pas de sensibilité de stick trouvée ; fonction et orientation du stick droit (Pro Stick) : garde-les comme tu les joues."),
+    OptionsJeu("swo", 0,
+        "Réglages > Commandes > Commandes avancées, zones intérieure et extérieure pour chaque stick. Valeur d'origine non confirmée : un guide dit que le jeu les met trop hautes, deux autres citent 24 pour l'intérieure sans dire si c'est l'origine. Lis-la dans le jeu et mets la même dans le curseur de l'app.",
+        "aucune courbe réglable trouvée.",
+        "visée, tir à la hanche et caméra de 1 à 10 (la visée vaut 7 à l'origine d'après un guide), speeder de 1 à 5 : laisse-les par défaut."),
+    OptionsJeu("horizon", 0,
+        "Réglages > Accessibilité, un curseur pour chaque stick ; la valeur d'origine n'est publiée nulle part : lis-la dans le jeu et mets la même dans le curseur de l'app.",
+        "aucune courbe réglable trouvée.",
+        "sensibilité de déplacement et de caméra (axes X et Y) en curseurs : laisse-les par défaut."),
+    OptionsJeu("cp2077", 15,
+        "Réglages > Commandes, zone intérieure de 0,15 à l'origine sur PS5 depuis la mise à jour 2.1 (de 0 à 0,49) : l'app l'annule dès la sélection du jeu. Garde-la à l'origine (« Restaurer les valeurs par défaut » si tu l'as changée) ; la zone extérieure ne s'annule pas.",
+        "Options avancées, courbe de réponse « Recommandée » à l'origine ; la forme la plus linéaire est la plus neutre si tu veux la réponse brute (nom exact à vérifier dans le jeu).",
+        "sensibilités horizontale et verticale à 10 à l'origine d'après un guide, bonus de rotation : laisse-les par défaut.")
 )
+
+/** Zone du jeu annulée tant que rien n'est réglé : celle des réglages d'origine du jeu (0 si elle est inconnue, ou pour le stick de F1 qui garde la sienne). */
+internal fun zoneDefautJeu(jeuId: String, side: Int): Int =
+    if (!zoneJeuPossible(jeuId, side)) 0 else (OPTIONS_JEUX.firstOrNull { it.jeu == jeuId }?.zoneDefaut ?: 0).coerceIn(0, NeutreJeu.ZONE_MAX)
 
 /** Clé de l'interrupteur « Annuler la zone morte du jeu » d'un jeu (valable sur les trois profils). */
 internal fun cleNeutreJeu(jeuId: String) = "neutreJeu_$jeuId"
@@ -88,7 +122,7 @@ internal fun MainActivity.neutreJeuActif(jeuId: String): Boolean =
     getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean(cleNeutreJeu(jeuId), NeutreJeu.PAR_DEFAUT)
 
 internal fun MainActivity.zoneJeu(jeuId: String, side: Int): Int =
-    getSharedPreferences("etat", Context.MODE_PRIVATE).getInt(cleZoneJeu(jeuId, side), 0).coerceIn(0, NeutreJeu.ZONE_MAX)
+    getSharedPreferences("etat", Context.MODE_PRIVATE).getInt(cleZoneJeu(jeuId, side), zoneDefautJeu(jeuId, side)).coerceIn(0, NeutreJeu.ZONE_MAX)
 
 /** Jeu dont la zone s'annule sur ce profil : le dernier utilisé parmi ceux qui sont réglés. Null si aucun jeu n'est réglé. */
 internal fun MainActivity.jeuDeNeutre(pr: Int): JeuReglage? {
@@ -125,8 +159,8 @@ internal fun MainActivity.neutreJeuCard(): View {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val v = mutableListOf<View>(
         title("🛡️ Neutraliser les options du jeu"),
-        body("Un jeu applique ses propres options (zone morte, courbe, sensibilité) à ce que la manette envoie, et rien ne peut les couper depuis la manette. Cet interrupteur en annule la zone morte : la courbe des sticks saute à la valeur de la zone du jeu dès le premier pour cent, puis suit ton pack. Il passe en dernier, après le pack, sur tous les états des sticks. Il s'allume tout seul à la sélection d'un jeu, mais n'agit qu'une fois la zone du jeu réglée (0 % = rien)."),
-        body("Règle le curseur en jouant, sans ouvrir les menus du jeu : pousse le stick très doucement et monte la valeur jusqu'à ce que le personnage réagisse tout de suite. S'il avance seul ou au moindre effleurement, baisse. Un seul réglage par jeu, valable sur les trois profils. Coupe l'interrupteur et tout revient.")
+        body("Un jeu applique ses propres options (zone morte, courbe, sensibilité) à ce que la manette envoie, et rien ne peut les couper depuis la manette. Cet interrupteur en annule la zone morte : la courbe des sticks saute à la valeur de la zone du jeu dès le premier pour cent, puis suit ton pack. Il passe en dernier, après le pack, sur tous les états des sticks. Il s'allume tout seul à la sélection d'un jeu et agit tout de suite quand la zone d'origine du jeu est connue (Cyberpunk 2077 : 15 %) ; sinon il attend que tu règles la zone (0 % = rien)."),
+        body("La zone d'origine n'est publiée que pour Cyberpunk 2077. Pour les autres, règle le curseur en jouant, sans ouvrir les menus du jeu : pousse le stick très doucement et monte la valeur jusqu'à ce que le personnage réagisse tout de suite. S'il avance seul ou au moindre effleurement, baisse. Si tu as changé la zone dans le jeu, mets la même valeur dans le curseur. Un seul réglage par jeu, valable sur les trois profils. Coupe l'interrupteur et tout revient.")
     )
     for (g in JEUX_REGLAGE) {
         val o = OPTIONS_JEUX.firstOrNull { it.jeu == g.id } ?: continue
@@ -148,6 +182,6 @@ internal fun MainActivity.neutreJeuCard(): View {
         }
         v.add(body(o.resume))
     }
-    v.add(body("Les courbes de réponse et les sensibilités d'un jeu ne s'annulent pas depuis la manette : la fiche de chaque jeu dit ce qu'il faut y laisser neutre, une seule fois. Les noms de menus viennent de guides et ne sont pas vérifiés dans les jeux."))
+    v.add(body("Les courbes de réponse et les sensibilités d'un jeu ne s'annulent pas depuis la manette : chaque fiche dit ce qui a été trouvé et ce qu'il faut y laisser. Les noms de menus et les valeurs d'origine viennent de guides et ne sont pas vérifiés dans les jeux."))
     return card(*v.toTypedArray())
 }

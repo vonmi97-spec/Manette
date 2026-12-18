@@ -252,9 +252,12 @@ internal fun MainActivity.jeuReglageInterne(g: JeuReglage) {
     etapeEcriture(400L, 3800L) {
         for (i in 0..3) ecrireZone16(if (i < 2) 0x11 else 0x15, i % 2, 0, g.zones[i])
         for (sd in 0..1) { val f = (formeFinale(pr, sd) ?: 0).toByte(); writeAdv(0x13, sd) { it[0] = f; it[3] = 1; it[4] = 2 } }   // forme du jeu et des courbes, anti-dérive active, minuteur 2 s
-        // L'interrupteur « Neutraliser les options du jeu » s'allume avec le jeu : sans zone réglée il ne change rien, on le dit
-        val sansZone = neutreSansEffet(g.id, neutreJeuActif(g.id), listOf(zoneJeu(g.id, 0), zoneJeu(g.id, 1)))
-        toast("${g.nom} : réglages appliqués" + if (sansZone) " ; règle la zone du jeu dans « Neutraliser les options du jeu »" else "")
+        // L'interrupteur « Neutraliser les options du jeu » s'allume avec le jeu : on dit la zone annulée, ou qu'il n'a pas encore d'effet faute de zone
+        val zones = listOf(zoneJeu(g.id, 0), zoneJeu(g.id, 1))
+        val neutre = neutreJeuActif(g.id)
+        val sansZone = neutreSansEffet(g.id, neutre, zones)
+        val annulee = if (neutre && !sansZone) zones.filterIndexed { i, _ -> zoneJeuPossible(g.id, i) }.distinct().joinToString(" / ") else ""
+        toast("${g.nom} : réglages appliqués" + if (sansZone) " ; règle la zone du jeu dans « Neutraliser les options du jeu »" else if (annulee.isNotEmpty()) " ; zone du jeu annulée ($annulee %)" else "")
         rebuildKeepScroll()
         etapeEcriture(400L, 3000L) { verifierZones((0..3).map { Triple(if (it < 2) 0x11 else 0x15, it % 2, g.zones[it]) }, null) }
     }

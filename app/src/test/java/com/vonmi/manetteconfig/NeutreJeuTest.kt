@@ -128,6 +128,44 @@ class NeutreJeuTest {
     }
 
     @Test
+    fun seuleLaZoneDOrigineDeCyberpunkEstConnue() {
+        assertEquals(15, zoneDefautJeu("cp2077", 0))
+        assertEquals(15, zoneDefautJeu("cp2077", 1))
+        for (g in JEUX_REGLAGE.filter { it.id != "cp2077" }) for (side in 0..1) assertEquals(0, zoneDefautJeu(g.id, side))
+    }
+
+    @Test
+    fun laZoneDOrigineResteDansLaPlageEtLeStickDeF1EstExclu() {
+        for (o in OPTIONS_JEUX) assertTrue(o.zoneDefaut in 0..NeutreJeu.ZONE_MAX)
+        assertEquals(0, zoneDefautJeu("f1", 1))
+        assertEquals(0, zoneDefautJeu("jeu_inconnu", 0))
+    }
+
+    @Test
+    fun cyberpunkAnnuleSaZoneDOrigineDesLaSelectionEtLaManetteAccepteLaCourbe() {
+        val zone = zoneDefautJeu("cp2077", 0)
+        val c = NeutreJeu.compenser(CurvePoints.EVEN.map { it to it }, zone)
+        assertEquals(Pair(1, 16), c[1])
+        valide(c)
+        accepteeParLaManette(c)
+    }
+
+    @Test
+    fun linterrupteurAgitDesLaSelectionQuandLaZoneDOrigineEstConnue() {
+        assertFalse(neutreSansEffet("cp2077", true, listOf(zoneDefautJeu("cp2077", 0), zoneDefautJeu("cp2077", 1))))
+        assertTrue(neutreSansEffet("swo", true, listOf(zoneDefautJeu("swo", 0), zoneDefautJeu("swo", 1))))
+    }
+
+    @Test
+    fun chaqueFicheDitLaZoneLaCourbeEtLaSensibilite() {
+        for (o in OPTIONS_JEUX) {
+            assertTrue(o.zone.length > 10 && o.courbe.length > 10 && o.sensibilite.length > 10)
+            assertTrue(o.resume.startsWith("Zone morte : "))
+            assertTrue(o.resume.contains("\nCourbe : ") && o.resume.contains("\nSensibilité : "))
+        }
+    }
+
+    @Test
     fun lesClesSontDistinctesParJeuEtParStick() {
         val cles = JEUX_REGLAGE.flatMap { g -> listOf(cleNeutreJeu(g.id)) + (0..1).map { cleZoneJeu(g.id, it) } }
         assertEquals(cles.size, cles.toSet().size)
