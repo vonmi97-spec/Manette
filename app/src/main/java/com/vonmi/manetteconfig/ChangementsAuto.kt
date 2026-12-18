@@ -645,14 +645,15 @@ internal fun MainActivity.pointsStick(jeuId: String?, side: Int, objectif: Strin
  * un stick poussé à fond = l'état du pack à la course la plus courte (le plus vif), s'il est plus vif que la base. Ailleurs, ces menus sont vidés.
  */
 internal fun MainActivity.ecrireReglesPlusGachette(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, reglageId: String) {
-    val p = PACKS_CREES.firstOrNull { it.jeu == jeuId && reglageId == "c_${it.id}" }
-    val c = p?.let { if (side == 0) it.l2 else it.r2 }
-    fun cle(suffixe: String) = "$jeuId:c_${p!!.id}$suffixe"
-    ed.putString("gRetour_${pr}_$side", "$jeuId:$reglageId")
+    val pks = packsDuReglage(jeuId, reglageId)
+    val c = pks.firstOrNull()?.let { if (side == 0) it.l2 else it.r2 }
     val soi = "$jeuId:$reglageId"
-    val deux = when { c?.stickD != null -> cle("_sd"); c?.stickG != null -> cle("_sg"); else -> soi }
-    if (deux != null) ed.putString("gDeuxSticks_${pr}_$side", deux) else ed.remove("gDeuxSticks_${pr}_$side")
-    val etats = if (c == null) emptyList() else listOfNotNull(c.autre?.let { it to "_au" }, c.stickG?.let { it to "_sg" }, c.stickD?.let { it to "_sd" })
+    ed.putString("gRetour_${pr}_$side", soi)
+    // États de rechange des packs (le premier d'abord), avec leur clé
+    val etats = pks.flatMap { pk -> val cp = if (side == 0) pk.l2 else pk.r2
+        listOfNotNull(cp.autre?.let { Triple(it, "_au", pk.id) }, cp.stickG?.let { Triple(it, "_sg", pk.id) }, cp.stickD?.let { Triple(it, "_sd", pk.id) }) }
+    val deux = (etats.firstOrNull { it.second == "_sd" } ?: etats.firstOrNull { it.second == "_sg" })?.let { "$jeuId:c_${it.third}${it.second}" } ?: soi
+    ed.putString("gDeuxSticks_${pr}_$side", deux)
     val vif = etats.minByOrNull { it.first.course }?.takeIf { c != null && it.first.course < c.base.course }
-    for (src in 0..1) ed.putString("gFond_${pr}_${src}_$side", if (vif != null) cle(vif.second) else soi)
+    for (src in 0..1) ed.putString("gFond_${pr}_${src}_$side", if (vif != null) "$jeuId:c_${vif.third}${vif.second}" else soi)
 }

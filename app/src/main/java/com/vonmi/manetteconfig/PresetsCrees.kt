@@ -286,3 +286,43 @@ internal fun reglagesGachettesCrees(): List<ReglageGachette> {
     }
     return liste
 }
+
+
+/** Packs d'un réglage créé : « c_a » → [a], « m_a__b » (pack a combiné avec b) → [a, b]. */
+internal fun packsDuReglage(jeu: String, rid: String?): List<PackCree> {
+    if (rid == null) return emptyList()
+    val ids = when { rid.startsWith("m_") -> rid.removePrefix("m_").split("__"); rid.startsWith("c_") -> listOf(rid.removePrefix("c_")); else -> return emptyList() }
+    return ids.mapNotNull { id -> PACKS_CREES.firstOrNull { it.jeu == jeu && it.id == id } }
+}
+
+/**
+ * Packs combinés (ex. Défense + Tournoi) : base du premier pack ; chaque changement automatique vient du premier pack s'il le prévoit, sinon du second,
+ * sinon le réglage garde sa base. Les états de rechange restent ceux de leur pack (« c_pack_l2 »…).
+ */
+internal fun reglagesSticksCombines(): List<ReglageStick> {
+    val liste = ArrayList<ReglageStick>()
+    for (a in PACKS_CREES) for (b in PACKS_CREES) if (a.jeu == b.jeu && a.id != b.id) for (side in 0..1) {
+        if (a.jeu == "nba2k26" && side == 1) continue
+        val ca = if (side == 0) a.sg else a.sd; val cb = if (side == 0) b.sg else b.sd
+        val rid = "m_${a.id}__${b.id}"
+        val cles = listOf("_l2", "_r2", "_au").mapIndexed { k, suffixe ->
+            val ea = listOf(ca.l2, ca.r2, ca.autre)[k]; val eb = listOf(cb.l2, cb.r2, cb.autre)[k]
+            if (ea != null) "${a.jeu}:c_${a.id}$suffixe" else if (eb != null) "${a.jeu}:c_${b.id}$suffixe" else "${a.jeu}:$rid"
+        }
+        liste.add(ReglageStick(a.jeu, side, rid, "Packs ${a.nom} + ${b.nom}", ca.base.objectif, null, null, 0, cles, ca.base.formes, true, formeCree(a.jeu, side, a.id, ca.base.objectif)))
+    }
+    return liste
+}
+
+internal fun reglagesGachettesCombines(): List<ReglageGachette> {
+    val liste = ArrayList<ReglageGachette>()
+    for (a in PACKS_CREES) for (b in PACKS_CREES) if (a.jeu == b.jeu && a.id != b.id) for (side in 0..1) {
+        val ca = if (side == 0) a.l2 else a.r2; val cb = if (side == 0) b.l2 else b.r2
+        val rid = "m_${a.id}__${b.id}"
+        fun cle(suffixe: String, ea: EtatGachette?, eb: EtatGachette?): String =
+            if (ea != null) "${a.jeu}:c_${a.id}$suffixe" else if (eb != null) "${a.jeu}:c_${b.id}$suffixe" else "${a.jeu}:$rid"
+        liste.add(ReglageGachette(a.jeu, side, rid, "Packs ${a.nom} + ${b.nom}", ca.base.action, null, ProfilGachette(ca.base.course, ca.base.formes), true,
+            cle("_au", ca.autre, cb.autre), cle("_sg", ca.stickG, cb.stickG), cle("_sd", ca.stickD, cb.stickD)))
+    }
+    return liste
+}

@@ -79,7 +79,11 @@ internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
     val packs = packsDuJeu(g)
     val choix = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packJeu_${scufProfile}_${g.id}", null)
     val id = packRetenu(choix, packParDefaut(scufProfile, g.id), packs.map { it.id })
-    return packs.firstOrNull { it.id == id }
+    val base = packs.firstOrNull { it.id == id } ?: return null
+    val avec = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packAvec_${scufProfile}_${g.id}", null)
+    val b = packs.firstOrNull { it.id == avec && it.id != base.id } ?: return base
+    val rid = "m_${base.id}__${b.id}"
+    return PackJeu(g.id, base.id, "${base.nom} + ${b.nom}", rid, if (g.id == "nba2k26") TirInfiniPrecis.REGLAGE else rid, rid, rid)
 }
 
 /** Éléments d'un pack qu'on peut prendre dans un autre pack du même jeu : stick gauche, stick droit, L2, R2. */

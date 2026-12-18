@@ -172,12 +172,16 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     if (retour != null) ed.putString("sRetour_${pr}_$side", retour) else ed.remove("sRetour_${pr}_$side")
     // Packs créés (tous) : stick à fond = l'état vif du pack (sinon l'action Vif), deux sticks poussés = l'état précis du pack (sinon l'action Précis) ;
     // rien quand la base l'est déjà. Les autres réglages n'ont pas ces règles.
-    val pk = PACKS_CREES.firstOrNull { it.jeu == jeuId && reglage?.id == "c_${it.id}" }
-    val c = pk?.let { if (side == 0) it.sg else it.sd }
+    val pks = packsDuReglage(jeuId, reglage?.id)
+    val c = pks.firstOrNull()?.let { if (side == 0) it.sg else it.sd }
     fun etatPour(objectif: String): String? {
         if (c == null || c.base.objectif == objectif) return null
-        val e = listOf(c.l2 to "_l2", c.r2 to "_r2", c.autre to "_au").firstOrNull { it.first?.objectif == objectif }
-        return if (e != null) "$jeuId:c_${pk!!.id}${e.second}" else objectif
+        for (pk in pks) {
+            val cp = if (side == 0) pk.sg else pk.sd
+            val e = listOf(cp.l2 to "_l2", cp.r2 to "_r2", cp.autre to "_au").firstOrNull { it.first?.objectif == objectif }
+            if (e != null) return "$jeuId:c_${pk.id}${e.second}"
+        }
+        return objectif
     }
     val fond = etatPour("reactif") ?: retour; val deuxS = etatPour("precis") ?: retour
     if (fond != null) ed.putString("sFond_${pr}_$side", fond) else ed.remove("sFond_${pr}_$side")
