@@ -183,9 +183,11 @@ internal fun MainActivity.applyLayers() {
             val key = cfgKey(code, pr, side)
             val kind = if (code == 0x63 || code == 0x11 || code == 0x13) "stick" else "trig"
             val nZones = neutreS(pr, kind, "zones", side); val nAnti = neutreS(pr, kind, "anti", side)
-            val curve = if (code == 0x63 || code == 0x65)
+            val curveCouches = if (code == 0x63 || code == 0x65)
                 (if (neutreS(pr, kind, "courbe", side)) (courbePerso(pr, kind, side) ?: (0..10).map { it * 10 to it * 10 })
                  else courbeModes(pr, code, side)) else null
+            // « Neutraliser les options du jeu » : la zone morte du jeu est annulée en dernier sur la courbe des sticks, après le pack et tous leurs états
+            val curve = if (code == 0x63) compenseZoneJeu(pr, side, curveCouches) else curveCouches
             val adapt = adaptationAuto(pr, kind) && niveauRaide(pr, kind, side) > 0
             val touched = curve != null || adapt || ((code == 0x11 || code == 0x15) && nZones) || (code == 0x13 && nAnti) ||
                 (code == 0x11 && zonePlusActive(pr, "stick")) ||

@@ -239,6 +239,7 @@ internal fun MainActivity.buildPresetsTab() {
     content.addView(lissageCard())
     content.addView(jeuxCard())
     content.addView(packsCard())
+    content.addView(neutreJeuCard())
     content.addView(modesCard())
     content.addView(mesZonesCard())
     content.addView(mesPresetsCard())
