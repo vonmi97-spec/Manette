@@ -130,7 +130,7 @@ internal fun MainActivity.actionsGachettesCard(): View {
     // Pour chaque jeu : les réglages créés (REGLAGES_GACHETTES). Le préréglage du jeu n'est plus proposé ; il ne reste dans la liste que s'il est encore le choix en cours (ancien choix).
     fun entreesJeux(s: Int): List<Pair<JeuReglage, ReglageGachette?>> = jeuxGachettes.flatMap { g ->
         val ancien = prefs.getString("reglageGachette_${pr}_$s", null) == g.id
-        (if (ancien) listOf<Pair<JeuReglage, ReglageGachette?>>(g to null) else emptyList()) + REGLAGES_GACHETTES.filter { it.jeu == g.id && it.side == s && (!it.id.startsWith("m_") || prefs.getString("reglageGachette_${pr}_$s", null) == "${g.id}:${it.id}") }.map { g to it }
+        (if (ancien) listOf<Pair<JeuReglage, ReglageGachette?>>(g to null) else emptyList()) + REGLAGES_GACHETTES.filter { it.jeu == g.id && it.side == s && (!it.id.startsWith("m_") || prefs.getString("reglageGachette_${pr}_$s", null) == "${g.id}:${it.id}") && (techniqueVisible(g.id, it.id, packChoisi(g)?.id) || prefs.getString("reglageGachette_${pr}_$s", null) == "${g.id}:${it.id}") }.map { g to it }
     }
     fun libellesAction(s: Int) = libellesPour(s) + entreesJeux(s).map { (g, r) ->
         if (r != null) "🎮 ${g.nom} — ${r.nom}" else "🎮 " + nomEntreeJeu(g, s, false)

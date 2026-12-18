@@ -281,7 +281,7 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
 )
 
 /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
-internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() + reglagesGachettesCrees() + reglagesGachettesCombines() + reglagesGachettesTechniques() }
+internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() + reglagesGachettesCrees() + reglagesGachettesCombines() + reglagesGachettesTechniques() + reglagesGachettesTechniquesPacks() }
 
 /**
  * Réglages de gâchette créés à partir des données déjà là (actions nommées dans chaque jeu, préréglage et règles du jeu) : hypothèses à vérifier en jeu.
@@ -890,20 +890,20 @@ internal val TECHNIQUES_AUTO_GACHETTE: Map<Pair<String, Int>, List<String>> = ma
 )
 
 /** Écrit les techniques du jeu dans tous les menus de changement automatique d'un stick (rien si le jeu n'en a pas pour ce stick). */
-internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String) {
+internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, pack: String? = null) {
     val t = TECHNIQUES_AUTO_STICK[jeuId to side] ?: return
     val cles = listOf("sTient_${pr}_0_$side", "sRelache_${pr}_0_$side", "sTient_${pr}_1_$side", "sRelache_${pr}_1_$side", "sDeux_${pr}_$side",
         "sPousse_${pr}_$side", "sRepos_${pr}_$side", "sFond_${pr}_$side", "sDeuxSticks_${pr}_$side")
-    for (i in cles.indices) ed.putString(cles[i], "$jeuId:tq_${t[i]}")
+    for (i in cles.indices) ed.putString(cles[i], cleTechnique(jeuId, "tq_${t[i]}", pack))
 }
 
 /** Écrit les techniques du jeu dans tous les menus de changement automatique d'une gâchette. */
-internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String) {
+internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, pack: String? = null) {
     val t = TECHNIQUES_AUTO_GACHETTE[jeuId to side] ?: return
     val autre = 1 - side
     val cles = listOf("tient_${pr}_$autre", "relache_${pr}_$autre", "gPousse_${pr}_0_$side", "gRepos_${pr}_0_$side", "gPousse_${pr}_1_$side", "gRepos_${pr}_1_$side",
         "gFond_${pr}_0_$side", "gFond_${pr}_1_$side", "gDeuxSticks_${pr}_$side")
-    for (i in cles.indices) ed.putString(cles[i], "$jeuId:tq_${t[i]}")
+    for (i in cles.indices) ed.putString(cles[i], cleTechnique(jeuId, "tq_${t[i]}", pack))
 }
 
 
@@ -920,3 +920,47 @@ internal val TECHNIQUE_DEFAUT: Map<Pair<String, Int>, String> = mapOf(
     ("horizon" to 0) to "tq_sprint", ("horizon" to 1) to "tq_melee", ("horizon" to 2) to "tq_arc", ("horizon" to 3) to "tq_tir",
     ("fc24" to 1) to "geste_feintecorps"
 )
+
+
+/**
+ * Chaque technique associée à chaque pack de son jeu (« tq_technique__pack ») : la courbe vient du pack quand il a un état du même objectif
+ * (ou de la même action pour une gâchette, avec sa course), sinon de la nouvelle courbe de la technique. La visée très fine garde la quartique.
+ */
+internal fun reglagesSticksTechniquesPacks(): List<ReglageStick> = TECHNIQUES_JEUX.filter { it.element < 2 }.flatMap { t ->
+    PACKS_CREES.filter { it.jeu == t.jeu }.map { p ->
+        val c = if (t.element == 0) p.sg else p.sd
+        val etat = listOfNotNull(c.base, c.l2, c.r2, c.autre).firstOrNull { it.objectif == t.base }
+        val formes = if (t.id in TECHNIQUES_ULTRA_FINES || etat == null) formesTechniqueStick(t) else etat.formes
+        val id = "${t.id}__${p.id}"
+        ReglageStick(t.jeu, t.element, id, "Technique — ${t.nom} · pack ${p.nom}", t.base, regles = List(3) { "${t.jeu}:$id" }, formes = formes, explicite = true)
+    }
+}
+
+internal fun reglagesGachettesTechniquesPacks(): List<ReglageGachette> = TECHNIQUES_JEUX.filter { it.element >= 2 }.flatMap { t ->
+    PACKS_CREES.filter { it.jeu == t.jeu }.map { p ->
+        val side = t.element - 2
+        val c = if (side == 0) p.l2 else p.r2
+        val etat = listOfNotNull(c.base, c.autre, c.stickG, c.stickD).firstOrNull { it.action == t.base }
+        val id = "${t.id}__${p.id}"
+        val soi = "${t.jeu}:$id"
+        ReglageGachette(t.jeu, side, id, "Technique — ${t.nom} · pack ${p.nom}", t.base, null,
+            ProfilGachette(etat?.course ?: c.base.course, etat?.formes ?: formesTechniqueGachette(t.base)), true, soi, soi, soi)
+    }
+}
+
+/** Pack d'un réglage : « c_pack » ou « tq_technique__pack » ; null sinon. */
+internal fun packDeReglage(jeuId: String, rid: String?): String? {
+    if (rid == null) return null
+    if (rid.contains("__") && rid.startsWith("tq_")) return rid.substringAfter("__")
+    return PACKS_CREES.firstOrNull { it.jeu == jeuId && rid == "c_${it.id}" }?.id
+}
+
+/** Clé d'une technique pour un pack : la variante du pack si elle existe, sinon la technique seule. */
+internal fun cleTechnique(jeuId: String, tech: String, pack: String?): String =
+    if (pack != null && tech.startsWith("tq_") && PACKS_CREES.any { it.jeu == jeuId && it.id == pack }) "$jeuId:${tech}__$pack" else "$jeuId:$tech"
+
+/** Une technique est proposée dans les listes : la variante du pack en cours (ou la technique seule si le jeu n'a pas de pack). */
+internal fun techniqueVisible(jeuId: String, rid: String, packEnCours: String?): Boolean {
+    if (!rid.startsWith("tq_")) return true
+    return if (rid.contains("__")) rid.substringAfter("__") == packEnCours else PACKS_CREES.none { it.jeu == jeuId }
+}

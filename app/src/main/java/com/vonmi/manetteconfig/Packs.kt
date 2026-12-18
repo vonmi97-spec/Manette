@@ -99,7 +99,7 @@ internal fun packAssocieAuto(profil: Int, base: String, disponibles: List<String
 internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    val cle = "techniquesAuto1_$pr"
+    val cle = "techniquesPacks1_$pr"
     if (prefs.getBoolean(cle, false)) return
     if (!layersReady(avertir = false)) { if (essai < 20) main.postDelayed({ packsAssociesUneFois(essai + 1) }, 3000); return }
     prefs.edit().putBoolean(cle, true).apply()
@@ -168,12 +168,12 @@ internal fun MainActivity.packAppliquer(g: JeuReglage, pack: PackJeu?, essai: In
     for (side in 0..1) {
         // Un stick que le pack ne fixe pas suit le préréglage du jeu : réglage de son type de capuchon s'il est choisi, sinon préréglage du jeu avec ses changements automatiques
         // La technique du jeu pour ce stick passe avant le pack (ses menus sont remplis avec les autres techniques)
-        val r = TECHNIQUE_DEFAUT[g.id to side]?.let { t -> REGLAGES_STICKS.firstOrNull { it.jeu == g.id && it.side == side && it.id == t } } ?: reglageStickPack(g, side, pack)
+        val r = TECHNIQUE_DEFAUT[g.id to side]?.let { t -> val id = cleTechnique(g.id, t, pack?.id).substringAfter(":"); REGLAGES_STICKS.firstOrNull { it.jeu == g.id && it.side == side && it.id == id } } ?: reglageStickPack(g, side, pack)
         val base = r?.base ?: OBJECTIFS_JEU[g.id]?.let { if (side == 0) it.first else it.second } ?: "equilibre"
         actionStickAppliquer(side, base, jeuId = g.id, reglageId = r?.id, sansEcriture = true, completer = true)
     }
     for (side in 0..1) {
-        val rid = TECHNIQUE_DEFAUT[g.id to side + 2] ?: (if (side == 0) pack?.l2 else pack?.r2).orEmpty()
+        val rid = TECHNIQUE_DEFAUT[g.id to side + 2]?.let { cleTechnique(g.id, it, pack?.id).substringAfter(":") } ?: (if (side == 0) pack?.l2 else pack?.r2).orEmpty()
         val r = REGLAGES_GACHETTES.firstOrNull { it.jeu == g.id && it.side == side && it.id == rid }
         actionGachetteAppliquer(side, r?.base ?: reglagesOrigine(g)["act$side"], jeuId = g.id, reglageId = r?.id, sansEcriture = true, completer = true)
     }

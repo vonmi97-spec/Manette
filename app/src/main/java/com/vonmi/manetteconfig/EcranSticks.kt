@@ -293,7 +293,7 @@ internal fun MainActivity.actionsSticksCard(): View {
             // Le préréglage du jeu (et le réglage « changements automatiques du jeu » qui en part) n'est plus proposé : il ne reste que s'il est encore le choix en cours (ancien choix)
             if (choisi == g.id) liste.add(g to null)
             // Les réglages créés du jeu, dont les préréglages « stick concave / dôme / creux » : tous tant que le type n'est pas choisi, sinon celui du type choisi
-            REGLAGES_STICKS.filter { it.jeu == g.id && it.side == s && (it.id != "auto" || choisi == "${g.id}:auto") && (!it.id.startsWith("m_") || choisi == "${g.id}:${it.id}") && (type == null || !it.id.startsWith("cap_") || it.id == "cap_$type") }.forEach { liste.add(g to it) }
+            REGLAGES_STICKS.filter { it.jeu == g.id && it.side == s && (it.id != "auto" || choisi == "${g.id}:auto") && (!it.id.startsWith("m_") || choisi == "${g.id}:${it.id}") && (techniqueVisible(g.id, it.id, packChoisi(g)?.id) || choisi == "${g.id}:${it.id}") && (type == null || !it.id.startsWith("cap_") || it.id == "cap_$type") }.forEach { liste.add(g to it) }
         }
         for (t in TYPES_STICK) if (type == null || t.id == type)
             REGLAGES_STICKS.filter { it.jeu == t.id && it.side == s }.forEach { liste.add(t to it) }

@@ -126,7 +126,7 @@ internal fun MainActivity.remplirReglesSticks(g: JeuReglage, pack: PackJeu?) {
     val pr = scufProfile
     val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
     for (side in 0..1) {
-        val r = TECHNIQUE_DEFAUT[g.id to side]?.let { t -> REGLAGES_STICKS.firstOrNull { it.jeu == g.id && it.side == side && it.id == t } } ?: reglageStickPack(g, side, pack)
+        val r = TECHNIQUE_DEFAUT[g.id to side]?.let { t -> val id = cleTechnique(g.id, t, pack?.id).substringAfter(":"); REGLAGES_STICKS.firstOrNull { it.jeu == g.id && it.side == side && it.id == id } } ?: reglageStickPack(g, side, pack)
         ed.putString("reglageStick_${pr}_$side", g.id + (r?.let { ":" + it.id } ?: ""))
         ecrireReglesStick(ed, pr, side, g.id, r, true)
     }
@@ -193,7 +193,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     if (jeuId == "fc24" && side == 1 && (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("geste_") == true))
         for ((cle, geste) in GESTES_PAR_DECLENCHEUR) ed.putString("${cle.replace("PR", pr.toString())}_$side", "fc24:$geste")
     // Autres jeux : leurs techniques dans chaque menu, pour un pack comme pour une technique choisie
-    if (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("tq_") == true) ecrireTechniquesStick(ed, pr, side, jeuId)
+    if (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("tq_") == true) ecrireTechniquesStick(ed, pr, side, jeuId, packDeReglage(jeuId, reglage?.id))
 }
 
 /**
