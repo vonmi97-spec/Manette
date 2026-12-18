@@ -82,6 +82,16 @@ internal val STICKS_SANS_REGLES = setOf("f1|1")
 internal val STICK_DEFAUT_JEU = mapOf("nba2k26|1" to "tirultra")
 
 /**
+ * Tir « infiniment précis » de 2K26 (stick droit) : la courbe la plus douce que l'appli sait faire tout en atteignant 100 % au bord du stick. Courbe quartique (x puissance 4)
+ * avec la place tout en bas (−20 %), forme ronde, rien ne change pendant le tir. Jamais pris d'office : le tir ultra précis reste le réglage par défaut du jeu.
+ */
+internal object TirInfiniPrecis {
+    val FORMES = listOf(Curve.QUARTIQUE)
+    const val AJUSTE = -20
+    const val FORME = 0
+}
+
+/**
  * Changements automatiques complets d'un jeu pour un stick : l'action quand L2 est tenue, quand R2 est tenue, quand l'autre stick est poussé (relâché : retour à la base du jeu).
  * Ils remplissent tous les menus « Quand je… passe à » à l'activation du jeu. Hypothèses d'après les commandes des jeux, à vérifier en jeu.
  * Déclaré avant REGLAGES_STICKS, qui s'en sert à sa création.

@@ -85,7 +85,7 @@ internal val IN_CHOICES = arrayOf("Palette P1 (gauche ext.)", "Palette P2 (gauch
 internal val TRIG_MODES = arrayOf("Linéaire", "Course courte (100 % à mi-course)", "Instantanée (hair trigger)", "Progressive (précise au début)")
 
 /** Réglages précis qui ne changent jamais d'action tout seuls (« jeu|stick|réglage ») : le tir ultra précis du stick droit de 2K26. */
-internal val REGLAGES_SANS_REGLES = setOf("nba2k26|1|tirultra", "nba2k26|1|cap_concave", "nba2k26|1|cap_dome", "nba2k26|1|cap_creux")
+internal val REGLAGES_SANS_REGLES = setOf("nba2k26|1|tirultra", "nba2k26|1|tirmax", "nba2k26|1|cap_concave", "nba2k26|1|cap_dome", "nba2k26|1|cap_creux")
 
 /** Rôle de chaque stick dans chaque jeu (d'après les noms des réglages), pour nommer les réglages créés. */
 internal val ROLES_STICK = mapOf(

@@ -493,6 +493,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ReglageStick("nba2k26", 1, "equilibre", "Tir / feinte équilibré", "equilibre"),
         ReglageStick("nba2k26", 1, "vif", "Tir / feinte vif", "reactif"),
         ReglageStick("nba2k26", 1, "tirultra", "Tir ultra précis (courbe plus douce, rien ne change pendant le tir)", "precis", ajuste = -6),
+        ReglageStick("nba2k26", 1, "tirmax", "Tir infiniment précis (courbe la plus douce, rien ne change pendant le tir)", "precis", ajuste = TirInfiniPrecis.AJUSTE, formes = TirInfiniPrecis.FORMES, forme = TirInfiniPrecis.FORME),
         ReglageStick("swo", 0, "vif", "Déplacement vif (esquive)", "reactif"),
         ReglageStick("swo", 0, "furtif", "Déplacement précis (furtivité)", "precis"),
         ReglageStick("swo", 1, "vise", "Caméra équilibrée, précise en visée (L2)", "equilibre", 0, "precis"),
