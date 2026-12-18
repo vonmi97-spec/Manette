@@ -81,9 +81,31 @@ internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
     val id = packRetenu(choix, packParDefaut(scufProfile, g.id), packs.map { it.id })
     val base = packs.firstOrNull { it.id == id } ?: return null
     val avec = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packAvec_${scufProfile}_${g.id}", null)
-    val b = packs.firstOrNull { it.id == avec && it.id != base.id } ?: return base
+    // Pas de choix : second pack associé automatiquement selon le profil (profil 1 Tournoi, 2 Compétitif, 3 Précision ; un autre si c'est déjà la base)
+    val idAvec = if (avec == null) packAssocieAuto(scufProfile, base.id, packs.map { it.id }) else avec
+    val b = packs.firstOrNull { it.id == idAvec && it.id != base.id } ?: return base
     val rid = "m_${base.id}__${b.id}"
     return PackJeu(g.id, base.id, "${base.nom} + ${b.nom}", rid, if (g.id == "nba2k26") TirInfiniPrecis.REGLAGE else rid, rid, rid)
+}
+
+/** Second pack associé d'office à un profil : celui du profil, sinon Tournoi, Compétitif ou Précision, jamais la base. */
+internal fun packAssocieAuto(profil: Int, base: String, disponibles: List<String>): String? =
+    listOf(packParDefaut(profil), "tournoi", "competitif", "precision").firstOrNull { it != base && it in disponibles }
+
+/**
+ * Une fois par profil, au démarrage : si un jeu y est déjà actif, il est réappliqué avec ses packs associés dès que la manette est prête
+ * (les jeux activés avant cette version n'avaient pas leur second pack).
+ */
+internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    val cle = "packsAssocies1_$pr"
+    if (prefs.getBoolean(cle, false)) return
+    if (!layersReady(avertir = false)) { if (essai < 20) main.postDelayed({ packsAssociesUneFois(essai + 1) }, 3000); return }
+    prefs.edit().putBoolean(cle, true).apply()
+    val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, pr) } ?: return
+    toast("${g.nom} : packs ${packChoisi(g)?.nom ?: ""} appliqués")
+    jeuReglageAvecPack(g, packChoisi(g))
 }
 
 /** Éléments d'un pack qu'on peut prendre dans un autre pack du même jeu : stick gauche, stick droit, L2, R2. */

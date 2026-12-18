@@ -499,10 +499,12 @@ internal fun MainActivity.packsCard(): View {
             run {
                 val cleAvec = "packAvec_${pr}_${g.id}"
                 val autres = packs.filter { it.id != choisi.id }
-                val actuel = autres.indexOfFirst { it.id == prefs.getString(cleAvec, null) }
-                spinner(listOf("Combiné avec : aucun pack") + autres.map { "Combiné avec : ${it.nom}" }, actuel + 1) { k ->
-                    if (k == actuel + 1) return@spinner
-                    prefs.edit().apply { if (k == 0) remove(cleAvec) else putString(cleAvec, autres[k - 1].id) }.apply()
+                val brut = prefs.getString(cleAvec, null)
+                val auto = packs.firstOrNull { it.id == packAssocieAuto(pr, choisi.id, packs.map { p -> p.id }) }
+                val actuel = when (brut) { null -> 0; "aucun" -> 1; else -> 2 + autres.indexOfFirst { it.id == brut }.coerceAtLeast(0) }
+                spinner(listOf("Combiné avec : automatique (${auto?.nom ?: "aucun"})", "Combiné avec : aucun pack") + autres.map { "Combiné avec : ${it.nom}" }, actuel) { k ->
+                    if (k == actuel) return@spinner
+                    prefs.edit().apply { when (k) { 0 -> remove(cleAvec); 1 -> putString(cleAvec, "aucun"); else -> putString(cleAvec, autres[k - 2].id) } }.apply()
                     if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, packChoisi(g)) else rebuildKeepScroll()
                 }
             },
