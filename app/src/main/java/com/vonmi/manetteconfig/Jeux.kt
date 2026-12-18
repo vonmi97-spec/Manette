@@ -694,24 +694,30 @@ internal object GestesFc24 {
     val FORMES = listOf(Curve.HYPERBOLE)
     const val FORME = 2
     val GESTES = listOf(
-        "geste_feintecorps" to "Feinte de corps (stick droit à gauche / droite)",
-        "geste_feinteavant" to "Feinte vers l'avant et crochet (stick droit 2× vers le bas)",
-        "geste_rateau" to "Râteau latéral (stick droit maintenu à gauche / droite)",
-        "geste_passement" to "Passement de jambes (rotation du stick droit)",
-        "geste_passementinv" to "Passement de jambes inversé",
-        "geste_roulette" to "Roulette (tour complet du stick droit)",
-        "geste_talonnade" to "Talonnade (stick droit avant puis arrière)",
-        "geste_arcenciel" to "Arc-en-ciel (stick droit bas, haut, haut)",
-        "geste_elastico" to "Elastico (demi-tour droite vers gauche)",
-        "geste_elasticoinv" to "Elastico inversé",
-        "geste_stopgo" to "Stop and go / grosse feinte (L2 + stick droit)",
-        "geste_croqueta" to "Croqueta (L1 + stick droit à gauche / droite)",
-        "geste_rateauroulette" to "Râteau et roulette (L1 + stick droit arrière, avant)",
-        "geste_tornado" to "Tornado (feinte de tir puis rotation)"
+        // Sens du stick droit (↑ haut, ↓ bas, ← gauche, → droite) d'après les guides FC 24 / FC 26 ; L1, L2, R1 = boutons à maintenir
+        "geste_feintecorps" to "Feinte de corps : stick droit → ou ← (coup bref)",
+        "geste_feinteavant" to "Feinte avant et crochet : stick droit ↓ ↓",
+        "geste_rateau" to "Râteau latéral : maintenir stick droit ← ou →",
+        "geste_passement" to "Passement de jambes : rotation → puis ↓ (ou ← puis ↓)",
+        "geste_passementinv" to "Passement inversé : rotation → puis ↑ (ou ← puis ↑)",
+        "geste_roulette" to "Roulette : rotation du bas vers haut-droite (ou haut-gauche)",
+        "geste_talonnade" to "Talonnade : stick droit ↑ puis ↓",
+        "geste_arcenciel" to "Arc-en-ciel avancé : stick droit ↓ puis ↑ ↑",
+        "geste_elastico" to "Elastico (flip flap) : rotation de droite à gauche",
+        "geste_elasticoinv" to "Elastico inversé : rotation de gauche à droite",
+        "geste_stopgo" to "Stop and go : L2 + stick droit ↓ puis ↑",
+        "geste_croqueta" to "Croqueta / changement de voie : L1 + stick droit ← ou →",
+        "geste_rateauroulette" to "Râteau et roulette : L1 + stick droit ↓ puis ↑",
+        "geste_hocuspocus" to "Hocus pocus : rotation ← puis →",
+        "geste_rateauarriere" to "Râteau arrière : stick droit ↓ puis ← ou →",
+        "geste_pivot" to "Arrêt et pivot en courant : stick droit ↑ puis ← ou →",
+        "geste_rateauxrapides" to "Râteaux rapides : maintenir stick droit ↓",
+        "geste_sombrero" to "Coup du sombrero à l'arrêt : stick droit ↑ ↑ puis ↓",
+        "geste_pichenette" to "Pichenette : maintenir stick droit ↑"
     )
     fun reglesDe(id: String): List<String> = List(3) { "fc24:$id" }
 }
 
 internal fun reglagesGestesFc24(): List<ReglageStick> = GestesFc24.GESTES.map { (id, nom) ->
-    ReglageStick("fc24", 1, id, "Geste : $nom", "reactif", regles = GestesFc24.reglesDe(id), formes = GestesFc24.FORMES, explicite = true, forme = GestesFc24.FORME)
+    ReglageStick("fc24", 1, id, "Geste — $nom", "reactif", regles = GestesFc24.reglesDe(id), formes = GestesFc24.FORMES, explicite = true, forme = GestesFc24.FORME)
 }
