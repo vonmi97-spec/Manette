@@ -188,7 +188,24 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sg = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(PRECIS, Curve.XBOX_DELAYED), autre = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.ENHANCED_PLUS)),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
-        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO)))
+        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+
+    // ----- Kingdom Come: Deliverance 2 : déplacement et cheval, caméra et direction d'attaque, parade L2 (ou arc), attaque R2 (ou décocher) -----
+    PackCree("kcd2", "competitif", "Compétitif",
+        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(VIF, Curve.HYPERBOLE)),
+        sd = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE)),
+        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.CATENAIRE))),
+    PackCree("kcd2", "precision", "Précision",
+        sg = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.SMOOTHERSTEP)),
+        sd = StickCree(st(PRECIS, Curve.CATENAIRE), l2 = st(PRECIS, Curve.QUARTIQUE)),
+        l2 = GachetteCree(ga("visee", 100, Curve.GAUSS_CUMULEE)),
+        r2 = GachetteCree(ga("accelfin", 75, Curve.SMOOTHERSTEP))),
+    PackCree("kcd2", "tournoi", "Tournoi",
+        sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.SMOOTHERSTEP)),
+        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.QUARTIQUE)),
+        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
+        r2 = GachetteCree(ga("accelmax", 2, Curve.RACINE_CUBIQUE), autre = ga("visee", 100, Curve.CATENAIRE)))
 )
 
 /**
@@ -214,7 +231,9 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "horizon|0|competitif" to intArrayOf(1, 2, 2), "horizon|0|precision" to intArrayOf(0, 1, 2), "horizon|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
     "horizon|1|competitif" to intArrayOf(0, 0, 1), "horizon|1|precision" to intArrayOf(0, 0, 0), "horizon|1|tournoi" to intArrayOf(0, 0, 1),   // visée à l'arc : rond, carré arrondi en vif seulement
     "cp2077|0|competitif" to intArrayOf(1, 2, 2), "cp2077|0|precision" to intArrayOf(0, 1, 2), "cp2077|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement et conduite : carré
-    "cp2077|1|competitif" to intArrayOf(0, 0, 1), "cp2077|1|precision" to intArrayOf(0, 0, 0), "cp2077|1|tournoi" to intArrayOf(0, 0, 1)   // visée et caméra : rond, carré arrondi en vif seulement
+    "cp2077|1|competitif" to intArrayOf(0, 0, 1), "cp2077|1|precision" to intArrayOf(0, 0, 0), "cp2077|1|tournoi" to intArrayOf(0, 0, 1),   // visée et caméra : rond, carré arrondi en vif seulement
+    "kcd2|0|competitif" to intArrayOf(1, 2, 2), "kcd2|0|precision" to intArrayOf(0, 1, 2), "kcd2|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
+    "kcd2|1|competitif" to intArrayOf(0, 0, 1), "kcd2|1|precision" to intArrayOf(0, 0, 0), "kcd2|1|tournoi" to intArrayOf(0, 0, 1)   // direction d'attaque et arc : rond, carré arrondi en vif seulement
 )
 
 /** Packs dont aucun menu « Quand je… passe à » ne reste vide : un état non prévu vise le réglage lui-même (aucun changement). */

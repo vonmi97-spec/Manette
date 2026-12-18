@@ -20,7 +20,8 @@ object CorrespondanceJeu {
         "nba2k26" to Regex("\\bnba 2k26\\b"),
         "swo" to Regex("\\bstar wars outlaws\\b"),
         "horizon" to Regex("\\bhorizon forbidden west\\b"),
-        "cp2077" to Regex("\\bcyberpunk 2077\\b")
+        "cp2077" to Regex("\\bcyberpunk 2077\\b"),
+        "kcd2" to Regex("\\bkingdom come:? deliverance (ii|2)\\b")
     )
 
     /** Ids des jeux reconnus (pour les tests). */

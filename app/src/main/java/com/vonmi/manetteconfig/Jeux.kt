@@ -29,14 +29,16 @@ internal val JEUX_REGLAGE = listOf(
     // Horizon Forbidden West sur PS5 : visée à l'arc au stick droit précis, L2 pour viser (arc qui se lève dès l'appui), R2 pour tirer en course courte
     JeuReglage("horizon", "Horizon Forbidden West", "🏹", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 5)),
     // Cyberpunk 2077 sur PS5 : déplacement vif au stick gauche, visée précise au stick droit, L2 pour viser (ou freiner en voiture), R2 pour tirer (ou accélérer)
-    JeuReglage("cp2077", "Cyberpunk 2077", "🌃", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4))
+    JeuReglage("cp2077", "Cyberpunk 2077", "🌃", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4)),
+    // Kingdom Come: Deliverance 2 sur PS5 : déplacement et cheval au stick gauche, caméra et direction d'attaque au stick droit, L2 parer (ou bander l'arc), R2 attaquer (ou décocher)
+    JeuReglage("kcd2", "Kingdom Come: Deliverance 2", "⚔️", intArrayOf(0, 0, 0, 0), intArrayOf(6, 5, 2, 2), intArrayOf(1, 1), intArrayOf(7, 5))
 )
 
 /** Objectif de la courbe pour (stick gauche, stick droit) selon le jeu : précis, équilibré ou réactif. */
 internal val OBJECTIFS_JEU = mapOf(
     "fc24" to ("reactif" to "equilibre"), "f1" to ("precis" to "reactif"),
     "dav" to ("equilibre" to "precis"), "w3" to ("equilibre" to "precis"),
-    "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"), "cp2077" to ("equilibre" to "precis"))
+    "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"), "cp2077" to ("equilibre" to "precis"), "kcd2" to ("equilibre" to "precis"))
 
 /** Action prédéfinie d'une gâchette : un objectif de courbe (précis, équilibré, réactif) dont découlent les couches de courbe et la course. */
 internal class ActionGachette(val id: String, val emoji: String, val nom: String, val objectif: String)
@@ -160,7 +162,8 @@ internal val REGLES_DEFAUT: Map<String, List<String>> = mapOf(
     "nba2k26|0" to listOf("equilibre", "reactif", "equilibre"), "nba2k26|1" to listOf("equilibre", "precis", "reactif"),
     "swo|0" to listOf("precis", "equilibre", "reactif"), "swo|1" to listOf("precis", "precis", "equilibre"),
     "horizon|0" to listOf("precis", "equilibre", "reactif"), "horizon|1" to listOf("precis", "precis", "equilibre"),
-    "cp2077|0" to listOf("precis", "equilibre", "reactif"), "cp2077|1" to listOf("precis", "precis", "equilibre")
+    "cp2077|0" to listOf("precis", "equilibre", "reactif"), "cp2077|1" to listOf("precis", "precis", "equilibre"),
+    "kcd2|0" to listOf("precis", "equilibre", "reactif"), "kcd2|1" to listOf("precis", "precis", "equilibre")
 )
 
 internal fun reglesDefaut(jeu: String, side: Int): List<String> = REGLES_DEFAUT["$jeu|$side"] ?: listOf("equilibre", "equilibre", "equilibre")
@@ -186,7 +189,7 @@ internal fun cleGachettePourAction(jeu: JeuReglage, cible: Int, action: String?)
  * Vitesse conseillée par jeu (0 prudent, 1 normal, 2 rapide, 3 maximum), d'après le rythme de ses actions : course et sport enchaînent très vite
  * les changements (freinage et accélération, sprint et jockey, dribble et défense) ; les jeux d'action et d'aventure un peu moins. Hypothèses à vérifier en jeu.
  */
-internal val VITESSE_JEU = mapOf("f1" to 3, "fc24" to 3, "nba2k26" to 3, "dav" to 2, "w3" to 2, "swo" to 2, "horizon" to 2, "cp2077" to 2)
+internal val VITESSE_JEU = mapOf("f1" to 3, "fc24" to 3, "nba2k26" to 3, "dav" to 2, "w3" to 2, "swo" to 2, "horizon" to 2, "cp2077" to 2, "kcd2" to 2)
 
 internal val NOMS_VITESSE = listOf("Prudent", "Normal", "Rapide", "Maximum")
 
@@ -219,7 +222,11 @@ internal val NOMS_ACTIONS_JEU = mapOf(
     // Cyberpunk 2077 : L2 viser (blocage au corps à corps, frein en voiture), R2 tirer ou attaquer (accélérateur en voiture)
     "cp2077|0|visee" to "Visée / blocage", "cp2077|0|tir" to "Visée vive (combat rapproché)", "cp2077|0|accel" to "Visée progressive / frein progressif (véhicule)",
     "cp2077|1|tir" to "Tir / attaque rapide", "cp2077|1|sprint" to "Tir ajusté", "cp2077|1|visee" to "Tir précis (snipers, armes tech chargées)",
-    "cp2077|1|accel" to "Accélérateur progressif (véhicule)", "cp2077|1|accelfin" to "Tir de précision (snipers)", "cp2077|1|accelmax" to "Tir instantané"
+    "cp2077|1|accel" to "Accélérateur progressif (véhicule)", "cp2077|1|accelfin" to "Tir de précision (snipers)", "cp2077|1|accelmax" to "Tir instantané",
+    // Kingdom Come: Deliverance 2 : L2 parer (ou bander l'arc), R2 attaquer (ou décocher)
+    "kcd2|0|visee" to "Parade / bander l'arc", "kcd2|0|tir" to "Parade vive (parade parfaite)", "kcd2|0|accel" to "Parade progressive",
+    "kcd2|1|tir" to "Attaque rapide", "kcd2|1|sprint" to "Attaque ajustée", "kcd2|1|visee" to "Décocher (arc tendu)",
+    "kcd2|1|accelfin" to "Attaque dosée", "kcd2|1|accelmax" to "Attaque instantanée"
 )
 
 /** Autre réglage de gâchette propre à un jeu : action de base, et variante prise quand l'autre gâchette est tenue (L2 tenue pour R2, R2 tenue pour L2). */
@@ -277,7 +284,12 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
     ReglageGachette("cp2077", 1, "rapide", "Tir rapide / attaque légère", "tir", "sprint"),
     ReglageGachette("cp2077", 1, "precision", "Tir de précision (snipers)", "accelfin"),
     ReglageGachette("cp2077", 1, "vehicule", "Accélérateur progressif (véhicule)", "accel"),
-    ReglageGachette("cp2077", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee")
+    ReglageGachette("cp2077", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee"),
+    ReglageGachette("kcd2", 0, "vive", "Parade vive (parade parfaite)", "tir"),
+    ReglageGachette("kcd2", 0, "progressive", "Parade progressive / arc", "accel"),
+    ReglageGachette("kcd2", 1, "rapide", "Attaque rapide", "tir", "sprint"),
+    ReglageGachette("kcd2", 1, "precision", "Attaque dosée", "accelfin"),
+    ReglageGachette("kcd2", 1, "fond", "Attaque instantanée + décocher à l'arc tendu", "accelmax", "visee")
 )
 
 /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
@@ -325,7 +337,7 @@ internal fun nomActionJeu(jeuId: String?, side: Int, a: ActionGachette): String 
  */
 internal val GACHETTE_STICK_JEU = mapOf(
     "fc24|1" to 1, "nba2k26|1" to 2, "f1|1" to -2,
-    "dav|1" to 1, "w3|1" to 1, "swo|1" to 1, "horizon|1" to 1, "cp2077|1" to 1
+    "dav|1" to 1, "w3|1" to 1, "swo|1" to 1, "horizon|1" to 1, "cp2077|1" to 1, "kcd2|1" to 1
 )
 
 /**
@@ -412,7 +424,9 @@ internal val OBJECTIFS_GACHETTES = mapOf(
     // Visée L2 fine, tir R2 équilibré
     "horizon" to ("precis" to "equilibre"),
     // Visée L2 fine (blocage au corps à corps, frein en voiture) ; tir R2 équilibré au repos, vif dès que le stick gauche est poussé
-    "cp2077" to ("precis" to "equilibre"))
+    "cp2077" to ("precis" to "equilibre"),
+    // Parade L2 fine (et arc), attaque R2 équilibrée
+    "kcd2" to ("precis" to "equilibre"))
 
 /** Pack d'un jeu : le réglage de chaque stick (sg, sd) et de chaque gâchette (l2, r2), par identifiant ; vide = celui du préréglage du jeu. */
 /**
@@ -490,7 +504,11 @@ internal val PROFILS_JEU = mapOf(
     // Cyberpunk 2077 : visée ou frein sur L2, tir ou accélérateur sur R2 : accélérateur de véhicule en racine cubique, snipers en caténaire
     "cp2077|0|visee" to profil(100, Curve.XBOX_DELAYED), "cp2077|0|tir" to profil(5, Curve.HYPERBOLE), "cp2077|0|accel" to profil(50, Curve.CODA),
     "cp2077|1|tir" to profil(5, Curve.XBOX_INSTANT), "cp2077|1|sprint" to profil(25, Curve.LOGISTIQUE), "cp2077|1|visee" to profil(100, Curve.CATENAIRE),
-    "cp2077|1|accel" to profil(100, Curve.RACINE_CUBIQUE), "cp2077|1|accelfin" to profil(75, Curve.ENHANCED), "cp2077|1|accelmax" to profil(2, Curve.HYPERBOLE)
+    "cp2077|1|accel" to profil(100, Curve.RACINE_CUBIQUE), "cp2077|1|accelfin" to profil(75, Curve.ENHANCED), "cp2077|1|accelmax" to profil(2, Curve.HYPERBOLE),
+    // Kingdom Come: Deliverance 2 : parade en Gauss cumulée, arc en caténaire, attaque en hyperbole
+    "kcd2|0|visee" to profil(100, Curve.GAUSS_CUMULEE), "kcd2|0|tir" to profil(5, Curve.HYPERBOLE), "kcd2|0|accel" to profil(50, Curve.LOGISTIQUE),
+    "kcd2|1|tir" to profil(5, Curve.HYPERBOLE), "kcd2|1|sprint" to profil(25, Curve.LOGISTIQUE), "kcd2|1|visee" to profil(100, Curve.CATENAIRE),
+    "kcd2|1|accelfin" to profil(75, Curve.SMOOTHERSTEP), "kcd2|1|accelmax" to profil(2, Curve.RACINE_CUBIQUE)
 )
 
 /** Profil d'une action de gâchette dans un jeu : celui du jeu, sinon celui de l'action (liste hors jeu). */
@@ -654,7 +672,10 @@ internal val PROFILS_STICK_JEU = mapOf(
     "horizon|1|precis" to listOf(Curve.QUART_CERCLE), "horizon|1|equilibre" to listOf(Curve.ENHANCED), "horizon|1|reactif" to listOf(Curve.XBOX_INSTANT),
     // Cyberpunk 2077 : déplacement et conduite en S, visée du droit en caténaire (précis) ou Rayleigh (équilibré)
     "cp2077|0|precis" to listOf(Curve.ENHANCED_PLUS), "cp2077|0|equilibre" to listOf(Curve.LOGISTIQUE), "cp2077|0|reactif" to listOf(Curve.HYPERBOLE),
-    "cp2077|1|precis" to listOf(Curve.CATENAIRE), "cp2077|1|equilibre" to listOf(Curve.RAYLEIGH), "cp2077|1|reactif" to listOf(Curve.RACINE_CUBIQUE)
+    "cp2077|1|precis" to listOf(Curve.CATENAIRE), "cp2077|1|equilibre" to listOf(Curve.RAYLEIGH), "cp2077|1|reactif" to listOf(Curve.RACINE_CUBIQUE),
+    // Kingdom Come: Deliverance 2 : déplacement en smootherstep, direction d'attaque en caténaire (précis) ou hyperbole (vif)
+    "kcd2|0|precis" to listOf(Curve.CATENAIRE), "kcd2|0|equilibre" to listOf(Curve.SMOOTHERSTEP), "kcd2|0|reactif" to listOf(Curve.HYPERBOLE),
+    "kcd2|1|precis" to listOf(Curve.CATENAIRE), "kcd2|1|equilibre" to listOf(Curve.LOGISTIQUE), "kcd2|1|reactif" to listOf(Curve.HYPERBOLE)
 )
 
 /** Courbe de chaque cran d'un stick hors jeu (liste « Action de chaque stick » sans jeu, types de capuchon). */
@@ -732,6 +753,25 @@ internal class TechniqueJeu(val jeu: String, val element: Int, val id: String, v
  * qui lui convient (précis, équilibré, vif ; ou l'action de la gâchette) et ses menus de changement automatique visent le préréglage lui-même.
  */
 internal val TECHNIQUES_JEUX = listOf(
+    // Kingdom Come: Deliverance 2 (PS5) : L2 parer / bander l'arc, R2 attaquer / décocher, stick droit = caméra et direction d'attaque, R3 accroupi / verrouillage
+    TechniqueJeu("kcd2", 0, "tq_deplacement", "Déplacement en combat (garder la distance)", "equilibre"),
+    TechniqueJeu("kcd2", 0, "tq_esquive", "Esquive / pas de côté (stick gauche + Rond)", "reactif"),
+    TechniqueJeu("kcd2", 0, "tq_sprint", "Sprint (L3)", "reactif"),
+    TechniqueJeu("kcd2", 0, "tq_furtif", "Déplacement furtif accroupi (R3)", "precis"),
+    TechniqueJeu("kcd2", 0, "tq_cheval", "Monter à cheval (Pebbles)", "equilibre"),
+    TechniqueJeu("kcd2", 0, "tq_crochetage", "Crochetage et pickpocket (mini-jeux)", "precis"),
+    TechniqueJeu("kcd2", 1, "tq_direction", "Direction d'attaque (stick droit vers la zone voulue)", "reactif"),
+    TechniqueJeu("kcd2", 1, "tq_feinte", "Feinte / changer de direction d'attaque", "reactif"),
+    TechniqueJeu("kcd2", 1, "tq_estoc", "Estoc (attaque d'estoc au centre)", "precis"),
+    TechniqueJeu("kcd2", 1, "tq_camera", "Caméra hors combat", "equilibre"),
+    TechniqueJeu("kcd2", 1, "tq_arc", "Visée à l'arc sans réticule (L2 maintenu)", "precis"),
+    TechniqueJeu("kcd2", 1, "tq_arbalete", "Visée à l'arbalète", "precis"),
+    TechniqueJeu("kcd2", 2, "tq_parade", "Parer / bloquer (maintenir L2)", "visee"),
+    TechniqueJeu("kcd2", 2, "tq_paradeparfaite", "Parade parfaite / riposte (L2 au bon moment)", "tir"),
+    TechniqueJeu("kcd2", 2, "tq_bander", "Bander l'arc (maintenir L2)", "visee"),
+    TechniqueJeu("kcd2", 3, "tq_attaque", "Attaquer (R2)", "tir"),
+    TechniqueJeu("kcd2", 3, "tq_combo", "Combo / attaque maîtresse", "accelmax"),
+    TechniqueJeu("kcd2", 3, "tq_decocher", "Décocher la flèche (R2 pendant L2)", "tir"),
     TechniqueJeu("f1", 0, "tq_epingle", "Virage lent / épingle : braquage précis et ample", "precis"),
     TechniqueJeu("f1", 0, "tq_rapide", "Virage rapide : petits gestes fins à haute vitesse", "precis"),
     TechniqueJeu("f1", 0, "tq_chicane", "Chicane : changement de direction vif gauche-droite", "reactif"),
@@ -827,7 +867,7 @@ internal val TECHNIQUES_JEUX = listOf(
 )
 
 /** Techniques de visée très fine : la courbe la plus douce de l'appli (quartique). */
-private val TECHNIQUES_ULTRA_FINES = setOf("tq_sniper", "tq_arc", "tq_concentration", "tq_arbalete", "tq_blaster", "tq_epingle")
+private val TECHNIQUES_ULTRA_FINES = setOf("tq_sniper", "tq_arc", "tq_concentration", "tq_arbalete", "tq_blaster", "tq_epingle", "tq_crochetage")
 
 /** Nouvelles courbes de l'appli par objectif : précis = caténaire (quartique pour la visée très fine), équilibré = smootherstep, vif = hyperbole. */
 internal fun formesTechniqueStick(t: TechniqueJeu): List<Curve> = when {
@@ -864,6 +904,8 @@ internal val TECHNIQUES_AUTO_STICK: Map<Pair<String, Int>, List<String>> = mapOf
     ("w3" to 0) to "tourner tourner esquive tourner roulade tourner tourner sprint esquive".split(" "),
     ("w3" to 1) to "cible camcombat arbalete camcombat sens camcombat camcombat cible camcombat".split(" "),
     ("cp2077" to 0) to "furtif sprint dash sprint glissade sprint sprint glissade dash".split(" "),
+    ("kcd2" to 0) to "deplacement deplacement deplacement deplacement esquive deplacement deplacement sprint esquive".split(" "),
+    ("kcd2" to 1) to "arc direction direction direction estoc direction camera feinte direction".split(" "),
     ("cp2077" to 1) to "pistolet melee pistolet melee sniper melee scan melee pistolet".split(" "),
     ("dav" to 0) to "combat combat combat combat esquive combat combat sprint esquive".split(" "),
     ("dav" to 1) to "cible camera visee camera visee camera camera cible cible".split(" "),
@@ -884,6 +926,8 @@ internal val TECHNIQUES_AUTO_GACHETTE: Map<Pair<String, Int>, List<String>> = ma
     ("w3" to 0) to "parade parade parade parade contre parade contre contre parade".split(" "),
     ("w3" to 1) to "signealt signe signe signe signe signe signe signealt signealt".split(" "),
     ("cp2077" to 0) to "viser viser bloquer viser viser viser frein viser bloquer".split(" "),
+    ("kcd2" to 0) to "bander parade paradeparfaite parade paradeparfaite parade paradeparfaite paradeparfaite parade".split(" "),
+    ("kcd2" to 1) to "decocher attaque attaque attaque attaque attaque combo combo combo".split(" "),
     ("cp2077" to 1) to "tirer tirer forte tirer tirer tirer accel tirer forte".split(" "),
     ("dav" to 0) to "competences competences competences competences competences competences competences competences competences".split(" "),
     ("dav" to 1) to "visertirer hanche hanche visertirer visertirer visertirer hanche visertirer hanche".split(" ")
@@ -918,7 +962,8 @@ internal val TECHNIQUE_DEFAUT: Map<Pair<String, Int>, String> = mapOf(
     ("dav" to 0) to "tq_combat", ("dav" to 1) to "tq_camera", ("dav" to 2) to "tq_competences", ("dav" to 3) to "tq_visertirer",
     ("swo" to 0) to "tq_sprint", ("swo" to 1) to "tq_hanche", ("swo" to 2) to "tq_viser", ("swo" to 3) to "tq_tirer",
     ("horizon" to 0) to "tq_sprint", ("horizon" to 1) to "tq_melee", ("horizon" to 2) to "tq_arc", ("horizon" to 3) to "tq_tir",
-    ("fc24" to 1) to "geste_feintecorps"
+    ("fc24" to 1) to "geste_feintecorps",
+    ("kcd2" to 0) to "tq_deplacement", ("kcd2" to 1) to "tq_direction", ("kcd2" to 2) to "tq_parade", ("kcd2" to 3) to "tq_attaque"
 )
 
 

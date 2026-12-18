@@ -575,6 +575,15 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         ReglageStick("cp2077", 1, "precistir", "Visée précise, équilibrée au tir (R2)", "precis", 1, "equilibre"),
         ReglageStick("cp2077", 1, "marche", "Caméra précise à l'arrêt, vive en déplacement (stick gauche)", "precis", 2, "reactif"),
         ReglageStick("cp2077", 1, "marcheequi", "Caméra équilibrée à l'arrêt, vive en déplacement (stick gauche)", "equilibre", 2, "reactif"),
+        ReglageStick("kcd2", 0, "vif", "Déplacement vif (esquive, sprint)", "reactif"),
+        ReglageStick("kcd2", 0, "furtif", "Déplacement précis (furtivité)", "precis"),
+        ReglageStick("kcd2", 0, "equiparade", "Déplacement équilibré, précis en parade (L2)", "equilibre", 0, "precis"),
+        ReglageStick("kcd2", 0, "vifvisee", "Déplacement vif, précis en parade ou à l'arc (L2)", "reactif", 0, "precis"),
+        ReglageStick("kcd2", 0, "visecam", "Déplacement équilibré, précis quand je vise (stick droit)", "equilibre", 2, "precis"),
+        ReglageStick("kcd2", 1, "arc", "Direction d'attaque vive, précise à l'arc (L2)", "reactif", 0, "precis"),
+        ReglageStick("kcd2", 1, "fine", "Visée très précise (arc sans réticule)", "precis"),
+        ReglageStick("kcd2", 1, "vive", "Direction d'attaque vive (combat)", "reactif"),
+        ReglageStick("kcd2", 1, "marche", "Caméra précise à l'arrêt, vive en déplacement (stick gauche)", "precis", 2, "reactif"),
         // Types de capuchon. Concave : pouce centré, mouvements et rotations rapides. Dôme : pouce qui glisse, micro-corrections et visée fine. Creux : pouce bien calé.
         ReglageStick("concave", 0, "mouvvif", "Mouvement vif (pouce centré)", "reactif"),
         ReglageStick("concave", 0, "mouvvise", "Mouvement équilibré, précis en visée (L2)", "equilibre", 0, "precis"),
@@ -649,6 +658,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         capJeu("cp2077", 1, "concave", "visée équilibrée, précise en visée (L2)", "equilibre", 0, "precis"),
         capJeu("cp2077", 1, "dome", "visée très précise (snipers)", "precis"),
         capJeu("cp2077", 1, "creux", "visée précise, équilibrée en déplacement (stick gauche)", "precis", 2, "equilibre"),
+        capJeu("kcd2", 0, "concave", "déplacement vif, précis en parade (L2)", "reactif", 0, "precis"),
+        capJeu("kcd2", 0, "dome", "déplacement doux, équilibré quand le stick droit est poussé", "precis", 2, "equilibre"),
+        capJeu("kcd2", 0, "creux", "déplacement équilibré, précis en parade (L2)", "equilibre", 0, "precis"),
+        capJeu("kcd2", 1, "concave", "direction d'attaque vive, précise à l'arc (L2)", "reactif", 0, "precis"),
+        capJeu("kcd2", 1, "dome", "visée à l'arc très précise", "precis"),
+        capJeu("kcd2", 1, "creux", "visée précise, équilibrée en déplacement (stick gauche)", "precis", 2, "equilibre"),
         // Préréglage du jeu avec changements automatiques (L2, R2, autre stick) : appliqué à l'activation du jeu quand aucun type de capuchon n'est choisi pour le stick
         autoJeu("fc24", 0),
         autoJeu("fc24", 1),
@@ -664,7 +679,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         autoJeu("horizon", 0),
         autoJeu("horizon", 1),
         autoJeu("cp2077", 0),
-        autoJeu("cp2077", 1)
+        autoJeu("cp2077", 1),
+        autoJeu("kcd2", 0),
+        autoJeu("kcd2", 1)
     )
 
     /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
