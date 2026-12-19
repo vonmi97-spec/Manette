@@ -83,4 +83,20 @@ class ReglesPlusTest {
         for ((k, t) in TECHNIQUES_COUP_L2) assertTrue("$k $t", TECHNIQUES_JEUX.any { it.jeu == k.first && it.element == 1 && it.id == "tq_$t" })
         for (j in listOf("cp2077", "swo", "horizon")) assertEquals("precis", TECHNIQUES_JEUX.first { it.jeu == j && it.element == 1 && it.id == "tq_${TECHNIQUES_COUP_L2.getValue(j to 1)}" }.base)
     }
+
+    @Test
+    fun chaqueCoupRapideViseUnReglageQuiExistePourChaquePack() {
+        val ids = reglagesSticksTechniquesPacks().map { "${it.jeu}|${it.side}|${it.id}" }.toSet()
+        val cartes = listOf(TECHNIQUES_COUP.mapValues { listOf(it.value) }, TECHNIQUES_DOUBLE_COUP.mapValues { listOf(it.value) }, TECHNIQUES_COUP_L2.mapValues { listOf(it.value) },
+            TECHNIQUES_COUP_DIRECTION, TECHNIQUES_DIRECTION, TECHNIQUES_LONGUE_STICK)
+        for (carte in cartes) for ((k, techs) in carte) for (t in techs.filter { it != "-" }) for (p in PACKS_CREES.filter { it.jeu == k.first })
+            assertTrue("${k.first} stick ${k.second} : tq_${t}__${p.id}", "${k.first}|${k.second}|tq_${t}__${p.id}" in ids)
+    }
+
+    @Test
+    fun chaqueJeuAUnCoupRapideAuStickDroitSaufF1() {
+        val tirs = TIRS_PAR_DECLENCHEUR.map { it.first }; val gestes = GESTES_PAR_DECLENCHEUR.map { it.first }
+        assertTrue("sCoup_PR" in tirs && "sCoup_PR" in gestes)
+        for (j in JEUX_REGLAGE.map { it.id }.filter { it !in listOf("f1", "nba2k26", "fc24") }) assertTrue(j, TECHNIQUES_COUP.containsKey(j to 1))
+    }
 }

@@ -273,12 +273,17 @@ internal fun MainActivity.oublierChoixPacks(g: JeuReglage) {
  */
 internal fun MainActivity.nba2k26RefaitUneFois(essai: Int = 0) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (prefs.getBoolean("nba2k26Refait1", false)) return
-    val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return
-    oublierChoixPacks(g)
-    if ((0..2).none { jeuReglageActif(g, it) }) { prefs.edit().putBoolean("nba2k26Refait1", true).apply(); return }
+    if (!prefs.getBoolean("nba2k26Efface1", false)) {
+        JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }?.let { oublierChoixPacks(it) }
+        prefs.edit().putBoolean("nba2k26Efface1", true).apply()
+    }
+    // 3.450 : une fois, le jeu actif est réappliqué sur les 3 profils (chacun son pack, avec tous les coups rapides et règles ajoutées)
+    if (prefs.getBoolean("toutReapplique1", false)) return
+    val g = JEUX_REGLAGE.firstOrNull { j -> (0..2).any { jeuReglageActif(j, it) } }
+    if (g == null) { prefs.edit().putBoolean("toutReapplique1", true).apply(); return }
     if (!layersReady(avertir = false) || jeuTousEnCours) { if (essai < 20) main.postDelayed({ nba2k26RefaitUneFois(essai + 1) }, 3000); return }
-    prefs.edit().putBoolean("nba2k26Refait1", true).apply()
-    toast("NBA 2K26 : nouveaux packs, réglage des 3 profils…")
+    prefs.edit().putBoolean("toutReapplique1", true).apply()
+    oublierChoixPacks(g)
+    toast("${g.nom} : réglage des 3 profils avec leurs packs et coups rapides…")
     jeuSurTousProfils(g, true)
 }
