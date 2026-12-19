@@ -41,7 +41,7 @@ internal val PACKS_CREES: List<PackCree> = listOf(
     // ----- EA FC 24 : dribble au stick gauche, feintes au droit, jockey L2, sprint R2 (le dribble fin de R2 pendant un geste a été essayé en jeu) -----
     PackCree("fc24", "dribble", "Dribble",
         sg = StickCree(st(EQUI, Curve.HYB_DRIBBLE), l2 = st(EQUI, Curve.CODA), autre = st(PRECIS, Curve.CATENAIRE)),   // 3.467 : dribble contrôlé puis explosif
-        sd = StickCree(st(VIF, Curve.HYPERBOLE)),
+        sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE)),
         r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PLUS), stickD = ga("accelfin", 75, Curve.ENHANCED_PRO))),
     // Gestes techniques : stick droit instantané pour que chaque geste parte du premier coup, stick gauche vif pour le dribble et équilibré pendant le geste
