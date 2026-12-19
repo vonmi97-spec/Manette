@@ -1362,12 +1362,16 @@ internal val TECHNIQUES_MI_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
 
 /* ------------------------------------------------------------------ 3.461 : une courbe par technique ------------------------------------------------------------------ */
 
+/** Courbes de base de la manette (celles de l'appli officielle) : jamais attribuées aux techniques. */
+internal val COURBES_DE_BASE = setOf(Curve.LINEAR, Curve.DYNAMIC, Curve.EXPO, Curve.SMOOTH, Curve.AGGRESSIVE, Curve.SINUSOIDAL, Curve.LOGARITHMIC, Curve.STEPPED)
+
 /** Vivacité d'une courbe : sa sortie moyenne sur la course (0,1 à 0,9). Précis = basse, vif = haute. */
 internal fun vivaciteCourbe(c: Curve): Double = (1..9).map { c.apply(it / 10f).toDouble() }.average()
 
 /** Courbes utilisables par classe, avec une marge entre les classes : précis (≤ 0,38, de la plus fine), équilibré (0,40 à 0,58), vif (≥ 0,62, de la plus vive). */
 internal val COURBES_PAR_CLASSE: Map<String, List<Curve>> by lazy {
-    val utiles = Curve.values().filter { it.remplacante() == it }
+    // 3.462 : jamais les courbes de base de la manette (Linéaire à Par paliers), seulement les courbes créées pour l'appli
+    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE }
     mapOf(
         "precis" to utiles.filter { vivaciteCourbe(it) <= 0.38 }.sortedBy { vivaciteCourbe(it) },
         "equilibre" to utiles.filter { vivaciteCourbe(it) in 0.40..0.58 }.sortedBy { kotlin.math.abs(vivaciteCourbe(it) - 0.5) },

@@ -195,4 +195,10 @@ class ReglesPlusTest {
             }
         }
     }
+
+    @Test
+    fun aucuneTechniqueNePrendUneCourbeDeBase() {
+        for ((k, c) in COURBES_UNIQUES) assertTrue("$k : $c", c !in COURBES_DE_BASE)
+        for (t in TECHNIQUES_JEUX.filter { it.element < 2 }) for (c in formesTechniqueStick(t)) assertTrue("${t.jeu} ${t.id} : $c", c !in COURBES_DE_BASE)
+    }
 }
