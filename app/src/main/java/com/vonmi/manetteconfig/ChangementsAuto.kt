@@ -118,7 +118,7 @@ internal val stickX = FloatArray(2)
 internal val stickY = FloatArray(2)
 
 /** Règle du coup rapide d'un stick : celle de sa direction (sCoupDir_), sinon le coup rapide simple (sCoup_). */
-internal fun regleCoup(prefs: android.content.SharedPreferences, pr: Int, st: Int): String? =
+internal fun MainActivity.regleCoup(prefs: android.content.SharedPreferences, pr: Int, st: Int): String? =
     (if (coupDouble[st]) prefs.getString("sCoup2_${pr}_$st", null) else null)
         ?: (if (gachetteTenue[0]) prefs.getString("sCoupL2_${pr}_$st", null) else null) ?: coupDiagonale[st].takeIf { it >= 4 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) }
         ?: coupSecteur[st].takeIf { it >= 0 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) } ?: prefs.getString("sCoup_${pr}_$st", null)
