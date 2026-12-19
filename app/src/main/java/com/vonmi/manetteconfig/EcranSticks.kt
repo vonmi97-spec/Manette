@@ -67,7 +67,7 @@ internal fun MainActivity.liveSticksCard(): View {
 internal fun MainActivity.formeButton(side: Int): View {
     val forme = advByte(0x13, side, 0)
     return barButton("Forme ${if (side == 0) "G" else "D"}\n" + (forme?.let { FORMES.getOrNull(it) } ?: "?")) {
-        AlertDialog.Builder(this).setTitle("Forme du joystick ${if (side == 0) "gauche" else "droit"}")
+        dialogue().setTitle("Forme du joystick ${if (side == 0) "gauche" else "droit"}")
             .setSingleChoiceItems(FORMES, forme ?: -1) { d, i ->
                 d.dismiss()
                 writeAdv(0x13, side) { it[0] = i.toByte() }

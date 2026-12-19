@@ -202,7 +202,7 @@ private fun MainActivity.demanderNpsso() {
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         setSingleLine(true)
     }
-    AlertDialog.Builder(this).setTitle("Relier le compte PlayStation")
+    dialogue().setTitle("Relier le compte PlayStation")
         .setMessage("Colle la valeur de « npsso » (ou la réponse complète de la page de Sony).")
         .setView(champ)
         .setPositiveButton("Relier") { _, _ ->
@@ -212,7 +212,7 @@ private fun MainActivity.demanderNpsso() {
 }
 
 private fun MainActivity.message(titre: String, texte: String) {
-    runOnUiThread { AlertDialog.Builder(this).setTitle(titre).setMessage(texte).setPositiveButton("OK", null).show() }
+    runOnUiThread { dialogue().setTitle(titre).setMessage(texte).setPositiveButton("OK", null).show() }
 }
 
 private fun erreurReseau(e: Exception): String = "Connexion impossible (${e.javaClass.simpleName}). Vérifie que le téléphone a internet."

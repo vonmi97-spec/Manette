@@ -127,7 +127,7 @@ internal fun MainActivity.carteManette(): View = LinearLayout(this).apply {
 }
 
 internal fun MainActivity.montrerGuide() {
-    AlertDialog.Builder(this).setTitle("Guide de démarrage")
+    dialogue().setTitle("Guide de démarrage")
         .setMessage("1. Allume la manette et appaire-la au téléphone en Bluetooth.\n\n" +
             "2. Sur l'accueil, touche le bandeau « SCUF OMEGA » pour la connecter.\n\n" +
             "3. Choisis le profil à régler.\n\n" +

@@ -114,7 +114,7 @@ internal fun MainActivity.verifyNow() {
               else "⚠ Vérifié à $heure : ${total - ko.size}/$total confirmés. Non confirmés : ${ko.joinToString()}"
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("verif_$pr", res).apply()
     if (silence && ko.isEmpty()) { rebuildKeepScroll(); return }
-    AlertDialog.Builder(this).setTitle(if (ko.isEmpty()) "Réglages appliqués ✔" else "Vérification")
+    dialogue().setTitle(if (ko.isEmpty()) "Réglages appliqués ✔" else "Vérification")
         .setMessage(res + if (ko.isEmpty()) "" else "\n\nRéessaie avec la manette bien connectée (Relire, puis réactive l'interrupteur).")
         .setPositiveButton("OK", null)
         .apply {
@@ -208,7 +208,7 @@ internal fun MainActivity.resultatVerification() {
     val lu = lastRemap.firstOrNull { it.first == input }
     val ok = if (clavier) ScufProtocol.clavier.containsKey(input) else lu != null && lu.second == sortie && !ScufProtocol.clavier.containsKey(input)
     if (ok) toast("✔ Écrit dans la manette et relu")
-    else AlertDialog.Builder(this).setTitle("⚠ La manette n'a pas gardé ce réglage")
+    else dialogue().setTitle("⚠ La manette n'a pas gardé ce réglage")
         .setMessage("Relu : " + (if (lu == null) "entrée absente de la table" else actionTexte(input, lu.second)) +
             "\n\nTable brute :\n$tableBrute\n\nEnvoie-moi une capture de ce message.")
         .setPositiveButton("OK", null).show()
@@ -221,7 +221,7 @@ internal fun MainActivity.controlerStandard(profil: Int, table: List<Pair<Int, I
     attenteStandard = null
     val lue = table.toMap()
     val bons = codes.count { lue[it] == it }
-    AlertDialog.Builder(this).setTitle(if (bons == codes.size) "Boutons remis ✔" else "⚠ Réparation incomplète")
+    dialogue().setTitle(if (bons == codes.size) "Boutons remis ✔" else "⚠ Réparation incomplète")
         .setMessage("$bons boutons sur ${codes.size} relus avec leur action normale (profil ${p + 1})." +
             if (bons == codes.size) "\nTeste-les sur la console."
             else "\nEnvoie une capture de la carte « Réparer les boutons » (Paramètres).")
@@ -272,7 +272,7 @@ internal fun MainActivity.infoMaintien() {
     val pf = getSharedPreferences("etat", Context.MODE_PRIVATE)
     if (pf.getBoolean("maintienInfo", false)) return
     pf.edit().putBoolean("maintienInfo", true).apply()
-    AlertDialog.Builder(this).setTitle("Garder l'appli active écran éteint")
+    dialogue().setTitle("Garder l'appli active écran éteint")
         .setMessage("Pour les changements automatiques et la notification du profil, l'appli doit tourner écran éteint. Sur Xiaomi, le système peut la couper en arrière-plan : dans les réglages de l'appli, mets « Économie d'énergie » sur « Sans restriction ».")
         .setPositiveButton("Ouvrir les réglages") { _, _ ->
             try { startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null))) } catch (_: Throwable) { }
@@ -303,7 +303,7 @@ internal fun MainActivity.pickDevice() {
     if (devices.isEmpty()) { toast("Aucun appareil appairé"); return }
     @Suppress("MissingPermission")
     val names = devices.map { (it.name ?: "Sans nom") + "  " + it.address }.toTypedArray()
-    AlertDialog.Builder(this).setTitle("Choisis ta manette")
+    dialogue().setTitle("Choisis ta manette")
         .setItems(names) { _, which ->
             getSharedPreferences("scuf", Context.MODE_PRIVATE).edit().putString("addr", devices[which].address).apply()
             scuf.connect(devices[which])

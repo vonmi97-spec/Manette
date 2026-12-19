@@ -52,7 +52,7 @@ internal fun MainActivity.showLastCrash() {
     val pr = getSharedPreferences("crash", Context.MODE_PRIVATE)
     val trace = pr.getString("trace", null) ?: return
     pr.edit().remove("trace").apply()
-    AlertDialog.Builder(this).setTitle("L'appli s'est fermée la dernière fois")
+    dialogue().setTitle("L'appli s'est fermée la dernière fois")
         .setMessage("Envoie ce rapport pour que le problème soit corrigé :\n\n" + trace.take(1500))
         .setPositiveButton("Copier le rapport") { _, _ ->
             (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)

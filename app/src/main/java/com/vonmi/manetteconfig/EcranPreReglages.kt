@@ -44,7 +44,7 @@ internal fun MainActivity.modesCard(): View {
     )
     if (actifs.isNotEmpty()) v.add(button("Tout désactiver (remettre mes réglages d'origine)") {
         if (!layersReady()) return@button
-        AlertDialog.Builder(this).setMessage("Désactiver tous les modes du profil ${pr + 1} et remettre tes réglages d'origine ?")
+        dialogue().setMessage("Désactiver tous les modes du profil ${pr + 1} et remettre tes réglages d'origine ?")
             .setPositiveButton("Tout désactiver") { _, _ ->
                 if (!scuf.ready || scufProfile != pr) return@setPositiveButton
                 oublierModes(pr)
@@ -79,12 +79,12 @@ internal fun MainActivity.backupCard(): View {
             rebuildKeepScroll()
         }
         if (date == null) enregistrer()
-        else AlertDialog.Builder(this).setMessage("Remplacer la sauvegarde du $date ?")
+        else dialogue().setMessage("Remplacer la sauvegarde du $date ?")
             .setPositiveButton("Remplacer") { _, _ -> enregistrer() }.setNegativeButton("Annuler", null).show()
     })
     if (date != null) v.add(button("Restaurer cette sauvegarde") {
         if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
-        AlertDialog.Builder(this).setMessage("Désactiver les modes et remettre la sauvegarde du $date sur le profil ${pr + 1} ?")
+        dialogue().setMessage("Désactiver les modes et remettre la sauvegarde du $date sur le profil ${pr + 1} ?")
             .setPositiveButton("Restaurer") { _, _ ->
                 if (!scuf.ready || scufProfile != pr) return@setPositiveButton
                 oublierModes(pr)
@@ -222,7 +222,7 @@ internal fun MainActivity.presetSwitches(pref: String, cibles: List<String>, nom
                 }
                 ligne(nom, i)
             }
-            dlg = AlertDialog.Builder(this).setTitle("Choisir (${cibles[cible()]})")
+            dlg = dialogue().setTitle("Choisir (${cibles[cible()]})")
                 .setView(android.widget.ScrollView(this).apply { addView(liste) })
                 .setNegativeButton("Annuler", null).show()
         })
@@ -261,7 +261,7 @@ internal fun MainActivity.toutRemettreCard(): View {
         body("Boutons standard et croix reprennent leur action normale ; les palettes modifiées ici retrouvent l'assignation mémorisée avant ton changement."),
         button("Tout remettre") {
             if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
-            AlertDialog.Builder(this).setTitle("Remettre les touches du profil ${pr + 1} ?")
+            dialogue().setTitle("Remettre les touches du profil ${pr + 1} ?")
                 .setMessage("Les changements faits sur les boutons standard, la croix et les palettes de ce profil seront annulés.")
                 .setPositiveButton("Remettre") { _, _ ->
                     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
@@ -462,7 +462,7 @@ internal fun MainActivity.buildPresetEditor(stick: Boolean, side: Int) {
     views.add(button("Écrire dans la manette") {
         if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
         val pts = ed.points()
-        AlertDialog.Builder(this).setMessage("Écrire ${if (sel == customIdx) "la courbe modifiée" else "« ${options[sel]} »"} pour le $nom dans le profil ${scufProfile + 1} ?")
+        dialogue().setMessage("Écrire ${if (sel == customIdx) "la courbe modifiée" else "« ${options[sel]} »"} pour le $nom dans le profil ${scufProfile + 1} ?")
             .setPositiveButton("Écrire") { _, _ ->
                 sendCurve(read, side, pts)
                 startVerify()

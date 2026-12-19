@@ -56,7 +56,7 @@ internal fun MainActivity.storePresets(stick: Boolean, list: List<Pair<String, L
 
 /** Demande confirmation puis efface un préréglage enregistré (la manette n'est pas modifiée). */
 internal fun MainActivity.supprimerPreset(stick: Boolean, nom: String) {
-    AlertDialog.Builder(this).setTitle("Supprimer « $nom » ?")
+    dialogue().setTitle("Supprimer « $nom » ?")
         .setMessage("Le préréglage est effacé du téléphone. La manette garde sa courbe actuelle.")
         .setPositiveButton("Supprimer") { _, _ ->
             val list = savedPresets(stick)

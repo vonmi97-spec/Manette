@@ -108,7 +108,7 @@ private fun MainActivity.interrogerPs5() {
             else -> reponses.joinToString("\n\n") { (adr, brut) -> "$adr\n${DetectionJeu.resume(brut)}\n\nRéponse brute :\n${brut.trim().take(700)}" }
         }
         runOnUiThread {
-            AlertDialog.Builder(this).setTitle("Réponse de la PS5").setMessage(texte).setPositiveButton("OK", null).show()
+            dialogue().setTitle("Réponse de la PS5").setMessage(texte).setPositiveButton("OK", null).show()
         }
     }.start()
 }

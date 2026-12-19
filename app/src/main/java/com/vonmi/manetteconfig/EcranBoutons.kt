@@ -61,7 +61,7 @@ internal fun MainActivity.assignationsCard(): View {
             val actuel = actionTexte(code, sortie)
             v.add(button("$nom → $actuel") {
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
-                AlertDialog.Builder(this).setTitle("$nom envoie…")
+                dialogue().setTitle("$nom envoie…")
                     .setItems((sorties.map { it.first } + "➕ Deux touches ensemble…").toTypedArray()) { _, i ->
                         val cle = "palOrig_${pr}_$code"
                         val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
@@ -96,7 +96,7 @@ internal fun MainActivity.boutonsStandardCard(): View {
         body(etat),
         twoButtons("Relire", { relire() }, "Remettre les boutons standard", {
             if (!scuf.ready) toast("Connecte d'abord la manette")
-            else AlertDialog.Builder(this).setTitle("Boutons standard sur le profil ${pr + 1} ?")
+            else dialogue().setTitle("Boutons standard sur le profil ${pr + 1} ?")
                 .setMessage("Croix, Rond, Carré, Triangle, directions, L1, R1, L2, R2, L3, R3, Options et Create " +
                     "reprendront chacun leur action normale. Les inversions et changements faits sur ces boutons " +
                     "dans ce profil seront perdus. Les palettes et touches supplémentaires ne sont pas modifiées.")
@@ -126,7 +126,7 @@ internal fun MainActivity.actionTexte(code: Int, sortie: Int?): String {
 internal fun MainActivity.deuxTouches(code: Int, sortieAvant: Int?) {
     val noms = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
     val coches = BooleanArray(noms.size)
-    val dlg = AlertDialog.Builder(this).setTitle("Choisis deux touches")
+    val dlg = dialogue().setTitle("Choisis deux touches")
         .setMultiChoiceItems(noms.map { it.first }.toTypedArray(), coches) { d, i, on ->
             coches[i] = on
             if (coches.count { it } > 2) { coches[i] = false; (d as AlertDialog).listView.setItemChecked(i, false) }
@@ -236,7 +236,7 @@ internal fun MainActivity.buildLayoutSection(sec: Int) {
 internal fun MainActivity.onSlotTap(s: Slot) {
     val input = slotInput(s)
     if (input == null) {
-        AlertDialog.Builder(this).setTitle(s.label)
+        dialogue().setTitle(s.label)
             .setMessage("Ce bouton n'est pas encore identifié : l'appli ne connaît pas encore son code.")
             .setPositiveButton("OK", null).show()
         return
@@ -311,7 +311,7 @@ internal fun MainActivity.chooseAction(slot: Slot, input: Int) {
         deuxTouches(input, current)
     })
 
-    dialog = AlertDialog.Builder(this).setTitle("${slot.label} — profil ${profile + 1}")
+    dialog = dialogue().setTitle("${slot.label} — profil ${profile + 1}")
         .setView(ScrollView(this).apply { addView(list) })
         .setNegativeButton("Annuler", null).show()
     dialog?.window?.setBackgroundDrawable(rounded(CARD, dp(16).toFloat()))

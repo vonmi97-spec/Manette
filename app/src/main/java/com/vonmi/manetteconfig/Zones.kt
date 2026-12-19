@@ -94,7 +94,7 @@ internal fun MainActivity.saisirPlus(kind: String, zone: Int, nom: String) {
         inputType = android.text.InputType.TYPE_CLASS_NUMBER
         setText(zonePlus(pr, kind, zone).toString()); selectAll()
     }
-    AlertDialog.Builder(this).setTitle("$nom : ajouter combien de % ?")
+    dialogue().setTitle("$nom : ajouter combien de % ?")
         .setMessage("Ce nombre est ajouté à la zone calculée par les préréglages actifs (0 = rien ajouté, maximum 65535).")
         .setView(et)
         .setPositiveButton("Appliquer") { _, _ ->
@@ -159,7 +159,7 @@ internal fun MainActivity.saisirZone(code: Int, side: Int, hi: Int, actuel: Int)
         inputType = android.text.InputType.TYPE_CLASS_NUMBER
         setText(actuel.toString()); selectAll()
     }
-    AlertDialog.Builder(this).setTitle(if (hi == 0) "Zone intérieure (0 à 65535 %)" else "Zone extérieure (0 à 65535 %)")
+    dialogue().setTitle(if (hi == 0) "Zone intérieure (0 à 65535 %)" else "Zone extérieure (0 à 65535 %)")
         .setMessage("La valeur est répartie sur deux octets : poids fort puis poids faible.")
         .setView(et)
         .setPositiveButton("Envoyer") { _, _ ->

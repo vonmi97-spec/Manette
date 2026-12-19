@@ -149,8 +149,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // ----- Raccourcis d'accueil : appui long sur l'icône de l'appli = un raccourci par jeu ; un tap ouvre l'appli et applique le préréglage une fois la manette prête -----
     internal var jeuDemande: String? = null
 
+    /** 3.463 : vrai seulement quand l'appli est à l'écran ; une fenêtre (AlertDialog) n'est jamais ouverte sinon (plantage BadTokenException en jeu). */
+    internal var auPremierPlan = false
+
     override fun onResume() {
         super.onResume()
+        auPremierPlan = true
         inputManager.registerInputDeviceListener(this, Handler(Looper.getMainLooper()))
         refreshHeader()
         if (::content.isInitialized) setStreams(modeFor(currentTab))
@@ -170,6 +174,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     override fun onPause() {
         super.onPause()
+        auPremierPlan = false
         setStreams((if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0))
         saveState()
         inputManager.unregisterInputDeviceListener(this)

@@ -125,7 +125,7 @@ internal fun MainActivity.liveSlider(name: String, min: Int, max: Int, value: In
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or (if (min < 0) android.text.InputType.TYPE_NUMBER_FLAG_SIGNED else 0)
             setText((sb.progress + min).toString()); selectAll()
         }
-        AlertDialog.Builder(this).setTitle(name.substringBefore(" ("))
+        dialogue().setTitle(name.substringBefore(" ("))
             .setMessage("Valeur de $min à $max $suffix")
             .setView(et)
             .setPositiveButton("OK") { _, _ ->
@@ -422,7 +422,7 @@ internal fun MainActivity.ouvrirChoixGroupe(titre: String, items: List<ChoixItem
     val vue = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = rounded(CARD, dp(14).toFloat()) }
     vue.addView(TextView(this).apply { text = titre; textSize = 15f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; setPadding(dp(18), dp(14), dp(18), dp(4)) })
     vue.addView(defil)
-    val d = AlertDialog.Builder(this).setView(vue).create()
+    val d = dialogue().setView(vue).create()
     dialog = d
     d.show()
     d.window?.setBackgroundDrawable(rounded(CARD, dp(14).toFloat()))
@@ -431,3 +431,16 @@ internal fun MainActivity.ouvrirChoixGroupe(titre: String, items: List<ChoixItem
 
 /** Un choix d'une liste longue : libellé complet (dans le champ), section, libellé court (dans la fenêtre) et sous-titre. */
 internal class ChoixItem(val complet: String, val groupe: String, val court: String, val sous: String = "")
+
+
+/**
+ * Fenêtre de dialogue sûre (3.463) : elle ne s'ouvre que si l'appli est à l'écran et toujours vivante. Une vérification ou un message qui arrive
+ * pendant que tu joues (appli en arrière-plan) ne fait plus planter l'appli ; son résultat reste visible dans l'appli.
+ */
+internal fun MainActivity.dialogue(): AlertDialog.Builder = object : AlertDialog.Builder(this) {
+    override fun show(): AlertDialog {
+        val d = create()
+        if (auPremierPlan && !isFinishing && !isDestroyed) try { d.show() } catch (_: android.view.WindowManager.BadTokenException) { } catch (_: IllegalStateException) { }
+        return d
+    }
+}

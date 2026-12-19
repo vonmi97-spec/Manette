@@ -150,11 +150,11 @@ internal fun MainActivity.allOutputs(): List<Int> = ((0x01..0x10) + listOf(0x81)
 internal fun MainActivity.nameDialog(action: Boolean) {
     val codes = if (action) allOutputs() else (0x01..0x1D).toList()
     val labels = codes.map { (if (action) outName(it) else inName(it)) + "  (" + hex2(it) + ")" }.toTypedArray()
-    AlertDialog.Builder(this).setTitle(if (action) "Quelle action nommer ?" else "Quel bouton nommer ?")
+    dialogue().setTitle(if (action) "Quelle action nommer ?" else "Quel bouton nommer ?")
         .setItems(labels) { _, w ->
             val code = codes[w]
             val choices = if (action || code < 0x11) OUT_CHOICES else IN_CHOICES
-            AlertDialog.Builder(this).setTitle("Nom pour ${hex2(code)}")
+            dialogue().setTitle("Nom pour ${hex2(code)}")
                 .setItems(choices) { _, c ->
                     if (action) outNames[code] = choices[c] else inNames[code] = choices[c]
                     saveNames(); showTab(currentTab)
