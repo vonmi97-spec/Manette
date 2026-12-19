@@ -210,7 +210,7 @@ internal fun MainActivity.reglagesTournoi(): List<ReglageStick> = mapOf("fc24" t
     val d = v.declencheur ?: return@mapNotNull null
     val jeuxRegles = reglesDefaut(jeu, 0)
     val regles = List(3) { s -> if (s == d) (v.variante ?: v.base) else if (s == 2) "precis" else jeuxRegles[s] }
-    ReglageStick(jeu, 0, "tournoi", "Tournoi : ${v.nom.substringBefore(" (")}, précis aussi quand l'autre stick est poussé", v.base, null, null, 0, regles)
+    ReglageStick(jeu, 0, "tournoi", "Combiné : ${v.nom.substringBefore(" (")}, précis aussi quand l'autre stick est poussé", v.base, null, null, 0, regles)
 }
 
 internal fun MainActivity.plusVifStick(x: String) = if (x == "precis") "equilibre" else "reactif"

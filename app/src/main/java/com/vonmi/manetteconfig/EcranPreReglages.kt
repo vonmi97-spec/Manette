@@ -504,7 +504,7 @@ internal fun MainActivity.packsCard(): View {
                 prefs.edit().putString("packJeu_${pr}_${g.id}", nouveau.id).apply()
                 if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, packChoisi(g)) else rebuildKeepScroll()
             },
-            body(RESUMES_PACKS[choisi.id] ?: ""),
+            body(RESUMES_PACKS["${choisi.jeu}|${choisi.id}"] ?: RESUMES_PACKS[choisi.id] ?: ""),
             body("Zones mortes du pack : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}.")
         ) + (if (g.id == "f1" && choisi.id == AntiBlocage.PACK) plafondFreinVues(g) else emptyList()) +
             (if (g.id == "nba2k26") listOf<View>(body(TirInfiniPrecis.RESUME)) else emptyList())

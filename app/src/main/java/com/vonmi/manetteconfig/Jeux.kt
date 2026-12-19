@@ -1090,7 +1090,39 @@ internal val TECHNIQUE_DEFAUT_PACK: Map<Triple<String, Int, String>, String> = m
     Triple("got", 1, "eau") to "tq_eau",
     Triple("got", 1, "vent") to "tq_vent",
     Triple("got", 1, "lune") to "tq_lune",
-    Triple("got", 1, "fantome") to "tq_fantome"
+    Triple("got", 1, "fantome") to "tq_fantome",
+    // Packs par usage (3.433) : technique de base de chaque pack
+    Triple("f1", 0, "pluie") to "tq_pluie",
+    Triple("f1", 2, "pluie") to "tq_frein_pluie",
+    Triple("f1", 3, "pluie") to "tq_accel_pluie",
+    Triple("f1", 0, "attaque") to "tq_trail",
+    Triple("cp2077", 1, "fusillade") to "tq_pistolet",
+    Triple("cp2077", 0, "conduite") to "tq_voiture",
+    Triple("cp2077", 1, "conduite") to "tq_camconduite",
+    Triple("cp2077", 2, "conduite") to "tq_frein",
+    Triple("cp2077", 3, "conduite") to "tq_accel",
+    Triple("dav", 3, "guerrier") to "tq_hanche",
+    Triple("dav", 1, "mage") to "tq_visee",
+    Triple("w3", 1, "signes") to "tq_cible",
+    Triple("w3", 0, "cheval") to "tq_ablette",
+    Triple("w3", 1, "cheval") to "tq_camcheval",
+    Triple("w3", 2, "cheval") to "tq_sens",
+    Triple("swo", 1, "blaster") to "tq_blaster",
+    Triple("swo", 0, "infiltration") to "tq_furtif",
+    Triple("swo", 1, "infiltration") to "tq_blaster",
+    Triple("swo", 0, "speeder") to "tq_speeder",
+    Triple("swo", 1, "speeder") to "tq_camspeeder",
+    Triple("swo", 2, "speeder") to "tq_freinspeeder",
+    Triple("swo", 3, "speeder") to "tq_accelspeeder",
+    Triple("horizon", 1, "archer") to "tq_arc",
+    Triple("horizon", 3, "melee") to "tq_lourde",
+    Triple("horizon", 0, "exploration") to "tq_escalade",
+    Triple("horizon", 1, "exploration") to "tq_focus",
+    Triple("kcd2", 1, "archer") to "tq_arc",
+    Triple("kcd2", 2, "archer") to "tq_bander",
+    Triple("kcd2", 3, "archer") to "tq_decocher",
+    Triple("kcd2", 0, "infiltration") to "tq_furtif",
+    Triple("kcd2", 1, "infiltration") to "tq_camera"
 )
 
 /** Pack spécial : techniques de ses menus de changement automatique (même ordre que TECHNIQUES_AUTO_STICK). */
@@ -1103,7 +1135,28 @@ internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<S
     Triple("got", 1, "eau") to "arc eau eau eau arclong eau duel eau eau".split(" "),
     Triple("got", 1, "vent") to "arc vent vent vent arclong vent duel vent vent".split(" "),
     Triple("got", 1, "lune") to "arc lune lune lune arclong lune duel lune lune".split(" "),
-    Triple("got", 1, "fantome") to "arc fantome fantome fantome arclong fantome duel fantome fantome".split(" ")
+    Triple("got", 1, "fantome") to "arc fantome fantome fantome arclong fantome duel fantome fantome".split(" "),
+    // Packs par usage (3.433)
+    Triple("f1", 0, "pluie") to "pluie pluie pluie pluie pluie pluie pluie contre pluie".split(" "),
+    Triple("f1", 0, "attaque") to "trail rapide chicane rapide depasse vibreurs rapide epingle chicane".split(" "),
+    Triple("cp2077", 1, "fusillade") to "pistolet pistolet sniper pistolet sniper pistolet pistolet melee pistolet".split(" "),
+    Triple("cp2077", 0, "conduite") to "voiture voiture voiture voiture voiture voiture voiture voiture voiture".split(" "),
+    Triple("cp2077", 1, "conduite") to "camconduite camconduite camconduite camconduite camconduite camconduite camconduite camconduite camconduite".split(" "),
+    Triple("dav", 1, "guerrier") to "cible camera camera camera cible camera camera cible cible".split(" "),
+    Triple("dav", 1, "mage") to "visee visee visee visee visee visee camera cible visee".split(" "),
+    Triple("w3", 1, "signes") to "cible camcombat camcombat camcombat sens camcombat camcombat cible camcombat".split(" "),
+    Triple("w3", 0, "cheval") to "ablette ablette ablette ablette ablette ablette ablette ablette ablette".split(" "),
+    Triple("w3", 1, "cheval") to "sens camcheval camcheval camcheval sens camcheval camcheval camcheval camcheval".split(" "),
+    Triple("swo", 0, "infiltration") to "furtif furtif roulade furtif roulade furtif furtif sprint roulade".split(" "),
+    Triple("swo", 1, "infiltration") to "blaster blaster blaster blaster adrenaline blaster blaster hanche blaster".split(" "),
+    Triple("swo", 0, "speeder") to "speeder speeder speeder speeder speeder speeder speeder speeder speeder".split(" "),
+    Triple("swo", 1, "speeder") to "camspeeder camspeeder camspeeder camspeeder camspeeder camspeeder camspeeder camspeeder camspeeder".split(" "),
+    Triple("horizon", 0, "archer") to "herbes herbes esquive herbes esquive herbes herbes sprint esquive".split(" "),
+    Triple("horizon", 1, "archer") to "arc arc focus arc concentration arc arc focus arc".split(" "),
+    Triple("horizon", 0, "exploration") to "herbes sprint escalade sprint planeur sprint sprint monture planeur".split(" "),
+    Triple("horizon", 1, "exploration") to "arc focus outils focus arc focus focus focus arc".split(" "),
+    Triple("kcd2", 1, "archer") to "arc arc arbalete arc arc arc camera arc arc".split(" "),
+    Triple("kcd2", 0, "infiltration") to "furtif furtif crochetage furtif esquive furtif furtif sprint esquive".split(" ")
 )
 
 /** Technique de base d'un élément pour un pack : celle du pack spécial s'il en a une, sinon celle du jeu. */
@@ -1114,5 +1167,17 @@ internal fun techniqueDefaut(jeuId: String, element: Int, pack: String?): String
 /** Pack spécial : techniques des menus de changement automatique d'une gâchette (même ordre que TECHNIQUES_AUTO_GACHETTE). */
 internal val TECHNIQUES_AUTO_GACHETTE_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
     // Voleur de Veilguard : R2 garde le tir chargé à l'arc, tir à la hanche quand L2 est tenue, quand le stick gauche est poussé à fond ou avec les deux sticks (combat rapproché)
-    Triple("dav", 1, "voleur") to "hanche tircharge tircharge tircharge tircharge tircharge hanche tircharge hanche".split(" ")
+    Triple("dav", 1, "voleur") to "hanche tircharge tircharge tircharge tircharge tircharge hanche tircharge hanche".split(" "),
+    // Packs par usage (3.433)
+    Triple("f1", 0, "pluie") to "frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie".split(" "),
+    Triple("f1", 1, "pluie") to "accel_pluie accel_pluie accel_pluie accel_pluie accel_pluie accel_pluie accel_pluie accel_pluie accel_pluie".split(" "),
+    Triple("cp2077", 0, "conduite") to "frein frein frein frein frein frein frein frein frein".split(" "),
+    Triple("cp2077", 1, "conduite") to "accel accel accel accel accel accel accel accel accel".split(" "),
+    Triple("w3", 1, "signes") to "signealt signe signealt signe signealt signe signe signealt signealt".split(" "),
+    Triple("swo", 0, "speeder") to "freinspeeder freinspeeder freinspeeder freinspeeder freinspeeder freinspeeder freinspeeder freinspeeder freinspeeder".split(" "),
+    Triple("swo", 1, "speeder") to "accelspeeder accelspeeder accelspeeder accelspeeder accelspeeder accelspeeder accelspeeder accelspeeder accelspeeder".split(" "),
+    Triple("horizon", 1, "melee") to "lourde lourde lourde lourde lourde lourde lourde lourde lourde".split(" "),
+    Triple("kcd2", 0, "archer") to "bander bander bander bander bander bander bander bander bander".split(" "),
+    Triple("kcd2", 1, "archer") to "decocher decocher decocher decocher decocher decocher decocher decocher decocher".split(" "),
+    Triple("dav", 1, "guerrier") to "hanche hanche hanche hanche hanche hanche hanche hanche hanche".split(" ")
 )

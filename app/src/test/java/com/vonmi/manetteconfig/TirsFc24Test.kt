@@ -12,11 +12,11 @@ class TirsFc24Test {
     @Test
     fun lePackTirsEstPrisDOfficeAvecFc24SurChaqueProfil() {
         assertEquals("tirs", TirsFc24.PACK)
-        for (profil in 1..3) assertEquals(TirsFc24.PACK, packParDefaut(profil, "fc24"))
+        assertEquals(listOf("dribble", "gestes", TirsFc24.PACK), (0..2).map { packParDefaut(it, "fc24") })
         assertEquals(1, PACKS_CREES.count { it.jeu == "fc24" && it.id == TirsFc24.PACK })
         assertTrue(PACKS_JEU.any { it.jeu == "fc24" && it.id == TirsFc24.PACK })
         assertNotNull(RESUMES_PACKS[TirsFc24.PACK])
-        assertEquals("tirs : choisi quand rien n'est enregistré", TirsFc24.PACK, packRetenu(null, packParDefaut(1, "fc24"), PACKS_JEU.filter { it.jeu == "fc24" }.map { it.id }))
+        assertEquals("tirs : choisi quand rien n'est enregistré", TirsFc24.PACK, packRetenu(null, packParDefaut(2, "fc24"), PACKS_JEU.filter { it.jeu == "fc24" }.map { it.id }))
     }
 
     @Test

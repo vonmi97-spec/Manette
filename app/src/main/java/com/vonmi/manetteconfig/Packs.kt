@@ -72,7 +72,7 @@ internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
  * (ex. Dynamique, Confort) retombe sur le pack du profil.
  */
 internal fun packRetenu(choix: String?, defaut: String, disponibles: List<String>): String? =
-    listOfNotNull(choix, defaut, "tournoi").firstOrNull { it in disponibles }
+    listOfNotNull(choix, defaut).firstOrNull { it in disponibles } ?: disponibles.firstOrNull()
 
 /** Pack d'un jeu pour le profil en cours : toujours un pack créé (voir packRetenu). */
 internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
@@ -88,9 +88,6 @@ internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
     return PackJeu(g.id, base.id, "${base.nom} + ${b.nom}", rid, if (g.id == "nba2k26") TirInfiniPrecis.REGLAGE else rid, rid, rid)
 }
 
-/** Second pack associé d'office à un profil : celui du profil, sinon Tournoi, Compétitif ou Précision, jamais la base. */
-internal fun packAssocieAuto(profil: Int, base: String, disponibles: List<String>): String? =
-    listOf(packParDefaut(profil), "tournoi", "competitif", "precision").firstOrNull { it != base && it in disponibles }
 
 /**
  * Une fois par profil, au démarrage : si un jeu y est déjà actif, il est réappliqué avec ses packs associés dès que la manette est prête
@@ -99,7 +96,13 @@ internal fun packAssocieAuto(profil: Int, base: String, disponibles: List<String
 internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    val cle = "f1Progressif1_$pr"
+    val cle = "packsUsage1_$pr"
+    // Packs par usage (3.433) : les anciens choix de pack (Compétitif, Précision, Tournoi…) sont oubliés une fois, chaque profil reprend le pack de son profil
+    if (!prefs.getBoolean("packsUsageEfface", false)) {
+        val ed = prefs.edit()
+        for (k in prefs.all.keys) if (k.startsWith("packJeu_") || k.startsWith("packAvec_") || k.startsWith("packPart_")) ed.remove(k)
+        ed.putBoolean("packsUsageEfface", true).apply()
+    }
     if (prefs.getBoolean(cle, false)) return
     if (!layersReady(avertir = false)) { if (essai < 20) main.postDelayed({ packsAssociesUneFois(essai + 1) }, 3000); return }
     prefs.edit().putBoolean(cle, true).apply()
@@ -129,15 +132,9 @@ internal fun MainActivity.packCombine(g: JeuReglage, base: PackJeu): PackJeu {
 }
 
 /**
- * Pack d'un jeu quand aucun n'a été choisi pour le profil : profil 1 = Compétitif, profil 2 = Précision, profil 3 = Tournoi ;
- * 2K26 prend toujours Défense (stick gauche de défense, tir infiniment précis au stick droit) et FC 24 toujours Tirs (visée précise, changements selon l'inclinaison des sticks).
+ * Pack d'un jeu quand aucun n'a été choisi pour le profil (0, 1, 2 = profils 1, 2, 3) : le pack de ce profil dans PACKS_PAR_PROFIL (packs par usage, 3.433).
  */
-internal fun packParDefaut(profil: Int, jeuId: String = ""): String = when (jeuId) {
-    "fc24" -> TirsFc24.PACK
-    // Ghost of Tsushima : un style de combat par profil (1 Pierre, 2 Eau, 3 Vent)
-    "got" -> when (profil) { 1 -> "eau"; 2 -> "vent"; else -> "pierre" }
-    else -> when (profil) { 1 -> "competitif"; 2 -> "precision"; else -> "tournoi" }
-}
+internal fun packParDefaut(profil: Int, jeuId: String = ""): String = PACKS_PAR_PROFIL[jeuId]?.getOrNull(profil.coerceIn(0, 2)) ?: ""
 
 /** Une fois : le pack Défense devient le pack de 2K26 sur chaque profil, même si un autre y avait été choisi avant (voir packParDefaut). */
 internal fun MainActivity.packDefense2k26UneFois() {

@@ -6,6 +6,8 @@ package com.vonmi.manetteconfig
  * gâchette ses propres courbes, prises dans les dix-huit courbes ajoutées à l'appli (dont trois courbes à plateau central, essayées dans quelques états d'équilibre), et ses propres changements automatiques. Valeurs choisies d'après l'usage
  * de chaque jeu, à vérifier en jeu.
  *
+ * Packs par usage (3.433) : les packs Compétitif, Précision et Tournoi sont retirés ; chaque jeu a ses packs nommés selon leur usage, un par profil (PACKS_PAR_PROFIL).
+ *
  * Un stick ou une gâchette a un état de base et, au plus, un état de rechange par déclencheur ; les états de rechange sont aussi des réglages (ids « c_pack_… »).
  */
 
@@ -37,23 +39,17 @@ private val TIR_INFINI = EtatStick(PRECIS, TirInfiniPrecis.FORMES)
 
 internal val PACKS_CREES: List<PackCree> = listOf(
     // ----- EA FC 24 : dribble au stick gauche, feintes au droit, jockey L2, sprint R2 (le dribble fin de R2 pendant un geste a été essayé en jeu) -----
-    PackCree("fc24", "competitif", "Compétitif",
+    PackCree("fc24", "dribble", "Dribble",
         sg = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(EQUI, Curve.CODA), autre = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(st(VIF, Curve.HYPERBOLE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE)),
         r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PLUS), stickD = ga("accelfin", 75, Curve.ENHANCED_PRO))),
-    PackCree("fc24", "precision", "Précision",
-        sg = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.LOGISTIQUE)),
-        sd = StickCree(st(PRECIS, Curve.QUART_CERCLE), autre = st(EQUI, Curve.RAYLEIGH)),
-        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
-        r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO), autre = ga("visee", 100, Curve.QUARTIQUE), stickG = ga("accel", 50, Curve.SMOOTHERSTEP))),
-    PackCree("fc24", "tournoi", "Tournoi",
-        sg = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(PRECIS, Curve.XBOX_DELAYED), autre = st(PRECIS, Curve.ENHANCED_PLUS)),
-        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(EQUI, Curve.ENHANCED)),
-        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PLUS)),
-        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE), stickD = ga("accelfin", 75, Curve.ENHANCED_PRO))),
-    // Tirs (pack de FC 24 pris d'office à la sélection du jeu) : tous les tirs se visent au stick gauche, donc visée précise de base ; les changements suivent l'inclinaison des sticks :
-    // stick gauche vif quand le droit est poussé, droit vif quand le gauche est poussé, sprint de R2 progressif quand le stick gauche est incliné, dribble fin quand le droit l'est
+    // Gestes techniques : stick droit instantané pour que chaque geste parte du premier coup, stick gauche vif pour le dribble et équilibré pendant le geste
+    PackCree("fc24", "gestes", "Gestes techniques",
+        sg = StickCree(st(VIF, Curve.GAUSS_CUMULEE), autre = st(EQUI, Curve.SMOOTHERSTEP)),
+        sd = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(VIF, Curve.HYPERBOLE)),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE)),
+        r2 = GachetteCree(ga("sprint", 25, Curve.LOGISTIQUE), stickD = ga("tir", 5, Curve.HYPERBOLE))),
     PackCree("fc24", "tirs", "Tirs",
         sg = StickCree(st(PRECIS, Curve.CATENAIRE), l2 = st(PRECIS, Curve.ENHANCED_PLUS), r2 = st(EQUI, Curve.LOGISTIQUE), autre = st(VIF, Curve.XBOX_INSTANT)),
         sd = StickCree(st(PRECIS, Curve.QUART_CERCLE), autre = st(VIF, Curve.HYPERBOLE)),
@@ -61,92 +57,71 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         r2 = GachetteCree(ga("sprint", 25, Curve.LOGISTIQUE), autre = ga("visee", 100, Curve.QUARTIQUE), stickG = ga("accel", 50, Curve.SMOOTHERSTEP), stickD = ga("accelfin", 75, Curve.ENHANCED_PRO))),
 
     // ----- F1 25 : direction au stick gauche, rapports au stick droit (aucun changement automatique), frein L2, accélérateur R2 -----
-    // F1 2025 (3.430) : direction progressive (départ doux au centre, braquage complet régulier), frein et accélérateur sur une course longue et dosable.
-    PackCree("f1", "competitif", "Course sur le sec",
-        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE)),
-        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
-        l2 = GachetteCree(ga("freinfin", 100, Curve.ENHANCED_PRO)),
-        r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO), stickG = ga("accelfin", 100, Curve.ENHANCED_PLUS))),
-    PackCree("f1", "precision", "Pluie",
-        sg = StickCree(st(PRECIS, Curve.CATENAIRE)),
-        sd = StickCree(st(PRECIS, Curve.QUARTIQUE)),
-        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
-        r2 = GachetteCree(ga("visee", 100, Curve.QUARTIQUE))),
-    PackCree("f1", "tournoi", "Attaque / qualifications",
+    PackCree("f1", "attaque", "Attaque / qualifications",
         sg = StickCree(st(EQUI, Curve.CODA), l2 = st(PRECIS, Curve.ENHANCED_PLUS)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
         l2 = GachetteCree(ga("frein", 50, Curve.CODA), autre = ga("freinfin", 100, Curve.ENHANCED_PRO)),
         r2 = GachetteCree(ga("accel", 50, Curve.SMOOTHERSTEP), stickG = ga("accelfin", 75, Curve.ENHANCED_PRO))),
+    PackCree("f1", "sec", "Course sur le sec",
+        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE)),
+        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
+        l2 = GachetteCree(ga("freinfin", 100, Curve.ENHANCED_PRO)),
+        r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO), stickG = ga("accelfin", 100, Curve.ENHANCED_PLUS))),
+    PackCree("f1", "pluie", "Pluie",
+        sg = StickCree(st(PRECIS, Curve.CATENAIRE)),
+        sd = StickCree(st(PRECIS, Curve.QUARTIQUE)),
+        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
+        r2 = GachetteCree(ga("visee", 100, Curve.QUARTIQUE))),
     PackCree("f1", AntiBlocage.PACK, "Sans aides (ABS, antipatinage)",
         sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), autre = ga("freinfin", 100, Curve.QUARTIQUE)),
         r2 = GachetteCree(ga("visee", 50, Curve.QUARTIQUE), autre = ga("accelfin", 50, Curve.QUARTIQUE))),
-    PackCree("dav", "competitif", "Compétitif",
+
+    PackCree("dav", "guerrier", "Guerrier",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), autre = st(PRECIS, Curve.ENHANCED_PLUS)),
         sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.QUART_CERCLE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PLUS))),
-    PackCree("dav", "precision", "Précision",
-        sg = StickCree(st(PRECIS, Curve.XBOX_DELAYED), r2 = st(EQUI, Curve.ENHANCED)),
-        sd = StickCree(st(PRECIS, Curve.QUART_CERCLE), l2 = st(EQUI, Curve.ENHANCED_PRO)),
-        l2 = GachetteCree(ga("visee", 100, Curve.CATENAIRE)),
-        r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), stickG = ga("accel", 50, Curve.SMOOTHERSTEP))),
-    PackCree("dav", "tournoi", "Tournoi",
-        sg = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(PRECIS, Curve.XBOX_DELAYED), autre = st(PRECIS, Curve.ENHANCED_PLUS)),
-        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.CATENAIRE)),
-        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
-        r2 = GachetteCree(ga("accelmax", 2, Curve.RACINE_CUBIQUE), autre = ga("sprint", 25, Curve.CODA))),
-    // Voleur (pack spécial, classe Voleur / Rogue : Duelliste, Saboteur, Sauteur de Voile) : déplacement vif pour esquiver, caméra vive pour suivre le duel,
-    // visée précise à l'arc tant que R2 est tenue (tir chargé), compétences L2 instantanées
     PackCree("dav", "voleur", "Voleur",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), r2 = st(EQUI, Curve.ENHANCED)),
         sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), r2 = st(PRECIS, Curve.QUART_CERCLE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), autre = ga("tir", 5, Curve.HYPERBOLE))),
+    PackCree("dav", "mage", "Mage",
+        sg = StickCree(st(PRECIS, Curve.XBOX_DELAYED), r2 = st(EQUI, Curve.ENHANCED)),
+        sd = StickCree(st(PRECIS, Curve.QUART_CERCLE), l2 = st(EQUI, Curve.ENHANCED_PRO)),
+        l2 = GachetteCree(ga("visee", 100, Curve.CATENAIRE)),
+        r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), stickG = ga("accel", 50, Curve.SMOOTHERSTEP))),
 
     // ----- The Witcher 3 : épée et parade L2, signes R2 -----
-    PackCree("w3", "competitif", "Compétitif",
+    PackCree("w3", "epee", "Épée",
         sg = StickCree(st(VIF, Curve.XBOX_INSTANT), autre = st(EQUI, Curve.LOGISTIQUE)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.ENHANCED_PLUS)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED))),
-    PackCree("w3", "precision", "Précision",
+    PackCree("w3", "signes", "Signes",
         sg = StickCree(st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.CODA)),
         sd = StickCree(st(PRECIS, Curve.ENHANCED_PLUS), l2 = st(EQUI, Curve.PLATEAU_NET)),
         l2 = GachetteCree(ga("visee", 100, Curve.XBOX_DELAYED)),
         r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PRO), stickG = ga("accel", 50, Curve.PLATEAU_NET))),
-    PackCree("w3", "tournoi", "Tournoi",
+    PackCree("w3", "cheval", "Cheval et exploration",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.ENHANCED_PLUS)),
         sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.QUART_CERCLE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE))),
 
     // ----- NBA 2K26 : dribble et défense au stick gauche, mouvements et tir au stick droit, protection L2, sprint R2 -----
-    // Stick droit des trois packs : le tir infiniment précis (TirInfiniPrecis), un seul état, jamais de changement automatique : tous les tirs (suspension, lancer franc,
-    // layup, flotteur, dunk avec R2, tir après passe avec L2, crochet) passent par ce stick et la manette ne sait pas lequel arrive
-    PackCree("nba2k26", "competitif", "Compétitif",
+    PackCree("nba2k26", "meneur", "Meneur (dribble)",
         sg = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(EQUI, Curve.LOGISTIQUE), autre = st(PRECIS, Curve.XBOX_DELAYED)),
         sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
         r2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.CODA))),
-    PackCree("nba2k26", "precision", "Précision",
-        sg = StickCree(st(PRECIS, Curve.XBOX_DELAYED), autre = st(EQUI, Curve.CODA)),
-        sd = StickCree(TIR_INFINI),
-        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PRO)),
-        r2 = GachetteCree(ga("visee", 100, Curve.CATENAIRE), stickG = ga("sprint", 25, Curve.PLATEAU_MOYEN))),
-    PackCree("nba2k26", "tournoi", "Tournoi",
-        sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.XBOX_DELAYED)),
-        sd = StickCree(TIR_INFINI),
-        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
-        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE))),
-    // Shooteur : stick gauche posé pour se placer et déclencher les step-back, précis quand le stick droit tire (appuis stables) ; tir infiniment précis
     PackCree("nba2k26", "shooteur", "Shooteur",
         sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
         r2 = GachetteCree(ga("sprint", 25, Curve.LOGISTIQUE))),
-    // Finisseur : stick gauche vif pour attaquer le cercle, équilibré pendant le geste de finition (stick droit) ; turbo R2 dosable ; tir infiniment précis
     PackCree("nba2k26", "finisseur", "Finisseur au panier",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), autre = st(EQUI, Curve.SMOOTHERSTEP)),
         sd = StickCree(TIR_INFINI),
@@ -154,96 +129,74 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         r2 = GachetteCree(ga("sprint", 25, Curve.CODA))),
 
     // ----- Star Wars Outlaws : déplacement et caméra, visée L2, tir R2 -----
-    PackCree("swo", "competitif", "Compétitif",
+    PackCree("swo", "blaster", "Blaster",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.CODA)),
         sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.ENHANCED_PLUS)),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
         r2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
-    PackCree("swo", "precision", "Précision",
+    PackCree("swo", "infiltration", "Infiltration",
         sg = StickCree(st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.CODA)),
         sd = StickCree(st(PRECIS, Curve.ENHANCED_PLUS), r2 = st(EQUI, Curve.PLATEAU_LEGER)),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
         r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO), autre = ga("visee", 100, Curve.QUART_CERCLE))),
-    PackCree("swo", "tournoi", "Tournoi",
+    PackCree("swo", "speeder", "Speeder",
         sg = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(PRECIS, Curve.XBOX_DELAYED)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.ENHANCED_PLUS)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("accelmax", 2, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
 
     // ----- Horizon Forbidden West : déplacement et visée à l'arc, arc tendu L2, tir R2 -----
-    PackCree("horizon", "competitif", "Compétitif",
-        sg = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.XBOX_DELAYED), autre = st(EQUI, Curve.SMOOTHERSTEP)),
-        sd = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(PRECIS, Curve.QUART_CERCLE)),
-        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
-        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PLUS))),
-    PackCree("horizon", "precision", "Précision",
+    PackCree("horizon", "archer", "Archer",
         sg = StickCree(st(PRECIS, Curve.XBOX_DELAYED), autre = st(EQUI, Curve.LOGISTIQUE)),
         sd = StickCree(st(PRECIS, Curve.QUART_CERCLE), r2 = st(EQUI, Curve.RAYLEIGH)),
         l2 = GachetteCree(ga("visee", 100, Curve.CATENAIRE)),
         r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO), autre = ga("visee", 100, Curve.ENHANCED_PLUS))),
-    PackCree("horizon", "tournoi", "Tournoi",
+    PackCree("horizon", "melee", "Mêlée",
+        sg = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.XBOX_DELAYED), autre = st(EQUI, Curve.SMOOTHERSTEP)),
+        sd = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(PRECIS, Curve.QUART_CERCLE)),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PLUS))),
+    PackCree("horizon", "exploration", "Exploration",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(PRECIS, Curve.ENHANCED_PLUS)),
         sd = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(PRECIS, Curve.QUART_CERCLE)),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
         r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
 
     // ----- Cyberpunk 2077 : déplacement et conduite, visée et caméra, visée L2 (ou frein), tir R2 (ou accélérateur) -----
-    PackCree("cp2077", "competitif", "Compétitif",
+    PackCree("cp2077", "fusillade", "Fusillade",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.ENHANCED_PLUS), autre = st(EQUI, Curve.PLATEAU_MOYEN)),
         sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.CATENAIRE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
-    PackCree("cp2077", "precision", "Précision",
-        sg = StickCree(st(PRECIS, Curve.ENHANCED_PLUS), r2 = st(EQUI, Curve.CODA)),
-        sd = StickCree(st(PRECIS, Curve.CATENAIRE)),
-        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
-        r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO))),
-    PackCree("cp2077", "tournoi", "Tournoi",
-        sg = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(PRECIS, Curve.XBOX_DELAYED), autre = st(PRECIS, Curve.CATENAIRE)),
-        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.ENHANCED_PLUS)),
-        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
-        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
-    // Piratage (pack spécial) : déplacement furtif, visée fine des cibles à pirater en mode scan (L1), tir dosé ; vif seulement quand il faut fuir (stick gauche quand le droit est poussé)
     PackCree("cp2077", "piratage", "Piratage",
         sg = StickCree(st(PRECIS, Curve.ENHANCED_PLUS), r2 = st(EQUI, Curve.CODA), autre = st(VIF, Curve.HYPERBOLE)),
         sd = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.PLATEAU_MOYEN)),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
         r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+    PackCree("cp2077", "conduite", "Conduite",
+        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE)),
+        sd = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.CODA)),
+        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
+        r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO), stickG = ga("accel", 50, Curve.SMOOTHERSTEP))),
 
     // ----- Kingdom Come: Deliverance 2 : déplacement et cheval, caméra et direction d'attaque, parade L2 (ou arc), attaque R2 (ou décocher) -----
-    PackCree("kcd2", "competitif", "Compétitif",
+    PackCree("kcd2", "epee", "Épée",
         sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(VIF, Curve.HYPERBOLE)),
         sd = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
-    PackCree("kcd2", "precision", "Précision",
+    PackCree("kcd2", "archer", "Archer",
         sg = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.SMOOTHERSTEP)),
         sd = StickCree(st(PRECIS, Curve.CATENAIRE), l2 = st(PRECIS, Curve.QUARTIQUE)),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
         r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO))),
-    PackCree("kcd2", "tournoi", "Tournoi",
-        sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.SMOOTHERSTEP)),
-        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.QUARTIQUE)),
-        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
-        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+    PackCree("kcd2", "infiltration", "Infiltration",
+        sg = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(VIF, Curve.HYPERBOLE)),
+        sd = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.QUARTIQUE)),
+        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE))),
 
     // ----- Ghost of Tsushima : déplacement et cheval, caméra, postures et arc, visée L2, tir R2 -----
-    PackCree("got", "competitif", "Compétitif",
-        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(VIF, Curve.HYPERBOLE)),
-        sd = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE)),
-        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
-        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
-    PackCree("got", "precision", "Précision",
-        sg = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.SMOOTHERSTEP)),
-        sd = StickCree(st(PRECIS, Curve.CATENAIRE), l2 = st(PRECIS, Curve.QUARTIQUE)),
-        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
-        r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO))),
-    PackCree("got", "tournoi", "Tournoi",
-        sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.SMOOTHERSTEP)),
-        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE), l2 = st(PRECIS, Curve.QUARTIQUE)),
-        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
-        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
-    // Postures de Ghost of Tsushima : un pack par style de combat (Pierre, Eau, Vent, Lune, Fantôme)
     PackCree("got", "pierre", "Pierre",
         sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(VIF, Curve.HYPERBOLE)),
         sd = StickCree(st(EQUI, Curve.ENHANCED_PRO), l2 = st(PRECIS, Curve.CATENAIRE)),
@@ -277,37 +230,26 @@ internal val PACKS_CREES: List<PackCree> = listOf(
  * Les trois seules formes que la manette connaît (code 0x13, premier octet).
  */
 internal val FORMES_CREES: Map<String, IntArray> = mapOf(
-    "fc24|0|competitif" to intArrayOf(1, 2, 2), "fc24|0|precision" to intArrayOf(0, 1, 2), "fc24|0|tournoi" to intArrayOf(1, 2, 2),   // dribble et déplacement : carré pour garder la vitesse en diagonale, rond seulement en précision
-    "fc24|1|competitif" to intArrayOf(1, 2, 2), "fc24|1|precision" to intArrayOf(0, 1, 2), "fc24|1|tournoi" to intArrayOf(1, 2, 2),   // gestes techniques : carré, les feintes partent dans les huit directions à pleine amplitude
-    "fc24|0|tirs" to intArrayOf(0, 1, 2), "fc24|1|tirs" to intArrayOf(0, 1, 2),   // tirs : visée ronde (même précision dans toutes les directions), le carré n'arrive que quand le stick est vif
-    "f1|0|competitif" to intArrayOf(0, 1, 1), "f1|0|precision" to intArrayOf(0, 0, 1), "f1|0|tournoi" to intArrayOf(0, 1, 1),   // direction : rond ou carré arrondi, un seul axe sert vraiment
-    "f1|0|${AntiBlocage.PACK}" to intArrayOf(0, 1, 1), "f1|1|${AntiBlocage.PACK}" to intArrayOf(0, 1, 2),   // pack sans ABS ni antipatinage : mêmes formes que le Compétitif
-    "f1|1|competitif" to intArrayOf(0, 1, 2), "f1|1|precision" to intArrayOf(0, 1, 2), "f1|1|tournoi" to intArrayOf(0, 1, 2),   // rapports : comme avant (rond en précis, carré en vif), la zone et la sensibilité ne bougent pas
-    "dav|0|competitif" to intArrayOf(1, 2, 2), "dav|0|precision" to intArrayOf(0, 1, 2), "dav|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
-    "dav|1|competitif" to intArrayOf(0, 1, 2), "dav|1|precision" to intArrayOf(0, 1, 1), "dav|1|tournoi" to intArrayOf(0, 1, 2),   // caméra : rond, carré arrondi puis carré selon la vivacité
-    "dav|0|voleur" to intArrayOf(1, 2, 2), "dav|1|voleur" to intArrayOf(0, 1, 2),   // voleur : déplacement carré pour les esquives, visée à l'arc ronde
-    "w3|0|competitif" to intArrayOf(1, 2, 2), "w3|0|precision" to intArrayOf(0, 1, 2), "w3|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
-    "w3|1|competitif" to intArrayOf(0, 1, 2), "w3|1|precision" to intArrayOf(0, 1, 1), "w3|1|tournoi" to intArrayOf(0, 1, 2),   // caméra et visée des signes : rond, carré arrondi puis carré
-    "nba2k26|0|competitif" to intArrayOf(1, 2, 2), "nba2k26|0|precision" to intArrayOf(0, 1, 2), "nba2k26|0|tournoi" to intArrayOf(1, 2, 2),   // dribble et défense : carré
-    "nba2k26|0|shooteur" to intArrayOf(0, 1, 2), "nba2k26|0|finisseur" to intArrayOf(1, 2, 2),
-    "nba2k26|1|shooteur" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|finisseur" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME),
-    "nba2k26|1|competitif" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|precision" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|tournoi" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME),
-    "swo|0|competitif" to intArrayOf(1, 2, 2), "swo|0|precision" to intArrayOf(0, 1, 2), "swo|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
-    "swo|1|competitif" to intArrayOf(0, 0, 1), "swo|1|precision" to intArrayOf(0, 0, 0), "swo|1|tournoi" to intArrayOf(0, 0, 1),   // visée : rond (même vitesse dans toutes les directions), carré arrondi en vif seulement
-    "horizon|0|competitif" to intArrayOf(1, 2, 2), "horizon|0|precision" to intArrayOf(0, 1, 2), "horizon|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
-    "horizon|1|competitif" to intArrayOf(0, 0, 1), "horizon|1|precision" to intArrayOf(0, 0, 0), "horizon|1|tournoi" to intArrayOf(0, 0, 1),   // visée à l'arc : rond, carré arrondi en vif seulement
-    "cp2077|0|competitif" to intArrayOf(1, 2, 2), "cp2077|0|precision" to intArrayOf(0, 1, 2), "cp2077|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement et conduite : carré
-    "cp2077|1|competitif" to intArrayOf(0, 0, 1), "cp2077|1|precision" to intArrayOf(0, 0, 0), "cp2077|1|tournoi" to intArrayOf(0, 0, 1),   // visée et caméra : rond, carré arrondi en vif seulement
-    "cp2077|0|piratage" to intArrayOf(0, 1, 2), "cp2077|1|piratage" to intArrayOf(0, 0, 0),   // piratage : déplacement rond en furtif, visée des cibles toujours ronde
-    "kcd2|0|competitif" to intArrayOf(1, 2, 2), "kcd2|0|precision" to intArrayOf(0, 1, 2), "kcd2|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
-    "kcd2|1|competitif" to intArrayOf(0, 0, 1), "kcd2|1|precision" to intArrayOf(0, 0, 0), "kcd2|1|tournoi" to intArrayOf(0, 0, 1),   // direction d'attaque et arc : rond, carré arrondi en vif seulement
-    "got|0|competitif" to intArrayOf(1, 2, 2), "got|0|precision" to intArrayOf(0, 1, 2), "got|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
-    "got|1|competitif" to intArrayOf(0, 0, 1), "got|1|precision" to intArrayOf(0, 0, 0), "got|1|tournoi" to intArrayOf(0, 0, 1),   // caméra et arc : rond, carré arrondi en vif seulement
-    "got|0|pierre" to intArrayOf(1, 2, 2), "got|1|pierre" to intArrayOf(0, 0, 1),
-    "got|0|eau" to intArrayOf(1, 2, 2), "got|1|eau" to intArrayOf(0, 0, 1),
-    "got|0|vent" to intArrayOf(1, 2, 2), "got|1|vent" to intArrayOf(0, 0, 1),
-    "got|0|lune" to intArrayOf(1, 2, 2), "got|1|lune" to intArrayOf(0, 0, 1),
-    "got|0|fantome" to intArrayOf(1, 2, 2), "got|1|fantome" to intArrayOf(0, 0, 1)
+    "fc24|0|dribble" to intArrayOf(1, 2, 2), "fc24|0|gestes" to intArrayOf(1, 2, 2), "fc24|0|tirs" to intArrayOf(0, 1, 2),
+    "fc24|1|dribble" to intArrayOf(1, 2, 2), "fc24|1|gestes" to intArrayOf(1, 2, 2), "fc24|1|tirs" to intArrayOf(0, 1, 2),
+    "f1|0|attaque" to intArrayOf(0, 1, 1), "f1|0|sec" to intArrayOf(0, 1, 1), "f1|0|pluie" to intArrayOf(0, 0, 1), "f1|0|${AntiBlocage.PACK}" to intArrayOf(0, 1, 1),
+    "f1|1|attaque" to intArrayOf(0, 1, 2), "f1|1|sec" to intArrayOf(0, 1, 2), "f1|1|pluie" to intArrayOf(0, 1, 2), "f1|1|${AntiBlocage.PACK}" to intArrayOf(0, 1, 2),
+    "dav|0|guerrier" to intArrayOf(1, 2, 2), "dav|0|voleur" to intArrayOf(1, 2, 2), "dav|0|mage" to intArrayOf(0, 1, 2),
+    "dav|1|guerrier" to intArrayOf(0, 1, 2), "dav|1|voleur" to intArrayOf(0, 1, 2), "dav|1|mage" to intArrayOf(0, 1, 1),
+    "w3|0|epee" to intArrayOf(1, 2, 2), "w3|0|signes" to intArrayOf(0, 1, 2), "w3|0|cheval" to intArrayOf(1, 2, 2),
+    "w3|1|epee" to intArrayOf(0, 1, 2), "w3|1|signes" to intArrayOf(0, 1, 1), "w3|1|cheval" to intArrayOf(0, 1, 2),
+    "nba2k26|0|meneur" to intArrayOf(1, 2, 2), "nba2k26|0|shooteur" to intArrayOf(0, 1, 2), "nba2k26|0|finisseur" to intArrayOf(1, 2, 2),
+    "nba2k26|1|meneur" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|shooteur" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|finisseur" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME),
+    "swo|0|blaster" to intArrayOf(1, 2, 2), "swo|0|infiltration" to intArrayOf(0, 1, 2), "swo|0|speeder" to intArrayOf(1, 2, 2),
+    "swo|1|blaster" to intArrayOf(0, 0, 1), "swo|1|infiltration" to intArrayOf(0, 0, 0), "swo|1|speeder" to intArrayOf(0, 0, 1),
+    "horizon|0|archer" to intArrayOf(0, 1, 2), "horizon|0|melee" to intArrayOf(1, 2, 2), "horizon|0|exploration" to intArrayOf(1, 2, 2),
+    "horizon|1|archer" to intArrayOf(0, 0, 0), "horizon|1|melee" to intArrayOf(0, 0, 1), "horizon|1|exploration" to intArrayOf(0, 0, 1),
+    "cp2077|0|fusillade" to intArrayOf(1, 2, 2), "cp2077|0|piratage" to intArrayOf(0, 1, 2), "cp2077|0|conduite" to intArrayOf(0, 1, 1),
+    "cp2077|1|fusillade" to intArrayOf(0, 0, 1), "cp2077|1|piratage" to intArrayOf(0, 0, 0), "cp2077|1|conduite" to intArrayOf(0, 0, 0),
+    "kcd2|0|epee" to intArrayOf(1, 2, 2), "kcd2|0|archer" to intArrayOf(0, 1, 2), "kcd2|0|infiltration" to intArrayOf(0, 1, 2),
+    "kcd2|1|epee" to intArrayOf(0, 0, 1), "kcd2|1|archer" to intArrayOf(0, 0, 0), "kcd2|1|infiltration" to intArrayOf(0, 0, 1),
+    "got|0|pierre" to intArrayOf(1, 2, 2), "got|0|eau" to intArrayOf(1, 2, 2), "got|0|vent" to intArrayOf(1, 2, 2), "got|0|lune" to intArrayOf(1, 2, 2), "got|0|fantome" to intArrayOf(1, 2, 2),
+    "got|1|pierre" to intArrayOf(0, 0, 1), "got|1|eau" to intArrayOf(0, 0, 1), "got|1|vent" to intArrayOf(0, 0, 1), "got|1|lune" to intArrayOf(0, 0, 1), "got|1|fantome" to intArrayOf(0, 0, 1)
 )
 
 /** Packs dont aucun menu « Quand je… passe à » ne reste vide : un état non prévu vise le réglage lui-même (aucun changement). */
@@ -409,3 +351,17 @@ internal fun reglagesGachettesCombines(): List<ReglageGachette> {
     }
     return liste
 }
+
+/** Pack de chaque profil (profil 1, 2, 3) à la sélection du jeu ; les autres packs du jeu (ex. Sans aides, Lune, Fantôme) se choisissent à la main. */
+internal val PACKS_PAR_PROFIL: Map<String, List<String>> = mapOf(
+    "fc24" to listOf("dribble", "gestes", "tirs"),
+    "f1" to listOf("attaque", "sec", "pluie"),
+    "dav" to listOf("guerrier", "voleur", "mage"),
+    "w3" to listOf("epee", "signes", "cheval"),
+    "nba2k26" to listOf("meneur", "shooteur", "finisseur"),
+    "swo" to listOf("blaster", "infiltration", "speeder"),
+    "horizon" to listOf("archer", "melee", "exploration"),
+    "cp2077" to listOf("fusillade", "piratage", "conduite"),
+    "kcd2" to listOf("epee", "archer", "infiltration"),
+    "got" to listOf("pierre", "eau", "vent")
+)

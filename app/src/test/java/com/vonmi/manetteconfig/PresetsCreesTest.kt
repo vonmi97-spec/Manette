@@ -25,10 +25,12 @@ class PresetsCreesTest {
     @Test
     fun chaqueJeuATroisPacksComplets() {
         // Trois packs par jeu, et un quatrième pour F1 (sans ABS ni antipatinage), pour 2K26 (défense) et pour FC 24 (tirs)
-        val supplementaires = mapOf("f1" to listOf(AntiBlocage.PACK), "fc24" to listOf(TirsFc24.PACK), "cp2077" to listOf("piratage"), "dav" to listOf("voleur"), "nba2k26" to listOf("shooteur", "finisseur"), "got" to listOf("pierre", "eau", "vent", "lune", "fantome"))
-        assertEquals("trois packs par jeu plus les packs spéciaux", JEUX_REGLAGE.size * 3 + supplementaires.values.sumOf { it.size }, PACKS_CREES.size)
+        val supplementaires = mapOf("f1" to listOf(AntiBlocage.PACK), "got" to listOf("lune", "fantome"))
+        assertEquals("trois packs par jeu plus les packs en plus", JEUX_REGLAGE.size * 3 + supplementaires.values.sumOf { it.size }, PACKS_CREES.size)
+        assertTrue("plus de packs Compétitif, Précision, Tournoi", PACKS_CREES.none { it.id in listOf("competitif", "precision", "tournoi") })
         for (j in JEUX_REGLAGE) {
-            val attendus = listOf("competitif", "precision", "tournoi") + supplementaires[j.id].orEmpty()
+            assertEquals("${j.id} : trois packs par profil", 3, PACKS_PAR_PROFIL.getValue(j.id).size)
+            val attendus = PACKS_PAR_PROFIL.getValue(j.id) + supplementaires[j.id].orEmpty()
             assertEquals("${j.id} : packs", attendus, PACKS_CREES.filter { it.jeu == j.id }.map { it.id })
         }
         assertEquals(PACKS_CREES.size, PACKS_JEU.size)
@@ -156,14 +158,10 @@ class PresetsCreesTest {
     @Test
     fun lesFormesSuiventLeRoleDeChaqueStick() {
         // visée : rond partout en précision, jamais plus ouvert que le carré arrondi
-        for (j in listOf("swo", "horizon", "cp2077")) {
-            assertTrue("$j : visée ronde en précision", FORMES_CREES.getValue("$j|1|precision").all { it == 0 })
-            for (pk in listOf("competitif", "precision", "tournoi")) assertTrue("$j|$pk : visée jamais carrée", FORMES_CREES.getValue("$j|1|$pk").all { it <= 1 })
-        }
+        for ((j, pk) in listOf("swo" to "infiltration", "horizon" to "archer", "cp2077" to "conduite")) assertTrue("$j|$pk : visée ronde", FORMES_CREES.getValue("$j|1|$pk").all { it == 0 })
+        for (j in listOf("swo", "horizon", "cp2077")) for (pk in PACKS_PAR_PROFIL.getValue(j)) assertTrue("$j|$pk : visée jamais carrée", FORMES_CREES.getValue("$j|1|$pk").all { it <= 1 })
         // les rapports de F1 gardent la forme qu'ils avaient (rond en précis, carré arrondi, carré en vif)
-        for (pk in listOf("competitif", "precision", "tournoi")) assertEquals("f1|1|$pk", listOf(0, 1, 2), FORMES_CREES.getValue("f1|1|$pk").toList())
-        // déplacement : carré dès qu'il est vif, pour garder toute la force en diagonale (hors direction de F1)
-        for (j in JEUX_REGLAGE.map { it.id }.filter { it != "f1" }) for (pk in listOf("competitif", "tournoi")) assertEquals("$j|0|$pk : vif", 2, FORMES_CREES.getValue("$j|0|$pk")[2])
+        for (pk in PACKS_PAR_PROFIL.getValue("f1")) assertEquals("f1|1|$pk", listOf(0, 1, 2), FORMES_CREES.getValue("f1|1|$pk").toList())
     }
 
     @Test
@@ -216,7 +214,7 @@ class PresetsCreesTest {
 
     @Test
     fun r2DeFc24GardeLeDribbleFinPendantUnGesteDansLesPacksVifs() {
-        for (id in listOf("competitif", "tournoi")) {
+        for (id in listOf("dribble")) {
             val r2 = PACKS_CREES.first { it.jeu == "fc24" && it.id == id }.r2
             assertEquals("fc24|$id : dribble fin au stick droit", "accelfin", r2.stickD?.action)
         }

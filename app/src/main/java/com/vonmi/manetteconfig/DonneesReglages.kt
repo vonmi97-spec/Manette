@@ -139,6 +139,28 @@ internal val MELANGE_POIDS: Map<String, DoubleArray> = mapOf(
 )
 
 internal val RESUMES_PACKS = mapOf(
+    "f1|attaque" to "pour F1 25, le tour rapide (qualifications, dépassements) : direction posée qui devient précise au freinage, frein vif qui se dose en fin de course quand tu accélères en même temps, accélérateur dosable qui devient fin quand tu tournes.",
+    "f1|sec" to "pour F1 25, la course sur piste sèche : direction progressive, précise au freinage, frein et accélérateur sur une course longue et dosable, accélération encore plus fine quand tu tournes.",
+    "f1|pluie" to "pour F1 25, la pluie : direction précise, frein et accélérateur sur toute la course avec des courbes douces pour ne jamais bloquer ni patiner.",
+    "fc24|dribble" to "pour EA FC 24, le dribble : stick gauche vif, équilibré quand L2 est tenue et précis quand le stick droit est poussé ; L2 et R2 instantanées, dribble fin de R2 pendant un geste.",
+    "fc24|gestes" to "pour EA FC 24, les gestes techniques : stick droit instantané pour que chaque geste parte du premier coup, stick gauche vif pour le dribble et équilibré pendant le geste ; R2 en sprint dosable, instantanée pendant un geste.",
+    "nba2k26|meneur" to "pour NBA 2K26, le meneur : stick gauche vif pour le dribble, équilibré quand L2 est tenue (protection), précis quand le stick droit tire ; stick droit en tir infiniment précis.",
+    "cp2077|fusillade" to "pour Cyberpunk 2077, les fusillades : déplacement vif, précis quand tu vises (L2), caméra vive qui devient précise en visée, tir instantané.",
+    "cp2077|conduite" to "pour Cyberpunk 2077, la conduite : direction progressive, précise quand tu freines (L2), accélérateur dosable qui devient progressif quand tu tournes.",
+    "dav|guerrier" to "pour Dragon Age: The Veilguard, la classe Guerrier : déplacement et caméra vifs, caméra précise quand tu tiens L2 (parade, bouclier), attaques instantanées.",
+    "dav|mage" to "pour Dragon Age: The Veilguard, la classe Mage : déplacement et visée précis pour placer les sorts, un cran plus vifs quand tu tiens une gâchette, L2 et R2 dosables.",
+    "w3|epee" to "pour The Witcher 3, le combat à l'épée : déplacement et caméra vifs, caméra précise quand tu tiens L2 (parade), attaques instantanées.",
+    "w3|signes" to "pour The Witcher 3, les signes : déplacement et caméra précis pour viser les signes, L2 et R2 dosables sur une course longue.",
+    "w3|cheval" to "pour The Witcher 3, le cheval et l'exploration : déplacement vif, précis quand tu tiens L2, galop (R2) instantané.",
+    "swo|blaster" to "pour Star Wars Outlaws, les combats au blaster : déplacement vif, précis quand tu vises (L2), caméra vive qui devient précise en visée, tir instantané.",
+    "swo|infiltration" to "pour Star Wars Outlaws, l'infiltration : déplacement et caméra précis, visée et tir dosables sur une course longue.",
+    "swo|speeder" to "pour Star Wars Outlaws, le speeder : direction et caméra vives, précises quand tu tiens L2, accélération à fond immédiate.",
+    "horizon|archer" to "pour Horizon Forbidden West, l'arc : déplacement et visée précis pour toucher les points faibles, arc tendu (L2) dosable, tir précis sur une course longue.",
+    "horizon|melee" to "pour Horizon Forbidden West, la mêlée à la lance : déplacement et caméra vifs, précis quand tu tiens L2, attaques instantanées.",
+    "horizon|exploration" to "pour Horizon Forbidden West, l'exploration : déplacement et caméra vifs, précis quand tu tiens L2, R2 à fond immédiate.",
+    "kcd2|epee" to "pour Kingdom Come: Deliverance 2, le combat à l'épée : déplacement posé, caméra vive pour choisir la direction d'attaque et précise quand tu tiens L2 (parade), attaques instantanées.",
+    "kcd2|archer" to "pour Kingdom Come: Deliverance 2, l'arc : déplacement et visée précis, encore plus fins quand tu tiens L2 (arc bandé), décocher dosable.",
+    "kcd2|infiltration" to "pour Kingdom Come: Deliverance 2, l'infiltration : déplacement précis et lent, vif seulement quand tu pousses le stick droit pour fuir, caméra posée, précise quand tu tiens L2.",
     AntiBlocage.PACK to "pour F1 quand l'ABS et l'antipatinage du jeu sont coupés : sticks vifs comme le Compétitif, L2 qui monte progressivement sur toute la course (jamais 100 % dès le départ), R2 en course courte (100 % atteint à mi-course) avec une courbe très douce pour que l'accélération ne fasse pas partir la voiture en tête-à-queue, et un plafond sur le frein pour que les roues ne bloquent pas. À essayer en jeu.",
     "pierre" to "pack de posture pour Ghost of Tsushima, contre les épéistes : déplacement et caméra équilibrés pour lire les attaques et parer (L1), visée précise à l'arc. À la sélection du jeu, le stick droit prend la posture Pierre et tous les changements automatiques sont remplis avec elle (arc quand L2 est tenue).",
     "eau" to "pack de posture pour Ghost of Tsushima, contre les porteurs de bouclier : sticks vifs pour les enchaînements rapides qui brisent la garde. À la sélection du jeu, le stick droit prend la posture Eau et tous les changements automatiques sont remplis avec elle (arc quand L2 est tenue).",
@@ -150,13 +172,10 @@ internal val RESUMES_PACKS = mapOf(
     "voleur" to "pack spécial pour Dragon Age: The Veilguard, construit pour la classe Voleur (Duelliste, Saboteur, Sauteur de Voile) : stick gauche vif pour les esquives, stick droit vif pour suivre le duel et précis tant que R2 est tenue (arc, tir chargé), L2 instantanée pour les compétences, R2 en visée tendue qui devient instantanée quand L2 est tenue. À la sélection du jeu, le stick gauche prend « Esquive », le stick droit « Duel aux dagues » et R2 « Tir chargé à l'arc », et tous les changements automatiques sont remplis avec les techniques du voleur.",
     "piratage" to "pack spécial pour Cyberpunk 2077, construit pour le piratage (netrunner) : stick droit en visée fine pour choisir les cibles en mode scan (L1), stick gauche furtif, vif seulement quand tu pousses le stick droit pour fuir ; L2 en visée précise, R2 en tir dosé. À la sélection du jeu, le stick droit prend la technique « Scan et piratage rapide » et le stick gauche « Accroupi, déplacement furtif », et tous les changements automatiques sont remplis avec les techniques de piratage.",
     "tirs" to "pour EA FC 24, pris d'office à la sélection du jeu : tous les tirs se visent au stick gauche, donc visée précise de base ; les changements suivent l'inclinaison des sticks : le stick gauche devient vif quand le droit est poussé et inversement, le sprint de R2 devient progressif quand le stick gauche est incliné et dosé quand le droit l'est, L2 devient précise en jockey. Tous les menus sont remplis. Chaque technique de tir (normal, placé, piqué, puissant, extérieur du pied, bas, de précision, cadré) a aussi son préréglage de visée dans la carte « Action de chaque stick » (stick gauche).",
-    "competitif" to "créé de zéro pour ce jeu : sticks vifs aux courbes rapides, L2 et R2 réactives à course courte ; un état plus précis quand L2 est tenue (visée, jockey) ou quand l'autre stick est poussé. Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser.",
-    "precision" to "créé de zéro pour ce jeu : sticks précis aux courbes douces, gâchettes à course longue ; un cran plus vif seulement quand R2 est tenue ou quand l'autre stick est poussé. Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser.",
-    "tournoi" to "créé de zéro pour ce jeu : sticks vifs qui passent en précis quand L2 est tenue ou quand l'autre stick est poussé, L2 réactive, R2 instantanée qui devient plus contrôlée quand L2 est tenue (visée, jockey, parade). Forme de stick choisie pour chaque jeu : carré pour se déplacer, rond pour viser."
 )
 
 /**
- * Trois packs par jeu (compétitif, précision, tournoi) et un quatrième pour F1 seulement (sans ABS ni antipatinage), créés de zéro dans PresetsCrees (PACKS_CREES) : chaque stick et chaque gâchette a son réglage « c_pack »,
+ * Packs par usage, un par profil (PACKS_PAR_PROFIL), plus Sans aides pour F1 et Lune, Fantôme pour Ghost of Tsushima, créés de zéro dans PresetsCrees (PACKS_CREES) : chaque stick et chaque gâchette a son réglage « c_pack »,
  * aucun emplacement n'est vide, donc jamais le préréglage du jeu (voir PresetsCreesTest).
  */
 /** Le stick droit des packs de 2K26 est le réglage « tir infiniment précis » lui-même : c'est lui que la carte « Action de chaque stick » affiche et applique. */
