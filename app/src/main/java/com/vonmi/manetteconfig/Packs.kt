@@ -97,7 +97,7 @@ internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
 internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    val cle = "reglesPlus6_$pr"
+    val cle = "reglesPlus7_$pr"
     // Packs par usage (3.433) : les anciens choix de pack (Compétitif, Précision, Tournoi…) sont oubliés une fois, chaque profil reprend le pack de son profil
     // 3.437 : plus aucun coup rapide sur le stick gauche
     if (!prefs.getBoolean("coupGaucheEfface", false)) prefs.edit().apply { for (p in 0..2) remove("sCoup_${p}_0") }.putBoolean("coupGaucheEfface", true).apply()
@@ -242,6 +242,7 @@ internal fun MainActivity.suiviRaccourciF1(x: Float, y: Float) {
 internal const val SEUIL_COUP_RAPIDE = 80
 
 internal fun MainActivity.reglagesLesPlusRapides() {
-    getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
-        .putInt("vitesseAuto", 3).putInt("lissageAuto", 0).putInt("coupSeuil", SEUIL_COUP_RAPIDE).apply()
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    // Seuil calibré sur le geste du joueur : il est gardé
+    prefs.edit().putInt("vitesseAuto", 3).putInt("lissageAuto", 0).apply { if (!prefs.getBoolean("coupCalibre", false)) putInt("coupSeuil", SEUIL_COUP_RAPIDE) }.apply()
 }

@@ -119,11 +119,12 @@ internal val stickY = FloatArray(2)
 
 /** Règle du coup rapide d'un stick : celle de sa direction (sCoupDir_), sinon le coup rapide simple (sCoup_). */
 internal fun regleCoup(prefs: android.content.SharedPreferences, pr: Int, st: Int): String? =
-    (if (coupDouble[st]) prefs.getString("sCoup2_${pr}_$st", null) else null) ?: coupDiagonale[st].takeIf { it >= 4 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) }
+    (if (coupDouble[st]) prefs.getString("sCoup2_${pr}_$st", null) else null)
+        ?: (if (gachetteTenue[0]) prefs.getString("sCoupL2_${pr}_$st", null) else null) ?: coupDiagonale[st].takeIf { it >= 4 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) }
         ?: coupSecteur[st].takeIf { it >= 0 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) } ?: prefs.getString("sCoup_${pr}_$st", null)
 
 internal fun aUnCoupRapide(prefs: android.content.SharedPreferences, pr: Int, st: Int): Boolean =
-    prefs.contains("sCoup_${pr}_$st") || prefs.contains("sCoup2_${pr}_$st") || (0..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
+    prefs.contains("sCoup_${pr}_$st") || prefs.contains("sCoup2_${pr}_$st") || prefs.contains("sCoupL2_${pr}_$st") || (0..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
 internal val gachetteLongue = BooleanArray(2)
 internal val gachetteDouble = BooleanArray(2)
 private val gachetteAppui = LongArray(2)
@@ -137,7 +138,7 @@ internal const val COUP_DUREE_MS = 700L
 /** Tempo du coup rapide, un seul réglage pour tous les jeux (3.441) : durée du geste, durée du réglage, écart du double coup, seuil du geste. */
 internal val TEMPO_COUP = listOf(
     TempoCoup("coupGesteMs", "Durée du geste (aller-retour)", 150, 500, 300, "ms"),
-    TempoCoup("coupDureeMs", "Durée du réglage après le coup", 300, 2000, 700, "ms"),
+    TempoCoup("coupDureeMs", "Durée maximale du réglage après le coup (il revient plus tôt dès que le stick reste calme)", 300, 3000, 1500, "ms"),
     TempoCoup("coupDoubleMs", "Écart maximum du double coup", 200, 800, 400, "ms"),
     TempoCoup("coupSeuil", "Seuil du geste (le stick doit aller jusqu'à)", 70, 100, 90, "%")
 )
@@ -162,10 +163,15 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
         v.add(liveSlider(t.nom, t.min, t.max, tempoCoup(i), t.unite) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() })
     }
     v.add(body("Durée du geste : plus courte = seulement les pichenettes très sèches, plus longue = plus facile mais plus d'erreurs. " +
-        "Seuil : plus bas = le geste compte même sans aller au bout. Valeurs d'origine : 300 ms, 700 ms, 400 ms, 90 %."))
+        "Seuil : plus bas = le geste compte même sans aller au bout. Le réglage revient dès que le stick reste calme près du centre 0,3 s. Valeurs d'origine : 300 ms, 1500 ms, 400 ms, 90 %."))
+    v.add(Button(this).apply {
+        text = if (calibrageCoup) "Calibrage en cours : ${calibrageDurees.size} / $CALIBRAGE_NB (touche pour annuler)" else "🎯 Calibrer sur mon geste (10 coups rapides au stick droit)"
+        setOnClickListener { if (calibrageCoup) { calibrageCoup = false; setStreams(modeFor(currentTab)); rebuildKeepScroll() } else { commencerCalibrage(); rebuildKeepScroll() } }
+    })
+    if (prefs.getBoolean("coupCalibre", false)) v.add(body("Durée du geste et seuil calibrés sur ton geste : la sélection d'un jeu ne change plus le seuil."))
     v.add(Button(this).apply {
         text = "Remettre les valeurs d'origine"
-        setOnClickListener { prefs.edit().apply { TEMPO_COUP.forEach { remove(it.cle) } }.apply(); rebuildKeepScroll() }
+        setOnClickListener { prefs.edit().apply { TEMPO_COUP.forEach { remove(it.cle) } }.remove("coupCalibre").apply(); rebuildKeepScroll() }
     })
     return v
 }
@@ -199,8 +205,62 @@ internal fun MainActivity.suiviDirections(x: FloatArray, y: FloatArray) {
 }
 
 /** Coup rapide sur un stick (du repos à plus de 90 % et retour en moins de 0,3 s) : ce stick passe à sa règle pendant 0,7 s. */
+/** Amplitude brute de chaque stick et moment où il est devenu calme (moins de 10 %), pour la fin intelligente du coup rapide (3.444). */
+internal val stickAmplitude = FloatArray(2)
+private val calmeDepuis = LongArray(2)
+private val coupMax = FloatArray(2)
+
+/** Calibrage du coup rapide sur le geste du joueur (3.444) : dix coups rapides au stick droit, mesurés sans rien changer dans la manette. */
+internal var calibrageCoup = false
+internal val calibrageDurees = ArrayList<Long>()
+internal val calibragePics = ArrayList<Float>()
+internal const val CALIBRAGE_NB = 10
+
+/** Résultat du calibrage : durée du geste (plus long des gestes sans le plus lent, + 25 %) et seuil (pic le plus faible sans le plus faible, - 5 points). */
+internal fun resultatCalibrage(durees: List<Long>, pics: List<Float>): Pair<Int, Int> {
+    val d = durees.sorted(); val p = pics.sorted()
+    val duree = ((d.getOrElse(d.size - 2) { d.last() }) * 1.25).toInt().coerceIn(TEMPO_COUP[0].min, TEMPO_COUP[0].max)
+    val seuil = (Math.round((p.getOrElse(1) { p.first() }) * 100f) - 5).coerceIn(TEMPO_COUP[3].min, TEMPO_COUP[3].max)
+    return duree to seuil
+}
+
+private fun MainActivity.suiviCalibrage(a: Float, maintenant: Long) {
+    if (a < 0.2f) {
+        if (coupPic[1]) {
+            calibrageDurees.add(maintenant - coupDepart[1]); calibragePics.add(coupMax[1])
+            if (calibrageDurees.size >= CALIBRAGE_NB) finirCalibrage()
+            else toast("Coup rapide ${calibrageDurees.size} / $CALIBRAGE_NB")
+        }
+        coupPic[1] = false; coupDepart[1] = maintenant; coupMax[1] = 0f
+    } else {
+        if (a > coupMax[1]) coupMax[1] = a
+        if (a > 0.6f && maintenant - coupDepart[1] < 800L) coupPic[1] = true
+    }
+}
+
+internal fun MainActivity.commencerCalibrage() {
+    calibrageDurees.clear(); calibragePics.clear(); calibrageCoup = true
+    coupPic[1] = false
+    setStreams(modeFor(currentTab))
+    toast("Calibrage : donne $CALIBRAGE_NB coups rapides au stick droit, comme en jeu")
+}
+
+private fun MainActivity.finirCalibrage() {
+    calibrageCoup = false
+    val (duree, seuil) = resultatCalibrage(calibrageDurees, calibragePics)
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("coupGesteMs", duree).putInt("coupSeuil", seuil).putBoolean("coupCalibre", true).apply()
+    toast("Calibrage fini : geste $duree ms, seuil $seuil %")
+    setStreams(modeFor(currentTab))
+    rebuildKeepScroll()
+}
+
 private fun MainActivity.suiviCoups(brute: FloatArray) {
     val maintenant = System.currentTimeMillis()
+    for (s in 0..1) {
+        stickAmplitude[s] = brute[s]
+        if (brute[s] >= 0.1f) calmeDepuis[s] = 0L else if (calmeDepuis[s] == 0L) calmeDepuis[s] = maintenant
+    }
+    if (calibrageCoup) { suiviCalibrage(brute[1], maintenant); return }
     for (s in 0..1) {
         val a = brute[s]
         if (a < 0.2f) {
@@ -233,12 +293,26 @@ private fun MainActivity.coupDeStick(st: Int) {
     val jeton = ++coupJeton[st]
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
     val quoi = if (double) "double coup rapide" else "coup rapide ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}"
-    demanderStick(st, regle, "$quoi sur le stick $nom".replace("  ", " "))
+    demanderStick(st, regle, "$quoi${if (gachetteTenue[0] && prefs.contains("sCoupL2_${pr}_$st")) " (L2 tenue)" else ""} sur le stick $nom".replace("  ", " "))
+    finCoupIntelligente(st, jeton, maintenant, nom)
+}
+
+/**
+ * Fin intelligente (3.444) : le stick reprend son réglage quand tu as fini, c'est-à-dire quand il reste calme près du centre (moins de 10 % pendant 0,3 s),
+ * au plus tôt 0,3 s après le coup et au plus tard à la durée maximale réglée.
+ */
+internal const val FIN_MIN_MS = 300L
+internal const val FIN_CALME_MS = 300L
+
+private fun MainActivity.finCoupIntelligente(st: Int, jeton: Int, debut: Long, nom: String) {
     main.postDelayed({
         if (coupJeton[st] != jeton) return@postDelayed   // un autre coup rapide a suivi : c'est lui qui décide de la fin
+        val maintenant = System.currentTimeMillis()
+        val calme = calmeDepuis[st] != 0L && maintenant - calmeDepuis[st] >= FIN_CALME_MS
+        if (maintenant - debut < FIN_MIN_MS || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
         coupActif[st] = false; coupDouble[st] = false
         retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
-    }, coupDureeMs())
+    }, 50L)
 }
 
 /** Gâchette appuyée : double appui (deux appuis courts en moins de 0,35 s) tout de suite, appui long vérifié 0,6 s plus tard. */
@@ -283,7 +357,7 @@ internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: In
     for (d in 0..3) remove("sDir_${pr}_${d}_$side")
     for (d in 0..7) remove("sCoupDir_${pr}_${d}_$side")
     for (src in 0..1) remove("sLong_${pr}_${src}_$side")
-    return remove("sCoup_${pr}_$side").remove("sCoup2_${pr}_$side")
+    return remove("sCoup_${pr}_$side").remove("sCoup2_${pr}_$side").remove("sCoupL2_${pr}_$side")
 }
 
 /** Retire les règles ajoutées en 3.434 d'une gâchette. */

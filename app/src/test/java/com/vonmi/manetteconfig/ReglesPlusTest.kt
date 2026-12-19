@@ -55,7 +55,7 @@ class ReglesPlusTest {
 
     @Test
     fun leTempoDuCoupRapideGardeSesValeursDOrigine() {
-        assertEquals(listOf(300, 700, 400, 90), TEMPO_COUP.map { it.defaut })
+        assertEquals(listOf(300, 1500, 400, 90), TEMPO_COUP.map { it.defaut })
         for (t in TEMPO_COUP) assertTrue(t.cle, t.defaut in t.min..t.max)
     }
 
@@ -67,5 +67,20 @@ class ReglesPlusTest {
             for (t in v.drop(2)) assertEquals("$j $t", "precis", TECHNIQUES_JEUX.first { it.jeu == j && it.element == 1 && it.id == "tq_$t" }.base)
             assertTrue(TECHNIQUES_DOUBLE_COUP.containsKey(j to 1))
         }
+    }
+
+    @Test
+    fun leCalibrageSuitLeGesteSansLesExtremes() {
+        val (duree, seuil) = resultatCalibrage(listOf(120L, 140L, 150L, 160L, 170L, 180L, 190L, 200L, 210L, 600L), listOf(0.5f, 0.86f, 0.9f, 0.92f, 0.95f, 0.97f, 0.98f, 0.99f, 1f, 1f))
+        assertEquals("plus long sans le plus lent (210 ms) + 25 %", 262, duree)
+        assertEquals("pic le plus faible sans le plus faible (86 %) - 5", 81, seuil)
+        val (d2, s2) = resultatCalibrage(List(10) { 600L }, List(10) { 0.3f })
+        assertEquals(500, d2); assertEquals(70, s2)
+    }
+
+    @Test
+    fun enVisantLeCoupRapideResteVisePrecis() {
+        for ((k, t) in TECHNIQUES_COUP_L2) assertTrue("$k $t", TECHNIQUES_JEUX.any { it.jeu == k.first && it.element == 1 && it.id == "tq_$t" })
+        for (j in listOf("cp2077", "swo", "horizon")) assertEquals("precis", TECHNIQUES_JEUX.first { it.jeu == j && it.element == 1 && it.id == "tq_${TECHNIQUES_COUP_L2.getValue(j to 1)}" }.base)
     }
 }
