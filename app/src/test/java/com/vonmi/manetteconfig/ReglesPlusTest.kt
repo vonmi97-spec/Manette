@@ -144,4 +144,15 @@ class ReglesPlusTest {
         assertEquals(Curve.XBOX_INSTANT, courbeParFamille(TECHNIQUES_JEUX.first { it.jeu == "dav" && it.id == "tq_esquivesd" }))
         assertEquals(9, SEUILS_REGLES.size)
     }
+
+    @Test
+    fun uneRegleQuiSEmballeResserreSesPropresSeuils() {
+        assertEquals(listOf(Triple(1, 1, 100), Triple(1, 0, -5)), seuilsPourRegle("visée stabilisée"))
+        assertEquals(listOf(Triple(0, 2, -50)), seuilsPourRegle("double coup rapide sur le stick droit"))
+        assertEquals(listOf(Triple(0, 0, -25), Triple(0, 3, 3)), seuilsPourRegle("coup rapide vers la gauche sur le stick droit"))
+        assertTrue(seuilsPourRegle("tenue de L2").isEmpty())
+        // Les index visés existent
+        for (cle in listOf("visée stabilisée", "R2 à mi-course", "L2 écrasée", "R2 tenue longtemps", "L2 tapée deux fois", "après un tir (R2)"))
+            for ((l, i, _) in seuilsPourRegle(cle)) assertTrue(cle, i < (if (l == 0) TEMPO_COUP.size else SEUILS_REGLES.size))
+    }
 }

@@ -172,6 +172,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     })
     if (prefs.getBoolean("coupCalibre", false)) v.add(body("Durée du geste et seuil calibrés sur ton geste : la sélection d'un jeu ne change plus le seuil."))
     v.add(switchRow("Remettre le réglage de base après 3 s sans toucher la manette (pause, menu)", remiseInactiviteActive()) { c -> prefs.edit().putBoolean("remiseInactivite", c).apply() })
+    v.add(switchRow("Réglage automatique : le coup rapide apprend ton geste en jouant, et les seuils d'une règle qui s'emballe se resserrent seuls", reglageAutoActif()) { c -> prefs.edit().putBoolean("reglageAuto", c).apply() })
     v.add(Button(this).apply {
         text = "Remettre les valeurs d'origine"
         setOnClickListener { prefs.edit().apply { TEMPO_COUP.forEach { remove(it.cle) } }.remove("coupCalibre").apply(); rebuildKeepScroll() }
@@ -269,9 +270,11 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
     for (s in 0..1) {
         val a = brute[s]
         if (a < 0.2f) {
-            if (coupPic[s] && maintenant - coupDepart[s] < coupGesteMs()) coupDeStick(s)
+            if (coupPic[s] && maintenant - coupDepart[s] < coupGesteMs()) { if (s == 1) apprendreCoup(maintenant - coupDepart[s], coupMax[s]); coupDeStick(s) }
+            coupMax[s] = 0f
             coupPic[s] = false; coupDepart[s] = maintenant
-        } else if (a > coupSeuil() - 0.001f) { if (!coupPic[s]) { coupSecteur[s] = secteurStick(stickX[s], stickY[s]); coupDiagonale[s] = diagonaleStick(stickX[s], stickY[s]) }; coupPic[s] = true }
+        } else if (a > coupMax[s]) coupMax[s] = a
+        if (a >= 0.2f && a > coupSeuil() - 0.001f) { if (!coupPic[s]) { coupSecteur[s] = secteurStick(stickX[s], stickY[s]); coupDiagonale[s] = diagonaleStick(stickX[s], stickY[s]) }; coupPic[s] = true }
     }
 }
 
@@ -1249,6 +1252,7 @@ internal fun MainActivity.compterRegle(raison: String): Boolean {
         coupeesJusqua[cle] = maintenant + COUPURE_MS
         q.clear()
         noterJournal("Règle", cle, "coupée 30 s : plus de $EMBALLEMENT_PAR_MINUTE déclenchements par minute", false)
+        resserrerSeuil(cle)
         return false
     }
     return true
@@ -1304,4 +1308,57 @@ internal fun MainActivity.journalEtReglesViews(): List<View> {
         listOf(label("Sticks")) + liste("ordreStick", SOURCES_STICK) + listOf(label("Gâchettes")) + liste("ordreGachette", SOURCES_GACHETTE) +
         listOf(Button(this).apply { text = "Remettre l'ordre d'origine"; setOnClickListener { prefs.edit().remove("ordreStick").remove("ordreGachette").apply(); rebuildKeepScroll() } })))
     return v
+}
+
+
+/* ------------------------------------------------------------------ 3.458 : tout automatique ------------------------------------------------------------------ */
+
+/** Réglage automatique (allumé par défaut) : les seuils se resserrent d'eux-mêmes quand une règle s'emballe, et le coup rapide apprend ton geste en jouant. */
+internal fun MainActivity.reglageAutoActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("reglageAuto", true)
+
+/** Seuil à resserrer pour une règle qui s'emballe : (liste, index, pas). Liste 0 = tempo du coup rapide, 1 = seuils des règles. */
+internal fun seuilsPourRegle(cle: String): List<Triple<Int, Int, Int>> = when {
+    cle.contains("visée stabilisée") -> listOf(Triple(1, 1, 100), Triple(1, 0, -5))
+    cle.contains("mi-course") -> listOf(Triple(1, 2, 5), Triple(1, 3, -5))
+    cle.contains("écrasée") -> listOf(Triple(1, 4, -15))
+    cle.contains("tenue longtemps") -> listOf(Triple(1, 5, 100))
+    cle.contains("tapée deux fois") -> listOf(Triple(1, 6, -50))
+    cle.contains("double coup rapide") -> listOf(Triple(0, 2, -50))
+    cle.contains("coup rapide") -> listOf(Triple(0, 0, -25), Triple(0, 3, 3))
+    cle.contains("après un tir") -> listOf(Triple(1, 7, -100))
+    else -> emptyList()
+}
+
+/** Resserre d'un cran les seuils de la règle qui s'emballe (dans leurs limites) et le note au journal. */
+internal fun MainActivity.resserrerSeuil(cle: String) {
+    if (!reglageAutoActif()) return
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val ed = prefs.edit()
+    val faits = ArrayList<String>()
+    for ((liste, i, pas) in seuilsPourRegle(cle)) {
+        val t = if (liste == 0) TEMPO_COUP[i] else SEUILS_REGLES[i]
+        val avant = prefs.getInt(t.cle, t.defaut).coerceIn(t.min, t.max)
+        val apres = (avant + pas).coerceIn(t.min, t.max)
+        if (apres != avant) { ed.putInt(t.cle, apres); faits.add("${t.nom} : $avant → $apres ${t.unite}") }
+    }
+    ed.apply()
+    if (faits.isNotEmpty()) noterJournal("Réglage auto", cle, faits.joinToString(" ; "), false)
+}
+
+/** Coup rapide appris en jouant : les 20 derniers coups rapides détectés recalculent la durée du geste et le seuil (comme le calibrage), en continu. */
+private val coupsAppris = ArrayList<Pair<Long, Float>>()
+internal const val APPRENTISSAGE_NB = 20
+
+private fun MainActivity.apprendreCoup(duree: Long, pic: Float) {
+    if (!reglageAutoActif()) return
+    coupsAppris.add(duree to pic)
+    if (coupsAppris.size < APPRENTISSAGE_NB) return
+    val (d, s) = resultatCalibrage(coupsAppris.map { it.first }, coupsAppris.map { it.second })
+    coupsAppris.clear()
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val avantD = tempoCoup(0); val avantS = tempoCoup(3)
+    // Pas de grand saut : au plus 50 ms et 5 points par mise à jour
+    val nd = d.coerceIn(avantD - 50, avantD + 50); val ns = s.coerceIn(avantS - 5, avantS + 5)
+    prefs.edit().putInt("coupGesteMs", nd).putInt("coupSeuil", ns).putBoolean("coupCalibre", true).apply()
+    if (nd != avantD || ns != avantS) noterJournal("Réglage auto", "coup rapide appris en jouant", "geste $avantD → $nd ms, seuil $avantS → $ns %", false)
 }
