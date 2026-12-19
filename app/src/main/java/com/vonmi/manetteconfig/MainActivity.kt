@@ -371,7 +371,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         bleStateText?.text = state
         // Manette pas prête : le profil actif est inconnu, la prochaine lecture sera une connexion ; plus de notification périmée
         if (!scuf.ready) { scufActive = null; retirerNotifProfil() }
-        scuf.suivreProfil = scuf.ready && notifProfilActif()
+        scuf.suivreProfil = scuf.ready   // 3.445 : toujours suivi (lecture seule), les changements automatiques suivent le profil actif
         refreshHeader()
         if (currentTab == 0) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 200) }
         if (!scuf.ready) streaming = 0

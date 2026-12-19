@@ -24,7 +24,7 @@ internal fun MainActivity.notifProfilActif(): Boolean =
 /** Interrupteur des réglages : allume ou coupe la notification et le suivi du profil. */
 internal fun MainActivity.reglerNotifProfil(on: Boolean) {
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("notifProfil", on).apply()
-    scuf.suivreProfil = on && scuf.ready
+    scuf.suivreProfil = scuf.ready
     if (on) demanderNotifs() else retirerNotifProfil()
     majMaintien()
 }
@@ -49,7 +49,7 @@ internal fun MainActivity.demanderNotifs() {
 /**
  * Réponse de la manette à la lecture du profil actif (0x0D). Tant que le profil ne change pas, rien ne bouge.
  * Première lecture après la connexion : l'écran suit le profil actif, et la notification de connexion part.
- * Changement ensuite (bouton de profil de la manette) : le profil édité dans l'appli ne change pas, la notification part.
+ * Changement ensuite (bouton de profil de la manette) : le profil réglé par l'appli suit (3.445), la notification part.
  */
 internal fun MainActivity.profilActifRecu(nouveau: Int) {
     val avant = scufActive
@@ -63,8 +63,11 @@ internal fun MainActivity.profilActifRecu(nouveau: Int) {
         refreshHeader()
         if (currentTab != 5) showTab(currentTab)
     } else {
+        // 3.445 : le profil réglé par l'appli (et ses changements automatiques) suit le profil choisi sur la manette ;
+        // avant, l'appli continuait d'écrire sur l'ancien profil et la notification ne correspondait pas à ce qui changeait.
+        if (!jeuTousEnCours) { scufProfile = nouveau; readConfig(nouveau); dejaLu = true }
         refreshHeader()
-        scheduleRefresh()
+        if (currentTab != 5) showTab(currentTab) else scheduleRefresh()
     }
     if (!notifProfilActif()) return
     if (connexion) demanderNotifs()

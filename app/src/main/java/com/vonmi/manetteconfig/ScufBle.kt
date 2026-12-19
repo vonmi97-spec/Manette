@@ -288,11 +288,19 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     /** Vrai quand l'appli veut savoir si le profil change sur la manette (notification de profil). */
     var suivreProfil = false
 
-    /** Lecture seule du profil actif (code 0x0D) toutes les 10 s, seulement quand plus rien n'attend d'être envoyé : aucune écriture dans la manette. */
+    /**
+     * Lecture seule du profil actif (code 0x0D), aucune écriture dans la manette. 3.445 : toutes les 2 s quand rien n'attend ; si la file est occupée
+     * (changements automatiques en continu), la lecture passe quand même dans la file au bout de 4 s, pour que le profil suivi ne reste jamais en retard.
+     */
+    private var dernierSuiviProfil = 0L
     private val suiviProfil = object : Runnable {
         override fun run() {
-            if (ready && suivreProfil && inactif() && !lectureEnCours) send(ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(ScufProtocol.ACTIVE_PROFILE)))
-            main.postDelayed(this, 10_000)
+            val maintenant = System.currentTimeMillis()
+            if (ready && suivreProfil && !lectureEnCours && (inactif() || maintenant - dernierSuiviProfil >= 4_000)) {
+                dernierSuiviProfil = maintenant
+                send(ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(ScufProtocol.ACTIVE_PROFILE)))
+            }
+            main.postDelayed(this, 2_000)
         }
     }
 
