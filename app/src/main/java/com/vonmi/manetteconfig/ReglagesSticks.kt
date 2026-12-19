@@ -298,7 +298,9 @@ internal val GESTES_PAR_DECLENCHEUR = listOf(
     "sCoupDir_PR_0" to "geste_feinteavant", "sCoupDir_PR_1" to "geste_rateauarriere", "sCoupDir_PR_2" to "geste_passement", "sCoupDir_PR_3" to "geste_passementinv",
     "sCoup2_PR" to "geste_rateauxrapides",  // double coup rapide (3.440) : râteaux rapides
     // Rotations (3.466) : quart de tour = passements, demi-tour = elastico et hocus pocus
-    "sRot_PR_0" to "geste_passement", "sRot_PR_1" to "geste_passementinv", "sRot_PR_2" to "geste_elastico", "sRot_PR_3" to "geste_hocuspocus"
+    "sRot_PR_0" to "geste_passement", "sRot_PR_1" to "geste_passementinv", "sRot_PR_2" to "geste_elastico", "sRot_PR_3" to "geste_hocuspocus",
+    // Coup rapide en diagonale (3.468) : ↖ ↗ ↙ ↘
+    "sCoupDir_PR_4" to "geste_roulette", "sCoupDir_PR_5" to "geste_arcenciel", "sCoupDir_PR_6" to "geste_rateau", "sCoupDir_PR_7" to "geste_pivot"
 )
 
 

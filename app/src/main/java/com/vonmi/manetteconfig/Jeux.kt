@@ -938,6 +938,45 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("dav", 1, "tq_camera", "Caméra et verrouillage (R3)", "equilibre"),
     TechniqueJeu("dav", 1, "tq_cible", "Changer de cible (stick droit ← ou →)", "reactif"),
     TechniqueJeu("dav", 1, "tq_esquivesd", "Esquive parfaite (coup rapide au stick droit)", "reactif"),
+    // 3.468 : techniques du coup rapide en 8 directions au stick droit (↑ ↓ ← → ↖ ↗ ↙ ↘)
+    TechniqueJeu("cp2077", 1, "tq_dirtete", "Visée tête (coup rapide ↑)", "precis"),
+    TechniqueJeu("cp2077", 1, "tq_dirretour", "Retournement vers l'ennemi derrière (coup rapide ↓)", "reactif"),
+    TechniqueJeu("cp2077", 1, "tq_dirhautg", "Cible en hauteur à gauche (coup rapide ↖)", "precis"),
+    TechniqueJeu("cp2077", 1, "tq_dirhautd", "Cible en hauteur à droite (coup rapide ↗)", "precis"),
+    TechniqueJeu("cp2077", 1, "tq_dirreplig", "Repli à couvert à gauche (coup rapide ↙)", "reactif"),
+    TechniqueJeu("cp2077", 1, "tq_dirreplid", "Repli à couvert à droite (coup rapide ↘)", "equilibre"),
+    TechniqueJeu("swo", 1, "tq_dirtete", "Visée tête (coup rapide ↑)", "precis"),
+    TechniqueJeu("swo", 1, "tq_dirretour", "Retournement vers l'ennemi derrière (coup rapide ↓)", "reactif"),
+    TechniqueJeu("swo", 1, "tq_dirhautg", "Cible en hauteur à gauche (coup rapide ↖)", "precis"),
+    TechniqueJeu("swo", 1, "tq_dirhautd", "Cible en hauteur à droite (coup rapide ↗)", "precis"),
+    TechniqueJeu("swo", 1, "tq_dirreplig", "Repli à couvert à gauche (coup rapide ↙)", "reactif"),
+    TechniqueJeu("swo", 1, "tq_dirreplid", "Repli à couvert à droite (coup rapide ↘)", "equilibre"),
+    TechniqueJeu("horizon", 1, "tq_dirtete", "Visée tête (coup rapide ↑)", "precis"),
+    TechniqueJeu("horizon", 1, "tq_dirretour", "Retournement vers l'ennemi derrière (coup rapide ↓)", "reactif"),
+    TechniqueJeu("horizon", 1, "tq_dirhautg", "Cible en hauteur à gauche (coup rapide ↖)", "precis"),
+    TechniqueJeu("horizon", 1, "tq_dirhautd", "Cible en hauteur à droite (coup rapide ↗)", "precis"),
+    TechniqueJeu("horizon", 1, "tq_dirreplig", "Repli à couvert à gauche (coup rapide ↙)", "reactif"),
+    TechniqueJeu("horizon", 1, "tq_dirreplid", "Repli à couvert à droite (coup rapide ↘)", "equilibre"),
+    TechniqueJeu("w3", 1, "tq_dirdevant", "Cible devant (coup rapide ↑)", "precis"),
+    TechniqueJeu("w3", 1, "tq_dirretour", "Retournement vers l'ennemi derrière (coup rapide ↓)", "reactif"),
+    TechniqueJeu("w3", 1, "tq_dircibleg", "Cible à gauche (coup rapide ←)", "equilibre"),
+    TechniqueJeu("w3", 1, "tq_dircibled", "Cible à droite (coup rapide →)", "equilibre"),
+    TechniqueJeu("w3", 1, "tq_dirhautg", "Ennemi en hauteur à gauche (coup rapide ↖)", "precis"),
+    TechniqueJeu("w3", 1, "tq_dirhautd", "Ennemi en hauteur à droite (coup rapide ↗)", "precis"),
+    TechniqueJeu("w3", 1, "tq_dirflancg", "Ennemi sur le flanc gauche (coup rapide ↙)", "reactif"),
+    TechniqueJeu("w3", 1, "tq_dirflancd", "Ennemi sur le flanc droit (coup rapide ↘)", "equilibre"),
+    TechniqueJeu("got", 1, "tq_dirdevant", "Cible devant (coup rapide ↑)", "precis"),
+    TechniqueJeu("got", 1, "tq_dirretour", "Retournement vers l'ennemi derrière (coup rapide ↓)", "reactif"),
+    TechniqueJeu("got", 1, "tq_dircibleg", "Cible à gauche (coup rapide ←)", "equilibre"),
+    TechniqueJeu("got", 1, "tq_dircibled", "Cible à droite (coup rapide →)", "equilibre"),
+    TechniqueJeu("got", 1, "tq_dirhautg", "Ennemi en hauteur à gauche (coup rapide ↖)", "precis"),
+    TechniqueJeu("got", 1, "tq_dirhautd", "Ennemi en hauteur à droite (coup rapide ↗)", "precis"),
+    TechniqueJeu("got", 1, "tq_dirflancg", "Ennemi sur le flanc gauche (coup rapide ↙)", "reactif"),
+    TechniqueJeu("got", 1, "tq_dirflancd", "Ennemi sur le flanc droit (coup rapide ↘)", "equilibre"),
+    TechniqueJeu("dav", 1, "tq_dirhautg", "Ennemi en hauteur à gauche (coup rapide ↖)", "precis"),
+    TechniqueJeu("dav", 1, "tq_dirhautd", "Ennemi en hauteur à droite (coup rapide ↗)", "precis"),
+    TechniqueJeu("dav", 1, "tq_dirflancg", "Ennemi sur le flanc gauche (coup rapide ↙)", "reactif"),
+    TechniqueJeu("dav", 1, "tq_dirflancd", "Ennemi sur le flanc droit (coup rapide ↘)", "equilibre"),
     // Visée stabilisée (3.456) : L2 tenue et stick droit immobile, réglage ultra-fin pour l'ajustement final
     TechniqueJeu("cp2077", 1, "tq_stabilisee", "Visée stabilisée (ajustement final, ultra-fin)", "precis"),
     TechniqueJeu("swo", 1, "tq_stabilisee", "Visée stabilisée (ajustement final, ultra-fin)", "precis"),
@@ -1328,11 +1367,14 @@ internal val TECHNIQUES_COUP_DIRECTION: Map<Pair<String, Int>, List<String>> = m
     // KCD2 : haut, bas, gauche, droite, puis les diagonales haut-gauche, haut-droite, bas-gauche, bas-droite (étoile de combat, 3.439)
     ("kcd2" to 1) to "estoc direction feinte feinte hautegauche hautedroite bassegauche bassedroite".split(" "),
     // Tireurs (3.443) : coup rapide ← ou → = retournement vers un ennemi, puis visée précise ; haut et bas (« - ») gardent le coup rapide simple
-    ("cp2077" to 1) to "- - pistolet pistolet".split(" "),
-    ("swo" to 1) to "- - blaster blaster".split(" "),
-    ("horizon" to 1) to "- - arc arc".split(" "),
-    // Veilguard (3.453) : coup rapide au stick droit dans n'importe quel sens = Esquive parfaite, dans tous les packs
-    ("dav" to 1) to "esquivesd esquivesd esquivesd esquivesd".split(" ")
+    // 3.468 : 8 directions ; ← et → gardent le retournement puis visée précise (3.443)
+    ("cp2077" to 1) to "dirtete dirretour pistolet pistolet dirhautg dirhautd dirreplig dirreplid".split(" "),
+    ("swo" to 1) to "dirtete dirretour blaster blaster dirhautg dirhautd dirreplig dirreplid".split(" "),
+    ("horizon" to 1) to "dirtete dirretour arc arc dirhautg dirhautd dirreplig dirreplid".split(" "),
+    // Veilguard (3.453) : ↑ ↓ ← → = Esquive parfaite dans tous les packs ; diagonales (3.468) = ennemi en hauteur ou sur le flanc
+    ("dav" to 1) to "esquivesd esquivesd esquivesd esquivesd dirhautg dirhautd dirflancg dirflancd".split(" "),
+    ("w3" to 1) to "dirdevant dirretour dircibleg dircibled dirhautg dirhautd dirflancg dirflancd".split(" "),
+    ("got" to 1) to "dirdevant dirretour dircibleg dircibled dirhautg dirhautd dirflancg dirflancd".split(" ")
 )
 
 /** Double coup rapide au stick droit (3.440, essai) : KCD2 ici, FC 24 et NBA 2K26 dans GESTES_ et TIRS_PAR_DECLENCHEUR. */
@@ -1357,7 +1399,7 @@ internal val TECHNIQUES_COUP_PACK: Map<Triple<String, Int, String>, String> = ma
     Triple("dav", 1, "esquive") to "esquivesd"
 )
 internal val TECHNIQUES_COUP_DIRECTION_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
-    Triple("dav", 1, "esquive") to "esquivesd esquivesd esquivesd esquivesd".split(" ")
+    Triple("dav", 1, "esquive") to "esquivesd esquivesd esquivesd esquivesd dirhautg dirhautd dirflancg dirflancd".split(" ")
 )
 
 /** Visée stabilisée, stick droit (3.456). */

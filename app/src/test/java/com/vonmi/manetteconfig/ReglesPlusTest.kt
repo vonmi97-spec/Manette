@@ -251,4 +251,11 @@ class ReglesPlusTest {
             when (classeTechnique(t)) { "precis" -> assertTrue("$k $v", v <= 0.40); "reactif" -> assertTrue("$k $v", v >= 0.60); else -> assertTrue("$k $v", v in 0.36..0.60) }
         }
     }
+
+    @Test
+    fun chaqueJeuAHuitDirectionsDeCoupRapideAuStickDroit() {
+        for (j in listOf("cp2077", "swo", "horizon", "dav", "w3", "got", "kcd2")) assertEquals(j, 8, TECHNIQUES_COUP_DIRECTION.getValue(j to 1).size)
+        assertTrue(GESTES_PAR_DECLENCHEUR.map { it.first }.containsAll((0..7).map { "sCoupDir_PR_$it" }))
+        assertTrue(TIRS_PAR_DECLENCHEUR.map { it.first }.containsAll((0..7).map { "sCoupDir_PR_$it" }))
+    }
 }
