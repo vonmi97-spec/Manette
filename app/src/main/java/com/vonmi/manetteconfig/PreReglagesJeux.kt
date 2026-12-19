@@ -167,6 +167,7 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
         jeuTousEnCours = false
         if (scuf.ready) readConfig(scufProfile)
         saveState(); refreshHeader(); toast(message); rebuildKeepScroll()
+        rafraichirNotifProfil()
     }
     // Attend la fin des écritures du profil en cours : plus d'étape planifiée (zones, contrôle, pack), plus rien à envoyer et tout relu, deux fois de suite
     fun attendre(debut: Long, minimum: Long, maximum: Long, calmes: Int = 0, suite: () -> Unit) {

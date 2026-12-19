@@ -234,3 +234,14 @@ internal fun MainActivity.testerNotifProfil() {
     toast("La notification arrive dans 5 secondes : verrouille l'écran")
     main.postDelayed({ notifierProfil(scufActive ?: scufProfile, false, null) }, 5000)
 }
+
+
+/**
+ * Remet à jour la notification du profil actif sans attendre un changement de profil (3.448) : après un changement de pack ou un jeu appliqué,
+ * elle montrait encore l'ancien pack, puisqu'elle ne partait qu'à la connexion et au changement de profil.
+ */
+internal fun MainActivity.rafraichirNotifProfil() {
+    val pr = scufActive ?: return
+    if (!notifProfilActif() || !scuf.ready) return
+    notifierProfil(pr, false, null)
+}

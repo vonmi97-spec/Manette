@@ -64,7 +64,10 @@ internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
     jeuReglageInterne(jeuAjusteAuPack(g, pk))
     remplirReglesSticks(g, pk)
     // Le pack part dès que les réglages de base sont écrits, relus et contrôlés (au plus tard 8,5 s après, comme avant avec 2 s de marge)
-    etapeEcriture(600L, 8500L, apresLesAutres = true) { if (jeuReglageActif(g, pr)) packAppliquer(g, pk) }
+    etapeEcriture(600L, 8500L, apresLesAutres = true) {
+        if (jeuReglageActif(g, pr)) packAppliquer(g, pk)
+        if (!jeuTousEnCours) rafraichirNotifProfil()   // 3.448 : la notification montre le nouveau pack
+    }
 }
 
 /**
