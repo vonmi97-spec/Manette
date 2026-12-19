@@ -782,6 +782,9 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
             }
         }
     }
+    // 3.459 : hors F1, une gâchette ne change plus avec les mouvements des sticks (poussé, relâché, à fond, deux sticks) : la caméra ou le déplacement
+    // la faisaient basculer sans arrêt ; elle ne suit plus que les gâchettes (l'autre tenue, appui long, écrasée, mi-course, double appui)
+    if (raison == null && jeu != null) sansReglesSticksPourGachette(prefs, ed, pr, side, jeu.id)
     val pct = profil?.course ?: courseObjectif(a.objectif)
     val cote = if (side == 0) "L2" else "R2"
     val nomA = if (jeu != null && raison == null) (reglage?.nom ?: nomActionJeu(jeu.id, side, a)) else nomAction(side, a)
@@ -1361,4 +1364,16 @@ private fun MainActivity.apprendreCoup(duree: Long, pic: Float) {
     val nd = d.coerceIn(avantD - 50, avantD + 50); val ns = s.coerceIn(avantS - 5, avantS + 5)
     prefs.edit().putInt("coupGesteMs", nd).putInt("coupSeuil", ns).putBoolean("coupCalibre", true).apply()
     if (nd != avantD || ns != avantS) noterJournal("Réglage auto", "coup rapide appris en jouant", "geste $avantD → $nd ms, seuil $avantS → $ns %", false)
+}
+
+
+/* ------------------------------------------------------------------ 3.459 ------------------------------------------------------------------ */
+
+/** Jeux où une gâchette suit encore les sticks : F1, où braquer change vraiment le besoin au frein et à l'accélérateur. */
+internal val JEUX_GACHETTE_SUIT_STICKS = setOf("f1")
+
+internal fun sansReglesSticksPourGachette(prefs: android.content.SharedPreferences, ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String) {
+    if (jeuId in JEUX_GACHETTE_SUIT_STICKS) return
+    for (src in 0..1) ed.remove("gPousse_${pr}_${src}_$side").remove("gRepos_${pr}_${src}_$side").remove("gFond_${pr}_${src}_$side")
+    ed.remove("gDeuxSticks_${pr}_$side")
 }

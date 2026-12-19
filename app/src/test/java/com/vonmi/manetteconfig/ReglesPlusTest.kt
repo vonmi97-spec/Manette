@@ -155,4 +155,14 @@ class ReglesPlusTest {
         for (cle in listOf("visée stabilisée", "R2 à mi-course", "L2 écrasée", "R2 tenue longtemps", "L2 tapée deux fois", "après un tir (R2)"))
             for ((l, i, _) in seuilsPourRegle(cle)) assertTrue(cle, i < (if (l == 0) TEMPO_COUP.size else SEUILS_REGLES.size))
     }
+
+    @Test
+    fun aucuneEsquiveAuStickGauche() {
+        val packs = PACKS_CREES.map { it.jeu to it.id } + JEUX_REGLAGE.map { it.id to null }
+        for ((jeu, pack) in packs) techniqueDefaut(jeu, 0, pack)?.let { assertTrue("$jeu $pack : $it", !estEsquive(it)) }
+        for ((k, v) in TECHNIQUES_AUTO_STICK) if (k.second == 0) for (t in v) assertTrue("${k.first} $t", !estEsquive(sansEsquiveGauche(k.first, t)))
+        for ((k, v) in TECHNIQUES_AUTO_STICK_PACK) if (k.second == 0) for (t in v) assertTrue("$k $t", !estEsquive(sansEsquiveGauche(k.first, t)))
+        assertEquals("tq_combat", techniqueDefaut("dav", 0, "voleur"))
+        assertTrue(estEsquive("tq_esquivesd"))
+    }
 }

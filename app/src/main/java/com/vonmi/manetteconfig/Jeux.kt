@@ -1063,7 +1063,8 @@ internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor,
     TECHNIQUES_DOUBLE_COUP[jeuId to side]?.let { ed.putString("sCoup2_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     (pack?.let { TECHNIQUES_COUP_DIRECTION_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_COUP_DIRECTION[jeuId to side])?.forEachIndexed { d, x -> if (x != "-") ed.putString("sCoupDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
     TECHNIQUES_LONGUE_STICK[jeuId to side]?.forEachIndexed { src, x -> ed.putString("sLong_${pr}_${src}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
-    val t = pack?.let { TECHNIQUES_AUTO_STICK_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_STICK[jeuId to side] ?: return
+    val t = (pack?.let { TECHNIQUES_AUTO_STICK_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_STICK[jeuId to side] ?: return)
+        .map { if (side == 0) sansEsquiveGauche(jeuId, it) else it }
     val cles = listOf("sTient_${pr}_0_$side", "sRelache_${pr}_0_$side", "sTient_${pr}_1_$side", "sRelache_${pr}_1_$side", "sDeux_${pr}_$side",
         "sPousse_${pr}_$side", "sRepos_${pr}_$side", "sFond_${pr}_$side", "sDeuxSticks_${pr}_$side")
     for (i in cles.indices) ed.putString(cles[i], cleTechnique(jeuId, "tq_${t[i]}", pack))
@@ -1224,7 +1225,18 @@ internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<S
 
 /** Technique de base d'un élément pour un pack : celle du pack spécial s'il en a une, sinon celle du jeu. */
 internal fun techniqueDefaut(jeuId: String, element: Int, pack: String?): String? =
-    pack?.let { TECHNIQUE_DEFAUT_PACK[Triple(jeuId, element, it)] } ?: TECHNIQUE_DEFAUT[jeuId to element]
+    (pack?.let { TECHNIQUE_DEFAUT_PACK[Triple(jeuId, element, it)] } ?: TECHNIQUE_DEFAUT[jeuId to element])?.let { if (element == 0) sansEsquiveGauche(jeuId, it) else it }
+
+/** 3.459 : aucune esquive au stick gauche (il déplace le personnage) ; une technique d'esquive y est remplacée par le déplacement du jeu. */
+internal val FAMILLE_ESQUIVE = listOf("esquive", "roulade", "dash", "pasvoile")
+internal fun estEsquive(tech: String): Boolean = FAMILLE_ESQUIVE.any { tech.removePrefix("tq_").contains(it) }
+
+internal fun sansEsquiveGauche(jeuId: String, tech: String): String {
+    if (!estEsquive(tech)) return tech
+    val remplacant = TECHNIQUE_DEFAUT[jeuId to 0]?.takeIf { !estEsquive(it) }
+        ?: TECHNIQUES_JEUX.firstOrNull { it.jeu == jeuId && it.element == 0 && !estEsquive(it.id) }?.id ?: return tech
+    return if (tech.startsWith("tq_")) remplacant else remplacant.removePrefix("tq_")
+}
 
 
 /** Pack spécial : techniques des menus de changement automatique d'une gâchette (même ordre que TECHNIQUES_AUTO_GACHETTE). */
