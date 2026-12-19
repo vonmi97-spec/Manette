@@ -955,9 +955,41 @@ private val TECHNIQUES_ULTRA_FINES = setOf("tq_stabilisee", "tq_sniper", "tq_arc
 /** Nouvelles courbes de l'appli par objectif : précis = caténaire (quartique pour la visée très fine), équilibré = smootherstep, vif = hyperbole. */
 internal fun formesTechniqueStick(t: TechniqueJeu): List<Curve> = when {
     t.id in TECHNIQUES_ULTRA_FINES -> listOf(Curve.QUARTIQUE)
-    t.base == "precis" -> listOf(Curve.CATENAIRE)
-    t.base == "reactif" -> listOf(Curve.HYPERBOLE)
-    else -> listOf(Curve.SMOOTHERSTEP)
+    else -> courbeParFamille(t)?.let { listOf(it) } ?: when (t.base) {
+        "precis" -> listOf(Curve.CATENAIRE)
+        "reactif" -> listOf(Curve.HYPERBOLE)
+        else -> listOf(Curve.SMOOTHERSTEP)
+    }
+}
+
+/**
+ * Courbe propre à la famille de la technique (3.457), toujours dans la classe de son objectif :
+ * vif — esquives instantanées (Xbox instant), feintes, duels et cibles (Gauss cumulée, vif mais contrôlé au départ), directions d'attaque (racine cubique) ;
+ * équilibré — caméras (coda, arrivée douce), déplacements montés et conduite (logistique) ;
+ * précis — visées (Enhanced+), furtivité, sauts et escalade (Xbox delayed, sans faux départ).
+ */
+internal fun courbeParFamille(t: TechniqueJeu): Curve? {
+    val id = t.id.removePrefix("tq_")
+    fun a(vararg mots: String) = mots.any { id.contains(it) }
+    return when (t.base) {
+        "reactif" -> when {
+            a("esquive", "roulade", "dash", "pasvoile") -> Curve.XBOX_INSTANT
+            a("feinte", "duel", "cible", "melee", "contre") -> Curve.GAUSS_CUMULEE
+            a("direction", "hautegauche", "hautedroite", "bassegauche", "bassedroite") -> Curve.RACINE_CUBIQUE
+            else -> null
+        }
+        "equilibre" -> when {
+            a("cam") -> Curve.CODA
+            a("sprint", "speeder", "voiture", "moto", "monture", "ablette", "galop") -> Curve.LOGISTIQUE
+            else -> null
+        }
+        "precis" -> when {
+            a("pistolet", "viser", "visee") -> Curve.ENHANCED_PLUS
+            a("furtif", "saut", "escalade", "herbes") -> Curve.XBOX_DELAYED
+            else -> null
+        }
+        else -> null
+    }
 }
 
 /** Nouvelles courbes par action de gâchette : tir = hyperbole, visée = Gauss cumulée, frein = logistique, accélération progressive = smootherstep, pleine = racine cubique. */

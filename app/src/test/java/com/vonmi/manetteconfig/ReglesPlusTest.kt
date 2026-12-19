@@ -122,4 +122,26 @@ class ReglesPlusTest {
         for ((k, t) in TECHNIQUES_VITE_GACHETTE + TECHNIQUES_MI_GACHETTE) assertTrue("$k $t", existe(k.first, k.second + 2, t))
         for ((k, _) in TECHNIQUES_STABLE) assertEquals(listOf(Curve.QUARTIQUE), formesTechniqueStick(TECHNIQUES_JEUX.first { it.jeu == k.first && it.element == 1 && it.id == "tq_stabilisee" }))
     }
+
+    @Test
+    fun lOrdreDesPrioritesSeModifieSansPerdreDeSource() {
+        val ordre = SOURCES_STICK.map { it.first }
+        val monte = monterSource(ordre, "stable")
+        assertEquals(ordre.size, monte.size)
+        assertEquals(ordre.indexOf("stable") - 1, monte.indexOf("stable"))
+        assertEquals(ordre, monterSource(ordre, ordre.first()))
+    }
+
+    @Test
+    fun chaqueFamilleGardeLaClasseDeSonObjectif() {
+        val vifs = setOf(Curve.XBOX_INSTANT, Curve.GAUSS_CUMULEE, Curve.RACINE_CUBIQUE)
+        val equilibres = setOf(Curve.CODA, Curve.LOGISTIQUE)
+        val precis = setOf(Curve.ENHANCED_PLUS, Curve.XBOX_DELAYED)
+        for (t in TECHNIQUES_JEUX.filter { it.element < 2 }) {
+            val c = courbeParFamille(t) ?: continue
+            when (t.base) { "reactif" -> assertTrue(t.id, c in vifs); "equilibre" -> assertTrue(t.id, c in equilibres); else -> assertTrue(t.id, c in precis) }
+        }
+        assertEquals(Curve.XBOX_INSTANT, courbeParFamille(TECHNIQUES_JEUX.first { it.jeu == "dav" && it.id == "tq_esquivesd" }))
+        assertEquals(9, SEUILS_REGLES.size)
+    }
 }

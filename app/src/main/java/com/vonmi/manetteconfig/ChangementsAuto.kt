@@ -334,7 +334,7 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
     val maintenant = System.currentTimeMillis()
     val nom = if (s == 0) "L2" else "R2"
     gachetteAppui[s] = maintenant
-    if (gachetteAppuiCourt[s] && maintenant - gachetteLacheeA[s] < DOUBLE_MS) {
+    if (gachetteAppuiCourt[s] && maintenant - gachetteLacheeA[s] < seuilRegle(6)) {
         gachetteDouble[s] = true
         prefs.getString("gDouble_${pr}_$s", null)?.let { demanderAction(s, it, "$nom tapée deux fois") }
     }
@@ -345,7 +345,7 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
         val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val prof = scufProfile
         if (!gachetteDouble[s]) p.getString("gLong_${prof}_$s", null)?.let { demanderAction(s, it, "$nom tenue longtemps") }
         for (st in 0..1) p.getString("sLong_${prof}_${s}_$st", null)?.let { demanderStick(st, it, "$nom tenue longtemps") }
-    }, LONGUE_MS)
+    }, seuilRegle(5))
 }
 
 /** Gâchette lâchée : fin de l'appui long et du double appui ; elle et les sticks concernés reprennent leur réglage. */
@@ -440,17 +440,24 @@ private fun MainActivity.suiviGachettesSeules() {
 internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    if (stickAFond[st]) prefs.getString("sFond_${pr}_$st", null)?.let { return it }
-    if (coupActif[st]) regleCoup(prefs, pr, st)?.let { return it }
-    if (coupCroise[st]) prefs.getString("sCoupAutre_${pr}_$st", null)?.let { return it }
-    if (apresTirActif[st]) prefs.getString("sApresTir_${pr}_$st", null)?.let { return it }
-    if (stableActif[st]) prefs.getString("sStable_${pr}_$st", null)?.let { return it }
-    if (stickDirection[st] >= 0) prefs.getString("sDir_${pr}_${stickDirection[st]}_$st", null)?.let { return it }
-    for (src in 0..1) if (gachetteLongue[src]) prefs.getString("sLong_${pr}_${src}_$st", null)?.let { return it }
-    if (gachetteTenue[0] && gachetteTenue[1]) prefs.getString("sDeux_${pr}_$st", null)?.let { return it }
-    if (deuxSticksPousses) prefs.getString("sDeuxSticks_${pr}_$st", null)?.let { return it }
-    for (src in 0..1) if (gachetteTenue[src]) prefs.getString("sTient_${pr}_${src}_$st", null)?.let { return it }
-    if (autreStickPousse[1 - st]) prefs.getString("sPousse_${pr}_$st", null)?.let { return it }
+    // 3.457 : ordre de priorité réglable (onglet Joysticks, « Priorités des règles »)
+    for (source in ordreSources(prefs, "ordreStick", SOURCES_STICK.map { it.first })) {
+        val r = when (source) {
+            "fond" -> if (stickAFond[st]) prefs.getString("sFond_${pr}_$st", null) else null
+            "coup" -> if (coupActif[st]) regleCoup(prefs, pr, st) else null
+            "croise" -> if (coupCroise[st]) prefs.getString("sCoupAutre_${pr}_$st", null) else null
+            "apresTir" -> if (apresTirActif[st]) prefs.getString("sApresTir_${pr}_$st", null) else null
+            "stable" -> if (stableActif[st]) prefs.getString("sStable_${pr}_$st", null) else null
+            "direction" -> if (stickDirection[st] >= 0) prefs.getString("sDir_${pr}_${stickDirection[st]}_$st", null) else null
+            "longue" -> (0..1).firstNotNullOfOrNull { src -> if (gachetteLongue[src]) prefs.getString("sLong_${pr}_${src}_$st", null) else null }
+            "deux" -> if (gachetteTenue[0] && gachetteTenue[1]) prefs.getString("sDeux_${pr}_$st", null) else null
+            "deuxSticks" -> if (deuxSticksPousses) prefs.getString("sDeuxSticks_${pr}_$st", null) else null
+            "tient" -> (0..1).firstNotNullOfOrNull { src -> if (gachetteTenue[src]) prefs.getString("sTient_${pr}_${src}_$st", null) else null }
+            "pousse" -> if (autreStickPousse[1 - st]) prefs.getString("sPousse_${pr}_$st", null) else null
+            else -> null
+        }
+        if (r != null) return r
+    }
     return null
 }
 
@@ -458,14 +465,20 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
 internal fun MainActivity.gachetteGardee(c: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    if (gachetteDouble[c]) prefs.getString("gDouble_${pr}_$c", null)?.let { return it }
-    if (gachetteVite[c]) prefs.getString("gVite_${pr}_$c", null)?.let { return it }
-    if (gachetteMi[c]) prefs.getString("gMi_${pr}_$c", null)?.let { return it }
-    if (gachetteLongue[c]) prefs.getString("gLong_${pr}_$c", null)?.let { return it }
-    for (src in 0..1) if (stickAFond[src]) prefs.getString("gFond_${pr}_${src}_$c", null)?.let { return it }
-    if (deuxSticksPousses) prefs.getString("gDeuxSticks_${pr}_$c", null)?.let { return it }
-    if (gachetteTenue[1 - c]) prefs.getString("tient_${pr}_${1 - c}", null)?.let { return it }
-    for (src in 0..1) if (autreStickPousse[src]) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { return it }
+    for (source in ordreSources(prefs, "ordreGachette", SOURCES_GACHETTE.map { it.first })) {
+        val r = when (source) {
+            "double" -> if (gachetteDouble[c]) prefs.getString("gDouble_${pr}_$c", null) else null
+            "vite" -> if (gachetteVite[c]) prefs.getString("gVite_${pr}_$c", null) else null
+            "mi" -> if (gachetteMi[c]) prefs.getString("gMi_${pr}_$c", null) else null
+            "longue" -> if (gachetteLongue[c]) prefs.getString("gLong_${pr}_$c", null) else null
+            "fond" -> (0..1).firstNotNullOfOrNull { src -> if (stickAFond[src]) prefs.getString("gFond_${pr}_${src}_$c", null) else null }
+            "deuxSticks" -> if (deuxSticksPousses) prefs.getString("gDeuxSticks_${pr}_$c", null) else null
+            "tient" -> if (gachetteTenue[1 - c]) prefs.getString("tient_${pr}_${1 - c}", null) else null
+            "pousse" -> (0..1).firstNotNullOfOrNull { src -> if (autreStickPousse[src]) prefs.getString("gPousse_${pr}_${src}_$c", null) else null }
+            else -> null
+        }
+        if (r != null) return r
+    }
     return null
 }
 
@@ -539,6 +552,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 
 /** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
 internal fun MainActivity.demanderStick(side: Int, id: String, raison: String) {
+    if (!compterRegle(raison)) return
     fileAuto.ajouter(DemandeAuto(true, side, id, raison))
     appliquerVoulues()
 }
@@ -606,6 +620,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
 
 /** Demande l'action pour une gâchette : elle entre dans la file des changements automatiques, un changement part à la fois (pause selon la vitesse choisie). */
 internal fun MainActivity.demanderAction(side: Int, id: String, raison: String) {
+    if (!compterRegle(raison)) return
     fileAuto.ajouter(DemandeAuto(false, side, id, raison))
     appliquerVoulues()
 }
@@ -666,9 +681,11 @@ internal fun MainActivity.appliquerVoulues() {
             if (prefs.getString("sigStick_${pr}_${d.side}", null) == signatureStick(d.side, rg.action, rg.jeu?.id, rg.reglage?.id)) {
                 prefs.edit().putString("valeurStick_${pr}_${d.side}", d.id).apply()
                 dernierChangementStick = "${if (d.side == 0) "stick gauche" else "stick droit"} → ${rg.reglage?.nom ?: rg.action} à ${heure()} (${d.raison}, réglage identique : rien écrit)"
+                noterJournal(if (d.side == 0) "Stick gauche" else "Stick droit", d.raison, rg.reglage?.nom ?: rg.action, false)
                 continue
             }
             dernierAuto = now
+            noterJournal(if (d.side == 0) "Stick gauche" else "Stick droit", d.raison, rg.reglage?.nom ?: rg.action, true)
             actionStickAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
         } else {
             val rg = regleGachetteDe(d.id, d.side)
@@ -677,9 +694,11 @@ internal fun MainActivity.appliquerVoulues() {
             if (prefs.getString("sigGachette_${pr}_${d.side}", null) == signatureGachette(d.side, rg.action, rg.jeu?.id, rg.reglage?.id)) {
                 prefs.edit().putString("valeurGachette_${pr}_${d.side}", d.id).apply()
                 dernierChangementGachette = "${if (d.side == 0) "L2" else "R2"} → ${rg.reglage?.nom ?: rg.action} à ${heure()} (${d.raison}, réglage identique : rien écrit)"
+                noterJournal(if (d.side == 0) "L2" else "R2", d.raison, rg.reglage?.nom ?: rg.action, false)
                 continue
             }
             dernierAuto = now
+            noterJournal(if (d.side == 0) "L2" else "R2", d.raison, rg.reglage?.nom ?: rg.action, true)
             actionGachetteAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
         }
         if (!fileAuto.estVide()) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, pauseAutoMs()) }
@@ -1074,15 +1093,15 @@ private fun MainActivity.suiviStable(a: Float, maintenant: Long) {
     val pr = scufProfile
     val regle = prefs.getString("sStable_${pr}_$st", null) ?: return
     if (stableActif[st]) {
-        if (a > 0.45f || !gachetteTenue[0]) {
+        if (a > seuilRegle(0) / 100f + 0.10f || !gachetteTenue[0]) {
             stableActif[st] = false; stableDepuis[st] = 0L
             retourStick(st)?.let { demanderStick(st, it, "fin de la visée stabilisée") }
         }
         return
     }
-    if (!gachetteTenue[0] || a > 0.35f) { stableDepuis[st] = 0L; return }
+    if (!gachetteTenue[0] || a > seuilRegle(0) / 100f) { stableDepuis[st] = 0L; return }
     if (stableDepuis[st] == 0L) { stableDepuis[st] = maintenant; return }
-    if (maintenant - stableDepuis[st] >= STABLE_MS) { stableActif[st] = true; demanderStick(st, regle, "visée stabilisée (L2 tenue, stick droit immobile)") }
+    if (maintenant - stableDepuis[st] >= seuilRegle(1)) { stableActif[st] = true; demanderStick(st, regle, "visée stabilisée (L2 tenue, stick droit immobile)") }
 }
 
 private fun MainActivity.suiviVitesseEtMiCourse(s: Int, brute: Float, lissee: Float) {
@@ -1096,7 +1115,7 @@ private fun MainActivity.suiviVitesseEtMiCourse(s: Int, brute: Float, lissee: Fl
         if (gachetteVite[s]) { gachetteVite[s] = false; retourGachette(s)?.let { demanderAction(s, it, "$nom relâchée") } }
     } else {
         if (departDix[s] == 0L) departDix[s] = maintenant
-        if (!gachetteVite[s] && brute > 0.90f && maintenant - departDix[s] < VITE_MS) {
+        if (!gachetteVite[s] && brute > 0.90f && maintenant - departDix[s] < seuilRegle(4)) {
             prefs.getString("gVite_${pr}_$s", null)?.let { gachetteVite[s] = true; gachetteMi[s] = false; demanderAction(s, it, "$nom écrasée") }
         }
     }
@@ -1104,10 +1123,10 @@ private fun MainActivity.suiviVitesseEtMiCourse(s: Int, brute: Float, lissee: Fl
     val regleMi = prefs.getString("gMi_${pr}_$s", null)
     if (regleMi == null || gachetteVite[s]) { miDepuis[s] = 0L; return }
     if (gachetteMi[s]) {
-        if (lissee < 0.20f || lissee > 0.80f) { gachetteMi[s] = false; miDepuis[s] = 0L; retourGachette(s)?.let { demanderAction(s, it, "$nom sortie de mi-course") } }
+        if (lissee < seuilRegle(2) / 100f - 0.10f || lissee > seuilRegle(3) / 100f + 0.10f) { gachetteMi[s] = false; miDepuis[s] = 0L; retourGachette(s)?.let { demanderAction(s, it, "$nom sortie de mi-course") } }
         return
     }
-    if (lissee in 0.30f..0.70f) {
+    if (lissee in seuilRegle(2) / 100f..seuilRegle(3) / 100f) {
         if (miDepuis[s] == 0L) miDepuis[s] = maintenant
         else if (maintenant - miDepuis[s] >= MI_MS) { gachetteMi[s] = true; demanderAction(s, regleMi, "$nom à mi-course") }
     } else miDepuis[s] = 0L
@@ -1125,7 +1144,7 @@ private fun MainActivity.apresTir() {
             if (jeton != apresTirJeton) return@postDelayed
             apresTirActif[st] = false
             retourStick(st)?.let { demanderStick(st, it, "fin de l'après-tir") }
-        }, APRES_TIR_MS)
+        }, seuilRegle(7))
     }
 }
 
@@ -1140,7 +1159,7 @@ private fun MainActivity.activite() {
 
 private fun MainActivity.verifierInactivite() {
     if (inactiviteFaite || !scuf.ready) { boucleInactivite = false; return }
-    if (System.currentTimeMillis() - derniereActivite < INACTIVITE_MS || gachetteTenue.any { it }) { main.postDelayed({ verifierInactivite() }, 500L); return }
+    if (System.currentTimeMillis() - derniereActivite < seuilRegle(8) || gachetteTenue.any { it }) { main.postDelayed({ verifierInactivite() }, 500L); return }
     boucleInactivite = false
     inactiviteFaite = true
     if (!remiseInactiviteActive()) return
@@ -1150,4 +1169,139 @@ private fun MainActivity.verifierInactivite() {
         gachetteLongue[i] = false; gachetteDouble[i] = false; gachetteVite[i] = false; gachetteMi[i] = false }
     for (st in 0..1) prefs.getString("sRetour_${pr}_$st", null)?.let { demanderStick(st, it, "3 s sans toucher la manette : réglage de base") }
     for (c in 0..1) prefs.getString("gRetour_${pr}_$c", null)?.let { demanderAction(c, it, "3 s sans toucher la manette : réglage de base") }
+}
+
+
+/* ------------------------------------------------------------------ 3.457 ------------------------------------------------------------------ */
+
+/** Seuils des règles, réglables (un réglage pour tous les jeux). */
+internal val SEUILS_REGLES = listOf(
+    TempoCoup("stableSeuil", "Visée stabilisée : stick droit sous", 20, 60, 35, "%"),
+    TempoCoup("stableMs", "Visée stabilisée : immobile pendant", 200, 1000, 400, "ms"),
+    TempoCoup("miBas", "Mi-course : à partir de", 10, 50, 30, "%"),
+    TempoCoup("miHaut", "Mi-course : jusqu'à", 50, 90, 70, "%"),
+    TempoCoup("viteMs", "Gâchette écrasée : en moins de", 50, 250, 100, "ms"),
+    TempoCoup("longMs", "Gâchette tenue longtemps : après", 300, 1200, 600, "ms"),
+    TempoCoup("doubleGMs", "Gâchette tapée deux fois : écart maximum", 200, 600, 350, "ms"),
+    TempoCoup("apresTirMs", "Après un tir : pendant", 200, 1500, 500, "ms"),
+    TempoCoup("inactiviteMs", "Réglage de base après (sans toucher la manette)", 1000, 10000, 3000, "ms")
+)
+
+internal fun MainActivity.seuilRegle(i: Int): Long {
+    val t = SEUILS_REGLES[i]
+    return getSharedPreferences("etat", Context.MODE_PRIVATE).getInt(t.cle, t.defaut).coerceIn(t.min, t.max).toLong()
+}
+
+/** Sources qui peuvent tenir un stick ou une gâchette sur une règle, dans l'ordre de priorité par défaut. */
+internal val SOURCES_STICK = listOf(
+    "fond" to "Ce stick à fond", "coup" to "Coup rapide", "croise" to "Coup rapide de l'autre stick", "apresTir" to "Après un tir",
+    "stable" to "Visée stabilisée", "direction" to "Direction du stick", "longue" to "L2 ou R2 tenue longtemps", "deux" to "L2 + R2 ensemble",
+    "deuxSticks" to "Deux sticks poussés", "tient" to "L2 ou R2 tenue", "pousse" to "Autre stick poussé"
+)
+internal val SOURCES_GACHETTE = listOf(
+    "double" to "Tapée deux fois", "vite" to "Écrasée d'un coup", "mi" to "À mi-course", "longue" to "Tenue longtemps",
+    "fond" to "Un stick à fond", "deuxSticks" to "Deux sticks poussés", "tient" to "L'autre gâchette tenue", "pousse" to "Un stick poussé"
+)
+
+/** Ordre enregistré (les sources inconnues sont écartées, les nouvelles ajoutées à la fin). */
+internal fun ordreSources(prefs: android.content.SharedPreferences, cle: String, defaut: List<String>): List<String> {
+    val l = prefs.getString(cle, null)?.split(",")?.filter { it in defaut }.orEmpty()
+    return l + defaut.filter { it !in l }
+}
+
+/** Monte une source d'un cran dans l'ordre de priorité. */
+internal fun monterSource(ordre: List<String>, source: String): List<String> {
+    val i = ordre.indexOf(source)
+    if (i <= 0) return ordre
+    return ordre.toMutableList().also { it[i] = it[i - 1]; it[i - 1] = source }
+}
+
+/** Journal des 30 derniers changements automatiques. */
+internal class EntreeJournal(val heure: String, val element: String, val raison: String, val cible: String, val ecrit: Boolean)
+internal val journalAuto = ArrayDeque<EntreeJournal>()
+internal const val JOURNAL_MAX = 30
+
+internal fun MainActivity.noterJournal(element: String, raison: String, cible: String, ecrit: Boolean) {
+    journalAuto.addFirst(EntreeJournal(heure(), element, raison, cible, ecrit))
+    while (journalAuto.size > JOURNAL_MAX) journalAuto.removeLast()
+}
+
+/** Statistiques par règle (raison du changement) : total et déclenchements de la dernière minute. Une règle qui s'emballe est coupée 30 s. */
+internal val statsTotal = HashMap<String, Int>()
+private val statsMinute = HashMap<String, ArrayDeque<Long>>()
+private val coupeesJusqua = HashMap<String, Long>()
+internal const val EMBALLEMENT_PAR_MINUTE = 40
+internal const val COUPURE_MS = 30_000L
+
+/** Clé de statistique : la raison sans les détails qui changent (direction précise, etc. restent : ce sont des règles différentes). */
+internal fun cleRegle(raison: String): String = raison.substringBefore(" (").trim()
+
+/** Compte un déclenchement ; faux si la règle est coupée parce qu'elle s'emballe. */
+internal fun MainActivity.compterRegle(raison: String): Boolean {
+    val cle = cleRegle(raison)
+    val maintenant = System.currentTimeMillis()
+    coupeesJusqua[cle]?.let { if (maintenant < it) return false else coupeesJusqua.remove(cle) }
+    statsTotal[cle] = (statsTotal[cle] ?: 0) + 1
+    val q = statsMinute.getOrPut(cle) { ArrayDeque() }
+    q.addLast(maintenant)
+    while (q.isNotEmpty() && maintenant - q.first() > 60_000L) q.removeFirst()
+    if (q.size > EMBALLEMENT_PAR_MINUTE && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("couperEmballees", true)) {
+        coupeesJusqua[cle] = maintenant + COUPURE_MS
+        q.clear()
+        noterJournal("Règle", cle, "coupée 30 s : plus de $EMBALLEMENT_PAR_MINUTE déclenchements par minute", false)
+        return false
+    }
+    return true
+}
+
+internal fun parMinute(cle: String): Int {
+    val q = statsMinute[cle] ?: return 0
+    val maintenant = System.currentTimeMillis()
+    return q.count { maintenant - it <= 60_000L }
+}
+
+/** Écrans : journal, statistiques, seuils, priorités (onglet Joysticks). */
+internal fun MainActivity.journalEtReglesViews(): List<View> {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val v = ArrayList<View>()
+    fun rep(titre: String, contenu: List<View>) = repliable(titre, contenu, ouvert = false)
+    // Journal
+    val lignes = if (journalAuto.isEmpty()) "Aucun changement automatique depuis l'ouverture de l'appli."
+        else journalAuto.joinToString("\n") { e -> "${e.heure} · ${e.element} → ${e.cible} (${e.raison})${if (e.ecrit) "" else " · rien écrit"}" }
+    v.add(rep("📜 Journal des changements automatiques (${journalAuto.size})", listOf(body(lignes),
+        Button(this).apply { text = "Actualiser"; setOnClickListener { rebuildKeepScroll() } },
+        Button(this).apply { text = "Effacer le journal et les statistiques"; setOnClickListener { journalAuto.clear(); statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear(); rebuildKeepScroll() } }
+    )))
+    // Statistiques
+    val tri = statsTotal.entries.sortedByDescending { it.value }.take(12)
+    val texteStats = if (tri.isEmpty()) "Pas encore de statistiques." else tri.joinToString("\n") { (cle, n) ->
+        val pm = parMinute(cle)
+        "$cle : $n fois, $pm la dernière minute" + when { coupeesJusqua.containsKey(cle) -> " · COUPÉE (s'emballe)"; pm > EMBALLEMENT_PAR_MINUTE / 2 -> " · fréquente"; else -> "" }
+    }
+    v.add(rep("📊 Statistiques des règles", listOf(body(texteStats),
+        switchRow("Couper 30 s une règle qui part plus de $EMBALLEMENT_PAR_MINUTE fois par minute", prefs.getBoolean("couperEmballees", true)) { c -> prefs.edit().putBoolean("couperEmballees", c).apply() },
+        body("Les règles jamais déclenchées n'apparaissent pas : si une règle que tu attends manque après une partie, c'est qu'elle ne s'est jamais déclenchée.")
+    )))
+    // Seuils
+    val seuils = ArrayList<View>()
+    for (i in SEUILS_REGLES.indices) { val t = SEUILS_REGLES[i]
+        seuils.add(liveSlider(t.nom, t.min, t.max, seuilRegle(i).toInt(), t.unite) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() }) }
+    seuils.add(Button(this).apply { text = "Remettre les seuils d'origine"; setOnClickListener { prefs.edit().apply { SEUILS_REGLES.forEach { remove(it.cle) } }.apply(); rebuildKeepScroll() } })
+    v.add(rep("🎚️ Seuils des règles (tous les jeux)", seuils))
+    // Priorités
+    fun liste(cle: String, sources: List<Pair<String, String>>): List<View> {
+        val ordre = ordreSources(prefs, cle, sources.map { it.first })
+        return ordre.mapIndexed { i, id ->
+            val nom = sources.first { it.first == id }.second
+            Button(this).apply {
+                text = "${i + 1}. $nom" + if (i > 0) "   ⬆" else ""
+                isAllCaps = false
+                setOnClickListener { if (i > 0) { prefs.edit().putString(cle, monterSource(ordre, id).joinToString(",")).apply(); rebuildKeepScroll() } }
+            }
+        }
+    }
+    v.add(rep("🔢 Priorités des règles", listOf(body("Quand plusieurs règles sont actives en même temps, la première de la liste décide. Touche une règle pour la monter d'un cran.")) +
+        listOf(label("Sticks")) + liste("ordreStick", SOURCES_STICK) + listOf(label("Gâchettes")) + liste("ordreGachette", SOURCES_GACHETTE) +
+        listOf(Button(this).apply { text = "Remettre l'ordre d'origine"; setOnClickListener { prefs.edit().remove("ordreStick").remove("ordreGachette").apply(); rebuildKeepScroll() } })))
+    return v
 }
