@@ -1222,7 +1222,7 @@ internal val TECHNIQUES_DIRECTION: Map<Pair<String, Int>, List<String>> = mapOf(
 
 /** Coup rapide (aller-retour) sur le stick droit seulement : le stick gauche sert à déplacer le personnage, il n'a jamais de coup rapide (3.437). */
 internal val TECHNIQUES_COUP: Map<Pair<String, Int>, String> = mapOf(
-    ("kcd2" to 1) to "feinte", ("w3" to 1) to "cible", ("dav" to 1) to "cible", ("cp2077" to 1) to "melee", ("got" to 1) to "duel",
+    ("kcd2" to 1) to "feinte", ("w3" to 1) to "cible", ("dav" to 1) to "esquivesd", ("cp2077" to 1) to "melee", ("got" to 1) to "duel",
     ("horizon" to 1) to "focus", ("swo" to 1) to "adrenaline"   // 3.435 : stick droit d'Horizon et d'Outlaws
 )
 
@@ -1256,8 +1256,8 @@ internal val TECHNIQUES_COUP_DIRECTION: Map<Pair<String, Int>, List<String>> = m
     ("cp2077" to 1) to "- - pistolet pistolet".split(" "),
     ("swo" to 1) to "- - blaster blaster".split(" "),
     ("horizon" to 1) to "- - arc arc".split(" "),
-    // Veilguard (3.451) : coup rapide ← ou → = changer de cible, ↑ et ↓ gardent le coup rapide simple
-    ("dav" to 1) to "- - cible cible".split(" ")
+    // Veilguard (3.453) : coup rapide au stick droit dans n'importe quel sens = Esquive parfaite, dans tous les packs
+    ("dav" to 1) to "esquivesd esquivesd esquivesd esquivesd".split(" ")
 )
 
 /** Double coup rapide au stick droit (3.440, essai) : KCD2 ici, FC 24 et NBA 2K26 dans GESTES_ et TIRS_PAR_DECLENCHEUR. */

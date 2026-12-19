@@ -107,4 +107,11 @@ class ReglesPlusTest {
         assertTrue(reglagesSticksTechniquesPacks().any { it.jeu == "dav" && it.side == 1 && it.id == "tq_esquivesd__esquive" })
         for (k in TECHNIQUES_COUP_PACK.keys + TECHNIQUES_COUP_DIRECTION_PACK.keys) assertEquals("stick droit seulement", 1, k.second)
     }
+
+    @Test
+    fun tousLesPacksDeVeilguardOntLEsquiveAuCoupRapideDuStickDroit() {
+        assertEquals("esquivesd", TECHNIQUES_COUP["dav" to 1])
+        assertEquals(List(4) { "esquivesd" }, TECHNIQUES_COUP_DIRECTION["dav" to 1])
+        for (p in PACKS_CREES.filter { it.jeu == "dav" }) assertTrue(p.id, reglagesSticksTechniquesPacks().any { it.jeu == "dav" && it.side == 1 && it.id == "tq_esquivesd__${p.id}" })
+    }
 }
