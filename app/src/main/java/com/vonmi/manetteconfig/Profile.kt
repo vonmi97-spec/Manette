@@ -25,7 +25,7 @@ enum class Curve(val label: String) {
     LOGARITHMIC("Logarithmique"),
     STEPPED("Par paliers"),
     // Essais : formes non publiées par Coda, choisies pour tester. Ne pas considérer comme identiques.
-    ENHANCED("Enhanced"),
+    ENHANCED("Enhanced (parabole semi-cubique)"),
     ENHANCED_PLUS("Enhanced +"),
     ENHANCED_PRO("Enhanced Pro"),
     CODA("Coda"),
@@ -46,7 +46,9 @@ enum class Curve(val label: String) {
     // Essais 3.374 : courbes de Bézier cubiques (0,0)-(1/3,p)-(2/3,q)-(1,1) à plateau central : départ vif, presque plat au milieu, montée vive à la fin.
     PLATEAU_NET("Plateau net"),
     PLATEAU_MOYEN("Plateau moyen"),
-    PLATEAU_LEGER("Plateau léger");
+    PLATEAU_LEGER("Plateau léger"),
+    // Essai 3.426 : cissoïde de Dioclès y = √(x³ / (2 − x)), de (0,0) à (1,1) : départ très doux, fin très raide (pente 2,5 à fond, plus marquée que la quartique au début).
+    CISSOIDE("Cissoïde");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -75,6 +77,7 @@ enum class Curve(val label: String) {
         PLATEAU_NET -> bezier(x, 1.0f, 0.10f)
         PLATEAU_MOYEN -> bezier(x, 0.8f, 0.30f)
         PLATEAU_LEGER -> bezier(x, 0.6f, 0.40f)
+        CISSOIDE -> sqrt(x * x * x / (2f - x))
     }
 
     private companion object {
