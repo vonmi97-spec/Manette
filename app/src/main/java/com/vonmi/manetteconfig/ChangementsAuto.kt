@@ -62,6 +62,18 @@ internal val ALPHAS_LISSAGE = floatArrayOf(1f, 0.5f, 0.25f)
 private val gachetteLissee = FloatArray(2)
 private val stickLisse = FloatArray(2)
 
+/** Filtre médian sur les 3 dernières mesures (gâchettes 0-1, sticks 2-3) : une mesure isolée fausse (pic Bluetooth) est écartée, au prix d'une mesure de retard. */
+private val dernieresMesures = Array(4) { FloatArray(3) }
+
+/** Médiane des 3 dernières mesures de l'entrée [i], après y avoir ajouté [v]. */
+internal fun mediane3(i: Int, v: Float): Float {
+    val m = dernieresMesures[i]
+    m[0] = m[1]; m[1] = m[2]; m[2] = v
+    return medianeDe3(m[0], m[1], m[2])
+}
+
+internal fun medianeDe3(a: Float, b: Float, c: Float): Float = maxOf(minOf(a, b), minOf(maxOf(a, b), c))
+
 /** Applique le lissage exponentiel simple : α = 1 rend la valeur brute. */
 internal fun lisser(precedente: Float, nouvelle: Float, alpha: Float): Float = alpha * nouvelle + (1f - alpha) * precedente
 
@@ -108,7 +120,9 @@ internal fun MainActivity.suiviGachettes() {
 private fun MainActivity.suiviGachettesSeules() {
     val alpha = alphaLissage()
     for (s in 0..1) {
-        gachetteLissee[s] = lisser(gachetteLissee[s], gachetteVal[s], alpha)
+        // Filtre médian (pics isolés écartés) puis lissage exponentiel ; sans lissage, la valeur brute
+        val brute = if (alpha >= 1f) gachetteVal[s] else mediane3(s, gachetteVal[s])
+        gachetteLissee[s] = lisser(gachetteLissee[s], brute, alpha)
         val v = gachetteLissee[s]
         val tenue = v > 0.35f
         val lachee = v < 0.10f
@@ -157,7 +171,7 @@ internal fun MainActivity.gachetteGardee(c: Int): String? {
 internal fun MainActivity.suiviSticks(brute: FloatArray) {
     // Lecture lissée (lissage exponentiel simple) : c'est elle qui décide des changements automatiques des sticks
     val alpha = alphaLissage()
-    for (s in 0..1) stickLisse[s] = lisser(stickLisse[s], brute[s], alpha)
+    for (s in 0..1) stickLisse[s] = lisser(stickLisse[s], if (alpha >= 1f) brute[s] else mediane3(2 + s, brute[s]), alpha)
     val amplitude = floatArrayOf(stickLisse[0], stickLisse[1])
     suiviSticksAutre(amplitude)
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
@@ -315,7 +329,7 @@ internal fun MainActivity.vitesseAutoViews(): List<View> {
         rebuildKeepScroll()
     }, body(info), label("Lissage des changements automatiques"), spinner(NIVEAUX_LISSAGE, getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("lissageAuto", 1).coerceIn(0, 2)) { k ->
         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("lissageAuto", k).apply()
-    }, body("Lisse la lecture de L2, R2 et des sticks qui déclenche les changements automatiques (lissage exponentiel simple), pour qu'un réglage ne bascule pas en boucle quand tu restes juste à la limite. La réponse de la manette n'est pas touchée. Plus c'est fort, plus le changement arrive un peu plus tard."))
+    }, body("Lisse la lecture de L2, R2 et des sticks qui déclenche les changements automatiques (filtre médian qui écarte les mesures isolées fausses, puis lissage exponentiel simple), pour qu'un réglage ne bascule pas en boucle quand tu restes juste à la limite. La réponse de la manette n'est pas touchée. Plus c'est fort, plus le changement arrive un peu plus tard."))
 }
 
 internal fun MainActivity.appliquerVoulues() {
