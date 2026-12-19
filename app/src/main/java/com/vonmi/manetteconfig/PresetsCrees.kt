@@ -40,7 +40,7 @@ private val TIR_INFINI = EtatStick(PRECIS, TirInfiniPrecis.FORMES)
 internal val PACKS_CREES: List<PackCree> = listOf(
     // ----- EA FC 24 : dribble au stick gauche, feintes au droit, jockey L2, sprint R2 (le dribble fin de R2 pendant un geste a été essayé en jeu) -----
     PackCree("fc24", "dribble", "Dribble",
-        sg = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(EQUI, Curve.CODA), autre = st(PRECIS, Curve.CATENAIRE)),
+        sg = StickCree(st(EQUI, Curve.HYB_DRIBBLE), l2 = st(EQUI, Curve.CODA), autre = st(PRECIS, Curve.CATENAIRE)),   // 3.467 : dribble contrôlé puis explosif
         sd = StickCree(st(VIF, Curve.HYPERBOLE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE)),
         r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PLUS), stickD = ga("accelfin", 75, Curve.ENHANCED_PRO))),
@@ -120,7 +120,7 @@ internal val PACKS_CREES: List<PackCree> = listOf(
     // ----- NBA 2K26 : dribble et défense au stick gauche, mouvements et tir au stick droit, protection L2, sprint R2 -----
     // NBA 2K26 refait (3.449) : trois packs neufs, le stick droit garde le tir infiniment précis dans les trois ; stick gauche et gâchettes propres à chaque rôle
     PackCree("nba2k26", "nbameneur", "Meneur (dribble)",
-        sg = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(EQUI, Curve.LOGISTIQUE), autre = st(PRECIS, Curve.CATENAIRE)),
+        sg = StickCree(st(EQUI, Curve.HYB_DRIBBLE), l2 = st(EQUI, Curve.LOGISTIQUE), autre = st(PRECIS, Curve.CATENAIRE)),   // 3.467 : dribble contrôlé puis explosif
         sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
         r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PRO), autre = ga("accelmax", 2, Curve.XBOX_INSTANT))),

@@ -233,4 +233,20 @@ class ReglesPlusTest {
         val tirs = TirInfiniPrecis.TECHNIQUES.map { it.first }.toSet()
         for (l in TIRS_PAR_DECLENCHEUR_PACK.values + listOf(TIRS_PAR_DECLENCHEUR.map { it.second })) for (t in l) assertTrue(t, t in tirs)
     }
+
+    @Test
+    fun lesCourbesHybridesSontContinuesCroissantesEtDansLaClasseDeLeurTechnique() {
+        for (c in COURBES_HYBRIDES) {
+            assertEquals("$c en 0", 0f, c.apply(0f), 1e-5f)
+            assertEquals("$c en 1", 1f, c.apply(1f), 1e-4f)
+            var avant = -1f
+            for (i in 0..200) { val y = c.apply(i / 200f); assertTrue("$c croissante en ${i / 200f}", y >= avant - 1e-5f); assertTrue("$c sans saut", avant < 0f || y - avant < 0.08f); avant = y }
+        }
+        for ((k, c) in HYBRIDES_TECHNIQUES) {
+            assertEquals("$k", c, COURBES_UNIQUES[k])
+            val t = TECHNIQUES_JEUX.first { it.jeu == k.first && it.element == k.second && it.id == k.third }
+            val v = vivaciteCourbe(c)
+            when (classeTechnique(t)) { "precis" -> assertTrue("$k $v", v <= 0.40); "reactif" -> assertTrue("$k $v", v >= 0.60); else -> assertTrue("$k $v", v in 0.36..0.60) }
+        }
+    }
 }

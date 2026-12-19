@@ -1386,6 +1386,29 @@ internal val TECHNIQUES_MI_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
 
 /** Courbes de base de la manette (celles de l'appli officielle) : jamais attribuées aux techniques. */
 internal val COURBES_TIR_2K26 = setOf(Curve.TIR_DEBUT_VIF, Curve.TIR_DEBUT_MOYEN, Curve.TIR_DEBUT_DOUX)
+/** Courbes hybrides (3.467) : attribuées seulement aux techniques de base prévues pour elles (HYBRIDES_TECHNIQUES). */
+internal val COURBES_HYBRIDES = setOf(Curve.HYB_VISEE_RETOURNEMENT, Curve.HYB_ARC, Curve.HYB_CAMERA, Curve.HYB_CAMERA_VIVE, Curve.HYB_DIRECTION,
+    Curve.HYB_DEPLACEMENT, Curve.HYB_DRIBBLE, Curve.HYB_FREIN, Curve.HYB_ACCEL)
+
+/**
+ * Techniques de base qui prennent une courbe hybride (3.467) : la courbe fait à elle seule les deux comportements du moment
+ * (viser fin et se retourner, suivre un ennemi et se retourner, marcher et courir, doser et freiner fort…), sans changement automatique.
+ */
+internal val HYBRIDES_TECHNIQUES: Map<Triple<String, Int, String>, Curve> = mapOf(
+    // Tireurs : visée fine au centre, retournement rapide au bout
+    Triple("cp2077", 1, "tq_pistolet") to Curve.HYB_VISEE_RETOURNEMENT, Triple("swo", 1, "tq_blaster") to Curve.HYB_VISEE_RETOURNEMENT,
+    // Arcs : centre ultra-fin pour la tête, bout posé pour suivre la cible
+    Triple("horizon", 1, "tq_arc") to Curve.HYB_ARC, Triple("kcd2", 1, "tq_arc") to Curve.HYB_ARC, Triple("got", 1, "tq_arc") to Curve.HYB_ARC,
+    // Caméras : posée au centre, rapide au bout
+    Triple("dav", 1, "tq_camera") to Curve.HYB_CAMERA, Triple("swo", 1, "tq_hanche") to Curve.HYB_CAMERA, Triple("got", 1, "tq_pierre") to Curve.HYB_CAMERA,
+    Triple("w3", 1, "tq_camcombat") to Curve.HYB_CAMERA_VIVE, Triple("dav", 1, "tq_duel") to Curve.HYB_CAMERA_VIVE, Triple("kcd2", 1, "tq_direction") to Curve.HYB_CAMERA_VIVE,
+    Triple("cp2077", 1, "tq_melee") to Curve.HYB_CAMERA_VIVE, Triple("horizon", 1, "tq_melee") to Curve.HYB_CAMERA_VIVE, Triple("got", 1, "tq_eau") to Curve.HYB_CAMERA_VIVE,
+    // Déplacement : marche contrôlée puis course franche
+    Triple("w3", 0, "tq_tourner") to Curve.HYB_DEPLACEMENT, Triple("dav", 0, "tq_combat") to Curve.HYB_DEPLACEMENT, Triple("got", 0, "tq_deplacement") to Curve.HYB_DEPLACEMENT,
+    Triple("kcd2", 0, "tq_deplacement") to Curve.HYB_DEPLACEMENT, Triple("swo", 0, "tq_sprint") to Curve.HYB_DEPLACEMENT,
+    // F1 : direction douce puis directe, frein dosé puis fort, accélération douce puis franche
+    Triple("f1", 0, "tq_rapide") to Curve.HYB_DIRECTION, Triple("f1", 2, "tq_frein_degressif") to Curve.HYB_FREIN, Triple("f1", 3, "tq_accel_sortie") to Curve.HYB_ACCEL
+)
 internal val COURBES_DE_BASE = setOf(Curve.LINEAR, Curve.DYNAMIC, Curve.EXPO, Curve.SMOOTH, Curve.AGGRESSIVE, Curve.SINUSOIDAL, Curve.LOGARITHMIC, Curve.STEPPED)
 
 /** Vivacité d'une courbe : sa sortie moyenne sur la course (0,1 à 0,9). Précis = basse, vif = haute. */
@@ -1394,7 +1417,7 @@ internal fun vivaciteCourbe(c: Curve): Double = (1..9).map { c.apply(it / 10f).t
 /** Courbes utilisables par classe, avec une marge entre les classes : précis (≤ 0,38, de la plus fine), équilibré (0,40 à 0,58), vif (≥ 0,62, de la plus vive). */
 internal val COURBES_PAR_CLASSE: Map<String, List<Curve>> by lazy {
     // 3.462 : jamais les courbes de base de la manette (Linéaire à Par paliers), seulement les courbes créées pour l'appli
-    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 }
+    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 && it !in COURBES_HYBRIDES }
     mapOf(
         "precis" to utiles.filter { vivaciteCourbe(it) <= 0.38 }.sortedBy { vivaciteCourbe(it) },
         "equilibre" to utiles.filter { vivaciteCourbe(it) in 0.40..0.58 }.sortedBy { kotlin.math.abs(vivaciteCourbe(it) - 0.5) },
@@ -1416,9 +1439,12 @@ internal val COURBES_UNIQUES: Map<Triple<String, Int, String>, Curve> by lazy {
     val m = HashMap<Triple<String, Int, String>, Curve>()
     for ((cle, techs) in TECHNIQUES_JEUX.groupBy { it.jeu to it.element }) {
         val prises = HashSet<Curve>()
+        // Les hybrides prévues passent en premier
+        for (t in techs) HYBRIDES_TECHNIQUES[Triple(t.jeu, t.element, t.id)]?.let { prises.add(it); m[Triple(t.jeu, t.element, t.id)] = it }
         // Les techniques de base du jeu d'abord (elles gardent leur courbe de famille), puis les autres dans l'ordre
         val base = TECHNIQUE_DEFAUT[cle]
         for (t in techs.sortedBy { if (it.id == base) 0 else 1 }) {
+            if (m.containsKey(Triple(t.jeu, t.element, t.id))) continue
             val prefere = if (t.element < 2) formesTechniqueStickFamille(t).first() else formesTechniqueGachette(t.base).first()
             val classe = classeTechnique(t)
             val v = vivaciteCourbe(prefere)

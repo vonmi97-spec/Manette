@@ -58,7 +58,17 @@ enum class Curve(val label: String) {
     // 3.464 : NBA 2K26, pack Finisseur au panier : début de course propre à la technique, fin de course (au-delà de 60 %) identique au tir infiniment précis (quartique)
     TIR_DEBUT_VIF("Tir 2K26 — début vif (finitions)"),
     TIR_DEBUT_MOYEN("Tir 2K26 — début moyen (feintes)"),
-    TIR_DEBUT_DOUX("Tir 2K26 — début doux (tirs extérieurs)");
+    TIR_DEBUT_DOUX("Tir 2K26 — début doux (tirs extérieurs)"),
+    // 3.467 : courbes hybrides, deux courbes de l'appli raccordées sans saut (début jusqu'à la jonction, fin ensuite)
+    HYB_VISEE_RETOURNEMENT("Hybride — visée fine puis retournement (quartique → hyperbole)"),
+    HYB_ARC("Hybride — arc : centre ultra-fin, bout posé (quartique → coda)"),
+    HYB_CAMERA("Hybride — caméra posée puis rapide (coda → Gauss cumulée)"),
+    HYB_CAMERA_VIVE("Hybride — caméra de combat : suivi posé puis très vive (coda → racine cubique)"),
+    HYB_DIRECTION("Hybride — direction douce puis directe (caténaire → racine cubique)"),
+    HYB_DEPLACEMENT("Hybride — marche contrôlée puis course franche (Xbox delayed → hyperbole)"),
+    HYB_DRIBBLE("Hybride — dribble contrôlé puis explosif (smootherstep → Xbox instant)"),
+    HYB_FREIN("Hybride — frein dosé puis appui fort (caténaire → racine cubique)"),
+    HYB_ACCEL("Hybride — accélération douce puis franche (caténaire → hyperbole)");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -96,7 +106,20 @@ enum class Curve(val label: String) {
         TIR_DEBUT_VIF -> tirHybride(x, 1.5f)
         TIR_DEBUT_MOYEN -> tirHybride(x, 2.5f)
         TIR_DEBUT_DOUX -> tirHybride(x, 6f)
+        HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)
+        HYB_ARC -> hybride(x, QUARTIQUE, CODA, 0.55f, 0.12f)
+        HYB_CAMERA -> hybride(x, CODA, GAUSS_CUMULEE, 0.55f, 0.35f)
+        HYB_CAMERA_VIVE -> hybride(x, CODA, RACINE_CUBIQUE, 0.30f, 0.30f)
+        HYB_DIRECTION -> hybride(x, CATENAIRE, RACINE_CUBIQUE, 0.60f, 0.30f)
+        HYB_DEPLACEMENT -> hybride(x, XBOX_DELAYED, HYPERBOLE, 0.50f, 0.30f)
+        HYB_DRIBBLE -> hybride(x, SMOOTHERSTEP, XBOX_INSTANT, 0.50f, 0.40f)
+        HYB_FREIN -> hybride(x, CATENAIRE, RACINE_CUBIQUE, 0.70f, 0.35f)
+        HYB_ACCEL -> hybride(x, CATENAIRE, HYPERBOLE, 0.50f, 0.20f)
     }
+
+    /** Courbe hybride : la courbe a sur [0, j], ramenée pour arriver à v en j, puis la courbe b sur [j, 1], ramenée de v à 1. Continue et croissante. */
+    private fun hybride(x: Float, a: Curve, b: Curve, j: Float, v: Float): Float =
+        if (x < j) v * a.apply(x / j) else v + (1f - v) * b.apply((x - j) / (1f - j))
 
     private companion object {
         /** Jonction des courbes de tir de 2K26 : au-delà, exactement la quartique du tir infiniment précis. */
