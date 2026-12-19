@@ -52,6 +52,22 @@ internal fun MainActivity.majInfoSuivi(force: Boolean = false) {
  * Tenue : l'autre gâchette passe à l'action « quand je tiens » ; lâchée : à l'action « quand je lâche ».
  * Seuils 35 % (tenue) et 10 % (lâchée) pour éviter les rebonds.
  */
+/**
+ * Lissage exponentiel simple de la lecture des gâchettes et des sticks qui décide des changements automatiques (pas de la réponse de la manette) :
+ * valeur lissée = α × nouvelle + (1 − α) × précédente. Évite qu'une gâchette ou un stick tenu juste à la limite fasse basculer un réglage en boucle.
+ * Niveaux : 0 aucun (α = 1), 1 léger (α = 0,5, recommandé), 2 fort (α = 0,25).
+ */
+internal val NIVEAUX_LISSAGE = listOf("Aucun (réaction immédiate)", "Léger (recommandé)", "Fort (anti-bascule maximal)")
+internal val ALPHAS_LISSAGE = floatArrayOf(1f, 0.5f, 0.25f)
+private val gachetteLissee = FloatArray(2)
+private val stickLisse = FloatArray(2)
+
+/** Applique le lissage exponentiel simple : α = 1 rend la valeur brute. */
+internal fun lisser(precedente: Float, nouvelle: Float, alpha: Float): Float = alpha * nouvelle + (1f - alpha) * precedente
+
+private fun MainActivity.alphaLissage(): Float =
+    ALPHAS_LISSAGE[getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("lissageAuto", 1).coerceIn(0, ALPHAS_LISSAGE.size - 1)]
+
 /** Vrai tant que L2 et R2 sont tenues ensemble (déclencheur « L2 + R2 »). */
 internal var deuxGachettesTenues = false
 
@@ -90,8 +106,10 @@ internal fun MainActivity.suiviGachettes() {
 }
 
 private fun MainActivity.suiviGachettesSeules() {
+    val alpha = alphaLissage()
     for (s in 0..1) {
-        val v = gachetteVal[s]
+        gachetteLissee[s] = lisser(gachetteLissee[s], gachetteVal[s], alpha)
+        val v = gachetteLissee[s]
         val tenue = v > 0.35f
         val lachee = v < 0.10f
         val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
@@ -136,7 +154,11 @@ internal fun MainActivity.gachetteGardee(c: Int): String? {
  * Suivi du mouvement des sticks : quand un stick est poussé (plus de 50 % pendant 0,3 s) ou revient au repos (moins de 15 % pendant 0,5 s),
  * l'autre stick passe à l'action prévue (réglages sPousse_ et sRepos_ du stick visé). Les seuils et les délais évitent de changer à chaque va-et-vient.
  */
-internal fun MainActivity.suiviSticks(amplitude: FloatArray) {
+internal fun MainActivity.suiviSticks(brute: FloatArray) {
+    // Lecture lissée (lissage exponentiel simple) : c'est elle qui décide des changements automatiques des sticks
+    val alpha = alphaLissage()
+    for (s in 0..1) stickLisse[s] = lisser(stickLisse[s], brute[s], alpha)
+    val amplitude = floatArrayOf(stickLisse[0], stickLisse[1])
     suiviSticksAutre(amplitude)
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
@@ -291,7 +313,9 @@ internal fun MainActivity.vitesseAutoViews(): List<View> {
         if (k == idx) return@spinner
         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().apply { if (k == 0) remove("vitesseAuto") else putInt("vitesseAuto", k - 1) }.apply()
         rebuildKeepScroll()
-    }, body(info))
+    }, body(info), label("Lissage des changements automatiques"), spinner(NIVEAUX_LISSAGE, getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("lissageAuto", 1).coerceIn(0, 2)) { k ->
+        getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("lissageAuto", k).apply()
+    }, body("Lisse la lecture de L2, R2 et des sticks qui déclenche les changements automatiques (lissage exponentiel simple), pour qu'un réglage ne bascule pas en boucle quand tu restes juste à la limite. La réponse de la manette n'est pas touchée. Plus c'est fort, plus le changement arrive un peu plus tard."))
 }
 
 internal fun MainActivity.appliquerVoulues() {
