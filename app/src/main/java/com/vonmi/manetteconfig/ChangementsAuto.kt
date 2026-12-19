@@ -134,6 +134,42 @@ internal const val DOUBLE_MS = 350L
 internal const val COUP_MS = 300L
 internal const val COUP_DUREE_MS = 700L
 
+/** Tempo du coup rapide, un seul réglage pour tous les jeux (3.441) : durée du geste, durée du réglage, écart du double coup, seuil du geste. */
+internal val TEMPO_COUP = listOf(
+    TempoCoup("coupGesteMs", "Durée du geste (aller-retour)", 150, 500, 300, "ms"),
+    TempoCoup("coupDureeMs", "Durée du réglage après le coup", 300, 2000, 700, "ms"),
+    TempoCoup("coupDoubleMs", "Écart maximum du double coup", 200, 800, 400, "ms"),
+    TempoCoup("coupSeuil", "Seuil du geste (le stick doit aller jusqu'à)", 70, 100, 90, "%")
+)
+internal class TempoCoup(val cle: String, val nom: String, val min: Int, val max: Int, val defaut: Int, val unite: String)
+
+internal fun MainActivity.tempoCoup(i: Int): Int {
+    val t = TEMPO_COUP[i]
+    return getSharedPreferences("etat", Context.MODE_PRIVATE).getInt(t.cle, t.defaut).coerceIn(t.min, t.max)
+}
+private fun MainActivity.coupGesteMs() = tempoCoup(0).toLong()
+private fun MainActivity.coupDureeMs() = tempoCoup(1).toLong()
+private fun MainActivity.coupDoubleMs() = tempoCoup(2).toLong()
+private fun MainActivity.coupSeuil() = tempoCoup(3) / 100f
+
+/** Curseurs du tempo du coup rapide (onglet Joysticks, sous la vitesse des changements automatiques). */
+internal fun MainActivity.tempoCoupViews(): List<View> {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val v = ArrayList<View>()
+    v.add(label("⏱️ Tempo du coup rapide (tous les jeux)"))
+    for (i in TEMPO_COUP.indices) {
+        val t = TEMPO_COUP[i]
+        v.add(liveSlider(t.nom, t.min, t.max, tempoCoup(i), t.unite) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() })
+    }
+    v.add(body("Durée du geste : plus courte = seulement les pichenettes très sèches, plus longue = plus facile mais plus d'erreurs. " +
+        "Seuil : plus bas = le geste compte même sans aller au bout. Valeurs d'origine : 300 ms, 700 ms, 400 ms, 90 %."))
+    v.add(Button(this).apply {
+        text = "Remettre les valeurs d'origine"
+        setOnClickListener { prefs.edit().apply { TEMPO_COUP.forEach { remove(it.cle) } }.apply(); rebuildKeepScroll() }
+    })
+    return v
+}
+
 /** Secteur d'un stick : 0 haut, 1 bas, 2 gauche, 3 droite (l'axe le plus poussé l'emporte). */
 internal fun secteurStick(x: Float, y: Float): Int = if (kotlin.math.abs(x) > kotlin.math.abs(y)) (if (x < 0f) 2 else 3) else (if (y > 0f) 0 else 1)
 
@@ -147,7 +183,7 @@ internal fun MainActivity.suiviDirections(x: FloatArray, y: FloatArray) {
         val a = kotlin.math.hypot(x[st], y[st])
         val d = when { a < 0.15f -> -1; a < 0.5f -> continue; else -> secteurStick(x[st], y[st]) }
         // Le coup rapide passe avant la direction : sur un stick qui en a un, la direction attend que le stick soit sorti du repos depuis 0,3 s
-        if (d >= 0 && aUnCoupRapide(prefs, pr, st) && maintenant - coupDepart[st] < COUP_MS) continue
+        if (d >= 0 && aUnCoupRapide(prefs, pr, st) && maintenant - coupDepart[st] < coupGesteMs()) continue
         if (d == stickDirection[st]) { directionCandidate[st] = d; continue }
         if (d != directionCandidate[st]) { directionCandidate[st] = d; directionDepuis[st] = maintenant; continue }
         val delais = delaisSticksMs()
@@ -168,9 +204,9 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
     for (s in 0..1) {
         val a = brute[s]
         if (a < 0.2f) {
-            if (coupPic[s] && maintenant - coupDepart[s] < COUP_MS) coupDeStick(s)
+            if (coupPic[s] && maintenant - coupDepart[s] < coupGesteMs()) coupDeStick(s)
             coupPic[s] = false; coupDepart[s] = maintenant
-        } else if (a > 0.9f) { if (!coupPic[s]) { coupSecteur[s] = secteurStick(stickX[s], stickY[s]); coupDiagonale[s] = diagonaleStick(stickX[s], stickY[s]) }; coupPic[s] = true }
+        } else if (a > coupSeuil() - 0.001f) { if (!coupPic[s]) { coupSecteur[s] = secteurStick(stickX[s], stickY[s]); coupDiagonale[s] = diagonaleStick(stickX[s], stickY[s]) }; coupPic[s] = true }
     }
 }
 
@@ -188,7 +224,7 @@ private fun MainActivity.coupDeStick(st: Int) {
     val pr = scufProfile
     if (st == 0) return   // stick gauche : déplacement du personnage, jamais de coup rapide
     val maintenant = System.currentTimeMillis()
-    val double = !coupDouble[st] && maintenant - coupFinA[st] < DOUBLE_COUP_MS && prefs.contains("sCoup2_${pr}_$st")
+    val double = !coupDouble[st] && maintenant - coupFinA[st] < coupDoubleMs() && prefs.contains("sCoup2_${pr}_$st")
     coupFinA[st] = maintenant
     coupDouble[st] = double
     val regle = regleCoup(prefs, pr, st) ?: return
@@ -202,7 +238,7 @@ private fun MainActivity.coupDeStick(st: Int) {
         if (coupJeton[st] != jeton) return@postDelayed   // un autre coup rapide a suivi : c'est lui qui décide de la fin
         coupActif[st] = false; coupDouble[st] = false
         retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
-    }, COUP_DUREE_MS)
+    }, coupDureeMs())
 }
 
 /** Gâchette appuyée : double appui (deux appuis courts en moins de 0,35 s) tout de suite, appui long vérifié 0,6 s plus tard. */

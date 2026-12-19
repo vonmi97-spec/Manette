@@ -52,4 +52,10 @@ class ReglesPlusTest {
         assertEquals("haut franc", -1, diagonaleStick(0.1f, 0.95f))
         assertEquals(8, TECHNIQUES_COUP_DIRECTION.getValue("kcd2" to 1).size)
     }
+
+    @Test
+    fun leTempoDuCoupRapideGardeSesValeursDOrigine() {
+        assertEquals(listOf(300, 700, 400, 90), TEMPO_COUP.map { it.defaut })
+        for (t in TEMPO_COUP) assertTrue(t.cle, t.defaut in t.min..t.max)
+    }
 }

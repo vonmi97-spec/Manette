@@ -455,6 +455,7 @@ internal fun MainActivity.actionsSticksCard(): View {
         v.add(repliable("Stick $cote", bloc, couleur = couleurCote(true, side)))
     }
     v.addAll(vitesseAutoViews())
+    v.addAll(tempoCoupViews())
     v.add(body("Le suivi de L2, R2 et des sticks passe par la connexion Bluetooth de l'appli avec la manette. Deux changements se suivent au plus vite selon la vitesse choisie, une fois que la manette a fini d'écrire le précédent, et seuls les réglages qui changent sont écrits : un stick doit rester poussé un court instant pour déclencher quelque chose, et l'appli doit rester connectée. « Selon le jeu activé » prend la vitesse conseillée du jeu (course et sport : maximum, action et aventure : rapide). Plus c'est rapide, plus la manette reçoit d'écritures : si elle se comporte mal, reviens à Normal ou Prudent."))
     return card(*v.toTypedArray())
 }
