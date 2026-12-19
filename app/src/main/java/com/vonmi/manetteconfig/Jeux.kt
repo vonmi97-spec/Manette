@@ -1254,17 +1254,21 @@ internal val TECHNIQUES_COUP_DIRECTION: Map<Pair<String, Int>, List<String>> = m
     // Tireurs (3.443) : coup rapide ← ou → = retournement vers un ennemi, puis visée précise ; haut et bas (« - ») gardent le coup rapide simple
     ("cp2077" to 1) to "- - pistolet pistolet".split(" "),
     ("swo" to 1) to "- - blaster blaster".split(" "),
-    ("horizon" to 1) to "- - arc arc".split(" ")
+    ("horizon" to 1) to "- - arc arc".split(" "),
+    // Veilguard (3.451) : coup rapide ← ou → = changer de cible, ↑ et ↓ gardent le coup rapide simple
+    ("dav" to 1) to "- - cible cible".split(" ")
 )
 
 /** Double coup rapide au stick droit (3.440, essai) : KCD2 ici, FC 24 et NBA 2K26 dans GESTES_ et TIRS_PAR_DECLENCHEUR. */
 internal val TECHNIQUES_DOUBLE_COUP: Map<Pair<String, Int>, String> = mapOf(
     ("kcd2" to 1) to "feinte",   // double feinte : changer deux fois de côté
-    ("cp2077" to 1) to "sniper", ("swo" to 1) to "adrenaline", ("horizon" to 1) to "concentration"   // tireurs (3.443)
+    ("cp2077" to 1) to "sniper", ("swo" to 1) to "adrenaline", ("horizon" to 1) to "concentration",   // tireurs (3.443)
+    ("dav" to 1) to "duel"   // Veilguard (3.451) : double coup rapide = duel aux dagues, suivre la cible pendant l'enchaînement
 )
 
 /** Coup rapide en tenant L2 (3.444) : en visée, le stick reste précis quel que soit le sens du geste (changer de cible sans perdre la visée). */
 internal val TECHNIQUES_COUP_L2: Map<Pair<String, Int>, String> = mapOf(
     ("cp2077" to 1) to "pistolet", ("swo" to 1) to "blaster", ("horizon" to 1) to "arc",
-    ("kcd2" to 1) to "arc", ("got" to 1) to "arc", ("w3" to 1) to "cible"
+    ("kcd2" to 1) to "arc", ("got" to 1) to "arc", ("w3" to 1) to "cible",
+    ("dav" to 1) to "camera"   // Veilguard (3.451) : L2 = roue des compétences, la caméra reste posée pendant le choix
 )
