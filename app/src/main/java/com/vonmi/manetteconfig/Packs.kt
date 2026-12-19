@@ -60,6 +60,7 @@ internal fun MainActivity.jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReg
 /** Réglage du jeu avec son pack, comme à l'activation : base du jeu ajustée au pack, puis le pack lui-même une fois les écritures de base finies. */
 internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
     val pr = scufProfile
+    reglagesLesPlusRapides()
     jeuReglageInterne(jeuAjusteAuPack(g, pk))
     remplirReglesSticks(g, pk)
     // Le pack part dès que les réglages de base sont écrits, relus et contrôlés (au plus tard 8,5 s après, comme avant avec 2 s de marge)
@@ -231,4 +232,16 @@ internal fun MainActivity.suiviRaccourciF1(x: Float, y: Float) {
     val pk = packChoisi(g)
     toast("F1 : pack ${pk?.nom ?: id}")
     jeuReglageAvecPack(g, pk)
+}
+
+
+/**
+ * À la sélection de chaque jeu (3.442) : tout au plus rapide pour les changements automatiques. Vitesse « Maximum » (dès que la manette a fini l'écriture précédente),
+ * aucun lissage (réaction immédiate), et seuil du coup rapide à 80 % (le geste compte plus tôt dans sa course).
+ */
+internal const val SEUIL_COUP_RAPIDE = 80
+
+internal fun MainActivity.reglagesLesPlusRapides() {
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
+        .putInt("vitesseAuto", 3).putInt("lissageAuto", 0).putInt("coupSeuil", SEUIL_COUP_RAPIDE).apply()
 }
