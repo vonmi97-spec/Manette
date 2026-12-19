@@ -275,4 +275,14 @@ class ReglesPlusTest {
         assertEquals(TIRS_PAR_DECLENCHEUR.indexOfFirst { it.first == "sCoup2_PR" }, 20)
         assertEquals(TIRS_PAR_DECLENCHEUR.indexOfFirst { it.first == "sRot_PR_0" }, 25)
     }
+
+    @Test
+    fun leLobALeDebutLePlusDouxEtLaFinDuTirInfini() {
+        assertTrue(Curve.TIR_LOB.apply(0.45f) < Curve.TIR_ARC_EN_CIEL_PLUS.apply(0.45f))
+        for (i in 6..10) assertEquals(Curve.QUARTIQUE.apply(i / 10f), Curve.TIR_LOB.apply(i / 10f), 1e-5f)
+        val i = TIRS_PAR_DECLENCHEUR.indexOfFirst { it.first == "sLong_PR_0" }
+        assertEquals(14, i)
+        assertEquals("tir_lob", TIRS_PAR_DECLENCHEUR[i].second)
+        for ((p, l) in TIRS_PAR_DECLENCHEUR_PACK) assertEquals(p, "tir_lob", l[i])
+    }
 }

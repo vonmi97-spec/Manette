@@ -61,6 +61,7 @@ enum class Curve(val label: String) {
     TIR_DEBUT_DOUX("Tir 2K26 — début doux (tirs extérieurs)"),
     TIR_ARC_EN_CIEL("Tir 2K26 — arc-en-ciel : début très doux, geste lent et posé"),
     TIR_ARC_EN_CIEL_PLUS("Tir 2K26 — arc-en-ciel+ : début encore plus doux"),
+    TIR_LOB("Tir 2K26 — lob : le début le plus doux, geste très lent"),
     // 3.467 : courbes hybrides, deux courbes de l'appli raccordées sans saut (début jusqu'à la jonction, fin ensuite)
     HYB_VISEE_RETOURNEMENT("Hybride — visée fine puis retournement (quartique → hyperbole)"),
     HYB_ARC("Hybride — arc : centre ultra-fin, bout posé (quartique → coda)"),
@@ -110,6 +111,7 @@ enum class Curve(val label: String) {
         TIR_DEBUT_DOUX -> tirHybride(x, 6f)
         TIR_ARC_EN_CIEL -> tirHybride(x, 9f)
         TIR_ARC_EN_CIEL_PLUS -> tirHybride(x, 14f)
+        TIR_LOB -> tirHybride(x, 20f)
         HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)
         HYB_ARC -> hybride(x, QUARTIQUE, CODA, 0.55f, 0.12f)
         HYB_CAMERA -> hybride(x, CODA, GAUSS_CUMULEE, 0.55f, 0.35f)
