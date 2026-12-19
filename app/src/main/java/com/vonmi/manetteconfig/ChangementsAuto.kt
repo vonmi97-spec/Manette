@@ -119,11 +119,11 @@ internal val stickY = FloatArray(2)
 
 /** Règle du coup rapide d'un stick : celle de sa direction (sCoupDir_), sinon le coup rapide simple (sCoup_). */
 internal fun regleCoup(prefs: android.content.SharedPreferences, pr: Int, st: Int): String? =
-    coupDiagonale[st].takeIf { it >= 4 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) }
+    (if (coupDouble[st]) prefs.getString("sCoup2_${pr}_$st", null) else null) ?: coupDiagonale[st].takeIf { it >= 4 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) }
         ?: coupSecteur[st].takeIf { it >= 0 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) } ?: prefs.getString("sCoup_${pr}_$st", null)
 
 internal fun aUnCoupRapide(prefs: android.content.SharedPreferences, pr: Int, st: Int): Boolean =
-    prefs.contains("sCoup_${pr}_$st") || (0..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
+    prefs.contains("sCoup_${pr}_$st") || prefs.contains("sCoup2_${pr}_$st") || (0..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
 internal val gachetteLongue = BooleanArray(2)
 internal val gachetteDouble = BooleanArray(2)
 private val gachetteAppui = LongArray(2)
@@ -174,17 +174,33 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
     }
 }
 
+/**
+ * Double coup rapide (3.440) : un second coup rapide moins de 0,4 s après le premier. Le premier s'applique tout de suite (rien n'attend un éventuel second),
+ * le second remplace alors sa règle par celle du double coup (sCoup2_). Aucun retard ajouté au coup rapide simple.
+ */
+internal const val DOUBLE_COUP_MS = 400L
+internal val coupDouble = BooleanArray(2)
+private val coupFinA = LongArray(2)
+private val coupJeton = IntArray(2)
+
 private fun MainActivity.coupDeStick(st: Int) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     if (st == 0) return   // stick gauche : déplacement du personnage, jamais de coup rapide
+    val maintenant = System.currentTimeMillis()
+    val double = !coupDouble[st] && maintenant - coupFinA[st] < DOUBLE_COUP_MS && prefs.contains("sCoup2_${pr}_$st")
+    coupFinA[st] = maintenant
+    coupDouble[st] = double
     val regle = regleCoup(prefs, pr, st) ?: return
     val nom = if (st == 0) "gauche" else "droit"
     coupActif[st] = true
+    val jeton = ++coupJeton[st]
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
-    demanderStick(st, regle, "coup rapide ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick $nom")
+    val quoi = if (double) "double coup rapide" else "coup rapide ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}"
+    demanderStick(st, regle, "$quoi sur le stick $nom".replace("  ", " "))
     main.postDelayed({
-        coupActif[st] = false
+        if (coupJeton[st] != jeton) return@postDelayed   // un autre coup rapide a suivi : c'est lui qui décide de la fin
+        coupActif[st] = false; coupDouble[st] = false
         retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
     }, COUP_DUREE_MS)
 }
@@ -231,7 +247,7 @@ internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: In
     for (d in 0..3) remove("sDir_${pr}_${d}_$side")
     for (d in 0..7) remove("sCoupDir_${pr}_${d}_$side")
     for (src in 0..1) remove("sLong_${pr}_${src}_$side")
-    return remove("sCoup_${pr}_$side")
+    return remove("sCoup_${pr}_$side").remove("sCoup2_${pr}_$side")
 }
 
 /** Retire les règles ajoutées en 3.434 d'une gâchette. */

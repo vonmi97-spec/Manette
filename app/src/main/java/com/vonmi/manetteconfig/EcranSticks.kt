@@ -430,7 +430,8 @@ internal fun MainActivity.actionsSticksCard(): View {
         }
         // Ce stick poussé à fond, et les deux sticks poussés ensemble
         val plus = (0..3).map { d -> "sDir_${pr}_${d}_$side" to "Quand je pousse ce stick ${DIRECTIONS[d]}, il passe à" } +
-            (if (side == 1) listOf("sCoup_${pr}_$side" to "Quand je donne un coup rapide sur ce stick (aller-retour), il passe à (0,7 s)") +
+            (if (side == 1) listOf("sCoup_${pr}_$side" to "Quand je donne un coup rapide sur ce stick (aller-retour), il passe à (0,7 s)",
+                "sCoup2_${pr}_$side" to "Quand je donne deux coups rapides de suite (moins de 0,4 s entre les deux), il passe à (0,7 s)") +
                 (0..3).map { d -> "sCoupDir_${pr}_${d}_$side" to "Quand je donne un coup rapide ${DIRECTIONS[d]} sur ce stick, il passe à (0,7 s ; avant le coup rapide simple)" } +
                 // Diagonales : affichées seulement quand une est remplie (KCD2, étoile de combat)
                 (if ((4..7).any { prefs.contains("sCoupDir_${pr}_${it}_$side") }) (4..7).map { d -> "sCoupDir_${pr}_${d}_$side" to "Quand je donne un coup rapide ${DIRECTIONS[d]} sur ce stick, il passe à (0,7 s ; avant haut, bas, gauche, droite)" } else emptyList())

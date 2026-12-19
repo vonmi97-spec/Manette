@@ -1012,6 +1012,7 @@ internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor,
     // Règles ajoutées (3.434) : direction du stick, coup rapide, gâchette tenue longtemps
     TECHNIQUES_DIRECTION[jeuId to side]?.forEachIndexed { d, x -> ed.putString("sDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
     TECHNIQUES_COUP[jeuId to side]?.let { ed.putString("sCoup_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    TECHNIQUES_DOUBLE_COUP[jeuId to side]?.let { ed.putString("sCoup2_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     TECHNIQUES_COUP_DIRECTION[jeuId to side]?.forEachIndexed { d, x -> ed.putString("sCoupDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
     TECHNIQUES_LONGUE_STICK[jeuId to side]?.forEachIndexed { src, x -> ed.putString("sLong_${pr}_${src}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
     val t = pack?.let { TECHNIQUES_AUTO_STICK_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_STICK[jeuId to side] ?: return
@@ -1243,4 +1244,9 @@ internal val TECHNIQUES_DOUBLE_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
 internal val TECHNIQUES_COUP_DIRECTION: Map<Pair<String, Int>, List<String>> = mapOf(
     // KCD2 : haut, bas, gauche, droite, puis les diagonales haut-gauche, haut-droite, bas-gauche, bas-droite (étoile de combat, 3.439)
     ("kcd2" to 1) to "estoc direction feinte feinte hautegauche hautedroite bassegauche bassedroite".split(" ")
+)
+
+/** Double coup rapide au stick droit (3.440, essai) : KCD2 ici, FC 24 et NBA 2K26 dans GESTES_ et TIRS_PAR_DECLENCHEUR. */
+internal val TECHNIQUES_DOUBLE_COUP: Map<Pair<String, Int>, String> = mapOf(
+    ("kcd2" to 1) to "feinte"   // double feinte : changer deux fois de côté
 )
