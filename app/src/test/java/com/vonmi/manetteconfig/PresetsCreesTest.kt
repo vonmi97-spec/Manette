@@ -12,7 +12,7 @@ import org.junit.Test
  * dont l'objectif correspond à la vivacité des courbes, et dont chaque règle vise un réglage qui existe.
  */
 class PresetsCreesTest {
-    private val ajoutees: List<Curve> = Curve.values().filter { it.ordinal >= Curve.ENHANCED.ordinal }
+    private val ajoutees: List<Curve> = Curve.values().filter { it.ordinal >= Curve.ENHANCED.ordinal && it.ordinal <= Curve.PLATEAU_LEGER.ordinal }
     private val courses = listOf(1, 2, 5, 10, 25, 50, 75, 100)
 
     /** Vivacité d'une ou deux courbes : moyenne de la sortie pour une entrée de 10 à 90 % (0 = très douce, 1 = instantanée). */

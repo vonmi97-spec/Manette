@@ -58,8 +58,9 @@ class RetraitCourbesTest {
 
     @Test
     fun lesPositionsDesSticksSuiventLaNouvelleListe() {
-        val nb = Curve.values().size
-        for (c in Curve.values()) {
+        val nb = NB_COURBES_AVANT_RETRAIT
+        // Seules les courbes d'avant le retrait comptent dans les anciennes positions (les courbes ajoutées depuis sont à la fin)
+        for (c in Curve.values().take(nb)) {
             val attendu = COURBES.indexOf(c.remplacante())
             assertEquals("stick, courbe $c", attendu, positionApresRetrait(true, c.ordinal))
         }
@@ -72,14 +73,29 @@ class RetraitCourbesTest {
     @Test
     fun lesPositionsDesGachettesGardentLesModesEtSuiventLaNouvelleListe() {
         val modes = TRIG_MODES.size
-        val nb = Curve.values().size
+        val nb = NB_COURBES_AVANT_RETRAIT
         for (p in 0 until modes) assertEquals("mode $p", p, positionApresRetrait(false, p))
-        for (c in Curve.values()) {
+        for (c in Curve.values().take(nb)) {
             val attendu = modes + COURBES.indexOf(c.remplacante())
             assertEquals("gâchette, forme $c", attendu, positionApresRetrait(false, modes + c.ordinal))
         }
         assertEquals(modes + COURBES.size, positionApresRetrait(false, modes + nb))
         assertEquals(modes + COURBES.size + 2, positionApresRetrait(false, modes + nb + 2))
+    }
+
+    @Test
+    fun lesCourbesAjouteesApresLeRetraitDecalentSeulementLaLigneCacheeEtLesEtoiles() {
+        // Position enregistrée en 3.403 (23 courbes proposées) : les courbes ajoutées ensuite sont à la fin, donc celles d'avant ne bougent pas
+        val ajoutees = COURBES.size - NB_COURBES_PROPOSEES_403
+        assertTrue("des courbes ont été ajoutées depuis la 3.403", ajoutees > 0)
+        for (stick in listOf(true, false)) {
+            val debut = if (stick) 0 else TRIG_MODES.size
+            for (p in 0 until debut + NB_COURBES_PROPOSEES_403) assertEquals("avant la ligne cachée $p", p, positionApresAjout(stick, p, NB_COURBES_PROPOSEES_403))
+            assertEquals("ligne cachée", debut + COURBES.size, positionApresAjout(stick, debut + NB_COURBES_PROPOSEES_403, NB_COURBES_PROPOSEES_403))
+            assertEquals("première ★", debut + COURBES.size + 1, positionApresAjout(stick, debut + NB_COURBES_PROPOSEES_403 + 1, NB_COURBES_PROPOSEES_403))
+            // Une liste déjà à jour ne bouge pas
+            for (p in 0..debut + COURBES.size + 3) assertEquals("liste à jour $p", p, positionApresAjout(stick, p, COURBES.size))
+        }
     }
 
     @Test

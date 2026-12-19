@@ -46,7 +46,13 @@ enum class Curve(val label: String) {
     // Essais 3.374 : courbes de Bézier cubiques (0,0)-(1/3,p)-(2/3,q)-(1,1) à plateau central : départ vif, presque plat au milieu, montée vive à la fin.
     PLATEAU_NET("Plateau net"),
     PLATEAU_MOYEN("Plateau moyen"),
-    PLATEAU_LEGER("Plateau léger");
+    PLATEAU_LEGER("Plateau léger"),
+    // Essais 3.404, tirés de la liste des courbes : arcs de superellipse de Lamé (exposant 3 et 4, « squircle ») et courbe de Gompertz. Ajoutées en fin de liste, ne pas réordonner.
+    LAME_PRECIS("Lamé précis (n=3)"),
+    LAME_REACTIF("Lamé réactif (n=3)"),
+    SQUIRCLE_PRECIS("Squircle précis (n=4)"),
+    SQUIRCLE_REACTIF("Squircle réactif (n=4)"),
+    GOMPERTZ("Gompertz");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -75,6 +81,11 @@ enum class Curve(val label: String) {
         PLATEAU_NET -> bezier(x, 1.0f, 0.10f)
         PLATEAU_MOYEN -> bezier(x, 0.8f, 0.30f)
         PLATEAU_LEGER -> bezier(x, 0.6f, 0.40f)
+        LAME_PRECIS -> lame(x, 3.0)
+        LAME_REACTIF -> 1f - lame(1f - x, 3.0)
+        SQUIRCLE_PRECIS -> lame(x, 4.0)
+        SQUIRCLE_REACTIF -> 1f - lame(1f - x, 4.0)
+        GOMPERTZ -> gompertz(x)
     }
 
     private companion object {
@@ -82,6 +93,15 @@ enum class Curve(val label: String) {
         fun bezier(x: Float, p: Float, q: Float): Float {
             val u = 1f - x
             return 3f * u * u * x * p + 3f * u * x * x * q + x * x * x
+        }
+
+        /** Arc de superellipse de Lamé d'exposant n, de (0,0) à (1,1) : part à plat et finit à la verticale (n = 2 : le quart de cercle). Sa symétrique 1 − lame(1 − x) part à la verticale et finit à plat. */
+        fun lame(x: Float, n: Double): Float = (1.0 - (1.0 - x.toDouble().pow(n)).coerceAtLeast(0.0).pow(1.0 / n)).toFloat()
+
+        /** Courbe de Gompertz exp(−5·exp(−5x)) ramenée de 0 à 1 : montée rapide au milieu, longue saturation ensuite. */
+        fun gompertz(x: Float): Float {
+            fun g(t: Float) = exp(-5f * exp(-5f * t))
+            return (g(x) - g(0f)) / (g(1f) - g(0f))
         }
 
         /** Fonction d'erreur (approximation d'Abramowitz et Stegun, précision ~1e-7). */

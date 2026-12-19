@@ -66,6 +66,7 @@ internal fun MainActivity.saveState() {
     e.putInt("trigCount", TRIG_MODES.size + Curve.values().size)
     // 403 : les positions de presetSel suivent la liste des courbes proposées (sans Linéaire, Exponentielle, Agressive ni « Personnalisé »)
     e.putInt("presetSelVer", 403)
+    e.putInt("presetSelNb", COURBES.size)
     e.putString("customSens", customSens.entries.joinToString(";") { "${it.key}=${it.value}" })
     e.putString("customPts", customPts.entries.joinToString(";") { "${it.key}=${ptsToStr(it.value)}" })
     e.putString("customBase", customBase.entries.joinToString(";") { "${it.key}=${ptsToStr(it.value)}" })
@@ -87,16 +88,18 @@ internal fun MainActivity.loadState() {
     fun pairs(k: String) = pr.getString(k, "")!!.split(";").mapNotNull { val a = it.split("=", limit = 2); if (a.size == 2) a[0] to a[1] else null }
     // Anciennes sauvegardes (avant les courbes ajoutées) : l'index de la ligne après les courbes est décalé
     val nbSauvees = pr.getInt("curveCount", if (pr.getInt("curveVer", 1) >= 2) 8 else 5)
-    val ajoutees = Curve.values().size - nbSauvees
+    val ajoutees = NB_COURBES_AVANT_RETRAIT - nbSauvees
     // Idem pour les gâchettes : les formes des sticks ont été ajoutées après les modes
     val nbTrig = pr.getInt("trigCount", TRIG_MODES.size)
-    val ajouteesTrig = TRIG_MODES.size + Curve.values().size - nbTrig
+    val ajouteesTrig = TRIG_MODES.size + NB_COURBES_AVANT_RETRAIT - nbTrig
     // Avant la 3.403 les positions comptaient toutes les courbes : on les ramène à la liste d'aujourd'hui (courbes retirées → plus proche)
     val listeActuelle = pr.getInt("presetSelVer", 0) >= 403
+    // Depuis la 3.403 la liste ne compte que les courbes proposées ; on note combien, pour suivre les courbes ajoutées ensuite
+    val nbCourbesListe = pr.getInt("presetSelNb", NB_COURBES_PROPOSEES_403)
     pairs("presetSel").forEach { (k, v) ->
         v.toIntOrNull()?.let { n ->
             val stick = k.startsWith("s")
-            if (listeActuelle) { presetSel[k] = n; return@let }
+            if (listeActuelle) { presetSel[k] = positionApresAjout(stick, n, nbCourbesListe); return@let }
             val ancienne = when {
                 stick && n >= nbSauvees -> n + ajoutees
                 !stick && n >= nbTrig -> n + ajouteesTrig
