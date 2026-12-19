@@ -1209,7 +1209,8 @@ internal val TECHNIQUES_DIRECTION: Map<Pair<String, Int>, List<String>> = mapOf(
 internal val TECHNIQUES_COUP: Map<Pair<String, Int>, String> = mapOf(
     ("w3" to 0) to "esquive", ("dav" to 0) to "esquiveparfaite", ("got" to 0) to "esquive", ("horizon" to 0) to "esquive",
     ("kcd2" to 0) to "esquive", ("cp2077" to 0) to "dash", ("swo" to 0) to "roulade",
-    ("kcd2" to 1) to "feinte", ("w3" to 1) to "cible", ("dav" to 1) to "cible", ("cp2077" to 1) to "melee", ("got" to 1) to "duel"
+    ("kcd2" to 1) to "feinte", ("w3" to 1) to "cible", ("dav" to 1) to "cible", ("cp2077" to 1) to "melee", ("got" to 1) to "duel",
+    ("horizon" to 1) to "focus", ("swo" to 1) to "adrenaline"   // 3.435 : stick droit d'Horizon et d'Outlaws
 )
 
 /** L2 tenue longtemps, R2 tenue longtemps : ce stick passe à (visée longue, tir chargé). */

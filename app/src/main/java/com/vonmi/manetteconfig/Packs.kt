@@ -96,7 +96,7 @@ internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
 internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    val cle = "reglesPlus1_$pr"
+    val cle = "reglesPlus2_$pr"
     // Packs par usage (3.433) : les anciens choix de pack (Compétitif, Précision, Tournoi…) sont oubliés une fois, chaque profil reprend le pack de son profil
     if (!prefs.getBoolean("packsUsageEfface", false)) {
         val ed = prefs.edit()
