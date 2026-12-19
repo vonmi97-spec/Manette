@@ -120,7 +120,7 @@ class ReglesPlusTest {
         fun existe(jeu: String, element: Int, t: String) = TECHNIQUES_JEUX.any { it.jeu == jeu && it.element == element && it.id == "tq_$t" }
         for ((k, t) in TECHNIQUES_STABLE + TECHNIQUES_APRES_TIR) assertTrue("$k $t", existe(k.first, k.second, t))
         for ((k, t) in TECHNIQUES_VITE_GACHETTE + TECHNIQUES_MI_GACHETTE) assertTrue("$k $t", existe(k.first, k.second + 2, t))
-        for ((k, _) in TECHNIQUES_STABLE) assertEquals(listOf(Curve.QUARTIQUE), formesTechniqueStick(TECHNIQUES_JEUX.first { it.jeu == k.first && it.element == 1 && it.id == "tq_stabilisee" }))
+        for ((k, _) in TECHNIQUES_STABLE) assertTrue(k.first, vivaciteCourbe(formesTechniqueStick(TECHNIQUES_JEUX.first { it.jeu == k.first && it.element == 1 && it.id == "tq_stabilisee" }).first()) <= 0.38)
     }
 
     @Test
@@ -178,5 +178,21 @@ class ReglesPlusTest {
         val cles = clesReglesStick(0, 1) + clesReglesGachette(0, 1)
         for (k in cles) assertTrue(k, !k.startsWith("sRelache") && !k.startsWith("sRepos") && !k.startsWith("sRetour") && !k.startsWith("relache") && !k.startsWith("gRepos") && !k.startsWith("gRetour"))
         assertTrue("sFond_0_1" in cles && "sCoup_0_1" in cles && "tient_0_0" in clesReglesGachette(0, 1))
+    }
+
+    @Test
+    fun deuxTechniquesDUnMemeStickOuDUneMemeGachetteNOntJamaisLaMemeCourbe() {
+        for ((cle, techs) in TECHNIQUES_JEUX.groupBy { it.jeu to it.element }) {
+            val courbes = techs.map { COURBES_UNIQUES.getValue(Triple(it.jeu, it.element, it.id)) }
+            assertEquals("$cle : ${techs.map { it.id }} → $courbes", courbes.size, courbes.toSet().size)
+            for (t in techs) {
+                val v = vivaciteCourbe(COURBES_UNIQUES.getValue(Triple(t.jeu, t.element, t.id)))
+                when (classeTechnique(t)) {
+                    "precis" -> assertTrue("${t.jeu} ${t.id} précis $v", v <= 0.40)
+                    "reactif" -> assertTrue("${t.jeu} ${t.id} vif $v", v >= 0.60)
+                    else -> assertTrue("${t.jeu} ${t.id} équilibré $v", v in 0.36..0.60)
+                }
+            }
+        }
     }
 }

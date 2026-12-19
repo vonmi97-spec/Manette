@@ -953,7 +953,11 @@ internal val TECHNIQUES_JEUX = listOf(
 private val TECHNIQUES_ULTRA_FINES = setOf("tq_stabilisee", "tq_sniper", "tq_arc", "tq_concentration", "tq_arbalete", "tq_blaster", "tq_epingle", "tq_crochetage", "tq_arcvoleur", "tq_arclong")
 
 /** Nouvelles courbes de l'appli par objectif : précis = caténaire (quartique pour la visée très fine), équilibré = smootherstep, vif = hyperbole. */
-internal fun formesTechniqueStick(t: TechniqueJeu): List<Curve> = when {
+internal fun formesTechniqueStick(t: TechniqueJeu): List<Curve> =
+    COURBES_UNIQUES[Triple(t.jeu, t.element, t.id)]?.let { listOf(it) } ?: formesTechniqueStickFamille(t)
+
+/** Courbe de la famille de la technique (avant 3.461 : plusieurs techniques d'un même stick pouvaient avoir la même). */
+internal fun formesTechniqueStickFamille(t: TechniqueJeu): List<Curve> = when {
     t.id in TECHNIQUES_ULTRA_FINES -> listOf(Curve.QUARTIQUE)
     else -> courbeParFamille(t)?.let { listOf(it) } ?: when (t.base) {
         "precis" -> listOf(Curve.CATENAIRE)
@@ -1008,7 +1012,7 @@ internal fun reglagesSticksTechniques(): List<ReglageStick> = TECHNIQUES_JEUX.fi
 internal fun reglagesGachettesTechniques(): List<ReglageGachette> = TECHNIQUES_JEUX.filter { it.element >= 2 }.map { t ->
     val soi = "${t.jeu}:${t.id}"
     val course = profilGachette(t.jeu, t.element - 2, t.base)?.course ?: 100
-    ReglageGachette(t.jeu, t.element - 2, t.id, "Technique — ${t.nom}", t.base, null, ProfilGachette(course, formesTechniqueGachette(t.base)), true, soi, soi, soi)
+    ReglageGachette(t.jeu, t.element - 2, t.id, "Technique — ${t.nom}", t.base, null, ProfilGachette(course, COURBES_UNIQUES[Triple(t.jeu, t.element, t.id)]?.let { listOf(it) } ?: formesTechniqueGachette(t.base)), true, soi, soi, soi)
 }
 
 
@@ -1124,7 +1128,7 @@ internal fun reglagesGachettesTechniquesPacks(): List<ReglageGachette> = TECHNIQ
         val soi = "${t.jeu}:$id"
         ReglageGachette(t.jeu, side, id, "Technique — ${t.nom} · pack ${p.nom}", t.base, null,
             // Course du pack, courbe créée pour la technique
-            ProfilGachette(etat?.course ?: c.base.course, formesTechniqueGachette(t.base)), true, soi, soi, soi)
+            ProfilGachette(etat?.course ?: c.base.course, COURBES_UNIQUES[Triple(t.jeu, t.element, t.id)]?.let { listOf(it) } ?: formesTechniqueGachette(t.base)), true, soi, soi, soi)
     }
 }
 
@@ -1354,3 +1358,48 @@ internal val TECHNIQUES_VITE_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
 internal val TECHNIQUES_MI_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
     ("f1" to 0) to "frein_degressif", ("f1" to 1) to "accel_sortie", ("kcd2" to 0) to "bander", ("horizon" to 0) to "arc", ("got" to 0) to "viser"
 )
+
+
+/* ------------------------------------------------------------------ 3.461 : une courbe par technique ------------------------------------------------------------------ */
+
+/** Vivacité d'une courbe : sa sortie moyenne sur la course (0,1 à 0,9). Précis = basse, vif = haute. */
+internal fun vivaciteCourbe(c: Curve): Double = (1..9).map { c.apply(it / 10f).toDouble() }.average()
+
+/** Courbes utilisables par classe, avec une marge entre les classes : précis (≤ 0,38, de la plus fine), équilibré (0,40 à 0,58), vif (≥ 0,62, de la plus vive). */
+internal val COURBES_PAR_CLASSE: Map<String, List<Curve>> by lazy {
+    val utiles = Curve.values().filter { it.remplacante() == it }
+    mapOf(
+        "precis" to utiles.filter { vivaciteCourbe(it) <= 0.38 }.sortedBy { vivaciteCourbe(it) },
+        "equilibre" to utiles.filter { vivaciteCourbe(it) in 0.40..0.58 }.sortedBy { kotlin.math.abs(vivaciteCourbe(it) - 0.5) },
+        "reactif" to utiles.filter { vivaciteCourbe(it) >= 0.62 }.sortedByDescending { vivaciteCourbe(it) }
+    )
+}
+
+/** Classe d'une technique : son objectif (stick) ou celui de son action (gâchette). */
+internal fun classeTechnique(t: TechniqueJeu): String =
+    if (t.element < 2) t.base.let { if (it == "precis" || it == "reactif") it else "equilibre" }
+    else ACTIONS_GACHETTE.firstOrNull { it.id == t.base }?.objectif?.let { if (it == "precis" || it == "reactif") it else if (it == "fond") "reactif" else "equilibre" } ?: "equilibre"
+
+/**
+ * Une courbe par technique (3.461) : sur chaque stick et chaque gâchette de chaque jeu, deux techniques n'ont jamais la même courbe.
+ * Chacune garde d'abord la courbe de sa famille (esquive, visée, caméra…) si elle est libre, sinon la suivante de sa classe ; chaque changement de
+ * technique change donc vraiment quelque chose en main. Si une classe n'a plus de courbe libre, la technique garde celle de sa famille.
+ */
+internal val COURBES_UNIQUES: Map<Triple<String, Int, String>, Curve> by lazy {
+    val m = HashMap<Triple<String, Int, String>, Curve>()
+    for ((cle, techs) in TECHNIQUES_JEUX.groupBy { it.jeu to it.element }) {
+        val prises = HashSet<Curve>()
+        // Les techniques de base du jeu d'abord (elles gardent leur courbe de famille), puis les autres dans l'ordre
+        val base = TECHNIQUE_DEFAUT[cle]
+        for (t in techs.sortedBy { if (it.id == base) 0 else 1 }) {
+            val prefere = if (t.element < 2) formesTechniqueStickFamille(t).first() else formesTechniqueGachette(t.base).first()
+            val classe = classeTechnique(t)
+            val v = vivaciteCourbe(prefere)
+            val dansSaClasse = when (classe) { "precis" -> v <= 0.40; "reactif" -> v >= 0.60; else -> v in 0.36..0.60 }
+            val choix = if (prefere !in prises && dansSaClasse) prefere else COURBES_PAR_CLASSE[classe].orEmpty().firstOrNull { it !in prises } ?: prefere
+            prises.add(choix)
+            m[Triple(t.jeu, t.element, t.id)] = choix
+        }
+    }
+    m
+}
