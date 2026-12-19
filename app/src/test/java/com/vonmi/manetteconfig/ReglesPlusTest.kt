@@ -63,8 +63,8 @@ class ReglesPlusTest {
     fun lesTireursSeRetournentPuisVisentPrecis() {
         for (j in listOf("cp2077", "swo", "horizon")) {
             val v = TECHNIQUES_COUP_DIRECTION.getValue(j to 1)
-            assertEquals(listOf("-", "-"), v.take(2))
-            for (t in v.drop(2)) assertEquals("$j $t", "precis", TECHNIQUES_JEUX.first { it.jeu == j && it.element == 1 && it.id == "tq_$t" }.base)
+            // 3.468 : ← et → (index 2 et 3) gardent le retournement puis visée précise
+            for (t in v.subList(2, 4)) assertEquals("$j $t", "precis", TECHNIQUES_JEUX.first { it.jeu == j && it.element == 1 && it.id == "tq_$t" }.base)
             assertTrue(TECHNIQUES_DOUBLE_COUP.containsKey(j to 1))
         }
     }
@@ -103,7 +103,7 @@ class ReglesPlusTest {
     @Test
     fun lEsquiveParfaiteEstAuStickDroitSeulement() {
         assertEquals("esquivesd", TECHNIQUES_COUP_PACK[Triple("dav", 1, "esquive")])
-        assertEquals(List(4) { "esquivesd" }, TECHNIQUES_COUP_DIRECTION_PACK[Triple("dav", 1, "esquive")])
+        assertEquals(List(4) { "esquivesd" }, TECHNIQUES_COUP_DIRECTION_PACK.getValue(Triple("dav", 1, "esquive")).take(4))
         assertTrue(reglagesSticksTechniquesPacks().any { it.jeu == "dav" && it.side == 1 && it.id == "tq_esquivesd__esquive" })
         for (k in TECHNIQUES_COUP_PACK.keys + TECHNIQUES_COUP_DIRECTION_PACK.keys) assertEquals("stick droit seulement", 1, k.second)
     }
@@ -111,7 +111,7 @@ class ReglesPlusTest {
     @Test
     fun tousLesPacksDeVeilguardOntLEsquiveAuCoupRapideDuStickDroit() {
         assertEquals("esquivesd", TECHNIQUES_COUP["dav" to 1])
-        assertEquals(List(4) { "esquivesd" }, TECHNIQUES_COUP_DIRECTION["dav" to 1])
+        assertEquals(List(4) { "esquivesd" }, TECHNIQUES_COUP_DIRECTION.getValue("dav" to 1).take(4))
         for (p in PACKS_CREES.filter { it.jeu == "dav" }) assertTrue(p.id, reglagesSticksTechniquesPacks().any { it.jeu == "dav" && it.side == 1 && it.id == "tq_esquivesd__${p.id}" })
     }
 
