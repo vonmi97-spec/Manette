@@ -158,6 +158,8 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
     if (jeuTousEnCours) { toast("Un réglage sur les 3 profils est déjà en cours"); rebuildKeepScroll(); return }
     if (!layersReady()) { rebuildKeepScroll(); return }
     jeuTousEnCours = true
+    // 3.447 : à la sélection, chaque profil reprend le pack de son profil (PACKS_PAR_PROFIL) ; un pack choisi à la main avant est oublié pour ce jeu
+    if (on) oublierChoixPacks(g)
     val depart = scufProfile
     val ordre = listOf(depart) + (0..2).filter { it != depart }
     fun fin(message: String) {

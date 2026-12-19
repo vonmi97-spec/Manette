@@ -248,3 +248,15 @@ internal fun MainActivity.reglagesLesPlusRapides() {
     // Seuil calibré sur le geste du joueur : il est gardé
     prefs.edit().putInt("vitesseAuto", 3).putInt("lissageAuto", 0).apply { if (!prefs.getBoolean("coupCalibre", false)) putInt("coupSeuil", SEUIL_COUP_RAPIDE) }.apply()
 }
+
+
+/** Oublie les packs choisis à la main pour un jeu sur les 3 profils (pack, second pack, éléments pris dans un autre pack) : chaque profil reprend son pack. */
+internal fun MainActivity.oublierChoixPacks(g: JeuReglage) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val ed = prefs.edit()
+    for (p in 0..2) {
+        ed.remove("packJeu_${p}_${g.id}").remove("packAvec_${p}_${g.id}")
+        for ((e, _) in ELEMENTS_PACK) ed.remove("packPart_${p}_${g.id}_$e")
+    }
+    ed.apply()
+}

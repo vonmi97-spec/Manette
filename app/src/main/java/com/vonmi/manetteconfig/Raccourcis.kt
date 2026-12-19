@@ -56,7 +56,8 @@ internal fun MainActivity.essaiJeuDemande(essai: Int, silencieux: Boolean = fals
     // 3.446 : par défaut le jeu s'applique sur les 3 profils, chacun avec le pack de son profil (Packs par usage)
     if (getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("jeuxTousProfils", true)) {
         if (jeuTousEnCours) return
-        if ((0..2).all { p -> jeuReglageActif(g, p) && JEUX_REGLAGE.none { it.id != g.id && jeuReglageActif(it, p) } }) { if (!silencieux) toast("${g.nom} est déjà appliqué sur les 3 profils"); return }
+        // Même déjà actif, le jeu est réappliqué : chaque profil reprend son pack (un pack choisi à la main est oublié)
+        if (silencieux && (0..2).all { p -> jeuReglageActif(g, p) && JEUX_REGLAGE.none { it.id != g.id && jeuReglageActif(it, p) } }) return
         if (!silencieux) toast("${g.nom} : réglage des 3 profils, chacun avec son pack…")
         jeuSurTousProfils(g, true)
         return
