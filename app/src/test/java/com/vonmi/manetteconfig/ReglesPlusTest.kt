@@ -214,6 +214,8 @@ class ReglesPlusTest {
         assertTrue("début plus doux que la quartique", Curve.TIR_DEBUT_DOUX.apply(0.3f) < Curve.QUARTIQUE.apply(0.3f))
         val ids = reglagesTirTechniques().map { it.id }.toSet()
         for (t in TIRS_PAR_DECLENCHEUR_PACK.getValue("nbafinisseur")) assertTrue("${t}__fin", "${t}__fin" in ids)
-        assertEquals(setOf("nbafinisseur"), TirInfiniPrecis.PACKS_HYBRIDES)
+        assertEquals(PACKS_PAR_PROFIL.getValue("nba2k26").toSet() + "nbashooteurfeinte", TirInfiniPrecis.PACKS_HYBRIDES)
+        assertTrue(TIRS_PAR_DECLENCHEUR.map { it.first }.containsAll((4..7).map { "sCoupDir_PR_$it" }))
+        for (t in listOf("tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag")) assertEquals(Curve.TIR_DEBUT_VIF, TirInfiniPrecis.courbeDebut(t))
     }
 }

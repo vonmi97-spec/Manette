@@ -99,12 +99,13 @@ internal object TirInfiniPrecis {
     fun reglesDe(id: String): List<String> = List(3) { "nba2k26:$id" }
     /** 3.464 : familles de tir et courbe hybride de chacune (début propre, fin identique au tir infiniment précis). */
     val FINITIONS = setOf("tir_layup", "tir_berceau", "tir_dunk", "tir_eurostep", "tir_hopstep", "tir_spin", "tir_reverse", "tir_mainfaible", "tir_dunkcontact",
-        "tir_alleyoop", "tir_claquette", "tir_flotteur", "tir_planche", "tir_crochet")
+        "tir_alleyoop", "tir_claquette", "tir_flotteur", "tir_planche", "tir_crochet",
+        "tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag")
     val FEINTES = setOf("tir_pumpfake", "tir_jabstep", "tir_hesitation", "tir_feintepasse", "tir_doublefeinte")
     fun courbeDebut(id: String): Curve = when (id) { in FINITIONS -> Curve.TIR_DEBUT_VIF; in FEINTES -> Curve.TIR_DEBUT_MOYEN; else -> Curve.TIR_DEBUT_DOUX }
     fun nomDebut(id: String): String = when (id) { in FINITIONS -> "vif"; in FEINTES -> "moyen"; else -> "doux" }
-    /** Packs dont le stick droit prend ces variantes (d'abord le Finisseur au panier seulement). */
-    val PACKS_HYBRIDES = setOf("nbafinisseur")
+    /** Packs dont le stick droit prend ces variantes : le Finisseur au panier (3.464), puis tous les packs de 2K26 (3.465). */
+    val PACKS_HYBRIDES = setOf("nbameneur", "nbashooteur", "nbafinisseur", "nbashooteurfeinte")
 
     /** Texte affiché sous le pack de 2K26 : le stick droit est le même dans les trois packs. */
     const val RESUME = "Stick droit (tous les tirs : suspension, lancer franc, layup, flotteur, dunk, tir après passe, crochet, pull-up, step-back, fadeaway, euro step, spin, reverse, alley-oop…) : tir infiniment précis dans tous les packs, la courbe la plus douce, rien ne change pendant le tir. Chaque technique de tir a aussi son préréglage nommé dans la carte « Action de chaque stick »."
@@ -141,7 +142,13 @@ internal object TirInfiniPrecis {
         "tir_jabstep" to "Jab step (feinte d'appui en triple menace)",
         "tir_hesitation" to "Hésitation en dribble",
         "tir_feintepasse" to "Feinte de passe",
-        "tir_doublefeinte" to "Double feinte de tir (up and under)"
+        "tir_doublefeinte" to "Double feinte de tir (up and under)",
+        // Stick penché en diagonale (3.465)
+        "tir_eurostepdiag" to "Euro step en diagonale (stick penché ↖)",
+        "tir_hopstepdiag" to "Hop step en diagonale (stick penché ↗)",
+        "tir_layupdiag" to "Layup en diagonale (stick penché)",
+        "tir_stepbackdiag" to "Step-back en diagonale (stick penché ↙)",
+        "tir_fadeawaydiag" to "Fadeaway en diagonale (stick penché ↘)"
     )
 }
 

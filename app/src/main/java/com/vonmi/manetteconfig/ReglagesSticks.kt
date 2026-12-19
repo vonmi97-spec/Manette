@@ -272,7 +272,9 @@ internal val TIRS_PAR_DECLENCHEUR = listOf(
     "sCoup_PR" to "tir_hopstep", "sLong_PR_0" to "tir_fadeaway", "sLong_PR_1" to "tir_dunkcontact",
     // Coup rapide selon sa direction (3.438) : haut, bas, gauche, droite
     "sCoupDir_PR_0" to "tir_dunk", "sCoupDir_PR_1" to "tir_suspension", "sCoupDir_PR_2" to "tir_eurostep", "sCoupDir_PR_3" to "tir_spin",
-    "sCoup2_PR" to "tir_reverse"   // double coup rapide (3.440) : reverse
+    "sCoup2_PR" to "tir_reverse",  // double coup rapide (3.440) : reverse
+    // Coup rapide en diagonale (3.465) : haut-gauche, haut-droite, bas-gauche, bas-droite (stick penché)
+    "sCoupDir_PR_4" to "tir_eurostepdiag", "sCoupDir_PR_5" to "tir_hopstepdiag", "sCoupDir_PR_6" to "tir_stepbackdiag", "sCoupDir_PR_7" to "tir_fadeawaydiag"
 )
 
 
@@ -299,15 +301,19 @@ internal val GESTES_PAR_DECLENCHEUR = listOf(
 /** Stick droit de 2K26 pour les packs Shooteur et Finisseur : la technique de chaque menu, dans l'ordre de TIRS_PAR_DECLENCHEUR (tir infiniment précis partout). */
 internal val TIRS_PAR_DECLENCHEUR_PACK: Map<String, List<String>> = mapOf(
     // L2 tenue, L2 lâchée, R2 tenue, R2 lâchée, L2 + R2, stick gauche poussé, stick gauche relâché, stick droit à fond, deux sticks
-    // puis stick droit vers le haut, le bas, la gauche, la droite, coup rapide, L2 tenue longtemps, R2 tenue longtemps
+    // puis stick droit vers le haut, le bas, la gauche, la droite, coup rapide, L2 tenue longtemps, R2 tenue longtemps,
+    // coup rapide vers le haut, le bas, la gauche, la droite, double coup rapide, puis en diagonale ↖ ↗ ↙ ↘ (3.465)
     "nbashooteur" to listOf("tir_apresspasse", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_coindecoupe", "tir_suspension", "tir_logo", "tir_fadeaway",
         "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_pullup", "tir_apresspasse", "tir_logo",
-        "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_stepback"),
+        "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_stepback",
+        "tir_coindecoupe", "tir_hopshot", "tir_stepbackdiag", "tir_fadeawaydiag"),
     // Shooteur + feintes : feinte de tir quand L2 est tenue, jab step et hésitation sur les gestes du stick, double feinte au double coup rapide
     "nbashooteurfeinte" to listOf("tir_pumpfake", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_jabstep", "tir_apresspasse", "tir_logo", "tir_hesitation",
         "tir_hopshot", "tir_suspension", "tir_jabstep", "tir_jabstep", "tir_pumpfake", "tir_feintepasse", "tir_hesitation",
-        "tir_pumpfake", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_doublefeinte"),
+        "tir_pumpfake", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_doublefeinte",
+        "tir_jabstep", "tir_hopstepdiag", "tir_stepbackdiag", "tir_fadeawaydiag"),
     "nbafinisseur" to listOf("tir_crochet", "tir_layup", "tir_dunk", "tir_layup", "tir_alleyoop", "tir_eurostep", "tir_claquette", "tir_dunkcontact", "tir_spin",
         "tir_dunk", "tir_layup", "tir_eurostep", "tir_reverse", "tir_hopstep", "tir_mainfaible", "tir_dunkcontact",
-        "tir_dunk", "tir_layup", "tir_eurostep", "tir_spin", "tir_reverse")
+        "tir_dunk", "tir_layup", "tir_eurostep", "tir_spin", "tir_reverse",
+        "tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag", "tir_reverse")
 )
