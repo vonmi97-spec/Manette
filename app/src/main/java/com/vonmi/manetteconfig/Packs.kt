@@ -102,6 +102,8 @@ internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
     val pr = scufProfile
     val cle = "reglesPlus7_$pr"
     // Packs par usage (3.433) : les anciens choix de pack (Compétitif, Précision, Tournoi…) sont oubliés une fois, chaque profil reprend le pack de son profil
+    nba2k26RefaitUneFois()
+    if (jeuTousEnCours) return
     // 3.446 : les jeux s'appliquent sur les 3 profils, chacun avec son pack
     if (!prefs.getBoolean("tousProfilsForce", false)) prefs.edit().putBoolean("jeuxTousProfils", true).putBoolean("tousProfilsForce", true).apply()
     // 3.437 : plus aucun coup rapide sur le stick gauche
@@ -262,4 +264,21 @@ internal fun MainActivity.oublierChoixPacks(g: JeuReglage) {
         for ((e, _) in ELEMENTS_PACK) ed.remove("packPart_${p}_${g.id}_$e")
     }
     ed.apply()
+}
+
+
+/**
+ * NBA 2K26 refait (3.449) : une fois, tout ce qui était enregistré pour les packs de 2K26 est effacé (pack choisi, second pack, éléments pris ailleurs),
+ * puis le jeu est réappliqué sur les 3 profils s'il était actif sur l'un d'eux, chacun avec son nouveau pack (Meneur, Shooteur, Finisseur au panier).
+ */
+internal fun MainActivity.nba2k26RefaitUneFois(essai: Int = 0) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    if (prefs.getBoolean("nba2k26Refait1", false)) return
+    val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return
+    oublierChoixPacks(g)
+    if ((0..2).none { jeuReglageActif(g, it) }) { prefs.edit().putBoolean("nba2k26Refait1", true).apply(); return }
+    if (!layersReady(avertir = false) || jeuTousEnCours) { if (essai < 20) main.postDelayed({ nba2k26RefaitUneFois(essai + 1) }, 3000); return }
+    prefs.edit().putBoolean("nba2k26Refait1", true).apply()
+    toast("NBA 2K26 : nouveaux packs, réglage des 3 profils…")
+    jeuSurTousProfils(g, true)
 }
