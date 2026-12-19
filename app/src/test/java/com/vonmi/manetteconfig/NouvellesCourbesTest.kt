@@ -19,7 +19,7 @@ class NouvellesCourbesTest {
         // L'ordre de l'énumération est le numéro enregistré : les anciennes courbes gardent leur numéro
         assertEquals(26, Curve.LAME_PRECIS.ordinal)
         assertEquals(listOf(26, 27, 28, 29, 30), nouvelles.map { it.ordinal })
-        assertEquals(Curve.values().size - 2, Curve.GOMPERTZ.ordinal)   // la cissoïde (3.426) vient après
+        assertEquals(Curve.CISSOIDE.ordinal - 1, Curve.GOMPERTZ.ordinal)   // la cissoïde (3.426) vient après, puis les courbes de tir de 2K26 (3.464)
         for (c in nouvelles) assertTrue("$c proposée", c in COURBES)
     }
 

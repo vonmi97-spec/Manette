@@ -201,4 +201,19 @@ class ReglesPlusTest {
         for ((k, c) in COURBES_UNIQUES) assertTrue("$k : $c", c !in COURBES_DE_BASE)
         for (t in TECHNIQUES_JEUX.filter { it.element < 2 }) for (c in formesTechniqueStick(t)) assertTrue("${t.jeu} ${t.id} : $c", c !in COURBES_DE_BASE)
     }
+
+    @Test
+    fun lesTirsDuFinisseurGardentLaFinDuTirInfinimentPrecis() {
+        for (c in COURBES_TIR_2K26) {
+            for (i in 6..10) { val x = i / 10f; assertEquals("$c en $x", Curve.QUARTIQUE.apply(x), c.apply(x), 1e-5f) }
+            assertEquals(0f, c.apply(0f), 1e-6f)
+            var avant = -1f
+            for (i in 0..100) { val y = c.apply(i / 100f); assertTrue("$c croissante", y >= avant - 1e-6f); avant = y }
+        }
+        assertTrue("début plus vif que la quartique", Curve.TIR_DEBUT_VIF.apply(0.3f) > Curve.QUARTIQUE.apply(0.3f))
+        assertTrue("début plus doux que la quartique", Curve.TIR_DEBUT_DOUX.apply(0.3f) < Curve.QUARTIQUE.apply(0.3f))
+        val ids = reglagesTirTechniques().map { it.id }.toSet()
+        for (t in TIRS_PAR_DECLENCHEUR_PACK.getValue("nbafinisseur")) assertTrue("${t}__fin", "${t}__fin" in ids)
+        assertEquals(setOf("nbafinisseur"), TirInfiniPrecis.PACKS_HYBRIDES)
+    }
 }

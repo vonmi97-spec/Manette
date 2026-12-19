@@ -54,7 +54,11 @@ enum class Curve(val label: String) {
     SQUIRCLE_REACTIF("Squircle réactif (n=4)"),
     GOMPERTZ("Gompertz"),
     // Essai 3.426 : cissoïde de Dioclès y = √(x³ / (2 − x)), de (0,0) à (1,1) : départ doux proche de l.Expo, fin plus raide (pente 2,5 à fond) ; moins douce que la quartique au début.
-    CISSOIDE("Cissoïde");
+    CISSOIDE("Cissoïde"),
+    // 3.464 : NBA 2K26, pack Finisseur au panier : début de course propre à la technique, fin de course (au-delà de 60 %) identique au tir infiniment précis (quartique)
+    TIR_DEBUT_VIF("Tir 2K26 — début vif (finitions)"),
+    TIR_DEBUT_MOYEN("Tir 2K26 — début moyen (feintes)"),
+    TIR_DEBUT_DOUX("Tir 2K26 — début doux (tirs extérieurs)");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -89,9 +93,19 @@ enum class Curve(val label: String) {
         SQUIRCLE_REACTIF -> 1f - lame(1f - x, 4.0)
         GOMPERTZ -> gompertz(x)
         CISSOIDE -> sqrt(x * x * x / (2f - x))
+        TIR_DEBUT_VIF -> tirHybride(x, 1.5f)
+        TIR_DEBUT_MOYEN -> tirHybride(x, 2.5f)
+        TIR_DEBUT_DOUX -> tirHybride(x, 6f)
     }
 
     private companion object {
+        /** Jonction des courbes de tir de 2K26 : au-delà, exactement la quartique du tir infiniment précis. */
+        const val JONCTION_TIR = 0.6f
+        /** Début de course x ↦ q(j)·(x/j)^p, qui rejoint la quartique q(x) = x⁴ en j sans saut ; p < 4 = début plus vif, p > 4 = plus doux. */
+        fun tirHybride(x: Float, p: Float): Float {
+            val j = JONCTION_TIR
+            return if (x >= j) x * x * x * x else (j * j * j * j) * (x / j).pow(p)
+        }
         /** Bézier cubique de (0,0) à (1,1) dont les points de contrôle sont (1/3, p) et (2/3, q) : y est alors un polynôme de x, croissant tant que p et q sont entre 0 et 1. */
         fun bezier(x: Float, p: Float, q: Float): Float {
             val u = 1f - x

@@ -68,7 +68,8 @@ class TirInfiniPrecisTest {
 
     @Test
     fun chaqueTechniqueDeTirADonSonPreReglageNommeAvecLesMemesReglages() {
-        val liste = reglagesTirTechniques()
+        // 3.464 : les variantes « __fin » du pack Finisseur au panier ont leur propre test (début de course propre, fin du tir infiniment précis)
+        val liste = reglagesTirTechniques().filter { !it.id.endsWith("__fin") }
         assertEquals(TirInfiniPrecis.TECHNIQUES.size, liste.size)
         assertEquals("identifiants en double", liste.size, liste.map { it.id }.toSet().size)
         assertEquals("noms en double", liste.size, liste.map { it.nom }.toSet().size)

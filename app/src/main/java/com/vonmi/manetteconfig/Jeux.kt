@@ -97,6 +97,15 @@ internal object TirInfiniPrecis {
     const val REGLAGE = "tirmax"
     /** Menus « Quand je… passe à » (L2, R2, autre stick) d'un réglage du stick droit de 2K26 qui ne change jamais : tous remplis, chacun vise le réglage lui-même (aucun changement). */
     fun reglesDe(id: String): List<String> = List(3) { "nba2k26:$id" }
+    /** 3.464 : familles de tir et courbe hybride de chacune (début propre, fin identique au tir infiniment précis). */
+    val FINITIONS = setOf("tir_layup", "tir_berceau", "tir_dunk", "tir_eurostep", "tir_hopstep", "tir_spin", "tir_reverse", "tir_mainfaible", "tir_dunkcontact",
+        "tir_alleyoop", "tir_claquette", "tir_flotteur", "tir_planche", "tir_crochet")
+    val FEINTES = setOf("tir_pumpfake", "tir_jabstep", "tir_hesitation", "tir_feintepasse", "tir_doublefeinte")
+    fun courbeDebut(id: String): Curve = when (id) { in FINITIONS -> Curve.TIR_DEBUT_VIF; in FEINTES -> Curve.TIR_DEBUT_MOYEN; else -> Curve.TIR_DEBUT_DOUX }
+    fun nomDebut(id: String): String = when (id) { in FINITIONS -> "vif"; in FEINTES -> "moyen"; else -> "doux" }
+    /** Packs dont le stick droit prend ces variantes (d'abord le Finisseur au panier seulement). */
+    val PACKS_HYBRIDES = setOf("nbafinisseur")
+
     /** Texte affiché sous le pack de 2K26 : le stick droit est le même dans les trois packs. */
     const val RESUME = "Stick droit (tous les tirs : suspension, lancer franc, layup, flotteur, dunk, tir après passe, crochet, pull-up, step-back, fadeaway, euro step, spin, reverse, alley-oop…) : tir infiniment précis dans tous les packs, la courbe la plus douce, rien ne change pendant le tir. Chaque technique de tir a aussi son préréglage nommé dans la carte « Action de chaque stick »."
 
@@ -140,6 +149,10 @@ internal object TirInfiniPrecis {
 internal fun reglagesTirTechniques(): List<ReglageStick> = TirInfiniPrecis.TECHNIQUES.map { (id, nom) ->
     ReglageStick("nba2k26", 1, id, "$nom : tir infiniment précis", "precis", ajuste = TirInfiniPrecis.AJUSTE, regles = TirInfiniPrecis.reglesDe(id),
         formes = TirInfiniPrecis.FORMES, explicite = true, forme = TirInfiniPrecis.FORME)
+} + TirInfiniPrecis.TECHNIQUES.map { (id, nom) ->
+    // 3.464 : variante du pack Finisseur au panier : même place et même forme, début de course selon la famille de tir, fin de course du tir infiniment précis
+    ReglageStick("nba2k26", 1, "${id}__fin", "$nom : début ${TirInfiniPrecis.nomDebut(id)}, fin du tir infiniment précis", "precis", ajuste = TirInfiniPrecis.AJUSTE,
+        regles = List(3) { "nba2k26:${id}__fin" }, formes = listOf(TirInfiniPrecis.courbeDebut(id)), explicite = true, forme = TirInfiniPrecis.FORME)
 }
 
 /** Une technique de tir de FC 24 : identifiant, nom, courbe de visée du stick gauche et décalage de place (s'ajoute à la place de l'objectif précis, −10 %). */
@@ -1363,6 +1376,7 @@ internal val TECHNIQUES_MI_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
 /* ------------------------------------------------------------------ 3.461 : une courbe par technique ------------------------------------------------------------------ */
 
 /** Courbes de base de la manette (celles de l'appli officielle) : jamais attribuées aux techniques. */
+internal val COURBES_TIR_2K26 = setOf(Curve.TIR_DEBUT_VIF, Curve.TIR_DEBUT_MOYEN, Curve.TIR_DEBUT_DOUX)
 internal val COURBES_DE_BASE = setOf(Curve.LINEAR, Curve.DYNAMIC, Curve.EXPO, Curve.SMOOTH, Curve.AGGRESSIVE, Curve.SINUSOIDAL, Curve.LOGARITHMIC, Curve.STEPPED)
 
 /** Vivacité d'une courbe : sa sortie moyenne sur la course (0,1 à 0,9). Précis = basse, vif = haute. */
@@ -1371,7 +1385,7 @@ internal fun vivaciteCourbe(c: Curve): Double = (1..9).map { c.apply(it / 10f).t
 /** Courbes utilisables par classe, avec une marge entre les classes : précis (≤ 0,38, de la plus fine), équilibré (0,40 à 0,58), vif (≥ 0,62, de la plus vive). */
 internal val COURBES_PAR_CLASSE: Map<String, List<Curve>> by lazy {
     // 3.462 : jamais les courbes de base de la manette (Linéaire à Par paliers), seulement les courbes créées pour l'appli
-    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE }
+    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 }
     mapOf(
         "precis" to utiles.filter { vivaciteCourbe(it) <= 0.38 }.sortedBy { vivaciteCourbe(it) },
         "equilibre" to utiles.filter { vivaciteCourbe(it) in 0.40..0.58 }.sortedBy { kotlin.math.abs(vivaciteCourbe(it) - 0.5) },

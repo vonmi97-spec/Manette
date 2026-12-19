@@ -193,7 +193,8 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
             // Pack Shooteur ou Finisseur : ses propres types de tir dans les menus ; sinon les techniques de base
             val pk = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }?.let { packChoisi(it)?.id }
             val techs = TIRS_PAR_DECLENCHEUR_PACK[pk] ?: TIRS_PAR_DECLENCHEUR.map { it.second }
-            for (i in TIRS_PAR_DECLENCHEUR.indices) ed.putString("${TIRS_PAR_DECLENCHEUR[i].first.replace("PR", pr.toString())}_$side", "nba2k26:${techs.getOrNull(i) ?: TIRS_PAR_DECLENCHEUR[i].second}")
+            val suffixe = if (pk in TirInfiniPrecis.PACKS_HYBRIDES) "__fin" else ""
+            for (i in TIRS_PAR_DECLENCHEUR.indices) ed.putString("${TIRS_PAR_DECLENCHEUR[i].first.replace("PR", pr.toString())}_$side", "nba2k26:${techs.getOrNull(i) ?: TIRS_PAR_DECLENCHEUR[i].second}$suffixe")
         }
     // FC 24, stick droit (gestes techniques) : un geste dans chaque menu de changement automatique, pour le pack comme pour un geste choisi
     if (jeuId == "fc24" && side == 1 && (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("geste_") == true))
