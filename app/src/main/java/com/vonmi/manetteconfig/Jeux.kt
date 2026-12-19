@@ -1205,10 +1205,8 @@ internal val TECHNIQUES_DIRECTION: Map<Pair<String, Int>, List<String>> = mapOf(
     ("swo" to 1) to "blaster blaster hanche hanche".split(" ")
 )
 
-/** Coup rapide (aller-retour) sur ce stick : esquives au stick gauche, feintes et changements de cible au stick droit. */
+/** Coup rapide (aller-retour) sur le stick droit seulement : le stick gauche sert à déplacer le personnage, il n'a jamais de coup rapide (3.437). */
 internal val TECHNIQUES_COUP: Map<Pair<String, Int>, String> = mapOf(
-    ("w3" to 0) to "esquive", ("dav" to 0) to "esquiveparfaite", ("got" to 0) to "esquive", ("horizon" to 0) to "esquive",
-    ("kcd2" to 0) to "esquive", ("cp2077" to 0) to "dash", ("swo" to 0) to "roulade",
     ("kcd2" to 1) to "feinte", ("w3" to 1) to "cible", ("dav" to 1) to "cible", ("cp2077" to 1) to "melee", ("got" to 1) to "duel",
     ("horizon" to 1) to "focus", ("swo" to 1) to "adrenaline"   // 3.435 : stick droit d'Horizon et d'Outlaws
 )

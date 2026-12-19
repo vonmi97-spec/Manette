@@ -150,6 +150,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
 private fun MainActivity.coupDeStick(st: Int) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
+    if (st == 0) return   // stick gauche : déplacement du personnage, jamais de coup rapide
     val regle = prefs.getString("sCoup_${pr}_$st", null) ?: return
     val nom = if (st == 0) "gauche" else "droit"
     coupActif[st] = true
