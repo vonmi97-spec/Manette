@@ -240,7 +240,9 @@ class ReglesPlusTest {
             assertEquals("$c en 0", 0f, c.apply(0f), 1e-5f)
             assertEquals("$c en 1", 1f, c.apply(1f), 1e-4f)
             var avant = -1f
-            for (i in 0..200) { val y = c.apply(i / 200f); assertTrue("$c croissante en ${i / 200f}", y >= avant - 1e-5f); assertTrue("$c sans saut", avant < 0f || y - avant < 0.08f); avant = y }
+            for (i in 0..200) { val y = c.apply(i / 200f); assertTrue("$c croissante en ${i / 200f}", y >= avant - 1e-5f); avant = y }
+            // Sans saut : de part et d'autre de n'importe quel point, l'écart tend vers 0 (la racine cubique part à la verticale, d'où un pas très fin)
+            for (i in 1..999) { val x = i / 1000f; assertTrue("$c sans saut en $x", c.apply(x + 1e-6f) - c.apply(x - 1e-6f) < 0.02f) }
         }
         for ((k, c) in HYBRIDES_TECHNIQUES) {
             assertEquals("$k", c, COURBES_UNIQUES[k])
