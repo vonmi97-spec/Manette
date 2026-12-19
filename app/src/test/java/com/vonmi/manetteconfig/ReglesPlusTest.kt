@@ -19,6 +19,7 @@ class ReglesPlusTest {
         fun existe(jeu: String, element: Int, t: String) = TECHNIQUES_JEUX.any { it.jeu == jeu && it.element == element && it.id == "tq_$t" }
         for ((k, v) in TECHNIQUES_DIRECTION) { assertEquals(4, v.size); for (t in v) assertTrue("$k $t", existe(k.first, k.second, t)) }
         for ((k, t) in TECHNIQUES_COUP) { assertEquals("coup rapide : stick droit seulement", 1, k.second); assertTrue("$k $t", existe(k.first, k.second, t)) }
+        for ((k, v) in TECHNIQUES_COUP_DIRECTION) { assertEquals(1, k.second); assertEquals(4, v.size); for (t in v) assertTrue("$k $t", existe(k.first, k.second, t)) }
         for ((k, v) in TECHNIQUES_LONGUE_STICK) { assertEquals(2, v.size); for (t in v) assertTrue("$k $t", existe(k.first, k.second, t)) }
         for ((k, t) in TECHNIQUES_LONGUE_GACHETTE) assertTrue("$k $t", existe(k.first, k.second + 2, t))
         for ((k, t) in TECHNIQUES_DOUBLE_GACHETTE) assertTrue("$k $t", existe(k.first, k.second + 2, t))

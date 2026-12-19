@@ -267,7 +267,9 @@ internal val TIRS_PAR_DECLENCHEUR = listOf(
     "sDeuxSticks_PR" to "tir_crochet",    // les deux sticks poussés : crochet dos au panier
     // Règles ajoutées (3.434) : direction du stick droit (haut, bas, gauche, droite), coup rapide, L2 et R2 tenues longtemps
     "sDir_PR_0" to "tir_dunk", "sDir_PR_1" to "tir_suspension", "sDir_PR_2" to "tir_eurostep", "sDir_PR_3" to "tir_spin",
-    "sCoup_PR" to "tir_hopstep", "sLong_PR_0" to "tir_fadeaway", "sLong_PR_1" to "tir_dunkcontact"
+    "sCoup_PR" to "tir_hopstep", "sLong_PR_0" to "tir_fadeaway", "sLong_PR_1" to "tir_dunkcontact",
+    // Coup rapide selon sa direction (3.438) : haut, bas, gauche, droite
+    "sCoupDir_PR_0" to "tir_dunk", "sCoupDir_PR_1" to "tir_suspension", "sCoupDir_PR_2" to "tir_eurostep", "sCoupDir_PR_3" to "tir_spin"
 )
 
 
@@ -284,7 +286,9 @@ internal val GESTES_PAR_DECLENCHEUR = listOf(
     "sDeuxSticks_PR" to "geste_talonnade",  // les deux sticks poussés : talonnade
     // Règles ajoutées (3.434) : direction du stick droit (haut, bas, gauche, droite), coup rapide, L2 et R2 tenues longtemps
     "sDir_PR_0" to "geste_feinteavant", "sDir_PR_1" to "geste_rateauarriere", "sDir_PR_2" to "geste_passement", "sDir_PR_3" to "geste_passementinv",
-    "sCoup_PR" to "geste_croqueta", "sLong_PR_0" to "geste_rateauroulette", "sLong_PR_1" to "geste_stopgo"
+    "sCoup_PR" to "geste_croqueta", "sLong_PR_0" to "geste_rateauroulette", "sLong_PR_1" to "geste_stopgo",
+    // Coup rapide selon sa direction (3.438) : haut, bas, gauche, droite
+    "sCoupDir_PR_0" to "geste_feinteavant", "sCoupDir_PR_1" to "geste_rateauarriere", "sCoupDir_PR_2" to "geste_passement", "sCoupDir_PR_3" to "geste_passementinv"
 )
 
 
@@ -293,7 +297,9 @@ internal val TIRS_PAR_DECLENCHEUR_PACK: Map<String, List<String>> = mapOf(
     // L2 tenue, L2 lâchée, R2 tenue, R2 lâchée, L2 + R2, stick gauche poussé, stick gauche relâché, stick droit à fond, deux sticks
     // puis stick droit vers le haut, le bas, la gauche, la droite, coup rapide, L2 tenue longtemps, R2 tenue longtemps
     "shooteur" to listOf("tir_apresspasse", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_coindecoupe", "tir_suspension", "tir_logo", "tir_fadeaway",
-        "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_pullup", "tir_apresspasse", "tir_logo"),
+        "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_pullup", "tir_apresspasse", "tir_logo",
+        "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway"),
     "finisseur" to listOf("tir_crochet", "tir_layup", "tir_dunk", "tir_layup", "tir_alleyoop", "tir_eurostep", "tir_claquette", "tir_dunkcontact", "tir_spin",
-        "tir_dunk", "tir_layup", "tir_eurostep", "tir_reverse", "tir_hopstep", "tir_mainfaible", "tir_dunkcontact")
+        "tir_dunk", "tir_layup", "tir_eurostep", "tir_reverse", "tir_hopstep", "tir_mainfaible", "tir_dunkcontact",
+        "tir_dunk", "tir_layup", "tir_eurostep", "tir_spin")
 )

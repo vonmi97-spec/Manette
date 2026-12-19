@@ -99,6 +99,17 @@ private val directionDepuis = LongArray(2)
 internal val coupActif = BooleanArray(2)
 private val coupPic = BooleanArray(2)
 private val coupDepart = LongArray(2)
+/** Direction du coup rapide (secteur au plus loin du geste) et dernière position brute de chaque stick (3.438 : coup rapide selon la direction). */
+internal val coupSecteur = intArrayOf(-1, -1)
+internal val stickX = FloatArray(2)
+internal val stickY = FloatArray(2)
+
+/** Règle du coup rapide d'un stick : celle de sa direction (sCoupDir_), sinon le coup rapide simple (sCoup_). */
+internal fun regleCoup(prefs: android.content.SharedPreferences, pr: Int, st: Int): String? =
+    coupSecteur[st].takeIf { it >= 0 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) } ?: prefs.getString("sCoup_${pr}_$st", null)
+
+internal fun aUnCoupRapide(prefs: android.content.SharedPreferences, pr: Int, st: Int): Boolean =
+    prefs.contains("sCoup_${pr}_$st") || (0..3).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
 internal val gachetteLongue = BooleanArray(2)
 internal val gachetteDouble = BooleanArray(2)
 private val gachetteAppui = LongArray(2)
@@ -121,6 +132,8 @@ internal fun MainActivity.suiviDirections(x: FloatArray, y: FloatArray) {
         if ((0..3).none { prefs.contains("sDir_${pr}_${it}_$st") }) { stickDirection[st] = -1; continue }
         val a = kotlin.math.hypot(x[st], y[st])
         val d = when { a < 0.15f -> -1; a < 0.5f -> continue; else -> secteurStick(x[st], y[st]) }
+        // Le coup rapide passe avant la direction : sur un stick qui en a un, la direction attend que le stick soit sorti du repos depuis 0,3 s
+        if (d >= 0 && aUnCoupRapide(prefs, pr, st) && maintenant - coupDepart[st] < COUP_MS) continue
         if (d == stickDirection[st]) { directionCandidate[st] = d; continue }
         if (d != directionCandidate[st]) { directionCandidate[st] = d; directionDepuis[st] = maintenant; continue }
         val delais = delaisSticksMs()
@@ -143,7 +156,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
         if (a < 0.2f) {
             if (coupPic[s] && maintenant - coupDepart[s] < COUP_MS) coupDeStick(s)
             coupPic[s] = false; coupDepart[s] = maintenant
-        } else if (a > 0.9f) coupPic[s] = true
+        } else if (a > 0.9f) { if (!coupPic[s]) coupSecteur[s] = secteurStick(stickX[s], stickY[s]); coupPic[s] = true }
     }
 }
 
@@ -151,10 +164,10 @@ private fun MainActivity.coupDeStick(st: Int) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     if (st == 0) return   // stick gauche : déplacement du personnage, jamais de coup rapide
-    val regle = prefs.getString("sCoup_${pr}_$st", null) ?: return
+    val regle = regleCoup(prefs, pr, st) ?: return
     val nom = if (st == 0) "gauche" else "droit"
     coupActif[st] = true
-    demanderStick(st, regle, "coup rapide sur le stick $nom")
+    demanderStick(st, regle, "coup rapide ${coupSecteur[st].takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick $nom")
     main.postDelayed({
         coupActif[st] = false
         retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
@@ -200,7 +213,7 @@ private fun MainActivity.gachetteLachee(s: Int) {
 
 /** Retire les règles ajoutées en 3.434 d'un stick. */
 internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: Int, side: Int): android.content.SharedPreferences.Editor {
-    for (d in 0..3) remove("sDir_${pr}_${d}_$side")
+    for (d in 0..3) remove("sDir_${pr}_${d}_$side").remove("sCoupDir_${pr}_${d}_$side")
     for (src in 0..1) remove("sLong_${pr}_${src}_$side")
     return remove("sCoup_${pr}_$side")
 }
@@ -270,7 +283,7 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     if (stickAFond[st]) prefs.getString("sFond_${pr}_$st", null)?.let { return it }
-    if (coupActif[st]) prefs.getString("sCoup_${pr}_$st", null)?.let { return it }
+    if (coupActif[st]) regleCoup(prefs, pr, st)?.let { return it }
     if (stickDirection[st] >= 0) prefs.getString("sDir_${pr}_${stickDirection[st]}_$st", null)?.let { return it }
     for (src in 0..1) if (gachetteLongue[src]) prefs.getString("sLong_${pr}_${src}_$st", null)?.let { return it }
     if (gachetteTenue[0] && gachetteTenue[1]) prefs.getString("sDeux_${pr}_$st", null)?.let { return it }
