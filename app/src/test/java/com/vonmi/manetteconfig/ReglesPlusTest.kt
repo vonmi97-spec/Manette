@@ -19,7 +19,7 @@ class ReglesPlusTest {
         fun existe(jeu: String, element: Int, t: String) = TECHNIQUES_JEUX.any { it.jeu == jeu && it.element == element && it.id == "tq_$t" }
         for ((k, v) in TECHNIQUES_DIRECTION) { assertEquals(4, v.size); for (t in v) assertTrue("$k $t", existe(k.first, k.second, t)) }
         for ((k, t) in TECHNIQUES_COUP) { assertEquals("coup rapide : stick droit seulement", 1, k.second); assertTrue("$k $t", existe(k.first, k.second, t)) }
-        for ((k, v) in TECHNIQUES_COUP_DIRECTION) { assertEquals(1, k.second); assertTrue(v.size == 4 || v.size == 8); for (t in v) assertTrue("$k $t", existe(k.first, k.second, t)) }
+        for ((k, v) in TECHNIQUES_COUP_DIRECTION) { assertEquals(1, k.second); assertTrue(v.size == 4 || v.size == 8); for (t in v.filter { it != "-" }) assertTrue("$k $t", existe(k.first, k.second, t)) }
         for ((k, v) in TECHNIQUES_LONGUE_STICK) { assertEquals(2, v.size); for (t in v) assertTrue("$k $t", existe(k.first, k.second, t)) }
         for ((k, t) in TECHNIQUES_LONGUE_GACHETTE) assertTrue("$k $t", existe(k.first, k.second + 2, t))
         for ((k, t) in TECHNIQUES_DOUBLE_GACHETTE) assertTrue("$k $t", existe(k.first, k.second + 2, t))
@@ -57,5 +57,15 @@ class ReglesPlusTest {
     fun leTempoDuCoupRapideGardeSesValeursDOrigine() {
         assertEquals(listOf(300, 700, 400, 90), TEMPO_COUP.map { it.defaut })
         for (t in TEMPO_COUP) assertTrue(t.cle, t.defaut in t.min..t.max)
+    }
+
+    @Test
+    fun lesTireursSeRetournentPuisVisentPrecis() {
+        for (j in listOf("cp2077", "swo", "horizon")) {
+            val v = TECHNIQUES_COUP_DIRECTION.getValue(j to 1)
+            assertEquals(listOf("-", "-"), v.take(2))
+            for (t in v.drop(2)) assertEquals("$j $t", "precis", TECHNIQUES_JEUX.first { it.jeu == j && it.element == 1 && it.id == "tq_$t" }.base)
+            assertTrue(TECHNIQUES_DOUBLE_COUP.containsKey(j to 1))
+        }
     }
 }
