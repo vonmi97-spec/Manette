@@ -114,4 +114,12 @@ class ReglesPlusTest {
         assertEquals(List(4) { "esquivesd" }, TECHNIQUES_COUP_DIRECTION["dav" to 1])
         for (p in PACKS_CREES.filter { it.jeu == "dav" }) assertTrue(p.id, reglagesSticksTechniquesPacks().any { it.jeu == "dav" && it.side == 1 && it.id == "tq_esquivesd__${p.id}" })
     }
+
+    @Test
+    fun lesReglesDe3456ViseDesTechniquesQuiExistent() {
+        fun existe(jeu: String, element: Int, t: String) = TECHNIQUES_JEUX.any { it.jeu == jeu && it.element == element && it.id == "tq_$t" }
+        for ((k, t) in TECHNIQUES_STABLE + TECHNIQUES_APRES_TIR) assertTrue("$k $t", existe(k.first, k.second, t))
+        for ((k, t) in TECHNIQUES_VITE_GACHETTE + TECHNIQUES_MI_GACHETTE) assertTrue("$k $t", existe(k.first, k.second + 2, t))
+        for ((k, _) in TECHNIQUES_STABLE) assertEquals(listOf(Curve.QUARTIQUE), formesTechniqueStick(TECHNIQUES_JEUX.first { it.jeu == k.first && it.element == 1 && it.id == "tq_stabilisee" }))
+    }
 }

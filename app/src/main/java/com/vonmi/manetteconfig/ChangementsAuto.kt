@@ -171,6 +171,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
         setOnClickListener { if (calibrageCoup) { calibrageCoup = false; setStreams(modeFor(currentTab)); rebuildKeepScroll() } else { commencerCalibrage(); rebuildKeepScroll() } }
     })
     if (prefs.getBoolean("coupCalibre", false)) v.add(body("Durée du geste et seuil calibrés sur ton geste : la sélection d'un jeu ne change plus le seuil."))
+    v.add(switchRow("Remettre le réglage de base après 3 s sans toucher la manette (pause, menu)", remiseInactiviteActive()) { c -> prefs.edit().putBoolean("remiseInactivite", c).apply() })
     v.add(Button(this).apply {
         text = "Remettre les valeurs d'origine"
         setOnClickListener { prefs.edit().apply { TEMPO_COUP.forEach { remove(it.cle) } }.remove("coupCalibre").apply(); rebuildKeepScroll() }
@@ -262,6 +263,8 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
         stickAmplitude[s] = brute[s]
         if (brute[s] >= 0.1f) calmeDepuis[s] = 0L else if (calmeDepuis[s] == 0L) calmeDepuis[s] = maintenant
     }
+    if (brute[0] > 0.1f || brute[1] > 0.1f) activite()
+    suiviStable(brute[1], maintenant)
     if (calibrageCoup) { suiviCalibrage(brute[1], maintenant); return }
     for (s in 0..1) {
         val a = brute[s]
@@ -367,11 +370,12 @@ internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: In
     for (d in 0..7) remove("sCoupDir_${pr}_${d}_$side")
     for (src in 0..1) remove("sLong_${pr}_${src}_$side")
     return remove("sCoup_${pr}_$side").remove("sCoup2_${pr}_$side").remove("sCoupL2_${pr}_$side").remove("sCoupAutre_${pr}_$side")
+        .remove("sStable_${pr}_$side").remove("sApresTir_${pr}_$side")
 }
 
 /** Retire les règles ajoutées en 3.434 d'une gâchette. */
 internal fun android.content.SharedPreferences.Editor.sansReglesPlusGachette(pr: Int, side: Int): android.content.SharedPreferences.Editor =
-    remove("gLong_${pr}_$side").remove("gDouble_${pr}_$side")
+    remove("gLong_${pr}_$side").remove("gDouble_${pr}_$side").remove("gVite_${pr}_$side").remove("gMi_${pr}_$side")
 
 /** Ce que reprend un stick quand un déclencheur se relâche : une source encore active, sinon son entrée d'origine. */
 internal fun MainActivity.retourStick(st: Int): String? {
@@ -414,10 +418,13 @@ private fun MainActivity.suiviGachettesSeules() {
         val lachee = v < 0.10f
         val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
         val pr = scufProfile
+        suiviVitesseEtMiCourse(s, gachetteVal[s], v)
+        if (gachetteVal[s] > 0.05f) activite()
         if (!gachetteTenue[s]) {
             if (!tenue) continue
             gachetteTenue[s] = true
             gachetteAppuyee(s)
+            if (s == 1) apresTir()
             prefs.getString("tient_${pr}_$s", null)?.let { demanderAction(1 - s, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
             for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
         } else if (lachee) {
@@ -436,6 +443,8 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     if (stickAFond[st]) prefs.getString("sFond_${pr}_$st", null)?.let { return it }
     if (coupActif[st]) regleCoup(prefs, pr, st)?.let { return it }
     if (coupCroise[st]) prefs.getString("sCoupAutre_${pr}_$st", null)?.let { return it }
+    if (apresTirActif[st]) prefs.getString("sApresTir_${pr}_$st", null)?.let { return it }
+    if (stableActif[st]) prefs.getString("sStable_${pr}_$st", null)?.let { return it }
     if (stickDirection[st] >= 0) prefs.getString("sDir_${pr}_${stickDirection[st]}_$st", null)?.let { return it }
     for (src in 0..1) if (gachetteLongue[src]) prefs.getString("sLong_${pr}_${src}_$st", null)?.let { return it }
     if (gachetteTenue[0] && gachetteTenue[1]) prefs.getString("sDeux_${pr}_$st", null)?.let { return it }
@@ -450,6 +459,8 @@ internal fun MainActivity.gachetteGardee(c: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     if (gachetteDouble[c]) prefs.getString("gDouble_${pr}_$c", null)?.let { return it }
+    if (gachetteVite[c]) prefs.getString("gVite_${pr}_$c", null)?.let { return it }
+    if (gachetteMi[c]) prefs.getString("gMi_${pr}_$c", null)?.let { return it }
     if (gachetteLongue[c]) prefs.getString("gLong_${pr}_$c", null)?.let { return it }
     for (src in 0..1) if (stickAFond[src]) prefs.getString("gFond_${pr}_${src}_$c", null)?.let { return it }
     if (deuxSticksPousses) prefs.getString("gDeuxSticks_${pr}_$c", null)?.let { return it }
@@ -1029,4 +1040,114 @@ internal fun MainActivity.signatureGachette(side: Int, action: String, jeuId: St
     val r = if (jeuId != null && reglageId != null) REGLAGES_GACHETTES.firstOrNull { it.jeu == jeuId && it.side == side && it.id == reglageId } else null
     val p = r?.profil ?: profilGachette(jeuId ?: "", side, action)
     return "$action|${p?.course}|${p?.formes?.joinToString(",") { it.name }}"
+}
+
+
+/*
+ * Règles ajoutées en 3.456 :
+ * 1. Visée stabilisée (sStable_{pr}_{st}) : L2 tenue et stick presque immobile (moins de 35 %) pendant 0,4 s → réglage ultra-fin ; il repart au-delà de 45 % ou quand L2 est lâchée.
+ * 2. Gâchette écrasée (gVite_{pr}_{c}) : de 10 % à 90 % en moins de 0,1 s → elle passe à sa règle jusqu'au relâchement.
+ * 3. Gâchette à mi-course (gMi_{pr}_{c}) : tenue entre 30 et 70 % pendant 0,25 s → sa règle tant qu'elle reste entre 20 et 80 %.
+ * 4. Après un tir (sApresTir_{pr}_{st}) : R2 appuyée → le stick passe à sa règle pendant 0,5 s (contrôle du recul).
+ * 6. Remise à zéro après 3 s sans rien toucher : chaque stick et chaque gâchette reprend son réglage de base (option, allumée par défaut).
+ */
+internal const val STABLE_MS = 400L
+internal const val VITE_MS = 100L
+internal const val MI_MS = 250L
+internal const val APRES_TIR_MS = 500L
+internal const val INACTIVITE_MS = 3000L
+internal val stableActif = BooleanArray(2)
+private val stableDepuis = LongArray(2)
+internal val gachetteVite = BooleanArray(2)
+internal val gachetteMi = BooleanArray(2)
+private val departDix = LongArray(2)
+private val miDepuis = LongArray(2)
+internal val apresTirActif = BooleanArray(2)
+private var apresTirJeton = 0
+private var derniereActivite = 0L
+private var inactiviteFaite = true
+private var boucleInactivite = false
+
+private fun MainActivity.suiviStable(a: Float, maintenant: Long) {
+    val st = 1
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    val regle = prefs.getString("sStable_${pr}_$st", null) ?: return
+    if (stableActif[st]) {
+        if (a > 0.45f || !gachetteTenue[0]) {
+            stableActif[st] = false; stableDepuis[st] = 0L
+            retourStick(st)?.let { demanderStick(st, it, "fin de la visée stabilisée") }
+        }
+        return
+    }
+    if (!gachetteTenue[0] || a > 0.35f) { stableDepuis[st] = 0L; return }
+    if (stableDepuis[st] == 0L) { stableDepuis[st] = maintenant; return }
+    if (maintenant - stableDepuis[st] >= STABLE_MS) { stableActif[st] = true; demanderStick(st, regle, "visée stabilisée (L2 tenue, stick droit immobile)") }
+}
+
+private fun MainActivity.suiviVitesseEtMiCourse(s: Int, brute: Float, lissee: Float) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    val maintenant = System.currentTimeMillis()
+    val nom = if (s == 0) "L2" else "R2"
+    // Écrasée : temps entre 10 % et 90 % sur la valeur brute (le lissage ralentirait la mesure)
+    if (brute < 0.10f) {
+        departDix[s] = 0L
+        if (gachetteVite[s]) { gachetteVite[s] = false; retourGachette(s)?.let { demanderAction(s, it, "$nom relâchée") } }
+    } else {
+        if (departDix[s] == 0L) departDix[s] = maintenant
+        if (!gachetteVite[s] && brute > 0.90f && maintenant - departDix[s] < VITE_MS) {
+            prefs.getString("gVite_${pr}_$s", null)?.let { gachetteVite[s] = true; gachetteMi[s] = false; demanderAction(s, it, "$nom écrasée") }
+        }
+    }
+    // Mi-course
+    val regleMi = prefs.getString("gMi_${pr}_$s", null)
+    if (regleMi == null || gachetteVite[s]) { miDepuis[s] = 0L; return }
+    if (gachetteMi[s]) {
+        if (lissee < 0.20f || lissee > 0.80f) { gachetteMi[s] = false; miDepuis[s] = 0L; retourGachette(s)?.let { demanderAction(s, it, "$nom sortie de mi-course") } }
+        return
+    }
+    if (lissee in 0.30f..0.70f) {
+        if (miDepuis[s] == 0L) miDepuis[s] = maintenant
+        else if (maintenant - miDepuis[s] >= MI_MS) { gachetteMi[s] = true; demanderAction(s, regleMi, "$nom à mi-course") }
+    } else miDepuis[s] = 0L
+}
+
+private fun MainActivity.apresTir() {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    for (st in 0..1) {
+        val regle = prefs.getString("sApresTir_${pr}_$st", null) ?: continue
+        apresTirActif[st] = true
+        val jeton = ++apresTirJeton
+        demanderStick(st, regle, "après un tir (R2)")
+        main.postDelayed({
+            if (jeton != apresTirJeton) return@postDelayed
+            apresTirActif[st] = false
+            retourStick(st)?.let { demanderStick(st, it, "fin de l'après-tir") }
+        }, APRES_TIR_MS)
+    }
+}
+
+/** Remise à zéro après inactivité : activée par défaut, réglable dans l'onglet Joysticks. */
+internal fun MainActivity.remiseInactiviteActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("remiseInactivite", true)
+
+private fun MainActivity.activite() {
+    derniereActivite = System.currentTimeMillis()
+    inactiviteFaite = false
+    if (!boucleInactivite) { boucleInactivite = true; main.postDelayed({ verifierInactivite() }, 1000L) }
+}
+
+private fun MainActivity.verifierInactivite() {
+    if (inactiviteFaite || !scuf.ready) { boucleInactivite = false; return }
+    if (System.currentTimeMillis() - derniereActivite < INACTIVITE_MS || gachetteTenue.any { it }) { main.postDelayed({ verifierInactivite() }, 500L); return }
+    boucleInactivite = false
+    inactiviteFaite = true
+    if (!remiseInactiviteActive()) return
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    for (i in 0..1) { coupActif[i] = false; coupCroise[i] = false; coupDouble[i] = false; stickDirection[i] = -1; stableActif[i] = false; apresTirActif[i] = false
+        gachetteLongue[i] = false; gachetteDouble[i] = false; gachetteVite[i] = false; gachetteMi[i] = false }
+    for (st in 0..1) prefs.getString("sRetour_${pr}_$st", null)?.let { demanderStick(st, it, "3 s sans toucher la manette : réglage de base") }
+    for (c in 0..1) prefs.getString("gRetour_${pr}_$c", null)?.let { demanderAction(c, it, "3 s sans toucher la manette : réglage de base") }
 }

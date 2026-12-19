@@ -214,6 +214,9 @@ internal fun MainActivity.actionsGachettesCard(): View {
         // Appui long et double appui sur cette gâchette (3.434)
         menuRegle("gLong_${pr}_$side", "Quand je tiens $cote longtemps (0,6 s), elle passe à", side)
         menuRegle("gDouble_${pr}_$side", "Quand je tape $cote deux fois, elle passe à", side)
+        // 3.456 : gâchette écrasée et gâchette à mi-course
+        menuRegle("gVite_${pr}_$side", "Quand j'écrase $cote d'un coup (moins de 0,1 s), elle passe à", side)
+        menuRegle("gMi_${pr}_$side", "Quand je tiens $cote à mi-course (entre 30 et 70 %), elle passe à", side)
         bloc.add(repliable("⚡ Changements automatiques — " + (if (nbRegles == 0) "aucune règle" else if (nbRegles == 1) "1 règle" else "$nbRegles règles"), regBloc, ouvert = nbRegles > 0, couleur = TEXT))
         v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
     }

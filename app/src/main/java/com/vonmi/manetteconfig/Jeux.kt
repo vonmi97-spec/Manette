@@ -916,6 +916,12 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("dav", 1, "tq_camera", "Caméra et verrouillage (R3)", "equilibre"),
     TechniqueJeu("dav", 1, "tq_cible", "Changer de cible (stick droit ← ou →)", "reactif"),
     TechniqueJeu("dav", 1, "tq_esquivesd", "Esquive parfaite (coup rapide au stick droit)", "reactif"),
+    // Visée stabilisée (3.456) : L2 tenue et stick droit immobile, réglage ultra-fin pour l'ajustement final
+    TechniqueJeu("cp2077", 1, "tq_stabilisee", "Visée stabilisée (ajustement final, ultra-fin)", "precis"),
+    TechniqueJeu("swo", 1, "tq_stabilisee", "Visée stabilisée (ajustement final, ultra-fin)", "precis"),
+    TechniqueJeu("horizon", 1, "tq_stabilisee", "Visée stabilisée (ajustement final, ultra-fin)", "precis"),
+    TechniqueJeu("kcd2", 1, "tq_stabilisee", "Visée stabilisée à l'arc (ajustement final, ultra-fin)", "precis"),
+    TechniqueJeu("got", 1, "tq_stabilisee", "Visée stabilisée à l'arc (ajustement final, ultra-fin)", "precis"),
     TechniqueJeu("dav", 1, "tq_visee", "Visée à distance (pendant R2 maintenu)", "precis"),
     TechniqueJeu("dav", 2, "tq_competences", "Raccourcis de compétences des compagnons (maintenir L2)", "visee"),
     TechniqueJeu("dav", 3, "tq_visertirer", "Viser puis tirer (maintenir R2, relâcher pour tirer)", "visee"),
@@ -944,7 +950,7 @@ internal val TECHNIQUES_JEUX = listOf(
 )
 
 /** Techniques de visée très fine : la courbe la plus douce de l'appli (quartique). */
-private val TECHNIQUES_ULTRA_FINES = setOf("tq_sniper", "tq_arc", "tq_concentration", "tq_arbalete", "tq_blaster", "tq_epingle", "tq_crochetage", "tq_arcvoleur", "tq_arclong")
+private val TECHNIQUES_ULTRA_FINES = setOf("tq_stabilisee", "tq_sniper", "tq_arc", "tq_concentration", "tq_arbalete", "tq_blaster", "tq_epingle", "tq_crochetage", "tq_arcvoleur", "tq_arclong")
 
 /** Nouvelles courbes de l'appli par objectif : précis = caténaire (quartique pour la visée très fine), équilibré = smootherstep, vif = hyperbole. */
 internal fun formesTechniqueStick(t: TechniqueJeu): List<Curve> = when {
@@ -1019,6 +1025,8 @@ internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor,
     // Règles ajoutées (3.434) : direction du stick, coup rapide, gâchette tenue longtemps
     TECHNIQUES_DIRECTION[jeuId to side]?.forEachIndexed { d, x -> ed.putString("sDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
     (pack?.let { TECHNIQUES_COUP_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_COUP[jeuId to side])?.let { ed.putString("sCoup_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    TECHNIQUES_STABLE[jeuId to side]?.let { ed.putString("sStable_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    TECHNIQUES_APRES_TIR[jeuId to side]?.let { ed.putString("sApresTir_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     TECHNIQUES_COUP_L2[jeuId to side]?.let { ed.putString("sCoupL2_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     TECHNIQUES_DOUBLE_COUP[jeuId to side]?.let { ed.putString("sCoup2_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     (pack?.let { TECHNIQUES_COUP_DIRECTION_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_COUP_DIRECTION[jeuId to side])?.forEachIndexed { d, x -> if (x != "-") ed.putString("sCoupDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
@@ -1033,6 +1041,8 @@ internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor,
 internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, pack: String? = null) {
     TECHNIQUES_LONGUE_GACHETTE[jeuId to side]?.let { ed.putString("gLong_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     TECHNIQUES_DOUBLE_GACHETTE[jeuId to side]?.let { ed.putString("gDouble_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    TECHNIQUES_VITE_GACHETTE[jeuId to side]?.let { ed.putString("gVite_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    TECHNIQUES_MI_GACHETTE[jeuId to side]?.let { ed.putString("gMi_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     val t = pack?.let { TECHNIQUES_AUTO_GACHETTE_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_GACHETTE[jeuId to side] ?: return
     val autre = 1 - side
     val cles = listOf("tient_${pr}_$autre", "relache_${pr}_$autre", "gPousse_${pr}_0_$side", "gRepos_${pr}_0_$side", "gPousse_${pr}_1_$side", "gRepos_${pr}_1_$side",
@@ -1278,4 +1288,25 @@ internal val TECHNIQUES_COUP_PACK: Map<Triple<String, Int, String>, String> = ma
 )
 internal val TECHNIQUES_COUP_DIRECTION_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
     Triple("dav", 1, "esquive") to "esquivesd esquivesd esquivesd esquivesd".split(" ")
+)
+
+/** Visée stabilisée, stick droit (3.456). */
+internal val TECHNIQUES_STABLE: Map<Pair<String, Int>, String> = mapOf(
+    ("cp2077" to 1) to "stabilisee", ("swo" to 1) to "stabilisee", ("horizon" to 1) to "stabilisee", ("kcd2" to 1) to "stabilisee", ("got" to 1) to "stabilisee"
+)
+
+/** Après un tir (R2), stick droit précis 0,5 s pour le recul (3.456). */
+internal val TECHNIQUES_APRES_TIR: Map<Pair<String, Int>, String> = mapOf(
+    ("cp2077" to 1) to "pistolet", ("swo" to 1) to "blaster", ("horizon" to 1) to "arc", ("kcd2" to 1) to "arc", ("got" to 1) to "arc"
+)
+
+/** Gâchette écrasée d'un coup (3.456) : freinage d'urgence et accélération pleine dans F1, parade parfaite et contre au bon moment, tir sec. */
+internal val TECHNIQUES_VITE_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
+    ("f1" to 0) to "frein_fort", ("f1" to 1) to "accel_pleine", ("kcd2" to 0) to "paradeparfaite", ("w3" to 0) to "contre",
+    ("cp2077" to 1) to "tirer", ("swo" to 1) to "tirer"
+)
+
+/** Gâchette tenue à mi-course (3.456) : trail braking et sortie de virage dans F1, arc à moitié bandé. */
+internal val TECHNIQUES_MI_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
+    ("f1" to 0) to "frein_degressif", ("f1" to 1) to "accel_sortie", ("kcd2" to 0) to "bander", ("horizon" to 0) to "arc", ("got" to 0) to "viser"
 )
