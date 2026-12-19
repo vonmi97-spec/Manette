@@ -47,7 +47,7 @@ enum class Curve(val label: String) {
     PLATEAU_NET("Plateau net"),
     PLATEAU_MOYEN("Plateau moyen"),
     PLATEAU_LEGER("Plateau léger"),
-    // Essai 3.426 : cissoïde de Dioclès y = √(x³ / (2 − x)), de (0,0) à (1,1) : départ très doux, fin très raide (pente 2,5 à fond, plus marquée que la quartique au début).
+    // Essai 3.426 : cissoïde de Dioclès y = √(x³ / (2 − x)), de (0,0) à (1,1) : départ doux proche de l.Expo, fin plus raide (pente 2,5 à fond) ; moins douce que la quartique au début.
     CISSOIDE("Cissoïde");
 
     fun apply(x: Float): Float = when (this) {
