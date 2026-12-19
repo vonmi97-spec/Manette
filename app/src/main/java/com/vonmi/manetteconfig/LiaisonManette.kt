@@ -314,6 +314,8 @@ internal fun MainActivity.pickDevice() {
 internal fun MainActivity.cfgKey(code: Int, profile: Int, side: Int) = "$code:$profile:$side"
 
 internal fun MainActivity.readConfig(profile: Int) {
+    // 3.455 : à chaque relecture, l'empreinte du dernier réglage écrit est oubliée (la manette a pu changer ailleurs) : le prochain changement s'écrit
+    getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).edit().apply { for (s in 0..1) remove("sigStick_${profile}_$s").remove("sigGachette_${profile}_$s") }.apply()
     scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD))
     scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
     scuf.send(ScufProtocol.readRemap(profile))

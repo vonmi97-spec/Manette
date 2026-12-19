@@ -85,6 +85,8 @@ internal var deuxGachettesTenues = false
 
 /** Stick poussé à fond (plus de 95 %, relâché sous 85 %) et les deux sticks poussés ensemble : déclencheurs « à fond » et « deux sticks ». */
 internal val stickAFond = BooleanArray(2)
+private val fondDepuis = LongArray(2)
+internal const val FOND_GAUCHE_MS = 400L
 internal var deuxSticksPousses = false
 
 /*
@@ -470,10 +472,15 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     // Stick poussé à fond : ce stick et les gâchettes passent à leur règle « à fond », puis reprennent la leur sous 85 %
+    // 3.455 : le stick gauche (déplacement) doit rester à fond 0,4 s, sinon courir suffisait à déclencher la règle ; pas d'attente pour la direction de F1
+    val maintenant = System.currentTimeMillis()
+    val f1 = JEUX_REGLAGE.firstOrNull { it.id == "f1" }?.let { jeuReglageActif(it, pr) } == true
     for (s in 0..1) {
         val nom = if (s == 0) "gauche" else "droit"
         val a = amplitude[s]
-        if (!stickAFond[s] && a > 0.95f) {
+        if (a > 0.95f) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else fondDepuis[s] = 0L
+        val tenuAssez = s == 1 || f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
+        if (!stickAFond[s] && a > 0.95f && tenuAssez) {
             stickAFond[s] = true
             prefs.getString("sFond_${pr}_$s", null)?.let { demanderStick(s, it, "stick $nom à fond") }
             for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") }
@@ -568,6 +575,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     val cote = if (side == 0) "Gauche" else "Droit"
     val nomA = if (jeu != null) (reglage?.nom ?: "préréglage ${jeu.nom} (${a.nom})") else a.nom
     val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else nomPresetJeu(jeu, side, true)) else "${a.nom} · $cote"
+    ed.putString("sigStick_${pr}_$side", signatureStick(side, a.id, jeuId, reglageId))
     ed.putInt("formeStick_${pr}_$side", forme).putBoolean("formeExplicite_${pr}_$side", reglage?.forme != null).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
         .putString("presetNom_${pr}_s$side", nom).putInt("presetForme_$nom", forme).apply()
     saveStickPreset(side, pts)
@@ -643,12 +651,23 @@ internal fun MainActivity.appliquerVoulues() {
             val rg = regleStickDe(d.id, d.side)
             val derniere = prefs.getString("valeurStick_${pr}_${d.side}", null)
             if (!scuf.ready || rg == null || (prefs.getString("actionStick_${pr}_${d.side}", null) == rg.action && (derniere == null || derniere == d.id))) continue
+            // 3.455 : même courbe, même forme, même place que ce qui est déjà dans la manette (ex. deux tirs de 2K26) : rien n'est écrit, seul le nom change
+            if (prefs.getString("sigStick_${pr}_${d.side}", null) == signatureStick(d.side, rg.action, rg.jeu?.id, rg.reglage?.id)) {
+                prefs.edit().putString("valeurStick_${pr}_${d.side}", d.id).apply()
+                dernierChangementStick = "${if (d.side == 0) "stick gauche" else "stick droit"} → ${rg.reglage?.nom ?: rg.action} à ${heure()} (${d.raison}, réglage identique : rien écrit)"
+                continue
+            }
             dernierAuto = now
             actionStickAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
         } else {
             val rg = regleGachetteDe(d.id, d.side)
             val derniere = prefs.getString("valeurGachette_${pr}_${d.side}", null)
             if (!scuf.ready || rg == null || (prefs.getString("actionGachette_${pr}_${d.side}", null) == rg.action && (derniere == null || derniere == d.id))) continue
+            if (prefs.getString("sigGachette_${pr}_${d.side}", null) == signatureGachette(d.side, rg.action, rg.jeu?.id, rg.reglage?.id)) {
+                prefs.edit().putString("valeurGachette_${pr}_${d.side}", d.id).apply()
+                dernierChangementGachette = "${if (d.side == 0) "L2" else "R2"} → ${rg.reglage?.nom ?: rg.action} à ${heure()} (${d.raison}, réglage identique : rien écrit)"
+                continue
+            }
             dernierAuto = now
             actionGachetteAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
         }
@@ -684,6 +703,7 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
     }
     // Course et courbe choisies pour cette action dans le catalogue de l'appli (profilGachette) : celles du jeu s'il y en a un, sinon celles de l'action ; « à fond » garde celles de son objectif
     val profil = reglage?.profil ?: profilGachette(jeu?.id ?: "", side, a.id)
+    prefs.edit().putString("sigGachette_${pr}_$side", signatureGachette(side, a.id, jeuId, reglageId)).apply()
     // Place automatique de la courbe selon l'objectif de l'action (précis plus bas, réactif plus haut), répartie entre les couches et appliquée aux points
     val placeTotale = hauteurPour(a.objectif)
     val (seq, pts) = if (profil != null) profil.formes to pointsPlaces(profil.formes, placeTotale) else combinaisonPlacee(a.objectif, placeTotale)
@@ -991,4 +1011,22 @@ internal fun MainActivity.ecrireReglesPlusGachette(ed: android.content.SharedPre
     for (src in 0..1) ed.putString("gFond_${pr}_${src}_$side", if (vif != null) "$jeuId:c_${vif.third}${vif.second}" else soi)
     // Jeux avec techniques de gâchette : elles remplissent tous les menus
     ecrireTechniquesGachette(ed, pr, side, jeuId, packDeReglage(jeuId, reglageId))
+}
+
+
+/**
+ * Empreinte de ce qu'un réglage écrit vraiment dans la manette (3.455) : action, courbes, place de la courbe, forme. Deux réglages de même empreinte
+ * (ex. tous les tirs de 2K26, tous les gestes de FC 24) donnent exactement la même chose en main : le changement automatique de l'un à l'autre n'écrit rien.
+ */
+internal fun MainActivity.signatureStick(side: Int, action: String, jeuId: String?, reglageId: String?): String {
+    val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
+    val r = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
+    val formes = r?.formes ?: profilStick(jeu?.id ?: "", side, action)
+    return "$action|${formes?.joinToString(",") { it.name }}|${r?.ajuste ?: 0}|${ajusteHauteur(scufProfile, side)}|${r?.forme ?: formePour(action, side)}"
+}
+
+internal fun MainActivity.signatureGachette(side: Int, action: String, jeuId: String?, reglageId: String?): String {
+    val r = if (jeuId != null && reglageId != null) REGLAGES_GACHETTES.firstOrNull { it.jeu == jeuId && it.side == side && it.id == reglageId } else null
+    val p = r?.profil ?: profilGachette(jeuId ?: "", side, action)
+    return "$action|${p?.course}|${p?.formes?.joinToString(",") { it.name }}"
 }

@@ -1211,13 +1211,8 @@ internal val TECHNIQUES_AUTO_GACHETTE_PACK: Map<Triple<String, Int, String>, Lis
 
 /** Stick poussé vers le haut, le bas, la gauche, la droite. */
 internal val TECHNIQUES_DIRECTION: Map<Pair<String, Int>, List<String>> = mapOf(
-    ("w3" to 1) to "camcombat camcombat cible cible".split(" "),          // stick droit ← → : changer de cible verrouillée
-    ("dav" to 1) to "camera camera cible cible".split(" "),               // stick droit ← → : changer de cible
-    ("kcd2" to 1) to "direction estoc feinte feinte".split(" "),          // direction d'attaque, estoc, feinte en changeant de côté
-    ("cp2077" to 1) to "pistolet pistolet melee melee".split(" "),
-    ("got" to 1) to "camera camera duel duel".split(" "),
-    ("horizon" to 1) to "arc arc melee melee".split(" "),
-    ("swo" to 1) to "blaster blaster hanche hanche".split(" ")
+    // 3.455 : seulement là où la direction choisit vraiment la technique ; ailleurs elle se déclenchait à chaque mouvement de caméra
+    ("kcd2" to 1) to "direction estoc feinte feinte".split(" ")          // direction d'attaque, estoc, feinte en changeant de côté
 )
 
 /** Coup rapide (aller-retour) sur le stick droit seulement : le stick gauche sert à déplacer le personnage, il n'a jamais de coup rapide (3.437). */
