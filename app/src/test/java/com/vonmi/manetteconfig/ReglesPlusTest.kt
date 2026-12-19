@@ -165,4 +165,18 @@ class ReglesPlusTest {
         assertEquals("tq_combat", techniqueDefaut("dav", 0, "voleur"))
         assertTrue(estEsquive("tq_esquivesd"))
     }
+
+    @Test
+    fun leCoupRapidePasseAvantLeStickAFond() {
+        val ordre = SOURCES_STICK.map { it.first }
+        assertTrue(ordre.indexOf("coup") < ordre.indexOf("fond"))
+        assertEquals(SOURCES_STICK.size, ordre.toSet().size)
+    }
+
+    @Test
+    fun lesRetoursNeSontJamaisRetiresParLeNettoyage() {
+        val cles = clesReglesStick(0, 1) + clesReglesGachette(0, 1)
+        for (k in cles) assertTrue(k, !k.startsWith("sRelache") && !k.startsWith("sRepos") && !k.startsWith("sRetour") && !k.startsWith("relache") && !k.startsWith("gRepos") && !k.startsWith("gRetour"))
+        assertTrue("sFond_0_1" in cles && "sCoup_0_1" in cles && "tient_0_0" in clesReglesGachette(0, 1))
+    }
 }

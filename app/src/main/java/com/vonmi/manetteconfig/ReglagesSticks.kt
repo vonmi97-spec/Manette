@@ -200,6 +200,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
         for ((cle, geste) in GESTES_PAR_DECLENCHEUR) ed.putString("${cle.replace("PR", pr.toString())}_$side", "fc24:$geste")
     // Autres jeux : leurs techniques dans chaque menu, pour un pack comme pour une technique choisie
     if (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("tq_") == true) ecrireTechniquesStick(ed, pr, side, jeuId, packDeReglage(jeuId, reglage?.id))
+    if (side == 1 && jeuId !in JEUX_FOND_STICK_DROIT) ed.remove("sFond_${pr}_$side")
 }
 
 /**

@@ -606,6 +606,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     ed.putString("sigStick_${pr}_$side", signatureStick(side, a.id, jeuId, reglageId))
     ed.putInt("formeStick_${pr}_$side", forme).putBoolean("formeExplicite_${pr}_$side", reglage?.forme != null).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
         .putString("presetNom_${pr}_s$side", nom).putInt("presetForme_$nom", forme).apply()
+    if (raison == null && jeu != null) sansReglesIdentiquesStick(pr, side)
     saveStickPreset(side, pts)
     val liste = savedPresets(true); liste.removeAll { it.first == nom }
     liste.add(nom to pts); storePresets(true, liste)
@@ -792,6 +793,7 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
     val nomAff = if (jeu != null) (reglage?.nom ?: nomActionJeu(jeu.id, side, a)) else nomA
     ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", a.id).putString("valeurGachette_${pr}_$side", if (jeu != null) "${jeu.id}:${reglage?.id ?: "base"}" else a.id)
         .putString("presetNom_${pr}_t$side", nom).apply()
+    if (raison == null && jeu != null) sansReglesIdentiquesGachette(pr, side)
     trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
     saveTrigPreset(side, pts)
     val liste = savedPresets(false); liste.removeAll { it.first == nom }
@@ -1200,7 +1202,7 @@ internal fun MainActivity.seuilRegle(i: Int): Long {
 
 /** Sources qui peuvent tenir un stick ou une gâchette sur une règle, dans l'ordre de priorité par défaut. */
 internal val SOURCES_STICK = listOf(
-    "fond" to "Ce stick à fond", "coup" to "Coup rapide", "croise" to "Coup rapide de l'autre stick", "apresTir" to "Après un tir",
+    "coup" to "Coup rapide", "croise" to "Coup rapide de l'autre stick", "fond" to "Ce stick à fond", "apresTir" to "Après un tir",
     "stable" to "Visée stabilisée", "direction" to "Direction du stick", "longue" to "L2 ou R2 tenue longtemps", "deux" to "L2 + R2 ensemble",
     "deuxSticks" to "Deux sticks poussés", "tient" to "L2 ou R2 tenue", "pousse" to "Autre stick poussé"
 )
@@ -1377,3 +1379,50 @@ internal fun sansReglesSticksPourGachette(prefs: android.content.SharedPreferenc
     for (src in 0..1) ed.remove("gPousse_${pr}_${src}_$side").remove("gRepos_${pr}_${src}_$side").remove("gFond_${pr}_${src}_$side")
     ed.remove("gDeuxSticks_${pr}_$side")
 }
+
+
+/* ------------------------------------------------------------------ 3.460 ------------------------------------------------------------------ */
+
+/** Menus « Quand je… passe à » d'un stick qui visent un réglage (pas les retours : relâché, au repos, base). */
+internal fun clesReglesStick(pr: Int, side: Int): List<String> =
+    (0..1).map { "sTient_${pr}_${it}_$side" } + listOf("sPousse_${pr}_$side", "sDeux_${pr}_$side", "sFond_${pr}_$side", "sDeuxSticks_${pr}_$side",
+        "sCoup_${pr}_$side", "sCoup2_${pr}_$side", "sCoupL2_${pr}_$side", "sCoupAutre_${pr}_$side", "sStable_${pr}_$side", "sApresTir_${pr}_$side") +
+    (0..3).map { "sDir_${pr}_${it}_$side" } + (0..7).map { "sCoupDir_${pr}_${it}_$side" } + (0..1).map { "sLong_${pr}_${it}_$side" }
+
+/** Menus d'une gâchette qui visent un réglage : l'autre gâchette tenue, appui long, double appui, écrasée, mi-course, et ceux des sticks (F1). */
+internal fun clesReglesGachette(pr: Int, side: Int): List<String> =
+    listOf("tient_${pr}_${1 - side}", "gLong_${pr}_$side", "gDouble_${pr}_$side", "gVite_${pr}_$side", "gMi_${pr}_$side", "gDeuxSticks_${pr}_$side") +
+    (0..1).flatMap { listOf("gPousse_${pr}_${it}_$side", "gFond_${pr}_${it}_$side") }
+
+/**
+ * 3.460 : après la sélection d'un jeu, une règle qui vise exactement le même réglage que la base du stick (même courbe, même place, même forme) est retirée :
+ * elle ne changeait rien en main et remplissait le journal de « rien écrit ».
+ */
+internal fun MainActivity.sansReglesIdentiquesStick(pr: Int, side: Int) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val base = prefs.getString("sRetour_${pr}_$side", null) ?: return
+    val sigBase = regleStickDe(base, side)?.let { signatureStick(side, it.action, it.jeu?.id, it.reglage?.id) } ?: return
+    val ed = prefs.edit()
+    for (k in clesReglesStick(pr, side)) {
+        val v = prefs.getString(k, null) ?: continue
+        val sig = regleStickDe(v, side)?.let { signatureStick(side, it.action, it.jeu?.id, it.reglage?.id) }
+        if (sig == sigBase) ed.remove(k)
+    }
+    ed.apply()
+}
+
+internal fun MainActivity.sansReglesIdentiquesGachette(pr: Int, side: Int) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val base = prefs.getString("gRetour_${pr}_$side", null) ?: return
+    val sigBase = regleGachetteDe(base, side)?.let { signatureGachette(side, it.action, it.jeu?.id, it.reglage?.id) } ?: return
+    val ed = prefs.edit()
+    for (k in clesReglesGachette(pr, side)) {
+        val v = prefs.getString(k, null) ?: continue
+        val sig = regleGachetteDe(v, side)?.let { signatureGachette(side, it.action, it.jeu?.id, it.reglage?.id) }
+        if (sig == sigBase) ed.remove(k)
+    }
+    ed.apply()
+}
+
+/** 3.460 : « stick droit à fond » gardé seulement là où il sert (tirs de 2K26, gestes de FC 24, attaques de KCD2) ; ailleurs c'est la caméra qui va à fond. */
+internal val JEUX_FOND_STICK_DROIT = setOf("nba2k26", "fc24", "kcd2")
