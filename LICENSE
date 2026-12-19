@@ -1,22 +1,15 @@
-Manette Config
-Copyright © 2026 vonmi97-spec. Tous droits réservés.
+Copyright (c) 2026 vonmi97-spec. Tous droits réservés. / All rights reserved.
 
-LICENCE PROPRIÉTAIRE
+FRANÇAIS
+Ce code source et l'application Manette Config sont la propriété exclusive de vonmi97-spec.
+Le code est visible publiquement uniquement pour permettre sa compilation. Aucune licence n'est accordée :
+toute copie, modification, redistribution, publication ou utilisation, totale ou partielle, du code,
+de l'application ou de ses éléments (packs, techniques, réglages, textes), sans l'autorisation écrite
+de vonmi97-spec, est interdite.
 
-1. Ce logiciel, son code source, sa documentation et ses éléments graphiques
-   originaux sont protégés par le droit d'auteur.
-
-2. Sans autorisation écrite préalable de l'auteur, il est interdit de copier,
-   modifier, adapter, distribuer, publier, vendre ou sous-licencier tout ou
-   partie de ces éléments, sauf dans les cas expressément permis par la loi.
-
-3. La mise en ligne du code sur un dépôt public ne vaut pas cession de droits.
-   Les droits accordés par les conditions d'utilisation de la plateforme
-   d'hébergement (consultation et « fork » sur GitHub) restent applicables.
-
-4. Les composants, bibliothèques, marques, logos et contenus appartenant à des
-   tiers restent la propriété de leurs titulaires et soumis à leurs propres
-   licences. La présente licence ne s'y applique pas.
-
-5. Le logiciel est fourni « en l'état », sans garantie, dans les limites
-   permises par la loi.
+ENGLISH
+This source code and the Manette Config application are the exclusive property of vonmi97-spec.
+The code is publicly visible only so that it can be built. No license is granted: any copying,
+modification, redistribution, publication or use, in whole or in part, of the code, the application
+or its components (packs, techniques, settings, texts), without the written permission of
+vonmi97-spec, is prohibited.
