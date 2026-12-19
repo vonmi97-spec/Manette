@@ -126,7 +126,13 @@ internal object TirInfiniPrecis {
         "tir_mainfaible" to "Layup main faible",
         "tir_dunkcontact" to "Dunk avec contact",
         "tir_alleyoop" to "Alley-oop",
-        "tir_claquette" to "Claquette (putback)"
+        "tir_claquette" to "Claquette (putback)",
+        // Feintes (pack Shooteur + feintes, 3.449)
+        "tir_pumpfake" to "Feinte de tir (pump fake)",
+        "tir_jabstep" to "Jab step (feinte d'appui en triple menace)",
+        "tir_hesitation" to "Hésitation en dribble",
+        "tir_feintepasse" to "Feinte de passe",
+        "tir_doublefeinte" to "Double feinte de tir (up and under)"
     )
 }
 

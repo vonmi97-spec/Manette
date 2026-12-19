@@ -301,6 +301,10 @@ internal val TIRS_PAR_DECLENCHEUR_PACK: Map<String, List<String>> = mapOf(
     "nbashooteur" to listOf("tir_apresspasse", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_coindecoupe", "tir_suspension", "tir_logo", "tir_fadeaway",
         "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_pullup", "tir_apresspasse", "tir_logo",
         "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_stepback"),
+    // Shooteur + feintes : feinte de tir quand L2 est tenue, jab step et hésitation sur les gestes du stick, double feinte au double coup rapide
+    "nbashooteurfeinte" to listOf("tir_pumpfake", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_jabstep", "tir_apresspasse", "tir_logo", "tir_hesitation",
+        "tir_hopshot", "tir_suspension", "tir_jabstep", "tir_jabstep", "tir_pumpfake", "tir_feintepasse", "tir_hesitation",
+        "tir_pumpfake", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_doublefeinte"),
     "nbafinisseur" to listOf("tir_crochet", "tir_layup", "tir_dunk", "tir_layup", "tir_alleyoop", "tir_eurostep", "tir_claquette", "tir_dunkcontact", "tir_spin",
         "tir_dunk", "tir_layup", "tir_eurostep", "tir_reverse", "tir_hopstep", "tir_mainfaible", "tir_dunkcontact",
         "tir_dunk", "tir_layup", "tir_eurostep", "tir_spin", "tir_reverse")
