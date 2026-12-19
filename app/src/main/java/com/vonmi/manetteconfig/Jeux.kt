@@ -148,7 +148,9 @@ internal object TirInfiniPrecis {
         "tir_hopstepdiag" to "Hop step en diagonale (stick penché ↗)",
         "tir_layupdiag" to "Layup en diagonale (stick penché)",
         "tir_stepbackdiag" to "Step-back en diagonale (stick penché ↙)",
-        "tir_fadeawaydiag" to "Fadeaway en diagonale (stick penché ↘)"
+        "tir_fadeawaydiag" to "Fadeaway en diagonale (stick penché ↘)",
+        // Rotation du stick (3.466)
+        "tir_spinfade" to "Spin fadeaway (demi-tour du stick)"
     )
 }
 

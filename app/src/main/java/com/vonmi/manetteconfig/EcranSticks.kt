@@ -435,6 +435,7 @@ internal fun MainActivity.actionsSticksCard(): View {
                 "sCoupL2_${pr}_$side" to "Quand je donne un coup rapide en tenant L2, il passe à (avant les directions)",
                 "sStable_${pr}_$side" to "Visée stabilisée : L2 tenue et ce stick presque immobile 0,4 s, il passe à",
                 "sApresTir_${pr}_$side" to "Après un tir (R2 appuyée), pendant 0,5 s, il passe à") +
+                (0..3).map { k -> "sRot_${pr}_${k}_$side" to "Quand je fais un ${ROTATIONS[k]} avec ce stick, il passe à (avant le coup rapide)" } +
                 (0..3).map { d -> "sCoupDir_${pr}_${d}_$side" to "Quand je donne un coup rapide ${DIRECTIONS[d]} sur ce stick, il passe à (0,7 s ; avant le coup rapide simple)" } +
                 // Diagonales : affichées seulement quand une est remplie (KCD2, étoile de combat)
                 (if ((4..7).any { prefs.contains("sCoupDir_${pr}_${it}_$side") }) (4..7).map { d -> "sCoupDir_${pr}_${d}_$side" to "Quand je donne un coup rapide ${DIRECTIONS[d]} sur ce stick, il passe à (0,7 s ; avant haut, bas, gauche, droite)" } else emptyList())

@@ -121,12 +121,13 @@ internal val stickY = FloatArray(2)
 
 /** Règle du coup rapide d'un stick : celle de sa direction (sCoupDir_), sinon le coup rapide simple (sCoup_). */
 internal fun MainActivity.regleCoup(prefs: android.content.SharedPreferences, pr: Int, st: Int): String? =
-    (if (coupDouble[st]) prefs.getString("sCoup2_${pr}_$st", null) else null)
+    (if (rotationCourante[st] >= 0) prefs.getString("sRot_${pr}_${rotationCourante[st]}_$st", null) else null)
+        ?: (if (coupDouble[st]) prefs.getString("sCoup2_${pr}_$st", null) else null)
         ?: (if (gachetteTenue[0]) prefs.getString("sCoupL2_${pr}_$st", null) else null) ?: coupDiagonale[st].takeIf { it >= 4 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) }
         ?: coupSecteur[st].takeIf { it >= 0 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) } ?: prefs.getString("sCoup_${pr}_$st", null)
 
 internal fun aUnCoupRapide(prefs: android.content.SharedPreferences, pr: Int, st: Int): Boolean =
-    prefs.contains("sCoup_${pr}_$st") || prefs.contains("sCoup2_${pr}_$st") || prefs.contains("sCoupL2_${pr}_$st") || (0..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
+    prefs.contains("sCoup_${pr}_$st") || prefs.contains("sCoup2_${pr}_$st") || (0..3).any { prefs.contains("sRot_${pr}_${it}_$st") } || prefs.contains("sCoupL2_${pr}_$st") || (0..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
 internal val gachetteLongue = BooleanArray(2)
 internal val gachetteDouble = BooleanArray(2)
 private val gachetteAppui = LongArray(2)
@@ -269,7 +270,10 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
     if (calibrageCoup) { suiviCalibrage(brute[1], maintenant); return }
     for (s in 0..1) {
         val a = brute[s]
+        suiviRotation(s, a, maintenant)
         if (a < 0.2f) {
+            // Rotation (quart de tour, demi-tour) : elle passe avant le coup rapide quand le stick a tourné
+            if (rotationFinie(s, maintenant)) { coupPic[s] = false; coupDepart[s] = maintenant; coupMax[s] = 0f; continue }
             if (coupPic[s] && maintenant - coupDepart[s] < coupGesteMs()) { if (s == 1) apprendreCoup(maintenant - coupDepart[s], coupMax[s]); coupDeStick(s) }
             coupMax[s] = 0f
             coupPic[s] = false; coupDepart[s] = maintenant
@@ -287,7 +291,7 @@ internal val coupDouble = BooleanArray(2)
 /** Coup rapide croisé (3.452) : un coup rapide au stick droit change le stick gauche (sCoupAutre_{pr}_0), sans jamais de coup rapide au stick gauche lui-même. */
 internal val coupCroise = BooleanArray(2)
 private val coupFinA = LongArray(2)
-private val coupJeton = IntArray(2)
+internal val coupJetonPublic = IntArray(2)
 
 private fun MainActivity.coupDeStick(st: Int) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
@@ -299,10 +303,10 @@ private fun MainActivity.coupDeStick(st: Int) {
     coupDouble[st] = double
     val regle = regleCoup(prefs, pr, st) ?: prefs.getString("sCoupAutre_${pr}_${1 - st}", null)?.let { r -> coupActif[st] = false
         coupCroise[1 - st] = true; demanderStick(1 - st, r, "coup rapide sur le stick droit (autre stick)")
-        val jeton = ++coupJeton[st]; finCoupIntelligente(st, jeton, maintenant, "droit"); return } ?: return
+        val jeton = ++coupJetonPublic[st]; finCoupIntelligente(st, jeton, maintenant, "droit"); return } ?: return
     val nom = if (st == 0) "gauche" else "droit"
     coupActif[st] = true
-    val jeton = ++coupJeton[st]
+    val jeton = ++coupJetonPublic[st]
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
     val quoi = if (double) "double coup rapide" else "coup rapide ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}"
     demanderStick(st, regle, "$quoi${if (gachetteTenue[0] && prefs.contains("sCoupL2_${pr}_$st")) " (L2 tenue)" else ""} sur le stick $nom".replace("  ", " "))
@@ -317,14 +321,16 @@ private fun MainActivity.coupDeStick(st: Int) {
 internal const val FIN_MIN_MS = 300L
 internal const val FIN_CALME_MS = 300L
 
+internal fun MainActivity.finCoupRotation(st: Int, jeton: Int, debut: Long) = finCoupIntelligente(st, jeton, debut, if (st == 0) "gauche" else "droit")
+
 private fun MainActivity.finCoupIntelligente(st: Int, jeton: Int, debut: Long, nom: String) {
     main.postDelayed({
-        if (coupJeton[st] != jeton) return@postDelayed   // un autre coup rapide a suivi : c'est lui qui décide de la fin
+        if (coupJetonPublic[st] != jeton) return@postDelayed   // un autre coup rapide a suivi : c'est lui qui décide de la fin
         val maintenant = System.currentTimeMillis()
         val calme = calmeDepuis[st] != 0L && maintenant - calmeDepuis[st] >= FIN_CALME_MS
         if (maintenant - debut < FIN_MIN_MS || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
         val avait = coupActif[st]
-        coupActif[st] = false; coupDouble[st] = false
+        coupActif[st] = false; coupDouble[st] = false; rotationCourante[st] = -1
         if (avait) retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
         if (coupCroise[1 - st]) { coupCroise[1 - st] = false; retourStick(1 - st)?.let { demanderStick(1 - st, it, "fin du coup rapide (autre stick)") } }
     }, 50L)
@@ -371,6 +377,7 @@ private fun MainActivity.gachetteLachee(s: Int) {
 internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: Int, side: Int): android.content.SharedPreferences.Editor {
     for (d in 0..3) remove("sDir_${pr}_${d}_$side")
     for (d in 0..7) remove("sCoupDir_${pr}_${d}_$side")
+    for (k in 0..3) remove("sRot_${pr}_${k}_$side")
     for (src in 0..1) remove("sLong_${pr}_${src}_$side")
     return remove("sCoup_${pr}_$side").remove("sCoup2_${pr}_$side").remove("sCoupL2_${pr}_$side").remove("sCoupAutre_${pr}_$side")
         .remove("sStable_${pr}_$side").remove("sApresTir_${pr}_$side")
@@ -1387,7 +1394,8 @@ internal fun sansReglesSticksPourGachette(prefs: android.content.SharedPreferenc
 internal fun clesReglesStick(pr: Int, side: Int): List<String> =
     (0..1).map { "sTient_${pr}_${it}_$side" } + listOf("sPousse_${pr}_$side", "sDeux_${pr}_$side", "sFond_${pr}_$side", "sDeuxSticks_${pr}_$side",
         "sCoup_${pr}_$side", "sCoup2_${pr}_$side", "sCoupL2_${pr}_$side", "sCoupAutre_${pr}_$side", "sStable_${pr}_$side", "sApresTir_${pr}_$side") +
-    (0..3).map { "sDir_${pr}_${it}_$side" } + (0..7).map { "sCoupDir_${pr}_${it}_$side" } + (0..1).map { "sLong_${pr}_${it}_$side" }
+    (0..3).map { "sDir_${pr}_${it}_$side" } + (0..7).map { "sCoupDir_${pr}_${it}_$side" } + (0..1).map { "sLong_${pr}_${it}_$side" } +
+    (0..3).map { "sRot_${pr}_${it}_$side" }
 
 /** Menus d'une gâchette qui visent un réglage : l'autre gâchette tenue, appui long, double appui, écrasée, mi-course, et ceux des sticks (F1). */
 internal fun clesReglesGachette(pr: Int, side: Int): List<String> =
@@ -1426,3 +1434,58 @@ internal fun MainActivity.sansReglesIdentiquesGachette(pr: Int, side: Int) {
 
 /** 3.460 : « stick droit à fond » gardé seulement là où il sert (tirs de 2K26, gestes de FC 24, attaques de KCD2) ; ailleurs c'est la caméra qui va à fond. */
 internal val JEUX_FOND_STICK_DROIT = setOf("nba2k26", "fc24", "kcd2")
+
+
+/* ------------------------------------------------------------------ 3.466 : rotations du stick ------------------------------------------------------------------ */
+
+/**
+ * Rotation du stick droit : le stick tenu loin (plus de 60 %) tourne, puis revient au centre, le tout en moins de 0,8 s.
+ * Quart de tour = de 70° à 135°, demi-tour = 135° et plus ; sens horaire ou antihoraire. Règles sRot_{pr}_{k}_{st} :
+ * 0 quart de tour horaire, 1 quart de tour antihoraire, 2 demi-tour horaire, 3 demi-tour antihoraire. Elles passent avant le coup rapide.
+ */
+internal val ROTATIONS = listOf("quart de tour horaire", "quart de tour antihoraire", "demi-tour horaire", "demi-tour antihoraire")
+internal const val ROTATION_MS = 800L
+internal val rotationCourante = intArrayOf(-1, -1)
+private val rotationAngle = FloatArray(2)
+private val rotationDernier = floatArrayOf(Float.NaN, Float.NaN)
+
+/** Type de rotation selon l'angle parcouru (en degrés, positif = antihoraire) ; -1 si trop petit. */
+internal fun typeRotation(degres: Float): Int {
+    val a = kotlin.math.abs(degres)
+    if (a < 70f) return -1
+    val horaire = degres < 0f
+    return if (a < 135f) (if (horaire) 0 else 1) else (if (horaire) 2 else 3)
+}
+
+/** Écart d'angle ramené entre -180° et 180°. */
+internal fun ecartAngle(de: Float, a: Float): Float {
+    var d = a - de
+    while (d > 180f) d -= 360f
+    while (d < -180f) d += 360f
+    return d
+}
+
+private fun suiviRotation(s: Int, a: Float, maintenant: Long) {
+    if (a < 0.6f) { rotationDernier[s] = Float.NaN; return }
+    val ang = Math.toDegrees(kotlin.math.atan2(stickY[s].toDouble(), stickX[s].toDouble())).toFloat()
+    if (!rotationDernier[s].isNaN()) rotationAngle[s] += ecartAngle(rotationDernier[s], ang)
+    rotationDernier[s] = ang
+}
+
+/** Au retour au centre : rotation reconnue et appliquée (vrai), ou rien (faux). L'angle repart de zéro. */
+private fun MainActivity.rotationFinie(s: Int, maintenant: Long): Boolean {
+    val angle = rotationAngle[s]
+    rotationAngle[s] = 0f; rotationDernier[s] = Float.NaN
+    if (s != 1 || maintenant - coupDepart[s] > ROTATION_MS) return false
+    val k = typeRotation(angle)
+    if (k < 0) return false
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    val regle = prefs.getString("sRot_${pr}_${k}_$s", null) ?: return false
+    rotationCourante[s] = k
+    coupActif[s] = true
+    val jeton = ++coupJetonPublic[s]
+    demanderStick(s, regle, "${ROTATIONS[k]} du stick droit")
+    finCoupRotation(s, jeton, maintenant)
+    return true
+}

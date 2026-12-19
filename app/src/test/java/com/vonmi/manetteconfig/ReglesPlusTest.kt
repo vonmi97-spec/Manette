@@ -218,4 +218,19 @@ class ReglesPlusTest {
         assertTrue(TIRS_PAR_DECLENCHEUR.map { it.first }.containsAll((4..7).map { "sCoupDir_PR_$it" }))
         for (t in listOf("tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag")) assertEquals(Curve.TIR_DEBUT_VIF, TirInfiniPrecis.courbeDebut(t))
     }
+
+    @Test
+    fun lesRotationsSontReconnuesParLeurAngleEtLeurSens() {
+        assertEquals(-1, typeRotation(50f))
+        assertEquals(0, typeRotation(-90f))
+        assertEquals(1, typeRotation(100f))
+        assertEquals(2, typeRotation(-180f))
+        assertEquals(3, typeRotation(200f))
+        assertEquals(20f, ecartAngle(170f, -170f), 0.01f)
+        assertEquals(-20f, ecartAngle(-170f, 170f), 0.01f)
+        assertTrue(TIRS_PAR_DECLENCHEUR.map { it.first }.containsAll((0..3).map { "sRot_PR_$it" }))
+        assertTrue(GESTES_PAR_DECLENCHEUR.map { it.first }.containsAll((0..3).map { "sRot_PR_$it" }))
+        val tirs = TirInfiniPrecis.TECHNIQUES.map { it.first }.toSet()
+        for (l in TIRS_PAR_DECLENCHEUR_PACK.values + listOf(TIRS_PAR_DECLENCHEUR.map { it.second })) for (t in l) assertTrue(t, t in tirs)
+    }
 }

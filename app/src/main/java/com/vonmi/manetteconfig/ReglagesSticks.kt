@@ -274,7 +274,9 @@ internal val TIRS_PAR_DECLENCHEUR = listOf(
     "sCoupDir_PR_0" to "tir_dunk", "sCoupDir_PR_1" to "tir_suspension", "sCoupDir_PR_2" to "tir_eurostep", "sCoupDir_PR_3" to "tir_spin",
     "sCoup2_PR" to "tir_reverse",  // double coup rapide (3.440) : reverse
     // Coup rapide en diagonale (3.465) : haut-gauche, haut-droite, bas-gauche, bas-droite (stick penché)
-    "sCoupDir_PR_4" to "tir_eurostepdiag", "sCoupDir_PR_5" to "tir_hopstepdiag", "sCoupDir_PR_6" to "tir_stepbackdiag", "sCoupDir_PR_7" to "tir_fadeawaydiag"
+    "sCoupDir_PR_4" to "tir_eurostepdiag", "sCoupDir_PR_5" to "tir_hopstepdiag", "sCoupDir_PR_6" to "tir_stepbackdiag", "sCoupDir_PR_7" to "tir_fadeawaydiag",
+    // Rotations (3.466) : quart de tour horaire, antihoraire, demi-tour horaire, antihoraire
+    "sRot_PR_0" to "tir_reverse", "sRot_PR_1" to "tir_eurostep", "sRot_PR_2" to "tir_spin", "sRot_PR_3" to "tir_spinfade"
 )
 
 
@@ -294,7 +296,9 @@ internal val GESTES_PAR_DECLENCHEUR = listOf(
     "sCoup_PR" to "geste_croqueta", "sLong_PR_0" to "geste_rateauroulette", "sLong_PR_1" to "geste_stopgo",
     // Coup rapide selon sa direction (3.438) : haut, bas, gauche, droite
     "sCoupDir_PR_0" to "geste_feinteavant", "sCoupDir_PR_1" to "geste_rateauarriere", "sCoupDir_PR_2" to "geste_passement", "sCoupDir_PR_3" to "geste_passementinv",
-    "sCoup2_PR" to "geste_rateauxrapides"   // double coup rapide (3.440) : râteaux rapides
+    "sCoup2_PR" to "geste_rateauxrapides",  // double coup rapide (3.440) : râteaux rapides
+    // Rotations (3.466) : quart de tour = passements, demi-tour = elastico et hocus pocus
+    "sRot_PR_0" to "geste_passement", "sRot_PR_1" to "geste_passementinv", "sRot_PR_2" to "geste_elastico", "sRot_PR_3" to "geste_hocuspocus"
 )
 
 
@@ -302,18 +306,22 @@ internal val GESTES_PAR_DECLENCHEUR = listOf(
 internal val TIRS_PAR_DECLENCHEUR_PACK: Map<String, List<String>> = mapOf(
     // L2 tenue, L2 lâchée, R2 tenue, R2 lâchée, L2 + R2, stick gauche poussé, stick gauche relâché, stick droit à fond, deux sticks
     // puis stick droit vers le haut, le bas, la gauche, la droite, coup rapide, L2 tenue longtemps, R2 tenue longtemps,
-    // coup rapide vers le haut, le bas, la gauche, la droite, double coup rapide, puis en diagonale ↖ ↗ ↙ ↘ (3.465)
+    // coup rapide vers le haut, le bas, la gauche, la droite, double coup rapide, puis en diagonale ↖ ↗ ↙ ↘ (3.465),
+    // puis quart de tour horaire, antihoraire, demi-tour horaire, antihoraire (3.466)
     "nbashooteur" to listOf("tir_apresspasse", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_coindecoupe", "tir_suspension", "tir_logo", "tir_fadeaway",
         "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_pullup", "tir_apresspasse", "tir_logo",
         "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_stepback",
-        "tir_coindecoupe", "tir_hopshot", "tir_stepbackdiag", "tir_fadeawaydiag"),
+        "tir_coindecoupe", "tir_hopshot", "tir_stepbackdiag", "tir_fadeawaydiag",
+        "tir_stepback", "tir_pullup", "tir_spinfade", "tir_fadeaway"),
     // Shooteur + feintes : feinte de tir quand L2 est tenue, jab step et hésitation sur les gestes du stick, double feinte au double coup rapide
     "nbashooteurfeinte" to listOf("tir_pumpfake", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_jabstep", "tir_apresspasse", "tir_logo", "tir_hesitation",
         "tir_hopshot", "tir_suspension", "tir_jabstep", "tir_jabstep", "tir_pumpfake", "tir_feintepasse", "tir_hesitation",
         "tir_pumpfake", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_doublefeinte",
-        "tir_jabstep", "tir_hopstepdiag", "tir_stepbackdiag", "tir_fadeawaydiag"),
+        "tir_jabstep", "tir_hopstepdiag", "tir_stepbackdiag", "tir_fadeawaydiag",
+        "tir_hesitation", "tir_jabstep", "tir_spinfade", "tir_doublefeinte"),
     "nbafinisseur" to listOf("tir_crochet", "tir_layup", "tir_dunk", "tir_layup", "tir_alleyoop", "tir_eurostep", "tir_claquette", "tir_dunkcontact", "tir_spin",
         "tir_dunk", "tir_layup", "tir_eurostep", "tir_reverse", "tir_hopstep", "tir_mainfaible", "tir_dunkcontact",
         "tir_dunk", "tir_layup", "tir_eurostep", "tir_spin", "tir_reverse",
-        "tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag", "tir_reverse")
+        "tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag", "tir_reverse",
+        "tir_reverse", "tir_eurostep", "tir_spin", "tir_mainfaible")
 )
