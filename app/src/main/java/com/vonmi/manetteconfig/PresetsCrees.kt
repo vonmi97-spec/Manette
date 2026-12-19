@@ -137,6 +137,9 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         r2 = GachetteCree(ga("visee", 100, Curve.CATENAIRE), stickG = ga("sprint", 25, Curve.PLATEAU_MOYEN))),
     PackCree("nba2k26", "tournoi", "Tournoi",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.XBOX_DELAYED)),
+        sd = StickCree(TIR_INFINI),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
+        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE))),
     // Shooteur : stick gauche posé pour se placer et déclencher les step-back, précis quand le stick droit tire (appuis stables) ; tir infiniment précis
     PackCree("nba2k26", "shooteur", "Shooteur",
         sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.CATENAIRE)),
@@ -149,9 +152,6 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("sprint", 25, Curve.CODA))),
-        sd = StickCree(TIR_INFINI),
-        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
-        r2 = GachetteCree(ga("accelmax", 2, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE))),
 
     // ----- Star Wars Outlaws : déplacement et caméra, visée L2, tir R2 -----
     PackCree("swo", "competitif", "Compétitif",
