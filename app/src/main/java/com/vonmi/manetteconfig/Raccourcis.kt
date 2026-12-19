@@ -53,6 +53,14 @@ internal fun MainActivity.essaiJeuDemande(essai: Int, silencieux: Boolean = fals
     }
     jeuDemande = null
     val pr = scufProfile
+    // 3.446 : par défaut le jeu s'applique sur les 3 profils, chacun avec le pack de son profil (Packs par usage)
+    if (getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("jeuxTousProfils", true)) {
+        if (jeuTousEnCours) return
+        if ((0..2).all { p -> jeuReglageActif(g, p) && JEUX_REGLAGE.none { it.id != g.id && jeuReglageActif(it, p) } }) { if (!silencieux) toast("${g.nom} est déjà appliqué sur les 3 profils"); return }
+        if (!silencieux) toast("${g.nom} : réglage des 3 profils, chacun avec son pack…")
+        jeuSurTousProfils(g, true)
+        return
+    }
     val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, pr) }
     if (actifs.size == 1 && actifs[0].id == g.id) { if (!silencieux) toast("${g.nom} est déjà appliqué sur le profil ${pr + 1}"); return }
     // Les autres jeux actifs sont retirés un par un (leurs réglages d'avant reviennent), puis celui-ci s'applique sur une base propre

@@ -524,14 +524,14 @@ internal fun MainActivity.jeuxCard(): View {
     val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, pr) }
     val vues = ArrayList<View>()
     vues.add(title("🎮 Préréglages de jeux" + if (actifs.isNotEmpty()) " — ${actifs.joinToString(", ") { it.nom }}" else ""))
-    vues.add(switchRow("Appliquer aux 3 profils (environ 30 s, ne touche à rien)", getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("jeuxTousProfils", false)) { on ->
+    vues.add(switchRow("Appliquer aux 3 profils, chacun avec son pack (environ 30 s par profil, ne touche à rien)", getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("jeuxTousProfils", true)) { on ->
         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("jeuxTousProfils", on).apply()
         rebuildKeepScroll()
     })
     JEUX_REGLAGE.forEach { g ->
         vues.add(switchRow("${g.emoji} ${g.nom}", jeuReglageActif(g, pr)) { on ->
             if (jeuTousEnCours) { toast("Patiente : un jeu se règle sur les 3 profils"); rebuildKeepScroll(); return@switchRow }
-            if (getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("jeuxTousProfils", false)) { jeuSurTousProfils(g, on); return@switchRow }
+            if (getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("jeuxTousProfils", true)) { jeuSurTousProfils(g, on); return@switchRow }
             if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
             if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
         })

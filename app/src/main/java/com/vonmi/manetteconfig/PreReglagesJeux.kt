@@ -161,9 +161,9 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
     val depart = scufProfile
     val ordre = listOf(depart) + (0..2).filter { it != depart }
     fun fin(message: String) {
-        scufProfile = depart
+        scufProfile = scufActive ?: depart   // 3.445 : l'appli reste sur le profil actif de la manette
         jeuTousEnCours = false
-        if (scuf.ready) readConfig(depart)
+        if (scuf.ready) readConfig(scufProfile)
         saveState(); refreshHeader(); toast(message); rebuildKeepScroll()
     }
     // Attend la fin des écritures du profil en cours : plus d'étape planifiée (zones, contrôle, pack), plus rien à envoyer et tout relu, deux fois de suite
@@ -184,9 +184,15 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
         fun lancer() {
             if (!on && !jeuReglageActif(g, p)) { etape(i + 1); return }
             toast("Profil ${p + 1} : ${g.nom} (pack ${packChoisi(g)?.nom ?: "aucun"})…")
-            val debut = System.currentTimeMillis()
-            if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
-            attendre(debut, if (on) 1500L else 800L, if (on) 40000L else 20000L) { etape(i + 1) }
+            // 3.446 : les autres jeux actifs sur ce profil sont d'abord retirés (leurs réglages d'avant reviennent), un par un
+            val autres = if (on) JEUX_REGLAGE.filter { it.id != g.id && jeuReglageActif(it, p) } else emptyList()
+            fun suite(k: Int) {
+                if (k < autres.size) { jeuReglageRetirer(autres[k]); quandManetteFinie(600L, 4600L) { suite(k + 1) }; return }
+                val debut = System.currentTimeMillis()
+                if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
+                attendre(debut, if (on) 1500L else 800L, if (on) 40000L else 20000L) { etape(i + 1) }
+            }
+            suite(0)
         }
         if (i == 0 || profilLu(p)) { lancer(); return }
         readConfig(p)

@@ -99,6 +99,8 @@ internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
     val pr = scufProfile
     val cle = "reglesPlus7_$pr"
     // Packs par usage (3.433) : les anciens choix de pack (Compétitif, Précision, Tournoi…) sont oubliés une fois, chaque profil reprend le pack de son profil
+    // 3.446 : les jeux s'appliquent sur les 3 profils, chacun avec son pack
+    if (!prefs.getBoolean("tousProfilsForce", false)) prefs.edit().putBoolean("jeuxTousProfils", true).putBoolean("tousProfilsForce", true).apply()
     // 3.437 : plus aucun coup rapide sur le stick gauche
     if (!prefs.getBoolean("coupGaucheEfface", false)) prefs.edit().apply { for (p in 0..2) remove("sCoup_${p}_0") }.putBoolean("coupGaucheEfface", true).apply()
     if (!prefs.getBoolean("packsUsageEfface", false)) {
