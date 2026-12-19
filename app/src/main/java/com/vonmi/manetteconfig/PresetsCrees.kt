@@ -135,6 +135,18 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PRO)),
         r2 = GachetteCree(ga("visee", 100, Curve.CATENAIRE), stickG = ga("sprint", 25, Curve.PLATEAU_MOYEN))),
+    // Shooteur : stick gauche posé pour se placer et déclencher les step-back, précis quand le stick droit tire (appuis stables) ; tir infiniment précis
+    PackCree("nba2k26", "shooteur", "Shooteur",
+        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.CATENAIRE)),
+        sd = StickCree(TIR_INFINI),
+        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
+        r2 = GachetteCree(ga("sprint", 25, Curve.LOGISTIQUE))),
+    // Finisseur : stick gauche vif pour attaquer le cercle, équilibré pendant le geste de finition (stick droit) ; turbo R2 dosable ; tir infiniment précis
+    PackCree("nba2k26", "finisseur", "Finisseur au panier",
+        sg = StickCree(st(VIF, Curve.HYPERBOLE), autre = st(EQUI, Curve.SMOOTHERSTEP)),
+        sd = StickCree(TIR_INFINI),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
+        r2 = GachetteCree(ga("sprint", 25, Curve.CODA))),
     PackCree("nba2k26", "tournoi", "Tournoi",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.XBOX_DELAYED)),
         sd = StickCree(TIR_INFINI),
@@ -277,6 +289,8 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "w3|0|competitif" to intArrayOf(1, 2, 2), "w3|0|precision" to intArrayOf(0, 1, 2), "w3|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
     "w3|1|competitif" to intArrayOf(0, 1, 2), "w3|1|precision" to intArrayOf(0, 1, 1), "w3|1|tournoi" to intArrayOf(0, 1, 2),   // caméra et visée des signes : rond, carré arrondi puis carré
     "nba2k26|0|competitif" to intArrayOf(1, 2, 2), "nba2k26|0|precision" to intArrayOf(0, 1, 2), "nba2k26|0|tournoi" to intArrayOf(1, 2, 2),   // dribble et défense : carré
+    "nba2k26|0|shooteur" to intArrayOf(0, 1, 2), "nba2k26|0|finisseur" to intArrayOf(1, 2, 2),
+    "nba2k26|1|shooteur" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|finisseur" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME),
     "nba2k26|1|competitif" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|precision" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|tournoi" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME),
     "swo|0|competitif" to intArrayOf(1, 2, 2), "swo|0|precision" to intArrayOf(0, 1, 2), "swo|0|tournoi" to intArrayOf(1, 2, 2),   // déplacement : carré
     "swo|1|competitif" to intArrayOf(0, 0, 1), "swo|1|precision" to intArrayOf(0, 0, 0), "swo|1|tournoi" to intArrayOf(0, 0, 1),   // visée : rond (même vitesse dans toutes les directions), carré arrondi en vif seulement

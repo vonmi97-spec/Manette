@@ -25,7 +25,7 @@ class PresetsCreesTest {
     @Test
     fun chaqueJeuATroisPacksComplets() {
         // Trois packs par jeu, et un quatrième pour F1 (sans ABS ni antipatinage), pour 2K26 (défense) et pour FC 24 (tirs)
-        val supplementaires = mapOf("f1" to listOf(AntiBlocage.PACK), "fc24" to listOf(TirsFc24.PACK), "cp2077" to listOf("piratage"), "dav" to listOf("voleur"), "got" to listOf("pierre", "eau", "vent", "lune", "fantome"))
+        val supplementaires = mapOf("f1" to listOf(AntiBlocage.PACK), "fc24" to listOf(TirsFc24.PACK), "cp2077" to listOf("piratage"), "dav" to listOf("voleur"), "nba2k26" to listOf("shooteur", "finisseur"), "got" to listOf("pierre", "eau", "vent", "lune", "fantome"))
         assertEquals("trois packs par jeu plus les packs spéciaux", JEUX_REGLAGE.size * 3 + supplementaires.values.sumOf { it.size }, PACKS_CREES.size)
         for (j in JEUX_REGLAGE) {
             val attendus = listOf("competitif", "precision", "tournoi") + supplementaires[j.id].orEmpty()

@@ -98,7 +98,7 @@ internal object TirInfiniPrecis {
     /** Menus « Quand je… passe à » (L2, R2, autre stick) d'un réglage du stick droit de 2K26 qui ne change jamais : tous remplis, chacun vise le réglage lui-même (aucun changement). */
     fun reglesDe(id: String): List<String> = List(3) { "nba2k26:$id" }
     /** Texte affiché sous le pack de 2K26 : le stick droit est le même dans les trois packs. */
-    const val RESUME = "Stick droit (tous les tirs : suspension, lancer franc, layup, flotteur, dunk, tir après passe, crochet) : tir infiniment précis dans tous les packs, la courbe la plus douce, rien ne change pendant le tir. Chaque technique de tir a aussi son préréglage nommé dans la carte « Action de chaque stick »."
+    const val RESUME = "Stick droit (tous les tirs : suspension, lancer franc, layup, flotteur, dunk, tir après passe, crochet, pull-up, step-back, fadeaway, euro step, spin, reverse, alley-oop…) : tir infiniment précis dans tous les packs, la courbe la plus douce, rien ne change pendant le tir. Chaque technique de tir a aussi son préréglage nommé dans la carte « Action de chaque stick »."
 
     /** Techniques de tir de 2K26 (identifiant, nom) : toutes passent par le stick droit, la manette ne sait pas laquelle arrive, elles ont donc toutes les mêmes réglages infiniment précis. */
     val TECHNIQUES = listOf(
@@ -110,7 +110,23 @@ internal object TirInfiniPrecis {
         "tir_berceau" to "Layup en berceau",
         "tir_dunk" to "Dunk",
         "tir_apresspasse" to "Tir après passe (L2 tenue)",
-        "tir_crochet" to "Crochet dos au panier"
+        "tir_crochet" to "Crochet dos au panier",
+        // Types de tir (pack Shooteur)
+        "tir_pullup" to "Pull-up en dribble",
+        "tir_stepback" to "Step-back",
+        "tir_fadeaway" to "Fadeaway (tir en reculant)",
+        "tir_coindecoupe" to "Tir en sortie d'écran (catch and shoot en mouvement)",
+        "tir_hopshot" to "Hop shot (tir après pas sauté)",
+        "tir_logo" to "Tir de loin (deep three)",
+        // Finitions au panier (pack Finisseur)
+        "tir_eurostep" to "Euro step",
+        "tir_hopstep" to "Hop step au panier",
+        "tir_spin" to "Layup en spin (tourné)",
+        "tir_reverse" to "Layup inversé (reverse)",
+        "tir_mainfaible" to "Layup main faible",
+        "tir_dunkcontact" to "Dunk avec contact",
+        "tir_alleyoop" to "Alley-oop",
+        "tir_claquette" to "Claquette (putback)"
     )
 }
 

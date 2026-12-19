@@ -188,7 +188,12 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     if (deuxS != null) ed.putString("sDeuxSticks_${pr}_$side", deuxS) else ed.remove("sDeuxSticks_${pr}_$side")
     // NBA 2K26, stick droit (tir infiniment précis) : une technique de tir dans chaque menu de changement automatique (toutes ont la même courbe)
     if (jeuId == "nba2k26" && side == 1 && (reglage?.id == TirInfiniPrecis.REGLAGE || reglage?.id?.startsWith("tir_") == true))
-        for ((cle, tech) in TIRS_PAR_DECLENCHEUR) ed.putString("${cle.replace("PR", pr.toString())}_$side", "nba2k26:$tech")
+        run {
+            // Pack Shooteur ou Finisseur : ses propres types de tir dans les menus ; sinon les techniques de base
+            val pk = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }?.let { packChoisi(it)?.id }
+            val techs = TIRS_PAR_DECLENCHEUR_PACK[pk] ?: TIRS_PAR_DECLENCHEUR.map { it.second }
+            for (i in TIRS_PAR_DECLENCHEUR.indices) ed.putString("${TIRS_PAR_DECLENCHEUR[i].first.replace("PR", pr.toString())}_$side", "nba2k26:${techs[i]}")
+        }
     // FC 24, stick droit (gestes techniques) : un geste dans chaque menu de changement automatique, pour le pack comme pour un geste choisi
     if (jeuId == "fc24" && side == 1 && (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("geste_") == true))
         for ((cle, geste) in GESTES_PAR_DECLENCHEUR) ed.putString("${cle.replace("PR", pr.toString())}_$side", "fc24:$geste")
@@ -273,4 +278,12 @@ internal val GESTES_PAR_DECLENCHEUR = listOf(
     "sRepos_PR" to "geste_rateau",          // stick gauche relâché (arrêté) : râteau latéral
     "sFond_PR" to "geste_arcenciel",        // stick droit à fond : arc-en-ciel
     "sDeuxSticks_PR" to "geste_talonnade"   // les deux sticks poussés : talonnade
+)
+
+
+/** Stick droit de 2K26 pour les packs Shooteur et Finisseur : la technique de chaque menu, dans l'ordre de TIRS_PAR_DECLENCHEUR (tir infiniment précis partout). */
+internal val TIRS_PAR_DECLENCHEUR_PACK: Map<String, List<String>> = mapOf(
+    // L2 tenue, L2 lâchée, R2 tenue, R2 lâchée, L2 + R2, stick gauche poussé, stick gauche relâché, stick droit à fond, deux sticks
+    "shooteur" to listOf("tir_apresspasse", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_coindecoupe", "tir_suspension", "tir_logo", "tir_fadeaway"),
+    "finisseur" to listOf("tir_crochet", "tir_layup", "tir_dunk", "tir_layup", "tir_alleyoop", "tir_eurostep", "tir_claquette", "tir_dunkcontact", "tir_spin")
 )

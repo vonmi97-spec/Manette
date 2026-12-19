@@ -42,8 +42,8 @@ class PacksRetenusTest {
         for (g in JEUX_REGLAGE) {
             val packs = PACKS_JEU.filter { it.jeu == g.id }.map { it.id }
             // trois packs par jeu, plus « Sans ABS ni antipatinage » pour F1, « Défense » pour 2K26 et « Tirs » pour FC 24
-            assertEquals(g.id, (ids + mapOf("f1" to listOf(AntiBlocage.PACK), "fc24" to listOf(TirsFc24.PACK), "cp2077" to listOf("piratage"), "dav" to listOf("voleur"), "got" to listOf("pierre", "eau", "vent", "lune", "fantome"))[g.id].orEmpty()).sorted(), packs.sorted())
-            for (choix in listOf(null, "jeu", "dynamique", "confort", "competitif", "precision", "tournoi", AntiBlocage.PACK, TirsFc24.PACK, "piratage", "voleur", "pierre", "eau", "vent", "lune", "fantome")) {
+            assertEquals(g.id, (ids + mapOf("f1" to listOf(AntiBlocage.PACK), "fc24" to listOf(TirsFc24.PACK), "cp2077" to listOf("piratage"), "dav" to listOf("voleur"), "nba2k26" to listOf("shooteur", "finisseur"), "got" to listOf("pierre", "eau", "vent", "lune", "fantome"))[g.id].orEmpty()).sorted(), packs.sorted())
+            for (choix in listOf(null, "jeu", "dynamique", "confort", "competitif", "precision", "tournoi", AntiBlocage.PACK, TirsFc24.PACK, "piratage", "voleur", "shooteur", "finisseur", "pierre", "eau", "vent", "lune", "fantome")) {
                 for (defaut in ids) {
                     val retenu = packRetenu(choix, defaut, packs) ?: error("${g.id} / $choix / $defaut : aucun pack retenu")
                     assertTrue("${g.id} / $choix / $defaut", retenu in packs)
@@ -55,6 +55,6 @@ class PacksRetenusTest {
     @Test
     fun ilNeResteAucunResumeDuPreReglageDuJeu() {
         assertFalse(RESUMES_PACKS.containsKey("jeu"))
-        for (id in ids + AntiBlocage.PACK + TirsFc24.PACK + "piratage" + "voleur" + listOf("pierre", "eau", "vent", "lune", "fantome")) assertTrue(id, RESUMES_PACKS.containsKey(id))
+        for (id in ids + AntiBlocage.PACK + TirsFc24.PACK + "piratage" + "voleur" + listOf("shooteur", "finisseur", "pierre", "eau", "vent", "lune", "fantome")) assertTrue(id, RESUMES_PACKS.containsKey(id))
     }
 }
