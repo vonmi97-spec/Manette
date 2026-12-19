@@ -828,6 +828,11 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("kcd2", 1, "tq_direction", "Direction d'attaque (stick droit vers la zone voulue)", "reactif"),
     TechniqueJeu("kcd2", 1, "tq_feinte", "Feinte / changer de direction d'attaque", "reactif"),
     TechniqueJeu("kcd2", 1, "tq_estoc", "Estoc (attaque d'estoc au centre)", "precis"),
+    // Étoile de combat : les quatre attaques en diagonale (3.439, coup rapide en diagonale au stick droit)
+    TechniqueJeu("kcd2", 1, "tq_hautegauche", "Attaque haute gauche (stick droit ↖)", "reactif"),
+    TechniqueJeu("kcd2", 1, "tq_hautedroite", "Attaque haute droite (stick droit ↗)", "reactif"),
+    TechniqueJeu("kcd2", 1, "tq_bassegauche", "Attaque basse gauche (stick droit ↙)", "reactif"),
+    TechniqueJeu("kcd2", 1, "tq_bassedroite", "Attaque basse droite (stick droit ↘)", "reactif"),
     TechniqueJeu("kcd2", 1, "tq_camera", "Caméra hors combat", "equilibre"),
     TechniqueJeu("kcd2", 1, "tq_arc", "Visée à l'arc sans réticule (L2 maintenu)", "precis"),
     TechniqueJeu("kcd2", 1, "tq_arbalete", "Visée à l'arbalète", "precis"),
@@ -1236,5 +1241,6 @@ internal val TECHNIQUES_DOUBLE_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
 
 /** Coup rapide selon sa direction (haut, bas, gauche, droite), stick droit seulement (3.438) : KCD2 ici, FC 24 et NBA 2K26 dans GESTES_ et TIRS_PAR_DECLENCHEUR. */
 internal val TECHNIQUES_COUP_DIRECTION: Map<Pair<String, Int>, List<String>> = mapOf(
-    ("kcd2" to 1) to "estoc direction feinte feinte".split(" ")
+    // KCD2 : haut, bas, gauche, droite, puis les diagonales haut-gauche, haut-droite, bas-gauche, bas-droite (étoile de combat, 3.439)
+    ("kcd2" to 1) to "estoc direction feinte feinte hautegauche hautedroite bassegauche bassedroite".split(" ")
 )

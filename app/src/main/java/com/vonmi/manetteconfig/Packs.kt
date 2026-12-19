@@ -96,7 +96,7 @@ internal fun MainActivity.packChoisi(g: JeuReglage): PackJeu? {
 internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    val cle = "reglesPlus3_$pr"
+    val cle = "reglesPlus4_$pr"
     // Packs par usage (3.433) : les anciens choix de pack (Compétitif, Précision, Tournoi…) sont oubliés une fois, chaque profil reprend le pack de son profil
     // 3.437 : plus aucun coup rapide sur le stick gauche
     if (!prefs.getBoolean("coupGaucheEfface", false)) prefs.edit().apply { for (p in 0..2) remove("sCoup_${p}_0") }.putBoolean("coupGaucheEfface", true).apply()

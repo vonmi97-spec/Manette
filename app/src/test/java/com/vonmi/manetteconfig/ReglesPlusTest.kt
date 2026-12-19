@@ -19,7 +19,7 @@ class ReglesPlusTest {
         fun existe(jeu: String, element: Int, t: String) = TECHNIQUES_JEUX.any { it.jeu == jeu && it.element == element && it.id == "tq_$t" }
         for ((k, v) in TECHNIQUES_DIRECTION) { assertEquals(4, v.size); for (t in v) assertTrue("$k $t", existe(k.first, k.second, t)) }
         for ((k, t) in TECHNIQUES_COUP) { assertEquals("coup rapide : stick droit seulement", 1, k.second); assertTrue("$k $t", existe(k.first, k.second, t)) }
-        for ((k, v) in TECHNIQUES_COUP_DIRECTION) { assertEquals(1, k.second); assertEquals(4, v.size); for (t in v) assertTrue("$k $t", existe(k.first, k.second, t)) }
+        for ((k, v) in TECHNIQUES_COUP_DIRECTION) { assertEquals(1, k.second); assertTrue(v.size == 4 || v.size == 8); for (t in v) assertTrue("$k $t", existe(k.first, k.second, t)) }
         for ((k, v) in TECHNIQUES_LONGUE_STICK) { assertEquals(2, v.size); for (t in v) assertTrue("$k $t", existe(k.first, k.second, t)) }
         for ((k, t) in TECHNIQUES_LONGUE_GACHETTE) assertTrue("$k $t", existe(k.first, k.second + 2, t))
         for ((k, t) in TECHNIQUES_DOUBLE_GACHETTE) assertTrue("$k $t", existe(k.first, k.second + 2, t))
@@ -40,5 +40,16 @@ class ReglesPlusTest {
         assertEquals("pluie", packRaccourciF1(-1))
         assertEquals("sec", packRaccourciF1(1))
         for (id in listOf("pluie", "sec")) assertTrue(PACKS_CREES.any { it.jeu == "f1" && it.id == id })
+    }
+
+    @Test
+    fun lesDiagonalesCouvrent45Degres() {
+        assertEquals(5, diagonaleStick(0.7f, 0.7f))
+        assertEquals(4, diagonaleStick(-0.7f, 0.7f))
+        assertEquals(6, diagonaleStick(-0.7f, -0.7f))
+        assertEquals(7, diagonaleStick(0.7f, -0.7f))
+        assertEquals("droite franche", -1, diagonaleStick(0.95f, 0.2f))
+        assertEquals("haut franc", -1, diagonaleStick(0.1f, 0.95f))
+        assertEquals(8, TECHNIQUES_COUP_DIRECTION.getValue("kcd2" to 1).size)
     }
 }

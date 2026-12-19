@@ -92,7 +92,7 @@ internal var deuxSticksPousses = false
  * direction du stick (sDir_{pr}_{d}_{st}, d = haut, bas, gauche, droite), coup rapide sur un stick (sCoup_{pr}_{st}, ce stick pendant 0,7 s),
  * gâchette tenue longtemps (gLong_{pr}_{c} pour elle, sLong_{pr}_{src}_{st} pour un stick) et gâchette tapée deux fois (gDouble_{pr}_{c}).
  */
-internal val DIRECTIONS = listOf("vers le haut", "vers le bas", "vers la gauche", "vers la droite")
+internal val DIRECTIONS = listOf("vers le haut", "vers le bas", "vers la gauche", "vers la droite", "en haut à gauche", "en haut à droite", "en bas à gauche", "en bas à droite")
 internal val stickDirection = intArrayOf(-1, -1)
 private val directionCandidate = intArrayOf(-1, -1)
 private val directionDepuis = LongArray(2)
@@ -101,15 +101,29 @@ private val coupPic = BooleanArray(2)
 private val coupDepart = LongArray(2)
 /** Direction du coup rapide (secteur au plus loin du geste) et dernière position brute de chaque stick (3.438 : coup rapide selon la direction). */
 internal val coupSecteur = intArrayOf(-1, -1)
+/** Diagonale du coup rapide (4 haut-gauche, 5 haut-droite, 6 bas-gauche, 7 bas-droite), -1 hors diagonale : chaque direction couvre alors 45°. */
+internal val coupDiagonale = intArrayOf(-1, -1)
+
+internal fun diagonaleStick(x: Float, y: Float): Int {
+    val ang = Math.toDegrees(kotlin.math.atan2(y.toDouble(), x.toDouble()))
+    return when {
+        ang >= 22.5 && ang < 67.5 -> 5
+        ang >= 112.5 && ang < 157.5 -> 4
+        ang >= -67.5 && ang < -22.5 -> 7
+        ang >= -157.5 && ang < -112.5 -> 6
+        else -> -1
+    }
+}
 internal val stickX = FloatArray(2)
 internal val stickY = FloatArray(2)
 
 /** Règle du coup rapide d'un stick : celle de sa direction (sCoupDir_), sinon le coup rapide simple (sCoup_). */
 internal fun regleCoup(prefs: android.content.SharedPreferences, pr: Int, st: Int): String? =
-    coupSecteur[st].takeIf { it >= 0 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) } ?: prefs.getString("sCoup_${pr}_$st", null)
+    coupDiagonale[st].takeIf { it >= 4 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) }
+        ?: coupSecteur[st].takeIf { it >= 0 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) } ?: prefs.getString("sCoup_${pr}_$st", null)
 
 internal fun aUnCoupRapide(prefs: android.content.SharedPreferences, pr: Int, st: Int): Boolean =
-    prefs.contains("sCoup_${pr}_$st") || (0..3).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
+    prefs.contains("sCoup_${pr}_$st") || (0..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
 internal val gachetteLongue = BooleanArray(2)
 internal val gachetteDouble = BooleanArray(2)
 private val gachetteAppui = LongArray(2)
@@ -156,7 +170,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
         if (a < 0.2f) {
             if (coupPic[s] && maintenant - coupDepart[s] < COUP_MS) coupDeStick(s)
             coupPic[s] = false; coupDepart[s] = maintenant
-        } else if (a > 0.9f) { if (!coupPic[s]) coupSecteur[s] = secteurStick(stickX[s], stickY[s]); coupPic[s] = true }
+        } else if (a > 0.9f) { if (!coupPic[s]) { coupSecteur[s] = secteurStick(stickX[s], stickY[s]); coupDiagonale[s] = diagonaleStick(stickX[s], stickY[s]) }; coupPic[s] = true }
     }
 }
 
@@ -167,7 +181,8 @@ private fun MainActivity.coupDeStick(st: Int) {
     val regle = regleCoup(prefs, pr, st) ?: return
     val nom = if (st == 0) "gauche" else "droit"
     coupActif[st] = true
-    demanderStick(st, regle, "coup rapide ${coupSecteur[st].takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick $nom")
+    val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
+    demanderStick(st, regle, "coup rapide ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick $nom")
     main.postDelayed({
         coupActif[st] = false
         retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
@@ -213,7 +228,8 @@ private fun MainActivity.gachetteLachee(s: Int) {
 
 /** Retire les règles ajoutées en 3.434 d'un stick. */
 internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: Int, side: Int): android.content.SharedPreferences.Editor {
-    for (d in 0..3) remove("sDir_${pr}_${d}_$side").remove("sCoupDir_${pr}_${d}_$side")
+    for (d in 0..3) remove("sDir_${pr}_${d}_$side")
+    for (d in 0..7) remove("sCoupDir_${pr}_${d}_$side")
     for (src in 0..1) remove("sLong_${pr}_${src}_$side")
     return remove("sCoup_${pr}_$side")
 }
