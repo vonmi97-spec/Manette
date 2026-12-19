@@ -1004,6 +1004,10 @@ internal val TECHNIQUES_AUTO_GACHETTE: Map<Pair<String, Int>, List<String>> = ma
 
 /** Écrit les techniques du jeu dans tous les menus de changement automatique d'un stick (rien si le jeu n'en a pas pour ce stick). */
 internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, pack: String? = null) {
+    // Règles ajoutées (3.434) : direction du stick, coup rapide, gâchette tenue longtemps
+    TECHNIQUES_DIRECTION[jeuId to side]?.forEachIndexed { d, x -> ed.putString("sDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
+    TECHNIQUES_COUP[jeuId to side]?.let { ed.putString("sCoup_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    TECHNIQUES_LONGUE_STICK[jeuId to side]?.forEachIndexed { src, x -> ed.putString("sLong_${pr}_${src}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
     val t = pack?.let { TECHNIQUES_AUTO_STICK_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_STICK[jeuId to side] ?: return
     val cles = listOf("sTient_${pr}_0_$side", "sRelache_${pr}_0_$side", "sTient_${pr}_1_$side", "sRelache_${pr}_1_$side", "sDeux_${pr}_$side",
         "sPousse_${pr}_$side", "sRepos_${pr}_$side", "sFond_${pr}_$side", "sDeuxSticks_${pr}_$side")
@@ -1012,6 +1016,8 @@ internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor,
 
 /** Écrit les techniques du jeu dans tous les menus de changement automatique d'une gâchette. */
 internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, pack: String? = null) {
+    TECHNIQUES_LONGUE_GACHETTE[jeuId to side]?.let { ed.putString("gLong_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    TECHNIQUES_DOUBLE_GACHETTE[jeuId to side]?.let { ed.putString("gDouble_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     val t = pack?.let { TECHNIQUES_AUTO_GACHETTE_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_GACHETTE[jeuId to side] ?: return
     val autre = 1 - side
     val cles = listOf("tient_${pr}_$autre", "relache_${pr}_$autre", "gPousse_${pr}_0_$side", "gRepos_${pr}_0_$side", "gPousse_${pr}_1_$side", "gRepos_${pr}_1_$side",
@@ -1180,4 +1186,50 @@ internal val TECHNIQUES_AUTO_GACHETTE_PACK: Map<Triple<String, Int, String>, Lis
     Triple("kcd2", 0, "archer") to "bander bander bander bander bander bander bander bander bander".split(" "),
     Triple("kcd2", 1, "archer") to "decocher decocher decocher decocher decocher decocher decocher decocher decocher".split(" "),
     Triple("dav", 1, "guerrier") to "hanche hanche hanche hanche hanche hanche hanche hanche hanche".split(" ")
+)
+
+
+/*
+ * Techniques des règles ajoutées en 3.434. La manette ne sait pas ce que fait le jeu : chaque règle suit un geste (direction, coup rapide, appui long, double appui)
+ * qui accompagne souvent la technique dans le jeu. Choix faits d'après les commandes des jeux, à vérifier en jeu.
+ */
+
+/** Stick poussé vers le haut, le bas, la gauche, la droite. */
+internal val TECHNIQUES_DIRECTION: Map<Pair<String, Int>, List<String>> = mapOf(
+    ("w3" to 1) to "camcombat camcombat cible cible".split(" "),          // stick droit ← → : changer de cible verrouillée
+    ("dav" to 1) to "camera camera cible cible".split(" "),               // stick droit ← → : changer de cible
+    ("kcd2" to 1) to "direction estoc feinte feinte".split(" "),          // direction d'attaque, estoc, feinte en changeant de côté
+    ("cp2077" to 1) to "pistolet pistolet melee melee".split(" "),
+    ("got" to 1) to "camera camera duel duel".split(" "),
+    ("horizon" to 1) to "arc arc melee melee".split(" "),
+    ("swo" to 1) to "blaster blaster hanche hanche".split(" ")
+)
+
+/** Coup rapide (aller-retour) sur ce stick : esquives au stick gauche, feintes et changements de cible au stick droit. */
+internal val TECHNIQUES_COUP: Map<Pair<String, Int>, String> = mapOf(
+    ("w3" to 0) to "esquive", ("dav" to 0) to "esquiveparfaite", ("got" to 0) to "esquive", ("horizon" to 0) to "esquive",
+    ("kcd2" to 0) to "esquive", ("cp2077" to 0) to "dash", ("swo" to 0) to "roulade",
+    ("kcd2" to 1) to "feinte", ("w3" to 1) to "cible", ("dav" to 1) to "cible", ("cp2077" to 1) to "melee", ("got" to 1) to "duel"
+)
+
+/** L2 tenue longtemps, R2 tenue longtemps : ce stick passe à (visée longue, tir chargé). */
+internal val TECHNIQUES_LONGUE_STICK: Map<Pair<String, Int>, List<String>> = mapOf(
+    ("dav" to 1) to "visee arcvoleur".split(" "),           // R2 maintenue : tir chargé à l'arc
+    ("horizon" to 1) to "concentration arc".split(" "),     // L2 longue : concentration (ralenti)
+    ("kcd2" to 1) to "arc direction".split(" "),
+    ("got" to 1) to "arclong duel".split(" "),              // L2 longue : arc long, tir à la tête
+    ("cp2077" to 1) to "sniper pistolet".split(" "),
+    ("swo" to 1) to "blaster adrenaline".split(" "),
+    ("w3" to 1) to "arbalete camcombat".split(" ")
+)
+
+/** Gâchette tenue longtemps : elle-même passe à. */
+internal val TECHNIQUES_LONGUE_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
+    ("dav" to 1) to "tircharge", ("w3" to 1) to "signealt", ("w3" to 0) to "parade", ("kcd2" to 1) to "combo", ("kcd2" to 0) to "parade",
+    ("got" to 1) to "posture", ("cp2077" to 1) to "forte", ("horizon" to 1) to "tir", ("horizon" to 0) to "arc"
+)
+
+/** Gâchette tapée deux fois : elle-même passe à (parades au bon moment, tir bref). */
+internal val TECHNIQUES_DOUBLE_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
+    ("w3" to 0) to "contre", ("kcd2" to 0) to "paradeparfaite", ("dav" to 1) to "hanche", ("horizon" to 1) to "lourde", ("cp2077" to 0) to "bloquer"
 )

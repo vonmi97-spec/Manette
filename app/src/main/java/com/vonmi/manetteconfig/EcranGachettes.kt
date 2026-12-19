@@ -211,6 +211,9 @@ internal fun MainActivity.actionsGachettesCard(): View {
         // Stick poussé à fond, deux sticks poussés ensemble
         for (src in 0..1) menuRegle("gFond_${pr}_${src}_$side", "Quand je pousse le stick ${if (src == 0) "gauche" else "droit"} à fond, $cote passe à", side)
         menuRegle("gDeuxSticks_${pr}_$side", "Quand je pousse les deux sticks ensemble, $cote passe à", side)
+        // Appui long et double appui sur cette gâchette (3.434)
+        menuRegle("gLong_${pr}_$side", "Quand je tiens $cote longtemps (0,6 s), elle passe à", side)
+        menuRegle("gDouble_${pr}_$side", "Quand je tape $cote deux fois, elle passe à", side)
         bloc.add(repliable("⚡ Changements automatiques — " + (if (nbRegles == 0) "aucune règle" else if (nbRegles == 1) "1 règle" else "$nbRegles règles"), regBloc, ouvert = nbRegles > 0, couleur = TEXT))
         v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
     }

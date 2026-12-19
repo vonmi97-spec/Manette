@@ -141,9 +141,10 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     // Stick sans règles (ex. les rapports de F1) : les menus « Quand je… passe à » sont vidés
     if ("$jeuId|$side" in STICKS_SANS_REGLES || (reglage != null && "$jeuId|$side|${reglage.id}" in REGLAGES_SANS_REGLES)) {
         for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
-        ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side").remove("sDeux_${pr}_$side").remove("sFond_${pr}_$side").remove("sDeuxSticks_${pr}_$side").remove("sRetour_${pr}_$side")
+        ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side").remove("sDeux_${pr}_$side").remove("sFond_${pr}_$side").remove("sDeuxSticks_${pr}_$side").remove("sRetour_${pr}_$side").sansReglesPlusStick(pr, side)
         return
     }
+    ed.sansReglesPlusStick(pr, side)
     val rg = reglage?.regles
     val explicite = reglage?.explicite == true
     val defaut = if (!explicite && completer && reglage != null && REGLES_DEFAUT.containsKey("$jeuId|$side")) reglesDefaut(jeuId, side) else null
@@ -192,7 +193,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
             // Pack Shooteur ou Finisseur : ses propres types de tir dans les menus ; sinon les techniques de base
             val pk = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }?.let { packChoisi(it)?.id }
             val techs = TIRS_PAR_DECLENCHEUR_PACK[pk] ?: TIRS_PAR_DECLENCHEUR.map { it.second }
-            for (i in TIRS_PAR_DECLENCHEUR.indices) ed.putString("${TIRS_PAR_DECLENCHEUR[i].first.replace("PR", pr.toString())}_$side", "nba2k26:${techs[i]}")
+            for (i in TIRS_PAR_DECLENCHEUR.indices) ed.putString("${TIRS_PAR_DECLENCHEUR[i].first.replace("PR", pr.toString())}_$side", "nba2k26:${techs.getOrNull(i) ?: TIRS_PAR_DECLENCHEUR[i].second}")
         }
     // FC 24, stick droit (gestes techniques) : un geste dans chaque menu de changement automatique, pour le pack comme pour un geste choisi
     if (jeuId == "fc24" && side == 1 && (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("geste_") == true))
@@ -263,7 +264,10 @@ internal val TIRS_PAR_DECLENCHEUR = listOf(
     "sPousse_PR" to "tir_layup",          // stick gauche poussé (pénétration) : layup
     "sRepos_PR" to "tir_lancerfranc",     // stick gauche relâché (arrêté) : lancer franc
     "sFond_PR" to "tir_flotteur",         // stick droit à fond : flotteur
-    "sDeuxSticks_PR" to "tir_crochet"     // les deux sticks poussés : crochet dos au panier
+    "sDeuxSticks_PR" to "tir_crochet",    // les deux sticks poussés : crochet dos au panier
+    // Règles ajoutées (3.434) : direction du stick droit (haut, bas, gauche, droite), coup rapide, L2 et R2 tenues longtemps
+    "sDir_PR_0" to "tir_dunk", "sDir_PR_1" to "tir_suspension", "sDir_PR_2" to "tir_eurostep", "sDir_PR_3" to "tir_spin",
+    "sCoup_PR" to "tir_hopstep", "sLong_PR_0" to "tir_fadeaway", "sLong_PR_1" to "tir_dunkcontact"
 )
 
 
@@ -277,13 +281,19 @@ internal val GESTES_PAR_DECLENCHEUR = listOf(
     "sPousse_PR" to "geste_elastico",       // stick gauche poussé (en mouvement) : elastico
     "sRepos_PR" to "geste_rateau",          // stick gauche relâché (arrêté) : râteau latéral
     "sFond_PR" to "geste_arcenciel",        // stick droit à fond : arc-en-ciel
-    "sDeuxSticks_PR" to "geste_talonnade"   // les deux sticks poussés : talonnade
+    "sDeuxSticks_PR" to "geste_talonnade",  // les deux sticks poussés : talonnade
+    // Règles ajoutées (3.434) : direction du stick droit (haut, bas, gauche, droite), coup rapide, L2 et R2 tenues longtemps
+    "sDir_PR_0" to "geste_feinteavant", "sDir_PR_1" to "geste_rateauarriere", "sDir_PR_2" to "geste_passement", "sDir_PR_3" to "geste_passementinv",
+    "sCoup_PR" to "geste_croqueta", "sLong_PR_0" to "geste_rateauroulette", "sLong_PR_1" to "geste_stopgo"
 )
 
 
 /** Stick droit de 2K26 pour les packs Shooteur et Finisseur : la technique de chaque menu, dans l'ordre de TIRS_PAR_DECLENCHEUR (tir infiniment précis partout). */
 internal val TIRS_PAR_DECLENCHEUR_PACK: Map<String, List<String>> = mapOf(
     // L2 tenue, L2 lâchée, R2 tenue, R2 lâchée, L2 + R2, stick gauche poussé, stick gauche relâché, stick droit à fond, deux sticks
-    "shooteur" to listOf("tir_apresspasse", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_coindecoupe", "tir_suspension", "tir_logo", "tir_fadeaway"),
-    "finisseur" to listOf("tir_crochet", "tir_layup", "tir_dunk", "tir_layup", "tir_alleyoop", "tir_eurostep", "tir_claquette", "tir_dunkcontact", "tir_spin")
+    // puis stick droit vers le haut, le bas, la gauche, la droite, coup rapide, L2 tenue longtemps, R2 tenue longtemps
+    "shooteur" to listOf("tir_apresspasse", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_coindecoupe", "tir_suspension", "tir_logo", "tir_fadeaway",
+        "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_pullup", "tir_apresspasse", "tir_logo"),
+    "finisseur" to listOf("tir_crochet", "tir_layup", "tir_dunk", "tir_layup", "tir_alleyoop", "tir_eurostep", "tir_claquette", "tir_dunkcontact", "tir_spin",
+        "tir_dunk", "tir_layup", "tir_eurostep", "tir_reverse", "tir_hopstep", "tir_mainfaible", "tir_dunkcontact")
 )

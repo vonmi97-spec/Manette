@@ -87,6 +87,127 @@ internal var deuxGachettesTenues = false
 internal val stickAFond = BooleanArray(2)
 internal var deuxSticksPousses = false
 
+/*
+ * Règles ajoutées en 3.434 (d'après les données que la manette envoie déjà : position des sticks et des gâchettes, aucun bouton) :
+ * direction du stick (sDir_{pr}_{d}_{st}, d = haut, bas, gauche, droite), coup rapide sur un stick (sCoup_{pr}_{st}, ce stick pendant 0,7 s),
+ * gâchette tenue longtemps (gLong_{pr}_{c} pour elle, sLong_{pr}_{src}_{st} pour un stick) et gâchette tapée deux fois (gDouble_{pr}_{c}).
+ */
+internal val DIRECTIONS = listOf("vers le haut", "vers le bas", "vers la gauche", "vers la droite")
+internal val stickDirection = intArrayOf(-1, -1)
+private val directionCandidate = intArrayOf(-1, -1)
+private val directionDepuis = LongArray(2)
+internal val coupActif = BooleanArray(2)
+private val coupPic = BooleanArray(2)
+private val coupDepart = LongArray(2)
+internal val gachetteLongue = BooleanArray(2)
+internal val gachetteDouble = BooleanArray(2)
+private val gachetteAppui = LongArray(2)
+private val gachetteLacheeA = LongArray(2)
+private val gachetteAppuiCourt = BooleanArray(2)
+internal const val LONGUE_MS = 600L
+internal const val DOUBLE_MS = 350L
+internal const val COUP_MS = 300L
+internal const val COUP_DUREE_MS = 700L
+
+/** Secteur d'un stick : 0 haut, 1 bas, 2 gauche, 3 droite (l'axe le plus poussé l'emporte). */
+internal fun secteurStick(x: Float, y: Float): Int = if (kotlin.math.abs(x) > kotlin.math.abs(y)) (if (x < 0f) 2 else 3) else (if (y > 0f) 0 else 1)
+
+/** Direction de chaque stick (plus de 50 %, gardée le temps du délai des sticks) : le stick passe à sa règle « vers le haut… », puis reprend la sienne au centre. */
+internal fun MainActivity.suiviDirections(x: FloatArray, y: FloatArray) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    val maintenant = System.currentTimeMillis()
+    for (st in 0..1) {
+        if ((0..3).none { prefs.contains("sDir_${pr}_${it}_$st") }) { stickDirection[st] = -1; continue }
+        val a = kotlin.math.hypot(x[st], y[st])
+        val d = when { a < 0.15f -> -1; a < 0.5f -> continue; else -> secteurStick(x[st], y[st]) }
+        if (d == stickDirection[st]) { directionCandidate[st] = d; continue }
+        if (d != directionCandidate[st]) { directionCandidate[st] = d; directionDepuis[st] = maintenant; continue }
+        val delais = delaisSticksMs()
+        if (maintenant - directionDepuis[st] < (if (d < 0) delais.second else delais.first)) continue
+        val avant = stickDirection[st]
+        stickDirection[st] = d
+        val nom = if (st == 0) "gauche" else "droit"
+        val regle = if (d >= 0) prefs.getString("sDir_${pr}_${d}_$st", null) else null
+        val avaitRegle = avant >= 0 && prefs.contains("sDir_${pr}_${avant}_$st")
+        if (regle != null) demanderStick(st, regle, "stick $nom ${DIRECTIONS[d]}")
+        else if (avaitRegle) retourStick(st)?.let { demanderStick(st, it, if (d < 0) "stick $nom revenu au centre" else "stick $nom ${DIRECTIONS[d]}") }
+    }
+}
+
+/** Coup rapide sur un stick (du repos à plus de 90 % et retour en moins de 0,3 s) : ce stick passe à sa règle pendant 0,7 s. */
+private fun MainActivity.suiviCoups(brute: FloatArray) {
+    val maintenant = System.currentTimeMillis()
+    for (s in 0..1) {
+        val a = brute[s]
+        if (a < 0.2f) {
+            if (coupPic[s] && maintenant - coupDepart[s] < COUP_MS) coupDeStick(s)
+            coupPic[s] = false; coupDepart[s] = maintenant
+        } else if (a > 0.9f) coupPic[s] = true
+    }
+}
+
+private fun MainActivity.coupDeStick(st: Int) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    val regle = prefs.getString("sCoup_${pr}_$st", null) ?: return
+    val nom = if (st == 0) "gauche" else "droit"
+    coupActif[st] = true
+    demanderStick(st, regle, "coup rapide sur le stick $nom")
+    main.postDelayed({
+        coupActif[st] = false
+        retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
+    }, COUP_DUREE_MS)
+}
+
+/** Gâchette appuyée : double appui (deux appuis courts en moins de 0,35 s) tout de suite, appui long vérifié 0,6 s plus tard. */
+private fun MainActivity.gachetteAppuyee(s: Int) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    val maintenant = System.currentTimeMillis()
+    val nom = if (s == 0) "L2" else "R2"
+    gachetteAppui[s] = maintenant
+    if (gachetteAppuiCourt[s] && maintenant - gachetteLacheeA[s] < DOUBLE_MS) {
+        gachetteDouble[s] = true
+        prefs.getString("gDouble_${pr}_$s", null)?.let { demanderAction(s, it, "$nom tapée deux fois") }
+    }
+    val tampon = maintenant
+    main.postDelayed({
+        if (!gachetteTenue[s] || gachetteAppui[s] != tampon) return@postDelayed
+        gachetteLongue[s] = true
+        val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val prof = scufProfile
+        if (!gachetteDouble[s]) p.getString("gLong_${prof}_$s", null)?.let { demanderAction(s, it, "$nom tenue longtemps") }
+        for (st in 0..1) p.getString("sLong_${prof}_${s}_$st", null)?.let { demanderStick(st, it, "$nom tenue longtemps") }
+    }, LONGUE_MS)
+}
+
+/** Gâchette lâchée : fin de l'appui long et du double appui ; elle et les sticks concernés reprennent leur réglage. */
+private fun MainActivity.gachetteLachee(s: Int) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    val maintenant = System.currentTimeMillis()
+    val nom = if (s == 0) "L2" else "R2"
+    val longue = gachetteLongue[s]; val double = gachetteDouble[s]
+    gachetteAppuiCourt[s] = !double && maintenant - gachetteAppui[s] < 300L
+    gachetteLacheeA[s] = maintenant
+    gachetteLongue[s] = false; gachetteDouble[s] = false
+    if ((longue && prefs.contains("gLong_${pr}_$s")) || (double && prefs.contains("gDouble_${pr}_$s")))
+        retourGachette(s)?.let { demanderAction(s, it, "$nom lâchée") }
+    if (longue) for (st in 0..1) if (prefs.contains("sLong_${pr}_${s}_$st") && !prefs.contains("sRelache_${pr}_${s}_$st"))
+        retourStick(st)?.let { demanderStick(st, it, "$nom lâchée après un appui long") }
+}
+
+/** Retire les règles ajoutées en 3.434 d'un stick. */
+internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: Int, side: Int): android.content.SharedPreferences.Editor {
+    for (d in 0..3) remove("sDir_${pr}_${d}_$side")
+    for (src in 0..1) remove("sLong_${pr}_${src}_$side")
+    return remove("sCoup_${pr}_$side")
+}
+
+/** Retire les règles ajoutées en 3.434 d'une gâchette. */
+internal fun android.content.SharedPreferences.Editor.sansReglesPlusGachette(pr: Int, side: Int): android.content.SharedPreferences.Editor =
+    remove("gLong_${pr}_$side").remove("gDouble_${pr}_$side")
+
 /** Ce que reprend un stick quand un déclencheur se relâche : une source encore active, sinon son entrée d'origine. */
 internal fun MainActivity.retourStick(st: Int): String? {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
@@ -131,10 +252,12 @@ private fun MainActivity.suiviGachettesSeules() {
         if (!gachetteTenue[s]) {
             if (!tenue) continue
             gachetteTenue[s] = true
+            gachetteAppuyee(s)
             prefs.getString("tient_${pr}_$s", null)?.let { demanderAction(1 - s, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
             for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
         } else if (lachee) {
             gachetteTenue[s] = false
+            gachetteLachee(s)
             prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, gachetteGardee(1 - s) ?: it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
             for (st in 0..1) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> demanderStick(st, regleEncoreTenue(st) ?: rel, "relâchement de ${if (s == 0) "L2" else "R2"}") }
         }
@@ -146,6 +269,9 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     if (stickAFond[st]) prefs.getString("sFond_${pr}_$st", null)?.let { return it }
+    if (coupActif[st]) prefs.getString("sCoup_${pr}_$st", null)?.let { return it }
+    if (stickDirection[st] >= 0) prefs.getString("sDir_${pr}_${stickDirection[st]}_$st", null)?.let { return it }
+    for (src in 0..1) if (gachetteLongue[src]) prefs.getString("sLong_${pr}_${src}_$st", null)?.let { return it }
     if (gachetteTenue[0] && gachetteTenue[1]) prefs.getString("sDeux_${pr}_$st", null)?.let { return it }
     if (deuxSticksPousses) prefs.getString("sDeuxSticks_${pr}_$st", null)?.let { return it }
     for (src in 0..1) if (gachetteTenue[src]) prefs.getString("sTient_${pr}_${src}_$st", null)?.let { return it }
@@ -157,6 +283,8 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
 internal fun MainActivity.gachetteGardee(c: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
+    if (gachetteDouble[c]) prefs.getString("gDouble_${pr}_$c", null)?.let { return it }
+    if (gachetteLongue[c]) prefs.getString("gLong_${pr}_$c", null)?.let { return it }
     for (src in 0..1) if (stickAFond[src]) prefs.getString("gFond_${pr}_${src}_$c", null)?.let { return it }
     if (deuxSticksPousses) prefs.getString("gDeuxSticks_${pr}_$c", null)?.let { return it }
     if (gachetteTenue[1 - c]) prefs.getString("tient_${pr}_${1 - c}", null)?.let { return it }
@@ -174,6 +302,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
     for (s in 0..1) stickLisse[s] = lisser(stickLisse[s], if (alpha >= 1f) brute[s] else mediane3(2 + s, brute[s]), alpha)
     val amplitude = floatArrayOf(stickLisse[0], stickLisse[1])
     suiviSticksAutre(amplitude)
+    suiviCoups(brute)
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     // Stick poussé à fond : ce stick et les gâchettes passent à leur règle « à fond », puis reprennent la leur sous 85 %
@@ -546,7 +675,7 @@ internal fun MainActivity.combinerPourJeu(g: JeuReglage, pr: Int) {
                 // Réglage du jeu pour ce stick : retenu, sans variante (les autres réglages se choisissent dans la carte « Action de chaque stick »)
                 ed.putString("reglageStick_${pr}_$side", g.id).putString("actionStick_${pr}_$side", objectif).remove("valeurStick_${pr}_$side")
                 for (src in 0..1) ed.remove("sTient_${pr}_${src}_$side").remove("sRelache_${pr}_${src}_$side")
-                ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side").remove("sDeux_${pr}_$side").remove("sFond_${pr}_$side").remove("sDeuxSticks_${pr}_$side").remove("sRetour_${pr}_$side")
+                ed.remove("sPousse_${pr}_$side").remove("sRepos_${pr}_$side").remove("sDeux_${pr}_$side").remove("sFond_${pr}_$side").remove("sDeuxSticks_${pr}_$side").remove("sRetour_${pr}_$side").sansReglesPlusStick(pr, side)
             }
             if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
             // Chaque côté devient aussi un préréglage nommé, à part, au nom de l'entrée du jeu dans l'action (nomPresetJeu)
@@ -688,6 +817,7 @@ internal fun MainActivity.ecrireReglesPlusGachette(ed: android.content.SharedPre
     val c = pks.firstOrNull()?.let { if (side == 0) it.l2 else it.r2 }
     val soi = "$jeuId:$reglageId"
     ed.putString("gRetour_${pr}_$side", soi)
+    ed.sansReglesPlusGachette(pr, side)
     // États de rechange des packs (le premier d'abord), avec leur clé
     val etats = pks.flatMap { pk -> val cp = if (side == 0) pk.l2 else pk.r2
         listOfNotNull(cp.autre?.let { Triple(it, "_au", pk.id) }, cp.stickG?.let { Triple(it, "_sg", pk.id) }, cp.stickD?.let { Triple(it, "_sd", pk.id) }) }

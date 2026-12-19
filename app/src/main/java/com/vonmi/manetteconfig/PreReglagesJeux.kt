@@ -279,13 +279,13 @@ internal fun MainActivity.jeuReglageRetirer(g: JeuReglage) {
     }
     for (sd in 0..1) ed.remove("formeStick_${pr}_$sd").remove("formeExplicite_${pr}_$sd").remove("actionGachette_${pr}_$sd").remove("valeurGachette_${pr}_$sd").remove("tient_${pr}_$sd").remove("relache_${pr}_$sd")
         .remove("gPousse_${pr}_0_$sd").remove("gRepos_${pr}_0_$sd").remove("gPousse_${pr}_1_$sd").remove("gRepos_${pr}_1_$sd")
-        .remove("gFond_${pr}_0_$sd").remove("gFond_${pr}_1_$sd").remove("gDeuxSticks_${pr}_$sd").remove("gRetour_${pr}_$sd")
+        .remove("gFond_${pr}_0_$sd").remove("gFond_${pr}_1_$sd").remove("gDeuxSticks_${pr}_$sd").remove("gRetour_${pr}_$sd").sansReglesPlusGachette(pr, sd)
     if (prefs.getString("jeuGachettes_$pr", null) == g.id) ed.remove("jeuGachettes_$pr")
     for (sd in 0..1) if (prefs.getString("reglageGachette_${pr}_$sd", null)?.substringBefore(":") == g.id) ed.remove("reglageGachette_${pr}_$sd")
     for (sd in 0..1) if (prefs.getString("reglageStick_${pr}_$sd", null)?.substringBefore(":") == g.id) {
         ed.remove("reglageStick_${pr}_$sd").remove("actionStick_${pr}_$sd").remove("valeurStick_${pr}_$sd")
         for (src in 0..1) ed.remove("sTient_${pr}_${src}_$sd").remove("sRelache_${pr}_${src}_$sd")
-        ed.remove("sPousse_${pr}_$sd").remove("sRepos_${pr}_$sd").remove("sDeux_${pr}_$sd").remove("sFond_${pr}_$sd").remove("sDeuxSticks_${pr}_$sd").remove("sRetour_${pr}_$sd")
+        ed.remove("sPousse_${pr}_$sd").remove("sRepos_${pr}_$sd").remove("sDeux_${pr}_$sd").remove("sFond_${pr}_$sd").remove("sDeuxSticks_${pr}_$sd").remove("sRetour_${pr}_$sd").sansReglesPlusStick(pr, sd)
     }
     // Type de diagonale d'avant (zone axiale ou pentagone) remis tel qu'il était
     val profil = store.active

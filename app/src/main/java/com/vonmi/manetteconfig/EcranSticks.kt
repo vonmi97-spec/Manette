@@ -429,7 +429,10 @@ internal fun MainActivity.actionsSticksCard(): View {
             menuRegle(regBloc, side, clePref, q)
         }
         // Ce stick poussé à fond, et les deux sticks poussés ensemble
-        for ((clePref, q) in listOf("sFond_${pr}_$side" to "Quand je pousse ce stick à fond, il passe à", "sDeuxSticks_${pr}_$side" to "Quand je pousse les deux sticks ensemble, ce stick passe à")) {
+        val plus = (0..3).map { d -> "sDir_${pr}_${d}_$side" to "Quand je pousse ce stick ${DIRECTIONS[d]}, il passe à" } +
+            ("sCoup_${pr}_$side" to "Quand je donne un coup rapide sur ce stick (aller-retour), il passe à (0,7 s)") +
+            (0..1).map { src -> "sLong_${pr}_${src}_$side" to "Quand je tiens ${if (src == 0) "L2" else "R2"} longtemps (0,6 s), ce stick passe à" }
+        for ((clePref, q) in listOf("sFond_${pr}_$side" to "Quand je pousse ce stick à fond, il passe à", "sDeuxSticks_${pr}_$side" to "Quand je pousse les deux sticks ensemble, ce stick passe à") + plus) {
             if (prefs.getString(clePref, null) != null) nbRegles++
             regBloc.add(label(q))
             menuRegle(regBloc, side, clePref, q)
