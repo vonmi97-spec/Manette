@@ -915,6 +915,7 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("dav", 0, "tq_saut", "Saut, escalade et passages étroits (Croix)", "precis"),
     TechniqueJeu("dav", 1, "tq_camera", "Caméra et verrouillage (R3)", "equilibre"),
     TechniqueJeu("dav", 1, "tq_cible", "Changer de cible (stick droit ← ou →)", "reactif"),
+    TechniqueJeu("dav", 1, "tq_esquivesd", "Esquive parfaite (coup rapide au stick droit)", "reactif"),
     TechniqueJeu("dav", 1, "tq_visee", "Visée à distance (pendant R2 maintenu)", "precis"),
     TechniqueJeu("dav", 2, "tq_competences", "Raccourcis de compétences des compagnons (maintenir L2)", "visee"),
     TechniqueJeu("dav", 3, "tq_visertirer", "Viser puis tirer (maintenir R2, relâcher pour tirer)", "visee"),
@@ -1017,11 +1018,10 @@ internal val TECHNIQUES_AUTO_GACHETTE: Map<Pair<String, Int>, List<String>> = ma
 internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, pack: String? = null) {
     // Règles ajoutées (3.434) : direction du stick, coup rapide, gâchette tenue longtemps
     TECHNIQUES_DIRECTION[jeuId to side]?.forEachIndexed { d, x -> ed.putString("sDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
-    TECHNIQUES_COUP[jeuId to side]?.let { ed.putString("sCoup_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
-    pack?.let { TECHNIQUES_COUP_AUTRE_PACK[Triple(jeuId, side, it)] }?.let { ed.putString("sCoupAutre_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    (pack?.let { TECHNIQUES_COUP_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_COUP[jeuId to side])?.let { ed.putString("sCoup_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     TECHNIQUES_COUP_L2[jeuId to side]?.let { ed.putString("sCoupL2_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     TECHNIQUES_DOUBLE_COUP[jeuId to side]?.let { ed.putString("sCoup2_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
-    TECHNIQUES_COUP_DIRECTION[jeuId to side]?.forEachIndexed { d, x -> if (x != "-") ed.putString("sCoupDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
+    (pack?.let { TECHNIQUES_COUP_DIRECTION_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_COUP_DIRECTION[jeuId to side])?.forEachIndexed { d, x -> if (x != "-") ed.putString("sCoupDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
     TECHNIQUES_LONGUE_STICK[jeuId to side]?.forEachIndexed { src, x -> ed.putString("sLong_${pr}_${src}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
     val t = pack?.let { TECHNIQUES_AUTO_STICK_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_STICK[jeuId to side] ?: return
     val cles = listOf("sTient_${pr}_0_$side", "sRelache_${pr}_0_$side", "sTient_${pr}_1_$side", "sRelache_${pr}_1_$side", "sDeux_${pr}_$side",
@@ -1274,7 +1274,13 @@ internal val TECHNIQUES_COUP_L2: Map<Pair<String, Int>, String> = mapOf(
     ("dav" to 1) to "camera"   // Veilguard (3.451) : L2 = roue des compétences, la caméra reste posée pendant le choix
 )
 
-/** Coup rapide au stick droit qui change le stick gauche, par pack (3.452) : Veilguard, pack Esquive parfaite. */
-internal val TECHNIQUES_COUP_AUTRE_PACK: Map<Triple<String, Int, String>, String> = mapOf(
-    Triple("dav", 0, "esquive") to "esquiveparfaite"
+/**
+ * Coup rapide propre à un pack (3.453) : Veilguard, pack Esquive parfaite. Tout se passe au stick droit : un coup rapide, dans n'importe quel sens,
+ * le met en réglage Esquive parfaite ; le stick gauche n'a aucune esquive.
+ */
+internal val TECHNIQUES_COUP_PACK: Map<Triple<String, Int, String>, String> = mapOf(
+    Triple("dav", 1, "esquive") to "esquivesd"
+)
+internal val TECHNIQUES_COUP_DIRECTION_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
+    Triple("dav", 1, "esquive") to "esquivesd esquivesd esquivesd esquivesd".split(" ")
 )

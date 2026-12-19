@@ -101,10 +101,10 @@ class ReglesPlusTest {
     }
 
     @Test
-    fun lePackEsquiveParfaiteMetLeStickGaucheEnEsquiveAuCoupRapideDuStickDroit() {
-        assertEquals("esquiveparfaite", TECHNIQUES_COUP_AUTRE_PACK[Triple("dav", 0, "esquive")])
-        assertTrue(PACKS_CREES.any { it.jeu == "dav" && it.id == "esquive" })
-        assertTrue(reglagesSticksTechniquesPacks().any { it.jeu == "dav" && it.side == 0 && it.id == "tq_esquiveparfaite__esquive" })
-        for (k in TECHNIQUES_COUP_AUTRE_PACK.keys) assertEquals("seulement vers le stick gauche", 0, k.second)
+    fun lEsquiveParfaiteEstAuStickDroitSeulement() {
+        assertEquals("esquivesd", TECHNIQUES_COUP_PACK[Triple("dav", 1, "esquive")])
+        assertEquals(List(4) { "esquivesd" }, TECHNIQUES_COUP_DIRECTION_PACK[Triple("dav", 1, "esquive")])
+        assertTrue(reglagesSticksTechniquesPacks().any { it.jeu == "dav" && it.side == 1 && it.id == "tq_esquivesd__esquive" })
+        for (k in TECHNIQUES_COUP_PACK.keys + TECHNIQUES_COUP_DIRECTION_PACK.keys) assertEquals("stick droit seulement", 1, k.second)
     }
 }

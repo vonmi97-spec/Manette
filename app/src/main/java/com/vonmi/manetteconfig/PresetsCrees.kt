@@ -93,10 +93,9 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(st(PRECIS, Curve.QUART_CERCLE), l2 = st(EQUI, Curve.ENHANCED_PRO)),
         l2 = GachetteCree(ga("visee", 100, Curve.CATENAIRE)),
         r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), stickG = ga("accel", 50, Curve.SMOOTHERSTEP))),
-    // Esquive parfaite (3.452) : déplacement équilibré pour garder la distance, vif dès que le stick droit bouge ; un coup rapide au stick droit
-    // (regard vers l'ennemi qui attaque) met le stick gauche en Esquive parfaite pendant la fenêtre d'esquive
+    // Esquive parfaite (3.453) : tout au stick droit, un coup rapide dans n'importe quel sens le met en Esquive parfaite ; stick gauche sans esquive
     PackCree("dav", "esquive", "Esquive parfaite",
-        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), autre = st(VIF, Curve.HYPERBOLE)),
+        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.QUART_CERCLE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
         r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PLUS))),
