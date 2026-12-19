@@ -185,3 +185,48 @@ internal fun MainActivity.packAppliquer(g: JeuReglage, pack: PackJeu?, essai: In
     setStreams(modeFor(currentTab))
     main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 1500)
 }
+
+
+/*
+ * Raccourci de F1 25 (3.436) : le stick droit sert aux rapports en haut et en bas ; à gauche et à droite il est libre.
+ * Stick droit tenu à gauche (0,6 s) : pack Pluie ; tenu à droite : pack Course sur le sec. Le pack entier est appliqué (direction, frein, accélérateur
+ * et leurs changements automatiques), comme s'il était choisi dans « Packs par jeu ». Le stick doit revenir au centre avant un nouveau changement.
+ */
+internal const val RACCOURCI_F1_MS = 600L
+private var raccourciF1Sens = 0
+private var raccourciF1Depuis = 0L
+private var raccourciF1Arme = true
+
+/** Pack visé par le stick droit de F1 : -1 gauche (Pluie), 1 droite (Sec), 0 rien. Seulement franchement de côté : le haut et le bas (rapports) ne comptent pas. */
+internal fun sensRaccourciF1(x: Float, y: Float): Int = when {
+    kotlin.math.abs(x) < 0.7f || kotlin.math.abs(x) < 2f * kotlin.math.abs(y) -> 0
+    x < 0f -> -1
+    else -> 1
+}
+
+internal fun packRaccourciF1(sens: Int): String? = when (sens) { -1 -> "pluie"; 1 -> "sec"; else -> null }
+
+internal fun MainActivity.raccourciF1Actif(): Boolean {
+    if (!getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("raccourciF1", true)) return false
+    val g = JEUX_REGLAGE.firstOrNull { it.id == "f1" } ?: return false
+    return jeuReglageActif(g, scufProfile)
+}
+
+internal fun MainActivity.suiviRaccourciF1(x: Float, y: Float) {
+    if (!raccourciF1Actif()) return
+    if (kotlin.math.hypot(x, y) < 0.2f) { raccourciF1Arme = true; raccourciF1Sens = 0; return }
+    if (!raccourciF1Arme) return
+    val sens = sensRaccourciF1(x, y)
+    val maintenant = System.currentTimeMillis()
+    if (sens != raccourciF1Sens) { raccourciF1Sens = sens; raccourciF1Depuis = maintenant; return }
+    if (sens == 0 || maintenant - raccourciF1Depuis < RACCOURCI_F1_MS) return
+    raccourciF1Arme = false
+    val g = JEUX_REGLAGE.firstOrNull { it.id == "f1" } ?: return
+    val id = packRaccourciF1(sens) ?: return
+    val pr = scufProfile
+    if (packChoisi(g)?.id == id) return
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("packJeu_${pr}_f1", id).apply()
+    val pk = packChoisi(g)
+    toast("F1 : pack ${pk?.nom ?: id}")
+    jeuReglageAvecPack(g, pk)
+}

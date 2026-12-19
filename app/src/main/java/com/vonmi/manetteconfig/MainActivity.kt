@@ -254,6 +254,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 liveR?.set(v(4), v(5), v(6), v(7), 0)
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))
+                suiviRaccourciF1(v(4), v(5))
             }
             7 -> if (payload.size >= 6) {
                 val b = IntArray(4) { payload[2 + it].toInt() and 0xFF }

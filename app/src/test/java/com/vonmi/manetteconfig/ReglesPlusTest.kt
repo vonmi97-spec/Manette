@@ -28,4 +28,16 @@ class ReglesPlusTest {
     fun lesTirsDes2K26CouvrentToutesLesRegles() {
         for ((pk, l) in TIRS_PAR_DECLENCHEUR_PACK) assertEquals(pk, TIRS_PAR_DECLENCHEUR.size, l.size)
     }
+
+    @Test
+    fun leRaccourciDeF1NeReagitQuADroiteEtAGauche() {
+        assertEquals(-1, sensRaccourciF1(-0.9f, 0.1f))
+        assertEquals(1, sensRaccourciF1(0.85f, -0.2f))
+        assertEquals("rapport (haut) : rien", 0, sensRaccourciF1(0.1f, 0.95f))
+        assertEquals("rapport (bas) : rien", 0, sensRaccourciF1(-0.2f, -0.9f))
+        assertEquals("diagonale : rien", 0, sensRaccourciF1(0.7f, 0.6f))
+        assertEquals("pluie", packRaccourciF1(-1))
+        assertEquals("sec", packRaccourciF1(1))
+        for (id in listOf("pluie", "sec")) assertTrue(PACKS_CREES.any { it.jeu == "f1" && it.id == id })
+    }
 }
