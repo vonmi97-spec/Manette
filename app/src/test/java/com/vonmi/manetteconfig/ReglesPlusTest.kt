@@ -258,4 +258,13 @@ class ReglesPlusTest {
         assertTrue(GESTES_PAR_DECLENCHEUR.map { it.first }.containsAll((0..7).map { "sCoupDir_PR_$it" }))
         assertTrue(TIRS_PAR_DECLENCHEUR.map { it.first }.containsAll((0..7).map { "sCoupDir_PR_$it" }))
     }
+
+    @Test
+    fun leTirArcEnCielEstLePlusDouxAuDebutEtGardeLaFinDuTirInfini() {
+        assertEquals(Curve.TIR_ARC_EN_CIEL, TirInfiniPrecis.courbeDebut("tir_arcenciel"))
+        assertTrue(Curve.TIR_ARC_EN_CIEL.apply(0.4f) < Curve.TIR_DEBUT_DOUX.apply(0.4f))
+        for (i in 6..10) assertEquals(Curve.QUARTIQUE.apply(i / 10f), Curve.TIR_ARC_EN_CIEL.apply(i / 10f), 1e-5f)
+        assertEquals("tir_arcenciel", TIRS_PAR_DECLENCHEUR.first { it.first == "sRot_PR_3" }.second)
+        assertEquals("tir_arcenciel", TIRS_PAR_DECLENCHEUR_PACK.getValue("nbashooteur").last())
+    }
 }

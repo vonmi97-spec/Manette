@@ -276,7 +276,7 @@ internal val TIRS_PAR_DECLENCHEUR = listOf(
     // Coup rapide en diagonale (3.465) : haut-gauche, haut-droite, bas-gauche, bas-droite (stick penché)
     "sCoupDir_PR_4" to "tir_eurostepdiag", "sCoupDir_PR_5" to "tir_hopstepdiag", "sCoupDir_PR_6" to "tir_stepbackdiag", "sCoupDir_PR_7" to "tir_fadeawaydiag",
     // Rotations (3.466) : quart de tour horaire, antihoraire, demi-tour horaire, antihoraire
-    "sRot_PR_0" to "tir_reverse", "sRot_PR_1" to "tir_eurostep", "sRot_PR_2" to "tir_spin", "sRot_PR_3" to "tir_spinfade"
+    "sRot_PR_0" to "tir_reverse", "sRot_PR_1" to "tir_eurostep", "sRot_PR_2" to "tir_spin", "sRot_PR_3" to "tir_arcenciel"
 )
 
 
@@ -314,7 +314,7 @@ internal val TIRS_PAR_DECLENCHEUR_PACK: Map<String, List<String>> = mapOf(
         "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_pullup", "tir_apresspasse", "tir_logo",
         "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_stepback",
         "tir_coindecoupe", "tir_hopshot", "tir_stepbackdiag", "tir_fadeawaydiag",
-        "tir_stepback", "tir_pullup", "tir_spinfade", "tir_fadeaway"),
+        "tir_stepback", "tir_pullup", "tir_spinfade", "tir_arcenciel"),
     // Shooteur + feintes : feinte de tir quand L2 est tenue, jab step et hésitation sur les gestes du stick, double feinte au double coup rapide
     "nbashooteurfeinte" to listOf("tir_pumpfake", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_jabstep", "tir_apresspasse", "tir_logo", "tir_hesitation",
         "tir_hopshot", "tir_suspension", "tir_jabstep", "tir_jabstep", "tir_pumpfake", "tir_feintepasse", "tir_hesitation",
