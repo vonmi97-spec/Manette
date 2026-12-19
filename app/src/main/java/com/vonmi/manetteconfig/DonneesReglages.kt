@@ -101,6 +101,12 @@ internal val ROLES_STICK = mapOf(
 /** Courbes des quatre couches tant que rien n'est enregistré : les remplaçantes des anciennes Agressive, Douce, Linéaire, Linéaire (les deux dernières couches sont coupées par défaut). */
 internal val COUCHES_DEFAUT = intArrayOf(Curve.AGGRESSIVE.remplacante().ordinal, Curve.SMOOTH.ordinal, Curve.LINEAR.remplacante().ordinal, Curve.LINEAR.remplacante().ordinal)
 
+/** Nombre de courbes de l'énumération en 3.402 et avant : la liste des préréglages les comptait toutes. Fixe, même quand des courbes sont ajoutées à la fin. */
+internal const val NB_COURBES_AVANT_RETRAIT = 26
+
+/** Nombre de courbes proposées en 3.403, quand la position de la liste a été enregistrée sans en noter le nombre. */
+internal const val NB_COURBES_PROPOSEES_403 = 23
+
 /**
  * Position d'une ligne de la liste des préréglages telle qu'elle était enregistrée avant la 3.403 (toutes les courbes, puis « Personnalisé », puis les ★)
  * dans la liste d'aujourd'hui (seulement les courbes proposées, puis la ligne cachée « courbe modifiée », puis les ★).
@@ -108,12 +114,21 @@ internal val COUCHES_DEFAUT = intArrayOf(Curve.AGGRESSIVE.remplacante().ordinal,
  */
 internal fun positionApresRetrait(stick: Boolean, ancienne: Int): Int {
     val debut = if (stick) 0 else TRIG_MODES.size
-    val finAnciennes = debut + Curve.values().size
+    val finAnciennes = debut + NB_COURBES_AVANT_RETRAIT
     return when {
         ancienne < debut -> ancienne
         ancienne < finAnciennes -> debut + COURBES.indexOf(Curve.values()[ancienne - debut].remplacante())
         else -> debut + COURBES.size + (ancienne - finAnciennes)
     }
+}
+
+/**
+ * Position enregistrée quand la liste proposait [nbEnregistre] courbes, dans la liste d'aujourd'hui : les courbes sont ajoutées à la fin, donc seules la ligne cachée
+ * et les ★ qui suivent les courbes se décalent (des courbes ajoutées depuis).
+ */
+internal fun positionApresAjout(stick: Boolean, position: Int, nbEnregistre: Int): Int {
+    val debut = if (stick) 0 else TRIG_MODES.size
+    return if (position >= debut + nbEnregistre) position + (COURBES.size - nbEnregistre) else position
 }
 
 /** Poids (23 formes dans l'ordre de Curve, STEPPED à 0) : moyenne pondérée qui se rapproche de chaque objectif. Calculés par simulation, à vérifier sur la manette. Les courbes retirées ont un poids nul (celui d'Exponentielle est passé à Xbox Delayed, celui d'Agressive à Logarithmique). */

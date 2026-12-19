@@ -439,7 +439,8 @@ internal fun MainActivity.combinaisonPour(objectif: String): Pair<List<Curve>, L
         for (c in seq) y = c.apply(y)
         Math.round(y * 100f).coerceIn(0, 100)
     }
-    val formes = COURBES.filter { it != Curve.STEPPED }
+    // Recherche limitée aux courbes d'avant la 3.404 : les courbes ajoutées ensuite ne changent pas les réglages calculés automatiquement
+    val formes = COURBES.filter { it != Curve.STEPPED && it.ordinal <= Curve.PLATEAU_LEGER.ordinal }
     var meilleur: List<Curve> = listOf(Curve.LINEAR)
     var score = Long.MAX_VALUE
     fun tester(seq: List<Curve>) {
