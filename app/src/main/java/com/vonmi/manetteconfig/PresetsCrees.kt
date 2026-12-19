@@ -61,32 +61,27 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         r2 = GachetteCree(ga("sprint", 25, Curve.LOGISTIQUE), autre = ga("visee", 100, Curve.QUARTIQUE), stickG = ga("accel", 50, Curve.SMOOTHERSTEP), stickD = ga("accelfin", 75, Curve.ENHANCED_PRO))),
 
     // ----- F1 25 : direction au stick gauche, rapports au stick droit (aucun changement automatique), frein L2, accélérateur R2 -----
+    // F1 2025 (3.430) : direction progressive (départ doux au centre, braquage complet régulier), frein et accélérateur sur une course longue et dosable.
     PackCree("f1", "competitif", "Compétitif",
-        sg = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.CATENAIRE)),
+        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
-        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("freinfin", 100, Curve.ENHANCED_PLUS)),
-        r2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("accelfin", 75, Curve.ENHANCED_PRO), stickG = ga("accel", 50, Curve.PLATEAU_LEGER))),
+        l2 = GachetteCree(ga("freinfin", 100, Curve.ENHANCED_PRO)),
+        r2 = GachetteCree(ga("accelfin", 75, Curve.ENHANCED_PRO), stickG = ga("accelfin", 100, Curve.ENHANCED_PLUS))),
     PackCree("f1", "precision", "Précision (pluie)",
-        sg = StickCree(st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.LOGISTIQUE)),
+        sg = StickCree(st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(st(PRECIS, Curve.QUARTIQUE)),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
-        r2 = GachetteCree(ga("visee", 100, Curve.QUART_CERCLE))),
+        r2 = GachetteCree(ga("visee", 100, Curve.QUARTIQUE))),
     PackCree("f1", "tournoi", "Tournoi",
-        sg = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.XBOX_DELAYED), autre = st(PRECIS, Curve.ENHANCED_PLUS)),
+        sg = StickCree(st(EQUI, Curve.CODA), l2 = st(PRECIS, Curve.ENHANCED_PLUS)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
-        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("freinfin", 100, Curve.ENHANCED_PLUS)),
-        r2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("accelfin", 75, Curve.ENHANCED_PRO), stickG = ga("accel", 50, Curve.CODA))),
-    // Quatrième pack de F1 seulement, pour jouer sans ABS ni antipatinage : sticks vifs du Compétitif, mais L2 et R2 montent progressivement sur toute la course
-    // (jamais 100 % dès le départ), et le frein reçoit en dernier un plafond (AntiBlocage) pour que les roues ne bloquent pas.
-    // L2 : course longue, puissance 2,5 (le frein est bon). R2 : course courte (100 % atteint à mi-course) et puissance 4 (quartique), car sans antipatinage
-    // une accélération vive donnait des tête-à-queue en sortie de virage : la courbe douce est calculée sur cette course courte
+        l2 = GachetteCree(ga("frein", 50, Curve.CODA), autre = ga("freinfin", 100, Curve.ENHANCED_PRO)),
+        r2 = GachetteCree(ga("accel", 50, Curve.SMOOTHERSTEP), stickG = ga("accelfin", 75, Curve.ENHANCED_PRO))),
     PackCree("f1", AntiBlocage.PACK, "Sans ABS ni antipatinage",
-        sg = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(EQUI, Curve.SMOOTHERSTEP), autre = st(PRECIS, Curve.CATENAIRE)),
+        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), l2 = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), autre = ga("freinfin", 100, Curve.QUARTIQUE)),
         r2 = GachetteCree(ga("visee", 50, Curve.QUARTIQUE), autre = ga("accelfin", 50, Curve.QUARTIQUE))),
-
-    // ----- Dragon Age: The Veilguard : déplacement et caméra, compétences L2, tir et sorts R2 -----
     PackCree("dav", "competitif", "Compétitif",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), autre = st(PRECIS, Curve.ENHANCED_PLUS)),
         sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.QUART_CERCLE)),

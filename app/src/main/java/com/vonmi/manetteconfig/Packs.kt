@@ -99,7 +99,7 @@ internal fun packAssocieAuto(profil: Int, base: String, disponibles: List<String
 internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    val cle = "posturesGot1_$pr"
+    val cle = "f1Progressif1_$pr"
     if (prefs.getBoolean(cle, false)) return
     if (!layersReady(avertir = false)) { if (essai < 20) main.postDelayed({ packsAssociesUneFois(essai + 1) }, 3000); return }
     prefs.edit().putBoolean(cle, true).apply()

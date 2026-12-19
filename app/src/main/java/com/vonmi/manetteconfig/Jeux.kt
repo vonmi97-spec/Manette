@@ -948,7 +948,7 @@ internal fun reglagesGachettesTechniques(): List<ReglageGachette> = TECHNIQUES_J
 
 /** Changements automatiques remplis à la sélection du jeu avec ses techniques (stick) : L2 tenue, L2 lâchée, R2 tenue, R2 lâchée, L2 + R2, autre stick poussé, autre stick relâché, ce stick à fond, deux sticks. */
 internal val TECHNIQUES_AUTO_STICK: Map<Pair<String, Int>, List<String>> = mapOf(
-    ("f1" to 0) to "trail rapide contre epingle depart droite rapide epingle depasse".split(" "),
+    ("f1" to 0) to "trail rapide rapide rapide depart droite rapide epingle rapide".split(" "),
     ("f1" to 1) to "regard regard rapport_haut rapport_bas regard regard regard rapport_haut regard".split(" "),
     ("w3" to 0) to "tourner tourner esquive tourner roulade tourner tourner sprint esquive".split(" "),
     ("w3" to 1) to "cible camcombat arbalete camcombat sens camcombat camcombat cible camcombat".split(" "),
@@ -968,8 +968,8 @@ internal val TECHNIQUES_AUTO_STICK: Map<Pair<String, Int>, List<String>> = mapOf
 
 /** Idem pour une gâchette : autre gâchette tenue, autre lâchée, stick gauche poussé, relâché, stick droit poussé, relâché, stick gauche à fond, stick droit à fond, deux sticks. */
 internal val TECHNIQUES_AUTO_GACHETTE: Map<Pair<String, Int>, List<String>> = mapOf(
-    ("f1" to 0) to "frein_degressif frein_fort frein_degressif frein_fort frein_fort frein_fort frein_degressif frein_fort frein_degressif".split(" "),
-    ("f1" to 1) to "accel_sortie accel_pleine accel_sortie accel_pleine accel_pleine accel_pleine accel_sortie accel_pleine accel_sortie".split(" "),
+    ("f1" to 0) to "frein_degressif frein_degressif frein_degressif frein_fort frein_degressif frein_degressif frein_degressif frein_degressif frein_degressif".split(" "),
+    ("f1" to 1) to "accel_sortie accel_sortie accel_sortie accel_pleine accel_sortie accel_sortie accel_sortie accel_sortie accel_sortie".split(" "),
     ("swo" to 0) to "viser viser viser viser viser viser freinspeeder viser viser".split(" "),
     ("swo" to 1) to "tirer tirer tirer tirer tirer tirer accelspeeder tirer tirer".split(" "),
     ("horizon" to 0) to "arc arc arc arc arc arc arc arc arc".split(" "),
@@ -1009,7 +1009,7 @@ internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Edit
  * ses menus de changement automatique étant remplis avec les autres techniques. Sans entrée, l'élément garde l'action du pack.
  */
 internal val TECHNIQUE_DEFAUT: Map<Pair<String, Int>, String> = mapOf(
-    ("f1" to 0) to "tq_rapide", ("f1" to 1) to "tq_regard", ("f1" to 2) to "tq_frein_fort", ("f1" to 3) to "tq_accel_pleine",
+    ("f1" to 0) to "tq_rapide", ("f1" to 1) to "tq_regard", ("f1" to 2) to "tq_frein_degressif", ("f1" to 3) to "tq_accel_sortie",
     ("w3" to 0) to "tq_tourner", ("w3" to 1) to "tq_camcombat", ("w3" to 2) to "tq_parade", ("w3" to 3) to "tq_signe",
     ("cp2077" to 0) to "tq_sprint", ("cp2077" to 1) to "tq_melee", ("cp2077" to 2) to "tq_viser", ("cp2077" to 3) to "tq_tirer",
     ("dav" to 0) to "tq_combat", ("dav" to 1) to "tq_camera", ("dav" to 2) to "tq_competences", ("dav" to 3) to "tq_visertirer",
