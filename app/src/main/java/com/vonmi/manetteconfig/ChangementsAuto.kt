@@ -276,6 +276,8 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
  */
 internal const val DOUBLE_COUP_MS = 400L
 internal val coupDouble = BooleanArray(2)
+/** Coup rapide croisé (3.452) : un coup rapide au stick droit change le stick gauche (sCoupAutre_{pr}_0), sans jamais de coup rapide au stick gauche lui-même. */
+internal val coupCroise = BooleanArray(2)
 private val coupFinA = LongArray(2)
 private val coupJeton = IntArray(2)
 
@@ -287,13 +289,16 @@ private fun MainActivity.coupDeStick(st: Int) {
     val double = !coupDouble[st] && maintenant - coupFinA[st] < coupDoubleMs() && prefs.contains("sCoup2_${pr}_$st")
     coupFinA[st] = maintenant
     coupDouble[st] = double
-    val regle = regleCoup(prefs, pr, st) ?: return
+    val regle = regleCoup(prefs, pr, st) ?: prefs.getString("sCoupAutre_${pr}_${1 - st}", null)?.let { r -> coupActif[st] = false
+        coupCroise[1 - st] = true; demanderStick(1 - st, r, "coup rapide sur le stick droit (autre stick)")
+        val jeton = ++coupJeton[st]; finCoupIntelligente(st, jeton, maintenant, "droit"); return } ?: return
     val nom = if (st == 0) "gauche" else "droit"
     coupActif[st] = true
     val jeton = ++coupJeton[st]
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
     val quoi = if (double) "double coup rapide" else "coup rapide ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}"
     demanderStick(st, regle, "$quoi${if (gachetteTenue[0] && prefs.contains("sCoupL2_${pr}_$st")) " (L2 tenue)" else ""} sur le stick $nom".replace("  ", " "))
+    prefs.getString("sCoupAutre_${pr}_${1 - st}", null)?.let { coupCroise[1 - st] = true; demanderStick(1 - st, it, "coup rapide sur le stick $nom (autre stick)") }
     finCoupIntelligente(st, jeton, maintenant, nom)
 }
 
@@ -310,8 +315,10 @@ private fun MainActivity.finCoupIntelligente(st: Int, jeton: Int, debut: Long, n
         val maintenant = System.currentTimeMillis()
         val calme = calmeDepuis[st] != 0L && maintenant - calmeDepuis[st] >= FIN_CALME_MS
         if (maintenant - debut < FIN_MIN_MS || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
+        val avait = coupActif[st]
         coupActif[st] = false; coupDouble[st] = false
-        retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
+        if (avait) retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
+        if (coupCroise[1 - st]) { coupCroise[1 - st] = false; retourStick(1 - st)?.let { demanderStick(1 - st, it, "fin du coup rapide (autre stick)") } }
     }, 50L)
 }
 
@@ -357,7 +364,7 @@ internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: In
     for (d in 0..3) remove("sDir_${pr}_${d}_$side")
     for (d in 0..7) remove("sCoupDir_${pr}_${d}_$side")
     for (src in 0..1) remove("sLong_${pr}_${src}_$side")
-    return remove("sCoup_${pr}_$side").remove("sCoup2_${pr}_$side").remove("sCoupL2_${pr}_$side")
+    return remove("sCoup_${pr}_$side").remove("sCoup2_${pr}_$side").remove("sCoupL2_${pr}_$side").remove("sCoupAutre_${pr}_$side")
 }
 
 /** Retire les règles ajoutées en 3.434 d'une gâchette. */
@@ -426,6 +433,7 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     val pr = scufProfile
     if (stickAFond[st]) prefs.getString("sFond_${pr}_$st", null)?.let { return it }
     if (coupActif[st]) regleCoup(prefs, pr, st)?.let { return it }
+    if (coupCroise[st]) prefs.getString("sCoupAutre_${pr}_$st", null)?.let { return it }
     if (stickDirection[st] >= 0) prefs.getString("sDir_${pr}_${stickDirection[st]}_$st", null)?.let { return it }
     for (src in 0..1) if (gachetteLongue[src]) prefs.getString("sLong_${pr}_${src}_$st", null)?.let { return it }
     if (gachetteTenue[0] && gachetteTenue[1]) prefs.getString("sDeux_${pr}_$st", null)?.let { return it }

@@ -436,7 +436,7 @@ internal fun MainActivity.actionsSticksCard(): View {
                 (0..3).map { d -> "sCoupDir_${pr}_${d}_$side" to "Quand je donne un coup rapide ${DIRECTIONS[d]} sur ce stick, il passe à (0,7 s ; avant le coup rapide simple)" } +
                 // Diagonales : affichées seulement quand une est remplie (KCD2, étoile de combat)
                 (if ((4..7).any { prefs.contains("sCoupDir_${pr}_${it}_$side") }) (4..7).map { d -> "sCoupDir_${pr}_${d}_$side" to "Quand je donne un coup rapide ${DIRECTIONS[d]} sur ce stick, il passe à (0,7 s ; avant haut, bas, gauche, droite)" } else emptyList())
-                else emptyList()) +
+                else listOf("sCoupAutre_${pr}_$side" to "Quand je donne un coup rapide sur le stick droit, ce stick passe à (le stick gauche n'a jamais de coup rapide lui-même)")) +
             (0..1).map { src -> "sLong_${pr}_${src}_$side" to "Quand je tiens ${if (src == 0) "L2" else "R2"} longtemps (0,6 s), ce stick passe à" }
         for ((clePref, q) in listOf("sFond_${pr}_$side" to "Quand je pousse ce stick à fond, il passe à", "sDeuxSticks_${pr}_$side" to "Quand je pousse les deux sticks ensemble, ce stick passe à") + plus) {
             if (prefs.getString(clePref, null) != null) nbRegles++

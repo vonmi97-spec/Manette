@@ -99,4 +99,12 @@ class ReglesPlusTest {
         assertTrue("sCoup_PR" in tirs && "sCoup_PR" in gestes)
         for (j in JEUX_REGLAGE.map { it.id }.filter { it !in listOf("f1", "nba2k26", "fc24") }) assertTrue(j, TECHNIQUES_COUP.containsKey(j to 1))
     }
+
+    @Test
+    fun lePackEsquiveParfaiteMetLeStickGaucheEnEsquiveAuCoupRapideDuStickDroit() {
+        assertEquals("esquiveparfaite", TECHNIQUES_COUP_AUTRE_PACK[Triple("dav", 0, "esquive")])
+        assertTrue(PACKS_CREES.any { it.jeu == "dav" && it.id == "esquive" })
+        assertTrue(reglagesSticksTechniquesPacks().any { it.jeu == "dav" && it.side == 0 && it.id == "tq_esquiveparfaite__esquive" })
+        for (k in TECHNIQUES_COUP_AUTRE_PACK.keys) assertEquals("seulement vers le stick gauche", 0, k.second)
+    }
 }

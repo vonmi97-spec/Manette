@@ -1018,6 +1018,7 @@ internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor,
     // Règles ajoutées (3.434) : direction du stick, coup rapide, gâchette tenue longtemps
     TECHNIQUES_DIRECTION[jeuId to side]?.forEachIndexed { d, x -> ed.putString("sDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
     TECHNIQUES_COUP[jeuId to side]?.let { ed.putString("sCoup_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    pack?.let { TECHNIQUES_COUP_AUTRE_PACK[Triple(jeuId, side, it)] }?.let { ed.putString("sCoupAutre_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     TECHNIQUES_COUP_L2[jeuId to side]?.let { ed.putString("sCoupL2_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     TECHNIQUES_DOUBLE_COUP[jeuId to side]?.let { ed.putString("sCoup2_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     TECHNIQUES_COUP_DIRECTION[jeuId to side]?.forEachIndexed { d, x -> if (x != "-") ed.putString("sCoupDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
@@ -1271,4 +1272,9 @@ internal val TECHNIQUES_COUP_L2: Map<Pair<String, Int>, String> = mapOf(
     ("cp2077" to 1) to "pistolet", ("swo" to 1) to "blaster", ("horizon" to 1) to "arc",
     ("kcd2" to 1) to "arc", ("got" to 1) to "arc", ("w3" to 1) to "cible",
     ("dav" to 1) to "camera"   // Veilguard (3.451) : L2 = roue des compétences, la caméra reste posée pendant le choix
+)
+
+/** Coup rapide au stick droit qui change le stick gauche, par pack (3.452) : Veilguard, pack Esquive parfaite. */
+internal val TECHNIQUES_COUP_AUTRE_PACK: Map<Triple<String, Int, String>, String> = mapOf(
+    Triple("dav", 0, "esquive") to "esquiveparfaite"
 )

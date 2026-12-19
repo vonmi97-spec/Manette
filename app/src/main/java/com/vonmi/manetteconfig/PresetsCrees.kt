@@ -93,6 +93,13 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(st(PRECIS, Curve.QUART_CERCLE), l2 = st(EQUI, Curve.ENHANCED_PRO)),
         l2 = GachetteCree(ga("visee", 100, Curve.CATENAIRE)),
         r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), stickG = ga("accel", 50, Curve.SMOOTHERSTEP))),
+    // Esquive parfaite (3.452) : déplacement équilibré pour garder la distance, vif dès que le stick droit bouge ; un coup rapide au stick droit
+    // (regard vers l'ennemi qui attaque) met le stick gauche en Esquive parfaite pendant la fenêtre d'esquive
+    PackCree("dav", "esquive", "Esquive parfaite",
+        sg = StickCree(st(EQUI, Curve.SMOOTHERSTEP), autre = st(VIF, Curve.HYPERBOLE)),
+        sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE), l2 = st(PRECIS, Curve.QUART_CERCLE)),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PLUS))),
 
     // ----- The Witcher 3 : épée et parade L2, signes R2 -----
     PackCree("w3", "epee", "Épée",
@@ -240,8 +247,8 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "fc24|1|dribble" to intArrayOf(1, 2, 2), "fc24|1|gestes" to intArrayOf(1, 2, 2), "fc24|1|tirs" to intArrayOf(0, 1, 2),
     "f1|0|attaque" to intArrayOf(0, 1, 1), "f1|0|sec" to intArrayOf(0, 1, 1), "f1|0|pluie" to intArrayOf(0, 0, 1), "f1|0|${AntiBlocage.PACK}" to intArrayOf(0, 1, 1),
     "f1|1|attaque" to intArrayOf(0, 1, 2), "f1|1|sec" to intArrayOf(0, 1, 2), "f1|1|pluie" to intArrayOf(0, 1, 2), "f1|1|${AntiBlocage.PACK}" to intArrayOf(0, 1, 2),
-    "dav|0|guerrier" to intArrayOf(1, 2, 2), "dav|0|voleur" to intArrayOf(1, 2, 2), "dav|0|mage" to intArrayOf(0, 1, 2),
-    "dav|1|guerrier" to intArrayOf(0, 1, 2), "dav|1|voleur" to intArrayOf(0, 1, 2), "dav|1|mage" to intArrayOf(0, 1, 1),
+    "dav|0|guerrier" to intArrayOf(1, 2, 2), "dav|0|voleur" to intArrayOf(1, 2, 2), "dav|0|mage" to intArrayOf(0, 1, 2), "dav|0|esquive" to intArrayOf(1, 2, 2),
+    "dav|1|guerrier" to intArrayOf(0, 1, 2), "dav|1|voleur" to intArrayOf(0, 1, 2), "dav|1|mage" to intArrayOf(0, 1, 1), "dav|1|esquive" to intArrayOf(0, 1, 2),
     "w3|0|epee" to intArrayOf(1, 2, 2), "w3|0|signes" to intArrayOf(0, 1, 2), "w3|0|cheval" to intArrayOf(1, 2, 2),
     "w3|1|epee" to intArrayOf(0, 1, 2), "w3|1|signes" to intArrayOf(0, 1, 1), "w3|1|cheval" to intArrayOf(0, 1, 2),
     "nba2k26|0|nbameneur" to intArrayOf(1, 2, 2), "nba2k26|0|nbashooteur" to intArrayOf(0, 1, 2), "nba2k26|0|nbashooteurfeinte" to intArrayOf(0, 1, 2), "nba2k26|0|nbafinisseur" to intArrayOf(1, 2, 2),
