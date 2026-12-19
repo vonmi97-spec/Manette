@@ -68,7 +68,7 @@ class PresetsCreesTest {
             val formes = listOf(p.sg, p.sd).flatMap { etatsStick(it) }.map { it.formes } + listOf(p.l2, p.r2).flatMap { etatsGachette(it) }.map { it.formes }
             for (f in formes) {
                 assertTrue("$nom : une ou deux courbes", f.size in 1..2)
-                for (c in f) { assertTrue("$nom : $c n'est pas une courbe ajoutée", c in ajoutees); utilisees.add(c) }
+                for (c in f) { assertTrue("$nom : $c n'est pas une courbe ajoutée", c in ajoutees || c in COURBES_HYBRIDES); utilisees.add(c) }   // 3.467 : les hybrides sont aussi des courbes créées
             }
         }
         for (c in ajoutees) assertTrue("$c : jamais utilisée dans un pack", c in utilisees)
