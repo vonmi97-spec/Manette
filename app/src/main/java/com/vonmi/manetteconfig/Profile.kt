@@ -134,7 +134,7 @@ internal val COURBES: List<Curve> = Curve.values().filter { it !in COURBES_RETIR
  */
 internal fun Curve.remplacante(): Curve = when (this) {
     Curve.LINEAR -> Curve.CODA
-    Curve.EXPO -> Curve.XBOX_DELAYED
+    Curve.EXPO -> Curve.CISSOIDE   // la plus proche de x² depuis la 3.427 (avant : Xbox Delayed)
     Curve.AGGRESSIVE -> Curve.LOGARITHMIC
     else -> this
 }
