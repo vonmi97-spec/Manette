@@ -33,6 +33,9 @@ internal class FileDemandesAuto(private val max: Int = 8) {
         }
     }
 
+    /** La première demande en attente, sans la sortir. */
+    fun premiere(): DemandeAuto? = file.firstOrNull()
+
     /** La plus ancienne demande en attente, qui sort de la file. */
     fun prendre(): DemandeAuto? = if (file.isEmpty()) null else file.removeAt(0)
 }
@@ -40,4 +43,5 @@ internal class FileDemandesAuto(private val max: Int = 8) {
 
 /** Changements qui passent devant la file (fonction pure, testée). */
 internal fun estPrioritaire(raison: String): Boolean =
-    raison.startsWith("coup rapide anticipé") || raison.startsWith("armement") || raison.startsWith("rotation anticipée") || raison.startsWith("coup prévu")
+    raison.startsWith("coup rapide") || raison.startsWith("armement") || raison.startsWith("rotation anticipée") || raison.startsWith("coup prévu") ||
+        raison.startsWith("coup anticipé corrigé en vol") || raison.startsWith("rythme") || raison.startsWith("double coup")

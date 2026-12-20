@@ -61,6 +61,7 @@ internal fun MainActivity.texteExportJournal(): String {
         sb.append(if (regles.isEmpty()) "aucune\n" else regles.joinToString("\n", postfix = "\n"))
     }
     sb.append("\n--- Liaison Bluetooth (temps d'écriture) ---\n").append(texteMesuresLiaison(scuf.tramesRapide, scuf.msRapide, scuf.tramesEquilibre, scuf.msEquilibre)).append('\n')
+    sb.append(texteLiaisonPlus()).append('\n')
     sb.append("\n--- Coup anticipé (bilan par jeu) ---\n").append(bilanAnticipationTexte()).append('\n')
     sb.append("\n--- Statistiques (total, dernière minute) ---\n")
     val tri = statsTotal.entries.sortedByDescending { it.value }

@@ -330,7 +330,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         main.removeCallbacks(suiviProfil)
         lienRapideRaz()
         gatt?.disconnect(); gatt?.close(); gatt = null
-        queue.clear(); busy = false
+        queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear()
         synchronized(awaiting) { awaiting.clear() }
     }
 
@@ -339,7 +339,8 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
 
     // Lien rapide pendant les envois en série : priorité haute demandée à Android, remise en équilibré 2 s après le dernier envoi.
     // Rien n'est écrit dans la manette : seul le rythme des échanges Bluetooth change, et la manette peut le refuser.
-    private var lienRapideActif = false
+    var lienRapideActif = false
+        private set
 
     private val retourEquilibre = Runnable {
         lienRapideActif = false
@@ -384,7 +385,8 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
             val ms = android.os.SystemClock.elapsedRealtime() - debutTrame
             lotTrames++; lotMs += ms
             // 3.498 : cumul pour le journal exporté, selon la priorité du lien
-            if (lienRapideActif) { tramesRapide++; msRapide += ms } else { tramesEquilibre++; msEquilibre += ms }
+            if (enCoursSansRep) { tramesSansReponse++; msSansReponse += ms }
+            else if (lienRapideActif) { tramesRapide++; msRapide += ms } else { tramesEquilibre++; msEquilibre += ms }
         }
         if (queue.isEmpty()) {
             if (lotTrames >= 4) log("Envois : $lotTrames trames, ${lotMs / lotTrames} ms par trame en moyenne (${if (lienRapideActif) "priorité haute demandée" else "priorité équilibrée"})")
@@ -392,11 +394,26 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         }
     }
 
-    fun send(frame: ByteArray) {
+    /*
+     * 3.508 : écriture sans réponse (gestes anticipés) : la trame part sans attendre l'accusé de la manette, si l'écriture le permet.
+     * Trame suivie : on prévient l'appli quand elle est partie (mesure de l'arrivée du coup anticipé par rapport au pic du geste).
+     */
+    private val sansRep = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ByteArray, Boolean>())
+    private val suivis = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ByteArray, Boolean>())
+    private var enCours: ByteArray? = null
+    private var enCoursSansRep = false
+    var surSuiviParti: (() -> Unit)? = null
+    var tramesSansReponse = 0; var msSansReponse = 0L
+    /** Vrai si la caractéristique d'écriture accepte l'écriture sans réponse. */
+    fun sansReponsePossible(): Boolean = writeChar?.let { (it.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0 } == true
+
+    fun send(frame: ByteArray, sansReponse: Boolean = false, suivi: Boolean = false) {
         // Dernier garde-fou : aucune trame ne part si son code n'est pas dans les listes connues
         val raison = ScufProtocol.refus(frame)
         if (raison != null) { log("⛔ envoi refusé : $raison"); return }
         main.post {
+            if (sansReponse) sansRep.add(frame)
+            if (suivi) suivis.add(frame)
             queue.addLast(frame)
             pump()
         }
@@ -457,17 +474,20 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         debutTrame = android.os.SystemClock.elapsedRealtime()
         ScufProtocol.parse(f)?.let { synchronized(awaiting) { awaiting.add(it.second); if (awaiting.size > 50) awaiting.removeAt(0) } }
         log("→ " + describe(f))
+        enCours = f
+        enCoursSansRep = sansRep.remove(f) && (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
+        val type = if (enCoursSansRep) BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         val ok = if (Build.VERSION.SDK_INT >= 33) {
-            g.writeCharacteristic(c, f, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == 0
+            g.writeCharacteristic(c, f, type) == 0
         } else {
             @Suppress("DEPRECATION")
-            c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+            c.writeType = type
             @Suppress("DEPRECATION")
             c.value = f
             @Suppress("DEPRECATION")
             g.writeCharacteristic(c)
         }
-        if (!ok) { busy = false; log("Échec d'envoi"); main.postDelayed({ pump() }, 200) }
+        if (!ok) { busy = false; enCours = null; suivis.remove(f); log("Échec d'envoi"); main.postDelayed({ pump() }, 200) }
     }
 
     private fun describe(raw: ByteArray): String {
@@ -562,7 +582,11 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
-            main.post { mesurerTrame(); busy = false; pump() }
+            main.post {
+                val f = enCours; enCours = null
+                if (f != null && suivis.remove(f)) surSuiviParti?.invoke()
+                mesurerTrame(); enCoursSansRep = false; busy = false; pump()
+            }
         }
 
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {

@@ -184,3 +184,32 @@ class Version507Test {
             assertTrue(r, RAISONS_ECLAIR.any { r.startsWith(it) })
     }
 }
+
+class Version508Test {
+    @Test
+    fun leBordDeLaBasePrendLaCourbeDuCoup() {
+        val base = (0..10).map { it * 10 to it * 5 }          // base douce : 50 au bout
+        val coup = (0..10).map { it * 10 to it * 10 }         // coup linéaire : 100 au bout
+        val r = bordDuCoup(base, coup)
+        assertEquals("centre gardé", base.take(9), r.take(9))
+        assertEquals(68, r[9].second)                          // 90 : moitié entre 45 et 90
+        assertEquals(100, r[10].second)
+        for (i in 1 until r.size) assertTrue(r[i].second >= r[i - 1].second)
+    }
+
+    @Test
+    fun leLienRapideEstGardeSeulementSIlSerreLesMesures() {
+        assertTrue(fluxPlusRapide(300, 300 * 8, 300, 300 * 15))
+        assertFalse(fluxPlusRapide(300, 300 * 12, 300, 300 * 15))
+        assertFalse("pas assez de mesures", fluxPlusRapide(100, 100 * 8, 300, 300 * 15))
+    }
+
+    @Test
+    fun lesCoupsEtLesGestesPassentDevantLaFile() {
+        assertTrue(estPrioritaire("coup rapide vers la droite sur le stick droit"))
+        assertTrue(estPrioritaire("coup anticipé corrigé en vol : vers le haut"))
+        assertTrue(estPrioritaire("rythme : coup suivant prêt"))
+        assertFalse(estPrioritaire("stick gauche poussé"))
+        assertFalse(estPrioritaire("tenue de L2"))
+    }
+}

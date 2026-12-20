@@ -156,7 +156,9 @@ internal fun MainActivity.sendCurve(read: Int, side: Int, pts: List<Pair<Int, In
     dernierEnvoi[cle] = attendu.copyOf()
     val args = mutableListOf(scufProfile, side, pts.size)
     pts.forEach { args.add(it.first); args.add(it.second) }
-    scuf.send(ScufProtocol.read(read + 1, *args.toIntArray()))
+    val sr = envoiSansReponse()
+    scuf.send(ScufProtocol.read(read + 1, *args.toIntArray()), sansReponse = sr, suivi = ecritureEclair && side == 1)
+    if (sr) verifierPlusTard(cle, read, side, attendu)
     if (!ecritureEclair) scuf.send(ScufProtocol.read(read, scufProfile, side))   // 3.491 : coup anticipé, pas de relecture
 }
 
@@ -170,8 +172,44 @@ internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
     envoiMs[cle] = System.currentTimeMillis()
     dernierEnvoi[cle] = data.copyOf()
     val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
-    scuf.send(ScufProtocol.read(read + 1, *args))
+    val sr = envoiSansReponse()
+    scuf.send(ScufProtocol.read(read + 1, *args), sansReponse = sr, suivi = ecritureEclair && side == 1)
+    if (sr) verifierPlusTard(cle, read, side, data)
     if (!ecritureEclair) scuf.send(ScufProtocol.read(read, scufProfile, side))
+}
+
+/*
+ * 3.508 : écriture sans réponse pour les gestes anticipés (interrupteur « Écriture sans réponse », activé par défaut).
+ * Chaque bloc envoyé ainsi est relu 0,8 s plus tard, quand le stick droit est au repos ; s'il n'est pas arrivé, il sera renvoyé au prochain changement,
+ * et après 3 pertes l'écriture sans réponse est coupée (le journal le note).
+ */
+internal fun MainActivity.ecritureSansReponseActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("sansReponse", true)
+private fun MainActivity.envoiSansReponse(): Boolean = ecritureEclair && ecritureSansReponseActive() && scuf.sansReponsePossible()
+internal val attenteVerif = HashMap<String, ByteArray>()
+internal var pertesSansReponse = 0
+
+private fun MainActivity.verifierPlusTard(cle: String, read: Int, side: Int, attendu: ByteArray, essai: Int = 0) {
+    attenteVerif[cle] = attendu.copyOf()
+    val pr = scufProfile
+    main.postDelayed({
+        if (attenteVerif[cle]?.contentEquals(attendu) != true || !scuf.ready) return@postDelayed
+        if (stickAmplitude[1] >= 0.2f && essai < 5) { verifierPlusTard(cle, read, side, attendu, essai + 1); return@postDelayed }
+        scuf.send(ScufProtocol.read(read, pr, side))
+    }, 800L)
+}
+
+/** Relecture d'un bloc : comparée à ce qui a été envoyé sans réponse. */
+internal fun MainActivity.controlerSansReponse(cle: String, payload: ByteArray) {
+    val attendu = attenteVerif.remove(cle) ?: return
+    val lu = if (payload.size > 3) payload.copyOfRange(3, payload.size) else return
+    if (lu.size >= attendu.size && lu.copyOf(attendu.size).contentEquals(attendu)) return
+    dernierEnvoi.remove(cle)
+    pertesSansReponse++
+    noterJournal("Liaison", "écriture sans réponse perdue ($pertesSansReponse)", cle, false)
+    if (pertesSansReponse >= 3 && ecritureSansReponseActive()) {
+        getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("sansReponse", false).apply()
+        noterJournal("Réglage auto", "écriture sans réponse : 3 envois perdus", "coupée, retour à l'écriture avec réponse", false)
+    }
 }
 
 /** Remet dans la manette un réglage sauvegardé avant les modes (« clé=octets » ou « poll=n »). */

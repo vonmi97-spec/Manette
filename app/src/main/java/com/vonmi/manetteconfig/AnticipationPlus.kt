@@ -39,7 +39,116 @@ internal var passeDroit = false
 
 /** Lien rapide dès que le stick droit quitte le centre, quand ce stick a des coups rapides. */
 internal fun MainActivity.preparerLienRapide() {
+    // 3.508 : branchement de la mesure d'arrivée du coup anticipé (une fois)
+    if (scuf.surSuiviParti == null) scuf.surSuiviParti = { if (arriveeCoup == 0L && ecritureCoupDemandee) arriveeCoup = System.currentTimeMillis() }
     if (scuf.ready && anticipationActive()) scuf.lienRapide()
+}
+
+/* ------------------------------------------------------------------ 3.508 ------------------------------------------------------------------ */
+
+/** Arrivée du coup anticipé dans la manette : null déjà en place (rien à écrire), Long.MIN_VALUE pas partie avant le retour du stick, sinon avance sur le pic (négative = retard). */
+internal fun MainActivity.noterArrivee(v: Long?) {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = jeuAnticipation(); val ed = p.edit()
+    fun plus(c: String, n: Long = 1L) { ed.putLong("${c}_$k", p.getLong("${c}_$k", 0L) + n) }
+    when {
+        v == null -> plus("antArrPlace")
+        v == Long.MIN_VALUE -> plus("antArrRate")
+        v >= 0L -> { plus("antArrAvant"); plus("antArrAvantMs", v) }
+        else -> { plus("antArrApres"); plus("antArrApresMs", -v) }
+    }
+    ed.apply()
+}
+
+internal fun arriveeTexte(p: android.content.SharedPreferences, k: String): String {
+    val av = p.getLong("antArrAvant_$k", 0L); val ap = p.getLong("antArrApres_$k", 0L); val pl = p.getLong("antArrPlace_$k", 0L); val ra = p.getLong("antArrRate_$k", 0L)
+    if (av + ap + pl + ra == 0L) return ""
+    val mav = if (av > 0) p.getLong("antArrAvantMs_$k", 0L) / av else 0L; val map = if (ap > 0) p.getLong("antArrApresMs_$k", 0L) / ap else 0L
+    return "\nÉcriture du coup : $av arrivées avant le pic (de $mav ms), $ap après (de $map ms), $pl déjà en place, $ra parties trop tard"
+}
+
+/** Règle que l'habitude écrirait dans le contexte présent (L2, R2 tenue, en déplacement), sinon null. */
+internal fun MainActivity.regleHabituelle(): String? {
+    val ctx = when { gachetteTenue[0] -> "L2"; gachetteTenue[1] -> "R2"; stickAmplitude[0] >= COURSE_SEUIL -> "G"; else -> return null }
+    return habitudeNette(lireComptes(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("habit_${jeuAnticipation()}_$ctx", null)))
+}
+
+/*
+ * Mesures du stick (3.508) : intervalle entre deux positions reçues, avec le lien rapide et avec le lien équilibré.
+ * Si le lien rapide donne des mesures plus serrées (4 ms ou plus, sur 300 mesures de chaque), il est gardé tant que les sticks bougent.
+ */
+private var dernierFlux = 0L
+private var dernierGarde = 0L
+internal var fluxRapideN = 0L; internal var fluxRapideMs = 0L; internal var fluxEqN = 0L; internal var fluxEqMs = 0L
+internal fun fluxPlusRapide(nR: Long, msR: Long, nE: Long, msE: Long): Boolean = nR >= 300 && nE >= 300 && (msR + 4 * nR) * nE <= msE * nR
+
+internal fun MainActivity.noterFlux() {
+    val t = android.os.SystemClock.uptimeMillis()
+    if (dernierFlux > 0L) { val dt = t - dernierFlux; if (dt in 1L..200L) { if (scuf.lienRapideActif) { fluxRapideN++; fluxRapideMs += dt } else { fluxEqN++; fluxEqMs += dt } } }
+    dernierFlux = t
+    if (anticipationActive() && (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f) && t - dernierGarde > 2000L && fluxPlusRapide(fluxRapideN, fluxRapideMs, fluxEqN, fluxEqMs)) {
+        dernierGarde = t; scuf.garderLienRapide(5000L)
+    }
+}
+
+internal fun MainActivity.texteLiaisonPlus(): String {
+    val l = ArrayList<String>()
+    l.add("Écriture sans réponse : ${if (!scuf.sansReponsePossible()) "non prise en charge par la manette" else if (!ecritureSansReponseActive()) "coupée" else "active"}" +
+        (if (scuf.tramesSansReponse > 0) ", ${scuf.tramesSansReponse} envois, ${scuf.msSansReponse / scuf.tramesSansReponse} ms en moyenne" else "") + ", $pertesSansReponse perdus")
+    if (fluxRapideN + fluxEqN > 0) l.add("Mesures du stick : toutes les ${if (fluxRapideN > 0) fluxRapideMs * 10 / fluxRapideN / 10.0 else "-"} ms (lien rapide, $fluxRapideN) · ${if (fluxEqN > 0) fluxEqMs * 10 / fluxEqN / 10.0 else "-"} ms (équilibré, $fluxEqN)" +
+        if (fluxPlusRapide(fluxRapideN, fluxRapideMs, fluxEqN, fluxEqMs)) " : lien rapide gardé en jeu" else "")
+    return l.joinToString("\n")
+}
+
+/*
+ * Bord du coup (3.508) : quand la base du stick droit est écrite, sa courbe au-delà de 80 % glisse vers celle du coup rapide le plus joué
+ * (mélange progressif de 80 à 100 %, jamais décroissant). Le centre reste celui de la base.
+ */
+internal fun MainActivity.bordCoupActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("bordCoup", true)
+
+internal fun interpoler(pts: List<Pair<Int, Int>>, x: Int): Float {
+    if (pts.isEmpty()) return x.toFloat()
+    val t = pts.sortedBy { it.first }
+    if (x <= t.first().first) return t.first().second.toFloat()
+    for (i in 1 until t.size) if (x <= t[i].first) {
+        val (x0, y0) = t[i - 1]; val (x1, y1) = t[i]
+        return if (x1 == x0) y1.toFloat() else y0 + (y1 - y0) * (x - x0).toFloat() / (x1 - x0)
+    }
+    return t.last().second.toFloat()
+}
+
+/** Courbe de base dont le bord (au-delà de 80) glisse vers celle du coup (fonction pure, testée). */
+internal fun bordDuCoup(base: List<Pair<Int, Int>>, coup: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
+    var prec = Int.MIN_VALUE
+    return base.map { (x, y) ->
+        val ny = if (x <= 80) y else { val w = (x - 80) / 20f; Math.round(y * (1 - w) + interpoler(coup, x) * w) }
+        val m = maxOf(ny, prec); prec = m; x to m
+    }
+}
+
+internal fun MainActivity.regleBord(): String? {
+    regleArmement()?.let { return it }
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+    val n = (0..7).map { nombreCoupsDirection(it, "libre") + nombreCoupsDirection(it, "course") }
+    if (n.sum() < 10) return p.getString("sCoup_${pr}_1", null)
+    val d = n.indices.maxByOrNull { n[it] } ?: return null
+    return p.getString("sCoupDir_${pr}_${d}_1", null) ?: p.getString("sCoup_${pr}_1", null)
+}
+
+internal fun MainActivity.pointsDeRegle(valeur: String): List<Pair<Int, Int>>? {
+    val rg = regleStickDe(valeur, 1) ?: return null
+    val formes = rg.reglage?.formes ?: profilStick(rg.jeu?.id ?: "", 1, rg.action)
+    val place = hauteurPour(rg.action) + (rg.reglage?.ajuste ?: 0) + ajusteHauteur(scufProfile, 1)
+    return if (formes != null) pointsPlaces(formes, place) else combinaisonPlacee(rg.action, place).second
+}
+
+internal fun MainActivity.avecBordDuCoup(valeur: String, pts: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
+    if (!bordCoupActif() || !anticipationActive()) return pts
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    if (valeur != p.getString("sRetour_${scufProfile}_1", null)) return pts
+    val coup = regleBord() ?: return pts
+    if (coup == valeur) return pts
+    val cp = pointsDeRegle(coup) ?: return pts
+    return bordDuCoup(pts, cp)
 }
 
 /** Bilan : « J » juste, « C » corrigé, « A » annulé. */
@@ -130,7 +239,7 @@ internal fun MainActivity.bilanAnticipationTexte(): String {
         val hab = listOf("L2", "R2", "G").mapNotNull { ctx -> habitudeNette(lireComptes(p.getString("habit_${k}_$ctx", null)))?.let { "${if (ctx == "G") "en déplacement" else "$ctx tenue"} → ${nomCourt(it)}" } }
         val nbChaines = p.all.keys.count { it.startsWith("chaine_${k}_") && habitudeNette(lireComptes(p.getString(it, null)), CHAINE_MIN, 0.7) != null }
         val d = p.getInt("coupsDoubles_$k", 0); val tc = p.getInt("coupsTotal_$k", 0)
-        "$nom : $j justes (${j * 100 / t} %), $v corrigés en vol, $c corrigés, $a annulés · seuil $seuil %, délai ${enSecondes(ms.toInt())}" + gain +
+        "$nom : $j justes (${j * 100 / t} %), $v corrigés en vol, $c corrigés, $a annulés · seuil $seuil %, délai ${enSecondes(ms.toInt())}" + gain + arriveeTexte(p, k) +
             (if (vites.isNotEmpty()) "\n" + vites.joinToString(" · ") else "") +
             (if (hab.isNotEmpty()) "\nHabitudes : ${hab.joinToString(", ")}" else "") +
             (if (nbChaines > 0) "\nEnchaînements appris : $nbChaines" else "") +
@@ -142,7 +251,7 @@ internal fun MainActivity.effacerApprentissageAnticipation() {
     val p = prefsAnticipation(); val ed = p.edit()
     for (k in p.all.keys) if (k.startsWith("habit_") || k.startsWith("chaine_") || k.startsWith("antJ_") || k.startsWith("antC_") || k.startsWith("antA_") ||
         k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_") || k.startsWith("antDir_") || k.startsWith("antDirN_") || k.startsWith("antV_") ||
-        k.startsWith("antGainSom_") || k.startsWith("antGainNb_") || k.startsWith("antVite_") || k.startsWith("antVif_") || k.startsWith("antHab_") || k.startsWith("antMi_") ||
+        k.startsWith("antArr") || k.startsWith("antPre_") || k.startsWith("antGainSom_") || k.startsWith("antGainNb_") || k.startsWith("antVite_") || k.startsWith("antVif_") || k.startsWith("antHab_") || k.startsWith("antMi_") ||
         k.startsWith("antDJ_") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
     ed.apply()
 }
@@ -351,7 +460,7 @@ internal fun MainActivity.noterVite(s: Int, ok: Boolean) {
 internal fun MainActivity.reglageAppris(nom: String): Boolean =
     !reglageAutoActif() || !viteTropAnnulee(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("${nom}_${jeuAnticipation()}", "") ?: "")
 
-private val NOMS_APPRIS = mapOf("antVif" to "départ vif", "antHab" to "direction habituelle", "antMi_0" to "L2 à mi-course anticipée", "antMi_1" to "R2 à mi-course anticipée")
+private val NOMS_APPRIS = mapOf("antVif" to "départ vif", "antHab" to "direction habituelle", "antPre" to "pré-départ", "antMi_0" to "L2 à mi-course anticipée", "antMi_1" to "R2 à mi-course anticipée")
 
 internal fun MainActivity.noterAppris(nom: String, ok: Boolean) {
     if (!reglageAutoActif()) return

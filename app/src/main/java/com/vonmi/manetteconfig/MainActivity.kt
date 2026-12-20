@@ -266,6 +266,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 liveL?.set(v(0), v(1), v(2), v(3), 0)
                 liveR?.set(v(4), v(5), v(6), v(7), 0)
                 stickX[0] = v(0); stickY[0] = v(1); stickX[1] = v(4); stickY[1] = v(5)
+                noterFlux()
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))
                 suiviRaccourciF1(v(4), v(5))
@@ -446,6 +447,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 val premiere = cfg[k] == null
                 cfg[k] = payload
                 lectureMs[k] = System.currentTimeMillis()
+                controlerSansReponse(k, payload)
                 if (request[2].toInt() == scufProfile) reappliquerZones(code, request[3].toInt())
                 if (code == 0x11 || code == 0x15) majZonesLive()
                 if (notifProfil != null) notifProfilVerifier()
