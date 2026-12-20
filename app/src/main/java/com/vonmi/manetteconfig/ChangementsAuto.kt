@@ -324,7 +324,7 @@ internal const val ANTICIPATION_MS = 120L
 /** 3.489 : bornes de l'apprentissage, par jeu */
 internal const val ANTICIP_SEUIL_MIN = 0.30f
 internal const val ANTICIP_SEUIL_MAX = 0.65f
-internal const val ANTICIP_MS_MIN = 60L
+internal const val ANTICIP_MS_MIN = 80L
 internal const val ANTICIP_MS_MAX = 200L
 internal const val ANTICIP_FENETRE = 12
 internal val anticipe = BooleanArray(2)
@@ -362,7 +362,7 @@ internal fun MainActivity.anticipationActive(): Boolean = getSharedPreferences("
 /** 3.492 : l'apprentissage se fait par pack (« jeu.pack ») : le Meneur et le Shooteur n'ont pas les mêmes habitudes. */
 internal fun MainActivity.jeuAnticipation(): String = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, scufProfile) }?.let { g -> g.id + (packChoisi(g)?.id?.let { ".$it" } ?: "") } ?: "aucun"
 internal fun MainActivity.seuilAnticipation(): Float = getSharedPreferences("etat", Context.MODE_PRIVATE).getFloat("anticipSeuil_${jeuAnticipation()}", ANTICIPATION_SEUIL)
-internal fun MainActivity.delaiAnticipation(): Long = getSharedPreferences("etat", Context.MODE_PRIVATE).getLong("anticipMs_${jeuAnticipation()}", ANTICIPATION_MS)
+internal fun MainActivity.delaiAnticipation(): Long = getSharedPreferences("etat", Context.MODE_PRIVATE).getLong("anticipMs_${jeuAnticipation()}", ANTICIPATION_MS).coerceIn(ANTICIP_MS_MIN, ANTICIP_MS_MAX)
 
 private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) {
     val x = stickX[st]; val y = stickY[st]
@@ -373,7 +373,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
         departRepos[st] = 0L; passe40[st] = 0L; return
     }
     if (departRepos[st] == 0L) { departRepos[st] = maintenant; preparerLienRapide() }
-    if (passe40[st] == 0L && a >= ANTICIPATION_SEUIL) passe40[st] = maintenant
+    if (passe40[st] == 0L && a >= seuilAnticipation()) passe40[st] = maintenant   // 3.494 : temps mesuré jusqu'au seuil réel
     if (anticipe[st]) {
         // Le stick reste loin du centre : c'était un mouvement de caméra, pas un coup rapide
         if (maintenant - anticipeA[st] > coupGesteMs()) { anticipe[st] = false; noterBilan(false); annulerAnticipation(st, "coup anticipé annulé : simple mouvement") }
@@ -481,6 +481,7 @@ internal fun MainActivity.finCoupRotation(st: Int, jeton: Int, debut: Long) = fi
 private fun MainActivity.finCoupIntelligente(st: Int, jeton: Int, debut: Long, nom: String) {
     main.postDelayed({
         if (coupJetonPublic[st] != jeton) return@postDelayed   // un autre coup rapide a suivi : c'est lui qui décide de la fin
+        if (anticipe[st] || rotAnticipee[st] >= 0) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }   // 3.494 : un geste a commencé
         val maintenant = System.currentTimeMillis()
         val calme = calmeDepuis[st] != 0L && maintenant - calmeDepuis[st] >= FIN_CALME_MS
         if (maintenant - debut < tempoCoup(4).toLong() || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
@@ -669,7 +670,8 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         val nom = if (s == 0) "gauche" else "droit"
         val a = amplitude[s]
         if (a > 0.95f) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else fondDepuis[s] = 0L
-        val tenuAssez = s == 1 || f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
+        val tenuAssez = if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= coupGesteMs()))
+            else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
         if (!stickAFond[s] && a > 0.95f && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
@@ -709,15 +711,17 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
         if (autreStickDepuis[src] == 0L) autreStickDepuis[src] = maintenant
         val delais = delaisSticksMs()
         val nba = src == 0 && JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }?.let { jeuReglageActif(it, pr) } == true
-        val attente = if (nba) NBA_SUIVI_GAUCHE_MS else if (autreStickPousse[src]) delais.second else delais.first
+        // 3.494 : le stick droit qui a des coups rapides ne compte comme « poussé » qu'au-delà de la durée d'un geste (un coup rapide est déjà revenu)
+        val geste = src == 1 && !autreStickPousse[src] && aUnCoupRapide(prefs, pr, 1)
+        val attente = maxOf(if (nba) NBA_SUIVI_GAUCHE_MS else if (autreStickPousse[src]) delais.second else delais.first, if (geste) coupGesteMs() else 0L)
         if (maintenant - autreStickDepuis[src] < attente) continue
         autreStickDepuis[src] = 0L
         autreStickPousse[src] = !autreStickPousse[src]
         if (autreStickPousse[src]) {
-            prefs.getString("sPousse_${pr}_$cible", null)?.let { demanderStick(cible, it, "stick $nom poussé") }
+            if (!(cible == 1 && coupEnCours())) prefs.getString("sPousse_${pr}_$cible", null)?.let { demanderStick(cible, it, "stick $nom poussé") }
             for (c in 0..1) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { if (!(gachetteTenue[1 - c] && prefs.contains("tient_${pr}_${1 - c}"))) demanderAction(c, it, "stick $nom poussé") }
         } else {
-            prefs.getString("sRepos_${pr}_$cible", null)?.let { rep -> demanderStick(cible, regleEncoreTenue(cible) ?: rep, "stick $nom relâché") }
+            if (!(cible == 1 && coupEnCours())) prefs.getString("sRepos_${pr}_$cible", null)?.let { rep -> demanderStick(cible, regleEncoreTenue(cible) ?: rep, "stick $nom relâché") }
             for (c in 0..1) prefs.getString("gRepos_${pr}_${src}_$c", null)?.let { rep -> demanderAction(c, gachetteGardee(c) ?: rep, "stick $nom relâché") }
         }
     }

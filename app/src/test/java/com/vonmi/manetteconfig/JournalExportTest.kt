@@ -64,7 +64,7 @@ class JournalExportTest {
         assertEquals("pas assez de coups", 0.40f, seuilApprisAnticipation(0.40f, 5, 6), 1e-5f)
         assertEquals(ANTICIP_SEUIL_MAX, seuilApprisAnticipation(0.64f, 9, 12), 1e-5f)
         assertEquals(120L, delaiAppris(listOf(70L, 80L, 90L)))
-        assertEquals(ANTICIP_MS_MIN, delaiAppris(listOf(10L, 20L, 30L)))
+        assertEquals(80L, delaiAppris(listOf(10L, 20L, 30L)))
         assertEquals(ANTICIP_MS_MAX, delaiAppris(listOf(300L, 400L)))
     }
 
