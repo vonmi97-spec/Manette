@@ -45,6 +45,7 @@ internal fun MainActivity.preparerLienRapide() {
     // 3.509 : une fois, l'écriture sans réponse coupée à tort en 3.508 (fausses pertes) est remise
     val pp = getSharedPreferences("etat", Context.MODE_PRIVATE)
     if (!pp.getBoolean("sansReponseRemis509", false)) { pp.edit().putBoolean("sansReponse", true).putBoolean("sansReponseRemis509", true).apply(); pertesSansReponse = 0 }
+    if (!pp.getBoolean("pertesRemises511", false)) { pp.edit().putBoolean("sansReponse", true).putBoolean("pertesRemises511", true).apply(); pertesSansReponse = 0 }
     if (scuf.ready && anticipationActive()) scuf.lienRapide()
 }
 
@@ -54,6 +55,8 @@ internal fun MainActivity.preparerLienRapide() {
 internal var demandeCoup = 0L
 internal var sortieCoup = 0L
 internal var debutEnvoiCoup = 0L
+internal var coupDirect = false
+internal var tramesDevant = 0
 
 internal fun MainActivity.noterArme() {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antArrArme_${jeuAnticipation()}"
@@ -73,6 +76,7 @@ internal fun MainActivity.noterArrivee(v: Long?) {
     // 3.509 : détail du temps entre la demande et l'envoi parti
     if (v != null && v != Long.MIN_VALUE && demandeCoup > 0L && sortieCoup >= demandeCoup && debutEnvoiCoup >= sortieCoup && arriveeCoup >= debutEnvoiCoup) {
         plus("antTpsNb"); plus("antTpsFile", sortieCoup - demandeCoup); plus("antTpsCalcul", debutEnvoiCoup - sortieCoup); plus("antTpsEnvoi", arriveeCoup - debutEnvoiCoup)
+        if (coupDirect) plus("antTpsDirect"); plus("antTpsDevant", tramesDevant.toLong())
     }
     ed.apply()
 }
@@ -83,7 +87,8 @@ internal fun arriveeTexte(p: android.content.SharedPreferences, k: String): Stri
     if (av + ap + pl + ra + ar == 0L) return ""
     val mav = if (av > 0) p.getLong("antArrAvantMs_$k", 0L) / av else 0L; val map = if (ap > 0) p.getLong("antArrApresMs_$k", 0L) / ap else 0L
     val tn = p.getLong("antTpsNb_$k", 0L)
-    val detail = if (tn > 0) "\nTemps de l'écriture : file ${p.getLong("antTpsFile_$k", 0L) / tn} ms, calcul ${p.getLong("antTpsCalcul_$k", 0L) / tn} ms, envoi ${p.getLong("antTpsEnvoi_$k", 0L) / tn} ms ($tn coups)" else ""
+    val detail = if (tn > 0) "\nTemps de l'écriture : file ${p.getLong("antTpsFile_$k", 0L) / tn} ms, calcul ${p.getLong("antTpsCalcul_$k", 0L) / tn} ms, envoi ${p.getLong("antTpsEnvoi_$k", 0L) / tn} ms ($tn coups, " +
+        "${p.getLong("antTpsDirect_$k", 0L)} en écriture directe, ${p.getLong("antTpsDevant_$k", 0L) * 10 / tn / 10.0} trames devant en moyenne)" else ""
     return "\nÉcriture du coup : $ar armés d'avance, $av arrivées avant le pic (de $mav ms), $ap après (de $map ms), $pl déjà en place, $ra parties trop tard" + detail
 }
 

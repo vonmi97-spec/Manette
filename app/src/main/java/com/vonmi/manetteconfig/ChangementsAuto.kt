@@ -488,7 +488,9 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
         return
     }
     // 3.489 : prudence pendant la visée stabilisée et juste après un tir (le stick corrige la visée)
-    if (coupActif[st] || !anticipationActive() || prudenceVisee(st)) return
+    // 3.511 : pendant la règle du premier coup, seul un second coup dans l'écart du double coup peut être anticipé
+    val doubleEnVue = coupActif[st] && maintenant - coupFinA[st] < coupDoubleMs() && getSharedPreferences("etat", Context.MODE_PRIVATE).contains("sCoup2_${scufProfile}_$st")
+    if ((coupActif[st] && !doubleEnVue) || !anticipationActive() || prudenceVisee(st)) return
     // 3.502 : seuil par direction : on regarde d'abord si le départ est assez rapide pour le plus bas des seuils possibles
     // 3.506 : ou si le stick part si vite qu'il passera ce seuil dans la moitié du délai (annoncé dès 25 %)
     val dansDelai = departRepos[st] != 0L && maintenant - departRepos[st] <= delaiAnticipation()
@@ -536,7 +538,9 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
     // 3.509 : écriture directe si les trames de ce réglage sont prêtes (la demande ci-dessous met ensuite l'appli à jour, sans rien renvoyer)
     ecritureCoupDemandee = true; sortieCoup = maintenant
-    if (!ecrireDirect(regle)) { ecritureCoupDemandee = false; sortieCoup = 0L }
+    tramesDevant = scuf.enAttente()
+    coupDirect = ecrireDirect(regle)
+    if (!coupDirect) { ecritureCoupDemandee = false; sortieCoup = 0L }
     demanderStick(st, regle, "coup rapide anticipé ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick droit${if (parVitesse) " (départ vif)" else ""}".replace("  ", " "))
 }
 
@@ -569,7 +573,8 @@ private fun maintenant() = System.currentTimeMillis()
 private fun MainActivity.annulerAnticipation(st: Int, raison: String) {
     val gardee = anticipeRegle[st]
     anticipeRegle[st] = null
-    if (coupActif[st]) return
+    // 3.511 : double coup anticipé qui n'est pas venu : le stick reprend la règle du premier coup, encore active
+    if (coupActif[st]) { valeurAuDepart?.takeIf { it != gardee }?.let { demanderStick(st, it, "$raison : règle du coup gardée") }; return }
     // 3.508 : annulation paresseuse : la règle anticipée est celle que l'habitude écrirait de toute façon dans ce contexte : elle reste en place
     if (gardee != null && gardee == regleHabituelle()) { noterJournal("Stick droit", "$raison : règle gardée (habitude)", nomCourt(gardee), false); return }
     retourStick(st)?.let { demanderStick(st, it, raison) }

@@ -339,6 +339,9 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         synchronized(awaiting) { awaiting.clear() }
     }
 
+    /** 3.511 : trames qui attendent ou partent (pour mesurer ce qui passe devant un coup). */
+    fun enAttente(): Int = queue.size + (if (busy) 1 else 0)
+
     /** Vrai quand plus rien n'attend d'être écrit dans la manette : le changement précédent est fini. */
     fun inactif(): Boolean = !busy && queue.isEmpty()
 

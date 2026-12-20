@@ -252,13 +252,19 @@ private fun MainActivity.verifierPlusTard(cle: String, read: Int, side: Int, att
     main.postDelayed({
         if (attenteVerif[cle]?.contentEquals(attendu) != true || !scuf.ready) return@postDelayed
         if (stickAmplitude[1] >= 0.2f && essai < 5) { verifierPlusTard(cle, read, side, attendu, essai + 1); return@postDelayed }
+        lectureDemandee[cle] = System.currentTimeMillis()
         scuf.send(ScufProtocol.read(read, pr, side))
     }, 800L)
 }
+/** 3.511 : instant où la relecture de vérification a été demandée, par bloc. */
+internal val lectureDemandee = HashMap<String, Long>()
 
 /** Relecture d'un bloc : comparée à ce qui a été envoyé sans réponse. */
 internal fun MainActivity.controlerSansReponse(cle: String, payload: ByteArray) {
-    val attendu = attenteVerif.remove(cle) ?: return
+    val attendu = attenteVerif[cle] ?: return
+    // 3.511 : réponse à une relecture demandée avant la dernière écriture de ce bloc : elle montre l'ancien contenu, on attend la suivante
+    if ((lectureDemandee[cle] ?: 0L) < (envoiMs[cle] ?: 0L)) return
+    attenteVerif.remove(cle)
     val lu = if (payload.size > 3) payload.copyOfRange(3, payload.size) else return
     if (lu.size >= attendu.size && lu.copyOf(attendu.size).contentEquals(attendu)) return
     dernierEnvoi.remove(cle)
