@@ -542,45 +542,45 @@ internal val PROFILS_ACTION = mapOf(
  */
 internal val PROFILS_JEU = mapOf(
     // EA FC 24 : jockey et pressions sur L2, sprint sur R2 : sprint vif très court, sprint contrôlé au quart de course, dribble fin à trois quarts
-    "fc24|0|sprint" to profil(25, Curve.CODA), "fc24|0|visee" to profil(100, Curve.ENHANCED_PRO), "fc24|0|tir" to profil(5, Curve.HYPERBOLE),
-    "fc24|1|tir" to profil(5, Curve.XBOX_INSTANT), "fc24|1|sprint" to profil(25, Curve.LOGISTIQUE), "fc24|1|accel" to profil(50, Curve.SMOOTHERSTEP),
-    "fc24|1|visee" to profil(100, Curve.ENHANCED_PLUS), "fc24|1|accelfin" to profil(75, Curve.ENHANCED_PRO), "fc24|1|accelmax" to profil(2, Curve.XBOX_INSTANT),
+    "fc24|0|sprint" to profil(25, Curve.HYB_G_SPRINT), "fc24|0|visee" to profil(100, Curve.HYB_G_VISEE), "fc24|0|tir" to profil(5, Curve.HYB_G_TIR),
+    "fc24|1|tir" to profil(5, Curve.HYB_G_TIR), "fc24|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "fc24|1|accel" to profil(50, Curve.HYB_G_PROGRESSIF),
+    "fc24|1|visee" to profil(100, Curve.HYB_G_VISEE), "fc24|1|accelfin" to profil(75, Curve.HYB_G_PRECISION), "fc24|1|accelmax" to profil(2, Curve.HYB_G_FOND),
     // F1 2025 : frein sur L2 et accélérateur sur R2 : frein et accélérateur progressifs, pluie très douce (quartique), frein précis en continu (caténaire)
-    "f1|0|frein" to profil(25, Curve.CODA), "f1|0|freinfin" to profil(100, Curve.HYB_FREIN), "f1|0|visee" to profil(100, Curve.CATENAIRE),
-    "f1|0|tir" to profil(5, Curve.RAYLEIGH), "f1|1|accel" to profil(50, Curve.SMOOTHERSTEP), "f1|1|accelfin" to profil(75, Curve.HYB_ACCEL),
-    "f1|1|visee" to profil(100, Curve.QUARTIQUE), "f1|1|tir" to profil(5, Curve.HYPERBOLE), "f1|1|accelmax" to profil(2, Curve.XBOX_INSTANT),
+    "f1|0|frein" to profil(25, Curve.HYB_G_FREIN), "f1|0|freinfin" to profil(100, Curve.HYB_FREIN), "f1|0|visee" to profil(100, Curve.HYB_FREIN),
+    "f1|0|tir" to profil(5, Curve.HYB_G_TIR), "f1|1|accel" to profil(50, Curve.HYB_G_PROGRESSIF), "f1|1|accelfin" to profil(75, Curve.HYB_ACCEL),
+    "f1|1|visee" to profil(100, Curve.HYB_G_PLUIE), "f1|1|tir" to profil(5, Curve.HYB_G_TIR), "f1|1|accelmax" to profil(2, Curve.HYB_G_FOND),
     // Dragon Age: The Veilguard : compétences sur L2, tir et lancer sur R2 : arc ou sort tendu en quart de cercle (doux puis ferme), progressif en gaussienne
-    "dav|0|sprint" to profil(25, Curve.LOGISTIQUE), "dav|0|tir" to profil(10, Curve.RACINE_CUBIQUE), "dav|0|visee" to profil(100, Curve.ENHANCED),
-    "dav|1|tir" to profil(5, Curve.HYPERBOLE), "dav|1|sprint" to profil(25, Curve.CODA), "dav|1|visee" to profil(100, Curve.QUART_CERCLE),
-    "dav|1|accel" to profil(50, Curve.GAUSS_CUMULEE), "dav|1|accelmax" to profil(2, Curve.RACINE_CUBIQUE),
+    "dav|0|sprint" to profil(25, Curve.HYB_G_SPRINT), "dav|0|tir" to profil(10, Curve.HYB_G_TIR), "dav|0|visee" to profil(100, Curve.HYB_G_VISEE),
+    "dav|1|tir" to profil(5, Curve.HYB_G_TIR), "dav|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "dav|1|visee" to profil(100, Curve.HYB_G_VISEE),
+    "dav|1|accel" to profil(50, Curve.HYB_G_PROGRESSIF), "dav|1|accelmax" to profil(2, Curve.HYB_G_FOND),
     // The Witcher 3 : parade et sens de sorceleur sur L2, signes sur R2 : signe dosé en Rayleigh, signes vifs en Xbox instantané
-    "w3|0|sprint" to profil(25, Curve.SMOOTHERSTEP), "w3|0|tir" to profil(5, Curve.RAYLEIGH), "w3|0|visee" to profil(100, Curve.XBOX_DELAYED),
-    "w3|1|tir" to profil(5, Curve.XBOX_INSTANT), "w3|1|sprint" to profil(25, Curve.SMOOTHERSTEP), "w3|1|visee" to profil(100, Curve.RAYLEIGH),
-    "w3|1|accel" to profil(50, Curve.LOGISTIQUE), "w3|1|accelmax" to profil(2, Curve.HYPERBOLE),
+    "w3|0|sprint" to profil(25, Curve.HYB_G_SPRINT), "w3|0|tir" to profil(5, Curve.HYB_G_TIR), "w3|0|visee" to profil(100, Curve.HYB_G_VISEE),
+    "w3|1|tir" to profil(5, Curve.HYB_G_TIR), "w3|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "w3|1|visee" to profil(100, Curve.HYB_G_VISEE),
+    "w3|1|accel" to profil(50, Curve.HYB_G_PROGRESSIF), "w3|1|accelmax" to profil(2, Curve.HYB_G_FOND),
     // NBA 2K26 : défense et protection sur L2, sprint sur R2 : sprint contrôlé en Coda, sprint dosé (dribble) en Rayleigh
-    "nba2k26|0|sprint" to profil(25, Curve.SMOOTHERSTEP), "nba2k26|0|tir" to profil(5, Curve.HYPERBOLE), "nba2k26|0|visee" to profil(100, Curve.ENHANCED_PLUS),
-    "nba2k26|1|tir" to profil(5, Curve.HYPERBOLE), "nba2k26|1|sprint" to profil(25, Curve.CODA), "nba2k26|1|accel" to profil(50, Curve.LOGISTIQUE),
-    "nba2k26|1|visee" to profil(100, Curve.RAYLEIGH), "nba2k26|1|accelmax" to profil(2, Curve.XBOX_INSTANT),
+    "nba2k26|0|sprint" to profil(25, Curve.HYB_G_SPRINT), "nba2k26|0|tir" to profil(5, Curve.HYB_G_TIR), "nba2k26|0|visee" to profil(100, Curve.HYB_G_VISEE),
+    "nba2k26|1|tir" to profil(5, Curve.HYB_G_TIR), "nba2k26|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "nba2k26|1|accel" to profil(50, Curve.HYB_G_PROGRESSIF),
+    "nba2k26|1|visee" to profil(100, Curve.HYB_G_VISEE), "nba2k26|1|accelmax" to profil(2, Curve.HYB_G_FOND),
     // Star Wars Outlaws : visée sur L2, tir sur R2 : tir ajusté en visée (Enhanced +), tir de précision (Enhanced), visée en caténaire
-    "swo|0|visee" to profil(100, Curve.CATENAIRE), "swo|0|tir" to profil(5, Curve.HYPERBOLE), "swo|0|accel" to profil(50, Curve.SMOOTHERSTEP),
-    "swo|1|sprint" to profil(25, Curve.LOGISTIQUE), "swo|1|visee" to profil(100, Curve.ENHANCED_PLUS), "swo|1|tir" to profil(5, Curve.RAYLEIGH),
-    "swo|1|accelfin" to profil(75, Curve.ENHANCED), "swo|1|accelmax" to profil(2, Curve.XBOX_INSTANT),
+    "swo|0|visee" to profil(100, Curve.HYB_G_VISEE), "swo|0|tir" to profil(5, Curve.HYB_G_TIR), "swo|0|accel" to profil(50, Curve.HYB_G_PROGRESSIF),
+    "swo|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "swo|1|visee" to profil(100, Curve.HYB_G_VISEE), "swo|1|tir" to profil(5, Curve.HYB_G_TIR),
+    "swo|1|accelfin" to profil(75, Curve.HYB_G_PRECISION), "swo|1|accelmax" to profil(2, Curve.HYB_G_FOND),
     // Horizon Forbidden West : arc sur L2 et R2 : arc levé en Enhanced, arc tendu en quart de cercle, points faibles en Enhanced Pro
-    "horizon|0|visee" to profil(100, Curve.ENHANCED), "horizon|0|tir" to profil(5, Curve.HYPERBOLE), "horizon|0|accel" to profil(50, Curve.CODA),
-    "horizon|1|sprint" to profil(50, Curve.GAUSS_CUMULEE), "horizon|1|visee" to profil(100, Curve.QUART_CERCLE), "horizon|1|tir" to profil(5, Curve.XBOX_INSTANT),
-    "horizon|1|accelfin" to profil(75, Curve.ENHANCED_PRO), "horizon|1|accelmax" to profil(2, Curve.HYPERBOLE),
+    "horizon|0|visee" to profil(100, Curve.HYB_G_VISEE), "horizon|0|tir" to profil(5, Curve.HYB_G_TIR), "horizon|0|accel" to profil(50, Curve.HYB_G_PROGRESSIF),
+    "horizon|1|sprint" to profil(50, Curve.HYB_G_SPRINT), "horizon|1|visee" to profil(100, Curve.HYB_G_VISEE), "horizon|1|tir" to profil(5, Curve.HYB_G_TIR),
+    "horizon|1|accelfin" to profil(75, Curve.HYB_G_PRECISION), "horizon|1|accelmax" to profil(2, Curve.HYB_G_FOND),
     // Cyberpunk 2077 : visée ou frein sur L2, tir ou accélérateur sur R2 : accélérateur de véhicule en racine cubique, snipers en caténaire
-    "cp2077|0|visee" to profil(100, Curve.XBOX_DELAYED), "cp2077|0|tir" to profil(5, Curve.HYPERBOLE), "cp2077|0|accel" to profil(50, Curve.CODA),
-    "cp2077|1|tir" to profil(5, Curve.XBOX_INSTANT), "cp2077|1|sprint" to profil(25, Curve.LOGISTIQUE), "cp2077|1|visee" to profil(100, Curve.CATENAIRE),
-    "cp2077|1|accel" to profil(100, Curve.RACINE_CUBIQUE), "cp2077|1|accelfin" to profil(75, Curve.ENHANCED), "cp2077|1|accelmax" to profil(2, Curve.HYPERBOLE),
+    "cp2077|0|visee" to profil(100, Curve.HYB_G_VISEE), "cp2077|0|tir" to profil(5, Curve.HYB_G_TIR), "cp2077|0|accel" to profil(50, Curve.HYB_G_PROGRESSIF),
+    "cp2077|1|tir" to profil(5, Curve.HYB_G_TIR), "cp2077|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "cp2077|1|visee" to profil(100, Curve.HYB_G_VISEE),
+    "cp2077|1|accel" to profil(100, Curve.HYB_G_SPRINT), "cp2077|1|accelfin" to profil(75, Curve.HYB_ACCEL), "cp2077|1|accelmax" to profil(2, Curve.HYB_G_FOND),
     // Kingdom Come: Deliverance 2 : parade progressive, arc en caténaire, attaque en hyperbole
-    "kcd2|0|visee" to profil(100, Curve.XBOX_DELAYED), "kcd2|0|tir" to profil(5, Curve.HYPERBOLE), "kcd2|0|accel" to profil(50, Curve.CODA),
-    "kcd2|1|tir" to profil(5, Curve.XBOX_INSTANT), "kcd2|1|sprint" to profil(25, Curve.LOGISTIQUE), "kcd2|1|visee" to profil(100, Curve.CATENAIRE),
-    "kcd2|1|accelfin" to profil(75, Curve.ENHANCED), "kcd2|1|accelmax" to profil(2, Curve.HYPERBOLE),
+    "kcd2|0|visee" to profil(100, Curve.HYB_G_VISEE), "kcd2|0|tir" to profil(5, Curve.HYB_G_TIR), "kcd2|0|accel" to profil(50, Curve.HYB_G_PROGRESSIF),
+    "kcd2|1|tir" to profil(5, Curve.HYB_G_TIR), "kcd2|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "kcd2|1|visee" to profil(100, Curve.HYB_G_VISEE),
+    "kcd2|1|accelfin" to profil(75, Curve.HYB_G_PRECISION), "kcd2|1|accelmax" to profil(2, Curve.HYB_G_FOND),
     // Ghost of Tsushima : visée à l'arc progressive, tir en caténaire tendu
-    "got|0|visee" to profil(100, Curve.XBOX_DELAYED), "got|0|tir" to profil(5, Curve.HYPERBOLE), "got|0|accel" to profil(50, Curve.CODA),
-    "got|1|tir" to profil(5, Curve.XBOX_INSTANT), "got|1|sprint" to profil(25, Curve.LOGISTIQUE), "got|1|visee" to profil(100, Curve.CATENAIRE),
-    "got|1|accelfin" to profil(75, Curve.ENHANCED), "got|1|accelmax" to profil(2, Curve.HYPERBOLE)
+    "got|0|visee" to profil(100, Curve.HYB_G_VISEE), "got|0|tir" to profil(5, Curve.HYB_G_TIR), "got|0|accel" to profil(50, Curve.HYB_G_PROGRESSIF),
+    "got|1|tir" to profil(5, Curve.HYB_G_TIR), "got|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "got|1|visee" to profil(100, Curve.HYB_G_VISEE),
+    "got|1|accelfin" to profil(75, Curve.HYB_G_PRECISION), "got|1|accelmax" to profil(2, Curve.HYB_G_FOND)
 )
 
 /** Profil d'une action de gâchette dans un jeu : celui du jeu, sinon celui de l'action (liste hors jeu). */
@@ -723,34 +723,34 @@ internal fun entreesPresetsGachettes(): List<EntreePreset> {
 internal val PROFILS_STICK_JEU = mapOf(
     // 3.476 : préréglages actualisés avec les courbes créées (Sniper Éclair, Œil de Faucon, Regard Fluide, Duelliste, Pilote, Pas de Loup, Crossover)
     // EA FC 24 : dribble en déplacement au stick gauche (courbe en S pour les feintes au droit)
-    "fc24|0|precis" to listOf(Curve.XBOX_DELAYED), "fc24|0|equilibre" to listOf(Curve.HYB_DRIBBLE), "fc24|0|reactif" to listOf(Curve.XBOX_INSTANT),
-    "fc24|1|precis" to listOf(Curve.QUART_CERCLE), "fc24|1|equilibre" to listOf(Curve.LOGISTIQUE), "fc24|1|reactif" to listOf(Curve.HYPERBOLE),
+    "fc24|0|precis" to listOf(Curve.HYB_TOUCHER), "fc24|0|equilibre" to listOf(Curve.HYB_DRIBBLE), "fc24|0|reactif" to listOf(Curve.HYB_PREMIER_PAS),
+    "fc24|1|precis" to listOf(Curve.HYB_PASSE), "fc24|1|equilibre" to listOf(Curve.HYB_VISION), "fc24|1|reactif" to listOf(Curve.HYB_GESTE),
     // F1 2025 : direction du stick gauche proche de la ligne droite, rapports du droit en quartique (précis) ou racine cubique (vif)
-    "f1|0|precis" to listOf(Curve.CATENAIRE), "f1|0|equilibre" to listOf(Curve.HYB_DIRECTION), "f1|0|reactif" to listOf(Curve.XBOX_INSTANT),
-    "f1|1|precis" to listOf(Curve.QUARTIQUE), "f1|1|equilibre" to listOf(Curve.SMOOTHERSTEP), "f1|1|reactif" to listOf(Curve.RACINE_CUBIQUE),
+    "f1|0|precis" to listOf(Curve.HYB_TRAJECTOIRE), "f1|0|equilibre" to listOf(Curve.HYB_DIRECTION), "f1|0|reactif" to listOf(Curve.HYB_CONTRE_BRAQUAGE),
+    "f1|1|precis" to listOf(Curve.HYB_RAPPORT_DOUX), "f1|1|equilibre" to listOf(Curve.HYB_RAPPORT), "f1|1|reactif" to listOf(Curve.HYB_RAPPORT_SEC),
     // Dragon Age: The Veilguard : déplacement doux au gauche, caméra en quart de cercle (précis) ou gaussienne (vif)
-    "dav|0|precis" to listOf(Curve.ENHANCED_PLUS), "dav|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "dav|0|reactif" to listOf(Curve.HYPERBOLE),
-    "dav|1|precis" to listOf(Curve.QUART_CERCLE), "dav|1|equilibre" to listOf(Curve.ENHANCED), "dav|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
+    "dav|0|precis" to listOf(Curve.HYB_PAS_FEUTRE), "dav|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "dav|0|reactif" to listOf(Curve.HYB_RUEE),
+    "dav|1|precis" to listOf(Curve.HYB_REGARD_LOINTAIN), "dav|1|equilibre" to listOf(Curve.HYB_GARDE), "dav|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // The Witcher 3 : déplacement en caténaire (précis), caméra en Enhanced + (précis) ou Rayleigh (équilibré)
-    "w3|0|precis" to listOf(Curve.CATENAIRE), "w3|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "w3|0|reactif" to listOf(Curve.XBOX_INSTANT),
-    "w3|1|precis" to listOf(Curve.ENHANCED_PLUS), "w3|1|equilibre" to listOf(Curve.RAYLEIGH), "w3|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
+    "w3|0|precis" to listOf(Curve.HYB_PAS_FEUTRE), "w3|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "w3|0|reactif" to listOf(Curve.HYB_RUEE),
+    "w3|1|precis" to listOf(Curve.HYB_REGARD_LOINTAIN), "w3|1|equilibre" to listOf(Curve.HYB_GARDE), "w3|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // NBA 2K26 : dribble et défense au gauche, Shot Stick du droit en Enhanced + (tir ultra précis)
-    "nba2k26|0|precis" to listOf(Curve.XBOX_DELAYED), "nba2k26|0|equilibre" to listOf(Curve.HYB_DRIBBLE), "nba2k26|0|reactif" to listOf(Curve.GAUSS_CUMULEE),
-    "nba2k26|1|precis" to listOf(Curve.ENHANCED_PLUS), "nba2k26|1|equilibre" to listOf(Curve.ENHANCED_PRO), "nba2k26|1|reactif" to listOf(Curve.XBOX_INSTANT),
+    "nba2k26|0|precis" to listOf(Curve.HYB_TOUCHER), "nba2k26|0|equilibre" to listOf(Curve.HYB_DRIBBLE), "nba2k26|0|reactif" to listOf(Curve.HYB_PREMIER_PAS),
+    "nba2k26|1|precis" to listOf(Curve.HYB_PASSE), "nba2k26|1|equilibre" to listOf(Curve.HYB_VISION), "nba2k26|1|reactif" to listOf(Curve.HYB_GESTE),
     // Star Wars Outlaws : déplacement en caténaire, visée du droit en Enhanced + (précis) ou Enhanced (équilibré)
-    "swo|0|precis" to listOf(Curve.CATENAIRE), "swo|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "swo|0|reactif" to listOf(Curve.HYPERBOLE),
+    "swo|0|precis" to listOf(Curve.HYB_PAS_FEUTRE), "swo|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "swo|0|reactif" to listOf(Curve.HYB_RUEE),
     "swo|1|precis" to listOf(Curve.HYB_VISEE_RETOURNEMENT), "swo|1|equilibre" to listOf(Curve.HYB_CAMERA), "swo|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // Horizon Forbidden West : déplacement en Xbox Delayed, visée à l'arc du droit en quart de cercle (précis)
-    "horizon|0|precis" to listOf(Curve.XBOX_DELAYED), "horizon|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "horizon|0|reactif" to listOf(Curve.GAUSS_CUMULEE),
+    "horizon|0|precis" to listOf(Curve.HYB_PAS_FEUTRE), "horizon|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "horizon|0|reactif" to listOf(Curve.HYB_RUEE),
     "horizon|1|precis" to listOf(Curve.HYB_ARC), "horizon|1|equilibre" to listOf(Curve.HYB_CAMERA), "horizon|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // Cyberpunk 2077 : déplacement et conduite en S, visée du droit en caténaire (précis) ou Rayleigh (équilibré)
-    "cp2077|0|precis" to listOf(Curve.ENHANCED_PLUS), "cp2077|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "cp2077|0|reactif" to listOf(Curve.HYPERBOLE),
+    "cp2077|0|precis" to listOf(Curve.HYB_PAS_FEUTRE), "cp2077|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "cp2077|0|reactif" to listOf(Curve.HYB_RUEE),
     "cp2077|1|precis" to listOf(Curve.HYB_VISEE_RETOURNEMENT), "cp2077|1|equilibre" to listOf(Curve.HYB_CAMERA), "cp2077|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // Kingdom Come: Deliverance 2 : déplacement en smootherstep, direction d'attaque en caténaire (précis) ou hyperbole (vif)
-    "kcd2|0|precis" to listOf(Curve.CATENAIRE), "kcd2|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "kcd2|0|reactif" to listOf(Curve.HYPERBOLE),
-    "kcd2|1|precis" to listOf(Curve.HYB_ARC), "kcd2|1|equilibre" to listOf(Curve.CODA), "kcd2|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
+    "kcd2|0|precis" to listOf(Curve.HYB_PAS_FEUTRE), "kcd2|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "kcd2|0|reactif" to listOf(Curve.HYB_RUEE),
+    "kcd2|1|precis" to listOf(Curve.HYB_ARC), "kcd2|1|equilibre" to listOf(Curve.HYB_GARDE), "kcd2|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // Ghost of Tsushima : déplacement en smootherstep, caméra et arc en caténaire (précis) ou hyperbole (vif)
-    "got|0|precis" to listOf(Curve.CATENAIRE), "got|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "got|0|reactif" to listOf(Curve.HYPERBOLE),
+    "got|0|precis" to listOf(Curve.HYB_PAS_FEUTRE), "got|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "got|0|reactif" to listOf(Curve.HYB_RUEE),
     "got|1|precis" to listOf(Curve.HYB_ARC), "got|1|equilibre" to listOf(Curve.HYB_CAMERA), "got|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE)
 )
 
@@ -1441,7 +1441,8 @@ internal val TECHNIQUES_MI_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
 internal val COURBES_TIR_2K26 = setOf(Curve.TIR_DEBUT_VIF, Curve.TIR_DEBUT_MOYEN, Curve.TIR_DEBUT_DOUX, Curve.TIR_ARC_EN_CIEL, Curve.TIR_ARC_EN_CIEL_PLUS, Curve.TIR_LOB)
 /** Courbes hybrides (3.467) : attribuées seulement aux techniques de base prévues pour elles (HYBRIDES_TECHNIQUES). */
 internal val COURBES_HYBRIDES = setOf(Curve.HYB_VISEE_RETOURNEMENT, Curve.HYB_ARC, Curve.HYB_CAMERA, Curve.HYB_CAMERA_VIVE, Curve.HYB_DIRECTION,
-    Curve.HYB_DEPLACEMENT, Curve.HYB_DRIBBLE, Curve.HYB_FREIN, Curve.HYB_ACCEL)
+    Curve.HYB_DEPLACEMENT, Curve.HYB_DRIBBLE, Curve.HYB_FREIN, Curve.HYB_ACCEL,
+    Curve.HYB_PAS_FEUTRE, Curve.HYB_RUEE, Curve.HYB_TOUCHER, Curve.HYB_PREMIER_PAS, Curve.HYB_TRAJECTOIRE, Curve.HYB_CONTRE_BRAQUAGE, Curve.HYB_PASSE, Curve.HYB_VISION, Curve.HYB_GESTE, Curve.HYB_RAPPORT_DOUX, Curve.HYB_RAPPORT, Curve.HYB_RAPPORT_SEC, Curve.HYB_REGARD_LOINTAIN, Curve.HYB_GARDE, Curve.HYB_G_VISEE, Curve.HYB_G_PRECISION, Curve.HYB_G_SPRINT, Curve.HYB_G_PROGRESSIF, Curve.HYB_G_FREIN, Curve.HYB_G_TIR, Curve.HYB_G_FOND, Curve.HYB_G_PLUIE)
 
 /**
  * Techniques de base qui prennent une courbe hybride (3.467) : la courbe fait à elle seule les deux comportements du moment

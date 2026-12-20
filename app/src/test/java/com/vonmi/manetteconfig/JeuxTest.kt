@@ -232,9 +232,8 @@ class JeuxTest {
         }
         for (cle in PROFILS_JEU.keys) assertTrue("$cle : absent de NOMS_ACTIONS_JEU", NOMS_ACTIONS_JEU.containsKey(cle))
         for (id in PROFILS_ACTION.keys) assertTrue("$id : action inconnue", id in actionIds)
-        // chacune des quinze courbes ajoutées sert quelque part
-        val utilisees = tous.flatMap { it.second.formes }.toSet()
-        for (c in COURBES_AJOUTEES) assertTrue("$c : jamais utilisée", c in utilisees)
+        // 3.477 : dans les jeux, uniquement des courbes hybrides (les courbes ajoutées restent hors jeu)
+        for ((cle, p) in PROFILS_JEU) for (f in p.formes) assertTrue("$cle : $f n'est pas une hybride", f in COURBES_HYBRIDES)
     }
 
     @Test
@@ -331,9 +330,8 @@ class JeuxTest {
             assertTrue("$nom : vif (${m[2]}) trop près d'équilibré (${m[1]})", m[2] - m[1] >= 0.05)
             if (nom.endsWith("|1")) assertTrue("$nom : équilibré trop vif pour un stick droit carré arrondi (${m[1]})", m[1] < 0.60)
         }
-        // avec les gâchettes, les quinze courbes ajoutées servent quelque part
-        val utilisees = (PROFILS_STICK_JEU.values + PROFILS_STICK_ACTION.values).flatten().toSet()
-        for (c in COURBES_AJOUTEES) assertTrue("$c : jamais utilisée sur un stick", c in utilisees)
+        // 3.477 : dans les jeux, uniquement des courbes hybrides
+        for ((cle, formes) in PROFILS_STICK_JEU) for (f in formes) assertTrue("$cle : $f n'est pas une hybride", f in COURBES_HYBRIDES)
     }
 
     @Test

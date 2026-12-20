@@ -72,7 +72,30 @@ enum class Curve(val label: String) {
     HYB_DEPLACEMENT("Pas de Loup — marche contrôlée puis course franche (Xbox delayed → hyperbole)"),
     HYB_DRIBBLE("Crossover — dribble contrôlé puis explosif (smootherstep → Xbox instant)"),
     HYB_FREIN("Point de Corde — frein dosé puis appui fort (caténaire → racine cubique)"),
-    HYB_ACCEL("Sortie de Virage — accélération douce puis franche (caténaire → hyperbole)");
+    HYB_ACCEL("Sortie de Virage — accélération douce puis franche (caténaire → hyperbole)"),
+    // 3.477 : nouvelles hybrides pour les préréglages des jeux (sticks puis gâchettes)
+    HYB_PAS_FEUTRE("Pas Feutré — déplacement lent et précis (Enhanced + → coda)"),
+    HYB_RUEE("Ruée — course immédiate (hyperbole → racine cubique)"),
+    HYB_TOUCHER("Toucher de Balle — conduite fine (smootherstep → Enhanced)"),
+    HYB_PREMIER_PAS("Premier Pas — démarrage explosif (Rayleigh → Xbox instant)"),
+    HYB_TRAJECTOIRE("Trajectoire — direction F1 très fine au centre (quartique → caténaire)"),
+    HYB_CONTRE_BRAQUAGE("Contre-Braquage — direction F1 vive (coda → hyperbole)"),
+    HYB_PASSE("Passe Millimétrée — stick droit sport précis (quart de cercle → Enhanced Pro)"),
+    HYB_VISION("Vision du Jeu — stick droit sport équilibré (Enhanced → Rayleigh)"),
+    HYB_GESTE("Geste Éclair — stick droit sport vif (Gauss cumulée → racine cubique)"),
+    HYB_RAPPORT_DOUX("Rapport Doux — rapports F1 sans faux passage (cissoïde → Enhanced)"),
+    HYB_RAPPORT("Rapport Net — rapports F1 équilibrés (logistique → coda)"),
+    HYB_RAPPORT_SEC("Rapport Sec — rapports F1 instantanés (Xbox instant → hyperbole)"),
+    HYB_REGARD_LOINTAIN("Regard Lointain — caméra et visée très posées (Enhanced + → quart de cercle)"),
+    HYB_GARDE("Garde Haute — caméra et directions de combat équilibrées (caténaire → logistique)"),
+    HYB_G_VISEE("Souffle Retenu — gâchette de visée progressive (quartique → Enhanced)"),
+    HYB_G_PRECISION("Point Faible — gâchette de tir de précision (caténaire → Enhanced Pro)"),
+    HYB_G_SPRINT("Foulée — gâchette de sprint / action (smootherstep → hyperbole)"),
+    HYB_G_PROGRESSIF("Montée en Puissance — gâchette progressive (coda → Rayleigh)"),
+    HYB_G_FREIN("Appui Frein — frein F1 (Enhanced → coda)"),
+    HYB_G_TIR("Détente Sèche — gâchette vive (coda → racine cubique)"),
+    HYB_G_FOND("Plein Gaz — gâchette à fond (Xbox instant → racine cubique)"),
+    HYB_G_PLUIE("Piste Mouillée — accélérateur sous la pluie (quartique → Enhanced +)");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -123,6 +146,28 @@ enum class Curve(val label: String) {
         HYB_DRIBBLE -> hybride(x, SMOOTHERSTEP, XBOX_INSTANT, 0.50f, 0.40f)
         HYB_FREIN -> hybride(x, CATENAIRE, RACINE_CUBIQUE, 0.70f, 0.35f)
         HYB_ACCEL -> hybride(x, CATENAIRE, HYPERBOLE, 0.50f, 0.20f)
+        HYB_PAS_FEUTRE -> hybride(x, ENHANCED_PLUS, CODA, 0.50f, 0.18f)
+        HYB_RUEE -> hybride(x, HYPERBOLE, RACINE_CUBIQUE, 0.25f, 0.55f)
+        HYB_TOUCHER -> hybride(x, SMOOTHERSTEP, ENHANCED, 0.45f, 0.22f)
+        HYB_PREMIER_PAS -> hybride(x, RAYLEIGH, XBOX_INSTANT, 0.20f, 0.50f)
+        HYB_TRAJECTOIRE -> hybride(x, QUARTIQUE, CATENAIRE, 0.40f, 0.08f)
+        HYB_CONTRE_BRAQUAGE -> hybride(x, CODA, HYPERBOLE, 0.30f, 0.35f)
+        HYB_PASSE -> hybride(x, QUART_CERCLE, ENHANCED_PRO, 0.50f, 0.10f)
+        HYB_VISION -> hybride(x, ENHANCED, RAYLEIGH, 0.40f, 0.30f)
+        HYB_GESTE -> hybride(x, GAUSS_CUMULEE, RACINE_CUBIQUE, 0.35f, 0.55f)
+        HYB_RAPPORT_DOUX -> hybride(x, CISSOIDE, ENHANCED, 0.50f, 0.15f)
+        HYB_RAPPORT -> hybride(x, LOGISTIQUE, CODA, 0.50f, 0.45f)
+        HYB_RAPPORT_SEC -> hybride(x, XBOX_INSTANT, HYPERBOLE, 0.30f, 0.60f)
+        HYB_REGARD_LOINTAIN -> hybride(x, ENHANCED_PLUS, QUART_CERCLE, 0.60f, 0.20f)
+        HYB_GARDE -> hybride(x, CATENAIRE, LOGISTIQUE, 0.35f, 0.25f)
+        HYB_G_VISEE -> hybride(x, QUARTIQUE, ENHANCED, 0.50f, 0.15f)
+        HYB_G_PRECISION -> hybride(x, CATENAIRE, ENHANCED_PRO, 0.45f, 0.20f)
+        HYB_G_SPRINT -> hybride(x, SMOOTHERSTEP, HYPERBOLE, 0.40f, 0.30f)
+        HYB_G_PROGRESSIF -> hybride(x, CODA, RAYLEIGH, 0.40f, 0.30f)
+        HYB_G_FREIN -> hybride(x, ENHANCED, CODA, 0.40f, 0.25f)
+        HYB_G_TIR -> hybride(x, CODA, RACINE_CUBIQUE, 0.30f, 0.40f)
+        HYB_G_FOND -> hybride(x, XBOX_INSTANT, RACINE_CUBIQUE, 0.20f, 0.70f)
+        HYB_G_PLUIE -> hybride(x, QUARTIQUE, ENHANCED_PLUS, 0.60f, 0.10f)
     }
 
     /** Courbe hybride : la courbe a sur [0, j], ramenée pour arriver à v en j, puis la courbe b sur [j, 1], ramenée de v à 1. Continue et croissante. */
