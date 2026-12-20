@@ -735,6 +735,8 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
     val maintenant = System.currentTimeMillis()
     val nom = if (s == 0) "L2" else "R2"
     gachetteAppui[s] = maintenant
+    // 3.516 : une habitude prévoit un coup avec cette gâchette : le lien rapide se met en place dès l'appui, avant le geste
+    if (anticipationActive() && regleHabitudeGachette(s) != null) { preparerLienRapide(); if (scuf.ready) scuf.garderLienRapide(3000L) }
     if (gachetteAppuiCourt[s] && maintenant - gachetteLacheeA[s] < seuilRegle(6)) {
         gachetteDouble[s] = true
         prefs.getString("gDouble_${pr}_$s", null)?.let { demanderAction(s, it, "$nom tapée deux fois") }
@@ -1146,8 +1148,21 @@ private fun nomCible(d: DemandeAuto) = if (d.stick) (if (d.side == 0) "Stick gau
 
 internal val RAISONS_ECLAIR = listOf("coup rapide anticipé", "coup prévu", "enchaînement prévu", "armement", "coup anticipé corrigé en vol", "rotation anticipée", "rythme")
 
+/*
+ * 3.516 : après une écriture directe, le calcul complet du réglage attend que les trames directes soient parties (au plus 100 ms) :
+ * l'envoi Bluetooth passe par le fil principal de l'appli, et le calcul (26 à 100 ms) retardait la trame suivante.
+ */
+internal var calculEnAttente = false
+internal var calculsDifferes = 0
+private fun MainActivity.apresEnvoiDirect(debut: Long, action: () -> Unit) {
+    if (scuf.inactif() || !scuf.ready || System.currentTimeMillis() - debut >= 100L) { calculEnAttente = false; action(); return }
+    calculEnAttente = true
+    main.postDelayed({ apresEnvoiDirect(debut, action) }, 4L)
+}
+
 internal fun MainActivity.appliquerVoulues() {
     if (fileAuto.estVide()) return
+    if (calculEnAttente) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 5L); return }
     val now = System.currentTimeMillis()
     // Des changements qui s'enchaînent (deux demandes en attente, ou le dernier changement date de moins de 2 s) : lien Bluetooth rapide, remis en équilibré 2 s après le dernier
     if (scuf.ready && (fileAuto.taille >= 2 || now - dernierAuto < 2000L)) scuf.lienRapide()
@@ -1164,6 +1179,7 @@ internal fun MainActivity.appliquerVoulues() {
     // Une seule écriture à la fois : le premier changement qui a quelque chose à faire part, les autres attendent le prochain créneau, dans l'ordre
     while (true) {
         val d = fileAuto.prendre() ?: return
+        val directAvant = d.stick && d.side == 1 && stickDroitDirect != null
         if (d.stick && d.side == 1) stickDroitDirect = null
         if (!estPrioritaire(d.raison) && fileAuto.aPlusRecent(d)) { noterJournal(nomCible(d), d.raison, "remplacé par un changement plus récent", false); continue }   // 3.509 : la demande normale reprend la main sur le stick droit
         val pr = scufProfile
@@ -1184,8 +1200,10 @@ internal fun MainActivity.appliquerVoulues() {
             ecritureEclair = RAISONS_ECLAIR.any { d.raison.startsWith(it) }
             if (d.side == 1 && d.raison.startsWith("coup rapide anticipé") && sortieCoup == 0L) { ecritureCoupDemandee = true; sortieCoup = System.currentTimeMillis() }
             // 3.515 : écriture directe pour tous les changements (blocs déjà calculés pour ce réglage)
-            if (rg.jeu != null) ecrireDirectCible(true, d.side, d.id + (if (d.side == 1) suffixeBord(d.id) else ""))
-            try { actionStickAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id) } finally { ecritureEclair = false }
+            val envoye = rg.jeu != null && ecrireDirectCible(true, d.side, d.id + (if (d.side == 1) suffixeBord(d.id) else ""))
+            val eclair = ecritureEclair; ecritureEclair = false
+            val calcul = { ecritureEclair = eclair; try { actionStickAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id) } finally { ecritureEclair = false } }
+            if ((envoye || directAvant) && !scuf.inactif()) { calculsDifferes++; if (directAvant) stickDroitDirect = d.id; apresEnvoiDirect(System.currentTimeMillis(), calcul) } else calcul()
         } else {
             val rg = regleGachetteDe(d.id, d.side)
             val derniere = prefs.getString("valeurGachette_${pr}_${d.side}", null)
@@ -1198,8 +1216,9 @@ internal fun MainActivity.appliquerVoulues() {
             }
             dernierAuto = now
             noterJournal(if (d.side == 0) "L2" else "R2", d.raison, rg.reglage?.nom ?: rg.action, true)
-            if (rg.jeu != null) ecrireDirectCible(false, d.side, d.id + suffixeGachette(d.side, d.id))
-            actionGachetteAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
+            val envoye = rg.jeu != null && ecrireDirectCible(false, d.side, d.id + suffixeGachette(d.side, d.id))
+            val calcul = { actionGachetteAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id) }
+            if (envoye && !scuf.inactif()) { calculsDifferes++; apresEnvoiDirect(System.currentTimeMillis(), calcul) } else calcul()
         }
         if (!fileAuto.estVide()) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, pauseAutoMs()) }
         return

@@ -259,7 +259,7 @@ internal fun MainActivity.ecrireDirect(regle: String): Boolean {
     return true
 }
 
-/** 3.515 : écriture directe d'un réglage quelconque (stick ou gâchette) dont les blocs sont prêts ; le calcul qui suit ne renvoie rien s'il trouve la même chose. */
+/** 3.515 : écriture directe d'un réglage quelconque (stick ou gâchette) dont les blocs sont prêts ; le calcul qui suit ne renvoie rien s'il trouve la même chose. Vrai si une trame est partie (3.516). */
 internal fun MainActivity.ecrireDirectCible(stick: Boolean, cote: Int, regle: String): Boolean {
     if (!scuf.ready || !ecritureDirecteToutActive()) return false
     val l = tramesDe(cleTrames(stick, cote, regle, scufProfile)) ?: return false
@@ -272,7 +272,7 @@ internal fun MainActivity.ecrireDirectCible(stick: Boolean, cote: Int, regle: St
         if (sr) verifierPlusTardPublic(t.cle, t.attendu)
     }
     if (envoye) directesAutres++
-    return true
+    return envoye
 }
 
 internal fun MainActivity.ecritureSansReponseActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("sansReponse", true)

@@ -298,10 +298,14 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
      * (changements automatiques en continu), la lecture passe quand même dans la file au bout de 4 s, pour que le profil suivi ne reste jamais en retard.
      */
     private var dernierSuiviProfil = 0L
+    /** 3.516 : vrai quand les deux sticks sont au repos depuis 1 s (fourni par l'appli). */
+    var sticksAuRepos: () -> Boolean = { true }
     private val suiviProfil = object : Runnable {
         override fun run() {
             val maintenant = System.currentTimeMillis()
-            if (ready && suivreProfil && !lectureEnCours && (inactif() || maintenant - dernierSuiviProfil >= 4_000)) {
+            // 3.516 : en jeu (un stick bougé depuis moins d'1 s), la lecture attend que les sticks se reposent, au plus 10 s
+            val repos = sticksAuRepos()
+            if (ready && suivreProfil && !lectureEnCours && ((inactif() && repos) || maintenant - dernierSuiviProfil >= (if (repos) 4_000 else 10_000))) {
                 dernierSuiviProfil = maintenant
                 send(ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(ScufProtocol.ACTIVE_PROFILE)))
             }
@@ -335,7 +339,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         main.removeCallbacks(suiviProfil)
         lienRapideRaz()
         gatt?.disconnect(); gatt?.close(); gatt = null
-        queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear()
+        queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear(); prioritaires.clear()
         synchronized(awaiting) { awaiting.clear() }
     }
 
@@ -412,6 +416,16 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
      */
     private val sansRep = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ByteArray, Boolean>())
     private val suivis = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ByteArray, Boolean>())
+    private val prioritaires = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ByteArray, Boolean>())
+    /** 3.516 : écritures périmées retirées de la file (une plus récente du même bloc est arrivée). */
+    var tramesRetirees = 0
+    /** Bloc visé par une trame d'écriture (code, profil, côté) ; null pour une lecture ou une autre commande. */
+    private fun cleBloc(f: ByteArray): String? {
+        val p = ScufProtocol.parse(f)?.second ?: return null
+        if (p.size < 4) return null
+        val c = p[0].toInt() and 0xFF
+        return if ((c - 1) in ScufProtocol.SIDE_READS) "$c:${p[2]}:${p[3]}" else null
+    }
     private var enCours: ByteArray? = null
     private var enCoursSansRep = false
     var surSuiviParti: (() -> Unit)? = null
@@ -426,10 +440,13 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         val raison = ScufProtocol.refus(frame)
         if (raison != null) { log("⛔ envoi refusé : $raison"); return }
         main.post {
+            // 3.516 : une écriture plus ancienne du même bloc qui attend encore est retirée (sinon elle partirait après et écraserait la nouvelle)
+            cleBloc(frame)?.let { k -> val itq = queue.iterator(); while (itq.hasNext()) { val f = itq.next(); if (cleBloc(f) == k) { itq.remove(); sansRep.remove(f); suivis.remove(f); prioritaires.remove(f); tramesRetirees++ } } }
             if (sansReponse) sansRep.add(frame)
             if (suivi) suivis.add(frame)
             // 3.510 : les gestes anticipés passent devant tout ce qui attend (relectures, autres changements)
-            if (enTete) queue.addFirst(frame) else queue.addLast(frame)
+            // 3.516 : dans l'ordre où ils sont demandés (la courbe, calculée la première, part la première)
+            if (enTete) { var i = 0; while (i < queue.size && queue[i] in prioritaires) i++; queue.add(i, frame); prioritaires.add(frame) } else queue.addLast(frame)
             pump()
         }
     }
@@ -483,6 +500,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         val g = gatt ?: return
         val c = writeChar ?: return
         val f = queue.removeFirstOrNull() ?: return
+        prioritaires.remove(f)
         // Série d'au moins 4 trames (activation d'un jeu, lecture complète) : lien rapide ; un changement isolé (2 trames) ou la lecture du profil toutes les 10 s n'en demandent pas
         if (queue.size >= 3) lienRapide()
         busy = true
