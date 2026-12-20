@@ -303,11 +303,16 @@ internal fun MainActivity.retenirCoup(regle: String?, l2: Boolean, r2: Boolean, 
     val doubles = p.getInt("coupsDoubles_$jeu", 0); val total = p.getInt("coupsTotal_$jeu", 0)
     val prepOk = !modePrudent() && (!reglageAutoActif() || !preparationInutile(p.getString("antDblPrep_$jeu", "") ?: ""))
     if (double || !(doubleFrequent(doubles, total) || (prepOk && doubleFrequent(doubles, total, DOUBLE_PART_BAS)))) return
+    // 3.525 : après un coup couvert par le bord, pas de préparation tant que les doubles coups restent sous 30 %
+    if (coupParBord[1] && !doubleFrequent(doubles, total)) return
     val r2Double = p.getString("sCoup2_${scufProfile}_1", null) ?: return
     if (r2Double == regle) return
     doublePrepareEnCours = true
     main.postDelayed({ passeDroit = true; demanderStick(1, r2Double, "double coup préparé") }, 60L)
-    main.postDelayed({ if (coupJetonPublic[1] == jeton) { if (doublePrepareEnCours) noterDoublePrepare(false); demanderStick(1, regle, "double coup préparé : pas de second coup") } }, ecartDoubleMs + 60L)
+    main.postDelayed({ if (coupJetonPublic[1] == jeton) { if (doublePrepareEnCours) noterDoublePrepare(false)
+        // 3.525 : coup couvert par le bord : retour à la règle de repos (courbe mixte), pas au coup complet
+        val cible = if (coupParBord[1]) (retourStick(1) ?: regle) else regle
+        demanderStick(1, cible, "double coup préparé : pas de second coup") } }, ecartDoubleMs + 60L)
 }
 
 /** Gâchette prise : si l'habitude est nette, le coup rapide habituel est écrit tout de suite. */
@@ -357,7 +362,7 @@ internal fun MainActivity.bilanAnticipationTexte(): String {
             (if (vites.isNotEmpty()) "\n" + vites.joinToString(" · ") else "") +
             (if (hab.isNotEmpty()) "\nHabitudes : ${hab.joinToString(", ")}" else "") +
             (if (nbChaines > 0) "\nEnchaînements appris : $nbChaines" else "") +
-            (if (tc > 0) "\nDoubles coups : $d sur $tc${if (doubleFrequent(d, tc)) " (préparés)" else ""}" else "") + bilanDirectionsTexte(p, k) + directionsEviteesTexte(k) + directionsPartoutTexte(k)
+            (if (tc > 0) "\nDoubles coups : $d sur $tc${if (doubleFrequent(d, tc)) " (préparés)" else ""}" else "") + bilanDirectionsTexte(p, k) + directionsEviteesTexte(k) + directionsPartoutTexte(k) + (if (k == jeuAnticipation()) anticipationCoupeeTexte() else "")
     }
 }
 
@@ -366,7 +371,7 @@ internal fun MainActivity.effacerApprentissageAnticipation() {
     for (k in p.all.keys) if (k.startsWith("habit_") || k.startsWith("chaine_") || k.startsWith("antJ_") || k.startsWith("antC_") || k.startsWith("antA_") ||
         k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_") || k.startsWith("antDir_") || k.startsWith("antDirN_") || k.startsWith("antV_") ||
         k.startsWith("antArr") || k.startsWith("antPre_") || k.startsWith("antRot_") || k.startsWith("antGeste_") || k.startsWith("bordDebut_") || k.startsWith("antDblPrep_") || k.startsWith("antGainSom_") || k.startsWith("antGainNb_") || k.startsWith("antVite_") || k.startsWith("antVif_") || k.startsWith("antHab_") || k.startsWith("antMi_") ||
-        k.startsWith("antDJ_") || k.startsWith("antDirG") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
+        k.startsWith("antDJ_") || k.startsWith("antDirG") || k.startsWith("antArmeH_") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
     ed.apply()
 }
 
@@ -668,7 +673,7 @@ internal fun MainActivity.noterRotation(k: Int) {
 internal fun MainActivity.noterGeste(type: String, res: String) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antGeste_${jeuAnticipation()}_${type}_$res"
     p.edit().putLong(k, p.getLong(k, 0L) + 1L).apply()
-    if (type == "coup") noterRetardCoup(res)   // 3.518
+    if (type == "coup") { noterRetardCoup(res); noterCoupArme(res) }   // 3.518, 3.525
 }
 internal fun gestesTexte(p: android.content.SharedPreferences, k: String): String {
     val l = listOf("coup" to "coup simple", "double" to "double coup", "rotation" to "rotation").mapNotNull { (t, nom) ->

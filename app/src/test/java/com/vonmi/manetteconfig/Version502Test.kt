@@ -373,3 +373,16 @@ class Version524Test {
         assertFalse(tenueLongueFrequente("111111"))
     }
 }
+
+class Version525Test {
+    @Test
+    fun lArmementSuffitQuandIlCouvreLesCoups() {
+        val h = historiqueArmesDepart(41L, 6L)
+        assertEquals(20, h.length)
+        assertTrue(armementSuffit(h, 3, 26))
+        assertFalse(armementSuffit(h, 10, 26))
+        assertFalse(armementSuffit(historiqueArmesDepart(30L, 24L), 3, 26))
+        assertEquals("", historiqueArmesDepart(10L, 5L))
+        assertFalse(armementSuffit("1111111111111111", 0, 20))
+    }
+}

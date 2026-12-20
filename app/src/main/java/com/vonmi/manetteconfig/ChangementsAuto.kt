@@ -518,6 +518,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     // 3.511 : pendant la règle du premier coup, seul un second coup dans l'écart du double coup peut être anticipé
     val doubleEnVue = coupActif[st] && maintenant - coupFinA[st] < coupDoubleMs() && getSharedPreferences("etat", Context.MODE_PRIVATE).contains("sCoup2_${scufProfile}_$st")
     if ((coupActif[st] && !doubleEnVue) || !anticipationActive() || prudenceVisee(st)) return
+    if (!doubleEnVue && armementSuffitIci()) return   // 3.525 : l'armement suffit dans ce pack
     // 3.502 : seuil par direction : on regarde d'abord si le départ est assez rapide pour le plus bas des seuils possibles
     // 3.506 : ou si le stick part si vite qu'il passera ce seuil dans la moitié du délai (annoncé dès 25 %)
     val dansDelai = departRepos[st] != 0L && maintenant - departRepos[st] <= delaiAnticipation()
@@ -1768,7 +1769,10 @@ private fun MainActivity.verifierInactivite() {
         gachetteLongue[i] = false; gachetteDouble[i] = false; gachetteVite[i] = false; gachetteMi[i] = false }
     val sec = "${delaiInactivite() / 1000} s sans toucher la manette : réglage de base"
     // 3.510 : le stick droit reprend le coup armé plutôt que sa base (pas de double écriture au mouvement suivant)
-    for (st in 0..1) prefs.getString("sRetour_${pr}_$st", null)?.let { b -> val arme = if (st == 1) regleArmement()?.takeIf { stickAmplitude[1] < 0.2f } else null; demanderStick(st, arme ?: b, if (arme != null) "$sec (coup armé)" else sec) }
+    // 3.525 : la règle en place porte déjà le coup armé (ou son bord, courbe mixte) : rien à écrire sur le stick droit
+    val dejaArme = estArme()
+    for (st in 0..1) prefs.getString("sRetour_${pr}_$st", null)?.let { b -> if (st == 1 && dejaArme) return@let
+        val arme = if (st == 1) regleArmement()?.takeIf { stickAmplitude[1] < 0.2f } else null; demanderStick(st, arme ?: b, if (arme != null) "$sec (coup armé)" else sec) }
     for (c in 0..1) prefs.getString("gRetour_${pr}_$c", null)?.let { demanderAction(c, it, sec) }
 }
 
