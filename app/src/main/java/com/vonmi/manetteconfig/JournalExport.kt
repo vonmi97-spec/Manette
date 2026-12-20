@@ -60,6 +60,7 @@ internal fun MainActivity.texteExportJournal(): String {
         val regles = reglesDuProfil(prefs.all, pr)
         sb.append(if (regles.isEmpty()) "aucune\n" else regles.joinToString("\n", postfix = "\n"))
     }
+    sb.append("\n--- Coup anticipé (bilan par jeu) ---\n").append(bilanAnticipationTexte()).append('\n')
     sb.append("\n--- Statistiques (total, dernière minute) ---\n")
     val tri = statsTotal.entries.sortedByDescending { it.value }
     sb.append(if (tri.isEmpty()) "aucune\n" else tri.joinToString("\n", postfix = "\n") { (cle, n) -> "$cle : $n, ${parMinute(cle)}/min" })

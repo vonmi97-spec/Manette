@@ -146,7 +146,7 @@ internal fun MainActivity.sendCurve(read: Int, side: Int, pts: List<Pair<Int, In
     val args = mutableListOf(scufProfile, side, pts.size)
     pts.forEach { args.add(it.first); args.add(it.second) }
     scuf.send(ScufProtocol.read(read + 1, *args.toIntArray()))
-    scuf.send(ScufProtocol.read(read, scufProfile, side))
+    if (!ecritureEclair) scuf.send(ScufProtocol.read(read, scufProfile, side))   // 3.491 : coup anticipé, pas de relecture
 }
 
 internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
@@ -159,7 +159,7 @@ internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
     envoiMs[cle] = System.currentTimeMillis()
     val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
     scuf.send(ScufProtocol.read(read + 1, *args))
-    scuf.send(ScufProtocol.read(read, scufProfile, side))
+    if (!ecritureEclair) scuf.send(ScufProtocol.read(read, scufProfile, side))
 }
 
 /** Remet dans la manette un réglage sauvegardé avant les modes (« clé=octets » ou « poll=n »). */

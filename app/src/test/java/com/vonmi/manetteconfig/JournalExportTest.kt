@@ -67,4 +67,16 @@ class JournalExportTest {
         assertEquals(ANTICIP_MS_MIN, delaiAppris(listOf(10L, 20L, 30L)))
         assertEquals(ANTICIP_MS_MAX, delaiAppris(listOf(300L, 400L)))
     }
+
+    @Test
+    fun lesHabitudesEtLesEnchainementsNeComptentQueQuandCestNet() {
+        val m = lireComptes("nba2k26:tir_ultraprecis__fin|10;nba2k26:nba_crossover|2")
+        assertEquals(2, m.size)
+        assertEquals("nba2k26:tir_ultraprecis__fin", habitudeNette(m))
+        assertEquals("pas assez de coups", null, habitudeNette(mapOf("a" to 8, "b" to 1)))
+        assertEquals("pas assez net", null, habitudeNette(mapOf("a" to 8, "b" to 6)))
+        assertEquals("a", habitudeNette(mapOf("a" to 7, "b" to 2), CHAINE_MIN, 0.7))
+        assertEquals(m, lireComptes(ecrireComptes(m)))
+        assertEquals("tir_ultraprecis", nomCourt("nba2k26:tir_ultraprecis__fin"))
+    }
 }

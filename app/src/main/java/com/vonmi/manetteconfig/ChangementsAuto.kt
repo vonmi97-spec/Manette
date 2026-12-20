@@ -292,7 +292,12 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             // 3.489 : la direction finale corrige tout de suite une direction mal devinée (le coup rapide passe avant toute autre écriture)
             val bonneDirection = if (confirme && s == 1) confirmerAnticipation(s) else true
             anticipe[s] = false
-            if (confirme) { if (s == 1) apprendreCoup(maintenant - coupDepart[s], coupMax[s]); coupDeStick(s, if (bonneDirection) "" else " (direction corrigée)") }
+            if (confirme) {
+                if (s == 1) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
+                val finale = if (s == 1) regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, s) else null
+                coupDeStick(s, if (bonneDirection) "" else " (direction corrigée)")
+                if (s == 1) retenirCoup(finale, gachetteTenue[0], gachetteTenue[1])
+            }
             coupMax[s] = 0f
             coupPic[s] = false; coupDepart[s] = maintenant
         } else if (a > coupMax[s]) coupMax[s] = a
@@ -358,7 +363,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
         if (departRepos[st] != 0L) dernierMontee[st] = if (passe40[st] != 0L) passe40[st] - departRepos[st] else -1L
         departRepos[st] = 0L; passe40[st] = 0L; return
     }
-    if (departRepos[st] == 0L) departRepos[st] = maintenant
+    if (departRepos[st] == 0L) { departRepos[st] = maintenant; preparerLienRapide() }
     if (passe40[st] == 0L && a >= ANTICIPATION_SEUIL) passe40[st] = maintenant
     if (anticipe[st]) {
         // Le stick reste loin du centre : c'était un mouvement de caméra, pas un coup rapide
@@ -375,6 +380,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     coupSecteur[st] = secteurStick(dx, dy); coupDiagonale[st] = diagonaleStick(dx, dy)
     val regle = regleCoup(prefs, pr, st) ?: return
     anticipe[st] = true; anticipeA[st] = maintenant; anticipeRegle[st] = regle
+    passeDroit = true
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
     demanderStick(st, regle, "coup rapide anticipé ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick droit".replace("  ", " "))
 }
@@ -402,10 +408,13 @@ private fun MainActivity.confirmerAnticipation(st: Int): Boolean {
     noterBilan(true)
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val finale = regleCoup(prefs, scufProfile, st)
-    return finale == null || finale == anticipeRegle[st]
+    val juste = finale == null || finale == anticipeRegle[st]
+    compterAnticipation(if (juste) "J" else "C")
+    return juste
 }
 
 private fun MainActivity.noterBilan(confirme: Boolean) {
+    if (!confirme) compterAnticipation("A")
     if (!reglageAutoActif()) return
     bilanAnticipation.addLast(confirme)
     if (bilanAnticipation.size < ANTICIP_FENETRE) return
@@ -574,6 +583,7 @@ private fun MainActivity.suiviGachettesSeules() {
             if (s == 1) apresTir()
             prefs.getString("tient_${pr}_$s", null)?.let { demanderAction(1 - s, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
             for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
+            predireHabitude(s)
         } else if (lachee) {
             gachetteTenue[s] = false
             gachetteLachee(s)
@@ -815,7 +825,8 @@ internal fun MainActivity.appliquerVoulues() {
     val now = System.currentTimeMillis()
     // Des changements qui s'enchaînent (deux demandes en attente, ou le dernier changement date de moins de 2 s) : lien Bluetooth rapide, remis en équilibré 2 s après le dernier
     if (scuf.ready && (fileAuto.taille >= 2 || now - dernierAuto < 2000L)) scuf.lienRapide()
-    val attente = pauseAutoMs() - (now - dernierAuto)
+    val attente = if (passeDroit) 0L else pauseAutoMs() - (now - dernierAuto)
+    passeDroit = false
     if (attente > 0) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, attente); return }
     // La manette doit avoir fini d'écrire le changement précédent (1,5 s d'attente au plus, au cas où l'envoi resterait bloqué)
     if (!scuf.inactif() && now - dernierAuto < 1500L) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 40); return }
@@ -837,7 +848,8 @@ internal fun MainActivity.appliquerVoulues() {
             }
             dernierAuto = now
             noterJournal(if (d.side == 0) "Stick gauche" else "Stick droit", d.raison, rg.reglage?.nom ?: rg.action, true)
-            actionStickAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
+            ecritureEclair = d.raison.startsWith("coup rapide anticipé") || d.raison.startsWith("coup prévu") || d.raison.startsWith("enchaînement prévu")
+            try { actionStickAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id) } finally { ecritureEclair = false }
         } else {
             val rg = regleGachetteDe(d.id, d.side)
             val derniere = prefs.getString("valeurGachette_${pr}_${d.side}", null)
@@ -1432,6 +1444,8 @@ internal fun MainActivity.journalEtReglesViews(): List<View> {
         else journalAuto.joinToString("\n") { e -> "${e.heure} · ${e.element} → ${e.cible} (${e.raison})${if (e.ecrit) "" else " · rien écrit"}" }
     v.add(rep("📜 Journal des changements automatiques (${journalAuto.size})", listOf(body(lignes),
         Button(this).apply { text = "Actualiser"; setOnClickListener { rebuildKeepScroll() } },
+        body("⚡ Coup anticipé, bilan par jeu :\n" + bilanAnticipationTexte()),
+        Button(this).apply { text = "Oublier ce que le coup anticipé a appris"; setOnClickListener { effacerApprentissageAnticipation(); rebuildKeepScroll() } },
         Button(this).apply { text = "💾 Enregistrer le journal en fichier (${journalExport.size} lignes)"; setOnClickListener { enregistrerJournal() } },
         Button(this).apply { text = "📤 Envoyer le journal en texte"; setOnClickListener { partagerJournal() } },
         Button(this).apply { text = "📋 Copier le journal complet"; setOnClickListener { copierJournal() } },
