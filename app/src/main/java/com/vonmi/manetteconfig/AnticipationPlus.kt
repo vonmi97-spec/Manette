@@ -122,6 +122,7 @@ internal fun MainActivity.texteLiaisonPlus(): String {
         (if (scuf.tramesSansReponse > 0) ", ${scuf.tramesSansReponse} envois, ${scuf.msSansReponse / scuf.tramesSansReponse} ms en moyenne" else "") + ", $pertesSansReponse perdus")
     if (fluxRapideN + fluxEqN > 0) l.add("Mesures du stick : toutes les ${if (fluxRapideN > 0) fluxRapideMs * 10 / fluxRapideN / 10.0 else "-"} ms (lien rapide, $fluxRapideN) · ${if (fluxEqN > 0) fluxEqMs * 10 / fluxEqN / 10.0 else "-"} ms (équilibré, $fluxEqN)" +
         if (fluxPlusRapide(fluxRapideN, fluxRapideMs, fluxEqN, fluxEqMs)) " : lien rapide gardé en jeu" else "")
+    texteEcritures515()?.let { l.add(it) }
     return l.joinToString("\n")
 }
 

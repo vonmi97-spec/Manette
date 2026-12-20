@@ -203,17 +203,21 @@ private val captureListe = ArrayList<TramePrete>()
 /** Réglage du stick droit écrit directement, en attente de sa demande normale : les autres écritures ne touchent pas à ce stick. */
 internal var stickDroitDirect: String? = null
 
+private var captureStick = true
+private var captureCote = 1
 private fun capturer(cle: String, side: Int, read: Int, attendu: ByteArray, trame: ByteArray) {
-    if (captureCoup != null && side == 1 && read in STICK_CODES) captureListe.add(TramePrete(cle, attendu.copyOf(), trame))
+    if (captureCoup != null && side == captureCote && (read in STICK_CODES) == captureStick) captureListe.add(TramePrete(cle, attendu.copyOf(), trame))
 }
+/** 3.515 : clé des trames prêtes d'un réglage (stick droit : la même qu'avant, pour garder celles déjà enregistrées). */
+internal fun cleTrames(stick: Boolean, cote: Int, regle: String, pr: Int): String = if (stick && cote == 1) "$regle@$pr" else "${if (stick) "s" else "t"}$cote:$regle@$pr"
 internal val STICK_CODES = setOf(0x63, 0x11, 0x13)
 
-internal fun commencerCapture(regle: String) { captureCoup = regle; captureListe.clear() }
+internal fun commencerCapture(regle: String, stick: Boolean = true, cote: Int = 1) { captureCoup = regle; captureStick = stick; captureCote = cote; captureListe.clear() }
 internal fun MainActivity.finirCapture() {
     val r = captureCoup ?: return
     captureCoup = null
     if (captureListe.isNotEmpty()) {
-        val k = "$r@$scufProfile"; tramesPretes[k] = captureListe.toList()
+        val k = cleTrames(captureStick, captureCote, r, scufProfile); tramesPretes[k] = captureListe.toList()
         // 3.512 : gardées aussi dans le téléphone, pour être prêtes dès le premier coup après un redémarrage de l'appli
         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("trames_$k", captureListe.joinToString(";") { "${it.cle}|${hexa(it.attendu)}|${hexa(it.trame)}" }).apply()
     }
@@ -255,6 +259,22 @@ internal fun MainActivity.ecrireDirect(regle: String): Boolean {
     return true
 }
 
+/** 3.515 : écriture directe d'un réglage quelconque (stick ou gâchette) dont les blocs sont prêts ; le calcul qui suit ne renvoie rien s'il trouve la même chose. */
+internal fun MainActivity.ecrireDirectCible(stick: Boolean, cote: Int, regle: String): Boolean {
+    if (!scuf.ready || !ecritureDirecteToutActive()) return false
+    val l = tramesDe(cleTrames(stick, cote, regle, scufProfile)) ?: return false
+    val sr = ecritureSansReponseActive() && scuf.sansReponsePossible()
+    var envoye = false
+    for (t in l) {
+        if (dejaEnvoye(dernierEnvoi[t.cle], t.attendu)) continue
+        dernierEnvoi[t.cle] = t.attendu.copyOf(); envoiMs[t.cle] = System.currentTimeMillis(); attenteVerif.remove(t.cle)
+        scuf.send(t.trame, sansReponse = sr, suivi = ecritureEclair && stick && cote == 1, enTete = ecritureEclair); envoye = true
+        if (sr) verifierPlusTardPublic(t.cle, t.attendu)
+    }
+    if (envoye) directesAutres++
+    return true
+}
+
 internal fun MainActivity.ecritureSansReponseActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("sansReponse", true)
 // 3.510 : tous les changements automatiques (ecritureMinimale), plus seulement les gestes anticipés
 private fun MainActivity.envoiSansReponse(): Boolean = (ecritureEclair || ecritureMinimale) && ecritureSansReponseActive() && scuf.sansReponsePossible()
@@ -267,6 +287,8 @@ internal fun MainActivity.verifierPlusTardPublic(cle: String, attendu: ByteArray
 }
 
 private fun MainActivity.verifierPlusTard(cle: String, read: Int, side: Int, attendu: ByteArray, essai: Int = 0) {
+    // 3.515 : relectures espacées (une sur cinq après 200 écritures vérifiées sans perte)
+    if (essai == 0 && !relireMaintenant()) { attenteVerif.remove(cle); return }
     attenteVerif[cle] = attendu.copyOf()
     val pr = scufProfile
     main.postDelayed({
@@ -286,8 +308,9 @@ internal fun MainActivity.controlerSansReponse(cle: String, payload: ByteArray) 
     if ((lectureDemandee[cle] ?: 0L) < (envoiMs[cle] ?: 0L)) return
     attenteVerif.remove(cle)
     val lu = if (payload.size > 3) payload.copyOfRange(3, payload.size) else return
-    if (lu.size >= attendu.size && lu.copyOf(attendu.size).contentEquals(attendu)) return
+    if (lu.size >= attendu.size && lu.copyOf(attendu.size).contentEquals(attendu)) { noterVerification(true); return }
     dernierEnvoi.remove(cle)
+    noterVerification(false)
     pertesSansReponse++
     noterJournal("Liaison", "écriture sans réponse perdue ($pertesSansReponse)", cle, false)
     if (pertesSansReponse >= 3 && ecritureSansReponseActive()) {

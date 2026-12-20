@@ -185,6 +185,9 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(switchRow("Coup anticipé : le réglage du coup rapide arrive pendant le geste, dès que le stick droit part vite (sinon il arrive après)", anticipationActive()) { c -> prefs.edit().putBoolean("coupAnticipe", c).apply() })
     v.add(switchRow("Armement : quand les 8 coups rapides mènent à la même technique, elle est en place d'avance au repos (aucune attente au moment du coup)", armementActif()) { c -> prefs.edit().putBoolean("armement", c).apply() })
     v.add(switchRow("Courbe mixte : au repos, la règle du stick gauche garde son centre et prend le bord du coup armé (au lieu d'être remplacée par lui)", courbeMixteActive()) { c -> prefs.edit().putBoolean("courbeMixte", c).apply() })
+    v.add(switchRow("Coup couvert par le bord : avec la courbe mixte, rien n'est écrit au moment d'un coup simple quand le stick porte déjà son bord", coupParBordActif()) { c -> prefs.edit().putBoolean("coupParBord", c).apply() })
+    v.add(switchRow("Écriture directe pour tous les changements : les blocs déjà calculés d'un réglage partent tout de suite, avant le calcul", ecritureDirecteToutActive()) { c -> prefs.edit().putBoolean("directeTout", c).apply() })
+    v.add(switchRow("Bord de la gâchette : la base de L2 et R2 porte la courbe « mi-course » au milieu et « écrasée » en fin de course (même objectif et même course)", bordGachetteActif()) { c -> prefs.edit().putBoolean("bordGachette", c).apply() })
     v.add(switchRow("Armement aussi par-dessus les règles du stick gauche (poussé, relâché) quand elles ont le même objectif : le coup est prêt même en dribble", armementSurContexteActif()) { c -> prefs.edit().putBoolean("armementContexte", c).apply() })
     v.add(switchRow("Écriture sans réponse : les gestes anticipés partent sans attendre l'accusé de la manette (relus ensuite, coupé tout seul après 3 pertes)", ecritureSansReponseActive()) { c -> prefs.edit().putBoolean("sansReponse", c).apply(); if (c) pertesSansReponse = 0 })
     v.add(switchRow("Bord du coup : au-delà de 80 %, la base du stick droit prend la sensibilité du coup rapide le plus joué (le pic du geste est juste même sans écriture)", bordCoupActif()) { c -> prefs.edit().putBoolean("bordCoup", c).apply() })
@@ -680,7 +683,11 @@ private fun MainActivity.coupDeStick(st: Int, precision: String = "") {
     val jeton = ++coupJetonPublic[st]
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
     val quoi = if (double) "double coup rapide" else "coup rapide ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}"
-    demanderStick(st, regle, "$quoi${if (gachetteTenue[0] && prefs.contains("sCoupL2_${pr}_$st")) " (L2 tenue)" else ""} sur le stick $nom$precision".replace("  ", " "))
+    val texteCoup = "$quoi${if (gachetteTenue[0] && prefs.contains("sCoupL2_${pr}_$st")) " (L2 tenue)" else ""} sur le stick $nom$precision".replace("  ", " ")
+    // 3.515 : coup simple déjà couvert par le bord de la courbe mixte : rien n'est écrit (ni le coup, ni le retour)
+    coupParBord[st] = st == 1 && !double && coupParBordActif() && courbeMixteActive() && bordActuel == regle
+    if (coupParBord[st]) { coupsCouverts++; noterJournal("Stick droit", texteCoup, "déjà dans le bord de la courbe : rien écrit", false) }
+    else demanderStick(st, regle, texteCoup)
     prefs.getString("sCoupAutre_${pr}_${1 - st}", null)?.let { coupCroise[1 - st] = true; demanderStick(1 - st, it, "coup rapide sur le stick $nom (autre stick)") }
     finCoupIntelligente(st, jeton, maintenant, nom)
 }
@@ -715,8 +722,8 @@ private fun MainActivity.finCoupIntelligente(st: Int, jeton: Int, debut: Long, n
         val minimum = if (st == 1 && retourPorteLeCoup()) minOf(tempoCoup(4).toLong(), RETOUR_MIXTE_MS) else tempoCoup(4).toLong()
         if (maintenant - debut < minimum || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
         val avait = coupActif[st]
-        coupActif[st] = false; coupDouble[st] = false; rotationCourante[st] = -1
-        if (avait) retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
+        coupActif[st] = false; coupDouble[st] = false; rotationCourante[st] = -1; val parBord = coupParBord[st]; coupParBord[st] = false
+        if (avait && !parBord) retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
         if (coupCroise[1 - st]) { coupCroise[1 - st] = false; retourStick(1 - st)?.let { demanderStick(1 - st, it, "fin du coup rapide (autre stick)") } }
     }, 50L)
 }
@@ -877,7 +884,7 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     for (source in ordreSources(prefs, "ordreStick", SOURCES_STICK.map { it.first })) {
         val r = when (source) {
             "fond" -> if (stickAFond[st]) prefs.getString("sFond_${pr}_$st", null) else null
-            "coup" -> if (coupActif[st]) regleCoup(prefs, pr, st) else null
+            "coup" -> if (coupActif[st] && !coupParBord[st]) regleCoup(prefs, pr, st) else null
             "croise" -> if (coupCroise[st]) prefs.getString("sCoupAutre_${pr}_$st", null) else null
             "apresTir" -> if (apresTirActif[st]) prefs.getString("sApresTir_${pr}_$st", null) else null
             "stable" -> if (stableActif[st]) prefs.getString("sStable_${pr}_$st", null) else null
@@ -1084,7 +1091,8 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
         saveState(); verifSilencieuse = true
         ecritureMinimale = raison != null
         if (side == 1) stickDroitDirect = null
-        if (side == 1 && raison != null && jeu != null) commencerCapture(cleStick(jeu.id, reglage) + suffixeBord(cleStick(jeu.id, reglage)))
+        if (raison != null && jeu != null) commencerCapture(cleStick(jeu.id, reglage) + (if (side == 1) suffixeBord(cleStick(jeu.id, reglage)) else ""), true, side)
+        if (raison == null) oublierTramesPretes()
         try { applyLayers() } finally { ecritureMinimale = false; finirCapture() }
     }
     dernierChangementStick = "${if (side == 0) "stick gauche" else "stick droit"} → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "") + (capuchonHauteur(pr, side)?.let { " [stick $it]" } ?: "")
@@ -1175,12 +1183,14 @@ internal fun MainActivity.appliquerVoulues() {
             // 3.507 : aussi l'armement, la correction en vol, la rotation anticipée et le rythme (aucune relecture après l'envoi)
             ecritureEclair = RAISONS_ECLAIR.any { d.raison.startsWith(it) }
             if (d.side == 1 && d.raison.startsWith("coup rapide anticipé") && sortieCoup == 0L) { ecritureCoupDemandee = true; sortieCoup = System.currentTimeMillis() }
+            // 3.515 : écriture directe pour tous les changements (blocs déjà calculés pour ce réglage)
+            if (rg.jeu != null) ecrireDirectCible(true, d.side, d.id + (if (d.side == 1) suffixeBord(d.id) else ""))
             try { actionStickAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id) } finally { ecritureEclair = false }
         } else {
             val rg = regleGachetteDe(d.id, d.side)
             val derniere = prefs.getString("valeurGachette_${pr}_${d.side}", null)
             if (!scuf.ready || rg == null || (prefs.getString("actionGachette_${pr}_${d.side}", null) == rg.action && (derniere == null || derniere == d.id))) continue
-            if (prefs.getString("sigGachette_${pr}_${d.side}", null) == signatureGachette(d.side, rg.action, rg.jeu?.id, rg.reglage?.id)) {
+            if (prefs.getString("sigGachette_${pr}_${d.side}", null) == signatureGachette(d.side, rg.action, rg.jeu?.id, rg.reglage?.id) + suffixeGachette(d.side, d.id)) {
                 prefs.edit().putString("valeurGachette_${pr}_${d.side}", d.id).apply()
                 dernierChangementGachette = "${if (d.side == 0) "L2" else "R2"} → ${rg.reglage?.nom ?: rg.action} à ${heure()} (${d.raison}, réglage identique : rien écrit)"
                 noterJournal(if (d.side == 0) "L2" else "R2", d.raison, rg.reglage?.nom ?: rg.action, false)
@@ -1188,6 +1198,7 @@ internal fun MainActivity.appliquerVoulues() {
             }
             dernierAuto = now
             noterJournal(if (d.side == 0) "L2" else "R2", d.raison, rg.reglage?.nom ?: rg.action, true)
+            if (rg.jeu != null) ecrireDirectCible(false, d.side, d.id + suffixeGachette(d.side, d.id))
             actionGachetteAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id)
         }
         if (!fileAuto.estVide()) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, pauseAutoMs()) }
@@ -1222,7 +1233,8 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
     }
     // Course et courbe choisies pour cette action dans le catalogue de l'appli (profilGachette) : celles du jeu s'il y en a un, sinon celles de l'action ; « à fond » garde celles de son objectif
     val profil = reglage?.profil ?: profilGachette(jeu?.id ?: "", side, a.id)
-    prefs.edit().putString("sigGachette_${pr}_$side", signatureGachette(side, a.id, jeuId, reglageId)).apply()
+    val valeurG = if (jeu != null) "${jeu.id}:${reglage?.id ?: "base"}" else a.id
+    prefs.edit().putString("sigGachette_${pr}_$side", signatureGachette(side, a.id, jeuId, reglageId) + suffixeGachette(side, valeurG)).apply()
     // Place automatique de la courbe selon l'objectif de l'action (précis plus bas, réactif plus haut), répartie entre les couches et appliquée aux points
     val placeTotale = hauteurPour(a.objectif)
     val (seq, pts) = if (profil != null) profil.formes to pointsPlaces(profil.formes, placeTotale) else combinaisonPlacee(a.objectif, placeTotale)
@@ -1280,14 +1292,17 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
         .putString("presetNom_${pr}_t$side", nom).apply()
     if (raison == null && jeu != null && jeu.id !in JEUX_MENUS_COMPLETS) sansReglesIdentiquesGachette(pr, side)
     trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
-    saveTrigPreset(side, pts)
+    // 3.515 : bord de la gâchette (mi-course au milieu, écrasée en fin de course)
+    saveTrigPreset(side, avecBordGachette(side, valeurG, pts))
     val liste = savedPresets(false); liste.removeAll { it.first == nom }
     liste.add(nom to pts); storePresets(false, liste)
     presetSel.remove("t$side")
     if (!sansEcriture) {
         saveState(); verifSilencieuse = true
         ecritureMinimale = raison != null
-        try { applyLayers() } finally { ecritureMinimale = false }
+        if (raison != null && jeu != null) commencerCapture(valeurG + suffixeGachette(side, valeurG), false, side)
+        if (raison == null) oublierTramesPretes()
+        try { applyLayers() } finally { ecritureMinimale = false; finirCapture() }
     }
     dernierChangementGachette = "$cote → $nomAff à ${heure()}" + (raison?.let { " ($it)" } ?: "")
     majInfoSuivi(true)
@@ -1624,12 +1639,12 @@ private fun MainActivity.suiviVitesseEtMiCourse(s: Int, brute: Float, lissee: Fl
         if (departDix[s] == 0L) departDix[s] = maintenant
         val ecoule = maintenant - departDix[s]
         if (!gachetteVite[s] && brute > 0.90f && ecoule < seuilRegle(4)) {
-            prefs.getString("gVite_${pr}_$s", null)?.let { gachetteVite[s] = true; gachetteMi[s] = false; demanderAction(s, it, "$nom écrasée"); noterVite(s, true) }
+            prefs.getString("gVite_${pr}_$s", null)?.let { gachetteVite[s] = true; gachetteMi[s] = false; demanderGachetteSauf(s, it, "$nom écrasée"); noterVite(s, true) }
         }
         // 3.492 : gâchette écrasée anticipée, dès qu'elle part assez vite pour arriver au bout à temps (écrite pendant l'appui)
         // 3.506 : plus d'anticipation tant qu'elle est annulée une fois sur deux ou plus (10 derniers appuis, par pack)
         if (!gachetteVite[s] && anticipationActive() && !viteEvitee(s) && ecraseeProbable(brute, ecoule, seuilRegle(4))) {
-            prefs.getString("gVite_${pr}_$s", null)?.let { gachetteVite[s] = true; viteAnticipee[s] = true; gachetteMi[s] = false; passeDroit = true; demanderAction(s, it, "$nom écrasée (anticipée)") }
+            prefs.getString("gVite_${pr}_$s", null)?.let { gachetteVite[s] = true; viteAnticipee[s] = true; gachetteMi[s] = false; passeDroit = true; demanderGachetteSauf(s, it, "$nom écrasée (anticipée)") }
         }
         // Pas allée au bout à temps : ce n'était pas une gâchette écrasée
         if (viteAnticipee[s] && brute <= 0.90f && ecoule > seuilRegle(4) + 50L) { viteAnticipee[s] = false; gachetteVite[s] = false; noterVite(s, false); retourGachette(s)?.let { demanderAction(s, it, "$nom écrasée anticipée annulée") } }
@@ -1651,9 +1666,9 @@ private fun MainActivity.suiviVitesseEtMiCourse(s: Int, brute: Float, lissee: Fl
     if (lissee in seuilRegle(2) / 100f..seuilRegle(3) / 100f) {
         if (miDepuis[s] == 0L) miDepuis[s] = maintenant
         if (calme) { if (miStable[s] == 0L) miStable[s] = maintenant } else miStable[s] = 0L
-        if (maintenant - miDepuis[s] >= MI_MS) { gachetteMi[s] = true; demanderAction(s, regleMi, "$nom à mi-course") }
+        if (maintenant - miDepuis[s] >= MI_MS) { gachetteMi[s] = true; demanderGachetteSauf(s, regleMi, "$nom à mi-course") }
         else if (anticipationActive() && reglageAppris("antMi_$s") && miStable[s] != 0L && maintenant - miStable[s] >= MI_ANTICIPE_MS) {
-            gachetteMi[s] = true; miAnticipee[s] = true; passeDroit = true; demanderAction(s, regleMi, "$nom à mi-course (anticipée)")
+            gachetteMi[s] = true; miAnticipee[s] = true; passeDroit = true; demanderGachetteSauf(s, regleMi, "$nom à mi-course (anticipée)")
         }
     } else { miDepuis[s] = 0L; miStable[s] = 0L }
 }
@@ -1708,7 +1723,7 @@ private fun MainActivity.verifierInactivite() {
     if (!remiseInactiviteActive()) return
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    for (i in 0..1) { coupActif[i] = false; coupCroise[i] = false; coupDouble[i] = false; stickDirection[i] = -1; stableActif[i] = false; apresTirActif[i] = false
+    for (i in 0..1) { coupActif[i] = false; coupParBord[i] = false; coupCroise[i] = false; coupDouble[i] = false; stickDirection[i] = -1; stableActif[i] = false; apresTirActif[i] = false
         gachetteLongue[i] = false; gachetteDouble[i] = false; gachetteVite[i] = false; gachetteMi[i] = false }
     val sec = "${delaiInactivite() / 1000} s sans toucher la manette : réglage de base"
     // 3.510 : le stick droit reprend le coup armé plutôt que sa base (pas de double écriture au mouvement suivant)

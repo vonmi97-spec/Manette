@@ -262,3 +262,32 @@ class Version514Test {
         assertEquals(50L, REGROUPEMENT_MS)
     }
 }
+
+class Version515Test {
+    @Test
+    fun lesRelecturesSEspacentApresDeuxCentsReussites() {
+        assertTrue(relireEcriture(199, 3))
+        assertFalse(relireEcriture(200, 3))
+        assertTrue(relireEcriture(200, 5))
+    }
+
+    @Test
+    fun laGachetteMixtePrendLaMiCourseEtLEcrasee() {
+        val base = (0..10).map { it * 10 to it * 10 }
+        val mi = (0..10).map { it * 10 to it * 5 }
+        val vite = (0..10).map { it * 10 to 100 }
+        val r = courbeGachetteMixte(base, mi, vite, 30, 70)
+        assertEquals(10, r[1].second)
+        assertEquals(25, r[5].second)
+        assertEquals(100, r[10].second)
+        for (i in 1 until r.size) assertTrue(r[i].second >= r[i - 1].second)
+        assertEquals(base, courbeGachetteMixte(base, null, null))
+    }
+
+    @Test
+    fun lesClesDesTramesGardentCellesDuStickDroit() {
+        assertEquals("a@1", cleTrames(true, 1, "a", 1))
+        assertEquals("s0:a@1", cleTrames(true, 0, "a", 1))
+        assertEquals("t1:a@2", cleTrames(false, 1, "a", 2))
+    }
+}
