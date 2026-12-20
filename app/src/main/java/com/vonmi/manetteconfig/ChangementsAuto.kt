@@ -398,6 +398,10 @@ internal fun MainActivity.seuilDirection(d: Int): Float =
     if (d < 0) seuilAnticipation() else getSharedPreferences("etat", Context.MODE_PRIVATE).getFloat("anticipSeuil_${jeuAnticipation()}_d$d", seuilAnticipation())
 internal fun MainActivity.delaiAnticipation(): Long = getSharedPreferences("etat", Context.MODE_PRIVATE).getLong("anticipMs_${jeuAnticipation()}", ANTICIPATION_MS).coerceIn(ANTICIP_MS_MIN, ANTICIP_MS_MAX)
 
+/** 3.503 : prudence de visée (visée stabilisée, après un tir) ; pas dans FC 24, où L2 et R2 tenues accompagnent les gestes au lieu de viser. */
+internal val JEUX_SANS_PRUDENCE = setOf("fc24")
+private fun MainActivity.prudenceVisee(st: Int): Boolean = (stableActif[st] || apresTirActif[st]) && jeuAnticipation().substringBefore(".") !in JEUX_SANS_PRUDENCE
+
 private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) {
     val x = stickX[st]; val y = stickY[st]
     val px = prevX[st]; val py = prevY[st]
@@ -419,7 +423,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
         return
     }
     // 3.489 : prudence pendant la visée stabilisée et juste après un tir (le stick corrige la visée)
-    if (coupActif[st] || !anticipationActive() || stableActif[st] || apresTirActif[st]) return
+    if (coupActif[st] || !anticipationActive() || prudenceVisee(st)) return
     if (estArme()) return   // 3.501 : la technique du coup est déjà en place, rien à écrire
     // 3.502 : seuil par direction : on regarde d'abord si le départ est assez rapide pour le plus bas des seuils possibles
     if (!departRapide(a, departRepos[st], maintenant, ANTICIP_SEUIL_MIN, delaiAnticipation())) return
@@ -1792,7 +1796,7 @@ internal fun rotationEnCours(degres: Float): Int {
 }
 
 private fun MainActivity.anticiperRotation(s: Int, maintenant: Long) {
-    if (!anticipationActive() || stableActif[s] || apresTirActif[s] || maintenant - coupDepart[s] > ROTATION_MS) return
+    if (!anticipationActive() || prudenceVisee(s) || maintenant - coupDepart[s] > ROTATION_MS) return
     val k = rotationEnCours(rotationAngle[s]); if (k < 0 || k <= rotAnticipee[s] && rotAnticipee[s] % 2 == k % 2) return
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val regle = regleRotation(prefs, scufProfile, k, s) ?: return

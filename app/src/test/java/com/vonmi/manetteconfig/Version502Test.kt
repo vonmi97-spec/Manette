@@ -67,3 +67,25 @@ class Version502Test {
         assertFalse("geste trop long", finAnticipee(0.4f, 0.2f, true, 400L, 300L))
     }
 }
+
+class Version503Test {
+    @Test
+    fun lesGachettesDeFc24OntToutesLeursTechniques() {
+        for (side in 0..1) {
+            val ids = TECHNIQUES_JEUX.filter { it.jeu == "fc24" && it.element == side + 2 }.map { it.id.removePrefix("tq_") }.toSet()
+            val auto = TECHNIQUES_AUTO_GACHETTE.getValue("fc24" to side)
+            assertEquals(9, auto.size)
+            for (t in auto + listOf(TECHNIQUES_LONGUE_GACHETTE, TECHNIQUES_DOUBLE_GACHETTE, TECHNIQUES_VITE_GACHETTE, TECHNIQUES_MI_GACHETTE).map { it.getValue("fc24" to side) })
+                assertTrue("fc24 $side : $t", t in ids)
+            for (p in PACKS_CREES.filter { it.jeu == "fc24" }) for (t in ids)
+                assertTrue("tq_${t}__${p.id}", reglagesGachettesTechniquesPacks().any { it.jeu == "fc24" && it.side == side && it.id == "tq_${t}__${p.id}" })
+        }
+    }
+
+    @Test
+    fun leStickDroitDeFc24RemplitVisseeStabiliseeEtApresTir() {
+        val m = GESTES_PAR_DECLENCHEUR.toMap()
+        assertTrue(m.containsKey("sStable_PR") && m.containsKey("sApresTir_PR"))
+        assertTrue("fc24" in JEUX_SANS_PRUDENCE)
+    }
+}

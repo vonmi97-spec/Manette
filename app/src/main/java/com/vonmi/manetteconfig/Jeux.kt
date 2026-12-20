@@ -1030,6 +1030,17 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("got", 1, "tq_arc", "Visée à l'arc court (L2)", "precis"),
     TechniqueJeu("got", 1, "tq_arclong", "Visée à l'arc long, tir à la tête (L2)", "precis"),
     TechniqueJeu("got", 1, "tq_camera", "Caméra en exploration", "equilibre"),
+    // EA FC 24 (3.503) : gâchettes d'après les fiches « Aide touches » du jeu (L2 jockey / protection / gestes, R2 sprint)
+    TechniqueJeu("fc24", 2, "tq_jockey", "Jockey, défense contenue (maintenir L2)", "visee"),
+    TechniqueJeu("fc24", 2, "tq_protection", "Protection du ballon (maintenir L2)", "visee"),
+    TechniqueJeu("fc24", 2, "tq_intuitif", "Passes, tirs et lobs intuitifs (L2 + Croix, Rond, Carré, Triangle)", "tir"),
+    TechniqueJeu("fc24", 2, "tq_gestesl2", "Gestes et jongles avec L2 (maintenir L2 + stick droit)", "sprint"),
+    TechniqueJeu("fc24", 2, "tq_annuler", "Annuler l'avantage (L2 + R2)", "tir"),
+    TechniqueJeu("fc24", 3, "tq_sprint", "Sprint (maintenir R2)", "accel"),
+    TechniqueJeu("fc24", 3, "tq_sprintdose", "Sprint dosé, conduite rapide (R2 à mi-course)", "accelfin"),
+    TechniqueJeu("fc24", 3, "tq_explosif", "Sprint explosif (écraser R2)", "accelmax"),
+    TechniqueJeu("fc24", 3, "tq_dribblesprint", "Dribble au sprint, gestes en course (R2 + stick droit)", "sprint"),
+    TechniqueJeu("fc24", 3, "tq_feintepasse", "Feinte de passe à l'arrêt (maintenir R2 + Carré ou Rond, puis Croix)", "tir"),
     TechniqueJeu("got", 2, "tq_viser", "Viser à l'arc / arme à distance (maintenir L2)", "visee"),
     TechniqueJeu("got", 2, "tq_selection", "Choisir l'arme à distance ou les flèches (L2 maintenu)", "visee"),
     TechniqueJeu("got", 3, "tq_tirer", "Tirer la flèche (R2 pendant la visée)", "tir"),
@@ -1296,6 +1307,9 @@ internal val TECHNIQUES_AUTO_STICK: Map<Pair<String, Int>, List<String>> = mapOf
 
 /** Idem pour une gâchette : autre gâchette tenue, autre lâchée, stick gauche poussé, relâché, stick droit poussé, relâché, stick gauche à fond, stick droit à fond, deux sticks. */
 internal val TECHNIQUES_AUTO_GACHETTE: Map<Pair<String, Int>, List<String>> = mapOf(
+    // FC 24 (3.503) : L2 = jockey de base, protection en dribble, gestes quand le stick droit est poussé ; R2 = sprint, dosé pendant les gestes, explosif stick à fond
+    ("fc24" to 0) to "annuler jockey protection jockey gestesl2 jockey protection gestesl2 gestesl2".split(" "),
+    ("fc24" to 1) to "sprintdose sprint sprint feintepasse dribblesprint sprint explosif dribblesprint dribblesprint".split(" "),
     ("f1" to 0) to "frein_degressif frein_degressif frein_degressif frein_fort frein_degressif frein_degressif frein_degressif frein_degressif frein_degressif".split(" "),
     ("f1" to 1) to "accel_sortie accel_sortie accel_sortie accel_pleine accel_sortie accel_sortie accel_sortie accel_sortie accel_sortie".split(" "),
     ("swo" to 0) to "viser viser viser viser viser viser freinspeeder viser viser".split(" "),
@@ -1550,12 +1564,14 @@ internal val TECHNIQUES_LONGUE_STICK: Map<Pair<String, Int>, List<String>> = map
 
 /** Gâchette tenue longtemps : elle-même passe à. */
 internal val TECHNIQUES_LONGUE_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
+    ("fc24" to 0) to "protection", ("fc24" to 1) to "sprint",
     ("dav" to 1) to "tircharge", ("w3" to 1) to "signealt", ("w3" to 0) to "parade", ("kcd2" to 1) to "combo", ("kcd2" to 0) to "parade",
     ("got" to 1) to "posture", ("cp2077" to 1) to "forte", ("horizon" to 1) to "tir", ("horizon" to 0) to "arc"
 )
 
 /** Gâchette tapée deux fois : elle-même passe à (parades au bon moment, tir bref). */
 internal val TECHNIQUES_DOUBLE_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
+    ("fc24" to 0) to "intuitif", ("fc24" to 1) to "feintepasse",
     ("w3" to 0) to "contre", ("kcd2" to 0) to "paradeparfaite", ("dav" to 1) to "hanche", ("horizon" to 1) to "lourde", ("cp2077" to 0) to "bloquer"
 )
 
@@ -1611,12 +1627,14 @@ internal val TECHNIQUES_APRES_TIR: Map<Pair<String, Int>, String> = mapOf(
 
 /** Gâchette écrasée d'un coup (3.456) : freinage d'urgence et accélération pleine dans F1, parade parfaite et contre au bon moment, tir sec. */
 internal val TECHNIQUES_VITE_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
+    ("fc24" to 0) to "intuitif", ("fc24" to 1) to "explosif",
     ("f1" to 0) to "frein_fort", ("f1" to 1) to "accel_pleine", ("kcd2" to 0) to "paradeparfaite", ("w3" to 0) to "contre",
     ("cp2077" to 1) to "tirer", ("swo" to 1) to "tirer"
 )
 
 /** Gâchette tenue à mi-course (3.456) : trail braking et sortie de virage dans F1, arc à moitié bandé. */
 internal val TECHNIQUES_MI_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
+    ("fc24" to 0) to "jockey", ("fc24" to 1) to "sprintdose",
     ("f1" to 0) to "frein_degressif", ("f1" to 1) to "accel_sortie", ("kcd2" to 0) to "bander", ("horizon" to 0) to "arc", ("got" to 0) to "viser"
 )
 
@@ -1635,6 +1653,11 @@ internal val COURBES_HYBRIDES = setOf(Curve.HYB_VISEE_RETOURNEMENT, Curve.HYB_AR
  * (viser fin et se retourner, suivre un ennemi et se retourner, marcher et courir, doser et freiner fort…), sans changement automatique.
  */
 internal val HYBRIDES_TECHNIQUES: Map<Triple<String, Int, String>, Curve> = mapOf(
+    // FC 24, gâchettes (3.503) : une courbe hybride par technique
+    Triple("fc24", 2, "tq_jockey") to Curve.HYB_G_VISEE, Triple("fc24", 2, "tq_protection") to Curve.HYB_G_PRECISION, Triple("fc24", 2, "tq_intuitif") to Curve.HYB_G_TIR,
+    Triple("fc24", 2, "tq_gestesl2") to Curve.HYB_G_SPRINT, Triple("fc24", 2, "tq_annuler") to Curve.HYB_G_FOND,
+    Triple("fc24", 3, "tq_sprint") to Curve.HYB_G_PROGRESSIF, Triple("fc24", 3, "tq_sprintdose") to Curve.HYB_G_PRECISION, Triple("fc24", 3, "tq_explosif") to Curve.HYB_G_FOND,
+    Triple("fc24", 3, "tq_dribblesprint") to Curve.HYB_G_SPRINT, Triple("fc24", 3, "tq_feintepasse") to Curve.HYB_G_TIR,
     // Tireurs : visée fine au centre, retournement rapide au bout
     Triple("cp2077", 1, "tq_pistolet") to Curve.HYB_VISEE_RETOURNEMENT, Triple("swo", 1, "tq_blaster") to Curve.HYB_VISEE_RETOURNEMENT,
     // Arcs : centre ultra-fin pour la tête, bout posé pour suivre la cible

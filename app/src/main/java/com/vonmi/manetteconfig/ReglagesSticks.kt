@@ -323,6 +323,8 @@ internal val GESTES_PAR_DECLENCHEUR = listOf(
     "sCoupDir_PR_0" to "geste_changementdirection", "sCoupDir_PR_1" to "geste_rateauarriere", "sCoupDir_PR_2" to "geste_feintecorps", "sCoupDir_PR_3" to "geste_feintecorps",
     "sCoup2_PR" to "geste_feinteavant",     // double coup rapide : feinte vers l'avant et crochet (↓ ↓)
     "sCoupL2_PR" to "geste_roulette3temps", // coup rapide avec L2 tenue : roulette en trois temps
+    // 3.503 : L2 tenue et stick droit immobile = roulette feinte de crochet (L2 + ↑ puis ←/→) ; après un appui sur R2 (sprint) = arrêt et pivot en courant
+    "sStable_PR" to "geste_roulettefeintecrochet", "sApresTir_PR" to "geste_pivot",
     // Rotations : quart de tour = passements, demi-tour = flip flap et flip flap inversé
     "sRot_PR_0" to "geste_passement", "sRot_PR_1" to "geste_passementinv", "sRot_PR_2" to "geste_elastico", "sRot_PR_3" to "geste_elasticoinv",
     // Rotations avec L2 tenue (jongles) : quart de tour = flip flap en l'air (et inversé), demi-tour = tour du monde, T. autour du monde
