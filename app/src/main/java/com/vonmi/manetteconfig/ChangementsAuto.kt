@@ -171,6 +171,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val v = ArrayList<View>()
     v.add(label("⏱️ Tempo du coup rapide (tous les jeux)"))
+    v.add(switchRow("Coup anticipé : le réglage du coup rapide arrive pendant le geste, dès que le stick droit part vite (sinon il arrive après)", anticipationActive()) { c -> prefs.edit().putBoolean("coupAnticipe", c).apply() })
     for (i in TEMPO_COUP.indices) {
         val t = TEMPO_COUP[i]
         v.add(if (t.unite == "ms") sliderSecondes(t.nom, t.min, t.max, tempoCoup(i)) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() }
@@ -282,15 +283,61 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
     for (s in 0..1) {
         val a = brute[s]
         suiviRotation(s, a, maintenant)
+        if (s == 1) suiviAnticipation(s, a, maintenant)
         if (a < 0.2f) {
             // Rotation (quart de tour, demi-tour) : elle passe avant le coup rapide quand le stick a tourné
-            if (rotationFinie(s, maintenant)) { coupPic[s] = false; coupDepart[s] = maintenant; coupMax[s] = 0f; continue }
-            if (coupPic[s] && maintenant - coupDepart[s] < coupGesteMs()) { if (s == 1) apprendreCoup(maintenant - coupDepart[s], coupMax[s]); coupDeStick(s) }
+            if (rotationFinie(s, maintenant)) { anticipe[s] = false; coupPic[s] = false; coupDepart[s] = maintenant; coupMax[s] = 0f; continue }
+            val confirme = coupPic[s] && maintenant - coupDepart[s] < coupGesteMs()
+            if (anticipe[s] && !confirme) annulerAnticipation(s, "coup anticipé annulé : pas de coup rapide")
+            anticipe[s] = false
+            if (confirme) { if (s == 1) apprendreCoup(maintenant - coupDepart[s], coupMax[s]); coupDeStick(s) }
             coupMax[s] = 0f
             coupPic[s] = false; coupDepart[s] = maintenant
         } else if (a > coupMax[s]) coupMax[s] = a
         if (a >= 0.2f && a > coupSeuil() - 0.001f) { if (!coupPic[s]) { coupSecteur[s] = secteurStick(stickX[s], stickY[s]); coupDiagonale[s] = diagonaleStick(stickX[s], stickY[s]) }; coupPic[s] = true }
     }
+}
+
+/*
+ * Coup anticipé (3.486) : le réglage du coup rapide arrivait après le geste (l'appli attendait le retour du stick au centre, puis l'écriture prend
+ * 0,25 à 0,3 s), il ne servait donc qu'au geste suivant. Maintenant, dès que le stick droit part vite du centre (plus de 40 % en moins de 0,12 s),
+ * la direction est déjà connue : le réglage de cette direction est écrit tout de suite, pendant le geste. Si ce n'était pas un coup rapide
+ * (le stick reste loin du centre plus longtemps que le geste, ou revient sans aller jusqu'au seuil), le stick reprend son réglage.
+ */
+internal const val ANTICIPATION_SEUIL = 0.40f
+internal const val ANTICIPATION_MS = 120L
+internal val anticipe = BooleanArray(2)
+private val departRepos = LongArray(2)
+private val anticipeA = LongArray(2)
+
+/** Le stick part-il assez vite du centre pour annoncer un coup rapide ? (fonction pure, testée) */
+internal fun departRapide(amplitude: Float, depuis: Long, maintenant: Long): Boolean =
+    depuis != 0L && amplitude >= ANTICIPATION_SEUIL && maintenant - depuis <= ANTICIPATION_MS
+
+internal fun MainActivity.anticipationActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("coupAnticipe", true)
+
+private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) {
+    if (a < 0.2f) { departRepos[st] = 0L; return }
+    if (departRepos[st] == 0L) departRepos[st] = maintenant
+    if (anticipe[st]) {
+        // Le stick reste loin du centre : c'était un mouvement de caméra, pas un coup rapide
+        if (maintenant - anticipeA[st] > coupGesteMs()) { anticipe[st] = false; annulerAnticipation(st, "coup anticipé annulé : simple mouvement") }
+        return
+    }
+    if (coupActif[st] || !anticipationActive() || !departRapide(a, departRepos[st], maintenant)) return
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val pr = scufProfile
+    if (!aUnCoupRapide(prefs, pr, st)) return
+    coupSecteur[st] = secteurStick(stickX[st], stickY[st]); coupDiagonale[st] = diagonaleStick(stickX[st], stickY[st])
+    val regle = regleCoup(prefs, pr, st) ?: return
+    anticipe[st] = true; anticipeA[st] = maintenant
+    val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
+    demanderStick(st, regle, "coup rapide anticipé ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick droit".replace("  ", " "))
+}
+
+private fun MainActivity.annulerAnticipation(st: Int, raison: String) {
+    if (coupActif[st]) return
+    retourStick(st)?.let { demanderStick(st, it, raison) }
 }
 
 /**

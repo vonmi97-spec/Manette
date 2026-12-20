@@ -44,4 +44,12 @@ class JournalExportTest {
         assertTrue(manetteTenue(booleanArrayOf(false, false), floatArrayOf(0f, 0f), floatArrayOf(0.5f, 0f)))
         assertTrue(!manetteTenue(booleanArrayOf(false, false), floatArrayOf(0.02f, 0f), floatArrayOf(0.05f, 0.03f)))
     }
+
+    @Test
+    fun leCoupEstAnticipeQuandLeStickPartVite() {
+        assertTrue(departRapide(0.45f, 1000L, 1080L))
+        assertTrue("trop lent : caméra", !departRapide(0.45f, 1000L, 1200L))
+        assertTrue("pas encore assez loin", !departRapide(0.30f, 1000L, 1050L))
+        assertTrue("au repos", !departRapide(0.50f, 0L, 1050L))
+    }
 }
