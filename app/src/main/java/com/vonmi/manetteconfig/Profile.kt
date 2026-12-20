@@ -79,7 +79,7 @@ enum class Curve(val label: String) {
     HYB_TOUCHER("Toucher de Balle — conduite fine (smootherstep → Enhanced)"),
     HYB_PREMIER_PAS("Premier Pas — démarrage explosif (Rayleigh → Xbox instant)"),
     HYB_TRAJECTOIRE("Trajectoire — direction F1 très fine au centre (quartique → caténaire)"),
-    HYB_CONTRE_BRAQUAGE("Contre-Braquage — direction F1 vive (coda → hyperbole)"),
+    HYB_CONTRE_BRAQUAGE("Contre-Braquage — direction F1 vive (caténaire → racine cubique)"),
     HYB_PASSE("Passe Millimétrée — stick droit sport précis (quart de cercle → Enhanced Pro)"),
     HYB_VISION("Vision du Jeu — stick droit sport équilibré (Enhanced → Rayleigh)"),
     HYB_GESTE("Geste Éclair — stick droit sport vif (Gauss cumulée → racine cubique)"),
@@ -151,7 +151,7 @@ enum class Curve(val label: String) {
         HYB_TOUCHER -> hybride(x, SMOOTHERSTEP, ENHANCED, 0.45f, 0.22f)
         HYB_PREMIER_PAS -> hybride(x, RAYLEIGH, XBOX_INSTANT, 0.20f, 0.50f)
         HYB_TRAJECTOIRE -> hybride(x, QUARTIQUE, CATENAIRE, 0.40f, 0.08f)
-        HYB_CONTRE_BRAQUAGE -> hybride(x, CODA, HYPERBOLE, 0.30f, 0.35f)
+        HYB_CONTRE_BRAQUAGE -> hybride(x, CATENAIRE, RACINE_CUBIQUE, 0.25f, 0.20f)
         HYB_PASSE -> hybride(x, QUART_CERCLE, ENHANCED_PRO, 0.50f, 0.10f)
         HYB_VISION -> hybride(x, ENHANCED, RAYLEIGH, 0.40f, 0.30f)
         HYB_GESTE -> hybride(x, GAUSS_CUMULEE, RACINE_CUBIQUE, 0.35f, 0.55f)
