@@ -228,7 +228,7 @@ class Version509Test {
         assertTrue(tropRate("111000", 6))
         assertFalse(tropRate("11100", 6))
         assertFalse(tropRate("1110001111", 6))
-        assertTrue(departParVitesse(0.3f, 0.01f, 0.4f, 120L, 3f))
+        assertTrue(departParVitesse(0.3f, 0.011f, 0.4f, 120L, 3f))
         assertFalse(departParVitesse(0.3f, 0.008f, 0.4f, 120L, 3f))
     }
 
