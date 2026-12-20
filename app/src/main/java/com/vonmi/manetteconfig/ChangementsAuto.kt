@@ -142,7 +142,7 @@ internal fun MainActivity.regleCoup(prefs: android.content.SharedPreferences, pr
         ?: coupSecteur[st].takeIf { it >= 0 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) } ?: prefs.getString("sCoup_${pr}_$st", null)
 
 /** 3.502 : rotation avec L2 tenue (jongles de FC 24) : sa règle propre si elle existe, sinon la rotation simple. */
-internal fun regleRotation(prefs: android.content.SharedPreferences, pr: Int, k: Int, st: Int): String? =
+internal fun MainActivity.regleRotation(prefs: android.content.SharedPreferences, pr: Int, k: Int, st: Int): String? =
     (if (gachetteTenue[0]) prefs.getString("sRotL2_${pr}_${k}_$st", null) else null) ?: prefs.getString("sRot_${pr}_${k}_$st", null)
 
 internal fun aUnCoupRapide(prefs: android.content.SharedPreferences, pr: Int, st: Int): Boolean =
