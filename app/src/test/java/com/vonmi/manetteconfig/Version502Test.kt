@@ -119,3 +119,40 @@ class Version505Test {
         assertEquals("geste_feintecorps", techniqueDefaut("fc24", 1, "attaquant"))
     }
 }
+
+class Version506Test {
+    @Test
+    fun unDepartTresVifEstAnnonceDes25Pourcent() {
+        assertTrue(departParVitesse(0.27f, 0.008f, 0.40f, 120L))
+        assertFalse("trop tôt", departParVitesse(0.22f, 0.008f, 0.40f, 120L))
+        assertFalse("trop lent", departParVitesse(0.30f, 0.003f, 0.40f, 120L))
+    }
+
+    @Test
+    fun laDirectionDominanteDemandeSeptCoupsSurDix() {
+        assertNull(directionDominante(listOf(10, 1, 1, 1, 0, 0, 0, 0)))
+        assertEquals(3, directionDominante(listOf(2, 2, 1, 20, 0, 0, 0, 0)))
+        assertNull(directionDominante(listOf(10, 10, 5, 5, 0, 0, 0, 0)))
+    }
+
+    @Test
+    fun unGestePresqueArriveSertAApprendreLeSeuil() {
+        assertTrue(gestePresqueArrive(0.85f, 0.95f, 300L, 500L))
+        assertFalse("trop loin du seuil", gestePresqueArrive(0.70f, 0.95f, 300L, 500L))
+        assertFalse("trop long", gestePresqueArrive(0.85f, 0.95f, 600L, 500L))
+        assertFalse("seuil atteint", gestePresqueArrive(0.96f, 0.95f, 300L, 500L))
+    }
+
+    @Test
+    fun lAnticipationDeLaGachetteEcraseeSArreteQuandElleEstSouventAnnulee() {
+        var h = ""
+        repeat(5) { h = ajouterVite(h, true) }
+        repeat(4) { h = ajouterVite(h, false) }
+        assertFalse(viteTropAnnulee(h))
+        h = ajouterVite(h, false)
+        assertTrue(viteTropAnnulee(h))
+        repeat(6) { h = ajouterVite(h, true) }
+        assertFalse(viteTropAnnulee(h))
+        assertEquals(400L, GACHETTE_STICK_MS)
+    }
+}

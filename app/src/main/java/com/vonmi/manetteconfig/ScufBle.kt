@@ -354,7 +354,14 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     fun lienRapide() {
         if (!lienRapideActif) { lienRapideActif = true; demanderPriorite(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
         main.removeCallbacks(retourEquilibre)
-        main.postDelayed(retourEquilibre, 2000)
+        main.postDelayed(retourEquilibre, maxOf(2000L, garderJusqua - android.os.SystemClock.uptimeMillis()))
+    }
+
+    /** 3.506 : garde le lien rapide pendant « ms » (coups rapides fréquents). */
+    private var garderJusqua = 0L
+    fun garderLienRapide(ms: Long) {
+        garderJusqua = android.os.SystemClock.uptimeMillis() + ms
+        lienRapide()
     }
 
     private fun lienRapideRaz() {

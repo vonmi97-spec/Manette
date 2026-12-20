@@ -47,7 +47,8 @@ internal fun MainActivity.compterAnticipation(type: String, d: Int = -1) {
     val p = prefsAnticipation(); val k = "ant${type}_${jeuEnCours()}"
     val ed = p.edit().putInt(k, p.getInt(k, 0) + 1)
     // 3.502 : bilan par direction (justes, corrigés, annulés)
-    if (d >= 0) { val kd = "antD${type}_${jeuEnCours()}_$d"; ed.putInt(kd, p.getInt(kd, 0) + 1) }
+    if (d >= 0 && type != "V") { val kd = "antD${type}_${jeuEnCours()}_$d"; ed.putInt(kd, p.getInt(kd, 0) + 1) }
+    if (d >= 0 && type == "V") { val kd = "antDJ_${jeuEnCours()}_$d"; ed.putInt(kd, p.getInt(kd, 0) + 1) }
     ed.apply()
 }
 
@@ -118,15 +119,18 @@ internal fun nomCourt(regle: String): String = regle.substringAfter(":").substri
 internal fun MainActivity.bilanAnticipationTexte(): String {
     val p = prefsAnticipation()
     val cles = (JEUX_REGLAGE.map { it.id to it.nom } + PACKS_JEU.map { "${it.jeu}.${it.id}" to "${JEUX_REGLAGE.firstOrNull { g -> g.id == it.jeu }?.nom ?: it.jeu} — ${it.nom}" })
-        .filter { (k, _) -> listOf("J", "C", "A").any { p.getInt("ant${it}_$k", 0) > 0 } || p.contains("anticipSeuil_$k") }
+        .filter { (k, _) -> listOf("J", "C", "A", "V").any { p.getInt("ant${it}_$k", 0) > 0 } || p.contains("anticipSeuil_$k") }
     if (cles.isEmpty()) return "Pas encore de coup anticipé."
     return cles.joinToString("\n\n") { (k, nom) ->
-        val j = p.getInt("antJ_$k", 0); val c = p.getInt("antC_$k", 0); val a = p.getInt("antA_$k", 0); val t = (j + c + a).coerceAtLeast(1)
+        val j = p.getInt("antJ_$k", 0); val c = p.getInt("antC_$k", 0); val a = p.getInt("antA_$k", 0); val v = p.getInt("antV_$k", 0); val t = (j + c + a + v).coerceAtLeast(1)
+        val gn = p.getInt("antGainNb_$k", 0); val gain = if (gn > 0) "\nAvance moyenne sur le pic du geste : ${p.getLong("antGainSom_$k", 0L) / gn} ms ($gn coups)" else ""
+        val vites = listOf(0, 1).mapNotNull { s -> p.getString("antVite_${k}_$s", null)?.takeIf { it.isNotEmpty() }?.let { h -> "${if (s == 0) "L2" else "R2"} écrasée anticipée : ${h.count { it == '1' }} justes sur ${h.length}${if (viteTropAnnulee(h)) " (plus anticipée)" else ""}" } }
         val seuil = (p.getFloat("anticipSeuil_$k", ANTICIPATION_SEUIL) * 100).toInt(); val ms = p.getLong("anticipMs_$k", ANTICIPATION_MS)
         val hab = listOf("L2", "R2", "G").mapNotNull { ctx -> habitudeNette(lireComptes(p.getString("habit_${k}_$ctx", null)))?.let { "${if (ctx == "G") "en déplacement" else "$ctx tenue"} → ${nomCourt(it)}" } }
         val nbChaines = p.all.keys.count { it.startsWith("chaine_${k}_") && habitudeNette(lireComptes(p.getString(it, null)), CHAINE_MIN, 0.7) != null }
         val d = p.getInt("coupsDoubles_$k", 0); val tc = p.getInt("coupsTotal_$k", 0)
-        "$nom : $j justes (${j * 100 / t} %), $c corrigés, $a annulés · seuil $seuil %, délai ${enSecondes(ms.toInt())}" +
+        "$nom : $j justes (${j * 100 / t} %), $v corrigés en vol, $c corrigés, $a annulés · seuil $seuil %, délai ${enSecondes(ms.toInt())}" + gain +
+            (if (vites.isNotEmpty()) "\n" + vites.joinToString(" · ") else "") +
             (if (hab.isNotEmpty()) "\nHabitudes : ${hab.joinToString(", ")}" else "") +
             (if (nbChaines > 0) "\nEnchaînements appris : $nbChaines" else "") +
             (if (tc > 0) "\nDoubles coups : $d sur $tc${if (doubleFrequent(d, tc)) " (préparés)" else ""}" else "") + bilanDirectionsTexte(p, k) + directionsEviteesTexte(k)
@@ -136,7 +140,8 @@ internal fun MainActivity.bilanAnticipationTexte(): String {
 internal fun MainActivity.effacerApprentissageAnticipation() {
     val p = prefsAnticipation(); val ed = p.edit()
     for (k in p.all.keys) if (k.startsWith("habit_") || k.startsWith("chaine_") || k.startsWith("antJ_") || k.startsWith("antC_") || k.startsWith("antA_") ||
-        k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_") || k.startsWith("antDir_") || k.startsWith("antDirN_") ||
+        k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_") || k.startsWith("antDir_") || k.startsWith("antDirN_") || k.startsWith("antV_") ||
+        k.startsWith("antGainSom_") || k.startsWith("antGainNb_") || k.startsWith("antVite_") ||
         k.startsWith("antDJ_") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
     ed.apply()
 }
@@ -278,11 +283,76 @@ internal fun techniqueUnique(coupsDir: List<String?>, coup: String?): String? {
 internal fun MainActivity.armementActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("armement", true)
 
 internal fun MainActivity.regleArmement(): String? {
-    if (!anticipationActive() || !armementActif() || gachetteTenue[0] || gachetteTenue[1]) return null
+    if (!anticipationActive() || !armementActif() || gachetteTenue[1]) return null
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    val r = techniqueUnique((0..7).map { p.getString("sCoupDir_${pr}_${it}_1", null) }, p.getString("sCoup_${pr}_1", null)) ?: return null
-    if ((0..7).any { directionEvitee(it, "libre") }) return null
-    return r
+    // 3.506 : L2 tenue : le coup rapide avec L2 est armé s'il a le même objectif que la règle « L2 tenue » du stick droit (la sensibilité au repos ne change pas de famille)
+    if (gachetteTenue[0]) {
+        val c = p.getString("sCoupL2_${pr}_1", null) ?: return null
+        if ((0..7).any { directionEvitee(it, "L2") }) return null
+        val t = p.getString("sTient_${pr}_0_1", null)
+        if (t != null && t != c && regleStickDe(t, 1)?.action != regleStickDe(c, 1)?.action) return null
+        return c
+    }
+    val unique = techniqueUnique((0..7).map { p.getString("sCoupDir_${pr}_${it}_1", null) }, p.getString("sCoup_${pr}_1", null))
+    if (unique != null) return if ((0..7).any { directionEvitee(it, "libre") }) null else unique
+    // 3.506 : armement par habitude : une direction jouée au moins 7 fois sur 10 dans ce contexte (20 coups ou plus)
+    val ctx = contexteDirection(false, false, stickAmplitude[0] >= COURSE_SEUIL)
+    val d = directionDominante((0..7).map { nombreCoupsDirection(it, ctx) }) ?: return null
+    if (directionEvitee(d, ctx)) return null
+    return p.getString("sCoupDir_${pr}_${d}_1", null) ?: p.getString("sCoup_${pr}_1", null)
+}
+
+/** Direction jouée au moins 70 % du temps, sur 20 coups ou plus ; sinon null (fonction pure, testée). */
+internal fun directionDominante(n: List<Int>): Int? {
+    val total = n.sum(); if (total < 20) return null
+    val i = n.indices.maxByOrNull { n[it] } ?: return null
+    return if (n[i] * 10 >= total * 7) i else null
+}
+
+/** 3.506 : départ assez vif pour passer le seuil dans la moitié du délai, annoncé dès 25 % (fonction pure, testée). */
+internal fun departParVitesse(a: Float, vitesseParMs: Float, seuil: Float, delaiMs: Long): Boolean = a >= 0.25f && vitesseParMs * delaiMs >= 2f * seuil
+
+/** 3.506 : geste anticipé qui est allé presque au seuil (à 15 points près, au moins 60 %) et revenu dans la durée du geste (fonction pure, testée). */
+internal fun gestePresqueArrive(pic: Float, seuil: Float, dureeMs: Long, gesteMs: Long): Boolean = pic >= 0.6f && pic < seuil && pic >= seuil - 0.15f && dureeMs < gesteMs
+
+/** 3.506 : avance du coup anticipé sur le pic du geste, par pack (somme et nombre, pour le bilan). */
+internal fun MainActivity.noterGain(ms: Long) {
+    if (ms <= 0L || ms > 1000L) return
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = jeuAnticipation()
+    p.edit().putLong("antGainSom_$k", p.getLong("antGainSom_$k", 0L) + ms).putInt("antGainNb_$k", p.getInt("antGainNb_$k", 0) + 1).apply()
+}
+
+/*
+ * 3.506 : gâchette écrasée anticipée apprise par pack : historique des 10 derniers appuis (« 1 » écrasée pour de vrai, « 0 » anticipation annulée).
+ * Plus d'anticipation à partir de 5 annulations sur 10 ; elle revient quand les vrais appuis écrasés reprennent le dessus (la gâchette écrasée marche toujours).
+ */
+internal const val VITE_FENETRE = 10
+internal fun ajouterVite(h: String, ok: Boolean): String = (h + if (ok) "1" else "0").takeLast(VITE_FENETRE)
+internal fun viteTropAnnulee(h: String): Boolean = h.length >= VITE_FENETRE && h.count { it == '0' } * 2 >= VITE_FENETRE
+
+internal fun MainActivity.viteEvitee(s: Int): Boolean =
+    reglageAutoActif() && viteTropAnnulee(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("antVite_${jeuAnticipation()}_$s", "") ?: "")
+
+internal fun MainActivity.noterVite(s: Int, ok: Boolean) {
+    if (!reglageAutoActif()) return
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antVite_${jeuAnticipation()}_$s"
+    val avant = p.getString(k, "") ?: ""; val apres = ajouterVite(avant, ok)
+    p.edit().putString(k, apres).apply()
+    val nom = if (s == 0) "L2" else "R2"
+    if (viteTropAnnulee(apres) && !viteTropAnnulee(avant)) noterJournal("Réglage auto", "$nom écrasée anticipée : ${apres.count { it == '0' }} annulées sur $VITE_FENETRE", "plus anticipée", false)
+    if (!viteTropAnnulee(apres) && viteTropAnnulee(avant)) noterJournal("Réglage auto", "$nom écrasée pour de vrai plus souvent", "de nouveau anticipée", false)
+}
+
+/*
+ * 3.506 : lien Bluetooth rapide gardé pendant le jeu : à partir de 3 coups rapides en 30 s, la priorité haute reste demandée
+ * (au lieu de revenir à l'équilibre 2 s après chaque coup) ; elle revient à l'équilibre 30 s après le dernier coup.
+ */
+private val coupsRecents = ArrayDeque<Long>()
+internal fun MainActivity.noterCoupPourLien() {
+    val t = System.currentTimeMillis()
+    coupsRecents.addLast(t)
+    while (coupsRecents.isNotEmpty() && t - coupsRecents.first() > 30000L) coupsRecents.removeFirst()
+    if (coupsRecents.size >= 3 && scuf.ready && anticipationActive()) scuf.garderLienRapide(30000L)
 }
 
 /** Le stick droit porte déjà la technique armée. */
@@ -292,6 +362,7 @@ internal fun MainActivity.estArme(): Boolean {
 }
 
 private var jetonArmement = 0
+private var dernierArme: String? = null
 
 /** Stick droit revenu au repos : s'il est sur sa base, il est armé 0,5 s plus tard (s'il est resté au repos). */
 internal fun MainActivity.planifierArmement() {
@@ -301,9 +372,12 @@ internal fun MainActivity.planifierArmement() {
         val r = regleArmement() ?: return@postDelayed
         val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
         val v = p.getString("valeurStick_${pr}_1", null)
-        if (v == r || (v != null && v != p.getString("sRetour_${pr}_1", null))) return@postDelayed
+        // 3.506 : avec L2 tenue, la base est la règle « L2 tenue » ; un armement précédent peut être remplacé
+        val base = if (gachetteTenue[0]) p.getString("sTient_${pr}_0_1", null) ?: p.getString("sRetour_${pr}_1", null) else p.getString("sRetour_${pr}_1", null)
+        if (v == r || (v != null && v != base && v != dernierArme)) return@postDelayed
+        dernierArme = r
         passeDroit = true
-        demanderStick(1, r, "armement : coup rapide prêt")
+        demanderStick(1, r, "armement${if (gachetteTenue[0]) " avec L2" else ""} : coup rapide prêt")
     }, ARMEMENT_MS)
 }
 

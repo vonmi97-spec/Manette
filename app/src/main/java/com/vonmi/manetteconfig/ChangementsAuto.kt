@@ -320,17 +320,27 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             val course = stickAmplitude[0] >= COURSE_SEUIL
             if (confirme && s == 1 && !anticipe[s]) coupDansDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], gachetteTenue[0], gachetteTenue[1], course)
             if (confirme && s == 1) compterCoupDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], contexteDirection(gachetteTenue[0], gachetteTenue[1], course))
-            val bonneDirection = if (confirme && s == 1) confirmerAnticipation(s) else true
+            val etatC = if (confirme && s == 1) etatConfirmation(s) else 0
+            // 3.506 : geste presque arrivé au seuil (anticipé, retour rapide) : il compte pour apprendre le seuil du geste, qui peut ainsi baisser
+            if (!confirme && s == 1 && anticipe[s] && gestePresqueArrive(coupMax[s], coupSeuil(), maintenant - coupDepart[s], coupGesteMs())) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
             anticipe[s] = false
             if (confirme) {
                 if (s == 1 && !finTot) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
-                coupDeStick(s, if (bonneDirection) "" else " (direction corrigée)")
+                if (s == 1) noterCoupPourLien()
+                coupDeStick(s, when (etatC) { 1 -> " (direction corrigée)"; 2 -> " (gâchette changée pendant le geste)"; else -> "" })
                 if (s == 1) retenirCoup(regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, s), gachetteTenue[0], gachetteTenue[1], coupDouble[s], coupJetonPublic[s], coupDoubleMs())
             }
             coupMax[s] = 0f
             coupPic[s] = false; coupDepart[s] = maintenant
         } else if (a > coupMax[s]) coupMax[s] = a
-        if (a >= 0.2f && a > coupSeuil() - 0.001f) { if (!coupPic[s]) { coupSecteur[s] = secteurStick(stickX[s], stickY[s]); coupDiagonale[s] = diagonaleStick(stickX[s], stickY[s]) }; coupPic[s] = true }
+        if (a >= 0.2f && a > coupSeuil() - 0.001f) {
+            if (!coupPic[s]) {
+                coupSecteur[s] = secteurStick(stickX[s], stickY[s]); coupDiagonale[s] = diagonaleStick(stickX[s], stickY[s])
+                // 3.506 : avance du coup anticipé sur le pic du geste
+                if (s == 1 && anticipe[s] && !gainMesure[s]) { gainMesure[s] = true; noterGain(maintenant - anticipeA[s]) }
+            }
+            coupPic[s] = true
+        }
     }
 }
 
@@ -368,6 +378,14 @@ private val gesteTraite = BooleanArray(2)
 /** Geste traité tôt : sa durée complète et son pic sont appris au vrai retour au centre (sinon la durée apprise raccourcirait). */
 private val traiteDepart = LongArray(2)
 private val traiteMax = FloatArray(2)
+/** 3.506 : vitesse du stick (amplitude et instant de la mesure précédente), correction en vol, gain mesuré, gâchettes au moment de l'anticipation. */
+private val prevAmp = FloatArray(2)
+private val prevTemps = LongArray(2)
+private val volCandidat = intArrayOf(-1, -1)
+private val volFois = IntArray(2)
+private val corrigeEnVol = BooleanArray(2)
+private val gainMesure = BooleanArray(2)
+private val gachettesAnticipe = BooleanArray(2)
 private val tempsMontee = ArrayList<Long>()
 
 /** Le stick part-il assez vite du centre pour annoncer un coup rapide ? (fonction pure, testée) */
@@ -406,6 +424,9 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     val x = stickX[st]; val y = stickY[st]
     val px = prevX[st]; val py = prevY[st]
     prevX[st] = x; prevY[st] = y
+    // 3.506 : vitesse du stick en amplitude par milliseconde depuis la mesure précédente
+    val vitesse = if (prevTemps[st] > 0L && maintenant > prevTemps[st]) (a - prevAmp[st]) / (maintenant - prevTemps[st]) else 0f
+    prevAmp[st] = a; prevTemps[st] = maintenant
     if (a < 0.2f) {
         if (departRepos[st] != 0L) { dernierMontee[st] = if (passe40[st] != 0L) passe40[st] - departRepos[st] else -1L; planifierArmement() }
         departRepos[st] = 0L; passe40[st] = 0L; return
@@ -420,13 +441,16 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
         else if (kotlin.math.abs(rotationAngle[st]) < 25f && fauxDepart(anticipeMax[st], coupSeuil(), maintenant - anticipeA[st], maintenant - anticipeCroit[st])) {
             anticipe[st] = false; noterBilan(false); annulerAnticipation(st, "coup anticipé annulé tôt : le stick s'arrête avant le bout")
         }
+        // 3.506 : correction en vol : le stick part franchement dans une autre direction avant le pic (deux mesures de suite) : la bonne règle est écrite tout de suite
+        else if (a >= 0.6f && kotlin.math.abs(rotationAngle[st]) < 25f) corrigerEnVol(st, x, y)
         return
     }
     // 3.489 : prudence pendant la visée stabilisée et juste après un tir (le stick corrige la visée)
     if (coupActif[st] || !anticipationActive() || prudenceVisee(st)) return
-    if (estArme()) return   // 3.501 : la technique du coup est déjà en place, rien à écrire
     // 3.502 : seuil par direction : on regarde d'abord si le départ est assez rapide pour le plus bas des seuils possibles
-    if (!departRapide(a, departRepos[st], maintenant, ANTICIP_SEUIL_MIN, delaiAnticipation())) return
+    // 3.506 : ou si le stick part si vite qu'il passera ce seuil dans la moitié du délai (annoncé dès 25 %)
+    val dansDelai = departRepos[st] != 0L && maintenant - departRepos[st] <= delaiAnticipation()
+    if (!departRapide(a, departRepos[st], maintenant, ANTICIP_SEUIL_MIN, delaiAnticipation()) && !(dansDelai && departParVitesse(a, vitesse, ANTICIP_SEUIL_MIN, delaiAnticipation()))) return
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     if (!aUnCoupRapide(prefs, pr, st)) return
@@ -437,18 +461,45 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     val (secteurA, diagA) = directionHabituelle(dx, dy, ctxA, diagonales, secteurStick(dx, dy), diagonaleStick(dx, dy))
     // 3.495 : une direction presque toujours annulée (geste tenu, comme le tir de 2K26 vers le bas) n'est plus anticipée
     val dirA = diagA.takeIf { it >= 4 } ?: secteurA
-    if (!departRapide(a, departRepos[st], maintenant, seuilDirection(dirA), delaiAnticipation())) return
+    val parVitesse = !departRapide(a, departRepos[st], maintenant, seuilDirection(dirA), delaiAnticipation())
+    if (parVitesse && !(dansDelai && departParVitesse(a, vitesse, seuilDirection(dirA), delaiAnticipation()))) return
     if (dirA >= 0 && directionEvitee(dirA, ctxA)) return
+    val secteurAvant = coupSecteur[st]; val diagAvant = coupDiagonale[st]
     coupSecteur[st] = secteurA; coupDiagonale[st] = diagA
     // 3.501 : un second coup qui part dans l'écart du double coup est anticipé comme double coup
     val double = maintenant - coupFinA[st] < coupDoubleMs() && prefs.contains("sCoup2_${pr}_$st")
-    val regle = (if (double) prefs.getString("sCoup2_${pr}_$st", null) else null) ?: regleCoup(prefs, pr, st) ?: return
+    val regle = (if (double) prefs.getString("sCoup2_${pr}_$st", null) else null) ?: regleCoup(prefs, pr, st)
+    // 3.501 / 3.506 : la règle de ce coup est déjà armée sur le stick : rien à écrire
+    if (regle == null || (estArme() && regle == regleArmement())) { coupSecteur[st] = secteurAvant; coupDiagonale[st] = diagAvant; return }
     anticipe[st] = true; anticipeA[st] = maintenant; anticipeRegle[st] = regle; anticipeDir[st] = dirA; contexteAnticipe = ctxA
     anticipeMax[st] = a; anticipeCroit[st] = maintenant
+    volCandidat[st] = -1; volFois[st] = 0; corrigeEnVol[st] = false; gainMesure[st] = false
+    gachettesAnticipe[0] = gachetteTenue[0]; gachettesAnticipe[1] = gachetteTenue[1]
     passeDroit = true
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
-    demanderStick(st, regle, "coup rapide anticipé ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick droit".replace("  ", " "))
+    demanderStick(st, regle, "coup rapide anticipé ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick droit${if (parVitesse) " (départ vif)" else ""}".replace("  ", " "))
 }
+
+/** 3.506 : correction en vol (voir suiviAnticipation). */
+private fun MainActivity.corrigerEnVol(st: Int, x: Float, y: Float) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+    val diag = diagonaleStick(x, y).takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") }
+    val d = diag ?: secteurStick(x, y)
+    if (d == anticipeDir[st]) { volCandidat[st] = -1; volFois[st] = 0; return }
+    if (d != volCandidat[st]) { volCandidat[st] = d; volFois[st] = 1; return }
+    if (++volFois[st] < 2) return
+    val ancienS = coupSecteur[st]; val ancienD = coupDiagonale[st]
+    coupSecteur[st] = secteurStick(x, y); coupDiagonale[st] = diag ?: -1
+    val regle = (if (maintenant() - coupFinA[st] < coupDoubleMs()) prefs.getString("sCoup2_${pr}_$st", null) else null) ?: regleCoup(prefs, pr, st)
+    volCandidat[st] = -1; volFois[st] = 0
+    if (regle == null) { coupSecteur[st] = ancienS; coupDiagonale[st] = ancienD; return }
+    anticipeDir[st] = d; corrigeEnVol[st] = true
+    if (regle == anticipeRegle[st]) return
+    anticipeRegle[st] = regle
+    passeDroit = true
+    demanderStick(st, regle, "coup anticipé corrigé en vol : ${DIRECTIONS[d]}")
+}
+private fun maintenant() = System.currentTimeMillis()
 
 private fun MainActivity.annulerAnticipation(st: Int, raison: String) {
     anticipeRegle[st] = null
@@ -457,7 +508,10 @@ private fun MainActivity.annulerAnticipation(st: Int, raison: String) {
 }
 
 /** Coup confirmé : apprend le temps de montée du geste ; vrai si la direction devinée était la bonne. */
-private fun MainActivity.confirmerAnticipation(st: Int): Boolean {
+private fun MainActivity.confirmerAnticipation(st: Int): Boolean = etatConfirmation(st) != 1
+
+/** 0 juste, 1 direction corrigée au retour, 2 juste mais la gâchette a changé pendant le geste (3.506 : plus compté comme corrigé), 3 corrigé en vol. */
+private fun MainActivity.etatConfirmation(st: Int): Int {
     if (dernierMontee[st] >= 0L && reglageAutoActif()) {
         tempsMontee.add(dernierMontee[st]); dernierMontee[st] = -1L
         if (tempsMontee.size >= ANTICIP_FENETRE) {
@@ -469,14 +523,16 @@ private fun MainActivity.confirmerAnticipation(st: Int): Boolean {
             }
         }
     }
-    if (!anticipe[st]) return true
+    if (!anticipe[st]) return 0
     val dirBilan = anticipeDir[st]
     noterBilan(true)
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val finale = regleCoup(prefs, scufProfile, st)
     val juste = finale == null || finale == anticipeRegle[st]
-    compterAnticipation(if (juste) "J" else "C", dirBilan)
-    return juste
+    val gachetteChangee = gachettesAnticipe[0] != gachetteTenue[0] || gachettesAnticipe[1] != gachetteTenue[1]
+    val etat = when { juste && corrigeEnVol[st] -> 3; juste -> 0; gachetteChangee -> 2; else -> 1 }
+    compterAnticipation(when (etat) { 1 -> "C"; 3 -> "V"; else -> "J" }, dirBilan)
+    return etat
 }
 
 private fun MainActivity.noterBilan(confirme: Boolean) {
@@ -632,7 +688,9 @@ internal fun MainActivity.retourStick(st: Int): String? {
 /** Ce que reprend une gâchette quand un déclencheur de stick se relâche. */
 internal fun MainActivity.retourGachette(c: Int): String? {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    return gachetteGardee(c) ?: p.getString("gRetour_${pr}_$c", null) ?: p.getString("gRepos_${pr}_0_$c", null)
+    // 3.506 : un stick relâché qui a une règle « relâché » pour cette gâchette passe avant la base (avant, « plus à fond » ramenait la base du pack)
+    return gachetteGardee(c) ?: (0..1).firstNotNullOfOrNull { src -> if (!autreStickPousse[src]) p.getString("gRepos_${pr}_${src}_$c", null) else null }
+        ?: p.getString("gRetour_${pr}_$c", null) ?: p.getString("gRepos_${pr}_0_$c", null)
         ?: p.getString("gRepos_${pr}_1_$c", null) ?: p.getString("relache_${pr}_${1 - c}", null)
 }
 
@@ -666,6 +724,7 @@ private fun MainActivity.envoyerReglesTenue(s: Int) {
     prefs.getString("tient_${pr}_$s", null)?.let { demanderAction(1 - s, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
     for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
     predireHabitude(s)
+    planifierArmement()   // 3.506 : armement avec L2 tenue
 }
 
 private fun MainActivity.suiviGachettesSeules() {
@@ -696,6 +755,7 @@ private fun MainActivity.suiviGachettesSeules() {
             if (reglesTenueEnvoyees[s]) {
                 prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, gachetteGardee(1 - s) ?: it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
                 for (st in 0..1) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> demanderStick(st, regleEncoreTenue(st) ?: rel, "relâchement de ${if (s == 0) "L2" else "R2"}") }
+                planifierArmement()
             }
             reglesTenueEnvoyees[s] = false
         }
@@ -775,13 +835,13 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
             prefs.getString("sFond_${pr}_$s", null)?.let { demanderStick(s, it, "stick $nom à fond") }
-            for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") }
+            gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
         }
         if (a < FOND_SORTIE) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
         if (stickAFond[s] && sortieFond(a, sousFondDepuis[s], maintenant)) {
             stickAFond[s] = false
             if (prefs.contains("sFond_${pr}_$s")) retourStick(s)?.let { demanderStick(s, it, "stick $nom plus à fond") }
-            for (c in 0..1) if (prefs.contains("gFond_${pr}_${s}_$c")) retourGachette(c)?.let { demanderAction(c, it, "stick $nom plus à fond") }
+            gachettesPlusTard(s, f1) { for (c in 0..1) if (prefs.contains("gFond_${pr}_${s}_$c")) retourGachette(c)?.let { demanderAction(c, it, "stick $nom plus à fond") } }
         }
     }
     // Les deux sticks poussés ensemble
@@ -794,6 +854,19 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         for (c in 0..1) if (prefs.contains("gDeuxSticks_${pr}_$c"))
             (if (deux) prefs.getString("gDeuxSticks_${pr}_$c", null) else retourGachette(c))?.let { demanderAction(c, it, raison) }
     }
+}
+
+/*
+ * 3.506 : les règles des gâchettes qui suivent un stick (poussé, relâché, à fond, plus à fond) attendent que l'état du stick tienne 0,4 s.
+ * Un nouvel état du même stick annule ce qui attendait : les allers-retours rapides en dribble n'écrivent plus rien. F1 garde l'effet immédiat (braquer).
+ */
+internal const val GACHETTE_STICK_MS = 400L
+private val jetonGachetteStick = IntArray(2)
+private fun MainActivity.estF1(): Boolean = JEUX_REGLAGE.firstOrNull { it.id == "f1" }?.let { jeuReglageActif(it, scufProfile) } == true
+private fun MainActivity.gachettesPlusTard(src: Int, tout: Boolean, action: () -> Unit) {
+    val jeton = ++jetonGachetteStick[src]
+    if (tout) { action(); return }
+    main.postDelayed({ if (jeton == jetonGachetteStick[src]) action() }, GACHETTE_STICK_MS)
 }
 
 private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
@@ -819,10 +892,10 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
         if (autreStickPousse[src]) {
             if (!(cible == 1 && coupEnCours())) prefs.getString("sPousse_${pr}_$cible", null)?.let { demanderStick(cible, it, "stick $nom poussé") }
             if (src == 0) predireDeplacement()
-            for (c in 0..1) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { if (!(gachetteTenue[1 - c] && prefs.contains("tient_${pr}_${1 - c}"))) demanderAction(c, it, "stick $nom poussé") }
+            gachettesPlusTard(src, estF1()) { for (c in 0..1) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { if (!(gachetteTenue[1 - c] && prefs.contains("tient_${pr}_${1 - c}"))) demanderAction(c, gachetteGardee(c) ?: it, "stick $nom poussé") } }
         } else {
             if (!(cible == 1 && coupEnCours())) prefs.getString("sRepos_${pr}_$cible", null)?.let { rep -> demanderStick(cible, regleEncoreTenue(cible) ?: rep, "stick $nom relâché") }
-            for (c in 0..1) prefs.getString("gRepos_${pr}_${src}_$c", null)?.let { rep -> demanderAction(c, gachetteGardee(c) ?: rep, "stick $nom relâché") }
+            gachettesPlusTard(src, estF1()) { for (c in 0..1) prefs.getString("gRepos_${pr}_${src}_$c", null)?.let { rep -> demanderAction(c, gachetteGardee(c) ?: rep, "stick $nom relâché") } }
         }
     }
 }
@@ -1410,15 +1483,16 @@ private fun MainActivity.suiviVitesseEtMiCourse(s: Int, brute: Float, lissee: Fl
         if (departDix[s] == 0L) departDix[s] = maintenant
         val ecoule = maintenant - departDix[s]
         if (!gachetteVite[s] && brute > 0.90f && ecoule < seuilRegle(4)) {
-            prefs.getString("gVite_${pr}_$s", null)?.let { gachetteVite[s] = true; gachetteMi[s] = false; demanderAction(s, it, "$nom écrasée") }
+            prefs.getString("gVite_${pr}_$s", null)?.let { gachetteVite[s] = true; gachetteMi[s] = false; demanderAction(s, it, "$nom écrasée"); noterVite(s, true) }
         }
         // 3.492 : gâchette écrasée anticipée, dès qu'elle part assez vite pour arriver au bout à temps (écrite pendant l'appui)
-        if (!gachetteVite[s] && anticipationActive() && ecraseeProbable(brute, ecoule, seuilRegle(4))) {
+        // 3.506 : plus d'anticipation tant qu'elle est annulée une fois sur deux ou plus (10 derniers appuis, par pack)
+        if (!gachetteVite[s] && anticipationActive() && !viteEvitee(s) && ecraseeProbable(brute, ecoule, seuilRegle(4))) {
             prefs.getString("gVite_${pr}_$s", null)?.let { gachetteVite[s] = true; viteAnticipee[s] = true; gachetteMi[s] = false; passeDroit = true; demanderAction(s, it, "$nom écrasée (anticipée)") }
         }
         // Pas allée au bout à temps : ce n'était pas une gâchette écrasée
-        if (viteAnticipee[s] && brute <= 0.90f && ecoule > seuilRegle(4) + 50L) { viteAnticipee[s] = false; gachetteVite[s] = false; retourGachette(s)?.let { demanderAction(s, it, "$nom écrasée anticipée annulée") } }
-        if (brute > 0.90f) viteAnticipee[s] = false
+        if (viteAnticipee[s] && brute <= 0.90f && ecoule > seuilRegle(4) + 50L) { viteAnticipee[s] = false; gachetteVite[s] = false; noterVite(s, false); retourGachette(s)?.let { demanderAction(s, it, "$nom écrasée anticipée annulée") } }
+        if (brute > 0.90f && viteAnticipee[s]) { viteAnticipee[s] = false; noterVite(s, true) }
     }
     // Mi-course
     val regleMi = prefs.getString("gMi_${pr}_$s", null)
