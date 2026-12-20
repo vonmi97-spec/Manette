@@ -93,4 +93,17 @@ class JournalExportTest {
         assertTrue(!doubleFrequent(2, 10))
         assertTrue("pas assez de coups", !doubleFrequent(3, 6))
     }
+
+    @Test
+    fun uneDirectionSouventAnnuleeNEstPlusAnticipee() {
+        var h = ""
+        for (c in listOf(true, false, false, false)) h = ajouterHistorique(h, c)
+        assertEquals("1000", h)
+        assertTrue(directionTropAnnulee(h))
+        assertTrue("pas assez de coups", !directionTropAnnulee("000"))
+        assertTrue(!directionTropAnnulee("1010"))
+        h = ajouterHistorique(ajouterHistorique(h, true), true)
+        assertEquals("0011", h)
+        assertTrue("de nouveau anticipée", !directionTropAnnulee(h))
+    }
 }

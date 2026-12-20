@@ -114,13 +114,54 @@ internal fun MainActivity.bilanAnticipationTexte(): String {
         "$nom : $j justes (${j * 100 / t} %), $c corrigés, $a annulés · seuil $seuil %, délai ${enSecondes(ms.toInt())}" +
             (if (hab.isNotEmpty()) "\nHabitudes : ${hab.joinToString(", ")}" else "") +
             (if (nbChaines > 0) "\nEnchaînements appris : $nbChaines" else "") +
-            (if (tc > 0) "\nDoubles coups : $d sur $tc${if (doubleFrequent(d, tc)) " (préparés)" else ""}" else "")
+            (if (tc > 0) "\nDoubles coups : $d sur $tc${if (doubleFrequent(d, tc)) " (préparés)" else ""}" else "") + directionsEviteesTexte(k)
     }
 }
 
 internal fun MainActivity.effacerApprentissageAnticipation() {
     val p = prefsAnticipation(); val ed = p.edit()
     for (k in p.all.keys) if (k.startsWith("habit_") || k.startsWith("chaine_") || k.startsWith("antJ_") || k.startsWith("antC_") || k.startsWith("antA_") ||
-        k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_")) ed.remove(k)
+        k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_") || k.startsWith("antDir_")) ed.remove(k)
     ed.apply()
+}
+
+
+/*
+ * Coup anticipé par direction (3.495) : pour chaque pack et chaque direction, l'appli garde les 4 derniers coups anticipés (confirmé ou annulé).
+ * Une direction annulée au moins 3 fois sur 4 n'est plus anticipée (le coup rapide y marche toujours, écrit après le geste) ;
+ * elle redevient anticipée si un vrai coup rapide y est fait 3 fois de suite.
+ */
+internal const val DIR_FENETRE = 4
+
+/** Historique d'une direction : « 1 » confirmé, « 0 » annulé, le plus récent à la fin (fonction pure, testée). */
+internal fun ajouterHistorique(h: String, confirme: Boolean): String = (h + if (confirme) "1" else "0").takeLast(DIR_FENETRE)
+internal fun directionTropAnnulee(h: String): Boolean = h.length >= DIR_FENETRE && h.count { it == '0' } >= 3
+
+internal fun MainActivity.directionEvitee(d: Int): Boolean =
+    reglageAutoActif() && directionTropAnnulee(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("antDir_${jeuAnticipation()}_$d", "") ?: "")
+
+internal fun MainActivity.noterDirection(d: Int, confirme: Boolean) {
+    if (d < 0 || !reglageAutoActif()) return
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antDir_${jeuAnticipation()}_$d"
+    val avant = p.getString(k, "") ?: ""
+    val apres = ajouterHistorique(avant, confirme)
+    p.edit().putString(k, apres).apply()
+    if (directionTropAnnulee(apres) && !directionTropAnnulee(avant)) noterJournal("Réglage auto", "coup anticipé ${DIRECTIONS[d]} : 3 annulés sur 4", "direction plus anticipée", false)
+}
+
+/** Coup rapide confirmé dans une direction non anticipée : il compte pour la rouvrir (3 vrais coups de suite). */
+internal fun MainActivity.coupDansDirection(d: Int) {
+    if (d < 0 || !reglageAutoActif()) return
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antDir_${jeuAnticipation()}_$d"
+    val h = p.getString(k, "") ?: ""
+    if (!directionTropAnnulee(h)) return
+    val apres = ajouterHistorique(h, true)
+    p.edit().putString(k, apres).apply()
+    if (!directionTropAnnulee(apres)) noterJournal("Réglage auto", "coup rapide ${DIRECTIONS[d]} : vrais coups répétés", "direction de nouveau anticipée", false)
+}
+
+internal fun MainActivity.directionsEviteesTexte(cle: String): String {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val l = (0..7).filter { directionTropAnnulee(p.getString("antDir_${cle}_$it", "") ?: "") }.map { DIRECTIONS[it] }
+    return if (l.isEmpty()) "" else "\nPas anticipé : ${l.joinToString(", ")}"
 }
