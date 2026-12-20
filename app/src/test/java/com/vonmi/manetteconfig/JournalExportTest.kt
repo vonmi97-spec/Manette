@@ -132,4 +132,11 @@ class JournalExportTest {
         assertEquals(3000L, delaiInactivitePour("dav", false, 3000L))
         assertEquals("réglé à la main", 3000L, delaiInactivitePour("nba2k26", true, 3000L))
     }
+
+    @Test
+    fun unBlocDejaEnvoyeTelQuelNEstPasRenvoye() {
+        assertTrue(dejaEnvoye(byteArrayOf(1, 2, 3), byteArrayOf(1, 2, 3)))
+        assertTrue(!dejaEnvoye(byteArrayOf(1, 2, 3), byteArrayOf(1, 2, 4)))
+        assertTrue("jamais envoyé", !dejaEnvoye(null, byteArrayOf(1)))
+    }
 }

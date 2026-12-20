@@ -130,8 +130,18 @@ internal fun MainActivity.verifyNow() {
 }
 
 /** Vrai si le bloc [cle] contient déjà [attendu] d'après une lecture faite après notre dernière écriture : inutile de le réécrire. */
+/**
+ * 3.500 : dernier contenu envoyé à chaque bloc de la manette. Un changement automatique recalcule tous les blocs (deux sticks, deux gâchettes) :
+ * un bloc identique au dernier envoyé n'est plus renvoyé, même sans relecture entre-temps (cas de l'écriture éclair). Oublié à chaque relecture.
+ */
+internal val dernierEnvoi = HashMap<String, ByteArray>()
+
+/** Le bloc a-t-il déjà été envoyé tel quel ? (fonction pure, testée) */
+internal fun dejaEnvoye(dernier: ByteArray?, attendu: ByteArray): Boolean = dernier != null && dernier.contentEquals(attendu)
+
 internal fun MainActivity.dejaEnPlace(cle: String, attendu: ByteArray): Boolean {
     if (!ecritureMinimale) return false
+    if (dejaEnvoye(dernierEnvoi[cle], attendu)) return true
     val lu = cfg[cle]?.let { if (it.size > 3) it.copyOfRange(3, it.size) else null } ?: return false
     if (lu.size < attendu.size || !lu.copyOf(attendu.size).contentEquals(attendu)) return false
     return (lectureMs[cle] ?: 0L) > (envoiMs[cle] ?: 0L)
@@ -143,6 +153,7 @@ internal fun MainActivity.sendCurve(read: Int, side: Int, pts: List<Pair<Int, In
     verifyExpect[cle] = attendu
     if (dejaEnPlace(cle, attendu)) return
     envoiMs[cle] = System.currentTimeMillis()
+    dernierEnvoi[cle] = attendu.copyOf()
     val args = mutableListOf(scufProfile, side, pts.size)
     pts.forEach { args.add(it.first); args.add(it.second) }
     scuf.send(ScufProtocol.read(read + 1, *args.toIntArray()))
@@ -157,6 +168,7 @@ internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
         .putString(cleZone(scufProfile, read, side), (0..3).joinToString(",") { (data[it].toInt() and 0xFF).toString() }).apply()
     if (dejaEnPlace(cle, data)) return
     envoiMs[cle] = System.currentTimeMillis()
+    dernierEnvoi[cle] = data.copyOf()
     val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
     scuf.send(ScufProtocol.read(read + 1, *args))
     if (!ecritureEclair) scuf.send(ScufProtocol.read(read, scufProfile, side))
@@ -316,6 +328,7 @@ internal fun MainActivity.cfgKey(code: Int, profile: Int, side: Int) = "$code:$p
 internal fun MainActivity.readConfig(profile: Int) {
     // 3.455 : à chaque relecture, l'empreinte du dernier réglage écrit est oubliée (la manette a pu changer ailleurs) : le prochain changement s'écrit
     getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).edit().apply { for (s in 0..1) remove("sigStick_${profile}_$s").remove("sigGachette_${profile}_$s") }.apply()
+    dernierEnvoi.clear()
     scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD))
     scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
     scuf.send(ScufProtocol.readRemap(profile))
