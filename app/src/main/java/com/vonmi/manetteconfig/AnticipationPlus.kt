@@ -168,14 +168,32 @@ internal fun MainActivity.pointsDeRegle(valeur: String): List<Pair<Int, Int>>? {
 }
 
 internal fun MainActivity.avecBordDuCoup(valeur: String, pts: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
-    if (!bordCoupActif() || !anticipationActive()) return pts
-    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (valeur != p.getString("sRetour_${scufProfile}_1", null)) return pts
-    val coup = regleBord() ?: return pts
-    if (coup == valeur) return pts
-    val cp = pointsDeRegle(coup) ?: return pts
-    return bordDuCoup(pts, cp)
+    val coup = coupPourBord(valeur)
+    val cp = coup?.let { pointsDeRegle(it) }
+    bordActuel = if (cp != null) coup else null
+    return if (cp != null) bordDuCoup(pts, cp) else pts
 }
+
+/*
+ * 3.513 : courbe mixte. Au repos, une règle du stick gauche (poussé, relâché, gâchette lâchée) garde son centre et prend le bord du coup armé
+ * (au-delà de 80 %), au lieu d'être remplacée par lui : un geste lent garde la sensation du layup, le pic d'un coup rapide a déjà celle du coup.
+ */
+internal var bordActuel: String? = null
+internal fun MainActivity.courbeMixteActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("courbeMixte", true)
+internal fun reglesContexte(p: android.content.SharedPreferences, pr: Int): List<String> =
+    listOfNotNull(p.getString("sPousse_${pr}_1", null), p.getString("sRepos_${pr}_1", null), p.getString("sRelache_${pr}_0_1", null), p.getString("sRelache_${pr}_1_1", null))
+
+/** Coup dont le bord va sur ce réglage du stick droit, sinon null. */
+internal fun MainActivity.coupPourBord(valeur: String): String? {
+    if (!anticipationActive()) return null
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+    if (valeur == p.getString("sRetour_${pr}_1", null)) return if (bordCoupActif()) regleBord()?.takeIf { it != valeur } else null
+    if (!courbeMixteActive() || !armementActif() || valeur !in reglesContexte(p, pr)) return null
+    return regleArmement()?.takeIf { it != valeur }
+}
+
+/** Ajout à la signature du stick droit quand sa courbe porte le bord d'un coup (une même règle, avec ou sans bord, n'est pas la même écriture). */
+internal fun MainActivity.suffixeBord(valeur: String): String = coupPourBord(valeur)?.let { "|bord:$it" } ?: ""
 
 /** Bilan : « J » juste, « C » corrigé, « A » annulé. */
 internal fun MainActivity.compterAnticipation(type: String, d: Int = -1) {
@@ -441,6 +459,8 @@ internal fun MainActivity.memeObjectif(a: String, b: String): Boolean {
 
 /** 3.509 : réglage armé à écrire à la place d'une règle du stick gauche (poussé, relâché) pour le stick droit au repos, sinon null. */
 internal fun MainActivity.armementSur(regle: String): String? {
+    // 3.513 : avec la courbe mixte, la règle du stick gauche reste (elle prend le bord du coup) au lieu d'être remplacée
+    if (courbeMixteActive()) return null
     if (!armementSurContexteActif() || stickAmplitude[1] >= 0.2f || coupActif[1] || anticipe[1]) return null
     val r = regleArmement() ?: return null
     return if (r != regle && memeObjectif(regle, r)) r else null
@@ -584,7 +604,9 @@ internal fun MainActivity.noterCoupPourLien() {
 /** Le stick droit porte déjà la technique armée. */
 internal fun MainActivity.estArme(): Boolean {
     val r = regleArmement() ?: return false
-    return getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null) == r
+    val v = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null)
+    // 3.513 : une règle du stick gauche qui porte le bord du coup armé compte comme armée (le pic du coup a déjà sa sensibilité)
+    return v == r || (bordActuel == r && courbeMixteActive())
 }
 
 private var jetonArmement = 0
@@ -602,7 +624,7 @@ internal fun MainActivity.planifierArmement() {
         val base = if (gachetteTenue[0]) p.getString("sTient_${pr}_0_1", null) ?: p.getString("sRetour_${pr}_1", null) else p.getString("sRetour_${pr}_1", null)
         // 3.509 : aussi par-dessus une règle du stick gauche (poussé, relâché, gâchette lâchée) de même objectif
         val contexte = listOfNotNull(p.getString("sPousse_${pr}_1", null), p.getString("sRepos_${pr}_1", null), p.getString("sRelache_${pr}_0_1", null), p.getString("sRelache_${pr}_1_1", null))
-        val surContexte = v != null && armementSurContexteActif() && v in contexte && memeObjectif(v, r)
+        val surContexte = v != null && armementSurContexteActif() && !courbeMixteActive() && v in contexte && memeObjectif(v, r)
         if (v == r || (v != null && v != base && v != dernierArme && !surContexte)) return@postDelayed
         dernierArme = r
         passeDroit = true

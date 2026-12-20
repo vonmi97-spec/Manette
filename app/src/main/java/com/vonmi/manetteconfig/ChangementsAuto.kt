@@ -184,6 +184,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(label("⏱️ Tempo du coup rapide (tous les jeux)"))
     v.add(switchRow("Coup anticipé : le réglage du coup rapide arrive pendant le geste, dès que le stick droit part vite (sinon il arrive après)", anticipationActive()) { c -> prefs.edit().putBoolean("coupAnticipe", c).apply() })
     v.add(switchRow("Armement : quand les 8 coups rapides mènent à la même technique, elle est en place d'avance au repos (aucune attente au moment du coup)", armementActif()) { c -> prefs.edit().putBoolean("armement", c).apply() })
+    v.add(switchRow("Courbe mixte : au repos, la règle du stick gauche garde son centre et prend le bord du coup armé (au lieu d'être remplacée par lui)", courbeMixteActive()) { c -> prefs.edit().putBoolean("courbeMixte", c).apply() })
     v.add(switchRow("Armement aussi par-dessus les règles du stick gauche (poussé, relâché) quand elles ont le même objectif : le coup est prêt même en dribble", armementSurContexteActif()) { c -> prefs.edit().putBoolean("armementContexte", c).apply() })
     v.add(switchRow("Écriture sans réponse : les gestes anticipés partent sans attendre l'accusé de la manette (relus ensuite, coupé tout seul après 3 pertes)", ecritureSansReponseActive()) { c -> prefs.edit().putBoolean("sansReponse", c).apply(); if (c) pertesSansReponse = 0 })
     v.add(switchRow("Bord du coup : au-delà de 80 %, la base du stick droit prend la sensibilité du coup rapide le plus joué (le pic du geste est juste même sans écriture)", bordCoupActif()) { c -> prefs.edit().putBoolean("bordCoup", c).apply() })
@@ -325,7 +326,8 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             if (confirme && s == 1) compterCoupDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], contexteDirection(gachetteTenue[0], gachetteTenue[1], course))
             // 3.508 : arrivée réelle de l'écriture du coup anticipé par rapport au pic du geste
             // 3.510 : coup sans anticipation dont le réglage était déjà sur le stick au départ du geste : armé d'avance
-            if (confirme && s == 1 && !anticipe[s] && valeurAuDepart != null && valeurAuDepart == regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)) noterArme()
+            if (confirme && s == 1 && !anticipe[s]) { val rc = regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)
+                if (rc != null && (valeurAuDepart == rc || bordAuDepart == rc)) noterArme() }
             if (confirme && s == 1 && anticipe[s] && picA[s] != 0L) noterArrivee(if (!ecritureCoupDemandee) null else if (arriveeCoup == 0L) Long.MIN_VALUE else picA[s] - arriveeCoup)
             val etatC = if (confirme && s == 1) etatConfirmation(s) else 0
             // 3.507 : le départ vif et la direction habituelle sont jugés sur chaque geste, qu'ils aient servi ou non
@@ -422,6 +424,7 @@ private val preDirGeste = intArrayOf(-1, -1)
 internal var dernierDepart = 0L
 /** 3.510 : réglage du stick droit au départ du geste (pour compter les coups déjà armés). */
 private var valeurAuDepart: String? = null
+private var bordAuDepart: String? = null
 private val tempsMontee = ArrayList<Long>()
 
 /** Le stick part-il assez vite du centre pour annoncer un coup rapide ? (fonction pure, testée) */
@@ -475,7 +478,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
         }
         return
     }
-    if (departRepos[st] == 0L) { departRepos[st] = maintenant; dernierDepart = maintenant; valeurAuDepart = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null); preparerLienRapide(); preDirGeste[st] = preDir[st]; preDir[st] = -1; preCand[st] = -1; preFois[st] = 0 }
+    if (departRepos[st] == 0L) { departRepos[st] = maintenant; dernierDepart = maintenant; bordAuDepart = bordActuel; valeurAuDepart = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null); preparerLienRapide(); preDirGeste[st] = preDir[st]; preDir[st] = -1; preCand[st] = -1; preFois[st] = 0 }
     if (passe40[st] == 0L && a >= seuilAnticipation()) passe40[st] = maintenant   // 3.494 : temps mesuré jusqu'au seuil réel
     if (anticipe[st]) {
         if (a > anticipeMax[st] + 0.01f) { anticipeMax[st] = a; anticipeCroit[st] = maintenant }
@@ -1048,7 +1051,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     val cote = if (side == 0) "Gauche" else "Droit"
     val nomA = if (jeu != null) (reglage?.nom ?: "préréglage ${jeu.nom} (${a.nom})") else a.nom
     val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else nomPresetJeu(jeu, side, true)) else "${a.nom} · $cote"
-    ed.putString("sigStick_${pr}_$side", signatureStick(side, a.id, jeuId, reglageId))
+    ed.putString("sigStick_${pr}_$side", signatureStick(side, a.id, jeuId, reglageId) + (if (side == 1 && jeu != null) suffixeBord(cleStick(jeu.id, reglage)) else ""))
     ed.putInt("formeStick_${pr}_$side", forme).putBoolean("formeExplicite_${pr}_$side", reglage?.forme != null).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
         .putString("presetNom_${pr}_s$side", nom).putInt("presetForme_$nom", forme).apply()
     if (raison == null && jeu != null && jeu.id !in JEUX_MENUS_COMPLETS) sansReglesIdentiquesStick(pr, side)
@@ -1061,7 +1064,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
         saveState(); verifSilencieuse = true
         ecritureMinimale = raison != null
         if (side == 1) stickDroitDirect = null
-        if (side == 1 && raison != null && jeu != null) commencerCapture(cleStick(jeu.id, reglage))
+        if (side == 1 && raison != null && jeu != null) commencerCapture(cleStick(jeu.id, reglage) + suffixeBord(cleStick(jeu.id, reglage)))
         try { applyLayers() } finally { ecritureMinimale = false; finirCapture() }
     }
     dernierChangementStick = "${if (side == 0) "stick gauche" else "stick droit"} → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "") + (capuchonHauteur(pr, side)?.let { " [stick $it]" } ?: "")
@@ -1135,7 +1138,7 @@ internal fun MainActivity.appliquerVoulues() {
             val derniere = prefs.getString("valeurStick_${pr}_${d.side}", null)
             if (!scuf.ready || rg == null || (prefs.getString("actionStick_${pr}_${d.side}", null) == rg.action && (derniere == null || derniere == d.id))) continue
             // 3.455 : même courbe, même forme, même place que ce qui est déjà dans la manette (ex. deux tirs de 2K26) : rien n'est écrit, seul le nom change
-            if (prefs.getString("sigStick_${pr}_${d.side}", null) == signatureStick(d.side, rg.action, rg.jeu?.id, rg.reglage?.id)) {
+            if (prefs.getString("sigStick_${pr}_${d.side}", null) == signatureStick(d.side, rg.action, rg.jeu?.id, rg.reglage?.id) + (if (d.side == 1 && rg.jeu != null) suffixeBord(d.id) else "")) {
                 prefs.edit().putString("valeurStick_${pr}_${d.side}", d.id).apply()
                 dernierChangementStick = "${if (d.side == 0) "stick gauche" else "stick droit"} → ${rg.reglage?.nom ?: rg.action} à ${heure()} (${d.raison}, réglage identique : rien écrit)"
                 noterJournal(if (d.side == 0) "Stick gauche" else "Stick droit", d.raison, rg.reglage?.nom ?: rg.action, false)
