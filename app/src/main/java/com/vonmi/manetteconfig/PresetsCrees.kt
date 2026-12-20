@@ -58,6 +58,13 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(st(PRECIS, Curve.HYB_PASSE), autre = st(EQUI, Curve.HYB_VISION)),
         l2 = GachetteCree(ga("sprint", 25, Curve.HYB_G_SPRINT), autre = ga("tir", 5, Curve.HYB_G_TIR), stickG = ga("visee", 100, Curve.HYB_G_VISEE)),
         r2 = GachetteCree(ga("tir", 5, Curve.HYB_G_TIR), autre = ga("visee", 100, Curve.HYB_G_VISEE), stickG = ga("accel", 50, Curve.HYB_G_PROGRESSIF))),
+    // Attaquant + Tir (3.479), sous-pack de l'Attaquant : même stick droit et même L2, mais le stick gauche vise les tirs (précis et rond, fin au centre, vif au bord),
+    // redevient le dribble explosif dès le sprint (R2) et le dribble contrôlé quand L2 est tenue ; R2 progressive quand tu inclines le stick gauche pour viser en courant
+    PackCree("fc24", "attaquanttir", "Attaquant + Tir",
+        sg = StickCree(st(PRECIS, Curve.HYB_VISEE_RETOURNEMENT), l2 = st(EQUI, Curve.HYB_DRIBBLE), r2 = st(VIF, Curve.HYB_PREMIER_PAS), autre = st(PRECIS, Curve.HYB_TOUCHER)),
+        sd = StickCree(st(VIF, Curve.HYB_GESTE), l2 = st(EQUI, Curve.HYB_VISION)),
+        l2 = GachetteCree(ga("tir", 5, Curve.HYB_G_TIR), autre = ga("sprint", 25, Curve.HYB_G_SPRINT)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYB_G_TIR), autre = ga("accelmax", 2, Curve.HYB_G_FOND), stickG = ga("accel", 50, Curve.HYB_G_PROGRESSIF), stickD = ga("accelfin", 75, Curve.HYB_G_PRECISION))),
 
     // ----- F1 25 : direction au stick gauche, rapports au stick droit (aucun changement automatique), frein L2, accélérateur R2 -----
     PackCree("f1", "attaque", "Attaque / qualifications",
@@ -246,7 +253,7 @@ internal val PACKS_CREES: List<PackCree> = listOf(
  */
 internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "fc24|0|attaquant" to intArrayOf(1, 2, 2), "fc24|0|milieu" to intArrayOf(0, 1, 2), "fc24|0|defenseur" to intArrayOf(1, 2, 2),
-    "fc24|1|attaquant" to intArrayOf(1, 2, 2), "fc24|1|milieu" to intArrayOf(0, 1, 2), "fc24|1|defenseur" to intArrayOf(0, 1, 2),
+    "fc24|1|attaquant" to intArrayOf(1, 2, 2), "fc24|1|milieu" to intArrayOf(0, 1, 2), "fc24|1|defenseur" to intArrayOf(0, 1, 2), "fc24|0|attaquanttir" to intArrayOf(0, 1, 2), "fc24|1|attaquanttir" to intArrayOf(1, 2, 2),
     "f1|0|attaque" to intArrayOf(0, 1, 1), "f1|0|sec" to intArrayOf(0, 1, 1), "f1|0|pluie" to intArrayOf(0, 0, 1), "f1|0|${AntiBlocage.PACK}" to intArrayOf(0, 1, 1),
     "f1|1|attaque" to intArrayOf(0, 1, 2), "f1|1|sec" to intArrayOf(0, 1, 2), "f1|1|pluie" to intArrayOf(0, 1, 2), "f1|1|${AntiBlocage.PACK}" to intArrayOf(0, 1, 2),
     "dav|0|guerrier" to intArrayOf(1, 2, 2), "dav|0|voleur" to intArrayOf(1, 2, 2), "dav|0|mage" to intArrayOf(0, 1, 2), "dav|0|esquive" to intArrayOf(1, 2, 2),

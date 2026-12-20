@@ -13,9 +13,9 @@ class TirsFc24Test {
     fun lesTroisPacksDeFc24SontLesPostes() {
         // 3.478 : Attaquant, Milieu, Défenseur à la place de Dribble, Gestes techniques et Tirs
         assertEquals(listOf("attaquant", "milieu", "defenseur"), (0..2).map { packParDefaut(it, "fc24") })
-        assertEquals(listOf("attaquant", "milieu", "defenseur"), PACKS_CREES.filter { it.jeu == "fc24" }.map { it.id })
+        assertEquals(listOf("attaquant", "milieu", "defenseur", "attaquanttir"), PACKS_CREES.filter { it.jeu == "fc24" }.map { it.id })
         for (id in listOf("dribble", "gestes", "tirs")) assertTrue(id, PACKS_JEU.none { it.jeu == "fc24" && it.id == id })
-        for (id in listOf("attaquant", "milieu", "defenseur")) assertNotNull(id, RESUMES_PACKS["fc24|$id"])
+        for (id in listOf("attaquant", "milieu", "defenseur", "attaquanttir")) assertNotNull(id, RESUMES_PACKS["fc24|$id"])
         assertEquals("défenseur choisi quand rien n'est enregistré", "defenseur", packRetenu(null, packParDefaut(2, "fc24"), PACKS_JEU.filter { it.jeu == "fc24" }.map { it.id }))
         assertEquals("ancien choix oublié", "attaquant", packRetenu("dribble", packParDefaut(0, "fc24"), PACKS_JEU.filter { it.jeu == "fc24" }.map { it.id }))
     }
@@ -29,8 +29,15 @@ class TirsFc24Test {
         assertEquals("défenseur : jockey précis", "precis", pack("defenseur").sg.l2?.objectif)
         assertEquals("défenseur : changement de joueur précis", "precis", pack("defenseur").sd.base.objectif)
         assertEquals("défenseur : jockey dosable", "visee", pack("defenseur").l2.stickG?.action)
+        // Attaquant + Tir : stick gauche qui vise (précis, rond), le reste de l'Attaquant
+        val tir = pack("attaquanttir"); val att = pack("attaquant")
+        assertEquals("precis", tir.sg.base.objectif)
+        assertEquals(0, FORMES_CREES.getValue("fc24|0|attaquanttir")[0])
+        assertEquals(att.sg.r2?.formes, tir.sg.r2?.formes)
+        assertEquals(att.sd.base.formes, tir.sd.base.formes)
+        assertEquals(att.l2.base.formes, tir.l2.base.formes)
         // uniquement des courbes hybrides
-        for (id in listOf("attaquant", "milieu", "defenseur")) {
+        for (id in listOf("attaquant", "milieu", "defenseur", "attaquanttir")) {
             val p = pack(id)
             val formes = listOf(p.sg, p.sd).flatMap { listOfNotNull(it.base, it.l2, it.r2, it.autre) }.flatMap { it.formes } +
                 listOf(p.l2, p.r2).flatMap { listOfNotNull(it.base, it.autre, it.stickG, it.stickD) }.flatMap { it.formes }
