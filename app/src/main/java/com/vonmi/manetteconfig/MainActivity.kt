@@ -409,6 +409,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         val code = payload[0].toInt() and 0xFF
         val ok = payload.size > 2 && payload[2].toInt() == 0
         if (bancReponse(code, payload)) return   // 3.517 : réponse réservée au banc d'essai
+        if (miroirReponse(code, payload, request)) return   // 3.526 : réponse réservée au miroir
         when (code) {
             ScufProtocol.READ_REMAP -> ScufProtocol.parseRemap(payload)?.let {
                 lastRemap = it

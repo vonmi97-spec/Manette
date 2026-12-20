@@ -14,6 +14,7 @@ internal fun MainActivity.basculerModePrudent(actif: Boolean) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     p.edit().putBoolean("modePrudent", actif).apply()
     oublierTramesPretes()
+    if (actif) restaurerMiroir("mode prudent")   // 3.526
     noterJournal("Réglage auto", if (actif) "mode prudent activé" else "mode prudent coupé", if (actif) "nouveautés depuis la 3.513 coupées" else "toutes les nouveautés actives", false)
     reecrireRepos("mode prudent")
     toast("Fil d'envoi : pris en compte au prochain lancement de l'appli")
@@ -53,6 +54,7 @@ private fun MainActivity.verificationDemarrage(essai: Int) {
     if (!lu || prechauffeEnCours || bancActif || stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1] || coupEnCours()) {
         if (essai < 10) main.postDelayed({ verificationDemarrage(essai + 1) }, 3000L); return
     }
+    miroirAuDemarrage()   // 3.526
     val n = reecrireRepos("vérification au démarrage")
     noterJournal("Liaison", "vérification au démarrage", if (n == 0) "tout est en place dans la manette" else "$n blocs différents réécrits", n > 0)
 }
@@ -70,6 +72,7 @@ private fun MainActivity.planifierControleRepos() {
 }
 private fun MainActivity.controleRepos() {
     if (!scuf.ready || prechauffeEnCours || bancActif || coupEnCours()) return
+    miroirMettreAJour(); if (Miroir.slot == null) construireMiroir()   // 3.526
     if (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1]) return
     val pr = scufProfile; val t = System.currentTimeMillis()
     for (code in listOf(0x63, 0x65)) for (s in 0..1) {

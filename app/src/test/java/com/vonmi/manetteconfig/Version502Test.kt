@@ -386,3 +386,19 @@ class Version525Test {
         assertFalse(armementSuffit("1111111111111111", 0, 20))
     }
 }
+
+class Version526Test {
+    @Test
+    fun leMiroirChoisitUnProfilAuxMemesBoutons() {
+        val a = byteArrayOf(0x19, 0, 0, 0, 0, 0, 0, 0, 2, 5, 1, 7)
+        val b = byteArrayOf(0x19, 0, 0, 1, 9, 9, 9, 9, 2, 5, 1, 7)
+        val c = byteArrayOf(0x19, 0, 0, 1, 0, 0, 0, 0, 2, 5, 1, 8)
+        assertTrue(assignationsIdentiques(a, b))
+        assertFalse(assignationsIdentiques(a, c))
+        assertFalse(assignationsIdentiques(a, null))
+        assertEquals(2, choisirSlot(0, { it == 2 }, { true }))
+        assertEquals(1, choisirSlot(2, { true }, { true }))
+        assertNull(choisirSlot(1, { false }, { true }))
+        assertNull(choisirSlot(1, { true }, { it == 1 }))
+    }
+}

@@ -307,12 +307,14 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private var dernierSuiviProfil = 0L
     /** 3.516 : vrai quand les deux sticks sont au repos depuis 1 s (fourni par l'appli). */
     var sticksAuRepos: () -> Boolean = { true }
+    /** 3.526 : un miroir occupe un profil : le profil actif est relu au plus toutes les 4 s, même en jeu. */
+    var miroirPresent = false
     private val suiviProfil = object : Runnable {
         override fun run() {
             val maintenant = System.currentTimeMillis()
             // 3.516 : en jeu (un stick bougé depuis moins d'1 s), la lecture attend que les sticks se reposent, au plus 10 s
             val repos = sticksAuRepos()
-            if (ready && suivreProfil && !lectureEnCours && ((inactif() && repos) || maintenant - dernierSuiviProfil >= (if (repos) 4_000 else 10_000))) {
+            if (ready && suivreProfil && !lectureEnCours && ((inactif() && repos) || maintenant - dernierSuiviProfil >= (if (repos || miroirPresent) 4_000 else 10_000))) {
                 dernierSuiviProfil = maintenant
                 send(ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(ScufProtocol.ACTIVE_PROFILE)))
             }

@@ -199,6 +199,8 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(switchRow("Armement aussi par-dessus les règles du stick gauche (poussé, relâché) quand elles ont le même objectif : le coup est prêt même en dribble", armementSurContexteActif()) { c -> prefs.edit().putBoolean("armementContexte", c).apply() })
     v.add(switchRow("Écriture sans réponse : les gestes anticipés partent sans attendre l'accusé de la manette (relus ensuite, coupé tout seul après 3 pertes)", ecritureSansReponseActive()) { c -> prefs.edit().putBoolean("sansReponse", c).apply(); if (c) pertesSansReponse = 0 })
     v.add(switchRow("Bord du coup : au-delà de 80 %, la base du stick droit prend la sensibilité du coup rapide le plus joué (le pic du geste est juste même sans écriture)", bordCoupActif()) { c -> prefs.edit().putBoolean("bordCoup", c).apply() })
+    v.add(switchRow("Miroir tournant : un profil que vous ne jouez pas reçoit une copie du profil joué avec la courbe du coup ; au coup, la manette bascule dessus (au lieu d'écrire). Son contenu d'origine est toujours remis", prefs.getBoolean("miroir", true)) { c -> prefs.edit().putBoolean("miroir", c).apply(); if (c) planifierMiroir(1000L) else restaurerMiroir("miroir coupé") })
+    v.add(body(texteMiroir()))
     v.add(switchRow("Fil d'envoi séparé : les envois Bluetooth ne passent plus par le fil principal de l'appli (pris en compte au prochain lancement)", prefs.getBoolean("filDedie", true)) { c -> prefs.edit().putBoolean("filDedie", c).apply() })
     v.add(Button(this).apply { text = if (bancActif) "Banc d'essai en cours…" else "🔬 Banc d'essai de la liaison (environ 30 s, manette posée)"; setOnClickListener { lancerBanc(); rebuildKeepScroll() } })
     v.add(Button(this).apply { text = if (prechauffeEnCours) "Préchauffe en cours…" else "🔥 Préchauffer le pack (manette posée)"; setOnClickListener { prechauffer(manuel = true) } })
@@ -566,6 +568,8 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     passeDroit = true
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
     // 3.509 : écriture directe si les trames de ce réglage sont prêtes (la demande ci-dessous met ensuite l'appli à jour, sans rien renvoyer)
+    // 3.526 : miroir : bascule sur le profil miroir au lieu d'écrire le coup
+    if (st == 1 && miroirPourCoup(regle) && basculerMiroir()) { coupDirect = true; noterJournal("Stick droit", "coup rapide anticipé ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick droit".replace("  ", " "), "miroir : profil ${(Miroir.slot ?: 0) + 1}", true); return }
     ecritureCoupDemandee = true; sortieCoup = maintenant
     tramesDevant = scuf.enAttente()
     coupDirect = ecrireDirect(regle)
@@ -602,6 +606,8 @@ private fun maintenant() = System.currentTimeMillis()
 private fun MainActivity.annulerAnticipation(st: Int, raison: String) {
     val gardee = anticipeRegle[st]
     anticipeRegle[st] = null
+    // 3.526 : coup anticipé sur le miroir qui n'est pas venu : retour sur le profil joué, rien à écrire
+    if (st == 1 && Miroir.actif && !coupActif[st]) { retourMiroir(raison); return }
     // 3.511 : double coup anticipé qui n'est pas venu : le stick reprend la règle du premier coup, encore active
     if (coupActif[st]) { valeurAuDepart?.takeIf { it != gardee }?.let { demanderStick(st, it, "$raison : règle du coup gardée") }; return }
     // 3.508 : annulation paresseuse : la règle anticipée est celle que l'habitude écrirait de toute façon dans ce contexte : elle reste en place
@@ -700,7 +706,12 @@ private fun MainActivity.coupDeStick(st: Int, precision: String = "") {
     val texteCoup = "$quoi${if (gachetteTenue[0] && prefs.contains("sCoupL2_${pr}_$st")) " (L2 tenue)" else ""} sur le stick $nom$precision".replace("  ", " ")
     // 3.515 : coup simple déjà couvert par le bord de la courbe mixte : rien n'est écrit (ni le coup, ni le retour)
     coupParBord[st] = st == 1 && !double && coupParBordActif() && courbeMixteActive() && bordActuel == regle
+    // 3.526 : miroir : coup déjà sur le miroir (anticipé), ou bascule maintenant ; un double coup ou un autre coup revient d'abord sur le profil joué
+    coupMiroir[st] = false
+    if (st == 1 && Miroir.actif) { if (double || regle != Miroir.coup || coupParBord[st]) retourMiroir("autre coup") else coupMiroir[st] = true }
+    else if (st == 1 && !double && !coupParBord[st] && miroirPourCoup(regle) && basculerMiroir()) coupMiroir[st] = true
     if (coupParBord[st]) { coupsCouverts++; noterJournal("Stick droit", texteCoup, "déjà dans le bord de la courbe : rien écrit", false) }
+    else if (coupMiroir[st]) noterJournal("Stick droit", texteCoup, "miroir : profil ${(Miroir.slot ?: 0) + 1}", true)
     else demanderStick(st, regle, texteCoup)
     prefs.getString("sCoupAutre_${pr}_${1 - st}", null)?.let { coupCroise[1 - st] = true; demanderStick(1 - st, it, "coup rapide sur le stick $nom (autre stick)") }
     finCoupIntelligente(st, jeton, maintenant, nom)
@@ -738,7 +749,9 @@ private fun MainActivity.finCoupIntelligente(st: Int, jeton: Int, debut: Long, n
         if (maintenant - debut < minimum || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
         val avait = coupActif[st]
         coupActif[st] = false; coupDouble[st] = false; rotationCourante[st] = -1; val parBord = coupParBord[st]; coupParBord[st] = false
-        if (avait && !parBord) retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
+        val surMiroir = coupMiroir[st]; coupMiroir[st] = false
+        if (surMiroir) retourMiroir("fin du coup")
+        if (avait && !parBord && !surMiroir) retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
         // 3.518 : retour rapide (courbe mixte) : un autre coup a-t-il suivi juste après ? La durée du retour s'ajuste
         if (avait && mixte && maintenant - debut < tempoCoup(4)) main.postDelayed({ noterRetourMixte(coupEnCours()) }, 300L)
         if (coupCroise[1 - st]) { coupCroise[1 - st] = false; retourStick(1 - st)?.let { demanderStick(1 - st, it, "fin du coup rapide (autre stick)") } }
@@ -907,7 +920,7 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     for (source in ordreSources(prefs, "ordreStick", SOURCES_STICK.map { it.first })) {
         val r = when (source) {
             "fond" -> if (stickAFond[st]) prefs.getString("sFond_${pr}_$st", null) else null
-            "coup" -> if (coupActif[st] && !coupParBord[st]) regleCoup(prefs, pr, st) else null
+            "coup" -> if (coupActif[st] && !coupParBord[st] && !coupMiroir[st]) regleCoup(prefs, pr, st) else null
             "croise" -> if (coupCroise[st]) prefs.getString("sCoupAutre_${pr}_$st", null) else null
             "apresTir" -> if (apresTirActif[st]) prefs.getString("sApresTir_${pr}_$st", null) else null
             "stable" -> if (stableActif[st]) prefs.getString("sStable_${pr}_$st", null) else null
@@ -1202,6 +1215,7 @@ internal fun MainActivity.appliquerVoulues() {
     // Une seule écriture à la fois : le premier changement qui a quelque chose à faire part, les autres attendent le prochain créneau, dans l'ordre
     while (true) {
         val d = fileAuto.prendre() ?: return
+        if (Miroir.actif) retourMiroir("changement pendant le coup")   // 3.526 : toute écriture se fait sur le profil joué
         val directAvant = d.stick && d.side == 1 && stickDroitDirect != null
         if (d.stick && d.side == 1) stickDroitDirect = null
         if (!estPrioritaire(d.raison) && fileAuto.aPlusRecent(d)) { noterJournal(nomCible(d), d.raison, "remplacé par un changement plus récent", false); continue }   // 3.509 : la demande normale reprend la main sur le stick droit
@@ -1763,9 +1777,10 @@ private fun MainActivity.verifierInactivite() {
     boucleInactivite = false
     inactiviteFaite = true
     if (!remiseInactiviteActive()) return
+    if (Miroir.actif) retourMiroir("pause")   // 3.526
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    for (i in 0..1) { coupActif[i] = false; coupParBord[i] = false; coupCroise[i] = false; coupDouble[i] = false; stickDirection[i] = -1; stableActif[i] = false; apresTirActif[i] = false
+    for (i in 0..1) { coupActif[i] = false; coupParBord[i] = false; coupMiroir[i] = false; coupCroise[i] = false; coupDouble[i] = false; stickDirection[i] = -1; stableActif[i] = false; apresTirActif[i] = false
         gachetteLongue[i] = false; gachetteDouble[i] = false; gachetteVite[i] = false; gachetteMi[i] = false }
     val sec = "${delaiInactivite() / 1000} s sans toucher la manette : réglage de base"
     // 3.510 : le stick droit reprend le coup armé plutôt que sa base (pas de double écriture au mouvement suivant)

@@ -70,7 +70,7 @@ internal fun MainActivity.prechauffer(manuel: Boolean = false) {
             "$faits réglages sur ${cibles.size} prêts en ${(maintenantMs() - debut) / 100 / 10.0} s", false)
         if (manuel) toast("Préchauffe : $faits réglages prêts" + if (interrompue) " (interrompue)" else "")
         main.postDelayed({ appliquerVoulues() }, 50L)
-        if (interrompue) planifierPrechauffe(15000L)
+        if (interrompue) planifierPrechauffe(15000L) else planifierMiroir(3000L)   // 3.526
     }
     fun etape(i: Int, attente: Int) {
         if (!scuf.ready) { prechauffeEnCours = false; return }

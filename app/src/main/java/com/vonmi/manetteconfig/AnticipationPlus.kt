@@ -129,6 +129,7 @@ internal fun MainActivity.texteLiaisonPlus(): String {
     if (fluxRapideN + fluxEqN > 0) l.add("Mesures du stick : toutes les ${if (fluxRapideN > 0) fluxRapideMs * 10 / fluxRapideN / 10.0 else "-"} ms (lien rapide, $fluxRapideN) · ${if (fluxEqN > 0) fluxEqMs * 10 / fluxEqN / 10.0 else "-"} ms (équilibré, $fluxEqN)" +
         if (fluxPlusRapide(fluxRapideN, fluxRapideMs, fluxEqN, fluxEqMs)) " : lien rapide gardé en jeu" else "")
     texteEcritures515()?.let { l.add(it) }
+    l.add(texteMiroir())   // 3.526
     if (scuf.tramesRetirees > 0 || calculsDifferes > 0) l.add("File d'envoi : ${scuf.tramesRetirees} écritures périmées retirées, $calculsDifferes calculs lancés après l'envoi direct")
     return l.joinToString("\n")
 }
