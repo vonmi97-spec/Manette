@@ -1018,7 +1018,7 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("horizon", 1, "tq_concentration", "Concentration (R3, ralenti pendant la visée)", "precis"),
     TechniqueJeu("horizon", 1, "tq_focus", "Focus : cibler les parties des machines", "precis"),
     TechniqueJeu("horizon", 1, "tq_melee", "Caméra en combat de mêlée", "reactif"),
-    TechniqueJeu("horizon", 1, "tq_outils", "Visée lance-pièges, lance-corde et outils", "precis"),,
+    TechniqueJeu("horizon", 1, "tq_outils", "Visée lance-pièges, lance-corde et outils", "precis"),
     // 3.484 : Veilguard, L2 = roue de capacités ; tant qu'elle est tenue, le stick droit choisit la capacité, net et rapide
     TechniqueJeu("dav", 1, "tq_roue", "Roue de capacités : choix net au stick droit (L2 tenue)", "reactif")
 )
