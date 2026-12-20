@@ -185,7 +185,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     })
     if (prefs.getBoolean("coupCalibre", false)) v.add(body("Durée du geste et seuil calibrés sur ton geste : la sélection d'un jeu ne change plus le seuil."))
     v.add(switchRow("Remettre le réglage de base après 3 s sans toucher la manette (pause, menu)", remiseInactiviteActive()) { c -> prefs.edit().putBoolean("remiseInactivite", c).apply() })
-    v.add(switchRow("Réglage automatique : le coup rapide apprend ton geste en jouant, et les seuils d'une règle qui s'emballe se resserrent seuls", reglageAutoActif()) { c -> prefs.edit().putBoolean("reglageAuto", c).apply() })
+    v.add(switchRow("Réglage automatique : le coup rapide et le coup anticipé apprennent ton geste en jouant (jeu par jeu), et les seuils d'une règle qui s'emballe se resserrent seuls", reglageAutoActif()) { c -> prefs.edit().putBoolean("reglageAuto", c).apply() })
     v.add(Button(this).apply {
         text = "Remettre les valeurs d'origine"
         setOnClickListener { prefs.edit().apply { TEMPO_COUP.forEach { remove(it.cle) } }.remove("coupCalibre").apply(); rebuildKeepScroll() }
@@ -387,7 +387,7 @@ private fun MainActivity.annulerAnticipation(st: Int, raison: String) {
 
 /** Coup confirmé : apprend le temps de montée du geste ; vrai si la direction devinée était la bonne. */
 private fun MainActivity.confirmerAnticipation(st: Int): Boolean {
-    if (dernierMontee[st] >= 0L) {
+    if (dernierMontee[st] >= 0L && reglageAutoActif()) {
         tempsMontee.add(dernierMontee[st]); dernierMontee[st] = -1L
         if (tempsMontee.size >= ANTICIP_FENETRE) {
             val ms = delaiAppris(tempsMontee); tempsMontee.clear()
@@ -406,6 +406,7 @@ private fun MainActivity.confirmerAnticipation(st: Int): Boolean {
 }
 
 private fun MainActivity.noterBilan(confirme: Boolean) {
+    if (!reglageAutoActif()) return
     bilanAnticipation.addLast(confirme)
     if (bilanAnticipation.size < ANTICIP_FENETRE) return
     val annules = bilanAnticipation.count { !it }; val total = bilanAnticipation.size
