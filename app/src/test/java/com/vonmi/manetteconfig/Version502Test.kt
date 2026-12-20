@@ -239,3 +239,26 @@ class Version509Test {
         assertEquals(setOf(0x63, 0x11, 0x13), STICK_CODES)
     }
 }
+
+class Version514Test {
+    @Test
+    fun leBordSePlaceAuDessusDesGestesLents() {
+        assertNull(debutBordAppris(List(10) { 0.8f }))
+        assertEquals(88, debutBordAppris(List(18) { 0.7f } + listOf(0.85f, 0.85f)))
+        assertEquals(75, debutBordAppris(List(20) { 0.4f }))
+        assertEquals(92, debutBordAppris(List(20) { 0.96f }))
+        val r = bordDuCoup((0..10).map { it * 10 to it * 5 }, (0..10).map { it * 10 to it * 10 }, 90)
+        assertEquals(45, r[9].second)
+    }
+
+    @Test
+    fun lesRotationsEtLeDoubleCoupSApprennent() {
+        assertTrue(demiTourFrequent("1111111100"))
+        assertFalse(demiTourFrequent("1111111000"))
+        assertTrue(preparationInutile("0000000011"))
+        assertFalse(preparationInutile("0000000111"))
+        assertTrue(doubleFrequent(2, 15, DOUBLE_PART_BAS))
+        assertFalse(doubleFrequent(2, 15))
+        assertEquals(50L, REGROUPEMENT_MS)
+    }
+}

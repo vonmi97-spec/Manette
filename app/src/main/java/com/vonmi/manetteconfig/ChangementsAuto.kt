@@ -329,6 +329,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             if (confirme && s == 1 && !anticipe[s]) { val rc = regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)
                 if (rc != null && (valeurAuDepart == rc || bordAuDepart == rc)) noterArme() }
             if (confirme && s == 1 && anticipe[s] && picA[s] != 0L) noterArrivee(if (!ecritureCoupDemandee) null else if (arriveeCoup == 0L) Long.MIN_VALUE else picA[s] - arriveeCoup)
+            val etaitAnticipe = anticipe[s]
             val etatC = if (confirme && s == 1) etatConfirmation(s) else 0
             // 3.507 : le départ vif et la direction habituelle sont jugés sur chaque geste, qu'ils aient servi ou non
             if (s == 1) {
@@ -337,12 +338,17 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
                 if (preDirGeste[s] >= 0 && confirme) noterAppris("antPre", preDirGeste[s] == coupSecteur[s])
                 vifVu[s] = false; habVu[s] = -1; preDirGeste[s] = -1
             }
+            // 3.514 : geste lent du stick droit (pas un coup : plus long que le geste, sans atteindre le seuil) : il sert à placer le bord du coup
+            if (!confirme && s == 1 && !anticipe[s] && coupMax[s] in 0.3f..0.97f && maintenant - coupDepart[s] >= coupGesteMs()) noterGesteLent(coupMax[s])
             // 3.506 : geste presque arrivé au seuil (anticipé, retour rapide) : il compte pour apprendre le seuil du geste, qui peut ainsi baisser
             if (!confirme && s == 1 && anticipe[s] && gestePresqueArrive(coupMax[s], coupSeuil(), maintenant - coupDepart[s], coupGesteMs())) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
             anticipe[s] = false
             if (confirme) {
                 if (s == 1 && !finTot) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
                 if (s == 1) noterCoupPourLien()
+                if (s == 1) { val rc = regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)
+                    noterGeste(if (coupDouble[s]) "double" else "coup", when { rc != null && (valeurAuDepart == rc || bordAuDepart == rc) -> "A"; etaitAnticipe -> "T"; else -> "R" })
+                    if (coupDouble[s]) noterDoublePrepare(true) }
                 if (s == 1) main.post { noterRythme(regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)) }
                 coupDeStick(s, when (etatC) { 1 -> " (direction corrigée)"; 2 -> " (gâchette changée pendant le geste)"; else -> "" })
                 if (s == 1) retenirCoup(regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, s), gachetteTenue[0], gachetteTenue[1], coupDouble[s], coupJetonPublic[s], coupDoubleMs())
@@ -533,7 +539,8 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     val double = maintenant - coupFinA[st] < coupDoubleMs() && prefs.contains("sCoup2_${pr}_$st")
     val regle = (if (double) prefs.getString("sCoup2_${pr}_$st", null) else null) ?: regleCoup(prefs, pr, st)
     // 3.501 / 3.506 : la règle de ce coup est déjà armée sur le stick : rien à écrire
-    if (regle == null || (estArme() && regle == regleArmement())) { coupSecteur[st] = secteurAvant; coupDiagonale[st] = diagAvant; return }
+    // 3.514 : aussi quand le stick porte le bord de ce coup (courbe mixte, y compris avec L2 tenue)
+    if (regle == null || (estArme() && regle == regleArmement()) || (courbeMixteActive() && regle == bordActuel)) { coupSecteur[st] = secteurAvant; coupDiagonale[st] = diagAvant; return }
     anticipe[st] = true; anticipeA[st] = maintenant; anticipeRegle[st] = regle; anticipeDir[st] = dirA; contexteAnticipe = ctxA
     arriveeCoup = 0L; ecritureCoupDemandee = false; picA[st] = 0L; demandeCoup = maintenant; sortieCoup = 0L; debutEnvoiCoup = 0L
     anticipeMax[st] = a; anticipeCroit[st] = maintenant
@@ -685,6 +692,17 @@ private fun MainActivity.coupDeStick(st: Int, precision: String = "") {
 internal const val FIN_MIN_MS = 300L
 internal const val FIN_CALME_MS = 300L
 
+internal const val RETOUR_MIXTE_MS = 500L
+/** Le réglage que reprendrait le stick droit après le coup porte le bord de la règle du coup en cours. */
+private fun MainActivity.retourPorteLeCoup(): Boolean {
+    if (!courbeMixteActive() || !coupActif[1] || rotationCourante[1] >= 0 || coupDouble[1]) return false
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val coup = regleCoup(p, scufProfile, 1) ?: return false
+    coupActif[1] = false
+    val cible = try { retourStick(1) } finally { coupActif[1] = true }
+    return cible != null && coupPourBord(cible) == coup
+}
+
 internal fun MainActivity.finCoupRotation(st: Int, jeton: Int, debut: Long) = finCoupIntelligente(st, jeton, debut, if (st == 0) "gauche" else "droit")
 
 private fun MainActivity.finCoupIntelligente(st: Int, jeton: Int, debut: Long, nom: String) {
@@ -693,7 +711,9 @@ private fun MainActivity.finCoupIntelligente(st: Int, jeton: Int, debut: Long, n
         if (anticipe[st] || rotAnticipee[st] >= 0) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }   // 3.494 : un geste a commencé
         val maintenant = System.currentTimeMillis()
         val calme = calmeDepuis[st] != 0L && maintenant - calmeDepuis[st] >= FIN_CALME_MS
-        if (maintenant - debut < tempoCoup(4).toLong() || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
+        // 3.514 : si le retour porte déjà le bord de ce coup (courbe mixte), la durée minimale tombe à 0,5 s (le stick reste prêt pour un autre coup)
+        val minimum = if (st == 1 && retourPorteLeCoup()) minOf(tempoCoup(4).toLong(), RETOUR_MIXTE_MS) else tempoCoup(4).toLong()
+        if (maintenant - debut < minimum || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
         val avait = coupActif[st]
         coupActif[st] = false; coupDouble[st] = false; rotationCourante[st] = -1
         if (avait) retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
@@ -1113,6 +1133,9 @@ internal fun MainActivity.vitesseAutoViews(): List<View> {
     }, body("Lisse la lecture de L2, R2 et des sticks qui déclenche les changements automatiques (filtre médian qui écarte les mesures isolées fausses, puis lissage exponentiel simple), pour qu'un réglage ne bascule pas en boucle quand tu restes juste à la limite. La réponse de la manette n'est pas touchée. Plus c'est fort, plus le changement arrive un peu plus tard."))
 }
 
+internal const val REGROUPEMENT_MS = 50L
+private fun nomCible(d: DemandeAuto) = if (d.stick) (if (d.side == 0) "Stick gauche" else "Stick droit") else (if (d.side == 0) "L2" else "R2")
+
 internal val RAISONS_ECLAIR = listOf("coup rapide anticipé", "coup prévu", "enchaînement prévu", "armement", "coup anticipé corrigé en vol", "rotation anticipée", "rythme")
 
 internal fun MainActivity.appliquerVoulues() {
@@ -1127,11 +1150,14 @@ internal fun MainActivity.appliquerVoulues() {
     if (!scuf.inactif() && now - dernierAuto < 1500L) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 40); return }
     // 3.508 : voie libre : pendant un geste du stick droit, les changements moins urgents (gâchettes, stick gauche, règles) attendent la fin du geste
     fileAuto.premiere()?.let { d0 -> if (!estPrioritaire(d0.raison) && gesteDroitEnCours(now)) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 40); return } }
+    // 3.514 : regroupement : un changement non urgent attend 50 ms ; si un autre arrive pour la même cible, seul le dernier sera écrit
+    fileAuto.premiere()?.let { d0 -> val age = now - d0.a; if (!estPrioritaire(d0.raison) && age < REGROUPEMENT_MS) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, REGROUPEMENT_MS - age); return } }
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     // Une seule écriture à la fois : le premier changement qui a quelque chose à faire part, les autres attendent le prochain créneau, dans l'ordre
     while (true) {
         val d = fileAuto.prendre() ?: return
-        if (d.stick && d.side == 1) stickDroitDirect = null   // 3.509 : la demande normale reprend la main sur le stick droit
+        if (d.stick && d.side == 1) stickDroitDirect = null
+        if (!estPrioritaire(d.raison) && fileAuto.aPlusRecent(d)) { noterJournal(nomCible(d), d.raison, "remplacé par un changement plus récent", false); continue }   // 3.509 : la demande normale reprend la main sur le stick droit
         val pr = scufProfile
         if (d.stick) {
             val rg = regleStickDe(d.id, d.side)
@@ -1999,8 +2025,10 @@ internal fun rotationEnCours(degres: Float): Int {
 
 private fun MainActivity.anticiperRotation(s: Int, maintenant: Long) {
     if (!anticipationActive() || prudenceVisee(s) || maintenant - coupDepart[s] > ROTATION_MS) return
-    val k = rotationEnCours(rotationAngle[s]); if (k < 0 || k <= rotAnticipee[s] && rotAnticipee[s] % 2 == k % 2) return
+    val k0 = rotationEnCours(rotationAngle[s]); if (k0 < 0 || k0 <= rotAnticipee[s] && rotAnticipee[s] % 2 == k0 % 2) return
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    // 3.514 : quand vos rotations dans ce sens finissent presque toujours en demi-tour (8 sur 10), le demi-tour est écrit tout de suite
+    val k = if (k0 < 2 && demiTourHabituel(k0 % 2) && regleRotation(prefs, scufProfile, k0 + 2, s) != null) k0 + 2 else k0
     val regle = regleRotation(prefs, scufProfile, k, s) ?: return
     rotAnticipee[s] = k; anticipe[s] = false
     passeDroit = true
@@ -2024,6 +2052,9 @@ private fun MainActivity.rotationFinie(s: Int, maintenant: Long): Boolean {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     val regle = regleRotation(prefs, pr, k, s) ?: return false
+    noterRotation(k)
+    // 3.514 : bilan par geste (rotation : armée, anticipée à temps, ou écrite après)
+    noterGeste("rotation", when { rotAnticipee[s] == k -> "T"; prefs.getString("valeurStick_${pr}_1", null) == regle -> "A"; else -> "R" })
     rotationCourante[s] = k
     coupActif[s] = true
     val jeton = ++coupJetonPublic[s]

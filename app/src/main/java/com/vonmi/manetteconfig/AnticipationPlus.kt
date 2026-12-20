@@ -143,10 +143,11 @@ internal fun interpoler(pts: List<Pair<Int, Int>>, x: Int): Float {
 }
 
 /** Courbe de base dont le bord (au-delà de 80) glisse vers celle du coup (fonction pure, testée). */
-internal fun bordDuCoup(base: List<Pair<Int, Int>>, coup: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
+internal fun bordDuCoup(base: List<Pair<Int, Int>>, coup: List<Pair<Int, Int>>, debut: Int = 80): List<Pair<Int, Int>> {
     var prec = Int.MIN_VALUE
+    val d = debut.coerceIn(50, 95)
     return base.map { (x, y) ->
-        val ny = if (x <= 80) y else { val w = (x - 80) / 20f; Math.round(y * (1 - w) + interpoler(coup, x) * w) }
+        val ny = if (x <= d) y else { val w = (x - d) / (100f - d); Math.round(y * (1 - w) + interpoler(coup, x) * w) }
         val m = maxOf(ny, prec); prec = m; x to m
     }
 }
@@ -171,7 +172,29 @@ internal fun MainActivity.avecBordDuCoup(valeur: String, pts: List<Pair<Int, Int
     val coup = coupPourBord(valeur)
     val cp = coup?.let { pointsDeRegle(it) }
     bordActuel = if (cp != null) coup else null
-    return if (cp != null) bordDuCoup(pts, cp) else pts
+    return if (cp != null) bordDuCoup(pts, cp, debutBord()) else pts
+}
+
+/*
+ * 3.514 : point de mélange appris par pack : l'app garde l'amplitude maximale de vos gestes lents du stick droit (pas des coups rapides)
+ * et place le début du bord juste au-dessus de 9 gestes sur 10 (3 points de marge), entre 75 et 92 %. 80 % tant qu'elle n'a pas 20 gestes.
+ */
+private val gestesLents = ArrayList<Float>()
+internal fun MainActivity.debutBord(): Int = getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("bordDebut_${jeuAnticipation()}", 80)
+/** Début du bord d'après les amplitudes des gestes lents (fonction pure, testée). */
+internal fun debutBordAppris(pics: List<Float>): Int? {
+    if (pics.size < 20) return null
+    val s = pics.sorted(); val p90 = s[(s.size * 9 / 10).coerceAtMost(s.size - 1)]
+    return (Math.round(p90 * 100f) + 3).coerceIn(75, 92)
+}
+internal fun MainActivity.noterGesteLent(pic: Float) {
+    if (!reglageAutoActif()) return
+    gestesLents.add(pic)
+    val d = debutBordAppris(gestesLents) ?: return
+    gestesLents.clear()
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "bordDebut_${jeuAnticipation()}"
+    val avant = p.getInt(k, 80)
+    if (d != avant) { p.edit().putInt(k, d).apply(); noterJournal("Réglage auto", "bord du coup appris sur vos gestes lents", "$avant → $d %", false) }
 }
 
 /*
@@ -182,18 +205,28 @@ internal var bordActuel: String? = null
 internal fun MainActivity.courbeMixteActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("courbeMixte", true)
 internal fun reglesContexte(p: android.content.SharedPreferences, pr: Int): List<String> =
     listOfNotNull(p.getString("sPousse_${pr}_1", null), p.getString("sRepos_${pr}_1", null), p.getString("sRelache_${pr}_0_1", null), p.getString("sRelache_${pr}_1_1", null))
+/** 3.514 : règles « L2 tenue » et « R2 tenue » du stick droit (courbe mixte avec la gâchette tenue). */
+internal fun reglesTenue(p: android.content.SharedPreferences, pr: Int): List<String> =
+    listOfNotNull(p.getString("sTient_${pr}_0_1", null), p.getString("sTient_${pr}_1_1", null))
 
 /** Coup dont le bord va sur ce réglage du stick droit, sinon null. */
 internal fun MainActivity.coupPourBord(valeur: String): String? {
     if (!anticipationActive()) return null
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
     if (valeur == p.getString("sRetour_${pr}_1", null)) return if (bordCoupActif()) regleBord()?.takeIf { it != valeur } else null
-    if (!courbeMixteActive() || !armementActif() || valeur !in reglesContexte(p, pr)) return null
+    if (!courbeMixteActive() || !armementActif()) return null
+    // 3.514 : règle « gâchette tenue » : le bord du coup qu'on ferait avec cette gâchette (coup avec L2, sinon la technique commune des coups)
+    if (valeur in reglesTenue(p, pr)) {
+        val c = p.getString("sCoupL2_${pr}_1", null)?.takeIf { valeur == p.getString("sTient_${pr}_0_1", null) }
+            ?: techniqueUnique((0..7).map { p.getString("sCoupDir_${pr}_${it}_1", null) }, p.getString("sCoup_${pr}_1", null))
+        return c?.takeIf { it != valeur }
+    }
+    if (valeur !in reglesContexte(p, pr)) return null
     return regleArmement()?.takeIf { it != valeur }
 }
 
 /** Ajout à la signature du stick droit quand sa courbe porte le bord d'un coup (une même règle, avec ou sans bord, n'est pas la même écriture). */
-internal fun MainActivity.suffixeBord(valeur: String): String = coupPourBord(valeur)?.let { "|bord:$it" } ?: ""
+internal fun MainActivity.suffixeBord(valeur: String): String = coupPourBord(valeur)?.let { "|bord:$it@${debutBord()}" } ?: ""
 
 /** Bilan : « J » juste, « C » corrigé, « A » annulé. */
 internal fun MainActivity.compterAnticipation(type: String, d: Int = -1) {
@@ -224,7 +257,18 @@ private var dernierCoupA = 0L
 /** Double coup préparé (3.492) : quand tu fais souvent un double coup (au moins 3 coups sur 10, sur 10 coups ou plus), son réglage est écrit
  *  juste après le premier coup ; sans second coup dans l'écart prévu, le premier reprend sa place. */
 internal const val DOUBLE_PART = 0.3
-internal fun doubleFrequent(doubles: Int, total: Int): Boolean = total >= 10 && doubles.toDouble() / total >= DOUBLE_PART
+internal fun doubleFrequent(doubles: Int, total: Int, part: Double = DOUBLE_PART): Boolean = total >= 10 && doubles.toDouble() / total >= part
+internal const val DOUBLE_PART_BAS = 0.10
+/** La préparation du double coup n'a servi que moins de 3 fois sur ses 10 dernières (fonction pure, testée). */
+internal fun preparationInutile(h: String): Boolean = h.length >= VITE_FENETRE && h.count { it == '1' } < 3
+internal var doublePrepareEnCours = false
+internal fun MainActivity.noterDoublePrepare(ok: Boolean) {
+    if (!doublePrepareEnCours) return
+    doublePrepareEnCours = false
+    if (!reglageAutoActif()) return
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antDblPrep_${jeuAnticipation()}"
+    p.edit().putString(k, ajouterVite(p.getString(k, "") ?: "", ok)).apply()
+}
 
 internal fun MainActivity.retenirCoup(regle: String?, l2: Boolean, r2: Boolean, double: Boolean = false, jeton: Int = 0, ecartDoubleMs: Long = 400L) {
     if (regle == null) return
@@ -247,12 +291,15 @@ internal fun MainActivity.retenirCoup(regle: String?, l2: Boolean, r2: Boolean, 
     if (!anticipationActive()) return
     val suivant = habitudeNette(lireComptes(p.getString("chaine_${jeu}_$regle", null)), CHAINE_MIN, 0.7)
     if (suivant != null) { if (suivant != regle) main.postDelayed({ demanderStick(1, suivant, "enchaînement prévu (après ${nomCourt(regle)})") }, 60L); return }
-    // Double coup préparé
-    if (double || !doubleFrequent(p.getInt("coupsDoubles_$jeu", 0), p.getInt("coupsTotal_$jeu", 0))) return
+    // Double coup préparé ; 3.514 : dès 10 % de doubles coups (au lieu de 30 %) tant que la préparation sert au moins 3 fois sur 10 dans ce pack
+    val doubles = p.getInt("coupsDoubles_$jeu", 0); val total = p.getInt("coupsTotal_$jeu", 0)
+    val prepOk = !reglageAutoActif() || !preparationInutile(p.getString("antDblPrep_$jeu", "") ?: "")
+    if (double || !(doubleFrequent(doubles, total) || (prepOk && doubleFrequent(doubles, total, DOUBLE_PART_BAS)))) return
     val r2Double = p.getString("sCoup2_${scufProfile}_1", null) ?: return
     if (r2Double == regle) return
+    doublePrepareEnCours = true
     main.postDelayed({ passeDroit = true; demanderStick(1, r2Double, "double coup préparé") }, 60L)
-    main.postDelayed({ if (coupJetonPublic[1] == jeton) demanderStick(1, regle, "double coup préparé : pas de second coup") }, ecartDoubleMs + 60L)
+    main.postDelayed({ if (coupJetonPublic[1] == jeton) { if (doublePrepareEnCours) noterDoublePrepare(false); demanderStick(1, regle, "double coup préparé : pas de second coup") } }, ecartDoubleMs + 60L)
 }
 
 /** Gâchette prise : si l'habitude est nette, le coup rapide habituel est écrit tout de suite. */
@@ -297,7 +344,8 @@ internal fun MainActivity.bilanAnticipationTexte(): String {
         val hab = listOf("L2", "R2", "G").mapNotNull { ctx -> habitudeNette(lireComptes(p.getString("habit_${k}_$ctx", null)))?.let { "${if (ctx == "G") "en déplacement" else "$ctx tenue"} → ${nomCourt(it)}" } }
         val nbChaines = p.all.keys.count { it.startsWith("chaine_${k}_") && habitudeNette(lireComptes(p.getString(it, null)), CHAINE_MIN, 0.7) != null }
         val d = p.getInt("coupsDoubles_$k", 0); val tc = p.getInt("coupsTotal_$k", 0)
-        "$nom : $j justes (${j * 100 / t} %), $v corrigés en vol, $c corrigés, $a annulés · seuil $seuil %, délai ${enSecondes(ms.toInt())}" + gain + arriveeTexte(p, k) +
+        "$nom : $j justes (${j * 100 / t} %), $v corrigés en vol, $c corrigés, $a annulés · seuil $seuil %, délai ${enSecondes(ms.toInt())}" + gain + arriveeTexte(p, k) + gestesTexte(p, k) +
+            (if (p.contains("bordDebut_$k")) "\nBord du coup à partir de ${p.getInt("bordDebut_$k", 80)} %" else "") +
             (if (vites.isNotEmpty()) "\n" + vites.joinToString(" · ") else "") +
             (if (hab.isNotEmpty()) "\nHabitudes : ${hab.joinToString(", ")}" else "") +
             (if (nbChaines > 0) "\nEnchaînements appris : $nbChaines" else "") +
@@ -309,7 +357,7 @@ internal fun MainActivity.effacerApprentissageAnticipation() {
     val p = prefsAnticipation(); val ed = p.edit()
     for (k in p.all.keys) if (k.startsWith("habit_") || k.startsWith("chaine_") || k.startsWith("antJ_") || k.startsWith("antC_") || k.startsWith("antA_") ||
         k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_") || k.startsWith("antDir_") || k.startsWith("antDirN_") || k.startsWith("antV_") ||
-        k.startsWith("antArr") || k.startsWith("antPre_") || k.startsWith("antGainSom_") || k.startsWith("antGainNb_") || k.startsWith("antVite_") || k.startsWith("antVif_") || k.startsWith("antHab_") || k.startsWith("antMi_") ||
+        k.startsWith("antArr") || k.startsWith("antPre_") || k.startsWith("antRot_") || k.startsWith("antGeste_") || k.startsWith("bordDebut_") || k.startsWith("antDblPrep_") || k.startsWith("antGainSom_") || k.startsWith("antGainNb_") || k.startsWith("antVite_") || k.startsWith("antVif_") || k.startsWith("antHab_") || k.startsWith("antMi_") ||
         k.startsWith("antDJ_") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
     ed.apply()
 }
@@ -587,6 +635,29 @@ internal fun MainActivity.noterRythme(regle: String?) {
                 retourStick(1)?.let { demanderStick(1, it, "rythme : coup attendu pas venu") }
         }, 900L)
     }, (moy - 300L).coerceAtLeast(100L))
+}
+
+/* 3.514 : rotations : « 1 » finie en demi-tour, « 0 » en quart de tour, 10 dernières par sens et par pack. */
+internal fun demiTourFrequent(h: String): Boolean = h.length >= VITE_FENETRE && h.count { it == '1' } >= 8
+internal fun MainActivity.demiTourHabituel(sens: Int): Boolean =
+    reglageAutoActif() && demiTourFrequent(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("antRot_${jeuAnticipation()}_$sens", "") ?: "")
+internal fun MainActivity.noterRotation(k: Int) {
+    if (!reglageAutoActif()) return
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val key = "antRot_${jeuAnticipation()}_${k % 2}"
+    p.edit().putString(key, ajouterVite(p.getString(key, "") ?: "", k >= 2)).apply()
+}
+
+/* 3.514 : bilan par geste : coup simple, double coup, rotation ; A armé d'avance, T anticipé à temps, R écrit après le geste. */
+internal fun MainActivity.noterGeste(type: String, res: String) {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antGeste_${jeuAnticipation()}_${type}_$res"
+    p.edit().putLong(k, p.getLong(k, 0L) + 1L).apply()
+}
+internal fun gestesTexte(p: android.content.SharedPreferences, k: String): String {
+    val l = listOf("coup" to "coup simple", "double" to "double coup", "rotation" to "rotation").mapNotNull { (t, nom) ->
+        val a = p.getLong("antGeste_${k}_${t}_A", 0L); val tt = p.getLong("antGeste_${k}_${t}_T", 0L); val r = p.getLong("antGeste_${k}_${t}_R", 0L)
+        if (a + tt + r == 0L) null else "$nom : $a armés, $tt anticipés, $r écrits après"
+    }
+    return if (l.isEmpty()) "" else "\nPar geste : " + l.joinToString(" · ")
 }
 
 /*

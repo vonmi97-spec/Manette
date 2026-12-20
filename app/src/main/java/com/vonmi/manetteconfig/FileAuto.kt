@@ -1,7 +1,7 @@
 package com.vonmi.manetteconfig
 
 /** Un changement automatique demandé : une action pour un stick ou une gâchette, avec la raison affichée dans l'historique. */
-internal class DemandeAuto(val stick: Boolean, val side: Int, val id: String, val raison: String) {
+internal class DemandeAuto(val stick: Boolean, val side: Int, val id: String, val raison: String, val a: Long = System.currentTimeMillis()) {
     fun memeCible(o: DemandeAuto) = stick == o.stick && side == o.side
 }
 
@@ -32,6 +32,9 @@ internal class FileDemandesAuto(private val max: Int = 8) {
             file.removeAt(retire)
         }
     }
+
+    /** 3.514 : une demande plus récente vise la même cible (la plus ancienne n'a plus à être écrite). */
+    fun aPlusRecent(d: DemandeAuto): Boolean = file.any { it.memeCible(d) }
 
     /** La première demande en attente, sans la sortir. */
     fun premiere(): DemandeAuto? = file.firstOrNull()
