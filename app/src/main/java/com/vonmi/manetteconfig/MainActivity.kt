@@ -269,7 +269,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 gachetteVal[0] = if (trigMax[0] >= 20) b[0].toFloat() / trigMax[0] else 0f
                 gachetteVal[1] = if (trigMax[2] >= 20) b[2].toFloat() / trigMax[2] else 0f
                 dernierSignal = System.currentTimeMillis()
-                suiviGachettes(); majInfoSuivi()
+                suiviGachettes(); suiviSousPack(); majInfoSuivi()
                 if (liveT.size != 2) return
                 // Échelle ajustée à l'amplitude reçue (format des gâchettes pas encore confirmé)
                 fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1)

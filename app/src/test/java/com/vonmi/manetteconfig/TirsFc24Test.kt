@@ -21,6 +21,18 @@ class TirsFc24Test {
     }
 
     @Test
+    fun deuxAppuisSurL2PassentDeLAttaquantAAttaquantPlusTir() {
+        assertEquals("attaquanttir", packBascule("fc24", "attaquant"))
+        assertEquals("attaquant", packBascule("fc24", "attaquanttir"))
+        assertEquals(null, packBascule("fc24", "milieu"))
+        assertEquals(null, packBascule("f1", "sec"))
+        assertTrue(doubleAppui(1000L, 1300L))
+        assertTrue(!doubleAppui(1000L, 1500L))
+        assertTrue("premier appui", !doubleAppui(0L, 1300L))
+        for ((j, p) in SOUS_PACKS) for (id in listOf(p.first, p.second)) assertTrue("$j|$id", PACKS_CREES.any { it.jeu == j && it.id == id })
+    }
+
+    @Test
     fun chaquePosteASonCaractere() {
         assertEquals("attaquant : gestes instantanés", "reactif", pack("attaquant").sd.base.objectif)
         assertEquals("attaquant : départ vif au sprint", "reactif", pack("attaquant").sg.r2?.objectif)

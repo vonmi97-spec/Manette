@@ -288,3 +288,47 @@ internal fun MainActivity.nba2k26RefaitUneFois(essai: Int = 0) {
     toast("${g.nom} : réglage des 3 profils avec leurs packs et coups rapides…")
     jeuSurTousProfils(g, true)
 }
+
+
+/*
+ * Sous-pack au double appui sur L2 (3.480) : dans un jeu qui a un sous-pack, L2 tapée deux fois (deux appuis en moins de 0,4 s) passe du pack à son sous-pack
+ * et inversement (FC 24 : Attaquant ↔ Attaquant + Tir). Le pack entier est appliqué, comme s'il était choisi dans « Packs par jeu ». Rien ne change depuis un autre pack.
+ */
+internal val SOUS_PACKS: Map<String, Pair<String, String>> = mapOf("fc24" to ("attaquant" to "attaquanttir"))
+internal const val SOUS_PACK_DOUBLE_MS = 400L
+private const val APPUI = 0.5f
+private const val RELACHE = 0.3f
+private var sousPackL2Enfoncee = false
+private var sousPackDernierAppui = 0L
+
+/** Pack visé par le double appui : le sous-pack depuis le pack, le pack depuis le sous-pack, rien depuis un autre pack. */
+internal fun packBascule(jeu: String, actuel: String?): String? {
+    val (pack, sous) = SOUS_PACKS[jeu] ?: return null
+    return when (actuel) { pack -> sous; sous -> pack; else -> null }
+}
+
+/** Vrai quand un nouvel appui arrive moins de SOUS_PACK_DOUBLE_MS après le précédent. */
+internal fun doubleAppui(precedent: Long, maintenant: Long): Boolean = precedent > 0L && maintenant - precedent in 1..SOUS_PACK_DOUBLE_MS
+
+internal fun MainActivity.sousPackJeuActif(): JeuReglage? {
+    if (!getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("raccourciSousPack", true)) return null
+    return JEUX_REGLAGE.firstOrNull { SOUS_PACKS.containsKey(it.id) && jeuReglageActif(it, scufProfile) }
+}
+
+internal fun MainActivity.sousPackActif(): Boolean = sousPackJeuActif() != null
+
+internal fun MainActivity.suiviSousPack() {
+    val g = sousPackJeuActif() ?: return
+    val l2 = gachetteVal[0]
+    if (sousPackL2Enfoncee) { if (l2 < RELACHE) sousPackL2Enfoncee = false; return }
+    if (l2 < APPUI) return
+    sousPackL2Enfoncee = true
+    val maintenant = System.currentTimeMillis()
+    if (!doubleAppui(sousPackDernierAppui, maintenant)) { sousPackDernierAppui = maintenant; return }
+    sousPackDernierAppui = 0L
+    val id = packBascule(g.id, packChoisi(g)?.id) ?: return
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("packJeu_${scufProfile}_${g.id}", id).apply()
+    val pk = packChoisi(g)
+    toast("${g.nom} : pack ${pk?.nom ?: id}")
+    jeuReglageAvecPack(g, pk)
+}

@@ -36,7 +36,7 @@ import org.json.JSONObject
 
 internal fun MainActivity.gachettesSuiviActif(): Boolean {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    return (0..1).any { p.contains("tient_${pr}_$it") || p.contains("relache_${pr}_$it") || p.contains("gLong_${pr}_$it") || p.contains("gDouble_${pr}_$it") ||
+    return sousPackActif() || (0..1).any { p.contains("tient_${pr}_$it") || p.contains("relache_${pr}_$it") || p.contains("gLong_${pr}_$it") || p.contains("gDouble_${pr}_$it") ||
         p.contains("gVite_${pr}_$it") || p.contains("gMi_${pr}_$it") || p.contains("sStable_${pr}_$it") || p.contains("sApresTir_${pr}_$it") ||
         (0..1).any { st -> p.contains("sLong_${pr}_${it}_$st") } ||
         (0..1).any { st -> p.contains("sTient_${pr}_${it}_$st") || p.contains("sRelache_${pr}_${it}_$st") } || p.contains("sDeux_${pr}_$it") }
