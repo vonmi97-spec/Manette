@@ -306,25 +306,29 @@ internal val TIRS_PAR_DECLENCHEUR = listOf(
 
 /** Stick droit de FC 24 : le geste technique de chaque menu « Quand je… passe à » (clé sans le stick, « PR » = profil), d'après la touche qui l'accompagne dans le jeu. */
 internal val GESTES_PAR_DECLENCHEUR = listOf(
-    "sTient_PR_0" to "geste_stopgo",       // L2 tenue (jockey) : stop and go, grosse feinte
+    // 3.502 : d'après les fiches « Gestes techniques » du jeu (touche qui accompagne le geste, à l'arrêt ou en courant)
+    "sTient_PR_0" to "geste_rateauarrierecrochet", // L2 tenue : râteau arrière et crochet (L2 + maintenir ↓)
     "sRelache_PR_0" to "geste_feintecorps", // L2 lâchée : feinte de corps
     "sTient_PR_1" to "geste_passement",    // R2 tenue (sprint) : passement de jambes en course
     "sRelache_PR_1" to "geste_feinteavant", // R2 lâchée : feinte vers l'avant et crochet
     "sDeux_PR" to "geste_roulette",         // L2 + R2 : roulette
-    "sPousse_PR" to "geste_elastico",       // stick gauche poussé (en mouvement) : elastico
-    "sRepos_PR" to "geste_rateau",          // stick gauche relâché (arrêté) : râteau latéral
-    "sFond_PR" to "geste_arcenciel",        // stick droit à fond : arc-en-ciel
-    "sDeuxSticks_PR" to "geste_talonnade",  // les deux sticks poussés : talonnade
-    // Règles ajoutées (3.434) : direction du stick droit (haut, bas, gauche, droite), coup rapide, L2 et R2 tenues longtemps
-    "sDir_PR_0" to "geste_feinteavant", "sDir_PR_1" to "geste_rateauarriere", "sDir_PR_2" to "geste_passement", "sDir_PR_3" to "geste_passementinv",
-    "sCoup_PR" to "geste_croqueta", "sLong_PR_0" to "geste_rateauroulette", "sLong_PR_1" to "geste_stopgo",
-    // Coup rapide selon sa direction (3.438) : haut, bas, gauche, droite
-    "sCoupDir_PR_0" to "geste_feinteavant", "sCoupDir_PR_1" to "geste_rateauarriere", "sCoupDir_PR_2" to "geste_passement", "sCoupDir_PR_3" to "geste_passementinv",
-    "sCoup2_PR" to "geste_rateauxrapides",  // double coup rapide (3.440) : râteaux rapides
-    // Rotations (3.466) : quart de tour = passements, demi-tour = elastico et hocus pocus
-    "sRot_PR_0" to "geste_passement", "sRot_PR_1" to "geste_passementinv", "sRot_PR_2" to "geste_elastico", "sRot_PR_3" to "geste_hocuspocus",
-    // Coup rapide en diagonale (3.468) : ↖ ↗ ↙ ↘
-    "sCoupDir_PR_4" to "geste_roulette", "sCoupDir_PR_5" to "geste_arcenciel", "sCoupDir_PR_6" to "geste_rateau", "sCoupDir_PR_7" to "geste_pivot"
+    "sPousse_PR" to "geste_rateautalonnade", // stick gauche poussé (en courant) : râteau et talonnade
+    "sRepos_PR" to "geste_feinterateau",    // stick gauche relâché (à l'arrêt) : feinte de râteau
+    "sFond_PR" to "geste_arcenciel",        // stick droit à fond : arc-en-ciel avancé
+    "sDeuxSticks_PR" to "geste_roulettecrochetsticks",  // les deux sticks poussés : roulette crochet
+    // Direction tenue : maintenir ↑ = pichenette, maintenir ↓ = roulettes rapides, maintenir ← ou → = feinte de râteau (à l'arrêt)
+    "sDir_PR_0" to "geste_pichenette", "sDir_PR_1" to "geste_rateauxrapides", "sDir_PR_2" to "geste_feinterateau", "sDir_PR_3" to "geste_feinterateau",
+    "sCoup_PR" to "geste_feintecorps", "sLong_PR_0" to "geste_tourdumonde", "sLong_PR_1" to "geste_stopgo",
+    // Coup rapide selon sa direction : ↑ changement de direction, ↓ râteau arrière, ← ou → feinte de corps
+    "sCoupDir_PR_0" to "geste_changementdirection", "sCoupDir_PR_1" to "geste_rateauarriere", "sCoupDir_PR_2" to "geste_feintecorps", "sCoupDir_PR_3" to "geste_feintecorps",
+    "sCoup2_PR" to "geste_feinteavant",     // double coup rapide : feinte vers l'avant et crochet (↓ ↓)
+    "sCoupL2_PR" to "geste_roulette3temps", // coup rapide avec L2 tenue : roulette en trois temps
+    // Rotations : quart de tour = passements, demi-tour = flip flap et flip flap inversé
+    "sRot_PR_0" to "geste_passement", "sRot_PR_1" to "geste_passementinv", "sRot_PR_2" to "geste_elastico", "sRot_PR_3" to "geste_elasticoinv",
+    // Rotations avec L2 tenue (jongles) : quart de tour = flip flap en l'air (et inversé), demi-tour = tour du monde, T. autour du monde
+    "sRotL2_PR_0" to "geste_flipflapair", "sRotL2_PR_1" to "geste_flipflapairinv", "sRotL2_PR_2" to "geste_tourdumonde", "sRotL2_PR_3" to "geste_tautourmonde",
+    // Coup rapide en diagonale : ↖ ↗ ↙ ↘
+    "sCoupDir_PR_4" to "geste_roulette", "sCoupDir_PR_5" to "geste_arcenciel", "sCoupDir_PR_6" to "geste_roulettetalon", "sCoupDir_PR_7" to "geste_pivot"
 )
 
 

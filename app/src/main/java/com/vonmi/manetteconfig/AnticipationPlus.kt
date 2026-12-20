@@ -43,9 +43,24 @@ internal fun MainActivity.preparerLienRapide() {
 }
 
 /** Bilan : « J » juste, « C » corrigé, « A » annulé. */
-internal fun MainActivity.compterAnticipation(type: String) {
+internal fun MainActivity.compterAnticipation(type: String, d: Int = -1) {
     val p = prefsAnticipation(); val k = "ant${type}_${jeuEnCours()}"
-    p.edit().putInt(k, p.getInt(k, 0) + 1).apply()
+    val ed = p.edit().putInt(k, p.getInt(k, 0) + 1)
+    // 3.502 : bilan par direction (justes, corrigés, annulés)
+    if (d >= 0) { val kd = "antD${type}_${jeuEnCours()}_$d"; ed.putInt(kd, p.getInt(kd, 0) + 1) }
+    ed.apply()
+}
+
+/** 3.502 : bilan par direction d'un pack, pour le journal et l'export. */
+internal fun bilanDirectionsTexte(p: android.content.SharedPreferences, k: String): String {
+    val l = (0..7).mapNotNull { d ->
+        val j = p.getInt("antDJ_${k}_$d", 0); val c = p.getInt("antDC_${k}_$d", 0); val a = p.getInt("antDA_${k}_$d", 0)
+        if (j + c + a == 0) null else {
+            val s = if (p.contains("anticipSeuil_${k}_d$d")) ", seuil ${(p.getFloat("anticipSeuil_${k}_d$d", ANTICIPATION_SEUIL) * 100).toInt()} %" else ""
+            "${DIRECTIONS[d]} : $j justes, $c corrigés, $a annulés$s"
+        }
+    }
+    return if (l.isEmpty()) "" else "\nPar direction : " + l.joinToString(" · ")
 }
 
 private var dernierCoupRegle: String? = null
@@ -114,14 +129,15 @@ internal fun MainActivity.bilanAnticipationTexte(): String {
         "$nom : $j justes (${j * 100 / t} %), $c corrigés, $a annulés · seuil $seuil %, délai ${enSecondes(ms.toInt())}" +
             (if (hab.isNotEmpty()) "\nHabitudes : ${hab.joinToString(", ")}" else "") +
             (if (nbChaines > 0) "\nEnchaînements appris : $nbChaines" else "") +
-            (if (tc > 0) "\nDoubles coups : $d sur $tc${if (doubleFrequent(d, tc)) " (préparés)" else ""}" else "") + directionsEviteesTexte(k)
+            (if (tc > 0) "\nDoubles coups : $d sur $tc${if (doubleFrequent(d, tc)) " (préparés)" else ""}" else "") + bilanDirectionsTexte(p, k) + directionsEviteesTexte(k)
     }
 }
 
 internal fun MainActivity.effacerApprentissageAnticipation() {
     val p = prefsAnticipation(); val ed = p.edit()
     for (k in p.all.keys) if (k.startsWith("habit_") || k.startsWith("chaine_") || k.startsWith("antJ_") || k.startsWith("antC_") || k.startsWith("antA_") ||
-        k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_") || k.startsWith("antDir_")) ed.remove(k)
+        k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_") || k.startsWith("antDir_") || k.startsWith("antDirN_") ||
+        k.startsWith("antDJ_") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
     ed.apply()
 }
 
@@ -138,7 +154,9 @@ internal fun ajouterHistorique(h: String, confirme: Boolean): String = (h + if (
 internal fun directionTropAnnulee(h: String): Boolean = h.length >= DIR_FENETRE && h.count { it == '0' } >= 3
 
 /** 3.496 : contexte d'une direction, appris à part : au poste (L2 tenue) ou libre. */
-internal fun contexteDirection(l2: Boolean, r2: Boolean = false): String = if (l2) "L2" else if (r2) "R2" else "libre"
+internal fun contexteDirection(l2: Boolean, r2: Boolean = false, course: Boolean = false): String = if (l2) "L2" else if (r2) "R2" else if (course) "course" else "libre"
+/** 3.502 : stick gauche poussé à plus de 30 % = en course (les gestes « en courant » ne partent pas comme ceux « à l'arrêt »). */
+internal const val COURSE_SEUIL = 0.3f
 /** Contexte noté au moment du coup anticipé (pour le bilan à la confirmation ou à l'annulation). */
 internal var contexteAnticipe = "libre"
 
@@ -147,7 +165,7 @@ internal fun cleDirection(cle: String, ctx: String, d: Int) = "antDir_${cle}_${c
 internal fun MainActivity.directionEvitee(d: Int, ctx: String): Boolean =
     reglageAutoActif() && directionTropAnnulee(getSharedPreferences("etat", Context.MODE_PRIVATE).getString(cleDirection(jeuAnticipation(), ctx, d), "") ?: "")
 
-private fun nomContexte(ctx: String) = when (ctx) { "L2" -> " avec L2 tenue"; "R2" -> " avec R2 tenue"; else -> "" }
+private fun nomContexte(ctx: String) = when (ctx) { "L2" -> " avec L2 tenue"; "R2" -> " avec R2 tenue"; "course" -> " en course"; else -> "" }
 
 internal fun MainActivity.noterDirection(d: Int, confirme: Boolean) {
     if (d < 0 || !reglageAutoActif()) return
@@ -160,9 +178,9 @@ internal fun MainActivity.noterDirection(d: Int, confirme: Boolean) {
 }
 
 /** Coup rapide confirmé dans une direction non anticipée : il compte pour la rouvrir (3 vrais coups de suite), dans son contexte. */
-internal fun MainActivity.coupDansDirection(d: Int, l2: Boolean, r2: Boolean = false) {
+internal fun MainActivity.coupDansDirection(d: Int, l2: Boolean, r2: Boolean = false, course: Boolean = false) {
     if (d < 0 || !reglageAutoActif()) return
-    val ctx = contexteDirection(l2, r2)
+    val ctx = contexteDirection(l2, r2, course)
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = cleDirection(jeuAnticipation(), ctx, d)
     val h = p.getString(k, "") ?: ""
     if (!directionTropAnnulee(h)) return
@@ -171,9 +189,63 @@ internal fun MainActivity.coupDansDirection(d: Int, l2: Boolean, r2: Boolean = f
     if (!directionTropAnnulee(apres)) noterJournal("Réglage auto", "coup rapide ${DIRECTIONS[d]}${nomContexte(ctx)} : vrais coups répétés", "direction de nouveau anticipée", false)
 }
 
+/*
+ * Direction habituelle (3.502) : quand l'élan part à moins de 8° d'une limite entre deux directions, l'appli prend celle où tu fais le plus de
+ * vrais coups rapides dans ce contexte (au moins 5 coups, et deux fois plus que l'autre) ; sinon elle garde l'élan.
+ */
+internal const val ZONE_HESITATION = 8.0
+private val LIMITES_CARDINALES = listOf(Triple(45.0, 3, 0), Triple(135.0, 0, 2), Triple(-45.0, 3, 1), Triple(-135.0, 2, 1))
+private val LIMITES_DIAGONALES = listOf(Triple(22.5, 3, 5), Triple(67.5, 5, 0), Triple(112.5, 0, 4), Triple(157.5, 4, 2),
+    Triple(-22.5, 3, 7), Triple(-67.5, 7, 1), Triple(-112.5, 1, 6), Triple(-157.5, 6, 2))
+
+/** Les deux directions entre lesquelles l'élan hésite, sinon null (fonction pure, testée). */
+internal fun directionsVoisines(x: Float, y: Float, diagonales: Boolean): Pair<Int, Int>? {
+    if (x == 0f && y == 0f) return null
+    val ang = Math.toDegrees(kotlin.math.atan2(y.toDouble(), x.toDouble()))
+    return (if (diagonales) LIMITES_DIAGONALES else LIMITES_CARDINALES).firstOrNull { kotlin.math.abs(ang - it.first) < ZONE_HESITATION }?.let { it.second to it.third }
+}
+
+/** 0 = la première, 1 = la seconde, null = pas d'habitude nette (fonction pure, testée). */
+internal fun choisirDirection(n1: Int, n2: Int): Int? = when {
+    maxOf(n1, n2) < 5 -> null
+    n1 >= 2 * n2 -> 0
+    n2 >= 2 * n1 -> 1
+    else -> null
+}
+
+internal fun MainActivity.nombreCoupsDirection(d: Int, ctx: String): Int =
+    getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("antDirN_${jeuAnticipation()}_${ctx}_$d", 0)
+
+/** Vrai coup rapide dans une direction : il compte pour l'habitude de direction. */
+internal fun MainActivity.compterCoupDirection(d: Int, ctx: String) {
+    if (d < 0 || !reglageAutoActif()) return
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antDirN_${jeuAnticipation()}_${ctx}_$d"
+    p.edit().putInt(k, (p.getInt(k, 0) + 1).coerceAtMost(500)).apply()
+}
+
+/** Direction retenue pour un élan : (secteur, diagonale ou -1). */
+internal fun MainActivity.directionHabituelle(dx: Float, dy: Float, ctx: String, diagonales: Boolean, secteur: Int, diagonale: Int): Pair<Int, Int> {
+    val (d1, d2) = directionsVoisines(dx, dy, diagonales) ?: return secteur to diagonale
+    val i = choisirDirection(nombreCoupsDirection(d1, ctx), nombreCoupsDirection(d2, ctx)) ?: return secteur to diagonale
+    val d = if (i == 0) d1 else d2
+    return if (d >= 4) secteur to d else d to -1
+}
+
+/*
+ * Annulation précoce (3.502) : un coup anticipé dont le stick s'arrête sous le seuil du coup rapide (plus de 60 ms sans monter, 100 ms après
+ * l'anticipation) n'est pas un coup rapide : le stick reprend son réglage sans attendre la durée du geste.
+ */
+internal fun fauxDepart(maxA: Float, seuil: Float, depuisMs: Long, calmeMs: Long): Boolean = depuisMs >= 100L && calmeMs >= 60L && maxA < seuil - 0.05f
+
+/*
+ * Fin anticipée (3.502) : le coup rapide est reconnu dès que le stick revient vite vers le centre (sous 50 %, en chute de 12 points ou plus
+ * depuis la mesure précédente), sans attendre qu'il passe sous 20 %.
+ */
+internal fun finAnticipee(a: Float, chute: Float, pic: Boolean, depuisMs: Long, gesteMs: Long): Boolean = pic && a < 0.5f && chute >= 0.12f && depuisMs < gesteMs
+
 internal fun MainActivity.directionsEviteesTexte(cle: String): String {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    return listOf("libre" to "", "L2" to " (L2 tenue)", "R2" to " (R2 tenue)").joinToString("") { (ctx, nom) ->
+    return listOf("libre" to "", "course" to " (en course)", "L2" to " (L2 tenue)", "R2" to " (R2 tenue)").joinToString("") { (ctx, nom) ->
         val l = (0..7).filter { directionTropAnnulee(p.getString(cleDirection(cle, ctx, it), "") ?: "") }.map { DIRECTIONS[it] }
         if (l.isEmpty()) "" else "\nPas anticipé$nom : ${l.joinToString(", ")}"
     }

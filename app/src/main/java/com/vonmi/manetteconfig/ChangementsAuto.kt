@@ -136,13 +136,17 @@ internal val stickY = FloatArray(2)
 
 /** Règle du coup rapide d'un stick : celle de sa direction (sCoupDir_), sinon le coup rapide simple (sCoup_). */
 internal fun MainActivity.regleCoup(prefs: android.content.SharedPreferences, pr: Int, st: Int): String? =
-    (if (rotationCourante[st] >= 0) prefs.getString("sRot_${pr}_${rotationCourante[st]}_$st", null) else null)
+    (if (rotationCourante[st] >= 0) regleRotation(prefs, pr, rotationCourante[st], st) else null)
         ?: (if (coupDouble[st]) prefs.getString("sCoup2_${pr}_$st", null) else null)
         ?: (if (gachetteTenue[0]) prefs.getString("sCoupL2_${pr}_$st", null) else null) ?: coupDiagonale[st].takeIf { it >= 4 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) }
         ?: coupSecteur[st].takeIf { it >= 0 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) } ?: prefs.getString("sCoup_${pr}_$st", null)
 
+/** 3.502 : rotation avec L2 tenue (jongles de FC 24) : sa règle propre si elle existe, sinon la rotation simple. */
+internal fun regleRotation(prefs: android.content.SharedPreferences, pr: Int, k: Int, st: Int): String? =
+    (if (gachetteTenue[0]) prefs.getString("sRotL2_${pr}_${k}_$st", null) else null) ?: prefs.getString("sRot_${pr}_${k}_$st", null)
+
 internal fun aUnCoupRapide(prefs: android.content.SharedPreferences, pr: Int, st: Int): Boolean =
-    prefs.contains("sCoup_${pr}_$st") || prefs.contains("sCoup2_${pr}_$st") || (0..3).any { prefs.contains("sRot_${pr}_${it}_$st") } || prefs.contains("sCoupL2_${pr}_$st") || (0..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
+    prefs.contains("sCoup_${pr}_$st") || prefs.contains("sCoup2_${pr}_$st") || (0..3).any { prefs.contains("sRot_${pr}_${it}_$st") || prefs.contains("sRotL2_${pr}_${it}_$st") } || prefs.contains("sCoupL2_${pr}_$st") || (0..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
 internal val gachetteLongue = BooleanArray(2)
 internal val gachetteDouble = BooleanArray(2)
 private val gachetteAppui = LongArray(2)
@@ -291,20 +295,35 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
     if (calibrageCoup) { suiviCalibrage(brute[1], maintenant); return }
     for (s in 0..1) {
         val a = brute[s]
+        val chute = derniereA[s] - a; derniereA[s] = a
         suiviRotation(s, a, maintenant)
         if (s == 1) { suiviAnticipation(s, a, maintenant); anticiperRotation(s, maintenant) }
-        if (a < 0.2f) {
+        // 3.502 : fin anticipée : le coup est traité dès que le stick revient vite vers le centre ; le reste du retour ne compte plus
+        if (gesteTraite[s]) {
+            if (a < 0.2f) {
+                gesteTraite[s] = false
+                if (s == 1 && traiteDepart[s] > 0L) apprendreCoup(maintenant - traiteDepart[s], traiteMax[s])
+                traiteDepart[s] = 0L; coupMax[s] = 0f; coupPic[s] = false; coupDepart[s] = maintenant; continue
+            }
+            if (a >= 0.6f) { gesteTraite[s] = false; traiteDepart[s] = 0L }   // le stick repart : nouveau geste
+        }
+        val finTot = s == 1 && !gesteTraite[s] && a >= 0.2f && rotAnticipee[s] < 0 && kotlin.math.abs(rotationAngle[s]) < 25f &&
+            finAnticipee(a, chute, coupPic[s], maintenant - coupDepart[s], coupGesteMs())
+        if (finTot) { gesteTraite[s] = true; traiteDepart[s] = coupDepart[s]; traiteMax[s] = coupMax[s] }
+        if (a < 0.2f || finTot) {
             // Rotation (quart de tour, demi-tour) : elle passe avant le coup rapide quand le stick a tourné
             if (rotationFinie(s, maintenant)) { rotAnticipee[s] = -1; anticipe[s] = false; coupPic[s] = false; coupDepart[s] = maintenant; coupMax[s] = 0f; continue }
             if (rotAnticipee[s] >= 0) { rotAnticipee[s] = -1; if (!(coupPic[s] && maintenant - coupDepart[s] < coupGesteMs())) { noterBilan(false); annulerAnticipation(s, "rotation anticipée annulée : pas de rotation") } }
             val confirme = coupPic[s] && maintenant - coupDepart[s] < coupGesteMs()
             if (anticipe[s] && !confirme) { noterBilan(false); annulerAnticipation(s, "coup anticipé annulé : pas de coup rapide") }
             // 3.489 : la direction finale corrige tout de suite une direction mal devinée (le coup rapide passe avant toute autre écriture)
-            if (confirme && s == 1 && !anticipe[s]) coupDansDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], gachetteTenue[0], gachetteTenue[1])
+            val course = stickAmplitude[0] >= COURSE_SEUIL
+            if (confirme && s == 1 && !anticipe[s]) coupDansDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], gachetteTenue[0], gachetteTenue[1], course)
+            if (confirme && s == 1) compterCoupDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], contexteDirection(gachetteTenue[0], gachetteTenue[1], course))
             val bonneDirection = if (confirme && s == 1) confirmerAnticipation(s) else true
             anticipe[s] = false
             if (confirme) {
-                if (s == 1) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
+                if (s == 1 && !finTot) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
                 coupDeStick(s, if (bonneDirection) "" else " (direction corrigée)")
                 if (s == 1) retenirCoup(regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, s), gachetteTenue[0], gachetteTenue[1], coupDouble[s], coupJetonPublic[s], coupDoubleMs())
             }
@@ -340,6 +359,15 @@ private val prevX = FloatArray(2)
 private val prevY = FloatArray(2)
 /** Derniers coups anticipés du jeu : vrai = confirmé, faux = annulé (pour le réglage automatique du seuil). */
 private val bilanAnticipation = ArrayDeque<Boolean>()
+/** 3.502 : bilan récent par direction, pour un seuil appris par direction. */
+private val bilanParDirection = HashMap<Int, ArrayDeque<Boolean>>()
+private val anticipeMax = FloatArray(2)
+private val anticipeCroit = LongArray(2)
+private val derniereA = FloatArray(2)
+private val gesteTraite = BooleanArray(2)
+/** Geste traité tôt : sa durée complète et son pic sont appris au vrai retour au centre (sinon la durée apprise raccourcirait). */
+private val traiteDepart = LongArray(2)
+private val traiteMax = FloatArray(2)
 private val tempsMontee = ArrayList<Long>()
 
 /** Le stick part-il assez vite du centre pour annoncer un coup rapide ? (fonction pure, testée) */
@@ -365,6 +393,9 @@ internal fun MainActivity.anticipationActive(): Boolean = getSharedPreferences("
 /** 3.492 : l'apprentissage se fait par pack (« jeu.pack ») : le Meneur et le Shooteur n'ont pas les mêmes habitudes. */
 internal fun MainActivity.jeuAnticipation(): String = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, scufProfile) }?.let { g -> g.id + (packChoisi(g)?.id?.let { ".$it" } ?: "") } ?: "aucun"
 internal fun MainActivity.seuilAnticipation(): Float = getSharedPreferences("etat", Context.MODE_PRIVATE).getFloat("anticipSeuil_${jeuAnticipation()}", ANTICIPATION_SEUIL)
+/** 3.502 : seuil appris pour une direction, sinon celui du pack. */
+internal fun MainActivity.seuilDirection(d: Int): Float =
+    if (d < 0) seuilAnticipation() else getSharedPreferences("etat", Context.MODE_PRIVATE).getFloat("anticipSeuil_${jeuAnticipation()}_d$d", seuilAnticipation())
 internal fun MainActivity.delaiAnticipation(): Long = getSharedPreferences("etat", Context.MODE_PRIVATE).getLong("anticipMs_${jeuAnticipation()}", ANTICIPATION_MS).coerceIn(ANTICIP_MS_MIN, ANTICIP_MS_MAX)
 
 private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) {
@@ -378,27 +409,38 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     if (departRepos[st] == 0L) { departRepos[st] = maintenant; preparerLienRapide() }
     if (passe40[st] == 0L && a >= seuilAnticipation()) passe40[st] = maintenant   // 3.494 : temps mesuré jusqu'au seuil réel
     if (anticipe[st]) {
+        if (a > anticipeMax[st] + 0.01f) { anticipeMax[st] = a; anticipeCroit[st] = maintenant }
         // Le stick reste loin du centre : c'était un mouvement de caméra, pas un coup rapide
         if (maintenant - anticipeA[st] > coupGesteMs()) { anticipe[st] = false; noterBilan(false); annulerAnticipation(st, "coup anticipé annulé : simple mouvement") }
+        // 3.502 : le stick s'arrête avant le seuil du coup rapide (hors rotation) : annulé tout de suite
+        else if (kotlin.math.abs(rotationAngle[st]) < 25f && fauxDepart(anticipeMax[st], coupSeuil(), maintenant - anticipeA[st], maintenant - anticipeCroit[st])) {
+            anticipe[st] = false; noterBilan(false); annulerAnticipation(st, "coup anticipé annulé tôt : le stick s'arrête avant le bout")
+        }
         return
     }
     // 3.489 : prudence pendant la visée stabilisée et juste après un tir (le stick corrige la visée)
     if (coupActif[st] || !anticipationActive() || stableActif[st] || apresTirActif[st]) return
     if (estArme()) return   // 3.501 : la technique du coup est déjà en place, rien à écrire
-    if (!departRapide(a, departRepos[st], maintenant, seuilAnticipation(), delaiAnticipation())) return
+    // 3.502 : seuil par direction : on regarde d'abord si le départ est assez rapide pour le plus bas des seuils possibles
+    if (!departRapide(a, departRepos[st], maintenant, ANTICIP_SEUIL_MIN, delaiAnticipation())) return
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     if (!aUnCoupRapide(prefs, pr, st)) return
     val (dx, dy) = directionElan(x, y, px, py)
-    coupSecteur[st] = secteurStick(dx, dy); coupDiagonale[st] = diagonaleStick(dx, dy)
+    // 3.502 : contexte « en course » (stick gauche poussé) et direction habituelle quand l'élan hésite entre deux directions
+    val ctxA = contexteDirection(gachetteTenue[0], gachetteTenue[1], stickAmplitude[0] >= COURSE_SEUIL)
+    val diagonales = (4..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
+    val (secteurA, diagA) = directionHabituelle(dx, dy, ctxA, diagonales, secteurStick(dx, dy), diagonaleStick(dx, dy))
     // 3.495 : une direction presque toujours annulée (geste tenu, comme le tir de 2K26 vers le bas) n'est plus anticipée
-    val dirA = coupDiagonale[st].takeIf { it >= 4 } ?: coupSecteur[st]
-    val ctxA = contexteDirection(gachetteTenue[0], gachetteTenue[1])
+    val dirA = diagA.takeIf { it >= 4 } ?: secteurA
+    if (!departRapide(a, departRepos[st], maintenant, seuilDirection(dirA), delaiAnticipation())) return
     if (dirA >= 0 && directionEvitee(dirA, ctxA)) return
+    coupSecteur[st] = secteurA; coupDiagonale[st] = diagA
     // 3.501 : un second coup qui part dans l'écart du double coup est anticipé comme double coup
     val double = maintenant - coupFinA[st] < coupDoubleMs() && prefs.contains("sCoup2_${pr}_$st")
     val regle = (if (double) prefs.getString("sCoup2_${pr}_$st", null) else null) ?: regleCoup(prefs, pr, st) ?: return
     anticipe[st] = true; anticipeA[st] = maintenant; anticipeRegle[st] = regle; anticipeDir[st] = dirA; contexteAnticipe = ctxA
+    anticipeMax[st] = a; anticipeCroit[st] = maintenant
     passeDroit = true
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
     demanderStick(st, regle, "coup rapide anticipé ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick droit".replace("  ", " "))
@@ -424,18 +466,33 @@ private fun MainActivity.confirmerAnticipation(st: Int): Boolean {
         }
     }
     if (!anticipe[st]) return true
+    val dirBilan = anticipeDir[st]
     noterBilan(true)
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val finale = regleCoup(prefs, scufProfile, st)
     val juste = finale == null || finale == anticipeRegle[st]
-    compterAnticipation(if (juste) "J" else "C")
+    compterAnticipation(if (juste) "J" else "C", dirBilan)
     return juste
 }
 
 private fun MainActivity.noterBilan(confirme: Boolean) {
-    if (!confirme) compterAnticipation("A")
+    val dir = anticipeDir[1]
+    if (!confirme) compterAnticipation("A", dir)
     noterDirection(anticipeDir[1], confirme); anticipeDir[1] = -1
     if (!reglageAutoActif()) return
+    // 3.502 : seuil appris par direction (même règle que le seuil du pack, sur les 12 derniers coups anticipés de cette direction)
+    if (dir >= 0) {
+        val b = bilanParDirection.getOrPut(dir) { ArrayDeque() }
+        b.addLast(confirme)
+        if (b.size >= ANTICIP_FENETRE) {
+            val ann = b.count { !it }; val tot = b.size; b.clear()
+            val avantD = seuilDirection(dir); val apresD = seuilApprisAnticipation(avantD, ann, tot)
+            if (apresD != avantD) {
+                getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putFloat("anticipSeuil_${jeuAnticipation()}_d$dir", apresD).apply()
+                noterJournal("Réglage auto", "coup anticipé ${DIRECTIONS[dir]} : $ann annulés sur $tot", "seuil ${(avantD * 100).toInt()} → ${(apresD * 100).toInt()} %", false)
+            }
+        }
+    }
     bilanAnticipation.addLast(confirme)
     if (bilanAnticipation.size < ANTICIP_FENETRE) return
     val annules = bilanAnticipation.count { !it }; val total = bilanAnticipation.size
@@ -551,7 +608,7 @@ private fun MainActivity.gachetteLachee(s: Int) {
 internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: Int, side: Int): android.content.SharedPreferences.Editor {
     for (d in 0..3) remove("sDir_${pr}_${d}_$side")
     for (d in 0..7) remove("sCoupDir_${pr}_${d}_$side")
-    for (k in 0..3) remove("sRot_${pr}_${k}_$side")
+    for (k in 0..3) { remove("sRot_${pr}_${k}_$side"); remove("sRotL2_${pr}_${k}_$side") }
     for (src in 0..1) remove("sLong_${pr}_${src}_$side")
     return remove("sCoup_${pr}_$side").remove("sCoup2_${pr}_$side").remove("sCoupL2_${pr}_$side").remove("sCoupAutre_${pr}_$side")
         .remove("sStable_${pr}_$side").remove("sApresTir_${pr}_$side")
@@ -1650,7 +1707,7 @@ internal fun clesReglesStick(pr: Int, side: Int): List<String> =
     (0..1).map { "sTient_${pr}_${it}_$side" } + listOf("sPousse_${pr}_$side", "sDeux_${pr}_$side", "sFond_${pr}_$side", "sDeuxSticks_${pr}_$side",
         "sCoup_${pr}_$side", "sCoup2_${pr}_$side", "sCoupL2_${pr}_$side", "sCoupAutre_${pr}_$side", "sStable_${pr}_$side", "sApresTir_${pr}_$side") +
     (0..3).map { "sDir_${pr}_${it}_$side" } + (0..7).map { "sCoupDir_${pr}_${it}_$side" } + (0..1).map { "sLong_${pr}_${it}_$side" } +
-    (0..3).map { "sRot_${pr}_${it}_$side" }
+    (0..3).map { "sRot_${pr}_${it}_$side" } + (0..3).map { "sRotL2_${pr}_${it}_$side" }
 
 /** Menus d'une gâchette qui visent un réglage : l'autre gâchette tenue, appui long, double appui, écrasée, mi-course, et ceux des sticks (F1). */
 internal fun clesReglesGachette(pr: Int, side: Int): List<String> =
@@ -1738,10 +1795,10 @@ private fun MainActivity.anticiperRotation(s: Int, maintenant: Long) {
     if (!anticipationActive() || stableActif[s] || apresTirActif[s] || maintenant - coupDepart[s] > ROTATION_MS) return
     val k = rotationEnCours(rotationAngle[s]); if (k < 0 || k <= rotAnticipee[s] && rotAnticipee[s] % 2 == k % 2) return
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    val regle = prefs.getString("sRot_${scufProfile}_${k}_$s", null) ?: return
+    val regle = regleRotation(prefs, scufProfile, k, s) ?: return
     rotAnticipee[s] = k; anticipe[s] = false
     passeDroit = true
-    demanderStick(s, regle, "rotation anticipée (${ROTATIONS[k]}) du stick droit")
+    demanderStick(s, regle, "rotation anticipée (${ROTATIONS[k]})${if (gachetteTenue[0] && prefs.contains("sRotL2_${scufProfile}_${k}_$s")) " avec L2" else ""} du stick droit")
 }
 
 private fun suiviRotation(s: Int, a: Float, maintenant: Long) {
@@ -1760,11 +1817,11 @@ private fun MainActivity.rotationFinie(s: Int, maintenant: Long): Boolean {
     if (k < 0) return false
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    val regle = prefs.getString("sRot_${pr}_${k}_$s", null) ?: return false
+    val regle = regleRotation(prefs, pr, k, s) ?: return false
     rotationCourante[s] = k
     coupActif[s] = true
     val jeton = ++coupJetonPublic[s]
-    demanderStick(s, regle, "${ROTATIONS[k]} du stick droit")
+    demanderStick(s, regle, "${ROTATIONS[k]}${if (gachetteTenue[0] && prefs.contains("sRotL2_${pr}_${k}_$s")) " avec L2" else ""} du stick droit")
     finCoupRotation(s, jeton, maintenant)
     return true
 }
