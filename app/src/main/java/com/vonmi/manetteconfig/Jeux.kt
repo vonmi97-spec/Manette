@@ -100,8 +100,10 @@ internal object TirInfiniPrecis {
     /** 3.464 : familles de tir et courbe hybride de chacune (début propre, fin identique au tir infiniment précis). */
     val FINITIONS = setOf("tir_layup", "tir_berceau", "tir_dunk", "tir_eurostep", "tir_hopstep", "tir_spin", "tir_reverse", "tir_mainfaible", "tir_dunkcontact",
         "tir_alleyoop", "tir_claquette", "tir_flotteur", "tir_planche", "tir_crochet",
-        "tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag", "tir_scoop", "tir_stepthrough", "tir_dunkelabore", "tir_arceau")
-    val FEINTES = setOf("tir_pumpfake", "tir_jabstep", "tir_hesitation", "tir_feintepasse", "tir_doublefeinte")
+        "tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag", "tir_scoop", "tir_stepthrough", "tir_dunkelabore", "tir_arceau",
+        "tir_doublepas", "tir_dunk2mains", "tir_dunkmain", "tir_pardessous", "tir_doublepasposte", "tir_dunkposte")
+    val FEINTES = setOf("tir_pumpfake", "tir_jabstep", "tir_hesitation", "tir_feintepasse", "tir_doublefeinte", "tir_feintebras", "tir_feintefade", "tir_feinteposte",
+        "tir_prephop", "tir_prepspin", "tir_prepdemispin")
     fun courbeDebut(id: String): Curve = when (id) { "tir_ultraprecis" -> Curve.TIR_ULTRA_PRECIS; "tir_lob" -> Curve.TIR_LOB; "tir_arcencielplus" -> Curve.TIR_ARC_EN_CIEL_PLUS; "tir_arcenciel", "tir_flotteurarc", "tir_layuparc" -> Curve.TIR_ARC_EN_CIEL; in FINITIONS -> Curve.TIR_DEBUT_VIF; in FEINTES -> Curve.TIR_DEBUT_MOYEN; else -> Curve.TIR_DEBUT_DOUX }
     fun nomDebut(id: String): String = when (id) { "tir_ultraprecis" -> "Ficelle"; "tir_lob" -> "Lob"; "tir_arcencielplus" -> "Arc-en-Ciel+"; "tir_arcenciel", "tir_flotteurarc", "tir_layuparc" -> "Arc-en-Ciel"; in FINITIONS -> "Attaque du Cercle"; in FEINTES -> "Fausse Piste"; else -> "Main Froide" }
     /** Packs dont le stick droit prend ces variantes : le Finisseur au panier (3.464), puis tous les packs de 2K26 (3.465). */
@@ -169,7 +171,27 @@ internal object TirInfiniPrecis {
         "tir_scoop" to "Double-pas en Scoop rapide",
         "tir_stepthrough" to "Step Through (après une feinte de tir)",
         "tir_dunkelabore" to "Dunk élaboré",
-        "tir_arceau" to "Suspension à l'arceau contrôlable"
+        "tir_arceau" to "Suspension à l'arceau contrôlable",
+        // 3.487 : tous les tirs de la liste du jeu
+        "tir_timing" to "Timing de tir",
+        "tir_signature" to "Tir signature",
+        "tir_rythme" to "Tirs en rythme",
+        "tir_apresdribble" to "Tir en suspension après dribble",
+        "tir_doublepas" to "Double-pas normal",
+        "tir_dunk2mains" to "Dunk à deux mains",
+        "tir_dunkmain" to "Dunk main faible ou dominante",
+        "tir_prephop" to "Préparation de Hop Step / Step Back",
+        "tir_prepspin" to "Préparation d'un dribble renversé",
+        "tir_prepdemispin" to "Préparation d'un dribble semi-renversé",
+        // Tirs au poste (L2 tenue)
+        "tir_brasroule" to "Bras roulé au poste",
+        "tir_feintebras" to "Feinte et bras roulé au poste",
+        "tir_feintefade" to "Feinte et Fadeaway au poste",
+        "tir_pardessous" to "Par-dessous au poste",
+        "tir_doublepasposte" to "Double-pas au poste",
+        "tir_dunkposte" to "Tentative de dunk au poste",
+        "tir_hopposte" to "Hop Shot au poste",
+        "tir_feinteposte" to "Feinte de tir au poste"
     )
 }
 
@@ -328,8 +350,8 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
     ReglageGachette("w3", 0, "sens", "Sens de sorceleur (tenue longue)", "visee"),
     ReglageGachette("w3", 1, "dose", "Signe dosé", "visee"),
     ReglageGachette("w3", 1, "progressif", "Signe progressif", "accel"),
-    ReglageGachette("nba2k26", 0, "vive", "Défense intense vive", "tir"),
-    ReglageGachette("nba2k26", 0, "dos", "Protection fine (dos au panier)", "visee"),
+    ReglageGachette("nba2k26", 0, "vive", "Intensité défensive vive", "tir"),
+    ReglageGachette("nba2k26", 0, "dos", "Poste dosé (repousser les défenseurs)", "visee"),
     ReglageGachette("nba2k26", 1, "progressif", "Sprint progressif", "accel"),
     ReglageGachette("nba2k26", 1, "dribble", "Sprint dosé (dribble)", "visee"),
     ReglageGachette("swo", 0, "vive", "Visée vive", "tir"),
@@ -345,7 +367,7 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
     ReglageGachette("f1", 1, "fond", "Accélérateur à fond + fin sous freinage", "accelmax", "accelfin"),
     ReglageGachette("dav", 1, "fond", "Attaque lourde au moindre appui + contrôlée", "accelmax", "sprint"),
     ReglageGachette("w3", 1, "fond", "Signe instantané + contrôlé en parade", "accelmax", "sprint"),
-    ReglageGachette("nba2k26", 1, "fond", "Sprint à fond + contrôlé en protection", "accelmax", "sprint"),
+    ReglageGachette("nba2k26", 1, "fond", "Sprint à fond + contrôlé au poste", "accelmax", "sprint"),
     ReglageGachette("swo", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee"),
     ReglageGachette("horizon", 1, "fond", "Tir instantané + ajusté à l'arc tendu", "accelmax", "visee"),
     // Cyberpunk 2077
@@ -823,6 +845,132 @@ internal object GestesFc24 {
     )
     fun reglesDe(id: String): List<String> = List(3) { "fc24:$id" }
 }
+
+/**
+ * NBA 2K26 (3.487) : toutes les techniques des fiches « Commandes » du jeu qui passent par un stick, hors tirs (TirInfiniPrecis).
+ * Chaque famille a sa courbe créée (hybride) et sa forme : déplacement, course, placement, défense ; au stick droit, dribbles, triple menace, poste, défense.
+ * Un préréglage nommé par technique, dans « Action de chaque stick » ; ses trois menus visent le préréglage lui-même (rien ne change pendant le geste).
+ */
+internal class Famille2K26(val objectif: String, val courbe: Curve, val forme: Int)
+
+internal object Techniques2K26 {
+    val FAMILLES = mapOf(
+        "deplacement" to Famille2K26("equilibre", Curve.HYB_DRIBBLE, 1),
+        "course" to Famille2K26("reactif", Curve.HYB_PREMIER_PAS, 2),
+        "placement" to Famille2K26("precis", Curve.HYB_TOUCHER, 1),
+        "defense" to Famille2K26("equilibre", Curve.HYB_DEPLACEMENT, 1),
+        "defensevive" to Famille2K26("reactif", Curve.HYB_RUEE, 2),
+        "dribble" to Famille2K26("reactif", Curve.HYB_GESTE, 0),
+        "triple" to Famille2K26("equilibre", Curve.HYB_VISION, 0),
+        "poste" to Famille2K26("equilibre", Curve.HYB_CAMERA, 0),
+        "contre" to Famille2K26("reactif", Curve.HYB_CAMERA_VIVE, 0)
+    )
+
+    /** Stick gauche : (identifiant, nom, famille). */
+    val GAUCHE = listOf(
+        // Dribbles
+        Triple("nba_deplacer", "Déplacer (avec le ballon)", "deplacement"),
+        Triple("nba_sprint", "Sprint (R2)", "course"),
+        Triple("nba_protectionrapide", "Protection rapide", "placement"),
+        Triple("nba_repousser", "Repousser les défenseurs (L2 tenue)", "placement"),
+        Triple("nba_petitspas", "Petits pas d'ajustement", "placement"),
+        Triple("nba_eurostepdir", "Direction de l'Eurostep / du Hop Step", "deplacement"),
+        // Passes
+        Triple("nba_destinataire", "Contrôle total du destinataire de la passe", "placement"),
+        Triple("nba_passeetva", "Passe et va", "course"),
+        // Défense
+        Triple("nba_defdeplacer", "Déplacer (en défense)", "defense"),
+        Triple("nba_deplacementrapide", "Déplacement rapide", "defensevive"),
+        Triple("nba_pressing", "Pressing sur le porteur de balle", "defense"),
+        Triple("nba_changeradversaire", "Changer d'adversaire direct", "defense"),
+        Triple("nba_enleverchaise", "Enlever la chaise au poste", "defensevive"),
+        // Attaque au poste
+        Triple("nba_entrerposte", "Entrer et sortir du poste", "placement"),
+        Triple("nba_pivoter", "Pivoter au poste", "placement"),
+        Triple("nba_sortirposte", "Sortir du poste (stick gauche à l'opposé)", "deplacement"),
+        // Attaque sans ballon
+        Triple("nba_demarquer", "Se démarquer", "course"),
+        Triple("nba_feintecorps", "Feinte de corps sans ballon", "course"),
+        Triple("nba_spinsansballon", "Spin sans ballon", "course"),
+        Triple("nba_ecran", "Poser un écran", "placement"),
+        Triple("nba_directionecran", "Ajuster la direction de l'écran", "placement"),
+        Triple("nba_positionposte", "Positionnement au poste", "placement"),
+        Triple("nba_pousseeposte", "Poussée au poste", "defense"),
+        Triple("nba_transitionposte", "Transition au poste", "deplacement"),
+        Triple("nba_lutteposte", "Lutte pour la position au poste", "placement"),
+        // Défense loin du ballon
+        Triple("nba_protegerrebond", "Protéger le rebond", "placement"),
+        Triple("nba_rebond", "Rebond (placement)", "defense"),
+        Triple("nba_empecherpasse", "Empêcher la passe", "defense"),
+        Triple("nba_generengagement", "Gêner l'engagement", "defense"),
+        Triple("nba_choc", "Choc", "defensevive"),
+        Triple("nba_plonger", "Plonger sur le ballon perdu", "defensevive")
+    )
+
+    /** Stick droit (hors tirs) : (identifiant, nom, famille). */
+    val DROIT = listOf(
+        // Dribbles
+        Triple("nba_sizeup", "Sizeup personnalisé", "dribble"),
+        Triple("nba_inandout", "In-and-out", "dribble"),
+        Triple("nba_hesitation", "Hésitation", "dribble"),
+        Triple("nba_hesitationdeg", "Hésitation (dégagement)", "dribble"),
+        Triple("nba_crossover", "Crossover", "dribble"),
+        Triple("nba_combopenetration", "Combo en pénétration personnalisé", "dribble"),
+        Triple("nba_combobreakdown", "Combo Breakdown", "dribble"),
+        Triple("nba_crossjambes", "Crossover entre les jambes", "dribble"),
+        Triple("nba_crossseparation", "Crossover de séparation", "dribble"),
+        Triple("nba_dansledos", "Dribble dans le dos", "dribble"),
+        Triple("nba_stepback", "Step Back (dribble)", "dribble"),
+        Triple("nba_stepbackcross", "Step Back crossover", "dribble"),
+        Triple("nba_renverse", "Dribble renversé", "dribble"),
+        Triple("nba_semirenverse", "Dribble semi-renversé", "dribble"),
+        // Triple menace
+        Triple("nba_tmreaction", "Réaction Triple menace", "triple"),
+        Triple("nba_tmjablateral", "Jab Step latéral Triple menace", "triple"),
+        Triple("nba_tmgrandjab", "Grand jab en Triple menace", "triple"),
+        Triple("nba_tmstepoverpartiel", "Step Over partiel Triple menace", "triple"),
+        Triple("nba_tmstepovercomplet", "Step Over complet Triple menace", "triple"),
+        Triple("nba_tmstepoverdos", "Step Over dos au panier Triple menace", "triple"),
+        Triple("nba_tmfeinte", "Feinte de tir Triple menace", "triple"),
+        Triple("nba_tmhesitationdeg", "Hésitation (dégagement) Triple menace", "triple"),
+        Triple("nba_tmhesitation", "Hésitation Triple menace", "triple"),
+        Triple("nba_tmstepback", "Step Back Triple menace", "triple"),
+        Triple("nba_tmrenverse", "Dribble renversé Triple menace", "triple"),
+        Triple("nba_tmspinout", "Crossover & Spin Out Triple menace", "triple"),
+        // Attaque au poste
+        Triple("nba_dropstep", "Drop Step", "poste"),
+        Triple("nba_renverseposte", "Dribble renversé ou pénétration (poste)", "poste"),
+        Triple("nba_retourner", "Se retourner au poste", "poste"),
+        Triple("nba_feintepenetration", "Feinte de pénétration", "poste"),
+        Triple("nba_feinterenverse", "Feinte de dribble renversé", "poste"),
+        Triple("nba_stepaway", "Step-Away au poste", "poste"),
+        Triple("nba_degagement", "Dégagement", "poste"),
+        Triple("nba_arrieredos", "Mouvement arrière dos au panier", "poste"),
+        Triple("nba_eviterinterception", "Éviter l'interception (L2 tenue, stick droit ↓)", "poste"),
+        Triple("nba_renverseposte2", "Dribble renversé au poste", "poste"),
+        // Défense
+        Triple("nba_interception", "Interception avec le stick droit", "contre"),
+        Triple("nba_contre", "Contre", "contre"),
+        Triple("nba_brasenlair", "Bras en l'air", "contre"),
+        Triple("nba_contester", "Contester le tir", "contre"),
+        Triple("nba_contestationverticale", "Contestation verticale", "contre"),
+        Triple("nba_contreincisif", "Contre incisif", "contre"),
+        Triple("nba_passerbras", "Passer les bras", "contre"),
+        Triple("nba_interceptionposte", "Interception sur passe au poste", "contre"),
+        // Sans ballon
+        Triple("nba_entredeux", "Entre-deux (stick droit dans une direction)", "contre")
+    )
+
+    fun reglesDe(id: String): List<String> = List(3) { "nba2k26:$id" }
+}
+
+internal fun reglagesTechniques2K26(): List<ReglageStick> =
+    listOf(0 to Techniques2K26.GAUCHE, 1 to Techniques2K26.DROIT).flatMap { (side, liste) ->
+        liste.map { (id, nom, fam) ->
+            val f = Techniques2K26.FAMILLES.getValue(fam)
+            ReglageStick("nba2k26", side, id, "Technique — $nom", f.objectif, regles = Techniques2K26.reglesDe(id), formes = listOf(f.courbe), explicite = true, forme = f.forme)
+        }
+    }
 
 internal fun reglagesGestesFc24(): List<ReglageStick> = GestesFc24.GESTES.map { (id, nom) ->
     ReglageStick("fc24", 1, id, "Geste — $nom", "reactif", regles = GestesFc24.reglesDe(id), formes = GestesFc24.FORMES, explicite = true, forme = GestesFc24.FORME)

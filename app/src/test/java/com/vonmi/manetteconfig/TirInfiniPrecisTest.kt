@@ -92,4 +92,18 @@ class TirInfiniPrecisTest {
     fun lesMenusDuTirInfiniPrecisSontRemplisEtVisentLuiMeme() {
         assertEquals(List(3) { "nba2k26:tirmax" }, TirInfiniPrecis.reglesDe(TirInfiniPrecis.REGLAGE))
     }
+
+    @Test
+    fun toutesLesTechniquesDes2SticksDe2K26OntLeurPreReglage() {
+        val liste = reglagesTechniques2K26()
+        assertEquals(Techniques2K26.GAUCHE.size + Techniques2K26.DROIT.size, liste.size)
+        assertEquals("identifiants en double", liste.size, liste.map { "${it.side}|${it.id}" }.toSet().size)
+        assertEquals("noms en double", liste.size, liste.map { "${it.side}|${it.nom}" }.toSet().size)
+        val tirs = TirInfiniPrecis.TECHNIQUES.map { it.first }.toSet()
+        for (r in liste) {
+            assertTrue(r.id, r.id !in tirs && r.formes!!.all { it in COURBES_HYBRIDES })
+            assertEquals(r.id, List(3) { "nba2k26:${r.id}" }, r.regles)
+        }
+        assertTrue(Techniques2K26.GAUCHE.size >= 30 && Techniques2K26.DROIT.size >= 40)
+    }
 }
