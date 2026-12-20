@@ -546,8 +546,8 @@ internal val PROFILS_JEU = mapOf(
     "fc24|1|tir" to profil(5, Curve.XBOX_INSTANT), "fc24|1|sprint" to profil(25, Curve.LOGISTIQUE), "fc24|1|accel" to profil(50, Curve.SMOOTHERSTEP),
     "fc24|1|visee" to profil(100, Curve.ENHANCED_PLUS), "fc24|1|accelfin" to profil(75, Curve.ENHANCED_PRO), "fc24|1|accelmax" to profil(2, Curve.XBOX_INSTANT),
     // F1 2025 : frein sur L2 et accélérateur sur R2 : frein et accélérateur progressifs, pluie très douce (quartique), frein précis en continu (caténaire)
-    "f1|0|frein" to profil(25, Curve.CODA), "f1|0|freinfin" to profil(100, Curve.XBOX_DELAYED), "f1|0|visee" to profil(100, Curve.CATENAIRE),
-    "f1|0|tir" to profil(5, Curve.RAYLEIGH), "f1|1|accel" to profil(50, Curve.SMOOTHERSTEP), "f1|1|accelfin" to profil(75, Curve.ENHANCED),
+    "f1|0|frein" to profil(25, Curve.CODA), "f1|0|freinfin" to profil(100, Curve.HYB_FREIN), "f1|0|visee" to profil(100, Curve.CATENAIRE),
+    "f1|0|tir" to profil(5, Curve.RAYLEIGH), "f1|1|accel" to profil(50, Curve.SMOOTHERSTEP), "f1|1|accelfin" to profil(75, Curve.HYB_ACCEL),
     "f1|1|visee" to profil(100, Curve.QUARTIQUE), "f1|1|tir" to profil(5, Curve.HYPERBOLE), "f1|1|accelmax" to profil(2, Curve.XBOX_INSTANT),
     // Dragon Age: The Veilguard : compétences sur L2, tir et lancer sur R2 : arc ou sort tendu en quart de cercle (doux puis ferme), progressif en gaussienne
     "dav|0|sprint" to profil(25, Curve.LOGISTIQUE), "dav|0|tir" to profil(10, Curve.RACINE_CUBIQUE), "dav|0|visee" to profil(100, Curve.ENHANCED),
@@ -721,36 +721,37 @@ internal fun entreesPresetsGachettes(): List<EntreePreset> {
  * un stick qui passe à un autre cran prend la courbe de ce cran dans ce jeu. Valeurs choisies d'après l'usage de chaque stick, à vérifier en jeu.
  */
 internal val PROFILS_STICK_JEU = mapOf(
+    // 3.476 : préréglages actualisés avec les courbes créées (Sniper Éclair, Œil de Faucon, Regard Fluide, Duelliste, Pilote, Pas de Loup, Crossover)
     // EA FC 24 : dribble en déplacement au stick gauche (courbe en S pour les feintes au droit)
-    "fc24|0|precis" to listOf(Curve.XBOX_DELAYED), "fc24|0|equilibre" to listOf(Curve.CODA), "fc24|0|reactif" to listOf(Curve.XBOX_INSTANT),
+    "fc24|0|precis" to listOf(Curve.XBOX_DELAYED), "fc24|0|equilibre" to listOf(Curve.HYB_DRIBBLE), "fc24|0|reactif" to listOf(Curve.XBOX_INSTANT),
     "fc24|1|precis" to listOf(Curve.QUART_CERCLE), "fc24|1|equilibre" to listOf(Curve.LOGISTIQUE), "fc24|1|reactif" to listOf(Curve.HYPERBOLE),
     // F1 2025 : direction du stick gauche proche de la ligne droite, rapports du droit en quartique (précis) ou racine cubique (vif)
-    "f1|0|precis" to listOf(Curve.CATENAIRE), "f1|0|equilibre" to listOf(Curve.CODA), "f1|0|reactif" to listOf(Curve.XBOX_INSTANT),
+    "f1|0|precis" to listOf(Curve.HYB_DIRECTION), "f1|0|equilibre" to listOf(Curve.CODA), "f1|0|reactif" to listOf(Curve.XBOX_INSTANT),
     "f1|1|precis" to listOf(Curve.QUARTIQUE), "f1|1|equilibre" to listOf(Curve.SMOOTHERSTEP), "f1|1|reactif" to listOf(Curve.RACINE_CUBIQUE),
     // Dragon Age: The Veilguard : déplacement doux au gauche, caméra en quart de cercle (précis) ou gaussienne (vif)
-    "dav|0|precis" to listOf(Curve.ENHANCED_PLUS), "dav|0|equilibre" to listOf(Curve.ENHANCED_PRO), "dav|0|reactif" to listOf(Curve.HYPERBOLE),
-    "dav|1|precis" to listOf(Curve.QUART_CERCLE), "dav|1|equilibre" to listOf(Curve.ENHANCED), "dav|1|reactif" to listOf(Curve.GAUSS_CUMULEE),
+    "dav|0|precis" to listOf(Curve.ENHANCED_PLUS), "dav|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "dav|0|reactif" to listOf(Curve.HYPERBOLE),
+    "dav|1|precis" to listOf(Curve.QUART_CERCLE), "dav|1|equilibre" to listOf(Curve.ENHANCED), "dav|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // The Witcher 3 : déplacement en caténaire (précis), caméra en Enhanced + (précis) ou Rayleigh (équilibré)
-    "w3|0|precis" to listOf(Curve.CATENAIRE), "w3|0|equilibre" to listOf(Curve.SMOOTHERSTEP), "w3|0|reactif" to listOf(Curve.XBOX_INSTANT),
-    "w3|1|precis" to listOf(Curve.ENHANCED_PLUS), "w3|1|equilibre" to listOf(Curve.RAYLEIGH), "w3|1|reactif" to listOf(Curve.RACINE_CUBIQUE),
+    "w3|0|precis" to listOf(Curve.CATENAIRE), "w3|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "w3|0|reactif" to listOf(Curve.XBOX_INSTANT),
+    "w3|1|precis" to listOf(Curve.ENHANCED_PLUS), "w3|1|equilibre" to listOf(Curve.RAYLEIGH), "w3|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // NBA 2K26 : dribble et défense au gauche, Shot Stick du droit en Enhanced + (tir ultra précis)
-    "nba2k26|0|precis" to listOf(Curve.XBOX_DELAYED), "nba2k26|0|equilibre" to listOf(Curve.LOGISTIQUE), "nba2k26|0|reactif" to listOf(Curve.GAUSS_CUMULEE),
+    "nba2k26|0|precis" to listOf(Curve.XBOX_DELAYED), "nba2k26|0|equilibre" to listOf(Curve.HYB_DRIBBLE), "nba2k26|0|reactif" to listOf(Curve.GAUSS_CUMULEE),
     "nba2k26|1|precis" to listOf(Curve.ENHANCED_PLUS), "nba2k26|1|equilibre" to listOf(Curve.ENHANCED_PRO), "nba2k26|1|reactif" to listOf(Curve.XBOX_INSTANT),
     // Star Wars Outlaws : déplacement en caténaire, visée du droit en Enhanced + (précis) ou Enhanced (équilibré)
-    "swo|0|precis" to listOf(Curve.CATENAIRE), "swo|0|equilibre" to listOf(Curve.CODA), "swo|0|reactif" to listOf(Curve.HYPERBOLE),
-    "swo|1|precis" to listOf(Curve.ENHANCED_PLUS), "swo|1|equilibre" to listOf(Curve.ENHANCED), "swo|1|reactif" to listOf(Curve.GAUSS_CUMULEE),
+    "swo|0|precis" to listOf(Curve.CATENAIRE), "swo|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "swo|0|reactif" to listOf(Curve.HYPERBOLE),
+    "swo|1|precis" to listOf(Curve.HYB_VISEE_RETOURNEMENT), "swo|1|equilibre" to listOf(Curve.HYB_CAMERA), "swo|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // Horizon Forbidden West : déplacement en Xbox Delayed, visée à l'arc du droit en quart de cercle (précis)
-    "horizon|0|precis" to listOf(Curve.XBOX_DELAYED), "horizon|0|equilibre" to listOf(Curve.SMOOTHERSTEP), "horizon|0|reactif" to listOf(Curve.GAUSS_CUMULEE),
-    "horizon|1|precis" to listOf(Curve.QUART_CERCLE), "horizon|1|equilibre" to listOf(Curve.ENHANCED), "horizon|1|reactif" to listOf(Curve.XBOX_INSTANT),
+    "horizon|0|precis" to listOf(Curve.XBOX_DELAYED), "horizon|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "horizon|0|reactif" to listOf(Curve.GAUSS_CUMULEE),
+    "horizon|1|precis" to listOf(Curve.HYB_ARC), "horizon|1|equilibre" to listOf(Curve.HYB_CAMERA), "horizon|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // Cyberpunk 2077 : déplacement et conduite en S, visée du droit en caténaire (précis) ou Rayleigh (équilibré)
-    "cp2077|0|precis" to listOf(Curve.ENHANCED_PLUS), "cp2077|0|equilibre" to listOf(Curve.LOGISTIQUE), "cp2077|0|reactif" to listOf(Curve.HYPERBOLE),
-    "cp2077|1|precis" to listOf(Curve.CATENAIRE), "cp2077|1|equilibre" to listOf(Curve.RAYLEIGH), "cp2077|1|reactif" to listOf(Curve.RACINE_CUBIQUE),
+    "cp2077|0|precis" to listOf(Curve.ENHANCED_PLUS), "cp2077|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "cp2077|0|reactif" to listOf(Curve.HYPERBOLE),
+    "cp2077|1|precis" to listOf(Curve.HYB_VISEE_RETOURNEMENT), "cp2077|1|equilibre" to listOf(Curve.HYB_CAMERA), "cp2077|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // Kingdom Come: Deliverance 2 : déplacement en smootherstep, direction d'attaque en caténaire (précis) ou hyperbole (vif)
-    "kcd2|0|precis" to listOf(Curve.CATENAIRE), "kcd2|0|equilibre" to listOf(Curve.SMOOTHERSTEP), "kcd2|0|reactif" to listOf(Curve.HYPERBOLE),
-    "kcd2|1|precis" to listOf(Curve.CATENAIRE), "kcd2|1|equilibre" to listOf(Curve.LOGISTIQUE), "kcd2|1|reactif" to listOf(Curve.HYPERBOLE),
+    "kcd2|0|precis" to listOf(Curve.CATENAIRE), "kcd2|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "kcd2|0|reactif" to listOf(Curve.HYPERBOLE),
+    "kcd2|1|precis" to listOf(Curve.HYB_ARC), "kcd2|1|equilibre" to listOf(Curve.LOGISTIQUE), "kcd2|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // Ghost of Tsushima : déplacement en smootherstep, caméra et arc en caténaire (précis) ou hyperbole (vif)
-    "got|0|precis" to listOf(Curve.CATENAIRE), "got|0|equilibre" to listOf(Curve.SMOOTHERSTEP), "got|0|reactif" to listOf(Curve.HYPERBOLE),
-    "got|1|precis" to listOf(Curve.CATENAIRE), "got|1|equilibre" to listOf(Curve.LOGISTIQUE), "got|1|reactif" to listOf(Curve.HYPERBOLE)
+    "got|0|precis" to listOf(Curve.CATENAIRE), "got|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "got|0|reactif" to listOf(Curve.HYPERBOLE),
+    "got|1|precis" to listOf(Curve.HYB_ARC), "got|1|equilibre" to listOf(Curve.HYB_CAMERA), "got|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE)
 )
 
 /** Courbe de chaque cran d'un stick hors jeu (liste « Action de chaque stick » sans jeu, types de capuchon). */

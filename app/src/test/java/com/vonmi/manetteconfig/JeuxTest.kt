@@ -228,7 +228,7 @@ class JeuxTest {
         for ((nom, p) in tous) {
             assertTrue("$nom : course hors de la liste (${p.course})", p.course in courses)
             assertTrue("$nom : une ou deux formes", p.formes.size in 1..2)
-            for (f in p.formes) assertTrue("$nom : $f est une courbe de base", f in COURBES_AJOUTEES)
+            for (f in p.formes) assertTrue("$nom : $f est une courbe de base", f in COURBES_AJOUTEES || f in COURBES_HYBRIDES)   // 3.476 : hybrides
         }
         for (cle in PROFILS_JEU.keys) assertTrue("$cle : absent de NOMS_ACTIONS_JEU", NOMS_ACTIONS_JEU.containsKey(cle))
         for (id in PROFILS_ACTION.keys) assertTrue("$id : action inconnue", id in actionIds)
@@ -319,7 +319,7 @@ class JeuxTest {
         assertEquals(echelle.toSet(), PROFILS_STICK_ACTION.keys)
         for ((cle, formes) in PROFILS_STICK_JEU + PROFILS_STICK_ACTION) {
             assertTrue("$cle : une ou deux courbes", formes.size in 1..2)
-            for (f in formes) assertTrue("$cle : $f est une courbe de base", f in COURBES_AJOUTEES)
+            for (f in formes) assertTrue("$cle : $f est une courbe de base", f in COURBES_AJOUTEES || f in COURBES_HYBRIDES)   // 3.476 : hybrides
         }
         // chaque stick (dans chaque jeu, puis hors jeu) : précis rond et doux, chaque cran plus vif que le précédent, équilibré du stick droit sous 60 %
         val groupes = OBJECTIFS_JEU.keys.flatMap { j -> (0..1).map { s -> "$j|$s" to echelle.map { PROFILS_STICK_JEU["$j|$s|$it"]!! } } } +
