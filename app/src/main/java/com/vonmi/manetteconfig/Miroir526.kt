@@ -62,6 +62,7 @@ internal fun MainActivity.miroirReponse(code: Int, payload: ByteArray, request: 
         ScufProtocol.WRITE_ACTIVE_PROFILE -> if (Miroir.ackAttendus > 0) { Miroir.ackAttendus--; return true }
         ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) {
             val lu = (payload[3].toInt() and 0xFF)
+            if (situationReponse(lu)) return true   // 3.531
             val slot = Miroir.slot ?: return false
             if (Miroir.actif) return lu == slot
             // réponse à une lecture partie juste avant notre retour : ignorée

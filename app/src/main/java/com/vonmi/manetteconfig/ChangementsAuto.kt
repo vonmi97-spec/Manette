@@ -201,6 +201,10 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(switchRow("Bord du coup : au-delà de 80 %, la base du stick droit prend la sensibilité du coup rapide le plus joué (le pic du geste est juste même sans écriture)", bordCoupActif()) { c -> prefs.edit().putBoolean("bordCoup", c).apply() })
     v.add(switchRow("Miroir tournant : un profil que vous ne jouez pas reçoit une copie du profil joué avec la courbe du coup ; au coup, la manette bascule dessus (au lieu d'écrire). Son contenu d'origine est toujours remis", prefs.getBoolean("miroir", true)) { c -> prefs.edit().putBoolean("miroir", c).apply(); if (c) planifierMiroir(1000L) else restaurerMiroir("miroir coupé") })
     v.add(body(texteMiroir()))
+    v.add(switchRow("Changement de pack selon la situation : L2 tenue longtemps → la manette bascule sur le profil du Finisseur, retour au relâchement (seulement si les boutons des deux profils sont identiques)", prefs.getBoolean("situationPack", true)) { c -> prefs.edit().putBoolean("situationPack", c).apply() })
+    v.add(body(texteSituation()))
+    for (pAl in 0..2) v.add(Button(this).apply { text = "🎮 Mêmes boutons que le profil ${pAl + 1} sur les autres profils"; setOnClickListener { alignerBoutons(pAl) } })
+    v.add(liveSlider("Timing du tir (stick droit à fond) : − plus tôt, + plus tard (3 = neutre)", 0, 6, decalageTir() + 3, "") { x -> prefs.edit().putInt("decalageTir", (x - 3).coerceIn(-3, 3)).apply(); oublierTramesPretes() })
     v.add(switchRow("Fil d'envoi séparé : les envois Bluetooth ne passent plus par le fil principal de l'appli (pris en compte au prochain lancement)", prefs.getBoolean("filDedie", true)) { c -> prefs.edit().putBoolean("filDedie", c).apply() })
     v.add(Button(this).apply { text = if (bancActif) "Banc d'essai en cours…" else "🔬 Banc d'essai de la liaison (environ 30 s, manette posée)"; setOnClickListener { lancerBanc(); rebuildKeepScroll() } })
     v.add(Button(this).apply { text = if (prechauffeEnCours) "Préchauffe en cours…" else "🔥 Préchauffer le pack (manette posée)"; setOnClickListener { prechauffer(manuel = true) } })
@@ -776,6 +780,7 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
     main.postDelayed({
         if (!gachetteTenue[s] || gachetteAppui[s] != tampon) return@postDelayed
         gachetteLongue[s] = true
+        situationL2Longue(s)   // 3.531
         val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val prof = scufProfile
         if (!gachetteDouble[s]) p.getString("gLong_${prof}_$s", null)?.let { demanderAction(s, it, "$nom tenue longtemps") }
         for (st in 0..1) p.getString("sLong_${prof}_${s}_$st", null)?.let { demanderStick(st, it, "$nom tenue longtemps") }
@@ -796,6 +801,7 @@ private fun MainActivity.gachetteLachee(s: Int) {
     val maintenant = System.currentTimeMillis()
     val nom = if (s == 0) "L2" else "R2"
     val longue = gachetteLongue[s]; val double = gachetteDouble[s]
+    if (s == 0 && Situation.actif) situationFin("relâchement de L2")   // 3.531
     if (reglesTenueEnvoyees[s] && prefs.contains("sLong_${pr}_${s}_1")) noterTenueLongue(s, longue)   // 3.524
     gachetteAppuiCourt[s] = !double && maintenant - gachetteAppui[s] < 300L
     gachetteLacheeA[s] = maintenant
@@ -1122,7 +1128,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     ed.putInt("formeStick_${pr}_$side", forme).putBoolean("formeExplicite_${pr}_$side", reglage?.forme != null).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
         .putString("presetNom_${pr}_s$side", nom).putInt("presetForme_$nom", forme).apply()
     if (raison == null && jeu != null && jeu.id !in JEUX_MENUS_COMPLETS) sansReglesIdentiquesStick(pr, side)
-    saveStickPreset(side, if (side == 1 && jeu != null) avecBordDuCoup(cleStick(jeu.id, reglage), pts) else pts)
+    saveStickPreset(side, if (side == 1 && jeu != null) avecTimingTir(cleStick(jeu.id, reglage), avecBordDuCoup(cleStick(jeu.id, reglage), pts)) else pts)
     val liste = savedPresets(true); liste.removeAll { it.first == nom }
     liste.add(nom to pts); storePresets(true, liste)
     presetSel.remove("s$side")

@@ -434,3 +434,30 @@ class Version530Test {
         assertFalse(demandePerimee(false, 1000L, null))
     }
 }
+
+class Version531Test {
+    private fun lire(h: String) = entreesBoutons(h.split(" ").map { it.toInt(16).toByte() }.toByteArray())!!
+    private val p1 = lire("19 00 00 4e 00 01 4e 00 1c 01 01 01 02 01 02 03 01 03 04 01 04 05 01 06 06 01 05 07 01 07 08 01 08 09 01 09 0a 01 0a 0b 00 0c 01 0c 0d 01 0d 0e 00 0f 01 0f 10 01 10 12 01 08 13 01 07 14 00 15 01 06 16 00 17 00 18 00 19 01 0b 1a 01 10 1b 01 0e 1c 00 1d 01 0f")
+    private val p2 = lire("19 00 00 51 00 01 51 00 1c 01 01 01 02 01 02 03 01 03 04 01 04 05 01 05 06 01 06 07 01 07 08 01 08 09 01 09 0a 01 0a 0b 01 0b 0c 01 0c 0d 01 0d 0e 01 0e 0f 01 0f 10 01 10 12 01 08 13 01 07 14 00 15 01 06 16 00 17 00 18 01 06 19 01 0b 1a 01 0f 1b 01 0e 1c 00 1d 01 0f")
+    private val p3 = lire("19 00 00 4b 00 01 4b 00 1c 01 01 01 02 01 02 03 01 03 04 01 04 05 01 05 06 01 06 07 01 07 08 01 08 09 01 09 0a 01 0a 0b 00 0c 01 0c 0d 01 0d 0e 00 0f 01 0f 10 01 10 12 01 08 13 01 07 14 00 15 01 06 16 00 17 00 18 00 19 00 1a 00 1b 00 1c 00 1d 01 0f")
+
+    @Test
+    fun lesBoutonsDuProfil2SeCopientSansDesactiver() {
+        assertEquals(28, p1.size)
+        assertEquals(listOf(5 to 5, 6 to 6, 0x0b to 0x0b, 0x0e to 0x0e, 0x18 to 6, 0x1a to 0x0f), copieBoutons(p2, p1))
+        assertEquals(6, copieBoutons(p2, p3)!!.size)
+        assertNull(copieBoutons(p3, p2))
+        assertEquals(emptyList<Pair<Int, Int>>(), copieBoutons(p2, p2))
+    }
+
+    @Test
+    fun leHautDeLaCourbeSeDecale() {
+        val c = (0..10).map { it * 10 to it * 9 }
+        assertEquals(c, hautDecale(c, 0))
+        val tard = hautDecale(c, 2)
+        assertEquals(100, tard[9].second); assertEquals(72, tard[8].second)
+        val tot = hautDecale(c, -2)
+        assertEquals(76, tot[9].second); assertEquals(90, tot[10].second)
+        for (l in listOf(tard, tot)) for (i in 1 until l.size) assertTrue(l[i].second >= l[i - 1].second)
+    }
+}
