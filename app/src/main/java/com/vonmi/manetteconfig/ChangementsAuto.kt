@@ -988,14 +988,14 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic
-            prefs.getString("sFond_${pr}_$s", null)?.let { demanderStick(s, it, "stick $nom à fond") }
+            prefs.getString("sFond_${pr}_$s", null)?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
         }
         if (a < FOND_SORTIE) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
         if (stickAFond[s] && sortieFond(a, sousFondDepuis[s], maintenant)) {
             stickAFond[s] = false
             if (s == 1) noterFondFin(a)   // 3.527 : diagnostic
-            if (prefs.contains("sFond_${pr}_$s")) retourStick(s)?.let { demanderStick(s, it, "stick $nom plus à fond") }
+            if (prefs.contains("sFond_${pr}_$s")) retourStick(s)?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom plus à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) if (prefs.contains("gFond_${pr}_${s}_$c")) retourGachette(c)?.let { demanderAction(c, it, "stick $nom plus à fond") } }
         }
     }
@@ -1184,7 +1184,7 @@ internal fun MainActivity.vitesseAutoViews(): List<View> {
 internal const val REGROUPEMENT_MS = 50L
 private fun nomCible(d: DemandeAuto) = if (d.stick) (if (d.side == 0) "Stick gauche" else "Stick droit") else (if (d.side == 0) "L2" else "R2")
 
-internal val RAISONS_ECLAIR = listOf("coup rapide anticipé", "coup prévu", "enchaînement prévu", "armement", "coup anticipé corrigé en vol", "rotation anticipée", "rythme")
+internal val RAISONS_ECLAIR = listOf("coup rapide anticipé", "coup prévu", "enchaînement prévu", "armement", "coup anticipé corrigé en vol", "rotation anticipée", "rythme", "stick droit à fond", "stick droit plus à fond")
 
 /*
  * 3.516 : après une écriture directe, le calcul complet du réglage attend que les trames directes soient parties (au plus 100 ms) :
