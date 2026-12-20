@@ -880,7 +880,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     ed.putString("sigStick_${pr}_$side", signatureStick(side, a.id, jeuId, reglageId))
     ed.putInt("formeStick_${pr}_$side", forme).putBoolean("formeExplicite_${pr}_$side", reglage?.forme != null).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
         .putString("presetNom_${pr}_s$side", nom).putInt("presetForme_$nom", forme).apply()
-    if (raison == null && jeu != null) sansReglesIdentiquesStick(pr, side)
+    if (raison == null && jeu != null && jeu.id !in JEUX_MENUS_COMPLETS) sansReglesIdentiquesStick(pr, side)
     saveStickPreset(side, pts)
     val liste = savedPresets(true); liste.removeAll { it.first == nom }
     liste.add(nom to pts); storePresets(true, liste)
@@ -1069,7 +1069,7 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
     val nomAff = if (jeu != null) (reglage?.nom ?: nomActionJeu(jeu.id, side, a)) else nomA
     ed.putInt("course_${pr}_$side", pct).putString("actionGachette_${pr}_$side", a.id).putString("valeurGachette_${pr}_$side", if (jeu != null) "${jeu.id}:${reglage?.id ?: "base"}" else a.id)
         .putString("presetNom_${pr}_t$side", nom).apply()
-    if (raison == null && jeu != null) sansReglesIdentiquesGachette(pr, side)
+    if (raison == null && jeu != null && jeu.id !in JEUX_MENUS_COMPLETS) sansReglesIdentiquesGachette(pr, side)
     trigMode[side] = 0; trigStart[side] = 0; trigEnd[side] = pct
     saveTrigPreset(side, pts)
     val liste = savedPresets(false); liste.removeAll { it.first == nom }
@@ -1691,7 +1691,9 @@ private fun MainActivity.apprendreCoup(duree: Long, pic: Float) {
 /* ------------------------------------------------------------------ 3.459 ------------------------------------------------------------------ */
 
 /** Jeux où une gâchette suit encore les sticks : F1, où braquer change vraiment le besoin au frein et à l'accélérateur. */
-internal val JEUX_GACHETTE_SUIT_STICKS = setOf("f1")
+internal val JEUX_GACHETTE_SUIT_STICKS = setOf("f1", "fc24")   // 3.505 : FC 24 garde ses techniques de gâchette selon les sticks (dribble, gestes)
+/** 3.505 : jeux dont tous les menus restent remplis, même quand une règle vise le réglage de base (l'écriture identique n'est plus renvoyée à la manette). */
+internal val JEUX_MENUS_COMPLETS = setOf("fc24")
 
 internal fun sansReglesSticksPourGachette(prefs: android.content.SharedPreferences, ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String) {
     if (jeuId in JEUX_GACHETTE_SUIT_STICKS) {

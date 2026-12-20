@@ -109,3 +109,13 @@ class Version504Test {
         for (a in ActionsFc24.ACTIONS) assertTrue(a.courbe in COURBES_HYBRIDES)
     }
 }
+
+class Version505Test {
+    @Test
+    fun lesMenusDeFc24RestentRemplis() {
+        assertTrue("fc24" in JEUX_GACHETTE_SUIT_STICKS && "fc24" in JEUX_MENUS_COMPLETS)
+        assertEquals("act_changement", techniqueDefaut("fc24", 1, "defenseur"))
+        assertEquals("act_coursedir", techniqueDefaut("fc24", 1, "milieu"))
+        assertEquals("geste_feintecorps", techniqueDefaut("fc24", 1, "attaquant"))
+    }
+}

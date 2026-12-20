@@ -1457,6 +1457,8 @@ internal fun techniqueVisible(jeuId: String, rid: String, packEnCours: String?):
 
 /** Pack spécial : technique de base propre au pack (passe avant TECHNIQUE_DEFAUT), clé (jeu, élément, pack). */
 internal val TECHNIQUE_DEFAUT_PACK: Map<Triple<String, Int, String>, String> = mapOf(
+    // FC 24 (3.505) : stick droit de base du Milieu (courses directionnelles) et du Défenseur (changement de joueur)
+    Triple("fc24", 1, "milieu") to "act_coursedir", Triple("fc24", 1, "defenseur") to "act_changement",
     Triple("cp2077", 0, "piratage") to "tq_furtif", Triple("cp2077", 1, "piratage") to "tq_scan",
     Triple("dav", 0, "voleur") to "tq_esquive", Triple("dav", 1, "voleur") to "tq_duel", Triple("dav", 3, "voleur") to "tq_hanche",
     Triple("got", 1, "pierre") to "tq_pierre",
