@@ -55,7 +55,7 @@ class ReglesPlusTest {
 
     @Test
     fun leTempoDuCoupRapideGardeSesValeursDOrigine() {
-        assertEquals(listOf(300, 1500, 400, 90), TEMPO_COUP.map { it.defaut })
+        assertEquals(listOf(300, 3000, 400, 90, 1500), TEMPO_COUP.map { it.defaut })
         for (t in TEMPO_COUP) assertTrue(t.cle, t.defaut in t.min..t.max)
     }
 

@@ -141,9 +141,11 @@ internal const val COUP_DUREE_MS = 700L
 /** Tempo du coup rapide, un seul réglage pour tous les jeux (3.441) : durée du geste, durée du réglage, écart du double coup, seuil du geste. */
 internal val TEMPO_COUP = listOf(
     TempoCoup("coupGesteMs", "Durée du geste (aller-retour)", 150, 500, 300, "ms"),
-    TempoCoup("coupDureeMs", "Durée maximale du réglage après le coup (il revient plus tôt dès que le stick reste calme)", 300, 3000, 1500, "ms"),
+    TempoCoup("coupDureeMs", "Durée maximale du réglage après le coup (il revient plus tôt dès que le stick reste calme)", 500, 5000, 3000, "ms"),
     TempoCoup("coupDoubleMs", "Écart maximum du double coup", 200, 800, 400, "ms"),
-    TempoCoup("coupSeuil", "Seuil du geste (le stick doit aller jusqu'à)", 70, 100, 90, "%")
+    TempoCoup("coupSeuil", "Seuil du geste (le stick doit aller jusqu'à)", 70, 100, 90, "%"),
+    // 3.473 : le réglage du coup rapide reste actif au moins ce temps, même si le stick revient tout de suite au centre (le temps de tirer)
+    TempoCoup("coupMinMs", "Durée minimale du réglage après le coup (même stick revenu au centre)", 300, 3000, 1500, "ms")
 )
 internal class TempoCoup(val cle: String, val nom: String, val min: Int, val max: Int, val defaut: Int, val unite: String)
 
@@ -152,7 +154,7 @@ internal fun MainActivity.tempoCoup(i: Int): Int {
     return getSharedPreferences("etat", Context.MODE_PRIVATE).getInt(t.cle, t.defaut).coerceIn(t.min, t.max)
 }
 private fun MainActivity.coupGesteMs() = tempoCoup(0).toLong()
-private fun MainActivity.coupDureeMs() = tempoCoup(1).toLong()
+private fun MainActivity.coupDureeMs() = maxOf(tempoCoup(1), tempoCoup(4)).toLong()
 private fun MainActivity.coupDoubleMs() = tempoCoup(2).toLong()
 private fun MainActivity.coupSeuil() = tempoCoup(3) / 100f
 
@@ -166,7 +168,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
         v.add(liveSlider(t.nom, t.min, t.max, tempoCoup(i), t.unite) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() })
     }
     v.add(body("Durée du geste : plus courte = seulement les pichenettes très sèches, plus longue = plus facile mais plus d'erreurs. " +
-        "Seuil : plus bas = le geste compte même sans aller au bout. Le réglage revient dès que le stick reste calme près du centre 0,3 s. Valeurs d'origine : 300 ms, 1500 ms, 400 ms, 90 %."))
+        "Seuil : plus bas = le geste compte même sans aller au bout. Le réglage reste actif au moins la durée minimale, puis revient dès que le stick reste calme près du centre 0,3 s (au plus tard à la durée maximale). Valeurs d'origine : 300 ms, 3000 ms, 400 ms, 90 %, 1500 ms."))
     v.add(Button(this).apply {
         text = if (calibrageCoup) "Calibrage en cours : ${calibrageDurees.size} / $CALIBRAGE_NB (touche pour annuler)" else "🎯 Calibrer sur mon geste (10 coups rapides au stick droit)"
         setOnClickListener { if (calibrageCoup) { calibrageCoup = false; setStreams(modeFor(currentTab)); rebuildKeepScroll() } else { commencerCalibrage(); rebuildKeepScroll() } }
@@ -328,7 +330,7 @@ private fun MainActivity.finCoupIntelligente(st: Int, jeton: Int, debut: Long, n
         if (coupJetonPublic[st] != jeton) return@postDelayed   // un autre coup rapide a suivi : c'est lui qui décide de la fin
         val maintenant = System.currentTimeMillis()
         val calme = calmeDepuis[st] != 0L && maintenant - calmeDepuis[st] >= FIN_CALME_MS
-        if (maintenant - debut < FIN_MIN_MS || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
+        if (maintenant - debut < tempoCoup(4).toLong() || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
         val avait = coupActif[st]
         coupActif[st] = false; coupDouble[st] = false; rotationCourante[st] = -1
         if (avait) retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
