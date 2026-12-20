@@ -103,7 +103,7 @@ internal object TirInfiniPrecis {
         "tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag")
     val FEINTES = setOf("tir_pumpfake", "tir_jabstep", "tir_hesitation", "tir_feintepasse", "tir_doublefeinte")
     fun courbeDebut(id: String): Curve = when (id) { "tir_ultraprecis" -> Curve.TIR_ULTRA_PRECIS; "tir_lob" -> Curve.TIR_LOB; "tir_arcencielplus" -> Curve.TIR_ARC_EN_CIEL_PLUS; "tir_arcenciel", "tir_flotteurarc", "tir_layuparc" -> Curve.TIR_ARC_EN_CIEL; in FINITIONS -> Curve.TIR_DEBUT_VIF; in FEINTES -> Curve.TIR_DEBUT_MOYEN; else -> Curve.TIR_DEBUT_DOUX }
-    fun nomDebut(id: String): String = when (id) { "tir_ultraprecis" -> "plat, milieu du tir infini et fin plus fine (ultra-précis)"; "tir_lob" -> "le plus doux (lob)"; "tir_arcencielplus" -> "encore plus doux"; "tir_arcenciel", "tir_flotteurarc", "tir_layuparc" -> "très doux"; in FINITIONS -> "vif"; in FEINTES -> "moyen"; else -> "doux" }
+    fun nomDebut(id: String): String = when (id) { "tir_ultraprecis" -> "Ficelle"; "tir_lob" -> "Lob"; "tir_arcencielplus" -> "Arc-en-Ciel+"; "tir_arcenciel", "tir_flotteurarc", "tir_layuparc" -> "Arc-en-Ciel"; in FINITIONS -> "Attaque du Cercle"; in FEINTES -> "Fausse Piste"; else -> "Main Froide" }
     /** Packs dont le stick droit prend ces variantes : le Finisseur au panier (3.464), puis tous les packs de 2K26 (3.465). */
     val PACKS_HYBRIDES = setOf("nbameneur", "nbashooteur", "nbafinisseur", "nbashooteurfeinte")
 
@@ -170,7 +170,7 @@ internal fun reglagesTirTechniques(): List<ReglageStick> = TirInfiniPrecis.TECHN
         formes = TirInfiniPrecis.FORMES, explicite = true, forme = TirInfiniPrecis.FORME)
 } + TirInfiniPrecis.TECHNIQUES.map { (id, nom) ->
     // 3.464 : variante du pack Finisseur au panier : même place et même forme, début de course selon la famille de tir, fin de course du tir infiniment précis
-    ReglageStick("nba2k26", 1, "${id}__fin", "$nom : début ${TirInfiniPrecis.nomDebut(id)}, fin du tir infiniment précis", "precis", ajuste = TirInfiniPrecis.AJUSTE,
+    ReglageStick("nba2k26", 1, "${id}__fin", "$nom : courbe ${TirInfiniPrecis.nomDebut(id)}", "precis", ajuste = TirInfiniPrecis.AJUSTE,
         regles = List(3) { "nba2k26:${id}__fin" }, formes = listOf(TirInfiniPrecis.courbeDebut(id)), explicite = true, forme = TirInfiniPrecis.FORME)
 }
 

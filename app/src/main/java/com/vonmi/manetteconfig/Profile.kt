@@ -56,23 +56,23 @@ enum class Curve(val label: String) {
     // Essai 3.426 : cissoïde de Dioclès y = √(x³ / (2 − x)), de (0,0) à (1,1) : départ doux proche de l.Expo, fin plus raide (pente 2,5 à fond) ; moins douce que la quartique au début.
     CISSOIDE("Cissoïde"),
     // 3.464 : NBA 2K26, pack Finisseur au panier : début de course propre à la technique, fin de course (au-delà de 60 %) identique au tir infiniment précis (quartique)
-    TIR_DEBUT_VIF("Tir 2K26 — début vif (finitions)"),
-    TIR_DEBUT_MOYEN("Tir 2K26 — début moyen (feintes)"),
-    TIR_DEBUT_DOUX("Tir 2K26 — début doux (tirs extérieurs)"),
-    TIR_ARC_EN_CIEL("Tir 2K26 — arc-en-ciel : début très doux, geste lent et posé"),
-    TIR_ARC_EN_CIEL_PLUS("Tir 2K26 — arc-en-ciel+ : début encore plus doux"),
-    TIR_LOB("Tir 2K26 — lob : le début le plus doux, geste très lent"),
-    TIR_ULTRA_PRECIS("Tir 2K26 — ultra-précis : début plat, milieu du tir infini, fin de course plus fine"),
+    TIR_DEBUT_VIF("Attaque du Cercle — tir 2K26, début vif (finitions)"),
+    TIR_DEBUT_MOYEN("Fausse Piste — tir 2K26, début moyen (feintes)"),
+    TIR_DEBUT_DOUX("Main Froide — tir 2K26, début doux (tirs extérieurs)"),
+    TIR_ARC_EN_CIEL("Arc-en-Ciel — tir 2K26, début très doux"),
+    TIR_ARC_EN_CIEL_PLUS("Arc-en-Ciel+ — tir 2K26, début encore plus doux"),
+    TIR_LOB("Lob — tir 2K26, le début le plus doux"),
+    TIR_ULTRA_PRECIS("Ficelle — tir 2K26 ultra-précis : début plat, milieu du tir infini, fin plus fine"),
     // 3.467 : courbes hybrides, deux courbes de l'appli raccordées sans saut (début jusqu'à la jonction, fin ensuite)
-    HYB_VISEE_RETOURNEMENT("Hybride — visée fine puis retournement (quartique → hyperbole)"),
-    HYB_ARC("Hybride — arc : centre ultra-fin, bout posé (quartique → coda)"),
-    HYB_CAMERA("Hybride — caméra posée puis rapide (coda → Gauss cumulée)"),
-    HYB_CAMERA_VIVE("Hybride — caméra de combat : suivi posé puis très vive (coda → racine cubique)"),
-    HYB_DIRECTION("Hybride — direction douce puis directe (caténaire → racine cubique)"),
-    HYB_DEPLACEMENT("Hybride — marche contrôlée puis course franche (Xbox delayed → hyperbole)"),
-    HYB_DRIBBLE("Hybride — dribble contrôlé puis explosif (smootherstep → Xbox instant)"),
-    HYB_FREIN("Hybride — frein dosé puis appui fort (caténaire → racine cubique)"),
-    HYB_ACCEL("Hybride — accélération douce puis franche (caténaire → hyperbole)");
+    HYB_VISEE_RETOURNEMENT("Sniper Éclair — visée fine puis retournement (quartique → hyperbole)"),
+    HYB_ARC("Œil de Faucon — arc : centre ultra-fin, bout posé (quartique → coda)"),
+    HYB_CAMERA("Regard Fluide — caméra posée puis rapide (coda → Gauss cumulée)"),
+    HYB_CAMERA_VIVE("Duelliste — suivi posé puis très vif (coda → racine cubique)"),
+    HYB_DIRECTION("Pilote — direction douce puis directe (caténaire → racine cubique)"),
+    HYB_DEPLACEMENT("Pas de Loup — marche contrôlée puis course franche (Xbox delayed → hyperbole)"),
+    HYB_DRIBBLE("Crossover — dribble contrôlé puis explosif (smootherstep → Xbox instant)"),
+    HYB_FREIN("Point de Corde — frein dosé puis appui fort (caténaire → racine cubique)"),
+    HYB_ACCEL("Sortie de Virage — accélération douce puis franche (caténaire → hyperbole)");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
