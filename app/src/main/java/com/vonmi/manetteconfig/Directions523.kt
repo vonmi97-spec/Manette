@@ -54,3 +54,23 @@ internal fun MainActivity.directionsPartoutTexte(cle: String): String {
     val l = (0..7).filter { d -> directionJamaisJuste(p.getString(cleDirG(cle, d), "") ?: "") }.map { DIRECTIONS[it] }
     return if (l.isEmpty()) "" else "\nPas anticipé (toutes situations) : " + l.joinToString(", ")
 }
+
+/*
+ * 3.524 : tenue longue habituelle. Quand au moins 6 des 10 derniers appuis de L2 (ou R2) qui ont fait changer les sticks ont été tenus longtemps,
+ * la règle « tenue longtemps » du stick droit est écrite dès l'appui, sans passer par la règle « tenue » qui ne vivait que 0,3 s.
+ */
+/** Fonction pure, testée : « 1 » = appui tenu longtemps. */
+internal fun tenueLongueFrequente(h: String): Boolean = h.length >= 10 && h.takeLast(10).count { it == '1' } >= 6
+
+internal fun MainActivity.tenueLongueHabituelle(s: Int): Boolean =
+    reglageAutoActif() && !modePrudent() && tenueLongueFrequente(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("antLong_${jeuAnticipation()}_$s", "") ?: "")
+
+internal fun MainActivity.noterTenueLongue(s: Int, longue: Boolean) {
+    if (!reglageAutoActif()) return
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antLong_${jeuAnticipation()}_$s"
+    val avant = p.getString(k, "") ?: ""; val apres = (avant + if (longue) "1" else "0").takeLast(10)
+    p.edit().putString(k, apres).apply()
+    if (tenueLongueFrequente(apres) != tenueLongueFrequente(avant))
+        noterJournal("Réglage auto", "${if (s == 0) "L2" else "R2"} tenue longtemps ${apres.count { it == '1' }} fois sur 10",
+            if (tenueLongueFrequente(apres)) "règle « tenue longtemps » écrite dès l'appui" else "retour à la règle « tenue » d'abord", false)
+}

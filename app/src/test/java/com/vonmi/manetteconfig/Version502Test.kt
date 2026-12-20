@@ -364,3 +364,12 @@ class Version523Test {
         assertTrue(directionJamaisJuste(historiqueDepart(0, 5)))
     }
 }
+
+class Version524Test {
+    @Test
+    fun laTenueLongueSApprend() {
+        assertTrue(tenueLongueFrequente("1101101011"))
+        assertFalse(tenueLongueFrequente("1101001001"))
+        assertFalse(tenueLongueFrequente("111111"))
+    }
+}

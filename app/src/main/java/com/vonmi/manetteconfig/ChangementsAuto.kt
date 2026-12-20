@@ -781,6 +781,7 @@ private fun MainActivity.gachetteLachee(s: Int) {
     val maintenant = System.currentTimeMillis()
     val nom = if (s == 0) "L2" else "R2"
     val longue = gachetteLongue[s]; val double = gachetteDouble[s]
+    if (reglesTenueEnvoyees[s] && prefs.contains("sLong_${pr}_${s}_1")) noterTenueLongue(s, longue)   // 3.524
     gachetteAppuiCourt[s] = !double && maintenant - gachetteAppui[s] < 300L
     gachetteLacheeA[s] = maintenant
     gachetteLongue[s] = false; gachetteDouble[s] = false
@@ -852,7 +853,10 @@ private fun MainActivity.envoyerReglesTenue(s: Int) {
     prefs.getString("tient_${pr}_$s", null)?.let { demanderAction(1 - s, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
     // 3.509 : si l'habitude de cette gâchette prévoit le coup, elle passe d'abord : la règle « tenue » du stick droit ne l'écrase plus
     val habitude = habitudeGachettePrete(s)
-    for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { if (!(st == 1 && habitude)) demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
+    // 3.524 : tenue longue habituelle : la règle « tenue longtemps » du stick droit part dès l'appui
+    val longueDirecte = if (!habitude && tenueLongueHabituelle(s)) prefs.getString("sLong_${pr}_${s}_1", null) else null
+    for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { if (!(st == 1 && (habitude || longueDirecte != null))) demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
+    longueDirecte?.let { demanderStick(1, it, "tenue de ${if (s == 0) "L2" else "R2"} (tenue longue habituelle)") }
     predireHabitude(s)
     planifierArmement()   // 3.506 : armement avec L2 tenue
 }
