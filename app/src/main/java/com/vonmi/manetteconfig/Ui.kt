@@ -444,3 +444,38 @@ internal fun MainActivity.dialogue(): AlertDialog.Builder = object : AlertDialog
         return d
     }
 }
+
+
+/** Durée affichée en secondes (3.474) : 1500 ms → « 1,5 s », 350 ms → « 0,35 s ». */
+internal fun enSecondes(ms: Int): String {
+    val t = java.lang.String.format(java.util.Locale.FRANCE, "%.2f", ms / 1000.0).trimEnd('0').trimEnd(',')
+    return "$t s"
+}
+
+/** Curseur de durée en secondes (3.474) : réglé par pas de 0,05 s, enregistré en millisecondes. */
+internal fun MainActivity.sliderSecondes(name: String, minMs: Int, maxMs: Int, valueMs: Int, onDone: (Int) -> Unit): View {
+    val pas = 50
+    val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val lbl = label("$name : ${enSecondes(valueMs)}")
+    val sb = SeekBar(this).apply {
+        max = (maxMs - minMs) / pas
+        progress = ((valueMs - minMs) / pas).coerceIn(0, max)
+        minimumHeight = dp(64)
+        setPadding(dp(18), dp(10), dp(18), dp(10))
+        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) { lbl.text = "$name : ${enSecondes(minMs + p * pas)}" }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) { onDone(minMs + (s?.progress ?: 0) * pas) }
+        })
+    }
+    fun bouton(t: String, d: Int) = Button(this).apply {
+        text = t; textSize = 18f; isAllCaps = false
+        setOnClickListener { sb.progress = (sb.progress + d).coerceIn(0, sb.max); lbl.text = "$name : ${enSecondes(minMs + sb.progress * pas)}"; onDone(minMs + sb.progress * pas) }
+    }
+    val ligne = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        addView(bouton("−", -1)); addView(sb, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)); addView(bouton("+", 1))
+    }
+    box.addView(lbl); box.addView(ligne)
+    return box
+}

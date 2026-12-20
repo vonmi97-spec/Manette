@@ -165,10 +165,11 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(label("⏱️ Tempo du coup rapide (tous les jeux)"))
     for (i in TEMPO_COUP.indices) {
         val t = TEMPO_COUP[i]
-        v.add(liveSlider(t.nom, t.min, t.max, tempoCoup(i), t.unite) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() })
+        v.add(if (t.unite == "ms") sliderSecondes(t.nom, t.min, t.max, tempoCoup(i)) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() }
+              else liveSlider(t.nom, t.min, t.max, tempoCoup(i), t.unite) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() })
     }
     v.add(body("Durée du geste : plus courte = seulement les pichenettes très sèches, plus longue = plus facile mais plus d'erreurs. " +
-        "Seuil : plus bas = le geste compte même sans aller au bout. Le réglage reste actif au moins la durée minimale, puis revient dès que le stick reste calme près du centre 0,3 s (au plus tard à la durée maximale). Valeurs d'origine : 300 ms, 3000 ms, 400 ms, 90 %, 1500 ms."))
+        "Seuil : plus bas = le geste compte même sans aller au bout. Le réglage reste actif au moins la durée minimale, puis revient dès que le stick reste calme près du centre 0,3 s (au plus tard à la durée maximale). Valeurs d'origine : 0,3 s, 3 s, 0,4 s, 90 %, 1,5 s."))
     v.add(Button(this).apply {
         text = if (calibrageCoup) "Calibrage en cours : ${calibrageDurees.size} / $CALIBRAGE_NB (touche pour annuler)" else "🎯 Calibrer sur mon geste (10 coups rapides au stick droit)"
         setOnClickListener { if (calibrageCoup) { calibrageCoup = false; setStreams(modeFor(currentTab)); rebuildKeepScroll() } else { commencerCalibrage(); rebuildKeepScroll() } }
@@ -256,7 +257,7 @@ private fun MainActivity.finirCalibrage() {
     calibrageCoup = false
     val (duree, seuil) = resultatCalibrage(calibrageDurees, calibragePics)
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("coupGesteMs", duree).putInt("coupSeuil", seuil).putBoolean("coupCalibre", true).apply()
-    toast("Calibrage fini : geste $duree ms, seuil $seuil %")
+    toast("Calibrage fini : geste ${enSecondes(duree)}, seuil $seuil %")
     setStreams(modeFor(currentTab))
     rebuildKeepScroll()
 }
@@ -1303,7 +1304,8 @@ internal fun MainActivity.journalEtReglesViews(): List<View> {
     // Seuils
     val seuils = ArrayList<View>()
     for (i in SEUILS_REGLES.indices) { val t = SEUILS_REGLES[i]
-        seuils.add(liveSlider(t.nom, t.min, t.max, seuilRegle(i).toInt(), t.unite) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() }) }
+        seuils.add(if (t.unite == "ms") sliderSecondes(t.nom, t.min, t.max, seuilRegle(i).toInt()) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() }
+                   else liveSlider(t.nom, t.min, t.max, seuilRegle(i).toInt(), t.unite) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() }) }
     seuils.add(Button(this).apply { text = "Remettre les seuils d'origine"; setOnClickListener { prefs.edit().apply { SEUILS_REGLES.forEach { remove(it.cle) } }.apply(); rebuildKeepScroll() } })
     v.add(rep("🎚️ Seuils des règles (tous les jeux)", seuils))
     // Priorités
@@ -1353,7 +1355,7 @@ internal fun MainActivity.resserrerSeuil(cle: String) {
         val t = if (liste == 0) TEMPO_COUP[i] else SEUILS_REGLES[i]
         val avant = prefs.getInt(t.cle, t.defaut).coerceIn(t.min, t.max)
         val apres = (avant + pas).coerceIn(t.min, t.max)
-        if (apres != avant) { ed.putInt(t.cle, apres); faits.add("${t.nom} : $avant → $apres ${t.unite}") }
+        if (apres != avant) { ed.putInt(t.cle, apres); faits.add(if (t.unite == "ms") "${t.nom} : ${enSecondes(avant)} → ${enSecondes(apres)}" else "${t.nom} : $avant → $apres ${t.unite}") }
     }
     ed.apply()
     if (faits.isNotEmpty()) noterJournal("Réglage auto", cle, faits.joinToString(" ; "), false)
@@ -1374,7 +1376,7 @@ private fun MainActivity.apprendreCoup(duree: Long, pic: Float) {
     // Pas de grand saut : au plus 50 ms et 5 points par mise à jour
     val nd = d.coerceIn(avantD - 50, avantD + 50); val ns = s.coerceIn(avantS - 5, avantS + 5)
     prefs.edit().putInt("coupGesteMs", nd).putInt("coupSeuil", ns).putBoolean("coupCalibre", true).apply()
-    if (nd != avantD || ns != avantS) noterJournal("Réglage auto", "coup rapide appris en jouant", "geste $avantD → $nd ms, seuil $avantS → $ns %", false)
+    if (nd != avantD || ns != avantS) noterJournal("Réglage auto", "coup rapide appris en jouant", "geste ${enSecondes(avantD)} → ${enSecondes(nd)}, seuil $avantS → $ns %", false)
 }
 
 

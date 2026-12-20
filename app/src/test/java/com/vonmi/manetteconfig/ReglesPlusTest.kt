@@ -303,4 +303,9 @@ class ReglesPlusTest {
         }
         assertEquals(Curve.TIR_ULTRA_PRECIS, TirInfiniPrecis.courbeDebut("tir_ultraprecis"))
     }
+
+    @Test
+    fun lesDureesSAffichentEnSecondes() {
+        assertEquals("1,5 s", enSecondes(1500)); assertEquals("0,35 s", enSecondes(350)); assertEquals("3 s", enSecondes(3000)); assertEquals("0,3 s", enSecondes(300))
+    }
 }
