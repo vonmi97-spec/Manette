@@ -214,7 +214,7 @@ class PresetsCreesTest {
 
     @Test
     fun r2DeFc24GardeLeDribbleFinPendantUnGesteDansLesPacksVifs() {
-        for (id in listOf("dribble")) {
+        for (id in listOf("attaquant", "milieu")) {
             val r2 = PACKS_CREES.first { it.jeu == "fc24" && it.id == id }.r2
             assertEquals("fc24|$id : dribble fin au stick droit", "accelfin", r2.stickD?.action)
         }

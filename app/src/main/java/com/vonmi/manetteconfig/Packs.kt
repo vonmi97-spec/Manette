@@ -159,10 +159,11 @@ internal fun MainActivity.packDefense2k26UneFois() {
 /** Une fois : le pack Tirs devient le pack de FC 24 sur chaque profil, même si un autre y avait été choisi avant (voir packParDefaut). */
 internal fun MainActivity.packTirsFc24UneFois() {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (prefs.getBoolean("packTirsFc24b", false)) return
+    // 3.478 : packs par poste (Attaquant, Milieu, Défenseur) à la place de Dribble, Gestes techniques et Tirs : les anciens choix sont oubliés
+    if (prefs.getBoolean("packPostesFc24", false)) return
     val ed = prefs.edit()
-    for (pr in 0..2) ed.remove("packJeu_${pr}_fc24")
-    ed.putBoolean("packTirsFc24b", true).apply()
+    for (pr in 0..2) ed.remove("packJeu_${pr}_fc24").remove("packAvec_${pr}_fc24")
+    ed.putBoolean("packPostesFc24", true).apply()
 }
 
 /**
@@ -278,11 +279,11 @@ internal fun MainActivity.nba2k26RefaitUneFois(essai: Int = 0) {
         prefs.edit().putBoolean("nba2k26Efface1", true).apply()
     }
     // 3.450 : une fois, le jeu actif est réappliqué sur les 3 profils (chacun son pack, avec tous les coups rapides et règles ajoutées)
-    if (prefs.getBoolean("toutReapplique22", false)) return
+    if (prefs.getBoolean("toutReapplique23", false)) return
     val g = JEUX_REGLAGE.firstOrNull { j -> (0..2).any { jeuReglageActif(j, it) } }
-    if (g == null) { prefs.edit().putBoolean("toutReapplique22", true).apply(); return }
+    if (g == null) { prefs.edit().putBoolean("toutReapplique23", true).apply(); return }
     if (!layersReady(avertir = false) || jeuTousEnCours) { if (essai < 20) main.postDelayed({ nba2k26RefaitUneFois(essai + 1) }, 3000); return }
-    prefs.edit().putBoolean("toutReapplique22", true).apply()
+    prefs.edit().putBoolean("toutReapplique23", true).apply()
     oublierChoixPacks(g)
     toast("${g.nom} : réglage des 3 profils avec leurs packs et coups rapides…")
     jeuSurTousProfils(g, true)

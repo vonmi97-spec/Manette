@@ -39,23 +39,25 @@ private fun ga(action: String, course: Int, vararg formes: Curve) = EtatGachette
 private val TIR_INFINI = EtatStick(PRECIS, TirInfiniPrecis.FORMES)
 
 internal val PACKS_CREES: List<PackCree> = listOf(
-    // ----- EA FC 24 : dribble au stick gauche, feintes au droit, jockey L2, sprint R2 (le dribble fin de R2 pendant un geste a été essayé en jeu) -----
-    PackCree("fc24", "dribble", "Dribble",
-        sg = StickCree(st(EQUI, Curve.HYB_DRIBBLE), l2 = st(EQUI, Curve.CODA), autre = st(PRECIS, Curve.CATENAIRE)),   // 3.467 : dribble contrôlé puis explosif
-        sd = StickCree(st(VIF, Curve.GAUSS_CUMULEE)),
-        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE)),
-        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PLUS), stickD = ga("accelfin", 75, Curve.ENHANCED_PRO))),
-    // Gestes techniques : stick droit instantané pour que chaque geste parte du premier coup, stick gauche vif pour le dribble et équilibré pendant le geste
-    PackCree("fc24", "gestes", "Gestes techniques",
-        sg = StickCree(st(VIF, Curve.GAUSS_CUMULEE), autre = st(EQUI, Curve.SMOOTHERSTEP)),
-        sd = StickCree(st(VIF, Curve.XBOX_INSTANT), l2 = st(VIF, Curve.HYPERBOLE)),
-        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT), autre = ga("sprint", 25, Curve.LOGISTIQUE)),
-        r2 = GachetteCree(ga("sprint", 25, Curve.LOGISTIQUE), stickD = ga("tir", 5, Curve.HYPERBOLE))),
-    PackCree("fc24", "tirs", "Tirs",
-        sg = StickCree(st(PRECIS, Curve.CATENAIRE), l2 = st(PRECIS, Curve.ENHANCED_PLUS), r2 = st(EQUI, Curve.LOGISTIQUE), autre = st(VIF, Curve.XBOX_INSTANT)),
-        sd = StickCree(st(PRECIS, Curve.QUART_CERCLE), autre = st(VIF, Curve.HYPERBOLE)),
-        l2 = GachetteCree(ga("sprint", 25, Curve.CODA), autre = ga("tir", 5, Curve.XBOX_INSTANT), stickG = ga("visee", 100, Curve.ENHANCED_PRO)),
-        r2 = GachetteCree(ga("sprint", 25, Curve.LOGISTIQUE), autre = ga("visee", 100, Curve.QUARTIQUE), stickG = ga("accel", 50, Curve.SMOOTHERSTEP), stickD = ga("accelfin", 75, Curve.ENHANCED_PRO))),
+    // ----- EA FC 24 (3.478) : un pack par poste, attaquant, milieu, défenseur ; stick gauche déplacement / dribble, stick droit gestes (ou changement de joueur en défense), L2 jockey, R2 sprint -----
+    // Attaquant : dribble explosif, départ vif dès le sprint, stick gauche fin pendant un geste ; stick droit instantané pour les gestes ; R2 vive, dribble fin pendant un geste
+    PackCree("fc24", "attaquant", "Attaquant",
+        sg = StickCree(st(EQUI, Curve.HYB_DRIBBLE), r2 = st(VIF, Curve.HYB_PREMIER_PAS), autre = st(PRECIS, Curve.HYB_TOUCHER)),
+        sd = StickCree(st(VIF, Curve.HYB_GESTE), l2 = st(EQUI, Curve.HYB_VISION)),
+        l2 = GachetteCree(ga("tir", 5, Curve.HYB_G_TIR), autre = ga("sprint", 25, Curve.HYB_G_SPRINT)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYB_G_TIR), autre = ga("accelmax", 2, Curve.HYB_G_FOND), stickD = ga("accelfin", 75, Curve.HYB_G_PRECISION))),
+    // Milieu : conduite fine pour orienter passes et contrôles, dribble équilibré au sprint ; stick droit équilibré, vif en mouvement ; sprint contrôlé qui se dose
+    PackCree("fc24", "milieu", "Milieu",
+        sg = StickCree(st(PRECIS, Curve.HYB_TOUCHER), r2 = st(EQUI, Curve.HYB_DRIBBLE), autre = st(EQUI, Curve.HYB_DEPLACEMENT)),
+        sd = StickCree(st(EQUI, Curve.HYB_VISION), autre = st(VIF, Curve.HYB_GESTE)),
+        l2 = GachetteCree(ga("visee", 100, Curve.HYB_G_VISEE), autre = ga("sprint", 25, Curve.HYB_G_SPRINT)),
+        r2 = GachetteCree(ga("sprint", 25, Curve.HYB_G_SPRINT), stickG = ga("accel", 50, Curve.HYB_G_PROGRESSIF), stickD = ga("accelfin", 75, Curve.HYB_G_PRECISION))),
+    // Défenseur : placement contrôlé, jockey précis (L2), course vive pour revenir (R2) ; changement de joueur précis au stick droit ; L2 jockey dosable, pression vive au sprint
+    PackCree("fc24", "defenseur", "Défenseur",
+        sg = StickCree(st(EQUI, Curve.HYB_DEPLACEMENT), l2 = st(PRECIS, Curve.HYB_TOUCHER), r2 = st(VIF, Curve.HYB_RUEE)),
+        sd = StickCree(st(PRECIS, Curve.HYB_PASSE), autre = st(EQUI, Curve.HYB_VISION)),
+        l2 = GachetteCree(ga("sprint", 25, Curve.HYB_G_SPRINT), autre = ga("tir", 5, Curve.HYB_G_TIR), stickG = ga("visee", 100, Curve.HYB_G_VISEE)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYB_G_TIR), autre = ga("visee", 100, Curve.HYB_G_VISEE), stickG = ga("accel", 50, Curve.HYB_G_PROGRESSIF))),
 
     // ----- F1 25 : direction au stick gauche, rapports au stick droit (aucun changement automatique), frein L2, accélérateur R2 -----
     PackCree("f1", "attaque", "Attaque / qualifications",
@@ -243,8 +245,8 @@ internal val PACKS_CREES: List<PackCree> = listOf(
  * Les trois seules formes que la manette connaît (code 0x13, premier octet).
  */
 internal val FORMES_CREES: Map<String, IntArray> = mapOf(
-    "fc24|0|dribble" to intArrayOf(1, 2, 2), "fc24|0|gestes" to intArrayOf(1, 2, 2), "fc24|0|tirs" to intArrayOf(0, 1, 2),
-    "fc24|1|dribble" to intArrayOf(1, 2, 2), "fc24|1|gestes" to intArrayOf(1, 2, 2), "fc24|1|tirs" to intArrayOf(0, 1, 2),
+    "fc24|0|attaquant" to intArrayOf(1, 2, 2), "fc24|0|milieu" to intArrayOf(0, 1, 2), "fc24|0|defenseur" to intArrayOf(1, 2, 2),
+    "fc24|1|attaquant" to intArrayOf(1, 2, 2), "fc24|1|milieu" to intArrayOf(0, 1, 2), "fc24|1|defenseur" to intArrayOf(0, 1, 2),
     "f1|0|attaque" to intArrayOf(0, 1, 1), "f1|0|sec" to intArrayOf(0, 1, 1), "f1|0|pluie" to intArrayOf(0, 0, 1), "f1|0|${AntiBlocage.PACK}" to intArrayOf(0, 1, 1),
     "f1|1|attaque" to intArrayOf(0, 1, 2), "f1|1|sec" to intArrayOf(0, 1, 2), "f1|1|pluie" to intArrayOf(0, 1, 2), "f1|1|${AntiBlocage.PACK}" to intArrayOf(0, 1, 2),
     "dav|0|guerrier" to intArrayOf(1, 2, 2), "dav|0|voleur" to intArrayOf(1, 2, 2), "dav|0|mage" to intArrayOf(0, 1, 2), "dav|0|esquive" to intArrayOf(1, 2, 2),
@@ -367,7 +369,7 @@ internal fun reglagesGachettesCombines(): List<ReglageGachette> {
 
 /** Pack de chaque profil (profil 1, 2, 3) à la sélection du jeu ; les autres packs du jeu (ex. Sans aides, Lune, Fantôme) se choisissent à la main. */
 internal val PACKS_PAR_PROFIL: Map<String, List<String>> = mapOf(
-    "fc24" to listOf("dribble", "gestes", "tirs"),
+    "fc24" to listOf("attaquant", "milieu", "defenseur"),
     "f1" to listOf("attaque", "sec", "pluie"),
     "dav" to listOf("guerrier", "voleur", "mage"),
     "w3" to listOf("epee", "signes", "cheval"),

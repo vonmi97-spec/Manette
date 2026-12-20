@@ -7,55 +7,34 @@ import org.junit.Test
 
 /** Pack Tirs de FC 24 (visée précise, changements selon l'inclinaison des sticks) et préréglages de visée par technique de tir (fonctions pures). */
 class TirsFc24Test {
-    private val pack get() = PACKS_CREES.first { it.jeu == "fc24" && it.id == TirsFc24.PACK }
+    private fun pack(id: String) = PACKS_CREES.first { it.jeu == "fc24" && it.id == id }
 
     @Test
-    fun lePackTirsEstPrisDOfficeAvecFc24SurChaqueProfil() {
-        assertEquals("tirs", TirsFc24.PACK)
-        assertEquals(listOf("dribble", "gestes", TirsFc24.PACK), (0..2).map { packParDefaut(it, "fc24") })
-        assertEquals(1, PACKS_CREES.count { it.jeu == "fc24" && it.id == TirsFc24.PACK })
-        assertTrue(PACKS_JEU.any { it.jeu == "fc24" && it.id == TirsFc24.PACK })
-        assertNotNull(RESUMES_PACKS[TirsFc24.PACK])
-        assertEquals("tirs : choisi quand rien n'est enregistré", TirsFc24.PACK, packRetenu(null, packParDefaut(2, "fc24"), PACKS_JEU.filter { it.jeu == "fc24" }.map { it.id }))
+    fun lesTroisPacksDeFc24SontLesPostes() {
+        // 3.478 : Attaquant, Milieu, Défenseur à la place de Dribble, Gestes techniques et Tirs
+        assertEquals(listOf("attaquant", "milieu", "defenseur"), (0..2).map { packParDefaut(it, "fc24") })
+        assertEquals(listOf("attaquant", "milieu", "defenseur"), PACKS_CREES.filter { it.jeu == "fc24" }.map { it.id })
+        for (id in listOf("dribble", "gestes", "tirs")) assertTrue(id, PACKS_JEU.none { it.jeu == "fc24" && it.id == id })
+        for (id in listOf("attaquant", "milieu", "defenseur")) assertNotNull(id, RESUMES_PACKS["fc24|$id"])
+        assertEquals("défenseur choisi quand rien n'est enregistré", "defenseur", packRetenu(null, packParDefaut(2, "fc24"), PACKS_JEU.filter { it.jeu == "fc24" }.map { it.id }))
+        assertEquals("ancien choix oublié", "attaquant", packRetenu("dribble", packParDefaut(0, "fc24"), PACKS_JEU.filter { it.jeu == "fc24" }.map { it.id }))
     }
 
     @Test
-    fun lesDeuxSticksVisentPrecisEtDeviennentVifsQuandLAutreEstPousse() {
-        assertEquals("precis", pack.sg.base.objectif)
-        assertEquals("precis", pack.sd.base.objectif)
-        assertEquals("reactif", pack.sg.autre?.objectif)
-        assertEquals("reactif", pack.sd.autre?.objectif)
-        assertEquals("precis", pack.sg.l2?.objectif)
-        assertEquals("equilibre", pack.sg.r2?.objectif)
-    }
-
-    @Test
-    fun lesGachettesSuiventLInclinaisonDesSticks() {
-        assertEquals("sprint", pack.r2.base.action)
-        assertEquals("sprint progressif quand le stick gauche est incliné", "accel", pack.r2.stickG?.action)
-        assertEquals("dribble fin quand le stick droit est incliné", "accelfin", pack.r2.stickD?.action)
-        assertEquals("L2 précise en jockey quand le stick gauche est incliné", "visee", pack.l2.stickG?.action)
-        assertNotNull(pack.l2.autre)
-        assertNotNull(pack.r2.autre)
-    }
-
-    @Test
-    fun lesFormesDuPackTirsSontRondesEnPrecisPuisSOuvrent() {
-        assertEquals(listOf(0, 1, 2), FORMES_CREES.getValue("fc24|0|tirs").toList())
-        assertEquals(listOf(0, 1, 2), FORMES_CREES.getValue("fc24|1|tirs").toList())
-    }
-
-    @Test
-    fun aucunMenuDuPackTirsNeResteVide() {
-        val sticks = reglagesSticksCrees().filter { it.jeu == "fc24" && it.id == "c_${TirsFc24.PACK}" }
-        assertEquals("un réglage de base par stick", 2, sticks.size)
-        for (r in sticks) assertTrue("${r.side} : un menu de stick est vide", r.regles.orEmpty().size == 3 && r.regles.orEmpty().all { it.isNotEmpty() })
-        val gachettes = reglagesGachettesCrees().filter { it.jeu == "fc24" && it.id == "c_${TirsFc24.PACK}" }
-        assertEquals("un réglage de base par gâchette", 2, gachettes.size)
-        for (r in gachettes) {
-            assertNotNull("${r.side} : L2/R2 tenue", r.cleAutre)
-            assertNotNull("${r.side} : stick gauche incliné", r.cleStickG)
-            assertNotNull("${r.side} : stick droit incliné", r.cleStickD)
+    fun chaquePosteASonCaractere() {
+        assertEquals("attaquant : gestes instantanés", "reactif", pack("attaquant").sd.base.objectif)
+        assertEquals("attaquant : départ vif au sprint", "reactif", pack("attaquant").sg.r2?.objectif)
+        assertEquals("milieu : conduite fine", "precis", pack("milieu").sg.base.objectif)
+        assertEquals("milieu : sprint contrôlé", "sprint", pack("milieu").r2.base.action)
+        assertEquals("défenseur : jockey précis", "precis", pack("defenseur").sg.l2?.objectif)
+        assertEquals("défenseur : changement de joueur précis", "precis", pack("defenseur").sd.base.objectif)
+        assertEquals("défenseur : jockey dosable", "visee", pack("defenseur").l2.stickG?.action)
+        // uniquement des courbes hybrides
+        for (id in listOf("attaquant", "milieu", "defenseur")) {
+            val p = pack(id)
+            val formes = listOf(p.sg, p.sd).flatMap { listOfNotNull(it.base, it.l2, it.r2, it.autre) }.flatMap { it.formes } +
+                listOf(p.l2, p.r2).flatMap { listOfNotNull(it.base, it.autre, it.stickG, it.stickD) }.flatMap { it.formes }
+            for (c in formes) assertTrue("$id : $c", c in COURBES_HYBRIDES)
         }
     }
 

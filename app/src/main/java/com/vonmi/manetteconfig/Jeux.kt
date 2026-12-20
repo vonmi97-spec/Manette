@@ -179,7 +179,7 @@ internal class TechniqueTirFc24(val id: String, val nom: String, val courbe: Cur
 
 /**
  * Tirs de FC 24 : le stick gauche vise, les boutons (Rond, R1, L1) choisissent la technique et la manette ne les lit pas ; chaque technique a donc son préréglage de visée précise,
- * tous de forme ronde (même précision dans toutes les directions). Hypothèses d'après les commandes du jeu, à vérifier en jeu. Le pack « Tirs » est pris d'office à la sélection du jeu.
+ * tous de forme ronde (même précision dans toutes les directions). Hypothèses d'après les commandes du jeu, à vérifier en jeu. Le pack « Tirs » est retiré (3.478, packs par poste).
  */
 internal object TirsFc24 {
     const val PACK = "tirs"
