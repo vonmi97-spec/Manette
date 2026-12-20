@@ -111,6 +111,8 @@ class JournalExportTest {
     fun lesDirectionsSApprennentAvecEtSansL2() {
         assertEquals("L2", contexteDirection(true))
         assertEquals("libre", contexteDirection(false))
+        assertEquals("R2", contexteDirection(false, true))
+        assertEquals("L2 passe avant R2", "L2", contexteDirection(true, true))
         assertTrue(cleDirection("nba2k26.nbashooteur", "L2", 1) != cleDirection("nba2k26.nbashooteur", "libre", 1))
     }
 }

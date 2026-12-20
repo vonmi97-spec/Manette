@@ -138,7 +138,7 @@ internal fun ajouterHistorique(h: String, confirme: Boolean): String = (h + if (
 internal fun directionTropAnnulee(h: String): Boolean = h.length >= DIR_FENETRE && h.count { it == '0' } >= 3
 
 /** 3.496 : contexte d'une direction, appris à part : au poste (L2 tenue) ou libre. */
-internal fun contexteDirection(l2: Boolean): String = if (l2) "L2" else "libre"
+internal fun contexteDirection(l2: Boolean, r2: Boolean = false): String = if (l2) "L2" else if (r2) "R2" else "libre"
 /** Contexte noté au moment du coup anticipé (pour le bilan à la confirmation ou à l'annulation). */
 internal var contexteAnticipe = "libre"
 
@@ -147,7 +147,7 @@ internal fun cleDirection(cle: String, ctx: String, d: Int) = "antDir_${cle}_${c
 internal fun MainActivity.directionEvitee(d: Int, ctx: String): Boolean =
     reglageAutoActif() && directionTropAnnulee(getSharedPreferences("etat", Context.MODE_PRIVATE).getString(cleDirection(jeuAnticipation(), ctx, d), "") ?: "")
 
-private fun nomContexte(ctx: String) = if (ctx == "L2") " avec L2 tenue" else ""
+private fun nomContexte(ctx: String) = when (ctx) { "L2" -> " avec L2 tenue"; "R2" -> " avec R2 tenue"; else -> "" }
 
 internal fun MainActivity.noterDirection(d: Int, confirme: Boolean) {
     if (d < 0 || !reglageAutoActif()) return
@@ -160,9 +160,9 @@ internal fun MainActivity.noterDirection(d: Int, confirme: Boolean) {
 }
 
 /** Coup rapide confirmé dans une direction non anticipée : il compte pour la rouvrir (3 vrais coups de suite), dans son contexte. */
-internal fun MainActivity.coupDansDirection(d: Int, l2: Boolean) {
+internal fun MainActivity.coupDansDirection(d: Int, l2: Boolean, r2: Boolean = false) {
     if (d < 0 || !reglageAutoActif()) return
-    val ctx = contexteDirection(l2)
+    val ctx = contexteDirection(l2, r2)
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = cleDirection(jeuAnticipation(), ctx, d)
     val h = p.getString(k, "") ?: ""
     if (!directionTropAnnulee(h)) return
@@ -173,8 +173,16 @@ internal fun MainActivity.coupDansDirection(d: Int, l2: Boolean) {
 
 internal fun MainActivity.directionsEviteesTexte(cle: String): String {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    return listOf("libre" to "", "L2" to " (L2 tenue)").joinToString("") { (ctx, nom) ->
+    return listOf("libre" to "", "L2" to " (L2 tenue)", "R2" to " (R2 tenue)").joinToString("") { (ctx, nom) ->
         val l = (0..7).filter { directionTropAnnulee(p.getString(cleDirection(cle, ctx, it), "") ?: "") }.map { DIRECTIONS[it] }
         if (l.isEmpty()) "" else "\nPas anticipé$nom : ${l.joinToString(", ")}"
     }
+}
+
+
+/** 3.497 : une fois, le seuil du coup anticipé du Shooteur de 2K26 repart de 50 % (il était monté au maximum à cause des tirs, désormais écartés par direction). */
+internal fun MainActivity.seuilShooteurRemisUneFois() {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    if (p.getBoolean("seuilShooteur50", false)) return
+    p.edit().putFloat("anticipSeuil_nba2k26.nbashooteur", 0.50f).putBoolean("seuilShooteur50", true).apply()
 }

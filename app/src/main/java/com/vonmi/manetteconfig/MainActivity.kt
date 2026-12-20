@@ -99,6 +99,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { packDefense2k26UneFois() } catch (_: Throwable) { }
         try { packTirsFc24UneFois() } catch (_: Throwable) { }
         try { doubleCoupRemisUneFois() } catch (_: Throwable) { }
+        try { seuilShooteurRemisUneFois() } catch (_: Throwable) { }
         main.postDelayed({ try { packsAssociesUneFois() } catch (_: Throwable) { } }, 4000)
         if (outNames.isEmpty()) { outNames[0x08] = "Croix"; saveNames() }
         inputManager = getSystemService(Context.INPUT_SERVICE) as InputManager

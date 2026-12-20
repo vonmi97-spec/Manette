@@ -299,7 +299,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             val confirme = coupPic[s] && maintenant - coupDepart[s] < coupGesteMs()
             if (anticipe[s] && !confirme) { noterBilan(false); annulerAnticipation(s, "coup anticipé annulé : pas de coup rapide") }
             // 3.489 : la direction finale corrige tout de suite une direction mal devinée (le coup rapide passe avant toute autre écriture)
-            if (confirme && s == 1 && !anticipe[s]) coupDansDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], gachetteTenue[0])
+            if (confirme && s == 1 && !anticipe[s]) coupDansDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], gachetteTenue[0], gachetteTenue[1])
             val bonneDirection = if (confirme && s == 1) confirmerAnticipation(s) else true
             anticipe[s] = false
             if (confirme) {
@@ -391,7 +391,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     coupSecteur[st] = secteurStick(dx, dy); coupDiagonale[st] = diagonaleStick(dx, dy)
     // 3.495 : une direction presque toujours annulée (geste tenu, comme le tir de 2K26 vers le bas) n'est plus anticipée
     val dirA = coupDiagonale[st].takeIf { it >= 4 } ?: coupSecteur[st]
-    val ctxA = contexteDirection(gachetteTenue[0])
+    val ctxA = contexteDirection(gachetteTenue[0], gachetteTenue[1])
     if (dirA >= 0 && directionEvitee(dirA, ctxA)) return
     val regle = regleCoup(prefs, pr, st) ?: return
     anticipe[st] = true; anticipeA[st] = maintenant; anticipeRegle[st] = regle; anticipeDir[st] = dirA; contexteAnticipe = ctxA
@@ -520,11 +520,11 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
     }, dureeTenueLongue())
 }
 
-/** 3.495 : « tenue longtemps » après 1 s dans le pack Shooteur de 2K26 (le Fadeaway au poste a le temps de servir), sinon le réglage choisi. */
+/** 3.495 : « tenue longtemps » plus tard dans le pack Shooteur de 2K26 (le Fadeaway au poste a le temps de servir), sinon le réglage choisi ; 1,5 s depuis la 3.497. */
 internal fun MainActivity.dureeTenueLongue(): Long {
     val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }
     val shooteur = g != null && jeuReglageActif(g, scufProfile) && packChoisi(g)?.id == "nbashooteur"
-    return if (shooteur) maxOf(seuilRegle(5), 1000L) else seuilRegle(5)
+    return if (shooteur) maxOf(seuilRegle(5), 1500L) else seuilRegle(5)
 }
 
 /** Gâchette lâchée : fin de l'appui long et du double appui ; elle et les sticks concernés reprennent leur réglage. */
