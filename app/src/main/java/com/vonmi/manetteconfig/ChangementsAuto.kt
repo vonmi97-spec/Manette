@@ -1222,7 +1222,10 @@ internal fun MainActivity.appliquerVoulues() {
         if (Miroir.actif) retourMiroir("changement pendant le coup")   // 3.526 : toute écriture se fait sur le profil joué
         val directAvant = d.stick && d.side == 1 && stickDroitDirect != null
         if (d.stick && d.side == 1) stickDroitDirect = null
-        if (!estPrioritaire(d.raison) && fileAuto.aPlusRecent(d)) { noterJournal(nomCible(d), d.raison, "remplacé par un changement plus récent", false); continue }   // 3.509 : la demande normale reprend la main sur le stick droit
+        if (!estPrioritaire(d.raison) && fileAuto.aPlusRecent(d)) { noterJournal(nomCible(d), d.raison, "remplacé par un changement plus récent", false); continue }
+        // 3.530 : demande ordinaire calculée avant une demande prioritaire déjà écrite pour la même cible : périmée
+        if (demandePerimee(estPrioritaire(d.raison), d.a, dernierePrioritaire[d.cible])) { noterJournal(nomCible(d), d.raison, "remplacé par un changement plus récent", false); continue }
+        if (estPrioritaire(d.raison)) dernierePrioritaire[d.cible] = d.a   // 3.509 : la demande normale reprend la main sur le stick droit
         val pr = scufProfile
         if (d.stick) {
             val rg = regleStickDe(d.id, d.side)

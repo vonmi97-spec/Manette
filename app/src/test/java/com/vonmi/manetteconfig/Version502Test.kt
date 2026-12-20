@@ -424,3 +424,13 @@ class Version528Test {
         assertEquals(500L, delaiFondAppris(List(20) { 600L }))
     }
 }
+
+class Version530Test {
+    @Test
+    fun uneDemandeCalculeeAvantUnePrioritaireEstPerimee() {
+        assertTrue(demandePerimee(false, 1000L, 1100L))
+        assertFalse(demandePerimee(false, 1200L, 1100L))
+        assertFalse(demandePerimee(true, 1000L, 1100L))
+        assertFalse(demandePerimee(false, 1000L, null))
+    }
+}

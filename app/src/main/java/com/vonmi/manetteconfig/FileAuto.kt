@@ -3,7 +3,16 @@ package com.vonmi.manetteconfig
 /** Un changement automatique demandé : une action pour un stick ou une gâchette, avec la raison affichée dans l'historique. */
 internal class DemandeAuto(val stick: Boolean, val side: Int, val id: String, val raison: String, val a: Long = System.currentTimeMillis()) {
     fun memeCible(o: DemandeAuto) = stick == o.stick && side == o.side
+    val cible: String get() = (if (stick) "s" else "g") + side
 }
+
+/*
+ * 3.530 : une demande prioritaire (coup, armement, à fond…) peut passer devant une demande ordinaire plus ancienne pour la même cible.
+ * Une fois la prioritaire écrite, l'ancienne est périmée (calculée avant) : elle est abandonnée au lieu d'écraser le réglage plus récent.
+ */
+internal val dernierePrioritaire = HashMap<String, Long>()
+/** Fonction pure, testée. */
+internal fun demandePerimee(prioritaire: Boolean, demandeA: Long, dernierePrio: Long?): Boolean = !prioritaire && dernierePrio != null && demandeA < dernierePrio
 
 /**
  * File d'attente des changements automatiques : rien n'est écrasé, les changements partent dans l'ordre où ils sont demandés.
