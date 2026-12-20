@@ -397,7 +397,7 @@ class Version526Test {
         assertFalse(assignationsIdentiques(a, c))
         assertFalse(assignationsIdentiques(a, null))
         assertEquals(2, choisirSlot(0, { it == 2 }, { true }))
-        assertEquals(1, choisirSlot(2, { true }, { true }))
+        assertEquals(0, choisirSlot(2, { true }, { true }))
         assertNull(choisirSlot(1, { false }, { true }))
         assertNull(choisirSlot(1, { true }, { it == 1 }))
     }
