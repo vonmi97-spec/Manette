@@ -285,4 +285,22 @@ class ReglesPlusTest {
         assertEquals("tir_lob", TIRS_PAR_DECLENCHEUR[i].second)
         for ((p, l) in TIRS_PAR_DECLENCHEUR_PACK) assertEquals(p, "tir_lob", l[i])
     }
+
+    @Test
+    fun leTirUltraPrecisEstEnTroisMorceauxEtPlusFinAuBout() {
+        val c = Curve.TIR_ULTRA_PRECIS
+        assertEquals(0f, c.apply(0f), 1e-6f); assertEquals(1f, c.apply(1f), 1e-5f)
+        var avant = -1f
+        for (i in 0..1000) { val y = c.apply(i / 1000f); assertTrue("croissante en ${i / 1000f}", y >= avant - 1e-6f); avant = y }
+        for (i in 40..80) assertEquals(Curve.QUARTIQUE.apply(i / 100f), c.apply(i / 100f), 1e-5f)
+        assertTrue("début plus plat", c.apply(0.3f) < Curve.QUARTIQUE.apply(0.3f))
+        val penteFin = (c.apply(1f) - c.apply(0.99f)) / 0.01f
+        val penteQuartique = (Curve.QUARTIQUE.apply(1f) - Curve.QUARTIQUE.apply(0.99f)) / 0.01f
+        assertTrue("fin plus fine : $penteFin < $penteQuartique", penteFin < penteQuartique / 2)
+        for (k in listOf(16, 17, 18, 19, 21, 22, 23, 24)) {
+            assertEquals("tir_ultraprecis", TIRS_PAR_DECLENCHEUR[k].second)
+            for ((p, l) in TIRS_PAR_DECLENCHEUR_PACK) assertEquals(p, "tir_ultraprecis", l[k])
+        }
+        assertEquals(Curve.TIR_ULTRA_PRECIS, TirInfiniPrecis.courbeDebut("tir_ultraprecis"))
+    }
 }

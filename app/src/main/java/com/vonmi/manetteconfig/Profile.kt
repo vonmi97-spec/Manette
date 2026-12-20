@@ -62,6 +62,7 @@ enum class Curve(val label: String) {
     TIR_ARC_EN_CIEL("Tir 2K26 — arc-en-ciel : début très doux, geste lent et posé"),
     TIR_ARC_EN_CIEL_PLUS("Tir 2K26 — arc-en-ciel+ : début encore plus doux"),
     TIR_LOB("Tir 2K26 — lob : le début le plus doux, geste très lent"),
+    TIR_ULTRA_PRECIS("Tir 2K26 — ultra-précis : début plat, milieu du tir infini, fin de course plus fine"),
     // 3.467 : courbes hybrides, deux courbes de l'appli raccordées sans saut (début jusqu'à la jonction, fin ensuite)
     HYB_VISEE_RETOURNEMENT("Hybride — visée fine puis retournement (quartique → hyperbole)"),
     HYB_ARC("Hybride — arc : centre ultra-fin, bout posé (quartique → coda)"),
@@ -112,6 +113,7 @@ enum class Curve(val label: String) {
         TIR_ARC_EN_CIEL -> tirHybride(x, 9f)
         TIR_ARC_EN_CIEL_PLUS -> tirHybride(x, 14f)
         TIR_LOB -> tirHybride(x, 20f)
+        TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
         HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)
         HYB_ARC -> hybride(x, QUARTIQUE, CODA, 0.55f, 0.12f)
         HYB_CAMERA -> hybride(x, CODA, GAUSS_CUMULEE, 0.55f, 0.35f)
@@ -128,6 +130,23 @@ enum class Curve(val label: String) {
         if (x < j) v * a.apply(x / j) else v + (1f - v) * b.apply((x - j) / (1f - j))
 
     private companion object {
+        /**
+         * Tir ultra-précis (3.472), trois morceaux raccordés sans saut : 0–40 % plus plat que la quartique, 40–80 % exactement la quartique,
+         * 80–100 % une arrivée (Hermite cubique) qui part avec la pente de la quartique et finit avec une pente de 1,5 au lieu de 4 : plus de finesse au bout.
+         */
+        fun tirUltraPrecis(x: Float): Float {
+            val a = 0.4f; val b = 0.8f
+            return when {
+                x < a -> (a * a * a * a) * (x / a).pow(6f)
+                x <= b -> x * x * x * x
+                else -> {
+                    val h = 1f - b; val t = (x - b) / h
+                    val y0 = b * b * b * b; val m0 = 4f * b * b * b; val y1 = 1f; val m1 = 1.5f
+                    val t2 = t * t; val t3 = t2 * t
+                    (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * h * m1
+                }
+            }
+        }
         /** Jonction des courbes de tir de 2K26 : au-delà, exactement la quartique du tir infiniment précis. */
         const val JONCTION_TIR = 0.6f
         /** Début de course x ↦ q(j)·(x/j)^p, qui rejoint la quartique q(x) = x⁴ en j sans saut ; p < 4 = début plus vif, p > 4 = plus doux. */

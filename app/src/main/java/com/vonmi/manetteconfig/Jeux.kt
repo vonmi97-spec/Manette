@@ -102,8 +102,8 @@ internal object TirInfiniPrecis {
         "tir_alleyoop", "tir_claquette", "tir_flotteur", "tir_planche", "tir_crochet",
         "tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag")
     val FEINTES = setOf("tir_pumpfake", "tir_jabstep", "tir_hesitation", "tir_feintepasse", "tir_doublefeinte")
-    fun courbeDebut(id: String): Curve = when (id) { "tir_lob" -> Curve.TIR_LOB; "tir_arcencielplus" -> Curve.TIR_ARC_EN_CIEL_PLUS; "tir_arcenciel", "tir_flotteurarc", "tir_layuparc" -> Curve.TIR_ARC_EN_CIEL; in FINITIONS -> Curve.TIR_DEBUT_VIF; in FEINTES -> Curve.TIR_DEBUT_MOYEN; else -> Curve.TIR_DEBUT_DOUX }
-    fun nomDebut(id: String): String = when (id) { "tir_lob" -> "le plus doux (lob)"; "tir_arcencielplus" -> "encore plus doux"; "tir_arcenciel", "tir_flotteurarc", "tir_layuparc" -> "très doux"; in FINITIONS -> "vif"; in FEINTES -> "moyen"; else -> "doux" }
+    fun courbeDebut(id: String): Curve = when (id) { "tir_ultraprecis" -> Curve.TIR_ULTRA_PRECIS; "tir_lob" -> Curve.TIR_LOB; "tir_arcencielplus" -> Curve.TIR_ARC_EN_CIEL_PLUS; "tir_arcenciel", "tir_flotteurarc", "tir_layuparc" -> Curve.TIR_ARC_EN_CIEL; in FINITIONS -> Curve.TIR_DEBUT_VIF; in FEINTES -> Curve.TIR_DEBUT_MOYEN; else -> Curve.TIR_DEBUT_DOUX }
+    fun nomDebut(id: String): String = when (id) { "tir_ultraprecis" -> "plat, milieu du tir infini et fin plus fine (ultra-précis)"; "tir_lob" -> "le plus doux (lob)"; "tir_arcencielplus" -> "encore plus doux"; "tir_arcenciel", "tir_flotteurarc", "tir_layuparc" -> "très doux"; in FINITIONS -> "vif"; in FEINTES -> "moyen"; else -> "doux" }
     /** Packs dont le stick droit prend ces variantes : le Finisseur au panier (3.464), puis tous les packs de 2K26 (3.465). */
     val PACKS_HYBRIDES = setOf("nbameneur", "nbashooteur", "nbafinisseur", "nbashooteurfeinte")
 
@@ -158,7 +158,9 @@ internal object TirInfiniPrecis {
         "tir_flotteurarc" to "Flotteur arc-en-ciel",
         "tir_layuparc" to "Layup arc-en-ciel",
         // 3.471 : lob, le plus haut
-        "tir_lob" to "Tir lobé (geste très lent)"
+        "tir_lob" to "Tir lobé (geste très lent)",
+        // 3.472 : tir ultra-précis, courbe en trois morceaux
+        "tir_ultraprecis" to "Tir ultra-précis (fin de course plus fine)"
     )
 }
 
@@ -1467,7 +1469,7 @@ internal fun vivaciteCourbe(c: Curve): Double = (1..9).map { c.apply(it / 10f).t
 /** Courbes utilisables par classe, avec une marge entre les classes : précis (≤ 0,38, de la plus fine), équilibré (0,40 à 0,58), vif (≥ 0,62, de la plus vive). */
 internal val COURBES_PAR_CLASSE: Map<String, List<Curve>> by lazy {
     // 3.462 : jamais les courbes de base de la manette (Linéaire à Par paliers), seulement les courbes créées pour l'appli
-    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 && it !in COURBES_HYBRIDES }
+    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 && it !in COURBES_HYBRIDES && it != Curve.TIR_ULTRA_PRECIS }
     mapOf(
         "precis" to utiles.filter { vivaciteCourbe(it) <= 0.38 }.sortedBy { vivaciteCourbe(it) },
         "equilibre" to utiles.filter { vivaciteCourbe(it) in 0.40..0.58 }.sortedBy { kotlin.math.abs(vivaciteCourbe(it) - 0.5) },
