@@ -338,3 +338,14 @@ class Version519Test {
         assertTrue(reecritureAutorisee(1000L, 11000L))
     }
 }
+
+class Version522Test {
+    @Test
+    fun uneTrancheSeLit() {
+        val t = texteTranche("21:30", "21:45", "nba2k26.meneur", false, mapOf("n" to 40L, "armés %" to 60L, "retard ms" to 20L), listOf(3L, 1L, 50L, 10L, 0L, 2L))
+        assertTrue(t.startsWith("21:30–21:45 · nba2k26.meneur · normal : 40 gestes, armés 60 %, retard 20 ms"))
+        assertTrue(t.contains("3 coups couverts"))
+        assertTrue(texteTranche("a", "b", "p", true, mapOf("n" to 0L), listOf(0L, 0L, 0L, 0L, 0L, 0L)).contains("prudent : aucun geste"))
+        assertEquals(30000, JOURNAL_EXPORT_MAX)
+    }
+}

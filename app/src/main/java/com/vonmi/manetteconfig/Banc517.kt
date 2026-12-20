@@ -239,7 +239,7 @@ internal fun texteComparaison(m: Map<String, Long>, prec: Map<String, Long>?): S
 private fun lireCarte(s: String?): Map<String, Long>? = s?.split(";")?.mapNotNull { e -> e.split("=").takeIf { it.size == 2 }?.let { it[0] to (it[1].toLongOrNull() ?: 0L) } }?.toMap()
 private fun ecrireCarte(m: Map<String, Long>): String = m.entries.joinToString(";") { "${it.key}=${it.value}" }
 
-private fun MainActivity.compteursActuels(p: android.content.SharedPreferences, k: String): LinkedHashMap<String, Long> {
+internal fun MainActivity.compteursActuels(p: android.content.SharedPreferences, k: String): LinkedHashMap<String, Long> {
     val c = LinkedHashMap<String, Long>()
     for (n in CLES_PERIODE) c[n] = p.getLong("${n}_$k", 0L)
     for (res in listOf("A", "T", "R")) c[res] = listOf("coup", "double", "rotation").sumOf { p.getLong("antGeste_${k}_${it}_$res", 0L) }

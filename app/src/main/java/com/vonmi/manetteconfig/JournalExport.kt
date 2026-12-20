@@ -11,7 +11,7 @@ import android.content.Intent
  */
 internal class EntreeExport(val ms: Long, val profil: Int, val element: String, val raison: String, val cible: String, val ecrit: Boolean)
 internal val journalExport = ArrayDeque<EntreeExport>()
-internal const val JOURNAL_EXPORT_MAX = 3000
+internal const val JOURNAL_EXPORT_MAX = 30000   // 3.522 : longues sessions (3000 avant)
 
 internal fun noterExport(ms: Long, profil: Int, element: String, raison: String, cible: String, ecrit: Boolean) {
     journalExport.addLast(EntreeExport(ms, profil, element, raison, cible, ecrit))
@@ -65,6 +65,7 @@ internal fun MainActivity.texteExportJournal(): String {
     getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).getString("bancTexte", null)?.let { sb.append(it).append('\n') }
     sb.append(comparaisonJournal()).append('\n')
     sb.append("Mode prudent : ${if (modePrudent()) "actif (nouveautés depuis la 3.513 coupées)" else "non"}\n")
+    sb.append("\n--- Tranches de 15 minutes (pack, mode, gestes, écritures) ---\n").append(texteTranches()).append('\n')
     sb.append("\n--- Coup anticipé (bilan par jeu) ---\n").append(bilanAnticipationTexte()).append('\n')
     sb.append("\n--- Statistiques (total, dernière minute) ---\n")
     val tri = statsTotal.entries.sortedByDescending { it.value }

@@ -44,6 +44,7 @@ internal fun MainActivity.planifierVerificationDemarrage() {
     val j = ++verifJeton
     main.postDelayed({ if (j == verifJeton) verificationDemarrage(0) }, 8000L)
     planifierControleRepos()
+    planifierTranches()   // 3.522
 }
 private fun MainActivity.verificationDemarrage(essai: Int) {
     if (!scuf.ready) return
