@@ -1386,6 +1386,18 @@ private fun MainActivity.apresTir() {
 /** Remise à zéro après inactivité : activée par défaut, réglable dans l'onglet Joysticks. */
 internal fun MainActivity.remiseInactiviteActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("remiseInactivite", true)
 
+/** 3.499 : jeux de sport (arrêts de jeu fréquents : lancers francs, remises en jeu, ralentis) ; la remise à la base attend 6 s, sauf réglage fait à la main. */
+internal val JEUX_ARRETS_FREQUENTS = setOf("nba2k26", "fc24")
+internal const val INACTIVITE_SPORT_MS = 6000L
+
+internal fun delaiInactivitePour(jeuActif: String?, regleALaMain: Boolean, regle: Long): Long =
+    if (!regleALaMain && jeuActif in JEUX_ARRETS_FREQUENTS) maxOf(regle, INACTIVITE_SPORT_MS) else regle
+
+internal fun MainActivity.delaiInactivite(): Long {
+    val jeu = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, scufProfile) }?.id
+    return delaiInactivitePour(jeu, getSharedPreferences("etat", Context.MODE_PRIVATE).contains("inactiviteMs"), seuilRegle(8))
+}
+
 /** Vrai tant qu'une gâchette est tenue ou enfoncée, ou qu'un stick est poussé (fonction pure, testée). */
 internal fun manetteTenue(tenues: BooleanArray, gachettes: FloatArray, sticks: FloatArray): Boolean =
     tenues.any { it } || gachettes.any { it > 0.05f } || sticks.any { it > 0.10f }
@@ -1399,7 +1411,7 @@ private fun MainActivity.activite() {
 private fun MainActivity.verifierInactivite() {
     if (inactiviteFaite || !scuf.ready) { boucleInactivite = false; return }
     // 3.483 : un stick ou une gâchette gardé en place (accélérateur tenu, braquage tenu) compte comme une action, même sans nouveau message de la manette
-    if (System.currentTimeMillis() - derniereActivite < seuilRegle(8) || manetteTenue(gachetteTenue, gachetteVal, stickLisse)) { main.postDelayed({ verifierInactivite() }, 500L); return }
+    if (System.currentTimeMillis() - derniereActivite < delaiInactivite() || manetteTenue(gachetteTenue, gachetteVal, stickLisse)) { main.postDelayed({ verifierInactivite() }, 500L); return }
     boucleInactivite = false
     inactiviteFaite = true
     if (!remiseInactiviteActive()) return
@@ -1407,8 +1419,9 @@ private fun MainActivity.verifierInactivite() {
     val pr = scufProfile
     for (i in 0..1) { coupActif[i] = false; coupCroise[i] = false; coupDouble[i] = false; stickDirection[i] = -1; stableActif[i] = false; apresTirActif[i] = false
         gachetteLongue[i] = false; gachetteDouble[i] = false; gachetteVite[i] = false; gachetteMi[i] = false }
-    for (st in 0..1) prefs.getString("sRetour_${pr}_$st", null)?.let { demanderStick(st, it, "3 s sans toucher la manette : réglage de base") }
-    for (c in 0..1) prefs.getString("gRetour_${pr}_$c", null)?.let { demanderAction(c, it, "3 s sans toucher la manette : réglage de base") }
+    val sec = "${delaiInactivite() / 1000} s sans toucher la manette : réglage de base"
+    for (st in 0..1) prefs.getString("sRetour_${pr}_$st", null)?.let { demanderStick(st, it, sec) }
+    for (c in 0..1) prefs.getString("gRetour_${pr}_$c", null)?.let { demanderAction(c, it, sec) }
 }
 
 

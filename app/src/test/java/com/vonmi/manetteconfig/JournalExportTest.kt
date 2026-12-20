@@ -124,4 +124,12 @@ class JournalExportTest {
         val t = texteMesuresLiaison(10, 250, 0, 0)
         assertTrue(t, t.contains("Lien rapide : 10 envois, 25 ms") && t.contains("Lien équilibré : aucun envoi"))
     }
+
+    @Test
+    fun lesJeuxDeSportAttendent6sAvantLaRemiseALaBase() {
+        assertEquals(6000L, delaiInactivitePour("nba2k26", false, 3000L))
+        assertEquals(6000L, delaiInactivitePour("fc24", false, 3000L))
+        assertEquals(3000L, delaiInactivitePour("dav", false, 3000L))
+        assertEquals("réglé à la main", 3000L, delaiInactivitePour("nba2k26", true, 3000L))
+    }
 }
