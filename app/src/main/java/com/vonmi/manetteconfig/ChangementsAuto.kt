@@ -182,6 +182,9 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val v = ArrayList<View>()
     v.add(switchRow("🛟 Mode prudent : coupe tout ce qui a été ajouté depuis la 3.513 (courbe mixte, coup couvert, bord de la gâchette, écriture directe partout, relectures espacées, fil séparé, préchauffe, réglages qui s'ajustent) : l'appli se comporte comme la 3.512", modePrudent()) { c -> basculerModePrudent(c) })
+    v.add(Button(this).apply { text = "🧪 Session d'essai (sauvegarde, banc d'essai, 15 min de jeu, journal)"; setOnClickListener { lancerSessionEssai(); rebuildKeepScroll() } })
+    texteSessionEssai()?.let { v.add(body(it)) }
+    v.add(Button(this).apply { text = "↩️ Remettre la sauvegarde de la session d'essai"; setOnClickListener { restaurerSauvegardeEssai() } })
     v.add(label("📊 Bilan"))
     v.add(body(bilanAppliTexte()))
     v.add(Button(this).apply { text = "💾 Sauvegarder réglages et apprentissages"; setOnClickListener { demanderSauvegarde() } })

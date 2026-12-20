@@ -170,6 +170,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         refreshHeader()
         if (::content.isInitialized) setStreams(modeFor(currentTab))
         majMaintien(true)
+        verifierFinSessionEssai()   // 3.521
         if (Batterie.retour) { Batterie.retour = false; if (::content.isInitialized) rebuildKeepScroll() }
     }
 
