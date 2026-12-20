@@ -60,6 +60,7 @@ internal fun MainActivity.texteExportJournal(): String {
         val regles = reglesDuProfil(prefs.all, pr)
         sb.append(if (regles.isEmpty()) "aucune\n" else regles.joinToString("\n", postfix = "\n"))
     }
+    sb.append("\n--- Liaison Bluetooth (temps d'écriture) ---\n").append(texteMesuresLiaison(scuf.tramesRapide, scuf.msRapide, scuf.tramesEquilibre, scuf.msEquilibre)).append('\n')
     sb.append("\n--- Coup anticipé (bilan par jeu) ---\n").append(bilanAnticipationTexte()).append('\n')
     sb.append("\n--- Statistiques (total, dernière minute) ---\n")
     val tri = statsTotal.entries.sortedByDescending { it.value }
@@ -120,4 +121,12 @@ internal fun MainActivity.journalEnregistreDans(uri: android.net.Uri) {
         }
         startActivity(Intent.createChooser(envoi, "Envoyer le fichier du journal"))
     } catch (_: Throwable) { toast("Enregistrement impossible : utilise « Envoyer le journal »") }
+}
+
+
+/** 3.498 : temps moyen d'un envoi à la manette, lien rapide et lien équilibré (fonction pure, testée). */
+internal fun texteMesuresLiaison(nR: Int, msR: Long, nE: Int, msE: Long): String {
+    if (nR + nE == 0) return "aucun envoi mesuré"
+    fun ligne(nom: String, n: Int, ms: Long) = if (n == 0) "$nom : aucun envoi" else "$nom : $n envois, ${ms / n} ms en moyenne"
+    return ligne("Lien rapide", nR, msR) + "\n" + ligne("Lien équilibré", nE, msE)
 }

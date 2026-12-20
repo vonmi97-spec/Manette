@@ -368,8 +368,17 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private var lotTrames = 0
     private var lotMs = 0L
 
+    /** Envois mesurés depuis le dernier effacement du journal : nombre et durée totale, lien rapide ou équilibré. */
+    var tramesRapide = 0; var msRapide = 0L; var tramesEquilibre = 0; var msEquilibre = 0L
+    fun effacerMesures() { tramesRapide = 0; msRapide = 0L; tramesEquilibre = 0; msEquilibre = 0L }
+
     private fun mesurerTrame() {
-        if (debutTrame > 0L) { lotTrames++; lotMs += android.os.SystemClock.elapsedRealtime() - debutTrame }
+        if (debutTrame > 0L) {
+            val ms = android.os.SystemClock.elapsedRealtime() - debutTrame
+            lotTrames++; lotMs += ms
+            // 3.498 : cumul pour le journal exporté, selon la priorité du lien
+            if (lienRapideActif) { tramesRapide++; msRapide += ms } else { tramesEquilibre++; msEquilibre += ms }
+        }
         if (queue.isEmpty()) {
             if (lotTrames >= 4) log("Envois : $lotTrames trames, ${lotMs / lotTrames} ms par trame en moyenne (${if (lienRapideActif) "priorité haute demandée" else "priorité équilibrée"})")
             lotTrames = 0; lotMs = 0L

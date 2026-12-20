@@ -587,6 +587,22 @@ internal fun MainActivity.suiviGachettes() {
     }
 }
 
+/** 3.498 : durée minimale d'appui avant les règles « L2 / R2 tenue » (les petits appuis ne coûtent plus d'écriture). */
+internal const val TENUE_MIN_MS = 150L
+internal val reglesTenueEnvoyees = BooleanArray(2)
+private val jetonTenue = IntArray(2)
+
+/** Faut-il appliquer les règles « tenue » ? Seulement si l'appui a duré au moins TENUE_MIN_MS (fonction pure, testée). */
+internal fun appuiAssezLong(dureeMs: Long): Boolean = dureeMs >= TENUE_MIN_MS
+
+private fun MainActivity.envoyerReglesTenue(s: Int) {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+    reglesTenueEnvoyees[s] = true
+    prefs.getString("tient_${pr}_$s", null)?.let { demanderAction(1 - s, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
+    for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
+    predireHabitude(s)
+}
+
 private fun MainActivity.suiviGachettesSeules() {
     val alpha = alphaLissage()
     for (s in 0..1) {
@@ -605,14 +621,18 @@ private fun MainActivity.suiviGachettesSeules() {
             gachetteTenue[s] = true
             gachetteAppuyee(s)
             if (s == 1) apresTir()
-            prefs.getString("tient_${pr}_$s", null)?.let { demanderAction(1 - s, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
-            for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
-            predireHabitude(s)
+            // 3.498 : les règles « tenue » partent seulement si la gâchette est encore tenue 0,15 s plus tard (un petit appui ne change rien)
+            reglesTenueEnvoyees[s] = false
+            val jeton = ++jetonTenue[s]
+            main.postDelayed({ if (gachetteTenue[s] && jetonTenue[s] == jeton) envoyerReglesTenue(s) }, TENUE_MIN_MS)
         } else if (lachee) {
             gachetteTenue[s] = false
             gachetteLachee(s)
-            prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, gachetteGardee(1 - s) ?: it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
-            for (st in 0..1) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> demanderStick(st, regleEncoreTenue(st) ?: rel, "relâchement de ${if (s == 0) "L2" else "R2"}") }
+            if (reglesTenueEnvoyees[s]) {
+                prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, gachetteGardee(1 - s) ?: it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
+                for (st in 0..1) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> demanderStick(st, regleEncoreTenue(st) ?: rel, "relâchement de ${if (s == 0) "L2" else "R2"}") }
+            }
+            reglesTenueEnvoyees[s] = false
         }
     }
 }
@@ -1498,7 +1518,7 @@ internal fun MainActivity.journalEtReglesViews(): List<View> {
         Button(this).apply { text = "📤 Envoyer le journal en texte"; setOnClickListener { partagerJournal() } },
         Button(this).apply { text = "📋 Copier le journal complet"; setOnClickListener { copierJournal() } },
         body("Le journal complet garde les $JOURNAL_EXPORT_MAX derniers changements avec l'heure à la milliseconde, les packs, les règles et les statistiques. Efface-le avant un match, puis enregistre-le en fichier après et joins le fichier à la conversation : le texte copié est coupé vers 200 lignes."),
-        Button(this).apply { text = "Effacer le journal et les statistiques"; setOnClickListener { journalAuto.clear(); journalExport.clear(); statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear(); rebuildKeepScroll() } }
+        Button(this).apply { text = "Effacer le journal et les statistiques"; setOnClickListener { scuf.effacerMesures(); journalAuto.clear(); journalExport.clear(); statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear(); rebuildKeepScroll() } }
     )))
     // Statistiques
     val tri = statsTotal.entries.sortedByDescending { it.value }.take(12)

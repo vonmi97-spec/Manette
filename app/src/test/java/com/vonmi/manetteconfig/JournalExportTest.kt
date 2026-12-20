@@ -115,4 +115,13 @@ class JournalExportTest {
         assertEquals("L2 passe avant R2", "L2", contexteDirection(true, true))
         assertTrue(cleDirection("nba2k26.nbashooteur", "L2", 1) != cleDirection("nba2k26.nbashooteur", "libre", 1))
     }
+
+    @Test
+    fun petitsAppuisEtMesuresDeLaLiaison() {
+        assertTrue(!appuiAssezLong(100L))
+        assertTrue(appuiAssezLong(150L))
+        assertEquals("aucun envoi mesuré", texteMesuresLiaison(0, 0, 0, 0))
+        val t = texteMesuresLiaison(10, 250, 0, 0)
+        assertTrue(t, t.contains("Lien rapide : 10 envois, 25 ms") && t.contains("Lien équilibré : aucun envoi"))
+    }
 }
