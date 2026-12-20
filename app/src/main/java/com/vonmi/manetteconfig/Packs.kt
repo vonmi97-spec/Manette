@@ -61,6 +61,7 @@ internal fun MainActivity.jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReg
 internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
     val pr = scufProfile
     if (getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).contains("miroirSauve")) restaurerMiroir("nouveau pack")   // 3.526
+    miroirImpossiblePour = null   // 3.527
     oublierTramesPretes()
     noterJournal("Pack", "pack appliqué", "${g.nom} — ${pk?.nom ?: "préréglage du jeu"}", true)
     reglagesLesPlusRapides()

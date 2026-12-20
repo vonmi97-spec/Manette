@@ -985,12 +985,14 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         if (!stickAFond[s] && a > 0.95f && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
+            if (s == 1) noterFondDebut()   // 3.527 : diagnostic
             prefs.getString("sFond_${pr}_$s", null)?.let { demanderStick(s, it, "stick $nom à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
         }
         if (a < FOND_SORTIE) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
         if (stickAFond[s] && sortieFond(a, sousFondDepuis[s], maintenant)) {
             stickAFond[s] = false
+            if (s == 1) noterFondFin(a)   // 3.527 : diagnostic
             if (prefs.contains("sFond_${pr}_$s")) retourStick(s)?.let { demanderStick(s, it, "stick $nom plus à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) if (prefs.contains("gFond_${pr}_${s}_$c")) retourGachette(c)?.let { demanderAction(c, it, "stick $nom plus à fond") } }
         }

@@ -402,3 +402,15 @@ class Version526Test {
         assertNull(choisirSlot(1, { true }, { it == 1 }))
     }
 }
+
+class Version527Test {
+    @Test
+    fun leMiroirAttendDesCoupsNonCouvertsEtLeFondSeMesure() {
+        assertFalse(miroirUtile(2))
+        assertTrue(miroirUtile(3))
+        assertEquals(0, trancheFond(250L))
+        assertEquals(1, trancheFond(300L))
+        assertEquals(2, trancheFond(999L))
+        assertEquals(3, trancheFond(1000L))
+    }
+}

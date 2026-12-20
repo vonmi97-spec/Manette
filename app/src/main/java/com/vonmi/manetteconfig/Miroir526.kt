@@ -57,7 +57,7 @@ private fun MainActivity.coupMiroirVoulu(src: Int): String? {
 internal fun MainActivity.miroirReponse(code: Int, payload: ByteArray, request: ByteArray?): Boolean {
     val pr = request?.getOrNull(2)?.toInt()
     when (code) {
-        ScufProtocol.READ_REMAP -> if (pr != null) { Miroir.remapLu[pr] = payload.copyOf(); return Miroir.construction && pr != scufProfile }
+        ScufProtocol.READ_REMAP -> if (pr != null) { Miroir.remapLu[pr] = payload.copyOf(); return (Miroir.construction || System.currentTimeMillis() < lectureBoutonsJusqua) && pr != scufProfile }
         ScufProtocol.READ_LIGHTING -> if (pr != null) Miroir.eclairageLu[pr] = payload.copyOf()
         ScufProtocol.WRITE_ACTIVE_PROFILE -> if (Miroir.ackAttendus > 0) { Miroir.ackAttendus--; return true }
         ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) {
@@ -86,6 +86,9 @@ internal fun MainActivity.construireMiroir() {
     if (!miroirAutorise() || Miroir.construction || Miroir.slot != null || !scuf.ready || bancActif || prechauffeEnCours || !anticipationActive()) return
     val src = scufProfile
     if (scufActive != src) return
+    // 3.527 : seulement s'il peut servir, et pas de nouvel essai si les boutons différaient pour ce pack
+    if (!miroirUtile(coupsNonCouverts())) { Miroir.etat = "pas utile pour l'instant (${coupsNonCouverts()} coups non couverts sur les 20 derniers)"; return }
+    if (miroirImpossiblePour == "$src:${jeuAnticipation()}") return
     if (!auRepos() || coupEnCours()) { planifierMiroir(5000L); return }
     val coup = coupMiroirVoulu(src) ?: run { Miroir.etat = "impossible : plusieurs techniques de coup dans ce pack"; return }
     val trames = tramesListe(cleTrames(true, 1, coup, src)) ?: run { Miroir.etat = "en attente : coup pas encore préparé"; planifierMiroir(30_000L); return }
@@ -104,6 +107,7 @@ private fun MainActivity.finirConstruction(src: Int, coup: String, trames: List<
     if (slot == null) {
         Miroir.construction = false
         Miroir.etat = "impossible : les boutons (assignations) des autres profils sont différents de celles du profil ${src + 1}"
+        miroirImpossiblePour = "$src:${jeuAnticipation()}"
         noterJournal("Miroir", "miroir pas construit", Miroir.etat, false)
         return
     }
