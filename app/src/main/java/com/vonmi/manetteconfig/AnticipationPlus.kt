@@ -124,7 +124,8 @@ internal fun MainActivity.bilanAnticipationTexte(): String {
     return cles.joinToString("\n\n") { (k, nom) ->
         val j = p.getInt("antJ_$k", 0); val c = p.getInt("antC_$k", 0); val a = p.getInt("antA_$k", 0); val v = p.getInt("antV_$k", 0); val t = (j + c + a + v).coerceAtLeast(1)
         val gn = p.getInt("antGainNb_$k", 0); val gain = if (gn > 0) "\nAvance moyenne sur le pic du geste : ${p.getLong("antGainSom_$k", 0L) / gn} ms ($gn coups)" else ""
-        val vites = listOf(0, 1).mapNotNull { s -> p.getString("antVite_${k}_$s", null)?.takeIf { it.isNotEmpty() }?.let { h -> "${if (s == 0) "L2" else "R2"} écrasée anticipée : ${h.count { it == '1' }} justes sur ${h.length}${if (viteTropAnnulee(h)) " (plus anticipée)" else ""}" } }
+        val vites = listOf(0, 1).mapNotNull { s -> p.getString("antVite_${k}_$s", null)?.takeIf { it.isNotEmpty() }?.let { h -> "${if (s == 0) "L2" else "R2"} écrasée anticipée : ${h.count { it == '1' }} justes sur ${h.length}${if (viteTropAnnulee(h)) " (plus anticipée)" else ""}" } } +
+            NOMS_APPRIS.mapNotNull { (n, nomA) -> p.getString("${n}_$k", null)?.takeIf { it.isNotEmpty() }?.let { h -> "$nomA : ${h.count { it == '1' }} bons sur ${h.length}${if (viteTropAnnulee(h)) " (coupé)" else ""}" } }
         val seuil = (p.getFloat("anticipSeuil_$k", ANTICIPATION_SEUIL) * 100).toInt(); val ms = p.getLong("anticipMs_$k", ANTICIPATION_MS)
         val hab = listOf("L2", "R2", "G").mapNotNull { ctx -> habitudeNette(lireComptes(p.getString("habit_${k}_$ctx", null)))?.let { "${if (ctx == "G") "en déplacement" else "$ctx tenue"} → ${nomCourt(it)}" } }
         val nbChaines = p.all.keys.count { it.startsWith("chaine_${k}_") && habitudeNette(lireComptes(p.getString(it, null)), CHAINE_MIN, 0.7) != null }
@@ -141,7 +142,7 @@ internal fun MainActivity.effacerApprentissageAnticipation() {
     val p = prefsAnticipation(); val ed = p.edit()
     for (k in p.all.keys) if (k.startsWith("habit_") || k.startsWith("chaine_") || k.startsWith("antJ_") || k.startsWith("antC_") || k.startsWith("antA_") ||
         k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_") || k.startsWith("antDir_") || k.startsWith("antDirN_") || k.startsWith("antV_") ||
-        k.startsWith("antGainSom_") || k.startsWith("antGainNb_") || k.startsWith("antVite_") ||
+        k.startsWith("antGainSom_") || k.startsWith("antGainNb_") || k.startsWith("antVite_") || k.startsWith("antVif_") || k.startsWith("antHab_") || k.startsWith("antMi_") ||
         k.startsWith("antDJ_") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
     ed.apply()
 }
@@ -341,6 +342,63 @@ internal fun MainActivity.noterVite(s: Int, ok: Boolean) {
     val nom = if (s == 0) "L2" else "R2"
     if (viteTropAnnulee(apres) && !viteTropAnnulee(avant)) noterJournal("Réglage auto", "$nom écrasée anticipée : ${apres.count { it == '0' }} annulées sur $VITE_FENETRE", "plus anticipée", false)
     if (!viteTropAnnulee(apres) && viteTropAnnulee(avant)) noterJournal("Réglage auto", "$nom écrasée pour de vrai plus souvent", "de nouveau anticipée", false)
+}
+
+/*
+ * 3.507 : réglages appris par pack (départ vif, direction habituelle, mi-course anticipée) : 10 derniers essais, « 1 » bon, « 0 » raté.
+ * Coupé à partir de 5 ratés sur 10, rouvert quand les essais redeviennent bons (ils sont jugés même quand le réglage ne sert pas, sauf la mi-course).
+ */
+internal fun MainActivity.reglageAppris(nom: String): Boolean =
+    !reglageAutoActif() || !viteTropAnnulee(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("${nom}_${jeuAnticipation()}", "") ?: "")
+
+private val NOMS_APPRIS = mapOf("antVif" to "départ vif", "antHab" to "direction habituelle", "antMi_0" to "L2 à mi-course anticipée", "antMi_1" to "R2 à mi-course anticipée")
+
+internal fun MainActivity.noterAppris(nom: String, ok: Boolean) {
+    if (!reglageAutoActif()) return
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "${nom}_${jeuAnticipation()}"
+    val avant = p.getString(k, "") ?: ""; val apres = ajouterVite(avant, ok)
+    p.edit().putString(k, apres).apply()
+    val n = NOMS_APPRIS[nom] ?: nom
+    if (viteTropAnnulee(apres) && !viteTropAnnulee(avant)) noterJournal("Réglage auto", "$n : ${apres.count { it == '0' }} ratés sur $VITE_FENETRE", "coupé pour ce pack", false)
+    if (!viteTropAnnulee(apres) && viteTropAnnulee(avant)) noterJournal("Réglage auto", "$n : de nouveau juste", "remis pour ce pack", false)
+}
+
+/*
+ * 3.507 : rythme : trois coups rapides de suite avec la même règle, à intervalles réguliers (écarts à 30 % près, entre 0,6 et 8 s) :
+ * la règle est écrite 0,3 s avant le coup attendu, si le stick droit est au repos ; sans coup dans les 0,6 s qui suivent, le stick reprend son réglage.
+ */
+private val coupsRythme = ArrayDeque<Pair<Long, String?>>()
+private var jetonRythme = 0
+
+/** Écart moyen si les 3 derniers écarts sont réguliers, sinon null (fonction pure, testée). */
+internal fun rythmeRegulier(ecarts: List<Long>): Long? {
+    if (ecarts.size < 3) return null
+    val e = ecarts.takeLast(3); val mn = e.minOrNull() ?: return null; val mx = e.maxOrNull() ?: return null
+    if (mn <= 0L || mx * 10 > mn * 13) return null
+    val moy = e.sum() / 3
+    return if (moy in 600L..8000L) moy else null
+}
+
+internal fun MainActivity.noterRythme(regle: String?) {
+    val t = System.currentTimeMillis()
+    coupsRythme.addLast(t to regle)
+    while (coupsRythme.size > 4) coupsRythme.removeFirst()
+    if (!anticipationActive() || regle == null || coupsRythme.size < 4 || coupsRythme.any { it.second != regle }) return
+    val l = coupsRythme.toList()
+    val moy = rythmeRegulier((1 until l.size).map { l[it].first - l[it - 1].first }) ?: return
+    val jeton = ++jetonRythme
+    main.postDelayed({
+        if (jeton != jetonRythme || stickAmplitude[1] >= 0.2f || coupActif[1] || anticipe[1]) return@postDelayed
+        val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+        if (p.getString("valeurStick_${scufProfile}_1", null) == regle) return@postDelayed
+        passeDroit = true; preparerLienRapide()
+        demanderStick(1, regle, "rythme : coup suivant prêt")
+        main.postDelayed({
+            if (jeton != jetonRythme || coupActif[1] || stickAmplitude[1] >= 0.2f) return@postDelayed
+            if (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null) == regle && (coupsRythme.lastOrNull()?.first ?: 0L) == l.last().first)
+                retourStick(1)?.let { demanderStick(1, it, "rythme : coup attendu pas venu") }
+        }, 900L)
+    }, (moy - 300L).coerceAtLeast(100L))
 }
 
 /*

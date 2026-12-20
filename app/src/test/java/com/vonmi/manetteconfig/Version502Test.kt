@@ -156,3 +156,31 @@ class Version506Test {
         assertEquals(400L, GACHETTE_STICK_MS)
     }
 }
+
+class Version507Test {
+    @Test
+    fun lesGestesDeFc24OntUneCourbeParFamille() {
+        assertEquals(Curve.HYPERBOLE, GestesFc24.courbeDe("geste_feintecorps"))
+        assertEquals(Curve.HYB_RAPPORT, GestesFc24.courbeDe("geste_rateauxrapides"))
+        assertEquals(Curve.HYB_GESTE, GestesFc24.courbeDe("geste_passement"))
+        assertEquals(Curve.HYB_CONTRE_BRAQUAGE, GestesFc24.courbeDe("geste_roulette3temps"))
+        val ids = GestesFc24.GESTES.map { it.first }.toSet()
+        for (s in listOf(GestesFc24.TENUS, GestesFc24.ROTATIONS, GestesFc24.AVEC_TOUCHE)) for (g in s) assertTrue(g, g in ids)
+        for (g in ids) assertTrue(g, GestesFc24.courbeDe(g) !in COURBES_DE_BASE)
+        assertEquals(4, ids.map { GestesFc24.courbeDe(it) }.toSet().size)
+    }
+
+    @Test
+    fun leRythmeDemandeDesEcartsReguliers() {
+        assertEquals(1000L, rythmeRegulier(listOf(950L, 1000L, 1050L)))
+        assertNull("irrégulier", rythmeRegulier(listOf(600L, 1000L, 1400L)))
+        assertNull("trop court", rythmeRegulier(listOf(300L, 300L, 300L)))
+        assertNull("pas assez de coups", rythmeRegulier(listOf(1000L, 1000L)))
+    }
+
+    @Test
+    fun lesGestesAnticipesSEcriventSansRelecture() {
+        for (r in listOf("armement : coup rapide prêt", "coup anticipé corrigé en vol : vers le haut", "rotation anticipée (quart de tour horaire) du stick droit", "rythme : coup suivant prêt"))
+            assertTrue(r, RAISONS_ECLAIR.any { r.startsWith(it) })
+    }
+}

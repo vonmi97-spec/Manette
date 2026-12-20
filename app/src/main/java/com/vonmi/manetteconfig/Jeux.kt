@@ -871,6 +871,25 @@ internal object GestesFc24 {
         "geste_tautourmonde" to "T. autour du monde (jongle) : L2 + tour complet puis ↑"
     )
     fun reglesDe(id: String): List<String> = List(3) { "fc24:$id" }
+
+    /*
+     * 3.507 : une courbe par famille de geste, pour que chaque changement compte en main (coup anticipé, armement, correction en vol) :
+     * coups brefs vifs (hyperbole), gestes tenus posés (HYB_RAPPORT), rotations posées au centre et vives au bord (HYB_GESTE),
+     * gestes avec L1, L2 ou R1 tenus entre les deux (HYB_CONTRE_BRAQUAGE). Choix de l'appli : le jeu ne l'impose pas.
+     */
+    val TENUS = setOf("geste_rateauxrapides", "geste_pichenette", "geste_croqueta", "geste_rateautalonnade", "geste_feinterateau", "geste_rateauarrierecrochet", "geste_roulettecrochetsticks")
+    val ROTATIONS = setOf("geste_passement", "geste_passementinv", "geste_roulette", "geste_elastico", "geste_elasticoinv", "geste_hocuspocus", "geste_tripleflipflap",
+        "geste_elasticol2", "geste_pivotgauche", "geste_feintedepart", "geste_tourdumonde", "geste_tautourmonde")
+    val AVEC_TOUCHE = setOf("geste_rateau", "geste_roulettetalon", "geste_arcencielintuitif", "geste_rateauroulette", "geste_roulette3temps", "geste_roulettefeintecrochet",
+        "geste_feintetalonnade", "geste_pichenetterotation", "geste_toupie", "geste_talonnaderotation", "geste_flipflapair", "geste_flipflapairinv", "geste_stopgo",
+        "geste_petitpont", "geste_petitspontsintuitifs")
+    fun courbeDe(id: String): Curve = when (id) {
+        in TENUS -> Curve.HYB_RAPPORT
+        in ROTATIONS -> Curve.HYB_GESTE
+        in AVEC_TOUCHE -> Curve.HYB_CONTRE_BRAQUAGE
+        else -> Curve.HYPERBOLE
+    }
+    fun objectifDe(id: String): String = if (id in TENUS) "equilibre" else "reactif"
 }
 
 /**
@@ -1000,7 +1019,7 @@ internal fun reglagesTechniques2K26(): List<ReglageStick> =
     }
 
 internal fun reglagesGestesFc24(): List<ReglageStick> = GestesFc24.GESTES.map { (id, nom) ->
-    ReglageStick("fc24", 1, id, "Geste — $nom", "reactif", regles = GestesFc24.reglesDe(id), formes = GestesFc24.FORMES, explicite = true, forme = GestesFc24.FORME)
+    ReglageStick("fc24", 1, id, "Geste — $nom", GestesFc24.objectifDe(id), regles = GestesFc24.reglesDe(id), formes = listOf(GestesFc24.courbeDe(id)), explicite = true, forme = GestesFc24.FORME)
 } + ActionsFc24.ACTIONS.map { a ->
     ReglageStick("fc24", 1, a.id, "Action — ${a.nom}", a.objectif, regles = List(3) { "fc24:${a.id}" }, formes = listOf(a.courbe), explicite = true, forme = TirsFc24.FORME)
 }
