@@ -139,4 +139,19 @@ class JournalExportTest {
         assertTrue(!dejaEnvoye(byteArrayOf(1, 2, 3), byteArrayOf(1, 2, 4)))
         assertTrue("jamais envoyé", !dejaEnvoye(null, byteArrayOf(1)))
     }
+
+    @Test
+    fun armementEtPrioriteDesGestes() {
+        assertEquals("t", techniqueUnique(List(8) { "t" }, "autre"))
+        assertEquals(null, techniqueUnique(List(7) { "t" } + "u", null))
+        assertEquals(null, techniqueUnique(List(7) { "t" } + null, null))
+        assertEquals("sans directions : le coup simple", "c", techniqueUnique(List(8) { null }, "c"))
+        assertTrue(estPrioritaire("coup rapide anticipé vers le bas sur le stick droit"))
+        assertTrue(estPrioritaire("armement : coup rapide prêt"))
+        assertTrue(!estPrioritaire("stick gauche poussé"))
+        val f = FileDemandesAuto()
+        f.ajouter(DemandeAuto(true, 0, "a", "stick droit poussé"))
+        f.ajouter(DemandeAuto(true, 1, "b", "coup rapide anticipé vers la droite"))
+        assertEquals("b", f.prendre()?.id)
+    }
 }

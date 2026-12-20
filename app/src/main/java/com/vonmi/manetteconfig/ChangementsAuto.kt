@@ -179,6 +179,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     val v = ArrayList<View>()
     v.add(label("⏱️ Tempo du coup rapide (tous les jeux)"))
     v.add(switchRow("Coup anticipé : le réglage du coup rapide arrive pendant le geste, dès que le stick droit part vite (sinon il arrive après)", anticipationActive()) { c -> prefs.edit().putBoolean("coupAnticipe", c).apply() })
+    v.add(switchRow("Armement : quand les 8 coups rapides mènent à la même technique, elle est en place d'avance au repos (aucune attente au moment du coup)", armementActif()) { c -> prefs.edit().putBoolean("armement", c).apply() })
     for (i in TEMPO_COUP.indices) {
         val t = TEMPO_COUP[i]
         v.add(if (t.unite == "ms") sliderSecondes(t.nom, t.min, t.max, tempoCoup(i)) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() }
@@ -371,7 +372,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     val px = prevX[st]; val py = prevY[st]
     prevX[st] = x; prevY[st] = y
     if (a < 0.2f) {
-        if (departRepos[st] != 0L) dernierMontee[st] = if (passe40[st] != 0L) passe40[st] - departRepos[st] else -1L
+        if (departRepos[st] != 0L) { dernierMontee[st] = if (passe40[st] != 0L) passe40[st] - departRepos[st] else -1L; planifierArmement() }
         departRepos[st] = 0L; passe40[st] = 0L; return
     }
     if (departRepos[st] == 0L) { departRepos[st] = maintenant; preparerLienRapide() }
@@ -383,6 +384,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     }
     // 3.489 : prudence pendant la visée stabilisée et juste après un tir (le stick corrige la visée)
     if (coupActif[st] || !anticipationActive() || stableActif[st] || apresTirActif[st]) return
+    if (estArme()) return   // 3.501 : la technique du coup est déjà en place, rien à écrire
     if (!departRapide(a, departRepos[st], maintenant, seuilAnticipation(), delaiAnticipation())) return
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
@@ -393,7 +395,9 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     val dirA = coupDiagonale[st].takeIf { it >= 4 } ?: coupSecteur[st]
     val ctxA = contexteDirection(gachetteTenue[0], gachetteTenue[1])
     if (dirA >= 0 && directionEvitee(dirA, ctxA)) return
-    val regle = regleCoup(prefs, pr, st) ?: return
+    // 3.501 : un second coup qui part dans l'écart du double coup est anticipé comme double coup
+    val double = maintenant - coupFinA[st] < coupDoubleMs() && prefs.contains("sCoup2_${pr}_$st")
+    val regle = (if (double) prefs.getString("sCoup2_${pr}_$st", null) else null) ?: regleCoup(prefs, pr, st) ?: return
     anticipe[st] = true; anticipeA[st] = maintenant; anticipeRegle[st] = regle; anticipeDir[st] = dirA; contexteAnticipe = ctxA
     passeDroit = true
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
@@ -560,7 +564,7 @@ internal fun android.content.SharedPreferences.Editor.sansReglesPlusGachette(pr:
 /** Ce que reprend un stick quand un déclencheur se relâche : une source encore active, sinon son entrée d'origine. */
 internal fun MainActivity.retourStick(st: Int): String? {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    return regleEncoreTenue(st) ?: p.getString("sRetour_${pr}_$st", null) ?: p.getString("sRepos_${pr}_$st", null)
+    return regleEncoreTenue(st) ?: (if (st == 1) regleArmement() else null) ?: p.getString("sRetour_${pr}_$st", null) ?: p.getString("sRepos_${pr}_$st", null)
         ?: p.getString("sRelache_${pr}_0_$st", null) ?: p.getString("sRelache_${pr}_1_$st", null)
 }
 
@@ -753,6 +757,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
         autreStickPousse[src] = !autreStickPousse[src]
         if (autreStickPousse[src]) {
             if (!(cible == 1 && coupEnCours())) prefs.getString("sPousse_${pr}_$cible", null)?.let { demanderStick(cible, it, "stick $nom poussé") }
+            if (src == 0) predireDeplacement()
             for (c in 0..1) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { if (!(gachetteTenue[1 - c] && prefs.contains("tient_${pr}_${1 - c}"))) demanderAction(c, it, "stick $nom poussé") }
         } else {
             if (!(cible == 1 && coupEnCours())) prefs.getString("sRepos_${pr}_$cible", null)?.let { rep -> demanderStick(cible, regleEncoreTenue(cible) ?: rep, "stick $nom relâché") }

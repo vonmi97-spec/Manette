@@ -64,7 +64,7 @@ internal fun MainActivity.retenirCoup(regle: String?, l2: Boolean, r2: Boolean, 
     val p = prefsAnticipation()
     if (reglageAutoActif()) {
         val ed = p.edit()
-        val ctx = if (l2) "L2" else if (r2) "R2" else null
+        val ctx = if (l2) "L2" else if (r2) "R2" else if (autreStickPousse[0]) "G" else null
         if (ctx != null) { val k = "habit_${jeu}_$ctx"; val m = lireComptes(p.getString(k, null)); m[regle] = (m[regle] ?: 0) + 1; ed.putString(k, ecrireComptes(m)) }
         val avant = dernierCoupRegle
         if (avant != null && maintenant - dernierCoupA <= CHAINE_MS) {
@@ -108,7 +108,7 @@ internal fun MainActivity.bilanAnticipationTexte(): String {
     return cles.joinToString("\n\n") { (k, nom) ->
         val j = p.getInt("antJ_$k", 0); val c = p.getInt("antC_$k", 0); val a = p.getInt("antA_$k", 0); val t = (j + c + a).coerceAtLeast(1)
         val seuil = (p.getFloat("anticipSeuil_$k", ANTICIPATION_SEUIL) * 100).toInt(); val ms = p.getLong("anticipMs_$k", ANTICIPATION_MS)
-        val hab = listOf("L2", "R2").mapNotNull { ctx -> habitudeNette(lireComptes(p.getString("habit_${k}_$ctx", null)))?.let { "$ctx tenue → ${nomCourt(it)}" } }
+        val hab = listOf("L2", "R2", "G").mapNotNull { ctx -> habitudeNette(lireComptes(p.getString("habit_${k}_$ctx", null)))?.let { "${if (ctx == "G") "en déplacement" else "$ctx tenue"} → ${nomCourt(it)}" } }
         val nbChaines = p.all.keys.count { it.startsWith("chaine_${k}_") && habitudeNette(lireComptes(p.getString(it, null)), CHAINE_MIN, 0.7) != null }
         val d = p.getInt("coupsDoubles_$k", 0); val tc = p.getInt("coupsTotal_$k", 0)
         "$nom : $j justes (${j * 100 / t} %), $c corrigés, $a annulés · seuil $seuil %, délai ${enSecondes(ms.toInt())}" +
@@ -185,4 +185,62 @@ internal fun MainActivity.seuilShooteurRemisUneFois() {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     if (p.getBoolean("seuilShooteur50", false)) return
     p.edit().putFloat("anticipSeuil_nba2k26.nbashooteur", 0.50f).putBoolean("seuilShooteur50", true).apply()
+}
+
+
+/*
+ * Armement (3.501) : quand les 8 coups rapides du stick droit mènent tous à la même technique (2K26 : le tir ultra-précis), la direction ne compte pas.
+ * Cette technique est donc écrite d'avance, stick au repos depuis 0,5 s, et le stick y revient au lieu de sa base : au moment du coup, rien à écrire.
+ * Pas d'armement quand une gâchette est tenue (ses règles passent avant), quand une direction est écartée (gestes tenus, comme le tir vers le bas),
+ * ni quand une autre règle occupe le stick droit (il n'est armé que depuis sa base).
+ */
+internal const val ARMEMENT_MS = 500L
+
+/** Technique commune aux 8 coups rapides, ou null si elles diffèrent ou manquent (fonction pure, testée). */
+internal fun techniqueUnique(coupsDir: List<String?>, coup: String?): String? {
+    if (coupsDir.all { it == null }) return coup
+    if (coupsDir.any { it == null }) return null
+    return coupsDir.distinct().singleOrNull()
+}
+
+internal fun MainActivity.armementActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("armement", true)
+
+internal fun MainActivity.regleArmement(): String? {
+    if (!anticipationActive() || !armementActif() || gachetteTenue[0] || gachetteTenue[1]) return null
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+    val r = techniqueUnique((0..7).map { p.getString("sCoupDir_${pr}_${it}_1", null) }, p.getString("sCoup_${pr}_1", null)) ?: return null
+    if ((0..7).any { directionEvitee(it, "libre") }) return null
+    return r
+}
+
+/** Le stick droit porte déjà la technique armée. */
+internal fun MainActivity.estArme(): Boolean {
+    val r = regleArmement() ?: return false
+    return getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null) == r
+}
+
+private var jetonArmement = 0
+
+/** Stick droit revenu au repos : s'il est sur sa base, il est armé 0,5 s plus tard (s'il est resté au repos). */
+internal fun MainActivity.planifierArmement() {
+    val jeton = ++jetonArmement
+    main.postDelayed({
+        if (jeton != jetonArmement || stickAmplitude[1] >= 0.2f || coupActif[1] || anticipe[1]) return@postDelayed
+        val r = regleArmement() ?: return@postDelayed
+        val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+        val v = p.getString("valeurStick_${pr}_1", null)
+        if (v == r || (v != null && v != p.getString("sRetour_${pr}_1", null))) return@postDelayed
+        passeDroit = true
+        demanderStick(1, r, "armement : coup rapide prêt")
+    }, ARMEMENT_MS)
+}
+
+/** 3.501 : habitude « en déplacement » (stick gauche poussé, sans gâchette) : écrite d'avance si aucune règle du stick gauche n'occupe déjà le stick droit. */
+internal fun MainActivity.predireDeplacement() {
+    if (!anticipationActive() || gachetteTenue[0] || gachetteTenue[1]) return
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+    if (prefs.contains("sPousse_${pr}_1") || !aUnCoupRapide(prefs, pr, 1)) return
+    val regle = habitudeNette(lireComptes(prefs.getString("habit_${jeuAnticipation()}_G", null))) ?: return
+    preparerLienRapide()
+    demanderStick(1, regle, "coup prévu (habitude : en déplacement)")
 }

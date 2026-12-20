@@ -21,7 +21,8 @@ internal class FileDemandesAuto(private val max: Int = 8) {
     fun ajouter(d: DemandeAuto) {
         val derniere = file.lastOrNull { it.memeCible(d) }
         if (derniere != null && derniere.id == d.id) return
-        file.add(d)
+        // 3.501 : les gestes en cours (coup anticipé, armement, rotation anticipée, coup prévu) passent devant les autres changements
+        if (estPrioritaire(d.raison)) file.add(0, d) else file.add(d)
         while (file.size > max) {
             var retire = -1
             for (k in file.indices) {
@@ -35,3 +36,8 @@ internal class FileDemandesAuto(private val max: Int = 8) {
     /** La plus ancienne demande en attente, qui sort de la file. */
     fun prendre(): DemandeAuto? = if (file.isEmpty()) null else file.removeAt(0)
 }
+
+
+/** Changements qui passent devant la file (fonction pure, testée). */
+internal fun estPrioritaire(raison: String): Boolean =
+    raison.startsWith("coup rapide anticipé") || raison.startsWith("armement") || raison.startsWith("rotation anticipée") || raison.startsWith("coup prévu")
