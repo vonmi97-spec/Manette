@@ -160,9 +160,10 @@ internal fun MainActivity.sendCurve(read: Int, side: Int, pts: List<Pair<Int, In
     dernierEnvoi[cle] = attendu.copyOf()
     attenteVerif.remove(cle)   // 3.509 : une écriture plus récente annule la relecture en attente (fausses pertes en 3.508)
     val sr = envoiSansReponse()
-    scuf.send(trame, sansReponse = sr, suivi = ecritureEclair && side == 1)
+    scuf.send(trame, sansReponse = sr, suivi = ecritureEclair && side == 1, enTete = ecritureEclair)
     if (sr) verifierPlusTard(cle, read, side, attendu)
-    if (!ecritureEclair) scuf.send(ScufProtocol.read(read, scufProfile, side))   // 3.491 : coup anticipé, pas de relecture
+    // 3.491 : coup anticipé, pas de relecture ; 3.510 : envoi sans réponse, relu plus tard (verifierPlusTard)
+    if (!ecritureEclair && !sr) scuf.send(ScufProtocol.read(read, scufProfile, side))
 }
 
 internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
@@ -179,9 +180,9 @@ internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
     dernierEnvoi[cle] = data.copyOf()
     attenteVerif.remove(cle)
     val sr = envoiSansReponse()
-    scuf.send(trame, sansReponse = sr, suivi = ecritureEclair && side == 1)
+    scuf.send(trame, sansReponse = sr, suivi = ecritureEclair && side == 1, enTete = ecritureEclair)
     if (sr) verifierPlusTard(cle, read, side, data)
-    if (!ecritureEclair) scuf.send(ScufProtocol.read(read, scufProfile, side))
+    if (!ecritureEclair && !sr) scuf.send(ScufProtocol.read(read, scufProfile, side))
 }
 
 /*
@@ -224,7 +225,7 @@ internal fun MainActivity.ecrireDirect(regle: String): Boolean {
     for (t in l) {
         if (dejaEnvoye(dernierEnvoi[t.cle], t.attendu)) continue
         dernierEnvoi[t.cle] = t.attendu.copyOf(); envoiMs[t.cle] = System.currentTimeMillis(); attenteVerif.remove(t.cle)
-        scuf.send(t.trame, sansReponse = sr, suivi = true); envoye = true
+        scuf.send(t.trame, sansReponse = sr, suivi = true, enTete = true); envoye = true
         if (sr) verifierPlusTardPublic(t.cle, t.attendu)
     }
     stickDroitDirect = regle
@@ -235,7 +236,8 @@ internal fun MainActivity.ecrireDirect(regle: String): Boolean {
 }
 
 internal fun MainActivity.ecritureSansReponseActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("sansReponse", true)
-private fun MainActivity.envoiSansReponse(): Boolean = ecritureEclair && ecritureSansReponseActive() && scuf.sansReponsePossible()
+// 3.510 : tous les changements automatiques (ecritureMinimale), plus seulement les gestes anticipés
+private fun MainActivity.envoiSansReponse(): Boolean = (ecritureEclair || ecritureMinimale) && ecritureSansReponseActive() && scuf.sansReponsePossible()
 internal val attenteVerif = HashMap<String, ByteArray>()
 internal var pertesSansReponse = 0
 

@@ -55,6 +55,11 @@ internal var demandeCoup = 0L
 internal var sortieCoup = 0L
 internal var debutEnvoiCoup = 0L
 
+internal fun MainActivity.noterArme() {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antArrArme_${jeuAnticipation()}"
+    p.edit().putLong(k, p.getLong(k, 0L) + 1L).apply()
+}
+
 /** Arrivée du coup anticipé dans la manette : null déjà en place (rien à écrire), Long.MIN_VALUE pas partie avant le retour du stick, sinon avance sur le pic (négative = retard). */
 internal fun MainActivity.noterArrivee(v: Long?) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = jeuAnticipation(); val ed = p.edit()
@@ -74,11 +79,12 @@ internal fun MainActivity.noterArrivee(v: Long?) {
 
 internal fun arriveeTexte(p: android.content.SharedPreferences, k: String): String {
     val av = p.getLong("antArrAvant_$k", 0L); val ap = p.getLong("antArrApres_$k", 0L); val pl = p.getLong("antArrPlace_$k", 0L); val ra = p.getLong("antArrRate_$k", 0L)
-    if (av + ap + pl + ra == 0L) return ""
+    val ar = p.getLong("antArrArme_$k", 0L)
+    if (av + ap + pl + ra + ar == 0L) return ""
     val mav = if (av > 0) p.getLong("antArrAvantMs_$k", 0L) / av else 0L; val map = if (ap > 0) p.getLong("antArrApresMs_$k", 0L) / ap else 0L
     val tn = p.getLong("antTpsNb_$k", 0L)
     val detail = if (tn > 0) "\nTemps de l'écriture : file ${p.getLong("antTpsFile_$k", 0L) / tn} ms, calcul ${p.getLong("antTpsCalcul_$k", 0L) / tn} ms, envoi ${p.getLong("antTpsEnvoi_$k", 0L) / tn} ms ($tn coups)" else ""
-    return "\nÉcriture du coup : $av arrivées avant le pic (de $mav ms), $ap après (de $map ms), $pl déjà en place, $ra parties trop tard" + detail
+    return "\nÉcriture du coup : $ar armés d'avance, $av arrivées avant le pic (de $mav ms), $ap après (de $map ms), $pl déjà en place, $ra parties trop tard" + detail
 }
 
 /** Règle que l'habitude écrirait dans le contexte présent (L2, R2 tenue, en déplacement), sinon null. */
@@ -227,6 +233,13 @@ internal fun MainActivity.retenirCoup(regle: String?, l2: Boolean, r2: Boolean, 
 }
 
 /** Gâchette prise : si l'habitude est nette, le coup rapide habituel est écrit tout de suite. */
+internal fun MainActivity.regleHabitudeGachette(s: Int): String? {
+    if (!anticipationActive()) return null
+    val prefs = prefsAnticipation()
+    if (!aUnCoupRapide(prefs, scufProfile, 1)) return null
+    return habitudeNette(lireComptes(prefs.getString("habit_${jeuEnCours()}_${if (s == 0) "L2" else "R2"}", null)))
+}
+
 internal fun MainActivity.habitudeGachettePrete(s: Int): Boolean {
     if (!anticipationActive()) return false
     val prefs = prefsAnticipation()

@@ -418,14 +418,15 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     /** Vrai si la caractéristique d'écriture accepte l'écriture sans réponse. */
     fun sansReponsePossible(): Boolean = writeChar?.let { (it.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0 } == true
 
-    fun send(frame: ByteArray, sansReponse: Boolean = false, suivi: Boolean = false) {
+    fun send(frame: ByteArray, sansReponse: Boolean = false, suivi: Boolean = false, enTete: Boolean = false) {
         // Dernier garde-fou : aucune trame ne part si son code n'est pas dans les listes connues
         val raison = ScufProtocol.refus(frame)
         if (raison != null) { log("⛔ envoi refusé : $raison"); return }
         main.post {
             if (sansReponse) sansRep.add(frame)
             if (suivi) suivis.add(frame)
-            queue.addLast(frame)
+            // 3.510 : les gestes anticipés passent devant tout ce qui attend (relectures, autres changements)
+            if (enTete) queue.addFirst(frame) else queue.addLast(frame)
             pump()
         }
     }

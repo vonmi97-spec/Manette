@@ -324,6 +324,8 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             if (confirme && s == 1 && !anticipe[s]) coupDansDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], gachetteTenue[0], gachetteTenue[1], course)
             if (confirme && s == 1) compterCoupDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], contexteDirection(gachetteTenue[0], gachetteTenue[1], course))
             // 3.508 : arrivée réelle de l'écriture du coup anticipé par rapport au pic du geste
+            // 3.510 : coup sans anticipation dont le réglage était déjà sur le stick au départ du geste : armé d'avance
+            if (confirme && s == 1 && !anticipe[s] && valeurAuDepart != null && valeurAuDepart == regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)) noterArme()
             if (confirme && s == 1 && anticipe[s] && picA[s] != 0L) noterArrivee(if (!ecritureCoupDemandee) null else if (arriveeCoup == 0L) Long.MIN_VALUE else picA[s] - arriveeCoup)
             val etatC = if (confirme && s == 1) etatConfirmation(s) else 0
             // 3.507 : le départ vif et la direction habituelle sont jugés sur chaque geste, qu'ils aient servi ou non
@@ -416,6 +418,8 @@ private val preDir = intArrayOf(-1, -1)
 private val preCand = intArrayOf(-1, -1)
 private val preFois = IntArray(2)
 private val preDirGeste = intArrayOf(-1, -1)
+/** 3.510 : réglage du stick droit au départ du geste (pour compter les coups déjà armés). */
+private var valeurAuDepart: String? = null
 private val tempsMontee = ArrayList<Long>()
 
 /** Le stick part-il assez vite du centre pour annoncer un coup rapide ? (fonction pure, testée) */
@@ -469,7 +473,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
         }
         return
     }
-    if (departRepos[st] == 0L) { departRepos[st] = maintenant; preparerLienRapide(); preDirGeste[st] = preDir[st]; preDir[st] = -1; preCand[st] = -1; preFois[st] = 0 }
+    if (departRepos[st] == 0L) { departRepos[st] = maintenant; valeurAuDepart = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null); preparerLienRapide(); preDirGeste[st] = preDir[st]; preDir[st] = -1; preCand[st] = -1; preFois[st] = 0 }
     if (passe40[st] == 0L && a >= seuilAnticipation()) passe40[st] = maintenant   // 3.494 : temps mesuré jusqu'au seuil réel
     if (anticipe[st]) {
         if (a > anticipeMax[st] + 0.01f) { anticipeMax[st] = a; anticipeCroit[st] = maintenant }
@@ -746,8 +750,10 @@ internal fun android.content.SharedPreferences.Editor.sansReglesPlusGachette(pr:
 /** Ce que reprend un stick quand un déclencheur se relâche : une source encore active, sinon son entrée d'origine. */
 internal fun MainActivity.retourStick(st: Int): String? {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    return regleEncoreTenue(st) ?: (if (st == 1) regleArmement() else null) ?: p.getString("sRetour_${pr}_$st", null) ?: p.getString("sRepos_${pr}_$st", null)
+    val r = regleEncoreTenue(st) ?: (if (st == 1) regleArmement() else null) ?: p.getString("sRetour_${pr}_$st", null) ?: p.getString("sRepos_${pr}_$st", null)
         ?: p.getString("sRelache_${pr}_0_$st", null) ?: p.getString("sRelache_${pr}_1_$st", null)
+    // 3.510 : stick droit au repos : le coup armé plutôt que la règle du stick gauche (même objectif), après un coup, deux sticks relâchés, une annulation
+    return if (st == 1 && r != null) armementSur(r) ?: r else r
 }
 
 /** Ce que reprend une gâchette quand un déclencheur de stick se relâche. */
@@ -845,7 +851,8 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
             "longue" -> (0..1).firstNotNullOfOrNull { src -> if (gachetteLongue[src]) prefs.getString("sLong_${pr}_${src}_$st", null) else null }
             "deux" -> if (gachetteTenue[0] && gachetteTenue[1]) prefs.getString("sDeux_${pr}_$st", null) else null
             "deuxSticks" -> if (deuxSticksPousses) prefs.getString("sDeuxSticks_${pr}_$st", null) else null
-            "tient" -> (0..1).firstNotNullOfOrNull { src -> if (gachetteTenue[src]) prefs.getString("sTient_${pr}_${src}_$st", null) else null }
+            // 3.510 : stick droit, gâchette tenue dont l'habitude prévoit le coup : le coup prévu reste (la règle « tenue » ne revient pas)
+            "tient" -> (0..1).firstNotNullOfOrNull { src -> if (!gachetteTenue[src]) null else if (st == 1) (regleHabitudeGachette(src) ?: prefs.getString("sTient_${pr}_${src}_$st", null)) else prefs.getString("sTient_${pr}_${src}_$st", null) }
             "pousse" -> if (autreStickPousse[1 - st]) prefs.getString("sPousse_${pr}_$st", null) else null
             else -> null
         }
@@ -1664,7 +1671,8 @@ private fun MainActivity.verifierInactivite() {
     for (i in 0..1) { coupActif[i] = false; coupCroise[i] = false; coupDouble[i] = false; stickDirection[i] = -1; stableActif[i] = false; apresTirActif[i] = false
         gachetteLongue[i] = false; gachetteDouble[i] = false; gachetteVite[i] = false; gachetteMi[i] = false }
     val sec = "${delaiInactivite() / 1000} s sans toucher la manette : réglage de base"
-    for (st in 0..1) prefs.getString("sRetour_${pr}_$st", null)?.let { demanderStick(st, it, sec) }
+    // 3.510 : le stick droit reprend le coup armé plutôt que sa base (pas de double écriture au mouvement suivant)
+    for (st in 0..1) prefs.getString("sRetour_${pr}_$st", null)?.let { b -> val arme = if (st == 1) regleArmement()?.takeIf { stickAmplitude[1] < 0.2f } else null; demanderStick(st, arme ?: b, if (arme != null) "$sec (coup armé)" else sec) }
     for (c in 0..1) prefs.getString("gRetour_${pr}_$c", null)?.let { demanderAction(c, it, sec) }
 }
 
