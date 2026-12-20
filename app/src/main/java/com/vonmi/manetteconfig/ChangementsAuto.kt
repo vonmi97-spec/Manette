@@ -364,6 +364,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             if (confirme) {
                 if (s == 1 && !finTot) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
                 if (s == 1) noterCoupPourLien()
+                if (s == 1) noterSejourCoup()   // 3.528
                 if (s == 1) { val rc = regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)
                     noterGeste(if (coupDouble[s]) "double" else "coup", when { rc != null && (valeurAuDepart == rc || bordAuDepart == rc) -> "A"; etaitAnticipe -> "T"; else -> "R" })
                     if (coupDouble[s]) noterDoublePrepare(true) }
@@ -979,8 +980,9 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
     for (s in 0..1) {
         val nom = if (s == 0) "gauche" else "droit"
         val a = amplitude[s]
-        if (a > 0.95f) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else fondDepuis[s] = 0L
-        val tenuAssez = if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= coupGesteMs()))
+        // 3.528 : temps passé au sommet, mesuré pour les coups rapides
+        if (a > 0.95f) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else { if (s == 1 && fondDepuis[s] != 0L) { sejourHautMs = maintenant - fondDepuis[s]; sejourHautA = maintenant }; fondDepuis[s] = 0L }
+        val tenuAssez = if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()))
             else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
         if (!stickAFond[s] && a > 0.95f && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L

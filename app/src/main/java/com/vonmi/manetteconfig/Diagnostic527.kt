@@ -46,5 +46,36 @@ internal fun MainActivity.fondTexte(k: String): String {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val n = (0..3).map { p.getInt("antFond_${k}_$it", 0) }
     if (n.sum() == 0) return ""
-    return "\nStick droit à fond : ${n.sum()} fois (réglage écrit ${tempoCoup(0)} ms après l'arrivée à fond) · temps à fond : moins de 0,3 s : ${n[0]}, 0,3 à 0,6 s : ${n[1]}, 0,6 à 1 s : ${n[2]}, plus de 1 s : ${n[3]} · relâché d'un coup : ${p.getInt("antFondRel_$k", 0)}"
+    return "\nStick droit à fond : ${n.sum()} fois (réglage écrit ${if (k == jeuAnticipation()) delaiFond() else tempoCoup(0)} ms après l'arrivée à fond${if (k == jeuAnticipation()) delaiFondTexte() else ""}) · temps à fond : moins de 0,3 s : ${n[0]}, 0,3 à 0,6 s : ${n[1]}, 0,6 à 1 s : ${n[2]}, plus de 1 s : ${n[3]} · relâché d'un coup : ${p.getInt("antFondRel_$k", 0)}"
+}
+
+/*
+ * 3.528 : délai « à fond » appris. Un vrai coup rapide ne reste qu'un instant au sommet ; un tir maintenu y reste. L'appli mesure le temps
+ * que vos coups rapides passent au-delà de 95 % et écrit la règle « à fond » dès que le stick y reste plus longtemps que 9 coups sur 10
+ * (+ 60 ms de marge), entre 150 et 500 ms. Tant qu'elle n'a pas 15 coups mesurés, elle garde la durée du geste.
+ */
+internal var sejourHautMs = 0L
+internal var sejourHautA = 0L
+/** Délai appris (fonction pure, testée) ; null tant qu'il n'y a pas 15 mesures. */
+internal fun delaiFondAppris(sejours: List<Long>): Long? {
+    if (sejours.size < 15) return null
+    val s = sejours.sorted(); val p90 = s[(s.size * 9 / 10).coerceAtMost(s.size - 1)]
+    return (p90 + 60L).coerceIn(150L, 500L)
+}
+private fun MainActivity.sejoursCoups(): List<Long> =
+    (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("antSejour_${jeuAnticipation()}", "") ?: "").split(",").mapNotNull { it.toLongOrNull() }
+internal fun MainActivity.delaiFond(): Long = if (modePrudent()) tempoCoup(0).toLong() else (delaiFondAppris(sejoursCoups())?.coerceAtMost(tempoCoup(0).toLong()) ?: tempoCoup(0).toLong())
+/** Coup rapide confirmé : temps passé au sommet pendant ce geste (0 s'il n'a pas dépassé 95 %). */
+internal fun MainActivity.noterSejourCoup() {
+    if (!reglageAutoActif()) return
+    val ms = if (System.currentTimeMillis() - sejourHautA < 700L) sejourHautMs else 0L
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antSejour_${jeuAnticipation()}"
+    val avant = delaiFond()
+    p.edit().putString(k, (sejoursCoups() + ms).takeLast(30).joinToString(",")).apply()
+    val apres = delaiFond()
+    if (apres != avant && (avant - apres > 40L || apres - avant > 40L)) noterJournal("Réglage auto", "stick droit à fond : vos coups rapides restent au plus ${apres - 60L} ms au sommet (9 sur 10)", "règle « à fond » écrite après $apres ms au lieu de $avant", false)
+}
+internal fun MainActivity.delaiFondTexte(): String {
+    val n = sejoursCoups().size
+    return if (delaiFondAppris(sejoursCoups()) == null) " · délai appris : pas encore ($n coups mesurés sur 15)" else " · délai appris : ${delaiFond()} ms ($n coups mesurés)"
 }

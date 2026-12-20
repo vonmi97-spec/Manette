@@ -414,3 +414,13 @@ class Version527Test {
         assertEquals(3, trancheFond(1000L))
     }
 }
+
+class Version528Test {
+    @Test
+    fun leDelaiAFondSApprend() {
+        assertNull(delaiFondAppris(List(14) { 50L }))
+        assertEquals(150L, delaiFondAppris(List(20) { 40L }))
+        assertEquals(240L, delaiFondAppris(List(18) { 60L } + listOf(180L, 180L)))
+        assertEquals(500L, delaiFondAppris(List(20) { 600L }))
+    }
+}
