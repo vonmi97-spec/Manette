@@ -357,7 +357,7 @@ internal fun MainActivity.bilanAnticipationTexte(): String {
             (if (vites.isNotEmpty()) "\n" + vites.joinToString(" · ") else "") +
             (if (hab.isNotEmpty()) "\nHabitudes : ${hab.joinToString(", ")}" else "") +
             (if (nbChaines > 0) "\nEnchaînements appris : $nbChaines" else "") +
-            (if (tc > 0) "\nDoubles coups : $d sur $tc${if (doubleFrequent(d, tc)) " (préparés)" else ""}" else "") + bilanDirectionsTexte(p, k) + directionsEviteesTexte(k)
+            (if (tc > 0) "\nDoubles coups : $d sur $tc${if (doubleFrequent(d, tc)) " (préparés)" else ""}" else "") + bilanDirectionsTexte(p, k) + directionsEviteesTexte(k) + directionsPartoutTexte(k)
     }
 }
 
@@ -366,7 +366,7 @@ internal fun MainActivity.effacerApprentissageAnticipation() {
     for (k in p.all.keys) if (k.startsWith("habit_") || k.startsWith("chaine_") || k.startsWith("antJ_") || k.startsWith("antC_") || k.startsWith("antA_") ||
         k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_") || k.startsWith("antDir_") || k.startsWith("antDirN_") || k.startsWith("antV_") ||
         k.startsWith("antArr") || k.startsWith("antPre_") || k.startsWith("antRot_") || k.startsWith("antGeste_") || k.startsWith("bordDebut_") || k.startsWith("antDblPrep_") || k.startsWith("antGainSom_") || k.startsWith("antGainNb_") || k.startsWith("antVite_") || k.startsWith("antVif_") || k.startsWith("antHab_") || k.startsWith("antMi_") ||
-        k.startsWith("antDJ_") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
+        k.startsWith("antDJ_") || k.startsWith("antDirG") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
     ed.apply()
 }
 
@@ -403,6 +403,7 @@ internal fun MainActivity.noterDirection(d: Int, confirme: Boolean) {
     val avant = p.getString(k, "") ?: ""
     val apres = ajouterHistorique(avant, confirme)
     p.edit().putString(k, apres).apply()
+    noterDirectionGlobale(d, confirme)   // 3.523
     if (directionTropAnnulee(apres) && !directionTropAnnulee(avant)) noterJournal("Réglage auto", "coup anticipé ${DIRECTIONS[d]}${nomContexte(ctx)} : 3 annulés sur 4", "direction plus anticipée", false)
 }
 

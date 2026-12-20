@@ -349,3 +349,18 @@ class Version522Test {
         assertEquals(30000, JOURNAL_EXPORT_MAX)
     }
 }
+
+class Version523Test {
+    @Test
+    fun uneDirectionJamaisJusteNEstPlusAnticipee() {
+        assertTrue(directionJamaisJuste("00000"))
+        assertTrue(directionJamaisJuste("0001000000"))
+        assertFalse(directionJamaisJuste("0000"))
+        assertFalse(directionJamaisJuste("0010100"))
+        assertFalse(directionJamaisJuste("111"))
+        assertEquals("000000000", historiqueDepart(0, 9))
+        assertEquals("1100000", historiqueDepart(2, 5))
+        assertFalse(directionJamaisJuste(historiqueDepart(2, 5)))
+        assertTrue(directionJamaisJuste(historiqueDepart(0, 5)))
+    }
+}

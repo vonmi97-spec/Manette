@@ -337,6 +337,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             if (anticipe[s] && !confirme) { noterBilan(false); annulerAnticipation(s, "coup anticipé annulé : pas de coup rapide") }
             // 3.489 : la direction finale corrige tout de suite une direction mal devinée (le coup rapide passe avant toute autre écriture)
             val course = stickAmplitude[0] >= COURSE_SEUIL
+            if (confirme && s == 1 && !anticipe[s]) coupDansDirectionGlobale(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s])
             if (confirme && s == 1 && !anticipe[s]) coupDansDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], gachetteTenue[0], gachetteTenue[1], course)
             if (confirme && s == 1) compterCoupDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], contexteDirection(gachetteTenue[0], gachetteTenue[1], course))
             // 3.508 : arrivée réelle de l'écriture du coup anticipé par rapport au pic du geste
@@ -547,7 +548,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     val dirA = diagA.takeIf { it >= 4 } ?: secteurA
     val parVitesse = !departRapide(a, departRepos[st], maintenant, seuilDirection(dirA), delaiAnticipation())
     if (parVitesse && !(reglageAppris("antVif", 6) && dansDelai && departParVitesse(a, vitesse, seuilDirection(dirA), delaiAnticipation(), facteurVif))) return
-    if (dirA >= 0 && directionEvitee(dirA, ctxA)) return
+    if (dirA >= 0 && (directionEvitee(dirA, ctxA) || directionEviteePartout(dirA))) return   // 3.523 : aussi toutes situations confondues
     val secteurAvant = coupSecteur[st]; val diagAvant = coupDiagonale[st]
     coupSecteur[st] = secteurA; coupDiagonale[st] = diagA
     // 3.501 : un second coup qui part dans l'écart du double coup est anticipé comme double coup
