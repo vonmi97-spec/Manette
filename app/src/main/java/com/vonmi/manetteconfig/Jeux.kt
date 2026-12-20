@@ -258,7 +258,7 @@ internal val NOMS_VITESSE = listOf("Prudent", "Normal", "Rapide", "Maximum")
 internal val NOMS_ACTIONS_JEU = mapOf(
     "fc24|0|sprint" to "Bouclier / jockey", "fc24|1|tir" to "Sprint vif", "fc24|1|sprint" to "Sprint contrôlé",
     "f1|0|frein" to "Frein", "f1|0|freinfin" to "Freinage précis (sous accélération)", "f1|1|accel" to "Accélérateur", "f1|1|accelfin" to "Accélérateur fin (sous freinage)",
-    "dav|0|sprint" to "Compétences (L2 + touche)", "dav|1|tir" to "Tir / lancer vif", "dav|1|sprint" to "Tir / lancer contrôlé",
+    "dav|0|sprint" to "Roue de capacités", "dav|1|tir" to "Attaque lourde vive", "dav|1|sprint" to "Attaque lourde contrôlée",
     "w3|0|sprint" to "Parade / contre", "w3|1|tir" to "Signe vif", "w3|1|sprint" to "Signe contrôlé",
     "nba2k26|0|sprint" to "Protection / défense intense", "nba2k26|1|tir" to "Sprint vif", "nba2k26|1|sprint" to "Sprint contrôlé",
     "swo|0|visee" to "Visée", "swo|1|sprint" to "Tir", "swo|1|visee" to "Tir ajusté (en visée)",
@@ -267,13 +267,13 @@ internal val NOMS_ACTIONS_JEU = mapOf(
     "fc24|0|visee" to "Jockey précis", "fc24|0|tir" to "Pression vive", "fc24|1|accel" to "Sprint progressif",
     "fc24|1|visee" to "Sprint fin (en jockey)", "fc24|1|accelfin" to "Dribble fin (sprint dosé)",
     "f1|0|visee" to "Frein précis (continu)", "f1|0|tir" to "Frein vif", "f1|1|visee" to "Accélérateur doux (pluie)", "f1|1|tir" to "Accélérateur vif",
-    "dav|0|tir" to "Compétences rapides", "dav|0|visee" to "Compétences sans faux départ", "dav|1|visee" to "Tir / lancer tendu (arc, sorts)", "dav|1|accel" to "Tir / lancer progressif",
+    "dav|0|tir" to "Roue de capacités rapide", "dav|0|visee" to "Roue de capacités sans faux départ", "dav|0|accelmax" to "Roue de capacités au moindre appui", "dav|1|visee" to "Attaque lourde dosée", "dav|1|accel" to "Attaque lourde progressive",
     "w3|0|tir" to "Parade vive", "w3|0|visee" to "Sens de sorceleur (tenue longue)", "w3|1|visee" to "Signe dosé", "w3|1|accel" to "Signe progressif",
     "nba2k26|0|tir" to "Défense intense vive", "nba2k26|0|visee" to "Protection fine (dos au panier)", "nba2k26|1|accel" to "Sprint progressif", "nba2k26|1|visee" to "Sprint dosé (dribble)",
     "swo|0|tir" to "Visée vive", "swo|0|accel" to "Visée progressive", "swo|1|tir" to "Tir vif", "swo|1|accelfin" to "Tir de précision",
     "horizon|0|tir" to "Visée vive (machines proches)", "horizon|0|accel" to "Visée progressive", "horizon|1|tir" to "Tir rapide / attaque légère", "horizon|1|accelfin" to "Tir de précision (points faibles)",
     // R2 à fond : 100 % dès 2 % de course
-    "fc24|1|accelmax" to "Sprint à fond", "f1|1|accelmax" to "Accélérateur à fond", "dav|1|accelmax" to "Tir / lancer instantané",
+    "fc24|1|accelmax" to "Sprint à fond", "f1|1|accelmax" to "Accélérateur à fond", "dav|1|accelmax" to "Attaque lourde au moindre appui",
     "w3|1|accelmax" to "Signe instantané", "nba2k26|1|accelmax" to "Sprint à fond", "swo|1|accelmax" to "Tir instantané",
     "horizon|1|accelmax" to "Tir instantané",
     // Cyberpunk 2077 : L2 viser (blocage au corps à corps, frein en voiture), R2 tirer ou attaquer (accélérateur en voiture)
@@ -311,10 +311,10 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
     ReglageGachette("f1", 0, "vif", "Frein vif (qualification)", "tir"),
     ReglageGachette("f1", 1, "pluie", "Accélérateur doux (pluie)", "visee"),
     ReglageGachette("f1", 1, "quali", "Accélérateur vif + fin sous freinage", "tir", "accelfin"),
-    ReglageGachette("dav", 0, "rapide", "Compétences rapides", "tir"),
-    ReglageGachette("dav", 0, "sansfaux", "Compétences sans faux départ", "visee"),
-    ReglageGachette("dav", 1, "tendu", "Tir / lancer tendu (arc, sorts)", "visee"),
-    ReglageGachette("dav", 1, "progressif", "Tir / lancer progressif", "accel"),
+    ReglageGachette("dav", 0, "rapide", "Roue de capacités rapide", "tir"),
+    ReglageGachette("dav", 0, "sansfaux", "Roue de capacités sans faux départ", "visee"),
+    ReglageGachette("dav", 1, "tendu", "Attaque lourde dosée", "visee"),
+    ReglageGachette("dav", 1, "progressif", "Attaque lourde progressive", "accel"),
     ReglageGachette("w3", 0, "vive", "Parade vive", "tir"),
     ReglageGachette("w3", 0, "sens", "Sens de sorceleur (tenue longue)", "visee"),
     ReglageGachette("w3", 1, "dose", "Signe dosé", "visee"),
@@ -334,7 +334,7 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
     // R2 à fond (100 % dès 2 % de course), avec la variante habituelle du jeu quand L2 est tenue
     ReglageGachette("fc24", 1, "fond", "Sprint à fond + contrôlé en jockey", "accelmax", "sprint"),
     ReglageGachette("f1", 1, "fond", "Accélérateur à fond + fin sous freinage", "accelmax", "accelfin"),
-    ReglageGachette("dav", 1, "fond", "Tir / lancer instantané + contrôlé", "accelmax", "sprint"),
+    ReglageGachette("dav", 1, "fond", "Attaque lourde au moindre appui + contrôlée", "accelmax", "sprint"),
     ReglageGachette("w3", 1, "fond", "Signe instantané + contrôlé en parade", "accelmax", "sprint"),
     ReglageGachette("nba2k26", 1, "fond", "Sprint à fond + contrôlé en protection", "accelmax", "sprint"),
     ReglageGachette("swo", 1, "fond", "Tir instantané + ajusté en visée", "accelmax", "visee"),
@@ -552,7 +552,7 @@ internal val PROFILS_JEU = mapOf(
     // Dragon Age: The Veilguard : compétences sur L2, tir et lancer sur R2 : arc ou sort tendu en quart de cercle (doux puis ferme), progressif en gaussienne
     "dav|0|sprint" to profil(25, Curve.HYB_G_SPRINT), "dav|0|tir" to profil(10, Curve.HYB_G_TIR), "dav|0|visee" to profil(100, Curve.HYB_G_VISEE),
     "dav|1|tir" to profil(5, Curve.HYB_G_TIR), "dav|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "dav|1|visee" to profil(100, Curve.HYB_G_VISEE),
-    "dav|1|accel" to profil(50, Curve.HYB_G_PROGRESSIF), "dav|1|accelmax" to profil(2, Curve.HYB_G_FOND),
+    "dav|1|accel" to profil(50, Curve.HYB_G_PROGRESSIF), "dav|1|accelmax" to profil(2, Curve.HYB_G_FOND), "dav|0|accelmax" to profil(2, Curve.HYB_G_FOND),
     // The Witcher 3 : parade et sens de sorceleur sur L2, signes sur R2 : signe dosé en Rayleigh, signes vifs en Xbox instantané
     "w3|0|sprint" to profil(25, Curve.HYB_G_SPRINT), "w3|0|tir" to profil(5, Curve.HYB_G_TIR), "w3|0|visee" to profil(100, Curve.HYB_G_VISEE),
     "w3|1|tir" to profil(5, Curve.HYB_G_TIR), "w3|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "w3|1|visee" to profil(100, Curve.HYB_G_VISEE),
@@ -856,7 +856,7 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("dav", 0, "tq_pasvoile", "Saut de Voile / déplacement éclair (Sauteur de Voile)", "reactif"),
     TechniqueJeu("dav", 1, "tq_duel", "Duel aux dagues : suivre la cible pendant les enchaînements", "reactif"),
     TechniqueJeu("dav", 1, "tq_arcvoleur", "Arc du voleur : tir chargé (pendant R2 maintenu)", "precis"),
-    TechniqueJeu("dav", 3, "tq_tircharge", "Tir chargé à l'arc (maintenir puis relâcher R2)", "visee"),
+    TechniqueJeu("dav", 3, "tq_tircharge", "Attaque lourde à distance chargée (maintenir puis relâcher R2)", "tir"),
     // Kingdom Come: Deliverance 2 (PS5) : L2 parer / bander l'arc, R2 attaquer / décocher, stick droit = caméra et direction d'attaque, R3 accroupi / verrouillage
     TechniqueJeu("kcd2", 0, "tq_deplacement", "Déplacement en combat (garder la distance)", "equilibre"),
     TechniqueJeu("kcd2", 0, "tq_esquive", "Esquive / pas de côté (stick gauche + Rond)", "reactif"),
@@ -948,7 +948,7 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("dav", 0, "tq_saut", "Saut, escalade et passages étroits (Croix)", "precis"),
     TechniqueJeu("dav", 1, "tq_camera", "Caméra et verrouillage (R3)", "equilibre"),
     TechniqueJeu("dav", 1, "tq_cible", "Changer de cible (stick droit ← ou →)", "reactif"),
-    TechniqueJeu("dav", 1, "tq_esquivesd", "Esquive parfaite (coup rapide au stick droit)", "reactif"),
+    TechniqueJeu("dav", 1, "tq_esquivesd", "Passer à la cible suivante (coup rapide au stick droit : bord à 100 % plus tôt)", "reactif"),
     // 3.468 : techniques du coup rapide en 8 directions au stick droit (↑ ↓ ← → ↖ ↗ ↙ ↘)
     TechniqueJeu("cp2077", 1, "tq_dirtete", "Visée tête (coup rapide ↑)", "precis"),
     TechniqueJeu("cp2077", 1, "tq_dirretour", "Retournement vers l'ennemi derrière (coup rapide ↓)", "reactif"),
@@ -995,9 +995,9 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("kcd2", 1, "tq_stabilisee", "Visée stabilisée à l'arc (ajustement final, ultra-fin)", "precis"),
     TechniqueJeu("got", 1, "tq_stabilisee", "Visée stabilisée à l'arc (ajustement final, ultra-fin)", "precis"),
     TechniqueJeu("dav", 1, "tq_visee", "Visée à distance (pendant R2 maintenu)", "precis"),
-    TechniqueJeu("dav", 2, "tq_competences", "Raccourcis de compétences des compagnons (maintenir L2)", "visee"),
-    TechniqueJeu("dav", 3, "tq_visertirer", "Viser puis tirer (maintenir R2, relâcher pour tirer)", "visee"),
-    TechniqueJeu("dav", 3, "tq_hanche", "Tir à la hanche (R2 bref)", "tir"),
+    TechniqueJeu("dav", 2, "tq_competences", "Roue de capacités au moindre appui (L2)", "accelmax"),
+    TechniqueJeu("dav", 3, "tq_visertirer", "Attaque lourde chargée (maintenir R2)", "tir"),
+    TechniqueJeu("dav", 3, "tq_hanche", "Attaque lourde éclair (R2 au moindre appui)", "accelmax"),
     TechniqueJeu("swo", 0, "tq_sprint", "Course / sprint (L3)", "equilibre"),
     TechniqueJeu("swo", 0, "tq_furtif", "Couverture et déplacement furtif", "precis"),
     TechniqueJeu("swo", 0, "tq_roulade", "Roulade de combat", "reactif"),
@@ -1018,7 +1018,9 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("horizon", 1, "tq_concentration", "Concentration (R3, ralenti pendant la visée)", "precis"),
     TechniqueJeu("horizon", 1, "tq_focus", "Focus : cibler les parties des machines", "precis"),
     TechniqueJeu("horizon", 1, "tq_melee", "Caméra en combat de mêlée", "reactif"),
-    TechniqueJeu("horizon", 1, "tq_outils", "Visée lance-pièges, lance-corde et outils", "precis"),
+    TechniqueJeu("horizon", 1, "tq_outils", "Visée lance-pièges, lance-corde et outils", "precis"),,
+    // 3.484 : Veilguard, L2 = roue de capacités ; tant qu'elle est tenue, le stick droit choisit la capacité, net et rapide
+    TechniqueJeu("dav", 1, "tq_roue", "Roue de capacités : choix net au stick droit (L2 tenue)", "reactif")
 )
 
 /** Techniques de visée très fine : la courbe la plus douce de l'appli (quartique). */
@@ -1101,7 +1103,7 @@ internal val TECHNIQUES_AUTO_STICK: Map<Pair<String, Int>, List<String>> = mapOf
     ("got" to 1) to "arc pierre eau pierre arclong vent duel lune fantome".split(" "),
     ("cp2077" to 1) to "pistolet melee pistolet melee sniper melee scan melee pistolet".split(" "),
     ("dav" to 0) to "combat combat combat combat esquive combat combat sprint esquive".split(" "),
-    ("dav" to 1) to "cible camera visee camera visee camera camera cible cible".split(" "),
+    ("dav" to 1) to "roue camera visee camera visee camera camera cible cible".split(" "),
     ("swo" to 0) to "furtif sprint furtif sprint roulade sprint sprint sprint roulade".split(" "),
     ("swo" to 1) to "blaster hanche hanche hanche adrenaline hanche blaster hanche hanche".split(" "),
     ("horizon" to 0) to "herbes sprint esquive sprint esquive sprint sprint sprint esquive".split(" "),
@@ -1225,7 +1227,7 @@ internal fun techniqueVisible(jeuId: String, rid: String, packEnCours: String?):
 /** Pack spécial : technique de base propre au pack (passe avant TECHNIQUE_DEFAUT), clé (jeu, élément, pack). */
 internal val TECHNIQUE_DEFAUT_PACK: Map<Triple<String, Int, String>, String> = mapOf(
     Triple("cp2077", 0, "piratage") to "tq_furtif", Triple("cp2077", 1, "piratage") to "tq_scan",
-    Triple("dav", 0, "voleur") to "tq_esquive", Triple("dav", 1, "voleur") to "tq_duel", Triple("dav", 3, "voleur") to "tq_tircharge",
+    Triple("dav", 0, "voleur") to "tq_esquive", Triple("dav", 1, "voleur") to "tq_duel", Triple("dav", 3, "voleur") to "tq_hanche",
     Triple("got", 1, "pierre") to "tq_pierre",
     Triple("got", 1, "eau") to "tq_eau",
     Triple("got", 1, "vent") to "tq_vent",
@@ -1241,7 +1243,7 @@ internal val TECHNIQUE_DEFAUT_PACK: Map<Triple<String, Int, String>, String> = m
     Triple("cp2077", 1, "conduite") to "tq_camconduite",
     Triple("cp2077", 2, "conduite") to "tq_frein",
     Triple("cp2077", 3, "conduite") to "tq_accel",
-    Triple("dav", 3, "guerrier") to "tq_hanche",
+    Triple("dav", 3, "guerrier") to "tq_visertirer", Triple("dav", 3, "mage") to "tq_tircharge",
     Triple("dav", 1, "mage") to "tq_visee",
     Triple("w3", 1, "signes") to "tq_cible",
     Triple("w3", 0, "cheval") to "tq_ablette",
@@ -1270,7 +1272,7 @@ internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<S
     Triple("cp2077", 0, "piratage") to "furtif furtif dash furtif glissade furtif furtif sprint dash".split(" "),
     Triple("cp2077", 1, "piratage") to "scan scan pistolet scan sniper scan scan melee pistolet".split(" "),
     Triple("dav", 0, "voleur") to "esquive esquive combat esquive pasvoile esquive esquive esquiveparfaite pasvoile".split(" "),
-    Triple("dav", 1, "voleur") to "cible duel arcvoleur duel arcvoleur duel duel cible duel".split(" "),
+    Triple("dav", 1, "voleur") to "roue duel arcvoleur duel arcvoleur duel duel cible duel".split(" "),
     Triple("got", 1, "pierre") to "arc pierre pierre pierre arclong pierre duel pierre pierre".split(" "),
     Triple("got", 1, "eau") to "arc eau eau eau arclong eau duel eau eau".split(" "),
     Triple("got", 1, "vent") to "arc vent vent vent arclong vent duel vent vent".split(" "),
@@ -1282,8 +1284,8 @@ internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<S
     Triple("cp2077", 1, "fusillade") to "pistolet pistolet sniper pistolet sniper pistolet pistolet melee pistolet".split(" "),
     Triple("cp2077", 0, "conduite") to "voiture voiture voiture voiture voiture voiture voiture voiture voiture".split(" "),
     Triple("cp2077", 1, "conduite") to "camconduite camconduite camconduite camconduite camconduite camconduite camconduite camconduite camconduite".split(" "),
-    Triple("dav", 1, "guerrier") to "cible camera camera camera cible camera camera cible cible".split(" "),
-    Triple("dav", 1, "mage") to "visee visee visee visee visee visee camera cible visee".split(" "),
+    Triple("dav", 1, "guerrier") to "roue camera camera camera cible camera camera cible cible".split(" "),
+    Triple("dav", 1, "mage") to "roue visee visee visee visee visee camera cible visee".split(" "),
     Triple("w3", 1, "signes") to "cible camcombat camcombat camcombat sens camcombat camcombat cible camcombat".split(" "),
     Triple("w3", 0, "cheval") to "ablette ablette ablette ablette ablette ablette ablette ablette ablette".split(" "),
     Triple("w3", 1, "cheval") to "sens camcheval camcheval camcheval sens camcheval camcheval camcheval camcheval".split(" "),
@@ -1382,7 +1384,7 @@ internal val TECHNIQUES_COUP_DIRECTION: Map<Pair<String, Int>, List<String>> = m
     ("cp2077" to 1) to "dirtete dirretour pistolet pistolet dirhautg dirhautd dirreplig dirreplid".split(" "),
     ("swo" to 1) to "dirtete dirretour blaster blaster dirhautg dirhautd dirreplig dirreplid".split(" "),
     ("horizon" to 1) to "dirtete dirretour arc arc dirhautg dirhautd dirreplig dirreplid".split(" "),
-    // Veilguard (3.453) : ↑ ↓ ← → = Esquive parfaite dans tous les packs ; diagonales (3.468) = ennemi en hauteur ou sur le flanc
+    // Veilguard (3.453, 3.484) : ↑ ↓ ← → = passer à la cible suivante dans tous les packs (dans le jeu, un coup au stick droit change de cible) ; diagonales (3.468) = ennemi en hauteur ou sur le flanc
     ("dav" to 1) to "esquivesd esquivesd esquivesd esquivesd dirhautg dirhautd dirflancg dirflancd".split(" "),
     ("w3" to 1) to "dirdevant dirretour dircibleg dircibled dirhautg dirhautd dirflancg dirflancd".split(" "),
     ("got" to 1) to "dirdevant dirretour dircibleg dircibled dirhautg dirhautd dirflancg dirflancd".split(" ")
@@ -1454,7 +1456,7 @@ internal val HYBRIDES_TECHNIQUES: Map<Triple<String, Int, String>, Curve> = mapO
     // Arcs : centre ultra-fin pour la tête, bout posé pour suivre la cible
     Triple("horizon", 1, "tq_arc") to Curve.HYB_ARC, Triple("kcd2", 1, "tq_arc") to Curve.HYB_ARC, Triple("got", 1, "tq_arc") to Curve.HYB_ARC,
     // Caméras : posée au centre, rapide au bout
-    Triple("dav", 1, "tq_camera") to Curve.HYB_CAMERA, Triple("swo", 1, "tq_hanche") to Curve.HYB_CAMERA, Triple("got", 1, "tq_pierre") to Curve.HYB_CAMERA,
+    Triple("dav", 1, "tq_camera") to Curve.HYB_CAMERA, Triple("dav", 1, "tq_roue") to Curve.HYB_GESTE, Triple("swo", 1, "tq_hanche") to Curve.HYB_CAMERA, Triple("got", 1, "tq_pierre") to Curve.HYB_CAMERA,
     Triple("w3", 1, "tq_camcombat") to Curve.HYB_CAMERA_VIVE, Triple("dav", 1, "tq_duel") to Curve.HYB_CAMERA_VIVE, Triple("kcd2", 1, "tq_direction") to Curve.HYB_CAMERA_VIVE,
     Triple("cp2077", 1, "tq_melee") to Curve.HYB_CAMERA_VIVE, Triple("horizon", 1, "tq_melee") to Curve.HYB_CAMERA_VIVE, Triple("got", 1, "tq_eau") to Curve.HYB_CAMERA_VIVE,
     // Déplacement : marche contrôlée puis course franche
