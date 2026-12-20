@@ -726,7 +726,7 @@ internal val PROFILS_STICK_JEU = mapOf(
     "fc24|0|precis" to listOf(Curve.XBOX_DELAYED), "fc24|0|equilibre" to listOf(Curve.HYB_DRIBBLE), "fc24|0|reactif" to listOf(Curve.XBOX_INSTANT),
     "fc24|1|precis" to listOf(Curve.QUART_CERCLE), "fc24|1|equilibre" to listOf(Curve.LOGISTIQUE), "fc24|1|reactif" to listOf(Curve.HYPERBOLE),
     // F1 2025 : direction du stick gauche proche de la ligne droite, rapports du droit en quartique (précis) ou racine cubique (vif)
-    "f1|0|precis" to listOf(Curve.HYB_DIRECTION), "f1|0|equilibre" to listOf(Curve.CODA), "f1|0|reactif" to listOf(Curve.XBOX_INSTANT),
+    "f1|0|precis" to listOf(Curve.CATENAIRE), "f1|0|equilibre" to listOf(Curve.HYB_DIRECTION), "f1|0|reactif" to listOf(Curve.XBOX_INSTANT),
     "f1|1|precis" to listOf(Curve.QUARTIQUE), "f1|1|equilibre" to listOf(Curve.SMOOTHERSTEP), "f1|1|reactif" to listOf(Curve.RACINE_CUBIQUE),
     // Dragon Age: The Veilguard : déplacement doux au gauche, caméra en quart de cercle (précis) ou gaussienne (vif)
     "dav|0|precis" to listOf(Curve.ENHANCED_PLUS), "dav|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "dav|0|reactif" to listOf(Curve.HYPERBOLE),
@@ -748,7 +748,7 @@ internal val PROFILS_STICK_JEU = mapOf(
     "cp2077|1|precis" to listOf(Curve.HYB_VISEE_RETOURNEMENT), "cp2077|1|equilibre" to listOf(Curve.HYB_CAMERA), "cp2077|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // Kingdom Come: Deliverance 2 : déplacement en smootherstep, direction d'attaque en caténaire (précis) ou hyperbole (vif)
     "kcd2|0|precis" to listOf(Curve.CATENAIRE), "kcd2|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "kcd2|0|reactif" to listOf(Curve.HYPERBOLE),
-    "kcd2|1|precis" to listOf(Curve.HYB_ARC), "kcd2|1|equilibre" to listOf(Curve.LOGISTIQUE), "kcd2|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
+    "kcd2|1|precis" to listOf(Curve.HYB_ARC), "kcd2|1|equilibre" to listOf(Curve.CODA), "kcd2|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // Ghost of Tsushima : déplacement en smootherstep, caméra et arc en caténaire (précis) ou hyperbole (vif)
     "got|0|precis" to listOf(Curve.CATENAIRE), "got|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "got|0|reactif" to listOf(Curve.HYPERBOLE),
     "got|1|precis" to listOf(Curve.HYB_ARC), "got|1|equilibre" to listOf(Curve.HYB_CAMERA), "got|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE)
