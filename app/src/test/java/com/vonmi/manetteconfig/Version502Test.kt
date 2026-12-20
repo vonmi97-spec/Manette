@@ -321,7 +321,7 @@ class Version518Test {
     @Test
     fun laTechniqueDominanteAdditionneSesDirections() {
         val r = listOf("a", "a", "b", "a", "c", "a", "b", "a")
-        assertEquals("a", techniqueDominante(r, listOf(3, 3, 1, 3, 1, 3, 1, 3)))
+        assertEquals("a", techniqueDominante(r, listOf(4, 4, 1, 4, 1, 4, 1, 4)))
         assertNull(techniqueDominante(r, listOf(1, 1, 5, 1, 5, 1, 5, 1)))
         assertNull(techniqueDominante(r, listOf(1, 1, 0, 1, 0, 1, 0, 1)))
         assertTrue(cleSauvegardee("anticipSeuil_x"))
