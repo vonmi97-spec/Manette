@@ -537,7 +537,14 @@ internal fun MainActivity.regleArmement(): String? {
     if (unique != null) return if ((0..7).any { directionEvitee(it, "libre") }) null else unique
     // 3.506 : armement par habitude : une direction jouée au moins 7 fois sur 10 dans ce contexte (20 coups ou plus)
     val ctx = contexteDirection(false, false, stickAmplitude[0] >= COURSE_SEUIL)
-    val d = directionDominante((0..7).map { nombreCoupsDirection(it, ctx) }) ?: return null
+    val nombres = (0..7).map { nombreCoupsDirection(it, ctx) }
+    val d = directionDominante(nombres)
+    if (d == null) {
+        // 3.518 : technique dominante (plusieurs directions, même technique : familles de gestes de FC 24)
+        val regles = (0..7).map { p.getString("sCoupDir_${pr}_${it}_1", null) ?: p.getString("sCoup_${pr}_1", null) }
+        val t = techniqueDominante(regles, nombres) ?: return null
+        return if ((0..7).any { regles[it] == t && directionEvitee(it, ctx) }) null else t
+    }
     if (directionEvitee(d, ctx)) return null
     return p.getString("sCoupDir_${pr}_${d}_1", null) ?: p.getString("sCoup_${pr}_1", null)
 }
@@ -659,6 +666,7 @@ internal fun MainActivity.noterRotation(k: Int) {
 internal fun MainActivity.noterGeste(type: String, res: String) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antGeste_${jeuAnticipation()}_${type}_$res"
     p.edit().putLong(k, p.getLong(k, 0L) + 1L).apply()
+    if (type == "coup") noterRetardCoup(res)   // 3.518
 }
 internal fun gestesTexte(p: android.content.SharedPreferences, k: String): String {
     val l = listOf("coup" to "coup simple", "double" to "double coup", "rotation" to "rotation").mapNotNull { (t, nom) ->

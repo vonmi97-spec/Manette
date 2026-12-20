@@ -305,3 +305,27 @@ class Version517Test {
         assertTrue(t.contains("retard moyen 20 ms (−6)"))
     }
 }
+
+class Version518Test {
+    @Test
+    fun leRetourEtLeSeuilSAjustent() {
+        assertEquals(600L, retourMixteAppris(500L, "1100100000"))
+        assertEquals(450L, retourMixteAppris(500L, "0000000000"))
+        assertEquals(500L, retourMixteAppris(500L, "1000000000"))
+        assertEquals(500L, retourMixteAppris(500L, "000"))
+        assertEquals(300L, retourMixteAppris(300L, "0000000000"))
+        assertTrue(tropEcritsApres("AARTRARTAA"))
+        assertFalse(tropEcritsApres("AARTAATTAA"))
+    }
+
+    @Test
+    fun laTechniqueDominanteAdditionneSesDirections() {
+        val r = listOf("a", "a", "b", "a", "c", "a", "b", "a")
+        assertEquals("a", techniqueDominante(r, listOf(3, 3, 1, 3, 1, 3, 1, 3)))
+        assertNull(techniqueDominante(r, listOf(1, 1, 5, 1, 5, 1, 5, 1)))
+        assertNull(techniqueDominante(r, listOf(1, 1, 0, 1, 0, 1, 0, 1)))
+        assertTrue(cleSauvegardee("anticipSeuil_x"))
+        assertFalse(cleSauvegardee("trames_a@1"))
+        assertFalse(cleSauvegardee("iaCle"))
+    }
+}

@@ -159,6 +159,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == DEMANDE_FICHIER_JOURNAL && resultCode == RESULT_OK) data?.data?.let { journalEnregistreDans(it) }
+        if (requestCode == DEMANDE_SAUVEGARDE && resultCode == RESULT_OK) data?.data?.let { sauvegardeVers(it) }
+        if (requestCode == DEMANDE_IMPORT && resultCode == RESULT_OK) data?.data?.let { importDepuis(it) }
     }
 
     override fun onResume() {

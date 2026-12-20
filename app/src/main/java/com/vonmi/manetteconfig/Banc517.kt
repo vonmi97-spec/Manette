@@ -237,17 +237,17 @@ internal fun texteComparaison(m: Map<String, Long>, prec: Map<String, Long>?): S
 private fun lireCarte(s: String?): Map<String, Long>? = s?.split(";")?.mapNotNull { e -> e.split("=").takeIf { it.size == 2 }?.let { it[0] to (it[1].toLongOrNull() ?: 0L) } }?.toMap()
 private fun ecrireCarte(m: Map<String, Long>): String = m.entries.joinToString(";") { "${it.key}=${it.value}" }
 
-internal fun MainActivity.comparaisonJournal(): String {
+internal fun MainActivity.comparaisonJournal(enregistrer: Boolean = true): String {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = jeuAnticipation()
     val c = LinkedHashMap<String, Long>()
     for (n in CLES_PERIODE) c[n] = p.getLong("${n}_$k", 0L)
     for (res in listOf("A", "T", "R")) c[res] = listOf("coup", "double", "rotation").sumOf { p.getLong("antGeste_${k}_${it}_$res", 0L) }
     val snap = lireCarte(p.getString("journalSnap_$k", null))
-    if (snap == null) { p.edit().putString("journalSnap_$k", ecrireCarte(c)).apply(); return "Comparaison entre journaux : elle commence au prochain journal ($k)" }
+    if (snap == null) { if (enregistrer) p.edit().putString("journalSnap_$k", ecrireCarte(c)).apply(); return "Comparaison entre journaux : elle commence au prochain journal ($k)" }
     val d = c.mapValues { (n, v) -> (v - (snap[n] ?: 0L)).coerceAtLeast(0L) }
     val m = mesuresPeriode(d)
     if ((m["n"] ?: 0L) < 10L) return "Comparaison entre journaux : pas assez de gestes depuis le précédent (${m["n"]})"
     val prec = lireCarte(p.getString("journalPer_$k", null))
-    p.edit().putString("journalSnap_$k", ecrireCarte(c)).putString("journalPer_$k", ecrireCarte(m)).apply()
+    if (enregistrer) p.edit().putString("journalSnap_$k", ecrireCarte(c)).putString("journalPer_$k", ecrireCarte(m)).apply()
     return texteComparaison(m, prec)
 }

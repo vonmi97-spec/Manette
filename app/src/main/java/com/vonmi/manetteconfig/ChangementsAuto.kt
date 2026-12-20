@@ -181,6 +181,10 @@ private fun MainActivity.coupSeuil() = tempoCoup(3) / 100f
 internal fun MainActivity.tempoCoupViews(): List<View> {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val v = ArrayList<View>()
+    v.add(label("📊 Bilan"))
+    v.add(body(bilanAppliTexte()))
+    v.add(Button(this).apply { text = "💾 Sauvegarder réglages et apprentissages"; setOnClickListener { demanderSauvegarde() } })
+    v.add(Button(this).apply { text = "📂 Importer une sauvegarde"; setOnClickListener { demanderImport() } })
     v.add(label("⏱️ Tempo du coup rapide (tous les jeux)"))
     v.add(switchRow("Coup anticipé : le réglage du coup rapide arrive pendant le geste, dès que le stick droit part vite (sinon il arrive après)", anticipationActive()) { c -> prefs.edit().putBoolean("coupAnticipe", c).apply() })
     v.add(switchRow("Armement : quand les 8 coups rapides mènent à la même technique, elle est en place d'avance au repos (aucune attente au moment du coup)", armementActif()) { c -> prefs.edit().putBoolean("armement", c).apply() })
@@ -723,11 +727,14 @@ private fun MainActivity.finCoupIntelligente(st: Int, jeton: Int, debut: Long, n
         val maintenant = System.currentTimeMillis()
         val calme = calmeDepuis[st] != 0L && maintenant - calmeDepuis[st] >= FIN_CALME_MS
         // 3.514 : si le retour porte déjà le bord de ce coup (courbe mixte), la durée minimale tombe à 0,5 s (le stick reste prêt pour un autre coup)
-        val minimum = if (st == 1 && retourPorteLeCoup()) minOf(tempoCoup(4).toLong(), RETOUR_MIXTE_MS) else tempoCoup(4).toLong()
+        val mixte = st == 1 && retourPorteLeCoup()
+        val minimum = if (mixte) minOf(tempoCoup(4).toLong(), retourMixteMs()) else tempoCoup(4).toLong()
         if (maintenant - debut < minimum || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
         val avait = coupActif[st]
         coupActif[st] = false; coupDouble[st] = false; rotationCourante[st] = -1; val parBord = coupParBord[st]; coupParBord[st] = false
         if (avait && !parBord) retourStick(st)?.let { demanderStick(st, it, "fin du coup rapide sur le stick $nom") }
+        // 3.518 : retour rapide (courbe mixte) : un autre coup a-t-il suivi juste après ? La durée du retour s'ajuste
+        if (avait && mixte && maintenant - debut < tempoCoup(4)) main.postDelayed({ noterRetourMixte(coupEnCours()) }, 300L)
         if (coupCroise[1 - st]) { coupCroise[1 - st] = false; retourStick(1 - st)?.let { demanderStick(1 - st, it, "fin du coup rapide (autre stick)") } }
     }, 50L)
 }
