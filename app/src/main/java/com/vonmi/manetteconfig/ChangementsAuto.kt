@@ -1241,6 +1241,7 @@ internal const val JOURNAL_MAX = 30
 
 internal fun MainActivity.noterJournal(element: String, raison: String, cible: String, ecrit: Boolean) {
     journalAuto.addFirst(EntreeJournal(heure(), element, raison, cible, ecrit))
+    noterExport(System.currentTimeMillis(), scufProfile, element, raison, cible, ecrit)
     while (journalAuto.size > JOURNAL_MAX) journalAuto.removeLast()
 }
 
@@ -1289,7 +1290,10 @@ internal fun MainActivity.journalEtReglesViews(): List<View> {
         else journalAuto.joinToString("\n") { e -> "${e.heure} · ${e.element} → ${e.cible} (${e.raison})${if (e.ecrit) "" else " · rien écrit"}" }
     v.add(rep("📜 Journal des changements automatiques (${journalAuto.size})", listOf(body(lignes),
         Button(this).apply { text = "Actualiser"; setOnClickListener { rebuildKeepScroll() } },
-        Button(this).apply { text = "Effacer le journal et les statistiques"; setOnClickListener { journalAuto.clear(); statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear(); rebuildKeepScroll() } }
+        Button(this).apply { text = "📤 Envoyer le journal complet (${journalExport.size} lignes)"; setOnClickListener { partagerJournal() } },
+        Button(this).apply { text = "📋 Copier le journal complet"; setOnClickListener { copierJournal() } },
+        body("Le journal complet garde les $JOURNAL_EXPORT_MAX derniers changements avec l'heure à la milliseconde, les packs, les règles et les statistiques. Efface-le avant un match, puis envoie-le après."),
+        Button(this).apply { text = "Effacer le journal et les statistiques"; setOnClickListener { journalAuto.clear(); journalExport.clear(); statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear(); rebuildKeepScroll() } }
     )))
     // Statistiques
     val tri = statsTotal.entries.sortedByDescending { it.value }.take(12)

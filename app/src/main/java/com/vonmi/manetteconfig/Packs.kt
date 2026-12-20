@@ -60,6 +60,7 @@ internal fun MainActivity.jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReg
 /** Réglage du jeu avec son pack, comme à l'activation : base du jeu ajustée au pack, puis le pack lui-même une fois les écritures de base finies. */
 internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
     val pr = scufProfile
+    noterJournal("Pack", "pack appliqué", "${g.nom} — ${pk?.nom ?: "préréglage du jeu"}", true)
     reglagesLesPlusRapides()
     jeuReglageInterne(jeuAjusteAuPack(g, pk))
     remplirReglesSticks(g, pk)

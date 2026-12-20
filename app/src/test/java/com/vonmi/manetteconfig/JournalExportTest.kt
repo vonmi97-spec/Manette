@@ -1,0 +1,25 @@
+package com.vonmi.manetteconfig
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Export du journal (3.481) : lignes, limite et règles du profil (fonctions pures). */
+class JournalExportTest {
+    @Test
+    fun uneLigneDitToutEtLeJournalGardeLesDerniers() {
+        journalExport.clear()
+        for (i in 0 until JOURNAL_EXPORT_MAX + 10) noterExport(i.toLong(), 0, "Stick droit", "coup rapide", "fc24:c_attaquant", i % 2 == 0)
+        assertEquals(JOURNAL_EXPORT_MAX, journalExport.size)
+        assertEquals("les plus anciens partent", 10L, journalExport.first().ms)
+        val l = ligneExport(EntreeExport(0L, 2, "L2", "double appui", "fc24:x", false))
+        assertTrue(l, l.contains("| P3 | L2 | double appui | fc24:x | rien écrit"))
+        journalExport.clear()
+    }
+
+    @Test
+    fun lesReglesDuProfilSontLesClesDeChangementAutomatique() {
+        val prefs = mapOf("sCoup_1_1" to "fc24:a", "tient_1_0" to "fc24:b", "sCoup_0_1" to "fc24:c", "packJeu_1_fc24" to "attaquant", "gFond_1_1_0" to "fc24:d", "vitesseAuto" to 3)
+        assertEquals(listOf("gFond_1_1_0 = fc24:d", "sCoup_1_1 = fc24:a", "tient_1_0 = fc24:b"), reglesDuProfil(prefs, 1))
+    }
+}
