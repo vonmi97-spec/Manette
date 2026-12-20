@@ -30,7 +30,7 @@ internal fun habitudeNette(m: Map<String, Int>, min: Int = HABITUDE_MIN, part: D
 }
 
 private fun MainActivity.prefsAnticipation() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-private fun MainActivity.jeuEnCours(): String = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, scufProfile) }?.id ?: "aucun"
+private fun MainActivity.jeuEnCours(): String = jeuAnticipation()
 
 /** Écriture éclair : vrai pendant l'écriture d'un coup anticipé (pas de relecture après l'envoi). */
 internal var ecritureEclair = false
@@ -52,7 +52,12 @@ private var dernierCoupRegle: String? = null
 private var dernierCoupA = 0L
 
 /** Coup rapide confirmé : retient l'habitude (gâchette tenue) et l'enchaînement, puis prépare le suivant s'il est net. */
-internal fun MainActivity.retenirCoup(regle: String?, l2: Boolean, r2: Boolean) {
+/** Double coup préparé (3.492) : quand tu fais souvent un double coup (au moins 3 coups sur 10, sur 10 coups ou plus), son réglage est écrit
+ *  juste après le premier coup ; sans second coup dans l'écart prévu, le premier reprend sa place. */
+internal const val DOUBLE_PART = 0.3
+internal fun doubleFrequent(doubles: Int, total: Int): Boolean = total >= 10 && doubles.toDouble() / total >= DOUBLE_PART
+
+internal fun MainActivity.retenirCoup(regle: String?, l2: Boolean, r2: Boolean, double: Boolean = false, jeton: Int = 0, ecartDoubleMs: Long = 400L) {
     if (regle == null) return
     val maintenant = System.currentTimeMillis()
     val jeu = jeuEnCours()
@@ -65,12 +70,20 @@ internal fun MainActivity.retenirCoup(regle: String?, l2: Boolean, r2: Boolean) 
         if (avant != null && maintenant - dernierCoupA <= CHAINE_MS) {
             val k = "chaine_${jeu}_$avant"; val m = lireComptes(p.getString(k, null)); m[regle] = (m[regle] ?: 0) + 1; ed.putString(k, ecrireComptes(m))
         }
+        val kd = "coupsDoubles_$jeu"; val kt = "coupsTotal_$jeu"
+        ed.putInt(kt, p.getInt(kt, 0) + 1); if (double) ed.putInt(kd, p.getInt(kd, 0) + 1)
         ed.apply()
     }
     dernierCoupRegle = regle; dernierCoupA = maintenant
     if (!anticipationActive()) return
-    val suivant = habitudeNette(lireComptes(p.getString("chaine_${jeu}_$regle", null)), CHAINE_MIN, 0.7) ?: return
-    if (suivant != regle) main.postDelayed({ demanderStick(1, suivant, "enchaînement prévu (après ${nomCourt(regle)})") }, 60L)
+    val suivant = habitudeNette(lireComptes(p.getString("chaine_${jeu}_$regle", null)), CHAINE_MIN, 0.7)
+    if (suivant != null) { if (suivant != regle) main.postDelayed({ demanderStick(1, suivant, "enchaînement prévu (après ${nomCourt(regle)})") }, 60L); return }
+    // Double coup préparé
+    if (double || !doubleFrequent(p.getInt("coupsDoubles_$jeu", 0), p.getInt("coupsTotal_$jeu", 0))) return
+    val r2Double = p.getString("sCoup2_${scufProfile}_1", null) ?: return
+    if (r2Double == regle) return
+    main.postDelayed({ passeDroit = true; demanderStick(1, r2Double, "double coup préparé") }, 60L)
+    main.postDelayed({ if (coupJetonPublic[1] == jeton) demanderStick(1, regle, "double coup préparé : pas de second coup") }, ecartDoubleMs + 60L)
 }
 
 /** Gâchette prise : si l'habitude est nette, le coup rapide habituel est écrit tout de suite. */
@@ -86,25 +99,28 @@ internal fun MainActivity.predireHabitude(s: Int) {
 
 internal fun nomCourt(regle: String): String = regle.substringAfter(":").substringBefore("__")
 
-/** Bilan par jeu pour le journal et l'export. */
+/** Bilan par pack (3.492) pour le journal et l'export. */
 internal fun MainActivity.bilanAnticipationTexte(): String {
     val p = prefsAnticipation()
-    val jeux = JEUX_REGLAGE.filter { g -> listOf("J", "C", "A").any { p.getInt("ant${it}_${g.id}", 0) > 0 } || p.contains("anticipSeuil_${g.id}") }
-    if (jeux.isEmpty()) return "Pas encore de coup anticipé."
-    return jeux.joinToString("\n\n") { g ->
-        val j = p.getInt("antJ_${g.id}", 0); val c = p.getInt("antC_${g.id}", 0); val a = p.getInt("antA_${g.id}", 0); val t = (j + c + a).coerceAtLeast(1)
-        val seuil = (p.getFloat("anticipSeuil_${g.id}", ANTICIPATION_SEUIL) * 100).toInt(); val ms = p.getLong("anticipMs_${g.id}", ANTICIPATION_MS)
-        val hab = listOf("L2", "R2").mapNotNull { ctx -> habitudeNette(lireComptes(p.getString("habit_${g.id}_$ctx", null)))?.let { "$ctx tenue → ${nomCourt(it)}" } }
-        val nbChaines = p.all.keys.count { it.startsWith("chaine_${g.id}_") && habitudeNette(lireComptes(p.getString(it, null)), CHAINE_MIN, 0.7) != null }
-        "${g.nom} : ${j} justes (${j * 100 / t} %), ${c} corrigés, ${a} annulés · seuil $seuil %, délai ${enSecondes(ms.toInt())}" +
+    val cles = (JEUX_REGLAGE.map { it.id to it.nom } + PACKS_JEU.map { "${it.jeu}.${it.id}" to "${JEUX_REGLAGE.firstOrNull { g -> g.id == it.jeu }?.nom ?: it.jeu} — ${it.nom}" })
+        .filter { (k, _) -> listOf("J", "C", "A").any { p.getInt("ant${it}_$k", 0) > 0 } || p.contains("anticipSeuil_$k") }
+    if (cles.isEmpty()) return "Pas encore de coup anticipé."
+    return cles.joinToString("\n\n") { (k, nom) ->
+        val j = p.getInt("antJ_$k", 0); val c = p.getInt("antC_$k", 0); val a = p.getInt("antA_$k", 0); val t = (j + c + a).coerceAtLeast(1)
+        val seuil = (p.getFloat("anticipSeuil_$k", ANTICIPATION_SEUIL) * 100).toInt(); val ms = p.getLong("anticipMs_$k", ANTICIPATION_MS)
+        val hab = listOf("L2", "R2").mapNotNull { ctx -> habitudeNette(lireComptes(p.getString("habit_${k}_$ctx", null)))?.let { "$ctx tenue → ${nomCourt(it)}" } }
+        val nbChaines = p.all.keys.count { it.startsWith("chaine_${k}_") && habitudeNette(lireComptes(p.getString(it, null)), CHAINE_MIN, 0.7) != null }
+        val d = p.getInt("coupsDoubles_$k", 0); val tc = p.getInt("coupsTotal_$k", 0)
+        "$nom : $j justes (${j * 100 / t} %), $c corrigés, $a annulés · seuil $seuil %, délai ${enSecondes(ms.toInt())}" +
             (if (hab.isNotEmpty()) "\nHabitudes : ${hab.joinToString(", ")}" else "") +
-            (if (nbChaines > 0) "\nEnchaînements appris : $nbChaines" else "")
+            (if (nbChaines > 0) "\nEnchaînements appris : $nbChaines" else "") +
+            (if (tc > 0) "\nDoubles coups : $d sur $tc${if (doubleFrequent(d, tc)) " (préparés)" else ""}" else "")
     }
 }
 
 internal fun MainActivity.effacerApprentissageAnticipation() {
     val p = prefsAnticipation(); val ed = p.edit()
     for (k in p.all.keys) if (k.startsWith("habit_") || k.startsWith("chaine_") || k.startsWith("antJ_") || k.startsWith("antC_") || k.startsWith("antA_") ||
-        k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_")) ed.remove(k)
+        k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_")) ed.remove(k)
     ed.apply()
 }

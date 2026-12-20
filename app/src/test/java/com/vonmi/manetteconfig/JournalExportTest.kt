@@ -79,4 +79,18 @@ class JournalExportTest {
         assertEquals(m, lireComptes(ecrireComptes(m)))
         assertEquals("tir_ultraprecis", nomCourt("nba2k26:tir_ultraprecis__fin"))
     }
+
+    @Test
+    fun rotationsGachettesEtDoublesCoupsSontAnticipes() {
+        assertEquals(-1, rotationEnCours(30f))
+        assertEquals("horaire", 0, rotationEnCours(-60f))
+        assertEquals("antihoraire", 1, rotationEnCours(80f))
+        assertEquals(2, rotationEnCours(-150f))
+        assertTrue("rapide : 35 % en 20 ms", ecraseeProbable(0.35f, 20L, 100L))
+        assertTrue("lente : 35 % en 60 ms", !ecraseeProbable(0.35f, 60L, 100L))
+        assertTrue("pas encore assez loin", !ecraseeProbable(0.20f, 5L, 100L))
+        assertTrue(doubleFrequent(3, 10))
+        assertTrue(!doubleFrequent(2, 10))
+        assertTrue("pas assez de coups", !doubleFrequent(3, 6))
+    }
 }

@@ -283,10 +283,11 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
     for (s in 0..1) {
         val a = brute[s]
         suiviRotation(s, a, maintenant)
-        if (s == 1) suiviAnticipation(s, a, maintenant)
+        if (s == 1) { suiviAnticipation(s, a, maintenant); anticiperRotation(s, maintenant) }
         if (a < 0.2f) {
             // Rotation (quart de tour, demi-tour) : elle passe avant le coup rapide quand le stick a tourné
-            if (rotationFinie(s, maintenant)) { anticipe[s] = false; coupPic[s] = false; coupDepart[s] = maintenant; coupMax[s] = 0f; continue }
+            if (rotationFinie(s, maintenant)) { rotAnticipee[s] = -1; anticipe[s] = false; coupPic[s] = false; coupDepart[s] = maintenant; coupMax[s] = 0f; continue }
+            if (rotAnticipee[s] >= 0) { rotAnticipee[s] = -1; if (!(coupPic[s] && maintenant - coupDepart[s] < coupGesteMs())) { noterBilan(false); annulerAnticipation(s, "rotation anticipée annulée : pas de rotation") } }
             val confirme = coupPic[s] && maintenant - coupDepart[s] < coupGesteMs()
             if (anticipe[s] && !confirme) { noterBilan(false); annulerAnticipation(s, "coup anticipé annulé : pas de coup rapide") }
             // 3.489 : la direction finale corrige tout de suite une direction mal devinée (le coup rapide passe avant toute autre écriture)
@@ -294,9 +295,8 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             anticipe[s] = false
             if (confirme) {
                 if (s == 1) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
-                val finale = if (s == 1) regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, s) else null
                 coupDeStick(s, if (bonneDirection) "" else " (direction corrigée)")
-                if (s == 1) retenirCoup(finale, gachetteTenue[0], gachetteTenue[1])
+                if (s == 1) retenirCoup(regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, s), gachetteTenue[0], gachetteTenue[1], coupDouble[s], coupJetonPublic[s], coupDoubleMs())
             }
             coupMax[s] = 0f
             coupPic[s] = false; coupDepart[s] = maintenant
@@ -351,7 +351,8 @@ internal fun delaiAppris(temps: List<Long>): Long = if (temps.isEmpty()) ANTICIP
 
 internal fun MainActivity.anticipationActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("coupAnticipe", true)
 
-private fun MainActivity.jeuAnticipation(): String = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, scufProfile) }?.id ?: "aucun"
+/** 3.492 : l'apprentissage se fait par pack (« jeu.pack ») : le Meneur et le Shooteur n'ont pas les mêmes habitudes. */
+internal fun MainActivity.jeuAnticipation(): String = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, scufProfile) }?.let { g -> g.id + (packChoisi(g)?.id?.let { ".$it" } ?: "") } ?: "aucun"
 internal fun MainActivity.seuilAnticipation(): Float = getSharedPreferences("etat", Context.MODE_PRIVATE).getFloat("anticipSeuil_${jeuAnticipation()}", ANTICIPATION_SEUIL)
 internal fun MainActivity.delaiAnticipation(): Long = getSharedPreferences("etat", Context.MODE_PRIVATE).getLong("anticipMs_${jeuAnticipation()}", ANTICIPATION_MS)
 
@@ -1271,6 +1272,15 @@ private fun MainActivity.suiviStable(a: Float, maintenant: Long) {
     if (maintenant - stableDepuis[st] >= seuilRegle(1)) { stableActif[st] = true; demanderStick(st, regle, "visée stabilisée (L2 tenue, stick droit immobile)") }
 }
 
+internal val viteAnticipee = BooleanArray(2)
+
+/** La gâchette arrivera-t-elle au bout (90 %) avant le seuil, à la vitesse prise depuis 10 % ? Jugé dès 35 % de course (fonction pure, testée). */
+internal fun ecraseeProbable(brute: Float, ecouleMs: Long, seuilMs: Long): Boolean {
+    if (brute < 0.35f || brute > 0.90f || ecouleMs <= 0L) return false
+    val prevu = ecouleMs * 0.80f / (brute - 0.10f)
+    return prevu < seuilMs
+}
+
 private fun MainActivity.suiviVitesseEtMiCourse(s: Int, brute: Float, lissee: Float) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
@@ -1282,9 +1292,17 @@ private fun MainActivity.suiviVitesseEtMiCourse(s: Int, brute: Float, lissee: Fl
         if (gachetteVite[s]) { gachetteVite[s] = false; retourGachette(s)?.let { demanderAction(s, it, "$nom relâchée") } }
     } else {
         if (departDix[s] == 0L) departDix[s] = maintenant
-        if (!gachetteVite[s] && brute > 0.90f && maintenant - departDix[s] < seuilRegle(4)) {
+        val ecoule = maintenant - departDix[s]
+        if (!gachetteVite[s] && brute > 0.90f && ecoule < seuilRegle(4)) {
             prefs.getString("gVite_${pr}_$s", null)?.let { gachetteVite[s] = true; gachetteMi[s] = false; demanderAction(s, it, "$nom écrasée") }
         }
+        // 3.492 : gâchette écrasée anticipée, dès qu'elle part assez vite pour arriver au bout à temps (écrite pendant l'appui)
+        if (!gachetteVite[s] && anticipationActive() && ecraseeProbable(brute, ecoule, seuilRegle(4))) {
+            prefs.getString("gVite_${pr}_$s", null)?.let { gachetteVite[s] = true; viteAnticipee[s] = true; gachetteMi[s] = false; passeDroit = true; demanderAction(s, it, "$nom écrasée (anticipée)") }
+        }
+        // Pas allée au bout à temps : ce n'était pas une gâchette écrasée
+        if (viteAnticipee[s] && brute <= 0.90f && ecoule > seuilRegle(4) + 50L) { viteAnticipee[s] = false; gachetteVite[s] = false; retourGachette(s)?.let { demanderAction(s, it, "$nom écrasée anticipée annulée") } }
+        if (brute > 0.90f) viteAnticipee[s] = false
     }
     // Mi-course
     val regleMi = prefs.getString("gMi_${pr}_$s", null)
@@ -1632,6 +1650,30 @@ internal fun ecartAngle(de: Float, a: Float): Float {
     while (d > 180f) d -= 360f
     while (d < -180f) d += 360f
     return d
+}
+
+/*
+ * Rotation anticipée (3.492) : dès que le stick droit a tourné de 50° (vite, avant la durée d'une rotation), le quart de tour dans ce sens est écrit ;
+ * à 135°, le demi-tour. Sans rotation au retour au centre, le stick reprend son réglage.
+ */
+internal const val ROTATION_ANTICIPEE = 50f
+internal val rotAnticipee = intArrayOf(-1, -1)
+
+/** Rotation à écrire d'après l'angle déjà parcouru (fonction pure, testée) : -1 rien, sinon 0 à 3 comme ROTATIONS. */
+internal fun rotationEnCours(degres: Float): Int {
+    val a = kotlin.math.abs(degres); if (a < ROTATION_ANTICIPEE) return -1
+    val horaire = degres < 0f
+    return if (a < 135f) (if (horaire) 0 else 1) else (if (horaire) 2 else 3)
+}
+
+private fun MainActivity.anticiperRotation(s: Int, maintenant: Long) {
+    if (!anticipationActive() || stableActif[s] || apresTirActif[s] || maintenant - coupDepart[s] > ROTATION_MS) return
+    val k = rotationEnCours(rotationAngle[s]); if (k < 0 || k <= rotAnticipee[s] && rotAnticipee[s] % 2 == k % 2) return
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val regle = prefs.getString("sRot_${scufProfile}_${k}_$s", null) ?: return
+    rotAnticipee[s] = k; anticipe[s] = false
+    passeDroit = true
+    demanderStick(s, regle, "rotation anticipée (${ROTATIONS[k]}) du stick droit")
 }
 
 private fun suiviRotation(s: Int, a: Float, maintenant: Long) {
