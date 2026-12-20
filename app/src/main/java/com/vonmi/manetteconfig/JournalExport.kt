@@ -24,11 +24,15 @@ private fun heureMs(ms: Long): String = java.text.SimpleDateFormat("HH:mm:ss.SSS
 internal fun ligneExport(e: EntreeExport): String =
     "${heureMs(e.ms)} | P${e.profil + 1} | ${e.element} | ${e.raison} | ${e.cible} | ${if (e.ecrit) "écrit" else "rien écrit"}"
 
-/** Règles du profil : clés des changements automatiques (sticks, gâchettes) et préréglage visé. */
+private val REGLE_VALEUR = Regex("^[a-z0-9]+:[a-z_]")
+private val REGLE_CLE = Regex("^(s[A-Z][A-Za-z0-9]*|g[A-Z][A-Za-z0-9]*|tient|relache)_(\\d+)(_\\d+)*$")
+
+/** Règles d'un profil : clés des changements automatiques (sticks, gâchettes) qui visent un réglage. Le profil est toujours le premier nombre de la clé. */
 internal fun reglesDuProfil(toutes: Map<String, *>, pr: Int): List<String> =
-    toutes.entries.filter { (k, v) -> v is String && (v as String).contains(":") && k.contains("_${pr}_") &&
-        (k.startsWith("s") || k.startsWith("g") || k.startsWith("tient_") || k.startsWith("relache_")) }
-        .map { "${it.key} = ${it.value}" }.sorted()
+    toutes.entries.filter { (k, v) ->
+        val m = REGLE_CLE.matchEntire(k)
+        v is String && REGLE_VALEUR.containsMatchIn(v) && m != null && m.groupValues[2] == pr.toString()
+    }.map { "${it.key} = ${it.value}" }.sorted()
 
 internal fun MainActivity.texteExportJournal(): String {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
@@ -51,9 +55,11 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Vitesse ${prefs.getInt("vitesseAuto", 3)}, lissage ${prefs.getInt("lissageAuto", 0)}, coup rapide calibré : ${if (prefs.getBoolean("coupCalibre", false)) "oui" else "non"}\n")
     for (i in TEMPO_COUP.indices) sb.append("${TEMPO_COUP[i].nom} : ${tempoCoup(i)} ${TEMPO_COUP[i].unite}\n")
     for (i in SEUILS_REGLES.indices) sb.append("${SEUILS_REGLES[i].nom} : ${seuilRegle(i)} ${SEUILS_REGLES[i].unite}\n")
-    sb.append("\n--- Règles du profil ${scufProfile + 1} ---\n")
-    val regles = reglesDuProfil(prefs.all, scufProfile)
-    sb.append(if (regles.isEmpty()) "aucune\n" else regles.joinToString("\n", postfix = "\n"))
+    for (pr in 0..2) {
+        sb.append("\n--- Règles du profil ${pr + 1} ---\n")
+        val regles = reglesDuProfil(prefs.all, pr)
+        sb.append(if (regles.isEmpty()) "aucune\n" else regles.joinToString("\n", postfix = "\n"))
+    }
     sb.append("\n--- Statistiques (total, dernière minute) ---\n")
     val tri = statsTotal.entries.sortedByDescending { it.value }
     sb.append(if (tri.isEmpty()) "aucune\n" else tri.joinToString("\n", postfix = "\n") { (cle, n) -> "$cle : $n, ${parMinute(cle)}/min" })
@@ -80,4 +86,37 @@ internal fun MainActivity.copierJournal() {
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Journal Manette Config", texteExportJournal()))
         toast("Journal copié : colle-le dans la conversation")
     } catch (_: Throwable) { toast("Copie impossible") }
+}
+
+
+/*
+ * 3.483 : le journal s'enregistre en fichier texte (le copier-coller coupait vers 200 lignes). Android demande où l'enregistrer, puis propose de l'envoyer.
+ */
+internal const val DEMANDE_FICHIER_JOURNAL = 4811
+
+internal fun nomFichierJournal(ms: Long): String =
+    "journal-manette-" + java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.FRANCE).format(java.util.Date(ms)) + ".txt"
+
+internal fun MainActivity.enregistrerJournal() {
+    try {
+        val i = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TITLE, nomFichierJournal(System.currentTimeMillis()))
+        }
+        startActivityForResult(i, DEMANDE_FICHIER_JOURNAL)
+    } catch (_: Throwable) { partagerJournal() }
+}
+
+internal fun MainActivity.journalEnregistreDans(uri: android.net.Uri) {
+    try {
+        contentResolver.openOutputStream(uri)?.use { it.write(texteExportJournal().toByteArray(Charsets.UTF_8)) } ?: throw IllegalStateException()
+        toast("Journal enregistré")
+        val envoi = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(envoi, "Envoyer le fichier du journal"))
+    } catch (_: Throwable) { toast("Enregistrement impossible : utilise « Envoyer le journal »") }
 }

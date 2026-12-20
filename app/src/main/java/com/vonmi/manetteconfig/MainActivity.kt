@@ -152,6 +152,12 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     /** 3.463 : vrai seulement quand l'appli est à l'écran ; une fenêtre (AlertDialog) n'est jamais ouverte sinon (plantage BadTokenException en jeu). */
     internal var auPremierPlan = false
 
+    @Deprecated("Activity simple, sans androidx")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == DEMANDE_FICHIER_JOURNAL && resultCode == RESULT_OK) data?.data?.let { journalEnregistreDans(it) }
+    }
+
     override fun onResume() {
         super.onResume()
         auPremierPlan = true

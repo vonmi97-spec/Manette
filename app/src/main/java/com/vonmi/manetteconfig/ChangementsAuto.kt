@@ -87,6 +87,14 @@ internal var deuxGachettesTenues = false
 internal val stickAFond = BooleanArray(2)
 private val fondDepuis = LongArray(2)
 internal const val FOND_GAUCHE_MS = 400L
+/** 3.483 : sortie de « à fond » seulement sous 80 % tenu FOND_SORTIE_MS (la direction de F1 basculait 4 fois par seconde au braquage maximal). */
+internal const val FOND_SORTIE = 0.80f
+internal const val FOND_SORTIE_MS = 300L
+private val sousFondDepuis = LongArray(2)
+
+/** Faut-il quitter « à fond » ? Le stick doit rester sous FOND_SORTIE pendant FOND_SORTIE_MS (fonction pure, testée). */
+internal fun sortieFond(amplitude: Float, sousDepuis: Long, maintenant: Long): Boolean =
+    amplitude < FOND_SORTIE && sousDepuis != 0L && maintenant - sousDepuis >= FOND_SORTIE_MS
 internal var deuxSticksPousses = false
 
 /*
@@ -518,10 +526,13 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         if (a > 0.95f) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else fondDepuis[s] = 0L
         val tenuAssez = s == 1 || f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
         if (!stickAFond[s] && a > 0.95f && tenuAssez) {
+            sousFondDepuis[s] = 0L
             stickAFond[s] = true
             prefs.getString("sFond_${pr}_$s", null)?.let { demanderStick(s, it, "stick $nom à fond") }
             for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") }
-        } else if (stickAFond[s] && a < 0.85f) {
+        }
+        if (a < FOND_SORTIE) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
+        if (stickAFond[s] && sortieFond(a, sousFondDepuis[s], maintenant)) {
             stickAFond[s] = false
             if (prefs.contains("sFond_${pr}_$s")) retourStick(s)?.let { demanderStick(s, it, "stick $nom plus à fond") }
             for (c in 0..1) if (prefs.contains("gFond_${pr}_${s}_$c")) retourGachette(c)?.let { demanderAction(c, it, "stick $nom plus à fond") }
@@ -1169,6 +1180,10 @@ private fun MainActivity.apresTir() {
 /** Remise à zéro après inactivité : activée par défaut, réglable dans l'onglet Joysticks. */
 internal fun MainActivity.remiseInactiviteActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("remiseInactivite", true)
 
+/** Vrai tant qu'une gâchette est tenue ou enfoncée, ou qu'un stick est poussé (fonction pure, testée). */
+internal fun manetteTenue(tenues: BooleanArray, gachettes: FloatArray, sticks: FloatArray): Boolean =
+    tenues.any { it } || gachettes.any { it > 0.05f } || sticks.any { it > 0.10f }
+
 private fun MainActivity.activite() {
     derniereActivite = System.currentTimeMillis()
     inactiviteFaite = false
@@ -1177,7 +1192,8 @@ private fun MainActivity.activite() {
 
 private fun MainActivity.verifierInactivite() {
     if (inactiviteFaite || !scuf.ready) { boucleInactivite = false; return }
-    if (System.currentTimeMillis() - derniereActivite < seuilRegle(8) || gachetteTenue.any { it }) { main.postDelayed({ verifierInactivite() }, 500L); return }
+    // 3.483 : un stick ou une gâchette gardé en place (accélérateur tenu, braquage tenu) compte comme une action, même sans nouveau message de la manette
+    if (System.currentTimeMillis() - derniereActivite < seuilRegle(8) || manetteTenue(gachetteTenue, gachetteVal, stickLisse)) { main.postDelayed({ verifierInactivite() }, 500L); return }
     boucleInactivite = false
     inactiviteFaite = true
     if (!remiseInactiviteActive()) return
@@ -1290,9 +1306,10 @@ internal fun MainActivity.journalEtReglesViews(): List<View> {
         else journalAuto.joinToString("\n") { e -> "${e.heure} · ${e.element} → ${e.cible} (${e.raison})${if (e.ecrit) "" else " · rien écrit"}" }
     v.add(rep("📜 Journal des changements automatiques (${journalAuto.size})", listOf(body(lignes),
         Button(this).apply { text = "Actualiser"; setOnClickListener { rebuildKeepScroll() } },
-        Button(this).apply { text = "📤 Envoyer le journal complet (${journalExport.size} lignes)"; setOnClickListener { partagerJournal() } },
+        Button(this).apply { text = "💾 Enregistrer le journal en fichier (${journalExport.size} lignes)"; setOnClickListener { enregistrerJournal() } },
+        Button(this).apply { text = "📤 Envoyer le journal en texte"; setOnClickListener { partagerJournal() } },
         Button(this).apply { text = "📋 Copier le journal complet"; setOnClickListener { copierJournal() } },
-        body("Le journal complet garde les $JOURNAL_EXPORT_MAX derniers changements avec l'heure à la milliseconde, les packs, les règles et les statistiques. Efface-le avant un match, puis envoie-le après."),
+        body("Le journal complet garde les $JOURNAL_EXPORT_MAX derniers changements avec l'heure à la milliseconde, les packs, les règles et les statistiques. Efface-le avant un match, puis enregistre-le en fichier après et joins le fichier à la conversation : le texte copié est coupé vers 200 lignes."),
         Button(this).apply { text = "Effacer le journal et les statistiques"; setOnClickListener { journalAuto.clear(); journalExport.clear(); statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear(); rebuildKeepScroll() } }
     )))
     // Statistiques

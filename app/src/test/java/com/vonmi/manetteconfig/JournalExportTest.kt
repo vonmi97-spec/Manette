@@ -19,7 +19,29 @@ class JournalExportTest {
 
     @Test
     fun lesReglesDuProfilSontLesClesDeChangementAutomatique() {
-        val prefs = mapOf("sCoup_1_1" to "fc24:a", "tient_1_0" to "fc24:b", "sCoup_0_1" to "fc24:c", "packJeu_1_fc24" to "attaquant", "gFond_1_1_0" to "fc24:d", "vitesseAuto" to 3)
+        val prefs = mapOf("sCoup_1_1" to "fc24:a", "tient_1_0" to "fc24:b", "sCoup_0_1" to "fc24:c", "packJeu_1_fc24" to "attaquant", "gFond_1_1_0" to "fc24:d", "vitesseAuto" to 3,
+            "sCoupDir_0_1_1" to "dav:x", "sLong_2_1_1" to "dav:y", "stickPre_1_0" to "0:0,15:6,100:100")
         assertEquals(listOf("gFond_1_1_0 = fc24:d", "sCoup_1_1 = fc24:a", "tient_1_0 = fc24:b"), reglesDuProfil(prefs, 1))
+    }
+
+    @Test
+    fun leFichierPorteLaDateEtLHeure() {
+        val n = nomFichierJournal(0L)
+        assertTrue(n, n.startsWith("journal-manette-") && n.endsWith(".txt"))
+    }
+
+    @Test
+    fun aFondSeQuitteSeulementApresUnMomentSous80() {
+        assertTrue(!sortieFond(0.84f, 1000L, 2000L))
+        assertTrue(!sortieFond(0.70f, 1000L, 1200L))
+        assertTrue(sortieFond(0.70f, 1000L, 1300L))
+        assertTrue(!sortieFond(0.70f, 0L, 5000L))
+    }
+
+    @Test
+    fun uneGachetteOuUnStickTenuEstUneAction() {
+        assertTrue(manetteTenue(booleanArrayOf(false, false), floatArrayOf(0f, 0.6f), floatArrayOf(0f, 0f)))
+        assertTrue(manetteTenue(booleanArrayOf(false, false), floatArrayOf(0f, 0f), floatArrayOf(0.5f, 0f)))
+        assertTrue(!manetteTenue(booleanArrayOf(false, false), floatArrayOf(0.02f, 0f), floatArrayOf(0.05f, 0.03f)))
     }
 }
