@@ -77,12 +77,3 @@ jobs:
           name: Manette Config ${{ github.ref_name }}
           files: ManetteConfig.apk
           make_latest: false
-      # Seules les 15 dernières versions publiées restent (les plus anciennes et leurs étiquettes sont supprimées)
-      - name: Ménage des anciennes versions
-        if: startsWith(github.ref, 'refs/heads/claude/version-')
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release list -R "${{ github.repository }}" --limit 200 --json tagName,createdAt,isLatest --jq 'map(select(.isLatest | not)) | sort_by(.createdAt) | reverse | .[15:] | .[].tagName' \
-            | grep '^apk-' | while read t; do gh release delete "$t" -R "${{ github.repository }}" --yes --cleanup-tag || true; done
