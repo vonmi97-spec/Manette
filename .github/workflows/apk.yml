@@ -1,15 +1,32 @@
 name: Compiler l'APK
-on: [push, workflow_dispatch]
+# Compilé seulement quand le code de l'appli ou la compilation changent (pas pour un test ou un texte seuls) ; relance à la main possible
+on:
+  push:
+    paths:
+      - "app/src/main/**"
+      - "app/build.gradle.kts"
+      - "app/proguard-rules.pro"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - "cle-signature.enc"
+      - ".github/workflows/**"
+  workflow_dispatch:
 permissions:
   contents: write
+# Une nouvelle version poussée sur la même branche arrête la compilation précédente encore en cours
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: "17"}
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with: {gradle-version: "8.7"}
       - name: Clé de signature (secret SIGNING_PASS)
         env:
@@ -21,14 +38,11 @@ jobs:
             || { echo "MOT DE PASSE SIGNING_PASS INCORRECT (longueur recue : $(wc -c < "$RUNNER_TEMP/pass"))" | tee build.log; exit 1; }
           echo "SIGNING_KEY_FILE=$RUNNER_TEMP/cle.keystore" >> "$GITHUB_ENV"
           echo "SIGNING_PASSWORD=manetteconfig" >> "$GITHUB_ENV"
-      - name: Tests des règles des jeux
+      # Tests puis compilation en un seul lancement de Gradle (une seule mise en route au lieu de deux)
+      - name: Tests des règles des jeux et compilation
         run: |
           set -o pipefail
-          gradle testDebugUnitTest --no-daemon --console=plain 2>&1 | tee test.log
-      - name: Compiler
-        run: |
-          set -o pipefail
-          gradle assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
+          gradle testDebugUnitTest assembleRelease --console=plain 2>&1 | tee build.log
       - name: Publier le journal en cas d'erreur
         if: failure() && github.ref == 'refs/heads/fix-compilation-apk'
         run: |
@@ -49,11 +63,6 @@ jobs:
           git add ManetteConfig.apk
           git -c user.name=build-bot -c user.email=build-bot@users.noreply.github.com commit -qm "APK ${{ github.run_number }}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" apk
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: ManetteConfig-APK
-          path: ManetteConfig.apk
       - uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/fix-compilation-apk'
         with:
@@ -68,3 +77,12 @@ jobs:
           name: Manette Config ${{ github.ref_name }}
           files: ManetteConfig.apk
           make_latest: false
+      # Seules les 15 dernières versions publiées restent (les plus anciennes et leurs étiquettes sont supprimées)
+      - name: Ménage des anciennes versions
+        if: startsWith(github.ref, 'refs/heads/claude/version-')
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release list -R "${{ github.repository }}" --limit 200 --json tagName,createdAt,isLatest --jq 'map(select(.isLatest | not)) | sort_by(.createdAt) | reverse | .[15:] | .[].tagName' \
+            | grep '^apk-' | while read t; do gh release delete "$t" -R "${{ github.repository }}" --yes --cleanup-tag || true; done
