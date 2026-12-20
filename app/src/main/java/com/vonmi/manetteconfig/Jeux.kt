@@ -100,7 +100,7 @@ internal object TirInfiniPrecis {
     /** 3.464 : familles de tir et courbe hybride de chacune (début propre, fin identique au tir infiniment précis). */
     val FINITIONS = setOf("tir_layup", "tir_berceau", "tir_dunk", "tir_eurostep", "tir_hopstep", "tir_spin", "tir_reverse", "tir_mainfaible", "tir_dunkcontact",
         "tir_alleyoop", "tir_claquette", "tir_flotteur", "tir_planche", "tir_crochet",
-        "tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag")
+        "tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag", "tir_scoop", "tir_stepthrough", "tir_dunkelabore", "tir_arceau")
     val FEINTES = setOf("tir_pumpfake", "tir_jabstep", "tir_hesitation", "tir_feintepasse", "tir_doublefeinte")
     fun courbeDebut(id: String): Curve = when (id) { "tir_ultraprecis" -> Curve.TIR_ULTRA_PRECIS; "tir_lob" -> Curve.TIR_LOB; "tir_arcencielplus" -> Curve.TIR_ARC_EN_CIEL_PLUS; "tir_arcenciel", "tir_flotteurarc", "tir_layuparc" -> Curve.TIR_ARC_EN_CIEL; in FINITIONS -> Curve.TIR_DEBUT_VIF; in FEINTES -> Curve.TIR_DEBUT_MOYEN; else -> Curve.TIR_DEBUT_DOUX }
     fun nomDebut(id: String): String = when (id) { "tir_ultraprecis" -> "Ficelle"; "tir_lob" -> "Lob"; "tir_arcencielplus" -> "Arc-en-Ciel+"; "tir_arcenciel", "tir_flotteurarc", "tir_layuparc" -> "Arc-en-Ciel"; in FINITIONS -> "Attaque du Cercle"; in FEINTES -> "Fausse Piste"; else -> "Main Froide" }
@@ -119,7 +119,7 @@ internal object TirInfiniPrecis {
         "tir_layup" to "Layup",
         "tir_berceau" to "Layup en berceau",
         "tir_dunk" to "Dunk",
-        "tir_apresspasse" to "Tir après passe (L2 tenue)",
+        "tir_apresspasse" to "Tir après passe (catch and shoot)",
         "tir_crochet" to "Crochet dos au panier",
         // Types de tir (pack Shooteur)
         "tir_pullup" to "Pull-up en dribble",
@@ -160,7 +160,16 @@ internal object TirInfiniPrecis {
         // 3.471 : lob, le plus haut
         "tir_lob" to "Tir lobé (geste très lent)",
         // 3.472 : tir ultra-précis, courbe en trois morceaux
-        "tir_ultraprecis" to "Tir ultra-précis (fin de course plus fine)"
+        "tir_ultraprecis" to "Tir ultra-précis (fin de course plus fine)",
+        // 3.485 : d'après les commandes du jeu (L2 = poste, stick droit = tirs et mouvements au poste)
+        "tir_poste" to "Tir signature au poste (L2 tenue, stick droit ↑)",
+        "tir_fadeposte" to "Fadeaway au poste (L2 tenue)",
+        "tir_rapide" to "Tir rapide (nouveau dans 2K26)",
+        "tir_petitspas" to "Petits pas d'ajustement",
+        "tir_scoop" to "Double-pas en Scoop rapide",
+        "tir_stepthrough" to "Step Through (après une feinte de tir)",
+        "tir_dunkelabore" to "Dunk élaboré",
+        "tir_arceau" to "Suspension à l'arceau contrôlable"
     )
 }
 
@@ -260,7 +269,7 @@ internal val NOMS_ACTIONS_JEU = mapOf(
     "f1|0|frein" to "Frein", "f1|0|freinfin" to "Freinage précis (sous accélération)", "f1|1|accel" to "Accélérateur", "f1|1|accelfin" to "Accélérateur fin (sous freinage)",
     "dav|0|sprint" to "Roue de capacités", "dav|1|tir" to "Attaque lourde vive", "dav|1|sprint" to "Attaque lourde contrôlée",
     "w3|0|sprint" to "Parade / contre", "w3|1|tir" to "Signe vif", "w3|1|sprint" to "Signe contrôlé",
-    "nba2k26|0|sprint" to "Protection / défense intense", "nba2k26|1|tir" to "Sprint vif", "nba2k26|1|sprint" to "Sprint contrôlé",
+    "nba2k26|0|sprint" to "Poste / intensité défensive", "nba2k26|1|tir" to "Sprint vif", "nba2k26|1|sprint" to "Sprint contrôlé",
     "swo|0|visee" to "Visée", "swo|1|sprint" to "Tir", "swo|1|visee" to "Tir ajusté (en visée)",
     "horizon|0|visee" to "Visée à l'arc", "horizon|1|sprint" to "Tir / attaque", "horizon|1|visee" to "Tir ajusté (arc tendu)",
     // Noms des autres réglages de chaque jeu (REGLAGES_GACHETTES)
@@ -269,7 +278,7 @@ internal val NOMS_ACTIONS_JEU = mapOf(
     "f1|0|visee" to "Frein précis (continu)", "f1|0|tir" to "Frein vif", "f1|1|visee" to "Accélérateur doux (pluie)", "f1|1|tir" to "Accélérateur vif",
     "dav|0|tir" to "Roue de capacités rapide", "dav|0|visee" to "Roue de capacités sans faux départ", "dav|0|accelmax" to "Roue de capacités au moindre appui", "dav|1|visee" to "Attaque lourde dosée", "dav|1|accel" to "Attaque lourde progressive",
     "w3|0|tir" to "Parade vive", "w3|0|visee" to "Sens de sorceleur (tenue longue)", "w3|1|visee" to "Signe dosé", "w3|1|accel" to "Signe progressif",
-    "nba2k26|0|tir" to "Défense intense vive", "nba2k26|0|visee" to "Protection fine (dos au panier)", "nba2k26|1|accel" to "Sprint progressif", "nba2k26|1|visee" to "Sprint dosé (dribble)",
+    "nba2k26|0|tir" to "Intensité défensive vive", "nba2k26|0|visee" to "Poste dosé (repousser les défenseurs)", "nba2k26|1|accel" to "Sprint progressif", "nba2k26|1|visee" to "Sprint dosé (dribble)",
     "swo|0|tir" to "Visée vive", "swo|0|accel" to "Visée progressive", "swo|1|tir" to "Tir vif", "swo|1|accelfin" to "Tir de précision",
     "horizon|0|tir" to "Visée vive (machines proches)", "horizon|0|accel" to "Visée progressive", "horizon|1|tir" to "Tir rapide / attaque légère", "horizon|1|accelfin" to "Tir de précision (points faibles)",
     // R2 à fond : 100 % dès 2 % de course
