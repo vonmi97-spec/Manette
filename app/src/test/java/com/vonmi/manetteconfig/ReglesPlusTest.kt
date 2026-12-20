@@ -213,7 +213,7 @@ class ReglesPlusTest {
         assertTrue("début plus vif que la quartique", Curve.TIR_DEBUT_VIF.apply(0.3f) > Curve.QUARTIQUE.apply(0.3f))
         assertTrue("début plus doux que la quartique", Curve.TIR_DEBUT_DOUX.apply(0.3f) < Curve.QUARTIQUE.apply(0.3f))
         val ids = reglagesTirTechniques().map { it.id }.toSet()
-        for (t in TIRS_PAR_DECLENCHEUR_PACK.getValue("nbafinisseur")) assertTrue("${t}__fin", "${t}__fin" in ids)
+        for (t in TIRS_PAR_DECLENCHEUR_PACK.getValue("nbafinisseur").filter { it.startsWith("tir_") }) assertTrue("${t}__fin", "${t}__fin" in ids)
         assertEquals(PACKS_PAR_PROFIL.getValue("nba2k26").toSet() + "nbashooteurfeinte", TirInfiniPrecis.PACKS_HYBRIDES)
         assertTrue(TIRS_PAR_DECLENCHEUR.map { it.first }.containsAll((4..7).map { "sCoupDir_PR_$it" }))
         for (t in listOf("tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag")) assertEquals(Curve.TIR_DEBUT_VIF, TirInfiniPrecis.courbeDebut(t))
@@ -230,8 +230,10 @@ class ReglesPlusTest {
         assertEquals(-20f, ecartAngle(-170f, 170f), 0.01f)
         assertTrue(TIRS_PAR_DECLENCHEUR.map { it.first }.containsAll((0..3).map { "sRot_PR_$it" }))
         assertTrue(GESTES_PAR_DECLENCHEUR.map { it.first }.containsAll((0..3).map { "sRot_PR_$it" }))
-        val tirs = TirInfiniPrecis.TECHNIQUES.map { it.first }.toSet()
+        val tirs = TirInfiniPrecis.TECHNIQUES.map { it.first }.toSet() + Techniques2K26.DROIT.map { it.first }   // 3.488 : dribbles, triple menace, poste
         for (l in TIRS_PAR_DECLENCHEUR_PACK.values + listOf(TIRS_PAR_DECLENCHEUR.map { it.second })) for (t in l) assertTrue(t, t in tirs)
+        val gauche = Techniques2K26.GAUCHE.map { it.first }.toSet()
+        for ((pk, l) in GAUCHE_PAR_PACK_2K26) { assertTrue(pk, PACKS_CREES.any { it.jeu == "nba2k26" && it.id == pk }); for ((_, t) in l) assertTrue(t, t in gauche) }
     }
 
     @Test

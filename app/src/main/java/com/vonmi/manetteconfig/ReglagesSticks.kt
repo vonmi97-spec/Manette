@@ -194,7 +194,15 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
             val pk = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }?.let { packChoisi(it)?.id }
             val techs = TIRS_PAR_DECLENCHEUR_PACK[pk] ?: TIRS_PAR_DECLENCHEUR.map { it.second }
             val suffixe = if (pk in TirInfiniPrecis.PACKS_HYBRIDES) "__fin" else ""
-            for (i in TIRS_PAR_DECLENCHEUR.indices) ed.putString("${TIRS_PAR_DECLENCHEUR[i].first.replace("PR", pr.toString())}_$side", "nba2k26:${techs.getOrNull(i) ?: TIRS_PAR_DECLENCHEUR[i].second}$suffixe")
+            // 3.488 : les techniques de dribble, de triple menace et de poste (nba_…) n'ont pas de variante « __fin » : seuls les tirs la prennent
+            for (i in TIRS_PAR_DECLENCHEUR.indices) { val t = techs.getOrNull(i) ?: TIRS_PAR_DECLENCHEUR[i].second
+                ed.putString("${TIRS_PAR_DECLENCHEUR[i].first.replace("PR", pr.toString())}_$side", "nba2k26:$t${if (t.startsWith("tir_")) suffixe else ""}") }
+        }
+    // NBA 2K26, stick gauche (3.488) : les techniques du pack quand L2 (poste / intensité défensive) ou R2 (sprint) est tenue, et L2 + R2
+    if (jeuId == "nba2k26" && side == 0 && reglage?.id?.startsWith("c_") == true)
+        run {
+            val pk = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }?.let { packChoisi(it)?.id }
+            for ((cle, t) in GAUCHE_PAR_PACK_2K26[pk].orEmpty()) ed.putString("${cle.replace("PR", pr.toString())}_0", "nba2k26:$t")
         }
     // FC 24, stick droit (gestes techniques) : un geste dans chaque menu de changement automatique, pour le pack comme pour un geste choisi
     if (jeuId == "fc24" && side == 1 && (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("geste_") == true))
@@ -321,22 +329,35 @@ internal val GESTES_PAR_DECLENCHEUR = listOf(
 
 
 /** Stick droit de 2K26 pour les packs Shooteur et Finisseur : la technique de chaque menu, dans l'ordre de TIRS_PAR_DECLENCHEUR (tir infiniment précis partout). */
+/** Stick gauche de 2K26 par pack (3.488) : L2 tenue (poste / intensité défensive), R2 tenue (sprint), L2 + R2 ; « PR » = profil, le stick est ajouté. */
+internal val GAUCHE_PAR_PACK_2K26: Map<String, List<Pair<String, String>>> = mapOf(
+    "nbameneur" to listOf("sTient_PR_0" to "nba_repousser", "sTient_PR_1" to "nba_sprint", "sDeux_PR" to "nba_protectionrapide"),
+    "nbashooteur" to listOf("sTient_PR_0" to "nba_entrerposte", "sTient_PR_1" to "nba_demarquer", "sDeux_PR" to "nba_petitspas"),
+    "nbafinisseur" to listOf("sTient_PR_0" to "nba_lutteposte", "sTient_PR_1" to "nba_sprint", "sDeux_PR" to "nba_eurostepdir"),
+    "nbashooteurfeinte" to listOf("sTient_PR_0" to "nba_repousser", "sTient_PR_1" to "nba_sprint", "sDeux_PR" to "nba_petitspas")
+)
+
 internal val TIRS_PAR_DECLENCHEUR_PACK: Map<String, List<String>> = mapOf(
+    // Meneur (3.488) : les dribbles du stick droit (directions, double coup, rotations), le reste comme la liste de base
+    "nbameneur" to listOf("tir_poste", "tir_suspension", "tir_dunk", "tir_planche", "tir_berceau", "tir_layup", "tir_lancerfranc", "tir_flotteur", "tir_crochet",
+        "nba_hesitation", "nba_stepback", "nba_crossover", "nba_inandout", "tir_rapide", "tir_lob", "nba_combopenetration",
+        "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "nba_combobreakdown", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis",
+        "tir_ultraprecis", "nba_renverse", "nba_semirenverse", "tir_arcencielplus", "tir_arcenciel"),
     // L2 tenue, L2 lâchée, R2 tenue, R2 lâchée, L2 + R2, stick gauche poussé, stick gauche relâché, stick droit à fond, deux sticks
     // puis stick droit vers le haut, le bas, la gauche, la droite, coup rapide, L2 tenue longtemps, R2 tenue longtemps,
     // coup rapide vers le haut, le bas, la gauche, la droite, double coup rapide, puis en diagonale ↖ ↗ ↙ ↘ (3.465),
     // puis quart de tour horaire, antihoraire, demi-tour horaire, antihoraire (3.466)
     "nbashooteur" to listOf("tir_fadeposte", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_coindecoupe", "tir_suspension", "tir_logo",
         "tir_fadeaway", "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_rapide", "tir_lob", "tir_logo",
-        "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "tir_stepback", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis",
-        "tir_ultraprecis", "tir_stepback", "tir_pullup", "tir_arcencielplus", "tir_arcenciel"),
+        "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "nba_stepbackcross", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis",
+        "tir_ultraprecis", "nba_stepback", "nba_tmstepback", "tir_arcencielplus", "tir_arcenciel"),
     // Shooteur + feintes : feinte de tir quand L2 est tenue, jab step et hésitation sur les gestes du stick, double feinte au double coup rapide
     "nbashooteurfeinte" to listOf("tir_pumpfake", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_jabstep", "tir_apresspasse", "tir_logo",
-        "tir_hesitation", "tir_hopshot", "tir_suspension", "tir_jabstep", "tir_stepthrough", "tir_pumpfake", "tir_lob", "tir_hesitation",
+        "tir_hesitation", "tir_hopshot", "tir_suspension", "tir_jabstep", "tir_stepthrough", "tir_pumpfake", "tir_lob", "nba_hesitationdeg",
         "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "tir_doublefeinte", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis",
-        "tir_ultraprecis", "tir_hesitation", "tir_jabstep", "tir_arcencielplus", "tir_arcenciel"),
+        "tir_ultraprecis", "nba_tmhesitation", "nba_tmjablateral", "tir_arcencielplus", "tir_arcenciel"),
     "nbafinisseur" to listOf("tir_crochet", "tir_layup", "tir_dunk", "tir_scoop", "tir_alleyoop", "tir_eurostep", "tir_claquette", "tir_dunkcontact",
         "tir_spin", "tir_dunk", "tir_layup", "tir_eurostep", "tir_reverse", "tir_hopstep", "tir_lob", "tir_dunkelabore",
         "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "tir_layuparc", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis",
-        "tir_ultraprecis", "tir_reverse", "tir_eurostep", "tir_spin", "tir_flotteurarc")
+        "tir_ultraprecis", "nba_dropstep", "nba_retourner", "tir_spin", "tir_flotteurarc")
 )
