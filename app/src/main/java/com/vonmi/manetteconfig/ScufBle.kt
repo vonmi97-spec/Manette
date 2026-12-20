@@ -265,11 +265,18 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     }
 
     private val main = Handler(Looper.getMainLooper())
+    /*
+     * 3.517 : file d'envoi sur un fil à elle. Les envois Bluetooth (file, trame suivante après l'accusé) ne passent plus par le fil principal
+     * de l'appli : un calcul ou l'écran ne retardent plus une trame. Choisi au lancement de l'appli (interrupteur « Fil d'envoi séparé »).
+     */
+    private val bleFil: Handler by lazy { val t = android.os.HandlerThread("envoi-manette", android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY); t.start(); Handler(t.looper) }
+    var filDedie = true
+    private val fileH: Handler get() = if (filDedie) bleFil else main
     private var gatt: BluetoothGatt? = null
     private var writeChar: BluetoothGattCharacteristic? = null
     private var notifyChar: BluetoothGattCharacteristic? = null
     private val queue = ArrayDeque<ByteArray>()
-    private var busy = false
+    @Volatile private var busy = false
     private val rxBuffer = ArrayList<Byte>()
     private val awaiting = ArrayList<ByteArray>()
     var ready = false
@@ -278,7 +285,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     // Lecture des informations standard (firmware…) : une lecture à la fois, jamais pendant une écriture, et les écritures attendent la fin d'une lecture
     private val aLire = ArrayDeque<Pair<String, BluetoothGattCharacteristic>>()
     private val infos = LinkedHashMap<String, String>()
-    private var lectureEnCours = false
+    @Volatile private var lectureEnCours = false
     private var lectureNo = 0
     private fun uuid16(n: String) = UUID.fromString("0000$n-0000-1000-8000-00805f9b34fb")
     private val nomsInfos = listOf("2a29" to "Fabricant", "2a24" to "Modèle", "2a27" to "Matériel", "2a26" to "Firmware", "2a28" to "Logiciel")
@@ -339,7 +346,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         main.removeCallbacks(suiviProfil)
         lienRapideRaz()
         gatt?.disconnect(); gatt?.close(); gatt = null
-        queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear(); prioritaires.clear()
+        fileH.post { queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear(); prioritaires.clear() }
         synchronized(awaiting) { awaiting.clear() }
     }
 
@@ -376,6 +383,9 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         garderJusqua = android.os.SystemClock.uptimeMillis() + ms
         lienRapide()
     }
+
+    /** 3.517 : lien équilibré tout de suite (banc d'essai). */
+    fun lienEquilibre() { garderJusqua = 0L; main.removeCallbacks(retourEquilibre); main.post(retourEquilibre) }
 
     private fun lienRapideRaz() {
         main.removeCallbacks(retourEquilibre)
@@ -439,7 +449,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         // Dernier garde-fou : aucune trame ne part si son code n'est pas dans les listes connues
         val raison = ScufProtocol.refus(frame)
         if (raison != null) { log("⛔ envoi refusé : $raison"); return }
-        main.post {
+        fileH.post {
             // 3.516 : une écriture plus ancienne du même bloc qui attend encore est retirée (sinon elle partirait après et écraserait la nouvelle)
             cleBloc(frame)?.let { k -> val itq = queue.iterator(); while (itq.hasNext()) { val f = itq.next(); if (cleBloc(f) == k) { itq.remove(); sansRep.remove(f); suivis.remove(f); prioritaires.remove(f); tramesRetirees++ } } }
             if (sansReponse) sansRep.add(frame)
@@ -495,7 +505,8 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         }
     }
 
-    private fun pump() {
+    private fun pump() { val h = fileH; if (Looper.myLooper() == h.looper) pumpIci() else h.post { pumpIci() } }
+    private fun pumpIci() {
         if (busy || lectureEnCours) return
         val g = gatt ?: return
         val c = writeChar ?: return
@@ -521,7 +532,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
             @Suppress("DEPRECATION")
             g.writeCharacteristic(c)
         }
-        if (!ok) { busy = false; enCours = null; suivis.remove(f); log("Échec d'envoi"); main.postDelayed({ pump() }, 200) }
+        if (!ok) { busy = false; enCours = null; suivis.remove(f); log("Échec d'envoi"); fileH.postDelayed({ pumpIci() }, 200) }
     }
 
     private fun describe(raw: ByteArray): String {
@@ -548,9 +559,10 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
                     retries++
                     state("Connexion perdue (code $status) — nouvelle tentative $retries/5…")
                     main.post {
-                        gatt?.close(); gatt = null; queue.clear(); busy = false
+                        gatt?.close(); gatt = null
                         synchronized(awaiting) { awaiting.clear() }
                     }
+                    fileH.post { queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear(); prioritaires.clear() }
                     main.postDelayed({ if (!userClosed) open(dev) }, 2000)
                 } else state(if (userClosed) "Non connectée" else "Déconnectée (code $status). Appuie sur « Connecter la manette ».")
             }
@@ -616,7 +628,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
-            main.post {
+            fileH.post {
                 val f = enCours; enCours = null
                 if (f != null && suivis.remove(f)) surSuiviParti?.invoke()
                 mesurerTrame(); enCoursSansRep = false; busy = false; pump()

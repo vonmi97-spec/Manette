@@ -291,3 +291,17 @@ class Version515Test {
         assertEquals("t1:a@2", cleTrames(false, 1, "a", 2))
     }
 }
+
+class Version517Test {
+    @Test
+    fun laMedianeEtLaComparaison() {
+        assertEquals(20L, mediane(listOf(30L, 10L, 20L)))
+        assertNull(mediane(emptyList()))
+        val m = mesuresPeriode(mapOf("A" to 6L, "T" to 3L, "R" to 1L, "antArrApres" to 2L, "antArrApresMs" to 40L, "antTpsNb" to 4L, "antTpsCalcul" to 40L, "antTpsEnvoi" to 36L))
+        assertEquals(10L, m["n"]); assertEquals(60L, m["armés %"]); assertEquals(10L, m["écrits après %"])
+        assertEquals(20L, m["retard ms"]); assertEquals(10L, m["calcul ms"]); assertEquals(9L, m["envoi ms"])
+        val t = texteComparaison(m, mapOf("armés %" to 50L, "retard ms" to 26L))
+        assertTrue(t.contains("armés 60 % (+10)"))
+        assertTrue(t.contains("retard moyen 20 ms (−6)"))
+    }
+}

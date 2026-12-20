@@ -232,6 +232,9 @@ private fun MainActivity.tramesDe(k: String): List<TramePrete>? = tramesPretes[k
     getSharedPreferences("etat", Context.MODE_PRIVATE).getString("trames_$k", null)?.split(";")?.map { e -> val f = e.split("|"); TramePrete(f[0], deHexa(f[1]), deHexa(f[2])) }?.also { tramesPretes[k] = it }
 } catch (_: Throwable) { null }
 
+/** 3.517 : vrai si les blocs de ce réglage sont prêts (clé de cleTrames). */
+internal fun MainActivity.tramesPretesPour(cle: String): Boolean = tramesDe(cle) != null
+
 /** Oublie toutes les trames prêtes (nouveau pack) : en mémoire et dans le téléphone. */
 internal fun MainActivity.oublierTramesPretes() {
     tramesPretes.clear()

@@ -68,7 +68,8 @@ internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
     // Le pack part dès que les réglages de base sont écrits, relus et contrôlés (au plus tard 8,5 s après, comme avant avec 2 s de marge)
     etapeEcriture(600L, 8500L, apresLesAutres = true) {
         if (jeuReglageActif(g, pr)) packAppliquer(g, pk)
-        if (!jeuTousEnCours) rafraichirNotifProfil()   // 3.448 : la notification montre le nouveau pack
+        if (!jeuTousEnCours) rafraichirNotifProfil()
+        planifierPrechauffe(6000L)   // 3.517 : préchauffe du pack, manette au repos   // 3.448 : la notification montre le nouveau pack
     }
 }
 

@@ -93,6 +93,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { pleinEcran() } catch (_: Throwable) { }
         store = ProfileStore(this)
         scuf = ScufBle(applicationContext, this)
+        scuf.filDedie = getSharedPreferences("etat", MODE_PRIVATE).getBoolean("filDedie", true)
         loadNames()
         try { loadState() } catch (_: Throwable) { getSharedPreferences("etat", MODE_PRIVATE).edit().clear().apply() }
         try { creerPreReglagesGachettesUneFois() } catch (_: Throwable) { }
@@ -258,6 +259,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     override fun onStream(payload: ByteArray) {
         if (payload.size < 2) return
+        bancEcartFlux()
         when (payload[0].toInt()) {
             8 -> if (payload.size >= 18) {
                 fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f
@@ -403,6 +405,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onPayload(payload: ByteArray, request: ByteArray?) {
         val code = payload[0].toInt() and 0xFF
         val ok = payload.size > 2 && payload[2].toInt() == 0
+        if (bancReponse(code, payload)) return   // 3.517 : réponse réservée au banc d'essai
         when (code) {
             ScufProtocol.READ_REMAP -> ScufProtocol.parseRemap(payload)?.let {
                 lastRemap = it

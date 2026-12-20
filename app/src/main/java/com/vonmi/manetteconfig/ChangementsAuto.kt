@@ -191,6 +191,10 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(switchRow("Armement aussi par-dessus les règles du stick gauche (poussé, relâché) quand elles ont le même objectif : le coup est prêt même en dribble", armementSurContexteActif()) { c -> prefs.edit().putBoolean("armementContexte", c).apply() })
     v.add(switchRow("Écriture sans réponse : les gestes anticipés partent sans attendre l'accusé de la manette (relus ensuite, coupé tout seul après 3 pertes)", ecritureSansReponseActive()) { c -> prefs.edit().putBoolean("sansReponse", c).apply(); if (c) pertesSansReponse = 0 })
     v.add(switchRow("Bord du coup : au-delà de 80 %, la base du stick droit prend la sensibilité du coup rapide le plus joué (le pic du geste est juste même sans écriture)", bordCoupActif()) { c -> prefs.edit().putBoolean("bordCoup", c).apply() })
+    v.add(switchRow("Fil d'envoi séparé : les envois Bluetooth ne passent plus par le fil principal de l'appli (pris en compte au prochain lancement)", prefs.getBoolean("filDedie", true)) { c -> prefs.edit().putBoolean("filDedie", c).apply() })
+    v.add(Button(this).apply { text = if (bancActif) "Banc d'essai en cours…" else "🔬 Banc d'essai de la liaison (environ 30 s, manette posée)"; setOnClickListener { lancerBanc(); rebuildKeepScroll() } })
+    v.add(Button(this).apply { text = if (prechauffeEnCours) "Préchauffe en cours…" else "🔥 Préchauffer le pack (manette posée)"; setOnClickListener { prechauffer(manuel = true) } })
+    prefs.getString("bancTexte", null)?.let { v.add(body(it)) }
     for (i in TEMPO_COUP.indices) {
         val t = TEMPO_COUP[i]
         v.add(if (t.unite == "ms") sliderSecondes(t.nom, t.min, t.max, tempoCoup(i)) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() }
@@ -736,7 +740,7 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
     val nom = if (s == 0) "L2" else "R2"
     gachetteAppui[s] = maintenant
     // 3.516 : une habitude prévoit un coup avec cette gâchette : le lien rapide se met en place dès l'appui, avant le geste
-    if (anticipationActive() && regleHabitudeGachette(s) != null) { preparerLienRapide(); if (scuf.ready) scuf.garderLienRapide(3000L) }
+    if (anticipationActive() && lienRapideUtile() && regleHabitudeGachette(s) != null) { preparerLienRapide(); if (scuf.ready) scuf.garderLienRapide(3000L) }
     if (gachetteAppuiCourt[s] && maintenant - gachetteLacheeA[s] < seuilRegle(6)) {
         gachetteDouble[s] = true
         prefs.getString("gDouble_${pr}_$s", null)?.let { demanderAction(s, it, "$nom tapée deux fois") }
@@ -1163,6 +1167,8 @@ private fun MainActivity.apresEnvoiDirect(debut: Long, action: () -> Unit) {
 internal fun MainActivity.appliquerVoulues() {
     if (fileAuto.estVide()) return
     if (calculEnAttente) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 5L); return }
+    // 3.517 : pendant la préchauffe du pack ou le banc d'essai, les changements attendent (ils partent juste après)
+    if (prechauffeEnCours || bancActif) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 100L); return }
     val now = System.currentTimeMillis()
     // Des changements qui s'enchaînent (deux demandes en attente, ou le dernier changement date de moins de 2 s) : lien Bluetooth rapide, remis en équilibré 2 s après le dernier
     if (scuf.ready && (fileAuto.taille >= 2 || now - dernierAuto < 2000L)) scuf.lienRapide()

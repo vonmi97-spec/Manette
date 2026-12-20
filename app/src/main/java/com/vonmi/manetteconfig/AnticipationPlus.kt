@@ -46,7 +46,7 @@ internal fun MainActivity.preparerLienRapide() {
     val pp = getSharedPreferences("etat", Context.MODE_PRIVATE)
     if (!pp.getBoolean("sansReponseRemis509", false)) { pp.edit().putBoolean("sansReponse", true).putBoolean("sansReponseRemis509", true).apply(); pertesSansReponse = 0 }
     if (!pp.getBoolean("pertesRemises511", false)) { pp.edit().putBoolean("sansReponse", true).putBoolean("pertesRemises511", true).apply(); pertesSansReponse = 0 }
-    if (scuf.ready && anticipationActive()) scuf.lienRapide()
+    if (scuf.ready && anticipationActive() && lienRapideUtile()) scuf.lienRapide()
 }
 
 /* ------------------------------------------------------------------ 3.508 ------------------------------------------------------------------ */
@@ -114,7 +114,7 @@ internal fun MainActivity.noterFlux() {
     // 3.516 : repos des sticks, pour la lecture du profil actif
     if (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f) dernierMouvementStick = t
     if (reposPour !== scuf) { reposPour = scuf; scuf.sticksAuRepos = { android.os.SystemClock.uptimeMillis() - dernierMouvementStick >= 1000L } }
-    if (anticipationActive() && (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f) && t - dernierGarde > 2000L && fluxPlusRapide(fluxRapideN, fluxRapideMs, fluxEqN, fluxEqMs)) {
+    if (anticipationActive() && lienRapideUtile() && (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f) && t - dernierGarde > 2000L && fluxPlusRapide(fluxRapideN, fluxRapideMs, fluxEqN, fluxEqMs)) {
         dernierGarde = t; scuf.garderLienRapide(5000L)
     }
 }
