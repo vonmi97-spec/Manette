@@ -137,31 +137,44 @@ internal const val DIR_FENETRE = 4
 internal fun ajouterHistorique(h: String, confirme: Boolean): String = (h + if (confirme) "1" else "0").takeLast(DIR_FENETRE)
 internal fun directionTropAnnulee(h: String): Boolean = h.length >= DIR_FENETRE && h.count { it == '0' } >= 3
 
-internal fun MainActivity.directionEvitee(d: Int): Boolean =
-    reglageAutoActif() && directionTropAnnulee(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("antDir_${jeuAnticipation()}_$d", "") ?: "")
+/** 3.496 : contexte d'une direction, appris à part : au poste (L2 tenue) ou libre. */
+internal fun contexteDirection(l2: Boolean): String = if (l2) "L2" else "libre"
+/** Contexte noté au moment du coup anticipé (pour le bilan à la confirmation ou à l'annulation). */
+internal var contexteAnticipe = "libre"
+
+internal fun cleDirection(cle: String, ctx: String, d: Int) = "antDir_${cle}_${ctx}_$d"
+
+internal fun MainActivity.directionEvitee(d: Int, ctx: String): Boolean =
+    reglageAutoActif() && directionTropAnnulee(getSharedPreferences("etat", Context.MODE_PRIVATE).getString(cleDirection(jeuAnticipation(), ctx, d), "") ?: "")
+
+private fun nomContexte(ctx: String) = if (ctx == "L2") " avec L2 tenue" else ""
 
 internal fun MainActivity.noterDirection(d: Int, confirme: Boolean) {
     if (d < 0 || !reglageAutoActif()) return
-    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antDir_${jeuAnticipation()}_$d"
+    val ctx = contexteAnticipe
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = cleDirection(jeuAnticipation(), ctx, d)
     val avant = p.getString(k, "") ?: ""
     val apres = ajouterHistorique(avant, confirme)
     p.edit().putString(k, apres).apply()
-    if (directionTropAnnulee(apres) && !directionTropAnnulee(avant)) noterJournal("Réglage auto", "coup anticipé ${DIRECTIONS[d]} : 3 annulés sur 4", "direction plus anticipée", false)
+    if (directionTropAnnulee(apres) && !directionTropAnnulee(avant)) noterJournal("Réglage auto", "coup anticipé ${DIRECTIONS[d]}${nomContexte(ctx)} : 3 annulés sur 4", "direction plus anticipée", false)
 }
 
-/** Coup rapide confirmé dans une direction non anticipée : il compte pour la rouvrir (3 vrais coups de suite). */
-internal fun MainActivity.coupDansDirection(d: Int) {
+/** Coup rapide confirmé dans une direction non anticipée : il compte pour la rouvrir (3 vrais coups de suite), dans son contexte. */
+internal fun MainActivity.coupDansDirection(d: Int, l2: Boolean) {
     if (d < 0 || !reglageAutoActif()) return
-    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antDir_${jeuAnticipation()}_$d"
+    val ctx = contexteDirection(l2)
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = cleDirection(jeuAnticipation(), ctx, d)
     val h = p.getString(k, "") ?: ""
     if (!directionTropAnnulee(h)) return
     val apres = ajouterHistorique(h, true)
     p.edit().putString(k, apres).apply()
-    if (!directionTropAnnulee(apres)) noterJournal("Réglage auto", "coup rapide ${DIRECTIONS[d]} : vrais coups répétés", "direction de nouveau anticipée", false)
+    if (!directionTropAnnulee(apres)) noterJournal("Réglage auto", "coup rapide ${DIRECTIONS[d]}${nomContexte(ctx)} : vrais coups répétés", "direction de nouveau anticipée", false)
 }
 
 internal fun MainActivity.directionsEviteesTexte(cle: String): String {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    val l = (0..7).filter { directionTropAnnulee(p.getString("antDir_${cle}_$it", "") ?: "") }.map { DIRECTIONS[it] }
-    return if (l.isEmpty()) "" else "\nPas anticipé : ${l.joinToString(", ")}"
+    return listOf("libre" to "", "L2" to " (L2 tenue)").joinToString("") { (ctx, nom) ->
+        val l = (0..7).filter { directionTropAnnulee(p.getString(cleDirection(cle, ctx, it), "") ?: "") }.map { DIRECTIONS[it] }
+        if (l.isEmpty()) "" else "\nPas anticipé$nom : ${l.joinToString(", ")}"
+    }
 }

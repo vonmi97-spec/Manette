@@ -106,4 +106,11 @@ class JournalExportTest {
         assertEquals("0011", h)
         assertTrue("de nouveau anticipée", !directionTropAnnulee(h))
     }
+
+    @Test
+    fun lesDirectionsSApprennentAvecEtSansL2() {
+        assertEquals("L2", contexteDirection(true))
+        assertEquals("libre", contexteDirection(false))
+        assertTrue(cleDirection("nba2k26.nbashooteur", "L2", 1) != cleDirection("nba2k26.nbashooteur", "libre", 1))
+    }
 }

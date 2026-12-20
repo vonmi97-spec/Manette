@@ -299,7 +299,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             val confirme = coupPic[s] && maintenant - coupDepart[s] < coupGesteMs()
             if (anticipe[s] && !confirme) { noterBilan(false); annulerAnticipation(s, "coup anticipé annulé : pas de coup rapide") }
             // 3.489 : la direction finale corrige tout de suite une direction mal devinée (le coup rapide passe avant toute autre écriture)
-            if (confirme && s == 1 && !anticipe[s]) coupDansDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s])
+            if (confirme && s == 1 && !anticipe[s]) coupDansDirection(coupDiagonale[s].takeIf { it >= 4 } ?: coupSecteur[s], gachetteTenue[0])
             val bonneDirection = if (confirme && s == 1) confirmerAnticipation(s) else true
             anticipe[s] = false
             if (confirme) {
@@ -391,9 +391,10 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     coupSecteur[st] = secteurStick(dx, dy); coupDiagonale[st] = diagonaleStick(dx, dy)
     // 3.495 : une direction presque toujours annulée (geste tenu, comme le tir de 2K26 vers le bas) n'est plus anticipée
     val dirA = coupDiagonale[st].takeIf { it >= 4 } ?: coupSecteur[st]
-    if (dirA >= 0 && directionEvitee(dirA)) return
+    val ctxA = contexteDirection(gachetteTenue[0])
+    if (dirA >= 0 && directionEvitee(dirA, ctxA)) return
     val regle = regleCoup(prefs, pr, st) ?: return
-    anticipe[st] = true; anticipeA[st] = maintenant; anticipeRegle[st] = regle; anticipeDir[st] = dirA
+    anticipe[st] = true; anticipeA[st] = maintenant; anticipeRegle[st] = regle; anticipeDir[st] = dirA; contexteAnticipe = ctxA
     passeDroit = true
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
     demanderStick(st, regle, "coup rapide anticipé ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick droit".replace("  ", " "))
