@@ -180,6 +180,8 @@ internal fun MainActivity.applyLayers() {
         // Forme du stick : la plus ouverte entre celle du jeu actif et celles des couches allumées (0 cercle, 1 carré arrondi, 2 carré)
         val formeJeu = formeFinale(pr, side)
         for (code in LAYER_CODES) {
+            // 3.509 : le stick droit vient d'être écrit en direct (coup anticipé) : sa demande normale le remettra à jour
+            if (side == 1 && code in STICK_CODES && stickDroitDirect != null) continue
             val key = cfgKey(code, pr, side)
             val kind = if (code == 0x63 || code == 0x11 || code == 0x13) "stick" else "trig"
             val nZones = neutreS(pr, kind, "zones", side); val nAnti = neutreS(pr, kind, "anti", side)

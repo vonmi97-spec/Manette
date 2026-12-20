@@ -41,10 +41,19 @@ internal var passeDroit = false
 internal fun MainActivity.preparerLienRapide() {
     // 3.508 : branchement de la mesure d'arrivée du coup anticipé (une fois)
     if (scuf.surSuiviParti == null) scuf.surSuiviParti = { if (arriveeCoup == 0L && ecritureCoupDemandee) arriveeCoup = System.currentTimeMillis() }
+    if (scuf.surSuiviDebut == null) scuf.surSuiviDebut = { if (debutEnvoiCoup == 0L && ecritureCoupDemandee) debutEnvoiCoup = System.currentTimeMillis() }
+    // 3.509 : une fois, l'écriture sans réponse coupée à tort en 3.508 (fausses pertes) est remise
+    val pp = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    if (!pp.getBoolean("sansReponseRemis509", false)) { pp.edit().putBoolean("sansReponse", true).putBoolean("sansReponseRemis509", true).apply(); pertesSansReponse = 0 }
     if (scuf.ready && anticipationActive()) scuf.lienRapide()
 }
 
 /* ------------------------------------------------------------------ 3.508 ------------------------------------------------------------------ */
+
+/** 3.509 : étapes de l'écriture du coup anticipé (demande, sortie de la file, début de l'envoi). */
+internal var demandeCoup = 0L
+internal var sortieCoup = 0L
+internal var debutEnvoiCoup = 0L
 
 /** Arrivée du coup anticipé dans la manette : null déjà en place (rien à écrire), Long.MIN_VALUE pas partie avant le retour du stick, sinon avance sur le pic (négative = retard). */
 internal fun MainActivity.noterArrivee(v: Long?) {
@@ -56,6 +65,10 @@ internal fun MainActivity.noterArrivee(v: Long?) {
         v >= 0L -> { plus("antArrAvant"); plus("antArrAvantMs", v) }
         else -> { plus("antArrApres"); plus("antArrApresMs", -v) }
     }
+    // 3.509 : détail du temps entre la demande et l'envoi parti
+    if (v != null && v != Long.MIN_VALUE && demandeCoup > 0L && sortieCoup >= demandeCoup && debutEnvoiCoup >= sortieCoup && arriveeCoup >= debutEnvoiCoup) {
+        plus("antTpsNb"); plus("antTpsFile", sortieCoup - demandeCoup); plus("antTpsCalcul", debutEnvoiCoup - sortieCoup); plus("antTpsEnvoi", arriveeCoup - debutEnvoiCoup)
+    }
     ed.apply()
 }
 
@@ -63,7 +76,9 @@ internal fun arriveeTexte(p: android.content.SharedPreferences, k: String): Stri
     val av = p.getLong("antArrAvant_$k", 0L); val ap = p.getLong("antArrApres_$k", 0L); val pl = p.getLong("antArrPlace_$k", 0L); val ra = p.getLong("antArrRate_$k", 0L)
     if (av + ap + pl + ra == 0L) return ""
     val mav = if (av > 0) p.getLong("antArrAvantMs_$k", 0L) / av else 0L; val map = if (ap > 0) p.getLong("antArrApresMs_$k", 0L) / ap else 0L
-    return "\nÉcriture du coup : $av arrivées avant le pic (de $mav ms), $ap après (de $map ms), $pl déjà en place, $ra parties trop tard"
+    val tn = p.getLong("antTpsNb_$k", 0L)
+    val detail = if (tn > 0) "\nTemps de l'écriture : file ${p.getLong("antTpsFile_$k", 0L) / tn} ms, calcul ${p.getLong("antTpsCalcul_$k", 0L) / tn} ms, envoi ${p.getLong("antTpsEnvoi_$k", 0L) / tn} ms ($tn coups)" else ""
+    return "\nÉcriture du coup : $av arrivées avant le pic (de $mav ms), $ap après (de $map ms), $pl déjà en place, $ra parties trop tard" + detail
 }
 
 /** Règle que l'habitude écrirait dans le contexte présent (L2, R2 tenue, en déplacement), sinon null. */
@@ -212,6 +227,13 @@ internal fun MainActivity.retenirCoup(regle: String?, l2: Boolean, r2: Boolean, 
 }
 
 /** Gâchette prise : si l'habitude est nette, le coup rapide habituel est écrit tout de suite. */
+internal fun MainActivity.habitudeGachettePrete(s: Int): Boolean {
+    if (!anticipationActive()) return false
+    val prefs = prefsAnticipation()
+    if (!aUnCoupRapide(prefs, scufProfile, 1)) return false
+    return habitudeNette(lireComptes(prefs.getString("habit_${jeuEnCours()}_${if (s == 0) "L2" else "R2"}", null))) != null
+}
+
 internal fun MainActivity.predireHabitude(s: Int) {
     if (!anticipationActive()) return
     val prefs = prefsAnticipation(); val pr = scufProfile
@@ -391,6 +413,20 @@ internal fun techniqueUnique(coupsDir: List<String?>, coup: String?): String? {
 }
 
 internal fun MainActivity.armementActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("armement", true)
+internal fun MainActivity.armementSurContexteActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("armementContexte", true)
+
+/** Même objectif (précis, équilibré, vif) pour deux réglages du stick droit. */
+internal fun MainActivity.memeObjectif(a: String, b: String): Boolean {
+    val ra = regleStickDe(a, 1) ?: return false; val rb = regleStickDe(b, 1) ?: return false
+    return ra.action == rb.action
+}
+
+/** 3.509 : réglage armé à écrire à la place d'une règle du stick gauche (poussé, relâché) pour le stick droit au repos, sinon null. */
+internal fun MainActivity.armementSur(regle: String): String? {
+    if (!armementSurContexteActif() || stickAmplitude[1] >= 0.2f || coupActif[1] || anticipe[1]) return null
+    val r = regleArmement() ?: return null
+    return if (r != regle && memeObjectif(regle, r)) r else null
+}
 
 internal fun MainActivity.regleArmement(): String? {
     if (!anticipationActive() || !armementActif() || gachetteTenue[1]) return null
@@ -420,7 +456,7 @@ internal fun directionDominante(n: List<Int>): Int? {
 }
 
 /** 3.506 : départ assez vif pour passer le seuil dans la moitié du délai, annoncé dès 25 % (fonction pure, testée). */
-internal fun departParVitesse(a: Float, vitesseParMs: Float, seuil: Float, delaiMs: Long): Boolean = a >= 0.25f && vitesseParMs * delaiMs >= 2f * seuil
+internal fun departParVitesse(a: Float, vitesseParMs: Float, seuil: Float, delaiMs: Long, facteur: Float = 2f): Boolean = a >= 0.25f && vitesseParMs * delaiMs >= facteur * seuil
 
 /** 3.506 : geste anticipé qui est allé presque au seuil (à 15 points près, au moins 60 %) et revenu dans la durée du geste (fonction pure, testée). */
 internal fun gestePresqueArrive(pic: Float, seuil: Float, dureeMs: Long, gesteMs: Long): Boolean = pic >= 0.6f && pic < seuil && pic >= seuil - 0.15f && dureeMs < gesteMs
@@ -457,8 +493,12 @@ internal fun MainActivity.noterVite(s: Int, ok: Boolean) {
  * 3.507 : réglages appris par pack (départ vif, direction habituelle, mi-course anticipée) : 10 derniers essais, « 1 » bon, « 0 » raté.
  * Coupé à partir de 5 ratés sur 10, rouvert quand les essais redeviennent bons (ils sont jugés même quand le réglage ne sert pas, sauf la mi-course).
  */
-internal fun MainActivity.reglageAppris(nom: String): Boolean =
-    !reglageAutoActif() || !viteTropAnnulee(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("${nom}_${jeuAnticipation()}", "") ?: "")
+internal fun MainActivity.reglageAppris(nom: String, fenetre: Int = VITE_FENETRE): Boolean =
+    !reglageAutoActif() || !tropRate(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("${nom}_${jeuAnticipation()}", "") ?: "", fenetre)
+
+/** Au moins la moitié de ratés sur les [n] derniers essais (fonction pure, testée). */
+internal fun tropRate(h: String, n: Int): Boolean { val d = h.takeLast(n); return d.length >= n && d.count { it == '0' } * 2 >= n }
+private val FENETRES_APPRIS = mapOf("antVif" to 6)
 
 private val NOMS_APPRIS = mapOf("antVif" to "départ vif", "antHab" to "direction habituelle", "antPre" to "pré-départ", "antMi_0" to "L2 à mi-course anticipée", "antMi_1" to "R2 à mi-course anticipée")
 
@@ -468,8 +508,9 @@ internal fun MainActivity.noterAppris(nom: String, ok: Boolean) {
     val avant = p.getString(k, "") ?: ""; val apres = ajouterVite(avant, ok)
     p.edit().putString(k, apres).apply()
     val n = NOMS_APPRIS[nom] ?: nom
-    if (viteTropAnnulee(apres) && !viteTropAnnulee(avant)) noterJournal("Réglage auto", "$n : ${apres.count { it == '0' }} ratés sur $VITE_FENETRE", "coupé pour ce pack", false)
-    if (!viteTropAnnulee(apres) && viteTropAnnulee(avant)) noterJournal("Réglage auto", "$n : de nouveau juste", "remis pour ce pack", false)
+    val f = FENETRES_APPRIS[nom] ?: VITE_FENETRE
+    if (tropRate(apres, f) && !tropRate(avant, f)) noterJournal("Réglage auto", "$n : ${apres.takeLast(f).count { it == '0' }} ratés sur $f", "coupé pour ce pack", false)
+    if (!tropRate(apres, f) && tropRate(avant, f)) noterJournal("Réglage auto", "$n : de nouveau juste", "remis pour ce pack", false)
 }
 
 /*
@@ -541,7 +582,10 @@ internal fun MainActivity.planifierArmement() {
         val v = p.getString("valeurStick_${pr}_1", null)
         // 3.506 : avec L2 tenue, la base est la règle « L2 tenue » ; un armement précédent peut être remplacé
         val base = if (gachetteTenue[0]) p.getString("sTient_${pr}_0_1", null) ?: p.getString("sRetour_${pr}_1", null) else p.getString("sRetour_${pr}_1", null)
-        if (v == r || (v != null && v != base && v != dernierArme)) return@postDelayed
+        // 3.509 : aussi par-dessus une règle du stick gauche (poussé, relâché, gâchette lâchée) de même objectif
+        val contexte = listOfNotNull(p.getString("sPousse_${pr}_1", null), p.getString("sRepos_${pr}_1", null), p.getString("sRelache_${pr}_0_1", null), p.getString("sRelache_${pr}_1_1", null))
+        val surContexte = v != null && armementSurContexteActif() && v in contexte && memeObjectif(v, r)
+        if (v == r || (v != null && v != base && v != dernierArme && !surContexte)) return@postDelayed
         dernierArme = r
         passeDroit = true
         demanderStick(1, r, "armement${if (gachetteTenue[0]) " avec L2" else ""} : coup rapide prêt")

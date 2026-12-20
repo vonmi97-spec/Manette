@@ -213,3 +213,29 @@ class Version508Test {
         assertFalse(estPrioritaire("tenue de L2"))
     }
 }
+
+class Version509Test {
+    @Test
+    fun unGesteQuiRalentitEstUnTirTenu() {
+        assertTrue(gesteQuiRalentit(0.5f, 0.002f, 0.006f))
+        assertFalse("accélère", gesteQuiRalentit(0.5f, 0.007f, 0.006f))
+        assertFalse("déjà loin", gesteQuiRalentit(0.8f, 0.002f, 0.006f))
+        assertFalse("première mesure", gesteQuiRalentit(0.5f, 0.002f, 0f))
+    }
+
+    @Test
+    fun leDepartVifSeJugeSurSixEssais() {
+        assertTrue(tropRate("111000", 6))
+        assertFalse(tropRate("11100", 6))
+        assertFalse(tropRate("1110001111", 6))
+        assertTrue(departParVitesse(0.3f, 0.01f, 0.4f, 120L, 3f))
+        assertFalse(departParVitesse(0.3f, 0.008f, 0.4f, 120L, 3f))
+    }
+
+    @Test
+    fun lesReglesDuStickVoisinAttendentQuatreDixiemes() {
+        assertEquals(400L, STICK_AUTRE_MS)
+        assertTrue("nba2k26.nbashooteur" in PACKS_TIR_TENU && "nba2k26.nbameneur" !in PACKS_TIR_TENU)
+        assertEquals(setOf(0x63, 0x11, 0x13), STICK_CODES)
+    }
+}

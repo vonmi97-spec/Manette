@@ -184,6 +184,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(label("⏱️ Tempo du coup rapide (tous les jeux)"))
     v.add(switchRow("Coup anticipé : le réglage du coup rapide arrive pendant le geste, dès que le stick droit part vite (sinon il arrive après)", anticipationActive()) { c -> prefs.edit().putBoolean("coupAnticipe", c).apply() })
     v.add(switchRow("Armement : quand les 8 coups rapides mènent à la même technique, elle est en place d'avance au repos (aucune attente au moment du coup)", armementActif()) { c -> prefs.edit().putBoolean("armement", c).apply() })
+    v.add(switchRow("Armement aussi par-dessus les règles du stick gauche (poussé, relâché) quand elles ont le même objectif : le coup est prêt même en dribble", armementSurContexteActif()) { c -> prefs.edit().putBoolean("armementContexte", c).apply() })
     v.add(switchRow("Écriture sans réponse : les gestes anticipés partent sans attendre l'accusé de la manette (relus ensuite, coupé tout seul après 3 pertes)", ecritureSansReponseActive()) { c -> prefs.edit().putBoolean("sansReponse", c).apply(); if (c) pertesSansReponse = 0 })
     v.add(switchRow("Bord du coup : au-delà de 80 %, la base du stick droit prend la sensibilité du coup rapide le plus joué (le pic du geste est juste même sans écriture)", bordCoupActif()) { c -> prefs.edit().putBoolean("bordCoup", c).apply() })
     for (i in TEMPO_COUP.indices) {
@@ -392,6 +393,11 @@ private val traiteDepart = LongArray(2)
 private val traiteMax = FloatArray(2)
 /** 3.506 : vitesse du stick (amplitude et instant de la mesure précédente), correction en vol, gain mesuré, gâchettes au moment de l'anticipation. */
 private val prevAmp = FloatArray(2)
+private val vitessePrec = FloatArray(2)
+/** 3.509 : packs où les tirs se font en tenant le stick : départ vif plus exigeant, et un geste qui ralentit n'est pas annoncé. */
+internal val PACKS_TIR_TENU = setOf("nba2k26.nbashooteur", "nba2k26.nbafinisseur", "nba2k26.nbashooteurfeinte")
+/** Le geste ralentit nettement avant 70 % : c'est un stick qu'on pousse pour le tenir, pas un coup rapide (fonction pure, testée). */
+internal fun gesteQuiRalentit(a: Float, vitesse: Float, vitesseAvant: Float): Boolean = a < 0.7f && vitesseAvant > 0f && vitesse < 0.7f * vitesseAvant
 private val prevTemps = LongArray(2)
 private val volCandidat = intArrayOf(-1, -1)
 private val volFois = IntArray(2)
@@ -451,6 +457,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     // 3.506 : vitesse du stick en amplitude par milliseconde depuis la mesure précédente
     val vitesse = if (prevTemps[st] > 0L && maintenant > prevTemps[st]) (a - prevAmp[st]) / (maintenant - prevTemps[st]) else 0f
     prevAmp[st] = a; prevTemps[st] = maintenant
+    val vitesseAvant = vitessePrec[st]; vitessePrec[st] = if (a < 0.2f) 0f else vitesse
     if (a < 0.2f) {
         if (departRepos[st] != 0L) { dernierMontee[st] = if (passe40[st] != 0L) passe40[st] - departRepos[st] else -1L; planifierArmement() }
         departRepos[st] = 0L; passe40[st] = 0L
@@ -481,9 +488,13 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     // 3.502 : seuil par direction : on regarde d'abord si le départ est assez rapide pour le plus bas des seuils possibles
     // 3.506 : ou si le stick part si vite qu'il passera ce seuil dans la moitié du délai (annoncé dès 25 %)
     val dansDelai = departRepos[st] != 0L && maintenant - departRepos[st] <= delaiAnticipation()
-    val vifPossible = dansDelai && departParVitesse(a, vitesse, ANTICIP_SEUIL_MIN, delaiAnticipation())
+    val jeuPack = jeuAnticipation()
+    // 3.509 : en 2K26, un geste qui ralentit avant 70 % est un tir tenu : pas d'annonce (on attend la mesure suivante)
+    if (jeuPack.startsWith("nba2k26") && gesteQuiRalentit(a, vitesse, vitesseAvant)) return
+    val facteurVif = if (jeuPack in PACKS_TIR_TENU) 3f else 2f
+    val vifPossible = dansDelai && departParVitesse(a, vitesse, ANTICIP_SEUIL_MIN, delaiAnticipation(), facteurVif)
     if (vifPossible && !departRapide(a, departRepos[st], maintenant, ANTICIP_SEUIL_MIN, delaiAnticipation())) vifVu[st] = true
-    val vifPermis = vifPossible && reglageAppris("antVif")
+    val vifPermis = vifPossible && reglageAppris("antVif", 6)
     if (!departRapide(a, departRepos[st], maintenant, ANTICIP_SEUIL_MIN, delaiAnticipation()) && !vifPermis) return
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
@@ -503,7 +514,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     // 3.495 : une direction presque toujours annulée (geste tenu, comme le tir de 2K26 vers le bas) n'est plus anticipée
     val dirA = diagA.takeIf { it >= 4 } ?: secteurA
     val parVitesse = !departRapide(a, departRepos[st], maintenant, seuilDirection(dirA), delaiAnticipation())
-    if (parVitesse && !(reglageAppris("antVif") && dansDelai && departParVitesse(a, vitesse, seuilDirection(dirA), delaiAnticipation()))) return
+    if (parVitesse && !(reglageAppris("antVif", 6) && dansDelai && departParVitesse(a, vitesse, seuilDirection(dirA), delaiAnticipation(), facteurVif))) return
     if (dirA >= 0 && directionEvitee(dirA, ctxA)) return
     val secteurAvant = coupSecteur[st]; val diagAvant = coupDiagonale[st]
     coupSecteur[st] = secteurA; coupDiagonale[st] = diagA
@@ -513,12 +524,15 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     // 3.501 / 3.506 : la règle de ce coup est déjà armée sur le stick : rien à écrire
     if (regle == null || (estArme() && regle == regleArmement())) { coupSecteur[st] = secteurAvant; coupDiagonale[st] = diagAvant; return }
     anticipe[st] = true; anticipeA[st] = maintenant; anticipeRegle[st] = regle; anticipeDir[st] = dirA; contexteAnticipe = ctxA
-    arriveeCoup = 0L; ecritureCoupDemandee = false; picA[st] = 0L
+    arriveeCoup = 0L; ecritureCoupDemandee = false; picA[st] = 0L; demandeCoup = maintenant; sortieCoup = 0L; debutEnvoiCoup = 0L
     anticipeMax[st] = a; anticipeCroit[st] = maintenant
     volCandidat[st] = -1; volFois[st] = 0; corrigeEnVol[st] = false; gainMesure[st] = false
     gachettesAnticipe[0] = gachetteTenue[0]; gachettesAnticipe[1] = gachetteTenue[1]
     passeDroit = true
     val sens = coupDiagonale[st].takeIf { it >= 4 && prefs.contains("sCoupDir_${pr}_${it}_$st") } ?: coupSecteur[st]
+    // 3.509 : écriture directe si les trames de ce réglage sont prêtes (la demande ci-dessous met ensuite l'appli à jour, sans rien renvoyer)
+    ecritureCoupDemandee = true; sortieCoup = maintenant
+    if (!ecrireDirect(regle)) { ecritureCoupDemandee = false; sortieCoup = 0L }
     demanderStick(st, regle, "coup rapide anticipé ${sens.takeIf { it >= 0 }?.let { DIRECTIONS[it] + " " } ?: ""}sur le stick droit${if (parVitesse) " (départ vif)" else ""}".replace("  ", " "))
 }
 
@@ -543,6 +557,7 @@ private fun MainActivity.corrigerEnVol(st: Int, x: Float, y: Float) {
     if (regle == anticipeRegle[st]) return
     anticipeRegle[st] = regle
     passeDroit = true
+    ecrireDirect(regle)
     demanderStick(st, regle, "coup anticipé corrigé en vol : ${DIRECTIONS[d]}")
 }
 private fun maintenant() = System.currentTimeMillis()
@@ -568,7 +583,8 @@ private fun MainActivity.etatConfirmation(st: Int): Int {
             val avant = delaiAnticipation()
             if (ms != avant) {
                 getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putLong("anticipMs_${jeuAnticipation()}", ms).apply()
-                noterJournal("Réglage auto", "coup anticipé appris en jouant", "délai ${enSecondes(avant.toInt())} → ${enSecondes(ms.toInt())}", false)
+                // 3.509 : noté seulement si la valeur affichée change
+                if (enSecondes(avant.toInt()) != enSecondes(ms.toInt())) noterJournal("Réglage auto", "coup anticipé appris en jouant", "délai ${enSecondes(avant.toInt())} → ${enSecondes(ms.toInt())}", false)
             }
         }
     }
@@ -771,7 +787,9 @@ private fun MainActivity.envoyerReglesTenue(s: Int) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
     reglesTenueEnvoyees[s] = true
     prefs.getString("tient_${pr}_$s", null)?.let { demanderAction(1 - s, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
-    for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
+    // 3.509 : si l'habitude de cette gâchette prévoit le coup, elle passe d'abord : la règle « tenue » du stick droit ne l'écrase plus
+    val habitude = habitudeGachettePrete(s)
+    for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { if (!(st == 1 && habitude)) demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
     predireHabitude(s)
     planifierArmement()   // 3.506 : armement avec L2 tenue
 }
@@ -918,6 +936,19 @@ private fun MainActivity.gachettesPlusTard(src: Int, tout: Boolean, action: () -
     main.postDelayed({ if (jeton == jetonGachetteStick[src]) action() }, GACHETTE_STICK_MS)
 }
 
+/*
+ * 3.509 : les règles d'un stick qui suivent l'autre stick (poussé, relâché) attendent que son état tienne 0,4 s en tout (délai de détection compris).
+ * Un nouvel état annule ce qui attendait : les allers-retours rapides n'écrivent plus rien. F1 garde l'effet immédiat.
+ */
+internal const val STICK_AUTRE_MS = 400L
+private val jetonStickAutre = IntArray(2)
+private fun MainActivity.sticksPlusTard(src: Int, dejaAttendu: Long, action: () -> Unit) {
+    val jeton = ++jetonStickAutre[src]
+    val reste = if (estF1()) 0L else (STICK_AUTRE_MS - dejaAttendu).coerceAtLeast(0L)
+    if (reste == 0L) { action(); return }
+    main.postDelayed({ if (jeton == jetonStickAutre[src]) action() }, reste)
+}
+
 private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
@@ -939,11 +970,11 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
         autreStickDepuis[src] = 0L
         autreStickPousse[src] = !autreStickPousse[src]
         if (autreStickPousse[src]) {
-            if (!(cible == 1 && coupEnCours())) prefs.getString("sPousse_${pr}_$cible", null)?.let { demanderStick(cible, it, "stick $nom poussé") }
+            sticksPlusTard(src, attente) { if (!(cible == 1 && coupEnCours())) prefs.getString("sPousse_${pr}_$cible", null)?.let { r -> val arme = if (cible == 1) armementSur(r) else null; demanderStick(cible, arme ?: r, if (arme != null) "armement : coup rapide prêt (stick $nom poussé)" else "stick $nom poussé") } }
             if (src == 0) predireDeplacement()
             gachettesPlusTard(src, estF1()) { for (c in 0..1) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { if (!(gachetteTenue[1 - c] && prefs.contains("tient_${pr}_${1 - c}"))) demanderAction(c, gachetteGardee(c) ?: it, "stick $nom poussé") } }
         } else {
-            if (!(cible == 1 && coupEnCours())) prefs.getString("sRepos_${pr}_$cible", null)?.let { rep -> demanderStick(cible, regleEncoreTenue(cible) ?: rep, "stick $nom relâché") }
+            sticksPlusTard(src, attente) { if (!(cible == 1 && coupEnCours())) prefs.getString("sRepos_${pr}_$cible", null)?.let { rep -> val r = regleEncoreTenue(cible) ?: rep; val arme = if (cible == 1) armementSur(r) else null; demanderStick(cible, arme ?: r, if (arme != null) "armement : coup rapide prêt (stick $nom relâché)" else "stick $nom relâché") } }
             gachettesPlusTard(src, estF1()) { for (c in 0..1) prefs.getString("gRepos_${pr}_${src}_$c", null)?.let { rep -> demanderAction(c, gachetteGardee(c) ?: rep, "stick $nom relâché") } }
         }
     }
@@ -1011,7 +1042,9 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     if (!sansEcriture) {
         saveState(); verifSilencieuse = true
         ecritureMinimale = raison != null
-        try { applyLayers() } finally { ecritureMinimale = false }
+        if (side == 1) stickDroitDirect = null
+        if (side == 1 && raison != null && jeu != null) commencerCapture(cleStick(jeu.id, reglage))
+        try { applyLayers() } finally { ecritureMinimale = false; finirCapture() }
     }
     dernierChangementStick = "${if (side == 0) "stick gauche" else "stick droit"} → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "") + (capuchonHauteur(pr, side)?.let { " [stick $it]" } ?: "")
     if (jeu != null && raison == null) setStreams(modeFor(currentTab))
@@ -1077,6 +1110,7 @@ internal fun MainActivity.appliquerVoulues() {
     // Une seule écriture à la fois : le premier changement qui a quelque chose à faire part, les autres attendent le prochain créneau, dans l'ordre
     while (true) {
         val d = fileAuto.prendre() ?: return
+        if (d.stick && d.side == 1) stickDroitDirect = null   // 3.509 : la demande normale reprend la main sur le stick droit
         val pr = scufProfile
         if (d.stick) {
             val rg = regleStickDe(d.id, d.side)
@@ -1093,7 +1127,7 @@ internal fun MainActivity.appliquerVoulues() {
             noterJournal(if (d.side == 0) "Stick gauche" else "Stick droit", d.raison, rg.reglage?.nom ?: rg.action, true)
             // 3.507 : aussi l'armement, la correction en vol, la rotation anticipée et le rythme (aucune relecture après l'envoi)
             ecritureEclair = RAISONS_ECLAIR.any { d.raison.startsWith(it) }
-            if (d.side == 1 && d.raison.startsWith("coup rapide anticipé")) ecritureCoupDemandee = true
+            if (d.side == 1 && d.raison.startsWith("coup rapide anticipé") && sortieCoup == 0L) { ecritureCoupDemandee = true; sortieCoup = System.currentTimeMillis() }
             try { actionStickAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id) } finally { ecritureEclair = false }
         } else {
             val rg = regleGachetteDe(d.id, d.side)

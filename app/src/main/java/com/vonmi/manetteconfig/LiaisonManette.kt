@@ -151,13 +151,16 @@ internal fun MainActivity.sendCurve(read: Int, side: Int, pts: List<Pair<Int, In
     val cle = cfgKey(read, scufProfile, side)
     val attendu = byteArrayOf(pts.size.toByte()) + ByteArray(pts.size * 2) { i -> (if (i % 2 == 0) pts[i / 2].first else pts[i / 2].second).toByte() }
     verifyExpect[cle] = attendu
+    val args = mutableListOf(scufProfile, side, pts.size)
+    pts.forEach { args.add(it.first); args.add(it.second) }
+    val trame = ScufProtocol.read(read + 1, *args.toIntArray())
+    capturer(cle, side, read, attendu, trame)
     if (dejaEnPlace(cle, attendu)) return
     envoiMs[cle] = System.currentTimeMillis()
     dernierEnvoi[cle] = attendu.copyOf()
-    val args = mutableListOf(scufProfile, side, pts.size)
-    pts.forEach { args.add(it.first); args.add(it.second) }
+    attenteVerif.remove(cle)   // 3.509 : une écriture plus récente annule la relecture en attente (fausses pertes en 3.508)
     val sr = envoiSansReponse()
-    scuf.send(ScufProtocol.read(read + 1, *args.toIntArray()), sansReponse = sr, suivi = ecritureEclair && side == 1)
+    scuf.send(trame, sansReponse = sr, suivi = ecritureEclair && side == 1)
     if (sr) verifierPlusTard(cle, read, side, attendu)
     if (!ecritureEclair) scuf.send(ScufProtocol.read(read, scufProfile, side))   // 3.491 : coup anticipé, pas de relecture
 }
@@ -168,12 +171,15 @@ internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
     // La mémoire des zones suit ce qui est envoyé (préréglages compris), sinon la remise automatique l'annulerait
     if ((read == 0x11 || read == 0x15) && data.size >= 4) getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
         .putString(cleZone(scufProfile, read, side), (0..3).joinToString(",") { (data[it].toInt() and 0xFF).toString() }).apply()
+    val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
+    val trame = ScufProtocol.read(read + 1, *args)
+    capturer(cle, side, read, data, trame)
     if (dejaEnPlace(cle, data)) return
     envoiMs[cle] = System.currentTimeMillis()
     dernierEnvoi[cle] = data.copyOf()
-    val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
+    attenteVerif.remove(cle)
     val sr = envoiSansReponse()
-    scuf.send(ScufProtocol.read(read + 1, *args), sansReponse = sr, suivi = ecritureEclair && side == 1)
+    scuf.send(trame, sansReponse = sr, suivi = ecritureEclair && side == 1)
     if (sr) verifierPlusTard(cle, read, side, data)
     if (!ecritureEclair) scuf.send(ScufProtocol.read(read, scufProfile, side))
 }
@@ -183,10 +189,60 @@ internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
  * Chaque bloc envoyé ainsi est relu 0,8 s plus tard, quand le stick droit est au repos ; s'il n'est pas arrivé, il sera renvoyé au prochain changement,
  * et après 3 pertes l'écriture sans réponse est coupée (le journal le note).
  */
+/*
+ * 3.509 : trames prêtes. Quand un réglage du stick droit est écrit par un changement automatique, les blocs calculés pour ce stick
+ * (courbe, zones, forme) sont gardés pour ce réglage et ce profil. Le coup anticipé suivant les envoie tels quels (écriture directe),
+ * sans passer par la file ni recalculer tous les blocs ; la demande normale suit et met l'appli à jour (rien n'est renvoyé).
+ * Oubliées à chaque relecture de la manette et à chaque pack appliqué.
+ */
+internal class TramePrete(val cle: String, val attendu: ByteArray, val trame: ByteArray)
+internal val tramesPretes = HashMap<String, List<TramePrete>>()
+internal var captureCoup: String? = null
+private val captureListe = ArrayList<TramePrete>()
+/** Réglage du stick droit écrit directement, en attente de sa demande normale : les autres écritures ne touchent pas à ce stick. */
+internal var stickDroitDirect: String? = null
+
+private fun capturer(cle: String, side: Int, read: Int, attendu: ByteArray, trame: ByteArray) {
+    if (captureCoup != null && side == 1 && read in STICK_CODES) captureListe.add(TramePrete(cle, attendu.copyOf(), trame))
+}
+internal val STICK_CODES = setOf(0x63, 0x11, 0x13)
+
+internal fun commencerCapture(regle: String) { captureCoup = regle; captureListe.clear() }
+internal fun MainActivity.finirCapture() {
+    val r = captureCoup ?: return
+    captureCoup = null
+    if (captureListe.isNotEmpty()) tramesPretes["$r@$scufProfile"] = captureListe.toList()
+    captureListe.clear()
+}
+
+/** Écriture directe d'un réglage du stick droit dont les trames sont prêtes : vrai si elle a eu lieu (ou si tout était déjà en place). */
+internal fun MainActivity.ecrireDirect(regle: String): Boolean {
+    if (!scuf.ready) return false
+    val l = tramesPretes["$regle@$scufProfile"] ?: return false
+    val sr = ecritureSansReponseActive() && scuf.sansReponsePossible()
+    var envoye = false
+    for (t in l) {
+        if (dejaEnvoye(dernierEnvoi[t.cle], t.attendu)) continue
+        dernierEnvoi[t.cle] = t.attendu.copyOf(); envoiMs[t.cle] = System.currentTimeMillis(); attenteVerif.remove(t.cle)
+        scuf.send(t.trame, sansReponse = sr, suivi = true); envoye = true
+        if (sr) verifierPlusTardPublic(t.cle, t.attendu)
+    }
+    stickDroitDirect = regle
+    // Garde-fou : la demande normale suit tout de suite ; si elle ne passait pas, le stick droit est rendu aux autres écritures après 0,6 s
+    main.postDelayed({ if (stickDroitDirect == regle) stickDroitDirect = null }, 600L)
+    if (!envoye) ecritureCoupDemandee = false
+    return true
+}
+
 internal fun MainActivity.ecritureSansReponseActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("sansReponse", true)
 private fun MainActivity.envoiSansReponse(): Boolean = ecritureEclair && ecritureSansReponseActive() && scuf.sansReponsePossible()
 internal val attenteVerif = HashMap<String, ByteArray>()
 internal var pertesSansReponse = 0
+
+internal fun MainActivity.verifierPlusTardPublic(cle: String, attendu: ByteArray) {
+    val parts = cle.split(":"); if (parts.size != 3) return
+    verifierPlusTard(cle, parts[0].toInt(), parts[2].toInt(), attendu)
+}
 
 private fun MainActivity.verifierPlusTard(cle: String, read: Int, side: Int, attendu: ByteArray, essai: Int = 0) {
     attenteVerif[cle] = attendu.copyOf()
@@ -366,7 +422,7 @@ internal fun MainActivity.cfgKey(code: Int, profile: Int, side: Int) = "$code:$p
 internal fun MainActivity.readConfig(profile: Int) {
     // 3.455 : à chaque relecture, l'empreinte du dernier réglage écrit est oubliée (la manette a pu changer ailleurs) : le prochain changement s'écrit
     getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).edit().apply { for (s in 0..1) remove("sigStick_${profile}_$s").remove("sigGachette_${profile}_$s") }.apply()
-    dernierEnvoi.clear()
+    dernierEnvoi.clear(); tramesPretes.clear(); attenteVerif.clear()
     scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD))
     scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
     scuf.send(ScufProtocol.readRemap(profile))

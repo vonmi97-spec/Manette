@@ -246,6 +246,11 @@ object ScufProtocol {
 }
 
 @SuppressLint("MissingPermission")
+/** 3.509 : mesures de la liaison, gardées pendant toute la vie de l'appli. */
+object MesuresLiaison {
+    var tramesRapide = 0; var msRapide = 0L; var tramesEquilibre = 0; var msEquilibre = 0L; var tramesSansReponse = 0; var msSansReponse = 0L
+}
+
 class ScufBle(private val ctx: Context, var listener: Listener?) {
 
     interface Listener {
@@ -377,8 +382,12 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private var lotMs = 0L
 
     /** Envois mesurés depuis le dernier effacement du journal : nombre et durée totale, lien rapide ou équilibré. */
-    var tramesRapide = 0; var msRapide = 0L; var tramesEquilibre = 0; var msEquilibre = 0L
-    fun effacerMesures() { tramesRapide = 0; msRapide = 0L; tramesEquilibre = 0; msEquilibre = 0L }
+    // 3.509 : compteurs gardés hors de la liaison (ils survivaient mal quand l'écran de l'appli était recréé)
+    var tramesRapide by MesuresLiaison::tramesRapide
+    var msRapide by MesuresLiaison::msRapide
+    var tramesEquilibre by MesuresLiaison::tramesEquilibre
+    var msEquilibre by MesuresLiaison::msEquilibre
+    fun effacerMesures() { tramesRapide = 0; msRapide = 0L; tramesEquilibre = 0; msEquilibre = 0L; tramesSansReponse = 0; msSansReponse = 0L }
 
     private fun mesurerTrame() {
         if (debutTrame > 0L) {
@@ -403,7 +412,9 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private var enCours: ByteArray? = null
     private var enCoursSansRep = false
     var surSuiviParti: (() -> Unit)? = null
-    var tramesSansReponse = 0; var msSansReponse = 0L
+    var surSuiviDebut: (() -> Unit)? = null
+    var tramesSansReponse by MesuresLiaison::tramesSansReponse
+    var msSansReponse by MesuresLiaison::msSansReponse
     /** Vrai si la caractéristique d'écriture accepte l'écriture sans réponse. */
     fun sansReponsePossible(): Boolean = writeChar?.let { (it.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0 } == true
 
@@ -475,6 +486,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         ScufProtocol.parse(f)?.let { synchronized(awaiting) { awaiting.add(it.second); if (awaiting.size > 50) awaiting.removeAt(0) } }
         log("→ " + describe(f))
         enCours = f
+        if (f in suivis) surSuiviDebut?.invoke()
         enCoursSansRep = sansRep.remove(f) && (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
         val type = if (enCoursSansRep) BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         val ok = if (Build.VERSION.SDK_INT >= 33) {
