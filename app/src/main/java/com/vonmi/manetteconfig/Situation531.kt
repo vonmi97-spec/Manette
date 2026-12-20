@@ -114,14 +114,16 @@ internal fun MainActivity.decalageTir(): Int = if (modePrudent()) 0 else getShar
 
 /**
  * Haut de courbe décalé (fonction pure, testée). k > 0 : sortie à 100 % dès (100 − 5k) % d'entrée (le relâchement est vu plus tard) ;
- * k < 0 : les points du haut (sauf le dernier) baissent de 5|k| points (le relâchement est vu plus tôt). Jamais décroissante.
+ * k < 0 : les points du haut (sauf le dernier) restent au niveau du point d'avant (le relâchement est vu plus tôt). Jamais décroissante.
  */
 internal fun hautDecale(pts: List<Pair<Int, Int>>, k: Int): List<Pair<Int, Int>> {
     if (k == 0) return pts
     val s = pts.sortedBy { it.first }; val seuil = 100 - 5 * kotlin.math.abs(k)
+    // plus tôt : les points du haut (sauf le dernier) restent au niveau du point d'avant, la sortie ne monte qu'au dernier segment
+    val palier = s.lastOrNull { it.first < seuil }?.second ?: 0
     var prec = 0
     return s.mapIndexed { i, (x, y) ->
-        val yy = when { k > 0 && x >= seuil -> 100; k < 0 && x >= seuil && i < s.size - 1 -> (y - 5 * -k).coerceAtLeast(0); else -> y }
+        val yy = when { k > 0 && x >= seuil -> 100; k < 0 && x >= seuil && i < s.size - 1 -> minOf(y, palier); else -> y }
         val m = maxOf(yy, prec); prec = m; x to m
     }
 }

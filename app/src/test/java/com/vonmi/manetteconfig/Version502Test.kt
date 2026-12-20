@@ -457,7 +457,7 @@ class Version531Test {
         val tard = hautDecale(c, 2)
         assertEquals(100, tard[9].second); assertEquals(72, tard[8].second)
         val tot = hautDecale(c, -2)
-        assertEquals(76, tot[9].second); assertEquals(90, tot[10].second)
+        assertEquals(72, tot[9].second); assertEquals(90, tot[10].second)
         for (l in listOf(tard, tot)) for (i in 1 until l.size) assertTrue(l[i].second >= l[i - 1].second)
     }
 }
