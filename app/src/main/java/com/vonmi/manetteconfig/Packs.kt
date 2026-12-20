@@ -158,6 +158,13 @@ internal fun MainActivity.packDefense2k26UneFois() {
 }
 
 /** Une fois : le pack Tirs devient le pack de FC 24 sur chaque profil, même si un autre y avait été choisi avant (voir packParDefaut). */
+/** 3.493 : une fois, l'écart maximum du double coup revient à 0,4 s (à 0,2 s, aucun double coup n'était reconnu). */
+internal fun MainActivity.doubleCoupRemisUneFois() {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    if (prefs.getBoolean("doubleCoup400", false)) return
+    prefs.edit().putInt("coupDoubleMs", 400).putBoolean("doubleCoup400", true).apply()
+}
+
 internal fun MainActivity.packTirsFc24UneFois() {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     // 3.478 : packs par poste (Attaquant, Milieu, Défenseur) à la place de Dribble, Gestes techniques et Tirs : les anciens choix sont oubliés

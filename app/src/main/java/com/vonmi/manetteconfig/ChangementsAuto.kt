@@ -97,6 +97,13 @@ internal fun sortieFond(amplitude: Float, sousDepuis: Long, maintenant: Long): B
     amplitude < FOND_SORTIE && sousDepuis != 0L && maintenant - sousDepuis >= FOND_SORTIE_MS
 internal var deuxSticksPousses = false
 
+/** 3.493 : un coup rapide, un coup anticipé ou une rotation est en cours au stick droit ; les autres règles de ce stick (à fond, direction, autre stick poussé,
+ *  deux sticks) attendent qu'il soit fini : une seule écriture par geste. */
+internal fun coupEnCours(): Boolean = coupActif[1] || anticipe[1] || rotAnticipee[1] >= 0
+
+/** 3.493 : NBA 2K26, le stick droit ne suit le stick gauche (poussé, relâché) qu'après 0,5 s de déplacement continu. */
+internal const val NBA_SUIVI_GAUCHE_MS = 500L
+
 /*
  * Règles ajoutées en 3.434 (d'après les données que la manette envoie déjà : position des sticks et des gâchettes, aucun bouton) :
  * direction du stick (sDir_{pr}_{d}_{st}, d = haut, bas, gauche, droite), coup rapide sur un stick (sCoup_{pr}_{st}, ce stick pendant 0,7 s),
@@ -207,6 +214,7 @@ internal fun MainActivity.suiviDirections(x: FloatArray, y: FloatArray) {
         val d = when { a < 0.15f -> -1; a < 0.5f -> continue; else -> secteurStick(x[st], y[st]) }
         // Le coup rapide passe avant la direction : sur un stick qui en a un, la direction attend que le stick soit sorti du repos depuis 0,3 s
         if (d >= 0 && aUnCoupRapide(prefs, pr, st) && maintenant - coupDepart[st] < coupGesteMs()) continue
+        if (d >= 0 && st == 1 && coupEnCours()) continue
         if (d == stickDirection[st]) { directionCandidate[st] = d; continue }
         if (d != directionCandidate[st]) { directionCandidate[st] = d; directionDepuis[st] = maintenant; continue }
         val delais = delaisSticksMs()
@@ -662,7 +670,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         val a = amplitude[s]
         if (a > 0.95f) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else fondDepuis[s] = 0L
         val tenuAssez = s == 1 || f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
-        if (!stickAFond[s] && a > 0.95f && tenuAssez) {
+        if (!stickAFond[s] && a > 0.95f && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
             prefs.getString("sFond_${pr}_$s", null)?.let { demanderStick(s, it, "stick $nom à fond") }
@@ -696,9 +704,13 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
         val nom = if (src == 0) "gauche" else "droit"
         val franchi = if (!autreStickPousse[src]) amplitude[src] > 0.5f else amplitude[src] < 0.15f
         if (!franchi) { autreStickDepuis[src] = 0L; continue }
+        // Un geste du stick droit (coup rapide, rotation) ne compte pas comme « stick droit poussé »
+        if (src == 1 && !autreStickPousse[src] && coupEnCours()) { autreStickDepuis[src] = 0L; continue }
         if (autreStickDepuis[src] == 0L) autreStickDepuis[src] = maintenant
         val delais = delaisSticksMs()
-        if (maintenant - autreStickDepuis[src] < (if (autreStickPousse[src]) delais.second else delais.first)) continue
+        val nba = src == 0 && JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }?.let { jeuReglageActif(it, pr) } == true
+        val attente = if (nba) NBA_SUIVI_GAUCHE_MS else if (autreStickPousse[src]) delais.second else delais.first
+        if (maintenant - autreStickDepuis[src] < attente) continue
         autreStickDepuis[src] = 0L
         autreStickPousse[src] = !autreStickPousse[src]
         if (autreStickPousse[src]) {
