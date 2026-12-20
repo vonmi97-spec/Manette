@@ -160,6 +160,7 @@ internal fun MainActivity.sendCurve(read: Int, side: Int, pts: List<Pair<Int, In
     dernierEnvoi[cle] = attendu.copyOf()
     attenteVerif.remove(cle)   // 3.509 : une écriture plus récente annule la relecture en attente (fausses pertes en 3.508)
     val sr = envoiSansReponse()
+    envoisCompteur++
     scuf.send(trame, sansReponse = sr, suivi = ecritureEclair && side == 1, enTete = ecritureEclair)
     if (sr) verifierPlusTard(cle, read, side, attendu)
     // 3.491 : coup anticipé, pas de relecture ; 3.510 : envoi sans réponse, relu plus tard (verifierPlusTard)
@@ -180,6 +181,7 @@ internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
     dernierEnvoi[cle] = data.copyOf()
     attenteVerif.remove(cle)
     val sr = envoiSansReponse()
+    envoisCompteur++
     scuf.send(trame, sansReponse = sr, suivi = ecritureEclair && side == 1, enTete = ecritureEclair)
     if (sr) verifierPlusTard(cle, read, side, data)
     if (!ecritureEclair && !sr) scuf.send(ScufProtocol.read(read, scufProfile, side))
@@ -314,6 +316,7 @@ internal fun MainActivity.controlerSansReponse(cle: String, payload: ByteArray) 
     if (lu.size >= attendu.size && lu.copyOf(attendu.size).contentEquals(attendu)) { noterVerification(true); return }
     dernierEnvoi.remove(cle)
     noterVerification(false)
+    reecrireApresPerte(cle)   // 3.519
     pertesSansReponse++
     noterJournal("Liaison", "écriture sans réponse perdue ($pertesSansReponse)", cle, false)
     if (pertesSansReponse >= 3 && ecritureSansReponseActive()) {

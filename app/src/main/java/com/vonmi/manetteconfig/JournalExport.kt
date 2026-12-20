@@ -64,6 +64,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append(texteLiaisonPlus()).append('\n')
     getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).getString("bancTexte", null)?.let { sb.append(it).append('\n') }
     sb.append(comparaisonJournal()).append('\n')
+    sb.append("Mode prudent : ${if (modePrudent()) "actif (nouveautés depuis la 3.513 coupées)" else "non"}\n")
     sb.append("\n--- Coup anticipé (bilan par jeu) ---\n").append(bilanAnticipationTexte()).append('\n')
     sb.append("\n--- Statistiques (total, dernière minute) ---\n")
     val tri = statsTotal.entries.sortedByDescending { it.value }

@@ -181,6 +181,7 @@ private fun MainActivity.coupSeuil() = tempoCoup(3) / 100f
 internal fun MainActivity.tempoCoupViews(): List<View> {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val v = ArrayList<View>()
+    v.add(switchRow("🛟 Mode prudent : coupe tout ce qui a été ajouté depuis la 3.513 (courbe mixte, coup couvert, bord de la gâchette, écriture directe partout, relectures espacées, fil séparé, préchauffe, réglages qui s'ajustent) : l'appli se comporte comme la 3.512", modePrudent()) { c -> basculerModePrudent(c) })
     v.add(label("📊 Bilan"))
     v.add(body(bilanAppliTexte()))
     v.add(Button(this).apply { text = "💾 Sauvegarder réglages et apprentissages"; setOnClickListener { demanderSauvegarde() } })
@@ -747,7 +748,7 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
     val nom = if (s == 0) "L2" else "R2"
     gachetteAppui[s] = maintenant
     // 3.516 : une habitude prévoit un coup avec cette gâchette : le lien rapide se met en place dès l'appui, avant le geste
-    if (anticipationActive() && lienRapideUtile() && regleHabitudeGachette(s) != null) { preparerLienRapide(); if (scuf.ready) scuf.garderLienRapide(3000L) }
+    if (anticipationActive() && !modePrudent() && lienRapideUtile() && regleHabitudeGachette(s) != null) { preparerLienRapide(); if (scuf.ready) scuf.garderLienRapide(3000L) }
     if (gachetteAppuiCourt[s] && maintenant - gachetteLacheeA[s] < seuilRegle(6)) {
         gachetteDouble[s] = true
         prefs.getString("gDouble_${pr}_$s", null)?.let { demanderAction(s, it, "$nom tapée deux fois") }
@@ -1187,7 +1188,7 @@ internal fun MainActivity.appliquerVoulues() {
     // 3.508 : voie libre : pendant un geste du stick droit, les changements moins urgents (gâchettes, stick gauche, règles) attendent la fin du geste
     fileAuto.premiere()?.let { d0 -> if (!estPrioritaire(d0.raison) && gesteDroitEnCours(now)) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 40); return } }
     // 3.514 : regroupement : un changement non urgent attend 50 ms ; si un autre arrive pour la même cible, seul le dernier sera écrit
-    fileAuto.premiere()?.let { d0 -> val age = now - d0.a; if (!estPrioritaire(d0.raison) && age < REGROUPEMENT_MS) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, REGROUPEMENT_MS - age); return } }
+    fileAuto.premiere()?.let { d0 -> val age = now - d0.a; if (!modePrudent() && !estPrioritaire(d0.raison) && age < REGROUPEMENT_MS) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, REGROUPEMENT_MS - age); return } }
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     // Une seule écriture à la fois : le premier changement qui a quelque chose à faire part, les autres attendent le prochain créneau, dans l'ordre
     while (true) {
@@ -1216,7 +1217,7 @@ internal fun MainActivity.appliquerVoulues() {
             val envoye = rg.jeu != null && ecrireDirectCible(true, d.side, d.id + (if (d.side == 1) suffixeBord(d.id) else ""))
             val eclair = ecritureEclair; ecritureEclair = false
             val calcul = { ecritureEclair = eclair; try { actionStickAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id) } finally { ecritureEclair = false } }
-            if ((envoye || directAvant) && !scuf.inactif()) { calculsDifferes++; if (directAvant) stickDroitDirect = d.id; apresEnvoiDirect(System.currentTimeMillis(), calcul) } else calcul()
+            if ((envoye || directAvant) && !scuf.inactif() && !modePrudent()) { calculsDifferes++; if (directAvant) stickDroitDirect = d.id; apresEnvoiDirect(System.currentTimeMillis(), calcul) } else calcul()
         } else {
             val rg = regleGachetteDe(d.id, d.side)
             val derniere = prefs.getString("valeurGachette_${pr}_${d.side}", null)
@@ -1231,7 +1232,7 @@ internal fun MainActivity.appliquerVoulues() {
             noterJournal(if (d.side == 0) "L2" else "R2", d.raison, rg.reglage?.nom ?: rg.action, true)
             val envoye = rg.jeu != null && ecrireDirectCible(false, d.side, d.id + suffixeGachette(d.side, d.id))
             val calcul = { actionGachetteAppliquer(d.side, rg.action, raison = d.raison, jeuId = rg.jeu?.id, reglageId = rg.reglage?.id) }
-            if (envoye && !scuf.inactif()) { calculsDifferes++; apresEnvoiDirect(System.currentTimeMillis(), calcul) } else calcul()
+            if (envoye && !scuf.inactif() && !modePrudent()) { calculsDifferes++; apresEnvoiDirect(System.currentTimeMillis(), calcul) } else calcul()
         }
         if (!fileAuto.estVide()) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, pauseAutoMs()) }
         return

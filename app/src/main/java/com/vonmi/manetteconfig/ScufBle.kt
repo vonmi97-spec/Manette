@@ -451,7 +451,10 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         if (raison != null) { log("⛔ envoi refusé : $raison"); return }
         fileH.post {
             // 3.516 : une écriture plus ancienne du même bloc qui attend encore est retirée (sinon elle partirait après et écraserait la nouvelle)
-            cleBloc(frame)?.let { k -> val itq = queue.iterator(); while (itq.hasNext()) { val f = itq.next(); if (cleBloc(f) == k) { itq.remove(); sansRep.remove(f); suivis.remove(f); prioritaires.remove(f); tramesRetirees++ } } }
+            var remplacePrioritaire = false
+            cleBloc(frame)?.let { k -> val itq = queue.iterator(); while (itq.hasNext()) { val f = itq.next(); if (cleBloc(f) == k) { itq.remove(); sansRep.remove(f); suivis.remove(f); if (prioritaires.remove(f)) remplacePrioritaire = true; tramesRetirees++ } } }
+            // 3.519 : la trame qui remplace une trame prioritaire (geste) garde sa place devant
+            val enTete = enTete || remplacePrioritaire
             if (sansReponse) sansRep.add(frame)
             if (suivi) suivis.add(frame)
             // 3.510 : les gestes anticipés passent devant tout ce qui attend (relectures, autres changements)

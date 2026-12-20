@@ -329,3 +329,12 @@ class Version518Test {
         assertFalse(cleSauvegardee("iaCle"))
     }
 }
+
+class Version519Test {
+    @Test
+    fun laReecritureEstLimitee() {
+        assertTrue(reecritureAutorisee(null, 5000L))
+        assertFalse(reecritureAutorisee(1000L, 9000L))
+        assertTrue(reecritureAutorisee(1000L, 11000L))
+    }
+}

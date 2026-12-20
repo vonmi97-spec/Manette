@@ -46,13 +46,13 @@ internal fun MainActivity.ciblesPrechauffe(): List<CiblePrechauffe> {
     return l.values.toList()
 }
 
-private fun MainActivity.appliquerCible(c: CiblePrechauffe, raison: String) {
+internal fun MainActivity.appliquerCible(c: CiblePrechauffe, raison: String) {
     if (c.stick) regleStickDe(c.regle, c.side)?.let { actionStickAppliquer(c.side, it.action, raison = raison, jeuId = it.jeu?.id, reglageId = it.reglage?.id) }
     else regleGachetteDe(c.regle, c.side)?.let { actionGachetteAppliquer(c.side, it.action, raison = raison, jeuId = it.jeu?.id, reglageId = it.reglage?.id) }
 }
 
 internal fun MainActivity.prechauffer(manuel: Boolean = false) {
-    if (!scuf.ready || prechauffeEnCours || bancActif) return
+    if (!scuf.ready || prechauffeEnCours || bancActif || (modePrudent() && !manuel)) return
     if (bouge()) { if (!manuel) planifierPrechauffe(3000L) else toast("Pose la manette, puis recommence"); return }
     val cibles = ciblesPrechauffe()
     if (cibles.isEmpty()) { if (manuel) toast("Tous les réglages du pack sont déjà prêts"); return }
@@ -63,7 +63,8 @@ internal fun MainActivity.prechauffer(manuel: Boolean = false) {
     val debut = maintenantMs()
     var faits = 0
     fun fin(interrompue: Boolean) {
-        for (b in bases) appliquerCible(b, "fin de la préchauffe")
+        // 3.519 : interrompue par un coup : le stick droit est rendu par la fin du coup (retour normal), pas écrasé ici
+        for (b in bases) if (!(interrompue && b.stick && b.side == 1 && coupEnCours())) appliquerCible(b, "fin de la préchauffe")
         prechauffeEnCours = false
         noterJournal("Réglage auto", if (interrompue) "préchauffe du pack interrompue (manette touchée)" else "préchauffe du pack",
             "$faits réglages sur ${cibles.size} prêts en ${(maintenantMs() - debut) / 100 / 10.0} s", false)
@@ -137,7 +138,8 @@ internal fun MainActivity.lancerBanc() {
     }
     fun terminer(abandon: Boolean) {
         bancAttente = null
-        scuf.send(trame(0x63, courbe))   // la courbe d'origine revient
+        // 3.519 : remet ce que l'appli a écrit en dernier (un coup pendant le banc a pu changer la courbe, ou une de ses trames a pu être remplacée)
+        scuf.send(trame(0x63, dernierEnvoi[kC] ?: courbe)); scuf.send(trame(0x11, dernierEnvoi[kZ] ?: zones)); scuf.send(trame(0x13, dernierEnvoi[kF] ?: forme))
         // le profil d'origine revient (au cas où un retour n'aurait pas eu de réponse)
         if (profilTouche && origineProfil != null) scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, origineProfil))
         val p = getSharedPreferences("etat", Context.MODE_PRIVATE)

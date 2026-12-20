@@ -62,6 +62,7 @@ internal fun MainActivity.profilActifRecu(nouveau: Int) {
         if (!jeuTousEnCours) { scufProfile = nouveau; readConfig(nouveau); dejaLu = true }
         refreshHeader()
         if (currentTab != 5) showTab(currentTab)
+        planifierVerificationDemarrage()   // 3.519
     } else {
         // 3.445 : le profil réglé par l'appli (et ses changements automatiques) suit le profil choisi sur la manette ;
         // avant, l'appli continuait d'écrire sur l'ancien profil et la notification ne correspondait pas à ce qui changeait.

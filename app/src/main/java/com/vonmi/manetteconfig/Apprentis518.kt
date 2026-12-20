@@ -26,7 +26,7 @@ internal fun retourMixteAppris(ms: Long, histo: String): Long {
 }
 
 internal fun MainActivity.noterRetourMixte(suivi: Boolean) {
-    if (!reglageAutoActif()) return
+    if (!reglageAutoActif() || modePrudent()) return
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val j = jeuAnticipation(); val kh = "antRetour_$j"
     val h = (p.getString(kh, "") + if (suivi) "1" else "0").takeLast(10)
     val avant = retourMixteMs(); val apres = retourMixteAppris(avant, h)
@@ -41,7 +41,7 @@ internal fun MainActivity.noterRetourMixte(suivi: Boolean) {
 internal fun tropEcritsApres(histo: String): Boolean = histo.length >= 10 && histo.takeLast(10).count { it == 'R' } >= 3
 
 internal fun MainActivity.noterRetardCoup(res: String) {
-    if (!reglageAutoActif()) return
+    if (!reglageAutoActif() || modePrudent()) return
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val j = jeuAnticipation(); val kh = "antRetard_$j"
     val h = (p.getString(kh, "") + res).takeLast(10)
     if (tropEcritsApres(h)) {

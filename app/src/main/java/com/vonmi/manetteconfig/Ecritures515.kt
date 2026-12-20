@@ -18,9 +18,9 @@ internal var gachettesCouvertes = 0
 internal var directesAutres = 0
 internal var relecturesSautees = 0
 
-internal fun MainActivity.coupParBordActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("coupParBord", true)
-internal fun MainActivity.ecritureDirecteToutActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("directeTout", true)
-internal fun MainActivity.bordGachetteActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("bordGachette", true)
+internal fun MainActivity.coupParBordActif(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("coupParBord", true)
+internal fun MainActivity.ecritureDirecteToutActive(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("directeTout", true)
+internal fun MainActivity.bordGachetteActif(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("bordGachette", true)
 
 /* ---------- 3. Relectures espacées ---------- */
 internal const val RELECTURES_SURES = 200
@@ -29,6 +29,7 @@ private var compteurRelecture = 0
 /** Faut-il relire cette écriture sans réponse ? (fonction pure, testée) */
 internal fun relireEcriture(reussies: Int, rang: Int): Boolean = reussies < RELECTURES_SURES || rang % RELECTURE_UNE_SUR == 0
 internal fun MainActivity.relireMaintenant(): Boolean {
+    if (modePrudent()) return true
     val ok = getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("verifsOk", 0)
     val r = relireEcriture(ok, compteurRelecture++)
     if (!r) relecturesSautees++

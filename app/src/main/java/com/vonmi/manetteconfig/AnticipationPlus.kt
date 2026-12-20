@@ -210,7 +210,7 @@ internal fun MainActivity.noterGesteLent(pic: Float) {
  * (au-delà de 80 %), au lieu d'être remplacée par lui : un geste lent garde la sensation du layup, le pic d'un coup rapide a déjà celle du coup.
  */
 internal var bordActuel: String? = null
-internal fun MainActivity.courbeMixteActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("courbeMixte", true)
+internal fun MainActivity.courbeMixteActive(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("courbeMixte", true)
 internal fun reglesContexte(p: android.content.SharedPreferences, pr: Int): List<String> =
     listOfNotNull(p.getString("sPousse_${pr}_1", null), p.getString("sRepos_${pr}_1", null), p.getString("sRelache_${pr}_0_1", null), p.getString("sRelache_${pr}_1_1", null))
 /** 3.514 : règles « L2 tenue » et « R2 tenue » du stick droit (courbe mixte avec la gâchette tenue). */
@@ -301,7 +301,7 @@ internal fun MainActivity.retenirCoup(regle: String?, l2: Boolean, r2: Boolean, 
     if (suivant != null) { if (suivant != regle) main.postDelayed({ demanderStick(1, suivant, "enchaînement prévu (après ${nomCourt(regle)})") }, 60L); return }
     // Double coup préparé ; 3.514 : dès 10 % de doubles coups (au lieu de 30 %) tant que la préparation sert au moins 3 fois sur 10 dans ce pack
     val doubles = p.getInt("coupsDoubles_$jeu", 0); val total = p.getInt("coupsTotal_$jeu", 0)
-    val prepOk = !reglageAutoActif() || !preparationInutile(p.getString("antDblPrep_$jeu", "") ?: "")
+    val prepOk = !modePrudent() && (!reglageAutoActif() || !preparationInutile(p.getString("antDblPrep_$jeu", "") ?: ""))
     if (double || !(doubleFrequent(doubles, total) || (prepOk && doubleFrequent(doubles, total, DOUBLE_PART_BAS)))) return
     val r2Double = p.getString("sCoup2_${scufProfile}_1", null) ?: return
     if (r2Double == regle) return
@@ -540,6 +540,7 @@ internal fun MainActivity.regleArmement(): String? {
     val nombres = (0..7).map { nombreCoupsDirection(it, ctx) }
     val d = directionDominante(nombres)
     if (d == null) {
+        if (modePrudent()) return null
         // 3.518 : technique dominante (plusieurs directions, même technique : familles de gestes de FC 24)
         val regles = (0..7).map { p.getString("sCoupDir_${pr}_${it}_1", null) ?: p.getString("sCoup_${pr}_1", null) }
         val t = techniqueDominante(regles, nombres) ?: return null
@@ -655,7 +656,7 @@ internal fun MainActivity.noterRythme(regle: String?) {
 /* 3.514 : rotations : « 1 » finie en demi-tour, « 0 » en quart de tour, 10 dernières par sens et par pack. */
 internal fun demiTourFrequent(h: String): Boolean = h.length >= VITE_FENETRE && h.count { it == '1' } >= 8
 internal fun MainActivity.demiTourHabituel(sens: Int): Boolean =
-    reglageAutoActif() && demiTourFrequent(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("antRot_${jeuAnticipation()}_$sens", "") ?: "")
+    reglageAutoActif() && !modePrudent() && demiTourFrequent(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("antRot_${jeuAnticipation()}_$sens", "") ?: "")
 internal fun MainActivity.noterRotation(k: Int) {
     if (!reglageAutoActif()) return
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val key = "antRot_${jeuAnticipation()}_${k % 2}"
