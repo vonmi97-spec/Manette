@@ -202,6 +202,22 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     // Autres jeux : leurs techniques dans chaque menu, pour un pack comme pour une technique choisie
     if (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("tq_") == true) ecrireTechniquesStick(ed, pr, side, jeuId, packDeReglage(jeuId, reglage?.id))
     if (side == 1 && jeuId !in JEUX_FOND_STICK_DROIT) ed.remove("sFond_${pr}_$side")
+    if (jeuId == "f1") sansStickDroitF1(ed, pr, side)
+}
+
+/**
+ * F1 25 (3.482) : le stick droit ne sert qu'aux rapports. Il n'a aucun changement automatique (coup rapide, direction, rotation, gâchette tenue…),
+ * et le bouger ne change rien ailleurs : ni le stick gauche (autre stick poussé, deux sticks poussés), ni le frein ni l'accélérateur.
+ */
+internal fun sansStickDroitF1(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int) {
+    if (side == 1) {
+        for (k in clesReglesStick(pr, 1)) ed.remove(k)
+        ed.sansReglesPlusStick(pr, 1)
+        for (src in 0..1) ed.remove("sRelache_${pr}_${src}_1")
+        ed.remove("sRepos_${pr}_1").remove("sRetour_${pr}_1")
+    } else {
+        ed.remove("sPousse_${pr}_0").remove("sRepos_${pr}_0").remove("sDeuxSticks_${pr}_0")
+    }
 }
 
 /**

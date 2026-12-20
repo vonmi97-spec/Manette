@@ -507,7 +507,7 @@ internal fun MainActivity.packsCard(): View {
             body(RESUMES_PACKS["${choisi.jeu}|${choisi.id}"] ?: RESUMES_PACKS[choisi.id] ?: ""),
             body("Zones mortes du pack : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}.")
         ) + (if (g.id == "f1") listOf<View>(
-                switchRow("Changer de pack au stick droit (gauche = Pluie, droite = Course sur le sec)", prefs.getBoolean("raccourciF1", true)) { c ->
+                switchRow("Changer de pack au stick droit (gauche = Pluie, droite = Course sur le sec)", prefs.getBoolean("raccourciF1", false)) { c ->
                     prefs.edit().putBoolean("raccourciF1", c).apply(); setStreams(modeFor(currentTab))
                 },
                 body("Tiens le stick droit à gauche ou à droite 0,6 s, puis ramène-le au centre. Le haut et le bas (rapports) ne changent rien.")

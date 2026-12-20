@@ -219,7 +219,7 @@ internal fun sensRaccourciF1(x: Float, y: Float): Int = when {
 internal fun packRaccourciF1(sens: Int): String? = when (sens) { -1 -> "pluie"; 1 -> "sec"; else -> null }
 
 internal fun MainActivity.raccourciF1Actif(): Boolean {
-    if (!getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("raccourciF1", true)) return false
+    if (!getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("raccourciF1", false)) return false
     val g = JEUX_REGLAGE.firstOrNull { it.id == "f1" } ?: return false
     return jeuReglageActif(g, scufProfile)
 }
@@ -280,11 +280,11 @@ internal fun MainActivity.nba2k26RefaitUneFois(essai: Int = 0) {
         prefs.edit().putBoolean("nba2k26Efface1", true).apply()
     }
     // 3.450 : une fois, le jeu actif est réappliqué sur les 3 profils (chacun son pack, avec tous les coups rapides et règles ajoutées)
-    if (prefs.getBoolean("toutReapplique24", false)) return
+    if (prefs.getBoolean("toutReapplique25", false)) return
     val g = JEUX_REGLAGE.firstOrNull { j -> (0..2).any { jeuReglageActif(j, it) } }
-    if (g == null) { prefs.edit().putBoolean("toutReapplique24", true).apply(); return }
+    if (g == null) { prefs.edit().putBoolean("toutReapplique25", true).apply(); return }
     if (!layersReady(avertir = false) || jeuTousEnCours) { if (essai < 20) main.postDelayed({ nba2k26RefaitUneFois(essai + 1) }, 3000); return }
-    prefs.edit().putBoolean("toutReapplique24", true).apply()
+    prefs.edit().putBoolean("toutReapplique25", true).apply()
     oublierChoixPacks(g)
     toast("${g.nom} : réglage des 3 profils avec leurs packs et coups rapides…")
     jeuSurTousProfils(g, true)

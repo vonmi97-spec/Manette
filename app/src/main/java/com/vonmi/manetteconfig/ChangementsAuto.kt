@@ -1390,7 +1390,11 @@ private fun MainActivity.apprendreCoup(duree: Long, pic: Float) {
 internal val JEUX_GACHETTE_SUIT_STICKS = setOf("f1")
 
 internal fun sansReglesSticksPourGachette(prefs: android.content.SharedPreferences, ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String) {
-    if (jeuId in JEUX_GACHETTE_SUIT_STICKS) return
+    if (jeuId in JEUX_GACHETTE_SUIT_STICKS) {
+        // 3.482 : en F1, seul le stick gauche (braquer) change le frein et l'accélérateur ; le stick droit ne sert qu'aux rapports
+        if (jeuId == "f1") { ed.remove("gPousse_${pr}_1_$side").remove("gRepos_${pr}_1_$side").remove("gFond_${pr}_1_$side").remove("gDeuxSticks_${pr}_$side") }
+        return
+    }
     for (src in 0..1) ed.remove("gPousse_${pr}_${src}_$side").remove("gRepos_${pr}_${src}_$side").remove("gFond_${pr}_${src}_$side")
     ed.remove("gDeuxSticks_${pr}_$side")
 }
