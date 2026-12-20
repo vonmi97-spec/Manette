@@ -212,14 +212,34 @@ internal fun commencerCapture(regle: String) { captureCoup = regle; captureListe
 internal fun MainActivity.finirCapture() {
     val r = captureCoup ?: return
     captureCoup = null
-    if (captureListe.isNotEmpty()) tramesPretes["$r@$scufProfile"] = captureListe.toList()
+    if (captureListe.isNotEmpty()) {
+        val k = "$r@$scufProfile"; tramesPretes[k] = captureListe.toList()
+        // 3.512 : gardées aussi dans le téléphone, pour être prêtes dès le premier coup après un redémarrage de l'appli
+        getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("trames_$k", captureListe.joinToString(";") { "${it.cle}|${hexa(it.attendu)}|${hexa(it.trame)}" }).apply()
+    }
     captureListe.clear()
+}
+
+private fun hexa(b: ByteArray): String = b.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+private fun deHexa(s: String): ByteArray = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+
+/** Trames prêtes d'un réglage : en mémoire, sinon relues dans le téléphone. */
+private fun MainActivity.tramesDe(k: String): List<TramePrete>? = tramesPretes[k] ?: try {
+    getSharedPreferences("etat", Context.MODE_PRIVATE).getString("trames_$k", null)?.split(";")?.map { e -> val f = e.split("|"); TramePrete(f[0], deHexa(f[1]), deHexa(f[2])) }?.also { tramesPretes[k] = it }
+} catch (_: Throwable) { null }
+
+/** Oublie toutes les trames prêtes (nouveau pack) : en mémoire et dans le téléphone. */
+internal fun MainActivity.oublierTramesPretes() {
+    tramesPretes.clear()
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val ed = p.edit()
+    for (k in p.all.keys) if (k.startsWith("trames_")) ed.remove(k)
+    ed.apply()
 }
 
 /** Écriture directe d'un réglage du stick droit dont les trames sont prêtes : vrai si elle a eu lieu (ou si tout était déjà en place). */
 internal fun MainActivity.ecrireDirect(regle: String): Boolean {
     if (!scuf.ready) return false
-    val l = tramesPretes["$regle@$scufProfile"] ?: return false
+    val l = tramesDe("$regle@$scufProfile") ?: return false
     val sr = ecritureSansReponseActive() && scuf.sansReponsePossible()
     var envoye = false
     for (t in l) {
@@ -430,7 +450,8 @@ internal fun MainActivity.cfgKey(code: Int, profile: Int, side: Int) = "$code:$p
 internal fun MainActivity.readConfig(profile: Int) {
     // 3.455 : à chaque relecture, l'empreinte du dernier réglage écrit est oubliée (la manette a pu changer ailleurs) : le prochain changement s'écrit
     getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).edit().apply { for (s in 0..1) remove("sigStick_${profile}_$s").remove("sigGachette_${profile}_$s") }.apply()
-    dernierEnvoi.clear(); tramesPretes.clear(); attenteVerif.clear()
+    // 3.512 : les trames prêtes restent (elles ne dépendent que du réglage et du profil) ; une trame périmée est corrigée par la demande normale qui suit
+    dernierEnvoi.clear(); attenteVerif.clear()
     scuf.send(ScufProtocol.read(ScufProtocol.READ_SOCD))
     scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
     scuf.send(ScufProtocol.readRemap(profile))

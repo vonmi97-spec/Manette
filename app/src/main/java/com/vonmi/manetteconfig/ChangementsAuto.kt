@@ -418,6 +418,8 @@ private val preDir = intArrayOf(-1, -1)
 private val preCand = intArrayOf(-1, -1)
 private val preFois = IntArray(2)
 private val preDirGeste = intArrayOf(-1, -1)
+/** 3.512 : instant du dernier départ du stick droit (pour juger le double coup au départ). */
+internal var dernierDepart = 0L
 /** 3.510 : réglage du stick droit au départ du geste (pour compter les coups déjà armés). */
 private var valeurAuDepart: String? = null
 private val tempsMontee = ArrayList<Long>()
@@ -473,7 +475,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
         }
         return
     }
-    if (departRepos[st] == 0L) { departRepos[st] = maintenant; valeurAuDepart = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null); preparerLienRapide(); preDirGeste[st] = preDir[st]; preDir[st] = -1; preCand[st] = -1; preFois[st] = 0 }
+    if (departRepos[st] == 0L) { departRepos[st] = maintenant; dernierDepart = maintenant; valeurAuDepart = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null); preparerLienRapide(); preDirGeste[st] = preDir[st]; preDir[st] = -1; preCand[st] = -1; preFois[st] = 0 }
     if (passe40[st] == 0L && a >= seuilAnticipation()) passe40[st] = maintenant   // 3.494 : temps mesuré jusqu'au seuil réel
     if (anticipe[st]) {
         if (a > anticipeMax[st] + 0.01f) { anticipeMax[st] = a; anticipeCroit[st] = maintenant }
@@ -655,7 +657,9 @@ private fun MainActivity.coupDeStick(st: Int, precision: String = "") {
     val pr = scufProfile
     if (st == 0) return   // stick gauche : déplacement du personnage, jamais de coup rapide
     val maintenant = System.currentTimeMillis()
-    val double = !coupDouble[st] && maintenant - coupFinA[st] < coupDoubleMs() && prefs.contains("sCoup2_${pr}_$st")
+    // 3.512 : l'écart du double coup est mesuré au départ du second coup, comme pour son anticipation
+    val tDepart = if (st == 1 && dernierDepart > 0L && dernierDepart <= maintenant) dernierDepart else maintenant
+    val double = !coupDouble[st] && tDepart - coupFinA[st] < coupDoubleMs() && prefs.contains("sCoup2_${pr}_$st")
     coupFinA[st] = maintenant
     coupDouble[st] = double
     val regle = regleCoup(prefs, pr, st) ?: prefs.getString("sCoupAutre_${pr}_${1 - st}", null)?.let { r -> coupActif[st] = false
@@ -832,7 +836,9 @@ private fun MainActivity.suiviGachettesSeules() {
             gachetteLachee(s)
             if (reglesTenueEnvoyees[s]) {
                 prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, gachetteGardee(1 - s) ?: it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
-                for (st in 0..1) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> demanderStick(st, regleEncoreTenue(st) ?: rel, "relâchement de ${if (s == 0) "L2" else "R2"}") }
+                // 3.512 : stick droit au repos : directement le coup armé (même objectif), sans passer par la règle puis l'armement
+                for (st in 0..1) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> val r = regleEncoreTenue(st) ?: rel; val arme = if (st == 1) armementSur(r) else null
+                    demanderStick(st, arme ?: r, "relâchement de ${if (s == 0) "L2" else "R2"}${if (arme != null) " (coup armé)" else ""}") }
                 planifierArmement()
             }
             reglesTenueEnvoyees[s] = false
