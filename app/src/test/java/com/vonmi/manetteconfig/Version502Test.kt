@@ -89,3 +89,23 @@ class Version503Test {
         assertTrue("fc24" in JEUX_SANS_PRUDENCE)
     }
 }
+
+class Version504Test {
+    @Test
+    fun chaquePackDeFc24ASesTechniques() {
+        val ids = (GestesFc24.GESTES.map { it.first } + ActionsFc24.ACTIONS.map { it.id }).toSet()
+        for (pk in PACKS_CREES.filter { it.jeu == "fc24" }.map { it.id }) {
+            val l = gestesFc24Pack(pk)
+            assertEquals(GESTES_PAR_DECLENCHEUR.size, l.size)
+            for ((k, g) in l) assertTrue("$pk $k → $g", g in ids)
+        }
+        val def = gestesFc24Pack("defenseur").toMap()
+        assertEquals("act_changement", def["sDir_PR_0"]); assertEquals("act_verrouillage", def["sDeuxSticks_PR"])
+        assertEquals("act_coursedir", gestesFc24Pack("milieu").toMap()["sCoupDir_PR_0"])
+        assertEquals(GESTES_PAR_DECLENCHEUR, gestesFc24Pack("attaquant"))
+        val techs = TECHNIQUES_JEUX.filter { it.jeu == "fc24" }.map { it.element to it.id.removePrefix("tq_") }.toSet()
+        for ((k, l) in TECHNIQUES_AUTO_GACHETTE_PACK.filterKeys { it.first == "fc24" }) { assertEquals(9, l.size); for (t in l) assertTrue("$k $t", (k.second + 2 to t) in techs) }
+        for ((k, l) in TECHNIQUES_EXTRA_GACHETTE_PACK) { assertEquals(4, l.size); for (t in l) assertTrue("$k $t", (k.second + 2 to t) in techs) }
+        for (a in ActionsFc24.ACTIONS) assertTrue(a.courbe in COURBES_HYBRIDES)
+    }
+}

@@ -1001,6 +1001,38 @@ internal fun reglagesTechniques2K26(): List<ReglageStick> =
 
 internal fun reglagesGestesFc24(): List<ReglageStick> = GestesFc24.GESTES.map { (id, nom) ->
     ReglageStick("fc24", 1, id, "Geste — $nom", "reactif", regles = GestesFc24.reglesDe(id), formes = GestesFc24.FORMES, explicite = true, forme = GestesFc24.FORME)
+} + ActionsFc24.ACTIONS.map { a ->
+    ReglageStick("fc24", 1, a.id, "Action — ${a.nom}", a.objectif, regles = List(3) { "fc24:${a.id}" }, formes = listOf(a.courbe), explicite = true, forme = TirsFc24.FORME)
+}
+
+/**
+ * Actions du stick droit de FC 24 qui ne sont pas des gestes (3.504) : changement de joueur, verrouillage, courses directionnelles, une-deux dirigé.
+ * Chacune a sa courbe hybride (précise pour viser un joueur, équilibrée pour orienter une course), de forme ronde. Elles servent aux packs Milieu et Défenseur.
+ */
+internal class ActionFc24(val id: String, val nom: String, val objectif: String, val courbe: Curve)
+internal object ActionsFc24 {
+    val ACTIONS = listOf(
+        ActionFc24("act_changement", "Changement de joueur : orienter le stick droit vers le joueur", "precis", Curve.HYB_PASSE),
+        ActionFc24("act_verrouillage", "Verrouillage joueur (L3 + R3), puis changement au stick droit", "precis", Curve.HYB_TRAJECTOIRE),
+        ActionFc24("act_coursedir", "Courses directionnelles : L1 ou R1 + stick droit orienté", "equilibre", Curve.HYB_VISION),
+        ActionFc24("act_unedeux", "Une-deux dirigé : passe + stick droit maintenu dans la direction", "equilibre", Curve.HYB_GARDE)
+    )
+}
+
+/** Stick droit de FC 24 par pack (3.504) : ce qui change par rapport à GESTES_PAR_DECLENCHEUR (l'Attaquant et l'Attaquant + Tir gardent tous les gestes). */
+internal val GESTES_PAR_PACK_FC24: Map<String, Map<String, String>> by lazy { mapOf(
+    // Milieu : un coup rapide ou le stick tenu dans une direction oriente les courses ; double coup et L2 immobile = une-deux dirigé
+    "milieu" to ((0..3).map { "sDir_PR_$it" to "act_coursedir" } + (0..7).map { "sCoupDir_PR_$it" to "act_coursedir" } +
+        listOf("sCoup_PR" to "act_coursedir", "sCoup2_PR" to "act_unedeux", "sStable_PR" to "act_unedeux", "sLong_PR_0" to "act_unedeux")).toMap(),
+    // Défenseur : le stick droit sert à changer de joueur partout ; les deux sticks, le double coup et les appuis longs = verrouillage joueur
+    "defenseur" to (GESTES_PAR_DECLENCHEUR_CLES.associateWith { "act_changement" } +
+        listOf("sDeuxSticks_PR" to "act_verrouillage", "sCoup2_PR" to "act_verrouillage", "sLong_PR_0" to "act_verrouillage", "sLong_PR_1" to "act_verrouillage", "sStable_PR" to "act_verrouillage"))
+) }
+
+/** Gestes du stick droit de FC 24 pour un pack : la liste de base, modifiée par le pack. */
+internal fun gestesFc24Pack(pack: String?): List<Pair<String, String>> {
+    val m = GESTES_PAR_PACK_FC24[pack].orEmpty()
+    return GESTES_PAR_DECLENCHEUR.map { (k, g) -> k to (m[k] ?: g) }
 }
 
 
@@ -1348,10 +1380,11 @@ internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor,
 
 /** Écrit les techniques du jeu dans tous les menus de changement automatique d'une gâchette. */
 internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String, pack: String? = null) {
-    TECHNIQUES_LONGUE_GACHETTE[jeuId to side]?.let { ed.putString("gLong_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
-    TECHNIQUES_DOUBLE_GACHETTE[jeuId to side]?.let { ed.putString("gDouble_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
-    TECHNIQUES_VITE_GACHETTE[jeuId to side]?.let { ed.putString("gVite_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
-    TECHNIQUES_MI_GACHETTE[jeuId to side]?.let { ed.putString("gMi_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    val extra = pack?.let { TECHNIQUES_EXTRA_GACHETTE_PACK[Triple(jeuId, side, it)] }
+    (extra?.get(0) ?: TECHNIQUES_LONGUE_GACHETTE[jeuId to side])?.let { ed.putString("gLong_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    (extra?.get(1) ?: TECHNIQUES_DOUBLE_GACHETTE[jeuId to side])?.let { ed.putString("gDouble_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    (extra?.get(2) ?: TECHNIQUES_VITE_GACHETTE[jeuId to side])?.let { ed.putString("gVite_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
+    (extra?.get(3) ?: TECHNIQUES_MI_GACHETTE[jeuId to side])?.let { ed.putString("gMi_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     val t = pack?.let { TECHNIQUES_AUTO_GACHETTE_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_GACHETTE[jeuId to side] ?: return
     val autre = 1 - side
     val cles = listOf("tient_${pr}_$autre", "relache_${pr}_$autre", "gPousse_${pr}_0_$side", "gRepos_${pr}_0_$side", "gPousse_${pr}_1_$side", "gRepos_${pr}_1_$side",
@@ -1517,6 +1550,14 @@ internal fun sansEsquiveGauche(jeuId: String, tech: String): String {
 
 /** Pack spécial : techniques des menus de changement automatique d'une gâchette (même ordre que TECHNIQUES_AUTO_GACHETTE). */
 internal val TECHNIQUES_AUTO_GACHETTE_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
+    // FC 24 par poste (3.504) : autre gâchette tenue, lâchée, stick gauche poussé, relâché, stick droit poussé, relâché, stick gauche à fond, stick droit à fond, deux sticks
+    Triple("fc24", 1, "attaquant") to "sprintdose sprint explosif feintepasse dribblesprint sprint explosif dribblesprint dribblesprint".split(" "),
+    Triple("fc24", 0, "attaquanttir") to "annuler jockey intuitif jockey gestesl2 jockey intuitif gestesl2 gestesl2".split(" "),
+    Triple("fc24", 1, "attaquanttir") to "sprintdose sprint explosif feintepasse dribblesprint sprint explosif dribblesprint dribblesprint".split(" "),
+    Triple("fc24", 0, "milieu") to "annuler jockey intuitif jockey intuitif jockey protection intuitif intuitif".split(" "),
+    Triple("fc24", 1, "milieu") to "sprintdose sprintdose sprint feintepasse sprintdose sprint sprint sprintdose sprintdose".split(" "),
+    Triple("fc24", 0, "defenseur") to "jockey jockey jockey jockey jockey jockey jockey jockey jockey".split(" "),
+    Triple("fc24", 1, "defenseur") to "sprintdose sprint sprint sprint sprint sprint explosif sprint sprint".split(" "),
     // Voleur de Veilguard : R2 garde le tir chargé à l'arc, tir à la hanche quand L2 est tenue, quand le stick gauche est poussé à fond ou avec les deux sticks (combat rapproché)
     Triple("dav", 1, "voleur") to "hanche tircharge tircharge tircharge tircharge tircharge hanche tircharge hanche".split(" "),
     // Packs par usage (3.433)
@@ -1630,6 +1671,13 @@ internal val TECHNIQUES_VITE_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
     ("fc24" to 0) to "intuitif", ("fc24" to 1) to "explosif",
     ("f1" to 0) to "frein_fort", ("f1" to 1) to "accel_pleine", ("kcd2" to 0) to "paradeparfaite", ("w3" to 0) to "contre",
     ("cp2077" to 1) to "tirer", ("swo" to 1) to "tirer"
+)
+
+/** Par pack (3.504) : appui long, double appui, gâchette écrasée, mi-course. */
+internal val TECHNIQUES_EXTRA_GACHETTE_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
+    Triple("fc24", 1, "milieu") to listOf("sprintdose", "feintepasse", "explosif", "sprintdose"),
+    Triple("fc24", 0, "defenseur") to listOf("jockey", "jockey", "jockey", "jockey"),
+    Triple("fc24", 1, "defenseur") to listOf("sprint", "explosif", "explosif", "sprintdose")
 )
 
 /** Gâchette tenue à mi-course (3.456) : trail braking et sortie de virage dans F1, arc à moitié bandé. */

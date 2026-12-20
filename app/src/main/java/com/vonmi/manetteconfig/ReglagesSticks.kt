@@ -205,8 +205,11 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
             for ((cle, t) in GAUCHE_PAR_PACK_2K26[pk].orEmpty()) ed.putString("${cle.replace("PR", pr.toString())}_0", "nba2k26:$t")
         }
     // FC 24, stick droit (gestes techniques) : un geste dans chaque menu de changement automatique, pour le pack comme pour un geste choisi
-    if (jeuId == "fc24" && side == 1 && (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("geste_") == true))
-        for ((cle, geste) in GESTES_PAR_DECLENCHEUR) ed.putString("${cle.replace("PR", pr.toString())}_$side", "fc24:$geste")
+    // 3.504 : selon le pack (Milieu : courses et une-deux ; Défenseur : changement de joueur)
+    if (jeuId == "fc24" && side == 1 && (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("geste_") == true || reglage?.id?.startsWith("act_") == true)) {
+        val pk = packDeReglage(jeuId, reglage?.id) ?: JEUX_REGLAGE.firstOrNull { it.id == "fc24" }?.let { packChoisi(it)?.id }
+        for ((cle, geste) in gestesFc24Pack(pk)) ed.putString("${cle.replace("PR", pr.toString())}_$side", "fc24:$geste")
+    }
     // Autres jeux : leurs techniques dans chaque menu, pour un pack comme pour une technique choisie
     if (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("tq_") == true) ecrireTechniquesStick(ed, pr, side, jeuId, packDeReglage(jeuId, reglage?.id))
     if (side == 1 && jeuId !in JEUX_FOND_STICK_DROIT) ed.remove("sFond_${pr}_$side")
@@ -305,6 +308,7 @@ internal val TIRS_PAR_DECLENCHEUR = listOf(
 
 
 /** Stick droit de FC 24 : le geste technique de chaque menu « Quand je… passe à » (clé sans le stick, « PR » = profil), d'après la touche qui l'accompagne dans le jeu. */
+internal val GESTES_PAR_DECLENCHEUR_CLES: List<String> get() = GESTES_PAR_DECLENCHEUR.map { it.first }
 internal val GESTES_PAR_DECLENCHEUR = listOf(
     // 3.502 : d'après les fiches « Gestes techniques » du jeu (touche qui accompagne le geste, à l'arrêt ou en courant)
     "sTient_PR_0" to "geste_rateauarrierecrochet", // L2 tenue : râteau arrière et crochet (L2 + maintenir ↓)
