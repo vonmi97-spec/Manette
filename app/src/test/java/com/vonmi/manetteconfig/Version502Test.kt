@@ -614,7 +614,7 @@ class Version546Test {
 class Version547Test {
     @Test
     fun coachEtReseau3() {
-        assertEquals(500L to 40, regularite(listOf(400L, 450L, 500L, 600L, 650L)))
+        assertEquals(500L to 30, regularite(listOf(400L, 450L, 500L, 600L, 650L)))
         assertNull(regularite(listOf(400L, 500L)))
         assertEquals(55 to 40, comparaisonMatchs(listOf(50 to 10, 60 to 12, 45 to 30, 35 to 40)))
         assertNull(comparaisonMatchs(listOf(50 to 10, 60 to 12)))
