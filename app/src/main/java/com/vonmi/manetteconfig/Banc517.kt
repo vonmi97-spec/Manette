@@ -86,7 +86,7 @@ internal fun MainActivity.prechauffer(manuel: Boolean = false) {
 /* ------------------------------------------------ 3. Banc d'essai ------------------------------------------------ */
 internal var bancActif = false
 private var bancProfil = false
-private var bancAttente: ((Int, ByteArray) -> Unit)? = null
+internal var bancAttente: ((Int, ByteArray) -> Unit)? = null
 private var ecartMax = 0L
 private var dernierFluxBanc = 0L
 internal const val BANC_TOURS = 10
@@ -102,6 +102,7 @@ internal fun bancEcartFlux() {
 internal fun bancReponse(code: Int, payload: ByteArray): Boolean {
     if (!bancActif) return false
     bancAttente?.invoke(code, payload)
+    if (testProfilsActif) return code in ScufProtocol.SIDE_READS || code == ScufProtocol.READ_REMAP || code == ScufProtocol.ACTIVE_PROFILE || code == ScufProtocol.WRITE_ACTIVE_PROFILE   // 3.575
     return code in setOf(0x64, 0x12, 0x14) || (bancProfil && (code == ScufProtocol.ACTIVE_PROFILE || code == ScufProtocol.WRITE_ACTIVE_PROFILE))
 }
 

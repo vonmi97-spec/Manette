@@ -815,3 +815,14 @@ class Version572Test {
         for ((c, t) in REGLES_POSTES) assertTrue("$c $t", if (t.startsWith("tir_")) "${t}__fin" in tirs else t in dribbles)
     }
 }
+
+class Version575Test {
+    @Test
+    fun bilanDuTestDesProfils() {
+        val r = ResultatProfils(0); r.caches.add(1 to "tir_fadeaway"); r.caches.add(2 to "tir_stepback"); r.temps.addAll(listOf(25L, 26L, 40L)); r.blocsLus[0] = 12
+        assertTrue(texteTestProfils(r).startsWith("✔")); assertTrue(texteTestProfils(r).contains("26 ms (au pire 40 ms), 3 réussis sur 3"))
+        r.boutonsDifferents.add(2); r.rates = 1; r.blocsFaux[1] = 2; r.blocsLus[1] = 12
+        val t = texteTestProfils(r); assertTrue(t.startsWith("⚠")); assertTrue(t.contains("profil 3")); assertTrue(t.contains("profil 2 : 2 réglages sur 12")); assertTrue(t.contains("1 changements de profil ratés sur 4"))
+        r.interrompu = true; assertTrue(texteTestProfils(r).contains("interrompu"))
+    }
+}

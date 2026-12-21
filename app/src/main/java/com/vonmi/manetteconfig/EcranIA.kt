@@ -115,6 +115,11 @@ private fun MainActivity.techniqueViews(): List<View> {
 internal fun MainActivity.buildJournal() {
     content.addView(card(title("📜 Journal et enregistrement"), *journalViews().toTypedArray()))
     content.addView(card(title("📊 Bilan"), body(bilanAppliTexte())))
+    val profils = arrayListOf(title("🎮 Test des profils"),
+        body("Manette posée, environ 15 s : boutons identiques, contenu des profils et du cache, puis 20 changements de profil chronométrés. Aucun réglage n'est modifié."),
+        bouton(if (testProfilsActif) "Test en cours…" else "Tester les profils et le cache") { lancerTestProfils(); rebuildKeepScroll() })
+    getSharedPreferences("etat", Context.MODE_PRIVATE).getString("testProfilsTexte", null)?.let { profils.add(body(it)) }
+    content.addView(card(*profils.toTypedArray()))
     val essai = arrayListOf(title("🧪 Session d'essai"),
         body("Sauvegarde, banc d'essai, puis 15 minutes de jeu : l'appli propose ensuite d'exporter le journal."),
         bouton("Lancer une session d'essai") { lancerSessionEssai(); rebuildKeepScroll() })
