@@ -505,3 +505,15 @@ class Version536Test {
         assertEquals("stick droit relâché", nomEvenement("SDr"))
     }
 }
+
+class Version537Test {
+    @Test
+    fun bandeEtPouceLePlusPose() {
+        val n = LongArray(20); n[4] = 40; n[5] = 30; n[6] = 10; n[19] = 20
+        assertEquals(4 to 4, bandePrincipale(n, 0.4))
+        assertEquals(4 to 5, bandePrincipale(n))
+        val v = DoubleArray(20); v[4] = 4.0; v[5] = 0.6; v[6] = 2.0; v[19] = 0.2
+        assertEquals(19, trancheLaPlusPosee(n, v))
+        assertNull(bandePrincipale(LongArray(20)))
+    }
+}

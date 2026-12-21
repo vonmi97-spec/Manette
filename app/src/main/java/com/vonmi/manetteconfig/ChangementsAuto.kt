@@ -997,6 +997,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
     for (s in 0..1) {
         val nom = if (s == 0) "gauche" else "droit"
         val a = amplitude[s]
+        noterPosition(s, a)   // 3.537 : carte de vos positions
         // 3.528 : temps passé au sommet, mesuré pour les coups rapides
         if (a > 0.95f) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else { if (s == 1 && fondDepuis[s] != 0L) { sejourHautMs = maintenant - fondDepuis[s]; sejourHautA = maintenant }; fondDepuis[s] = 0L }
         val tenuAssez = if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()))
