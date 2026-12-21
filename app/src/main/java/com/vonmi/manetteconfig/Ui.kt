@@ -50,7 +50,7 @@ internal fun MainActivity.pliTout(replie: Boolean) {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val e = prefs.edit()
     if (replie) {
-        for (i in 0..5) { showTab(i); for (k in 0 until content.childCount) {
+        for (i in TITRES.indices) { showTab(i); for (k in 0 until content.childCount) {
             val c = content.getChildAt(k) as? LinearLayout ?: continue
             val t = c.getChildAt(0) as? TextView ?: continue
             if (t.tag == "titre") e.putBoolean("pli_" + t.text.toString().removePrefix("▾  ").removePrefix("▸  ")

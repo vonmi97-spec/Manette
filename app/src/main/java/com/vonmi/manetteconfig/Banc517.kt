@@ -118,7 +118,7 @@ internal fun MainActivity.lancerBanc() {
     val kC = cfgKey(0x63, pr, 1); val kZ = cfgKey(0x11, pr, 1); val kF = cfgKey(0x13, pr, 1)
     fun donnees(k: String): ByteArray? = dernierEnvoi[k]?.copyOf() ?: cfg[k]?.let { if (it.size > 3) it.copyOfRange(3, it.size) else null }
     val courbe = donnees(kC); val zones = donnees(kZ); val forme = donnees(kF)
-    if (courbe == null || courbe.size < 3 || zones == null || forme == null) { toast("Lis d'abord la manette (onglet Joysticks)"); return }
+    if (courbe == null || courbe.size < 3 || zones == null || forme == null) { toast("Lis d'abord la manette (Configurer → Joysticks)"); return }
     val variante = courbe.copyOf().also { val i = it.size - 1; val y = it[i].toInt() and 0xFF; it[i] = (if (y > 0) y - 1 else y + 1).toByte() }
     fun trame(code: Int, d: ByteArray) = ScufProtocol.read(code + 1, pr, 1, *IntArray(d.size) { d[it].toInt() and 0xFF })
     val modes = arrayListOf(ModeBanc("avec réponse, lien équilibré", false, false), ModeBanc("avec réponse, lien rapide", false, true))

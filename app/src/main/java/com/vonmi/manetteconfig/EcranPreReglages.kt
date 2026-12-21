@@ -236,17 +236,13 @@ internal fun MainActivity.presetSwitches(pref: String, cibles: List<String>, nom
 }
 
 internal fun MainActivity.buildPresetsTab() {
-    content.addView(body("Chaque préréglage s'applique au profil choisi en haut et vérifie le résultat dans la manette. Les modes se combinent entre eux."))
-    content.addView(lissageCard())
+    // 3.566 : le jeu et le pack d'abord, puis les options du jeu, puis la détection
     content.addView(jeuxCard())
     content.addView(packsCard())
-    content.addView(neutreJeuCard())
-    content.addView(detectionJeuCard())
-    content.addView(comptePsnCard())
     content.addView(modesCard())
-    content.addView(mesZonesCard())
-    content.addView(title("Sécurité"))
-    content.addView(backupCard())
+    content.addView(neutreJeuCard())
+    content.addView(comptePsnCard())
+    content.addView(detectionJeuCard())
 }
 
 /** Monte (+) ou baisse (−) la courbe au milieu, sans toucher aux extrémités (0 et 100). */

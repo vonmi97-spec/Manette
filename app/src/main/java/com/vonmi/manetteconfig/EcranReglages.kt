@@ -35,16 +35,15 @@ import org.json.JSONObject
 // Écran des réglages et du diagnostic.
 
 internal fun MainActivity.buildSettings() {
+    // 3.566 : du plus utile au plus technique
     content.addView(card(
-        title("Orientation de l'écran"),
-        body("Automatique suit la rotation du téléphone (si la rotation auto est activée)."),
-        chipRow(ORIENTATIONS, getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("orientation_v2", 2), ACCENT) { i ->
-            getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("orientation_v2", i).apply()
-            applyOrientation(); rebuildKeepScroll()
-        }
+        title("Connexion"),
+        TextView(this).apply { text = bleState; textSize = 15f; setTextColor(if (scuf.ready) ACCENT else MUTED); bleStateText = this },
+        body("Ferme l'appli SCUF officielle avant d'utiliser celle-ci : la manette n'accepte qu'une appli de réglage à la fois."),
+        twoButtons("Choisir la manette", { pickDevice() }, "Déconnecter", { scuf.disconnect(); onState("Non connectée") })
     ))
-    buildPollingSection()
-    content.addView(eclairageCard())
+    content.addView(backupCard())
+    content.addView(sauvegardeAppliCard())
     content.addView(card(
         title("Notification du profil"),
         body("À la connexion de la manette puis à chaque changement de profil, une notification indique le profil actif et ce qu'il contient (zones des sticks et des gâchettes, jeux réglés depuis l'appli). Elle s'affiche aussi sur l'écran verrouillé, sans son."),
@@ -53,26 +52,29 @@ internal fun MainActivity.buildSettings() {
         body(etatCanalProfil()),
         twoButtons("Réglages de la notification", { ouvrirReglagesNotif() }, "Tester (5 s)", { testerNotifProfil() }),
     ))
-    content.addView(lissageCard())
-    content.addView(backupCard())
-    content.addView(card(
-        title("Connexion"),
-        TextView(this).apply { text = bleState; textSize = 15f; setTextColor(if (scuf.ready) ACCENT else MUTED); bleStateText = this },
-        body("Ferme l'appli SCUF officielle avant d'utiliser celle-ci : la manette n'accepte qu'une appli de réglage à la fois."),
-        twoButtons("Choisir la manette", { pickDevice() }, "Déconnecter", { scuf.disconnect(); onState("Non connectée") })
-    ))
+    content.addView(eclairageCard())
     content.addView(boutonsStandardCard())
-    content.addView(card(
-        title("Affichage des menus"),
-        body("Touche le titre d'une carte pour la replier ou la déplier."),
-        twoButtons("Tout déplier", { pliTout(false) }, "Tout replier", { pliTout(true) })
-    ))
     content.addView(card(
         title("Noms des boutons et actions"),
         body("Corrige ou complète le nom d'un code de la manette (mémorisé sur le téléphone)."),
         button("Nommer une action") { nameDialog(true) },
         button("Nommer un bouton physique") { nameDialog(false) }
     ))
+    content.addView(card(
+        title("Orientation de l'écran"),
+        body("Automatique suit la rotation du téléphone (si la rotation auto est activée)."),
+        chipRow(ORIENTATIONS, getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("orientation_v2", 2), ACCENT) { i ->
+            getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("orientation_v2", i).apply()
+            applyOrientation(); rebuildKeepScroll()
+        }
+    ))
+    content.addView(card(
+        title("Affichage des menus"),
+        body("Touche le titre d'une carte pour la replier ou la déplier."),
+        twoButtons("Tout déplier", { pliTout(false) }, "Tout replier", { pliTout(true) })
+    ))
+    content.addView(lissageCard())
+    buildPollingSection()
     content.addView(card(
         title("À propos"),
         body("Manette Config ${packageManager.getPackageInfo(packageName, 0).versionName}\n" +

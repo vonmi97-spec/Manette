@@ -47,8 +47,6 @@ internal fun MainActivity.grandeCase(icone: String, titre: String, resume: Strin
 
 internal fun MainActivity.buildHome() {
     val large = paysage()
-    val ecart = dp(10)
-    val corps = (resources.displayMetrics.heightPixels - dp(104)).coerceIn(dp(220), dp(340))
 
     // En-tête : pastille et message de bienvenue
     content.addView(LinearLayout(this).apply {
@@ -65,43 +63,9 @@ internal fun MainActivity.buildHome() {
         })
     })
 
-    val actifs = modesActifs(scufProfile).size
-    val configurer = grandeCase("🎛️", "Configurer", null, rounded(CARD, dp(10).toFloat())) { showTab(6) }
-    val parametres = grandeCase("⚙️", "Paramètres", null, rounded(CARD, dp(10).toFloat())) { showTab(5) }
-    val guide = grandeCase("📘", "GUIDE DE DÉMARRAGE", "Les premiers pas",
-        degrade(0xFF5A6472.toInt(), 0xFF2A2F37.toInt())) { montrerGuide() }
-    val modes = grandeCase("⚡", "MODES ET PRÉRÉGLAGES", if (actifs == 0) "Jeux, préréglages" else "$actifs mode(s) actif(s)",
-        degrade(0xFF6B3A12.toInt(), 0xFF1E1E20.toInt())) { showTab(4) }
-    val etat = carteManette()
-
-    fun rangee(a: View, b: View, hauteur: Int) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        addView(a, LinearLayout.LayoutParams(0, hauteur, 1f).apply { marginEnd = ecart })
-        addView(b, LinearLayout.LayoutParams(0, hauteur, 1f))
-    }
-    if (large) {
-        val bas = (corps * 0.34f).toInt()
-        val gauche = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(configurer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { bottomMargin = ecart })
-            addView(parametres, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        }
-        val droite = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(rangee(guide, modes, corps - bas - ecart))
-            addView(etat, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, bas).apply { topMargin = ecart })
-        }
-        content.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(gauche, LinearLayout.LayoutParams(0, corps, 1f).apply { marginEnd = ecart })
-            addView(droite, LinearLayout.LayoutParams(0, corps, 2.4f))
-        })
-    } else {
-        content.addView(rangee(configurer, parametres, dp(130)))
-        content.addView(rangee(guide, modes, dp(150)), LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = ecart })
-        content.addView(etat, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(110)).apply { topMargin = ecart })
-    }
+    // 3.566 : la manette d'abord, puis six cases
+    content.addView(carteManette(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(if (paysage()) 74 else 96)).apply { bottomMargin = dp(10) })
+    content.addView(casesAccueil())
 }
 
 /** Bandeau de la manette : connexion, profil et batterie. */
@@ -131,9 +95,11 @@ internal fun MainActivity.montrerGuide() {
         .setMessage("1. Allume la manette et appaire-la au téléphone en Bluetooth.\n\n" +
             "2. Sur l'accueil, touche le bandeau « SCUF OMEGA » pour la connecter.\n\n" +
             "3. Choisis le profil à régler.\n\n" +
-            "4. « Configurer » : joysticks et gâchettes. « Avancé » donne les courbes et les réglages fins.\n\n" +
-            "5. « Modes et préréglages » : jeux et tes préréglages.\n\n" +
-            "Avant de faire des essais, enregistre ton profil : « Modes et préréglages » → « Sauvegarde du profil ».")
+            "4. « Jeux et packs » : active ton jeu et choisis le pack de chaque profil.\n\n" +
+            "5. « IA et automatismes » : l'IA, le tir, le coup rapide et l'évolution du pack. Tout est déjà allumé.\n\n" +
+            "6. « Configurer » : sticks, gâchettes et touches. « Avancé » donne les réglages fins.\n\n" +
+            "7. « Journal » : après un match, exporte le journal et l'enregistrement des sticks.\n\n" +
+            "Avant de faire des essais, enregistre ton profil : « Paramètres » → « Sauvegarde du profil ».")
         .setPositiveButton("OK", null).show()
 }
 

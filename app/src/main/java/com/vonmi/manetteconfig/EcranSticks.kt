@@ -78,13 +78,13 @@ internal fun MainActivity.formeButton(side: Int): View {
 
 internal fun MainActivity.buildSticks() {
     content.addView(actionsSticksCard())
-    content.addView(lissageCard())
     if (stickSub == 0) {
         content.addView(liveSticksCard())
         content.addView(neutreCard("stick"))
         content.addView(sensitivityCard())
         content.addView(zonesPlusCard(listOf("stick")))
         for (side in 0..1) content.addView(essentialStickCard(side))
+        content.addView(mesZonesCard())
     } else {
         buildAdvanced(true)   // 3.565 : l'éditeur « Mes préréglages » est retiré
     }
@@ -359,7 +359,7 @@ internal fun MainActivity.actionsSticksCard(): View {
             "• Précis (cercle, courbe douce), Équilibré ou Vif (carré, courbe réactive) : les trois actions de base.\n" +
             "• Une section par jeu (🎮) : les réglages créés pour ce jeu, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé.\n" +
             "• 🕹️ Selon ton capuchon : réglages par type de stick (concave, dôme, creux). Indique ton type et ta hauteur dans « Capuchon » : tant que le type n'est pas choisi, les trois sont listés.\n" +
-            "• Activer un jeu dans Préréglages applique tout seul le pack du profil : un réglage créé pour chaque stick et chaque gâchette, et les règles « Quand je… passe à ».\n" +
+            "• Activer un jeu dans « Jeux et packs » applique tout seul le pack du profil : un réglage créé pour chaque stick et chaque gâchette, et les règles « Quand je… passe à ».\n" +
             "• « Rien » = aucune règle. Si tu tiens L2 et R2 ensemble, le menu « L2 + R2 ensemble » décide ; sans règle, le stick garde celle de la dernière tenue.\n" +
             "• La hauteur ajuste toutes les courbes du stick : court = un peu plus bas (il est déjà nerveux), long = un peu plus haut.")),
             ouvert = false, couleur = MUTED),
@@ -459,9 +459,7 @@ internal fun MainActivity.actionsSticksCard(): View {
         bloc.add(repliable("⚡ Changements automatiques — " + (if (nbRegles == 0) "aucune règle" else if (nbRegles == 1) "1 règle" else "$nbRegles règles"), regBloc, ouvert = nbRegles > 0, couleur = TEXT))
         v.add(repliable("Stick $cote", bloc, couleur = couleurCote(true, side)))
     }
-    v.addAll(vitesseAutoViews())
-    v.addAll(tempoCoupViews())
-    v.addAll(journalEtReglesViews())
+    v.add(body("Vitesse, coup rapide, IA et priorités : écran « IA et automatismes ». Journal : écran « Journal »."))
     v.add(body("Le suivi de L2, R2 et des sticks passe par la connexion Bluetooth de l'appli avec la manette. Deux changements se suivent au plus vite selon la vitesse choisie, une fois que la manette a fini d'écrire le précédent, et seuls les réglages qui changent sont écrits : un stick doit rester poussé un court instant pour déclencher quelque chose, et l'appli doit rester connectée. « Selon le jeu activé » prend la vitesse conseillée du jeu (course et sport : maximum, action et aventure : rapide). Plus c'est rapide, plus la manette reçoit d'écritures : si elle se comporte mal, reviens à Normal ou Prudent."))
     return card(*v.toTypedArray())
 }

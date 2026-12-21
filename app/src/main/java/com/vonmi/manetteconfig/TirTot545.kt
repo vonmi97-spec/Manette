@@ -138,9 +138,9 @@ internal fun tirTotDecide(): Boolean = TirTot.decide
 
 internal fun noterGainTirTot(ms: Long) { TirTot.gainMs += ms.coerceAtLeast(0L) }
 
-internal fun texteTirTot(): String {
+internal fun MainActivity.texteTirTot(): String {
     val T = TirTot; val d = T.justes + T.erreurs
-    return "Tir maintenu reconnu tôt (réseau, Shooteur NBA 2K26) : ${if (T.coupe) "coupé pour la session" else "actif"} · ${T.evalues} gestes évalués, $d reconnus tôt (${T.justes} justes, ${T.erreurs} coups rapides pris pour des tirs)" +
+    return "Tir maintenu reconnu tôt (${jeuAnticipation()}) : ${if (T.coupe) "coupé pour la session" else "actif"} · ${T.evalues} gestes évalués, $d reconnus tôt (${T.justes} justes, ${T.erreurs} coups rapides pris pour des tirs)" +
         (if (T.justes > 0) " · avance moyenne sur le délai appris : ${T.gainMs / T.justes.coerceAtLeast(1)} ms" else "") +
-        " · version 6 (8 sessions), ${if (TirTot.modeActif) "mode actif, seuil 90 %" else "mode prudent, seuil 95 %"}, ${T.appris} gestes appris sur le téléphone cette session"
+        " · décidé par ${if (cerveauActif()) "l'IA réunie" else "le réseau version 6"}, ${if (TirTot.modeActif) "mode actif, seuil 90 %" else "mode prudent, seuil 95 %"}, ${T.appris} gestes appris sur le téléphone cette session"
 }

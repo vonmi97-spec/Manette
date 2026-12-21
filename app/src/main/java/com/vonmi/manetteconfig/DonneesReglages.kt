@@ -34,7 +34,7 @@ import org.json.JSONObject
 
 // Tables de réglages (sticks, packs, sensibilités, courses…).
 
-internal val TITRES = listOf("Manette Config", "Boutons", "Joysticks", "Gâchettes", "Modes", "Paramètres", "Configurer")
+internal val TITRES = listOf("Manette Config", "Boutons", "Joysticks", "Gâchettes", "Jeux et packs", "Paramètres", "Configurer", "IA et automatismes", "Journal")
 
 internal val LAYER_CODES = listOf(0x63, 0x65, 0x11, 0x13, 0x15)
 

@@ -67,7 +67,7 @@ internal fun MainActivity.refreshBarre() {
     if (currentTab != 0) bar.addView(pastille(if (enAvance() || currentTab in 1..3) "← Retour" else "← Accueil", CHIP, TEXT) { reculer() },
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)))
     bar.addView(TextView(this).apply {
-        text = TITRES[currentTab.coerceIn(0, 6)] + if (enAvance()) " — Avancé" else ""
+        text = TITRES[currentTab.coerceIn(0, TITRES.lastIndex)] + if (enAvance()) " — Avancé" else ""
         textSize = 17f; setTextColor(TEXT); typeface = Typeface.DEFAULT_BOLD; maxLines = 1
         ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(dp(10), 0, dp(4), 0)
     }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -138,6 +138,8 @@ internal fun MainActivity.showTab(i: Int) {
             3 -> buildTriggers()
             4 -> buildPresetsTab()
             6 -> buildConfigurer()
+            ONGLET_IA -> buildIA()
+            ONGLET_JOURNAL -> buildJournal()
             else -> buildSettings()
         }
     } catch (e: Throwable) {

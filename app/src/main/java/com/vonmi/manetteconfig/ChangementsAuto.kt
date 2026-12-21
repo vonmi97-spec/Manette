@@ -177,72 +177,6 @@ private fun MainActivity.coupDureeMs() = maxOf(tempoCoup(1), tempoCoup(4)).toLon
 private fun MainActivity.coupDoubleMs() = tempoCoup(2).toLong()
 private fun MainActivity.coupSeuil() = tempoCoup(3) / 100f
 
-/** Curseurs du tempo du coup rapide (onglet Joysticks, sous la vitesse des changements automatiques). */
-internal fun MainActivity.tempoCoupViews(): List<View> {
-    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    val v = ArrayList<View>()
-    v.add(switchRow("🛟 Mode prudent : coupe tout ce qui a été ajouté depuis la 3.513 (courbe mixte, coup couvert, bord de la gâchette, écriture directe partout, relectures espacées, fil séparé, préchauffe, réglages qui s'ajustent) : l'appli se comporte comme la 3.512", modePrudent()) { c -> basculerModePrudent(c) })
-    v.add(Button(this).apply { text = "🧪 Session d'essai (sauvegarde, banc d'essai, 15 min de jeu, journal)"; setOnClickListener { lancerSessionEssai(); rebuildKeepScroll() } })
-    texteSessionEssai()?.let { v.add(body(it)) }
-    v.add(Button(this).apply { text = "↩️ Remettre la sauvegarde de la session d'essai"; setOnClickListener { restaurerSauvegardeEssai() } })
-    v.add(label("📊 Bilan"))
-    v.add(body(bilanAppliTexte()))
-    v.add(Button(this).apply { text = "💾 Sauvegarder réglages et apprentissages"; setOnClickListener { demanderSauvegarde() } })
-    v.add(Button(this).apply { text = "📂 Importer une sauvegarde"; setOnClickListener { demanderImport() } })
-    v.add(label("⏱️ Tempo du coup rapide (tous les jeux)"))
-    v.add(switchRow("Coup anticipé : le réglage du coup rapide arrive pendant le geste, dès que le stick droit part vite (sinon il arrive après)", anticipationActive()) { c -> prefs.edit().putBoolean("coupAnticipe", c).apply() })
-    v.add(switchRow("Armement : quand les 8 coups rapides mènent à la même technique, elle est en place d'avance au repos (aucune attente au moment du coup)", armementActif()) { c -> prefs.edit().putBoolean("armement", c).apply() })
-    v.add(switchRow("Courbe mixte : au repos, la règle du stick gauche garde son centre et prend le bord du coup armé (au lieu d'être remplacée par lui)", courbeMixteActive()) { c -> prefs.edit().putBoolean("courbeMixte", c).apply() })
-    v.add(switchRow("Coup couvert par le bord : avec la courbe mixte, rien n'est écrit au moment d'un coup simple quand le stick porte déjà son bord", coupParBordActif()) { c -> prefs.edit().putBoolean("coupParBord", c).apply() })
-    v.add(switchRow("Écriture directe pour tous les changements : les blocs déjà calculés d'un réglage partent tout de suite, avant le calcul", ecritureDirecteToutActive()) { c -> prefs.edit().putBoolean("directeTout", c).apply() })
-    v.add(switchRow("Bord de la gâchette : la base de L2 et R2 porte la courbe « mi-course » au milieu et « écrasée » en fin de course (même objectif et même course)", bordGachetteActif()) { c -> prefs.edit().putBoolean("bordGachette", c).apply() })
-    v.add(switchRow("Armement aussi par-dessus les règles du stick gauche (poussé, relâché) quand elles ont le même objectif : le coup est prêt même en dribble", armementSurContexteActif()) { c -> prefs.edit().putBoolean("armementContexte", c).apply() })
-    v.add(switchRow("Écriture sans réponse : les gestes anticipés partent sans attendre l'accusé de la manette (relus ensuite, coupé tout seul après 3 pertes)", ecritureSansReponseActive()) { c -> prefs.edit().putBoolean("sansReponse", c).apply(); if (c) pertesSansReponse = 0 })
-    v.add(switchRow("Bord du coup : au-delà de 80 %, la base du stick droit prend la sensibilité du coup rapide le plus joué (le pic du geste est juste même sans écriture)", bordCoupActif()) { c -> prefs.edit().putBoolean("bordCoup", c).apply() })
-    v.add(switchRow("Miroir « à fond » : un profil libre reçoit la règle « à fond » du stick droit et celles des gâchettes ; au tir maintenu, la manette bascule dessus au lieu d'écrire", prefs.getBoolean("miroirFond", true)) { c -> prefs.edit().putBoolean("miroirFond", c).apply(); if (c) planifierMiroir(1000L) else restaurerUn(MiroirFond, "miroir « à fond » coupé") })
-    v.add(body(texteMiroir()))
-    v.add(Button(this).apply { text = "🏀 Pourcentage au tir du match (feuille de match de 2K)"; setOnClickListener { demanderPourcentageMatch() } })   // 3.547
-    v.add(switchRow("IA figée : à la fin de chaque session (2 min sans toucher un stick), ce que l'IA a appris est écrit dans la manette pour jouer sans le téléphone ; les profils prêtés reprennent leurs packs", prefs.getBoolean("iaFigee", true)) { c -> prefs.edit().putBoolean("iaFigee", c).apply() })   // 3.561
-    v.add(Button(this).apply { text = "🧊 Figer l'IA dans la manette maintenant"; setOnClickListener { figerIa("à la demande"); toast("IA figée écrite dans la manette") } })
-    v.add(body(texteIaFigee()))
-    v.add(switchRow("IA réunie (niveau 19) : un seul réseau reconnaît le tir et sa direction à 120 ms ; si un profil prêt porte déjà ce tir, la manette bascule dessus dès la décision", prefs.getBoolean("cerveau", true)) { c -> prefs.edit().putBoolean("cerveau", c).apply() })   // 3.560
-    v.add(body(texteCerveau()))
-    v.add(switchRow("Réseau du tir en mode actif : il reconnaît plus de tirs maintenus tôt (seuil 90 %, environ 4 tirs sur 10, environ 4 % d'erreurs) ; coupé : mode prudent (95 %, environ 2,5 tirs sur 10, environ 2 % d'erreurs)", prefs.getBoolean("tirTotActif", true)) { c -> prefs.edit().putBoolean("tirTotActif", c).apply() })   // 3.554
-    v.add(switchRow("Oracle : le dernier profil libre prépare d'avance le tir le plus probable après ceux que portent déjà le profil joué et le miroir « à fond » ; au tir, la manette bascule dessus au lieu d'écrire", prefs.getBoolean("oracle", true)) { c -> prefs.edit().putBoolean("oracle", c).apply(); if (c) planifierMiroir(1000L) else restaurerUn(MiroirOracle, "Oracle coupé") })   // 3.555
-    v.add(switchRow("Correction des sticks en temps réel : la direction du tir reste celle du départ tant que le stick droit est à fond, et une direction ne change qu'à 10° au-delà de la diagonale", prefs.getBoolean("correctionSticks", true)) { c -> prefs.edit().putBoolean("correctionSticks", c).apply() })   // 3.555
-    v.add(body(texteCorrection()))
-    v.add(switchRow("Tir maintenu prioritaire : pendant un tir, la règle « deux sticks poussés » du stick droit attend la fin du tir (le tir garde la courbe de sa direction)", prefs.getBoolean("tirPrioritaire", true)) { c -> prefs.edit().putBoolean("tirPrioritaire", c).apply() })   // 3.557
-    v.add(body(texteTirPrioritaire()))
-    v.add(switchRow("Le pack évolue tout seul : une mutation à la fois (un déclencheur du stick droit qui n'est plus écrit), gardée seulement si elle fait mieux, annulée sinon", prefs.getBoolean("evoActive_${jeuAnticipation()}", false)) { c -> prefs.edit().putBoolean("evoActive_${jeuAnticipation()}", c).apply() })   // 3.549
-    v.add(Button(this).apply { text = "↩ Revenir à la version précédente du pack"; setOnClickListener { revenirVersionPrecedente() } })
-    v.add(body(texteEvolution()))
-    for (pAl in 0..2) v.add(Button(this).apply { text = "🎮 Mêmes boutons que le profil ${pAl + 1} sur les autres profils"; setOnClickListener { alignerBoutons(pAl) } })
-    v.add(switchRow("Tir maintenu : la direction tenue (Tir en suspension, Step-back, Hop shot, Fadeaway) passe avant la règle « à fond »", directionDabord()) { c -> prefs.edit().putBoolean("tirDirectionDabord", c).apply() })
-    v.add(liveSlider("Timing du tir (stick droit à fond) : − plus tôt, + plus tard (3 = neutre)", 0, 6, decalageTir() + 3, "") { x -> prefs.edit().putInt("decalageTir", (x - 3).coerceIn(-3, 3)).apply(); oublierTramesPretes() })
-    v.add(switchRow("Fil d'envoi séparé : les envois Bluetooth ne passent plus par le fil principal de l'appli (pris en compte au prochain lancement)", prefs.getBoolean("filDedie", true)) { c -> prefs.edit().putBoolean("filDedie", c).apply() })
-    v.add(Button(this).apply { text = if (bancActif) "Banc d'essai en cours…" else "🔬 Banc d'essai de la liaison (environ 30 s, manette posée)"; setOnClickListener { lancerBanc(); rebuildKeepScroll() } })
-    v.add(Button(this).apply { text = if (prechauffeEnCours) "Préchauffe en cours…" else "🔥 Préchauffer le pack (manette posée)"; setOnClickListener { prechauffer(manuel = true) } })
-    prefs.getString("bancTexte", null)?.let { v.add(body(it)) }
-    for (i in TEMPO_COUP.indices) {
-        val t = TEMPO_COUP[i]
-        v.add(if (t.unite == "ms") sliderSecondes(t.nom, t.min, t.max, tempoCoup(i)) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() }
-              else liveSlider(t.nom, t.min, t.max, tempoCoup(i), t.unite) { x -> prefs.edit().putInt(t.cle, x.coerceIn(t.min, t.max)).apply() })
-    }
-    v.add(body("Durée du geste : plus courte = seulement les pichenettes très sèches, plus longue = plus facile mais plus d'erreurs. " +
-        "Seuil : plus bas = le geste compte même sans aller au bout. Le réglage reste actif au moins la durée minimale, puis revient dès que le stick reste calme près du centre 0,3 s (au plus tard à la durée maximale). Valeurs d'origine : 0,3 s, 3 s, 0,4 s, 90 %, 1,5 s."))
-    v.add(Button(this).apply {
-        text = if (calibrageCoup) "Calibrage en cours : ${calibrageDurees.size} / $CALIBRAGE_NB (touche pour annuler)" else "🎯 Calibrer sur mon geste (10 coups rapides au stick droit)"
-        setOnClickListener { if (calibrageCoup) { calibrageCoup = false; setStreams(modeFor(currentTab)); rebuildKeepScroll() } else { commencerCalibrage(); rebuildKeepScroll() } }
-    })
-    if (prefs.getBoolean("coupCalibre", false)) v.add(body("Durée du geste et seuil calibrés sur ton geste : la sélection d'un jeu ne change plus le seuil."))
-    v.add(switchRow("Remettre le réglage de base après 3 s sans toucher la manette (pause, menu)", remiseInactiviteActive()) { c -> prefs.edit().putBoolean("remiseInactivite", c).apply() })
-    v.add(switchRow("Réglage automatique : le coup rapide et le coup anticipé apprennent ton geste en jouant (jeu par jeu), et les seuils d'une règle qui s'emballe se resserrent seuls", reglageAutoActif()) { c -> prefs.edit().putBoolean("reglageAuto", c).apply() })
-    v.add(Button(this).apply {
-        text = "Remettre les valeurs d'origine"
-        setOnClickListener { prefs.edit().apply { TEMPO_COUP.forEach { remove(it.cle) } }.remove("coupCalibre").apply(); rebuildKeepScroll() }
-    })
-    return v
-}
 
 /** Secteur d'un stick : 0 haut, 1 bas, 2 gauche, 3 droite (l'axe le plus poussé l'emporte). */
 internal fun secteurStick(x: Float, y: Float): Int = if (kotlin.math.abs(x) > kotlin.math.abs(y)) (if (x < 0f) 2 else 3) else (if (y > 0f) 0 else 1)
@@ -930,7 +864,7 @@ private fun MainActivity.suiviGachettesSeules() {
 internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    // 3.457 : ordre de priorité réglable (onglet Joysticks, « Priorités des règles »)
+    // 3.457 : ordre de priorité réglable (écran IA et automatismes, « Priorités des règles »)
     for (source in ordreSources(prefs, "ordreStick", SOURCES_STICK.map { it.first })) {
         val r = when (source) {
             // 3.532 : plus « à fond » une fois le stick revenu près du centre ; direction d'abord pendant le tir maintenu (stick droit)
@@ -1803,7 +1737,7 @@ private fun MainActivity.apresTir() {
     }
 }
 
-/** Remise à zéro après inactivité : activée par défaut, réglable dans l'onglet Joysticks. */
+/** Remise à zéro après inactivité : activée par défaut, réglable dans l'écran IA et automatismes. */
 internal fun MainActivity.remiseInactiviteActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("remiseInactivite", true)
 
 /** 3.499 : jeux de sport (arrêts de jeu fréquents : lancers francs, remises en jeu, ralentis) ; la remise à la base attend 6 s, sauf réglage fait à la main. */
@@ -1942,25 +1876,27 @@ internal fun parMinute(cle: String): Int {
     return q.count { maintenant - it <= 60_000L }
 }
 
-/** Écrans : journal, statistiques, seuils, priorités (onglet Joysticks). */
-internal fun MainActivity.journalEtReglesViews(): List<View> {
+/** Écran Journal : journal et statistiques. */
+internal fun MainActivity.journalViews(): List<View> {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val v = ArrayList<View>()
     fun rep(titre: String, contenu: List<View>) = repliable(titre, contenu, ouvert = false)
     // Journal
     val lignes = if (journalAuto.isEmpty()) "Aucun changement automatique depuis l'ouverture de l'appli."
         else journalAuto.joinToString("\n") { e -> "${e.heure} · ${e.element} → ${e.cible} (${e.raison})${if (e.ecrit) "" else " · rien écrit"}" }
-    v.add(rep("📜 Journal des changements automatiques (${journalAuto.size})", listOf(body(lignes),
-        Button(this).apply { text = "Actualiser"; setOnClickListener { rebuildKeepScroll() } },
-        body("⚡ Coup anticipé, bilan par jeu :\n" + bilanAnticipationTexte()),
-        Button(this).apply { text = "Oublier ce que le coup anticipé a appris"; setOnClickListener { effacerApprentissageAnticipation(); rebuildKeepScroll() } },
-        Button(this).apply { text = "💾 Enregistrer le journal en fichier (${journalExport.size} lignes)"; setOnClickListener { enregistrerJournal() } },
-        Button(this).apply { text = "🎞 Exporter l'enregistrement pour le rejeu (${texteEnregistrementActuel().substringAfter(": ").substringBefore(",")})"; setOnClickListener { exporterRejeu() } },
-        Button(this).apply { text = "📤 Envoyer le journal en texte"; setOnClickListener { partagerJournal() } },
-        Button(this).apply { text = "📋 Copier le journal complet"; setOnClickListener { copierJournal() } },
-        body("Le journal complet garde les $JOURNAL_EXPORT_MAX derniers changements avec l'heure à la milliseconde, les packs, les règles et les statistiques. Efface-le avant un match, puis enregistre-le en fichier après et joins le fichier à la conversation : le texte copié est coupé vers 200 lignes."),
-        Button(this).apply { text = "Effacer le journal et les statistiques"; setOnClickListener { scuf.effacerMesures(); journalAuto.clear(); journalExport.clear(); effacerEnregistrement(); statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear(); rebuildKeepScroll() } }
+    fun b(t: String, action: () -> Unit) = Button(this).apply { text = t; isAllCaps = false; setOnClickListener { action() } }
+    v.add(body("Après un match, envoie ces deux fichiers pour l'analyse."))
+    v.add(b("💾 Enregistrer le journal (${journalExport.size} lignes)") { enregistrerJournal() })
+    v.add(b("🎞 Exporter l'enregistrement des sticks (${texteEnregistrementActuel().substringAfter(": ").substringBefore(",")})") { exporterRejeu() })
+    v.add(rep("Autres actions", listOf(
+        b("📤 Envoyer le journal en texte") { partagerJournal() },
+        b("📋 Copier le journal complet") { copierJournal() },
+        body("Le journal garde les $JOURNAL_EXPORT_MAX derniers changements. Le texte copié est coupé vers 200 lignes : préfère le fichier."),
+        b("Effacer le journal et les statistiques") { scuf.effacerMesures(); journalAuto.clear(); journalExport.clear(); effacerEnregistrement(); statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear(); rebuildKeepScroll() },
+        b("Oublier ce que le coup anticipé a appris") { effacerApprentissageAnticipation(); rebuildKeepScroll() }
     )))
+    v.add(rep("Derniers changements automatiques (${journalAuto.size})", listOf(b("Actualiser") { rebuildKeepScroll() }, body(lignes))))
+    v.add(rep("Coup anticipé : bilan par jeu", listOf(body(bilanAnticipationTexte()))))
     // Statistiques
     val tri = statsTotal.entries.sortedByDescending { it.value }.take(12)
     val texteStats = if (tri.isEmpty()) "Pas encore de statistiques." else tri.joinToString("\n") { (cle, n) ->
@@ -1971,6 +1907,14 @@ internal fun MainActivity.journalEtReglesViews(): List<View> {
         switchRow("Couper 30 s une règle qui part plus de $EMBALLEMENT_PAR_MINUTE fois par minute", prefs.getBoolean("couperEmballees", true)) { c -> prefs.edit().putBoolean("couperEmballees", c).apply() },
         body("Les règles jamais déclenchées n'apparaissent pas : si une règle que tu attends manque après une partie, c'est qu'elle ne s'est jamais déclenchée.")
     )))
+    return v
+}
+
+/** Écran IA et automatismes : seuils et priorités des règles. */
+internal fun MainActivity.seuilsEtPrioritesViews(): List<View> {
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val v = ArrayList<View>()
+    fun rep(titre: String, contenu: List<View>) = repliable(titre, contenu, ouvert = false)
     // Seuils
     val seuils = ArrayList<View>()
     for (i in SEUILS_REGLES.indices) { val t = SEUILS_REGLES[i]
