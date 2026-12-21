@@ -38,11 +38,12 @@ private fun MainActivity.texteTrancheEnCours(fin: Long): String? {
     val s = compteursSession().mapIndexed { i, v -> (v - d.session.getOrElse(i) { 0L }).coerceAtLeast(0L) }
     val m = mesuresPeriode(diff)
     if ((m["n"] ?: 0L) == 0L && s.all { it == 0L }) return null
-    return texteTranche(heureDe(d.ms), heureDe(fin), d.pack, d.prudent, m, s)
+    return texteTranche(heureDe(d.ms), heureDe(fin), d.pack, d.prudent, m, s) + texteFormeEnCours()   // 3.538
 }
 
 private fun MainActivity.fermerTranche() {
     texteTrancheEnCours(System.currentTimeMillis())?.let { tranches.add(it); if (tranches.size > 200) tranches.removeAt(0) }
+    nouvelleTrancheForme()   // 3.538
     ouvrirTranche()
 }
 

@@ -517,3 +517,14 @@ class Version537Test {
         assertNull(bandePrincipale(LongArray(20)))
     }
 }
+
+class Version538Test {
+    @Test
+    fun indiceDeForme() {
+        val ref = Forme(nVisee = 6000, mouvVisee = 60.0, nMontees = 10, msMontees = 1500, corrections = 100)
+        assertEquals(Triple(10, 150, 60), indicateursForme(ref))
+        val tard = Forme(nVisee = 6000, mouvVisee = 72.0, nMontees = 10, msMontees = 1800, corrections = 100)
+        assertEquals(" · forme : agitation 12 (+20 %), montée 180 ms (+20 %), corrections 60/min", texteForme(tard, ref))
+        assertEquals(" · forme : pas assez de visée", texteForme(Forme(), null))
+    }
+}

@@ -24,6 +24,7 @@ private fun MainActivity.carteDe(k: String): Carte = cartes.getOrPut(k) {
 /** Une mesure du stick : amplitude 0..1. Le repos (sous 5 %) n'est pas compté. */
 internal fun MainActivity.noterPosition(st: Int, a: Float) {
     val d = kotlin.math.abs(a - dernierA[st]); dernierA[st] = a
+    if (st == 1) noterForme(a, System.currentTimeMillis())   // 3.538 : indice de forme
     if (a < 0.05f || !reglageAutoActif()) return
     val ctx = when { st == 1 && stickAFond[1] -> "tir"; gachetteTenue[0] -> "L2"; gachetteTenue[1] -> "R2"; else -> "libre" }
     val k = "carte_${jeuAnticipation()}_${st}_$ctx"
