@@ -67,7 +67,7 @@ internal fun MainActivity.lancerTestProfils() {
         val t = "Test des profils du ${heure()} : " + texteTestProfils(r)
         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("testProfilsTexte", t).apply()
         noterJournal("Profils", "test des profils", t, false)
-        main.postDelayed({ testProfilsActif = false; bancActif = false; appliquerVoulues(); toast(texteTestProfils(r).substringBefore(" · ")); rebuildKeepScroll() }, 700L)
+        main.postDelayed({ testProfilsActif = false; bancActif = false; appliquerVoulues(); toast(texteTestProfils(r).substringBefore(" · ")); rebuildKeepScroll(); planifierMiroir(2000L) }, 700L)
     }
     fun arret(): Boolean { if (scuf.ready && !touchee()) return false; r.interrompu = true; finir(); return true }
 

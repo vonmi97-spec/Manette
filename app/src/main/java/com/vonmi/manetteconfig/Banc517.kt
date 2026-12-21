@@ -190,7 +190,7 @@ internal fun MainActivity.lancerBanc() {
         }
         p.edit().putString("bancTexte", sb.toString()).apply()
         noterJournal("Liaison", "banc d'essai", sb.toString(), false)
-        main.postDelayed({ bancProfil = false; bancActif = false; appliquerVoulues(); rebuildKeepScroll() }, 600L)
+        main.postDelayed({ bancProfil = false; bancActif = false; appliquerVoulues(); rebuildKeepScroll(); planifierMiroir(2000L) }, 600L)
     }
     lateinit var phaseProfil: (Int) -> Unit
     phaseProfil = { i ->

@@ -848,5 +848,7 @@ class Version578Test {
         val t = texteEnvoiProfil(2, listOf(a, b, c, d), true, false)
         assertTrue(t.contains("sans perte pour tout le profil : b")); assertTrue(t.contains("c (2 paquets) : 40 ms, 3 bien reçus sur 6, arrêté")); assertTrue(t.contains("profil 3 remis"))
         assertTrue(texteEnvoiProfil(2, listOf(c, d), false, false).contains("Aucune façon"))
+        c.fautes[nomBlocEnvoi(0x65, 0)] = 3   // 3.580
+        assertTrue(texteEnvoiProfil(2, listOf(a, c, d), true, false).contains("3 bien reçus sur 6 (faux : courbe de L2 3 fois), arrêté"))
     }
 }

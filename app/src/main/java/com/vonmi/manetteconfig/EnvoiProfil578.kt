@@ -6,12 +6,12 @@ import android.os.SystemClock
 /*
  * 3.578 : essai d'envoi d'un profil complet en une seule fois (manette posée, environ 1 min).
  * 3.579 : vers le premier profil de cache, puis vers le second, l'un après l'autre.
- * Les 12 blocs d'un profil libre (pas celui qu'on joue) sont envoyés de quatre façons, puis les 4 courbes sont relues : une seule valeur fausse = essai perdu.
- * Chaque essai change les courbes de 1 % ; le contenu d'origine du profil est remis et relu à la fin. L'essai mesure : il ne change aucun réglage de l'appli.
+ * Les 12 blocs d'un profil libre (pas celui qu'on joue) sont envoyés de quatre façons, puis les 12 blocs sont relus : une seule valeur fausse = essai perdu.
+ * Chaque essai change les courbes des deux sticks de 1 % (3.580 : plus celles des gâchettes, l'essai les croyait perdues) ; le contenu d'origine du profil est remis et relu à la fin. L'essai mesure : il ne change aucun réglage de l'appli.
  */
 internal const val ENVOI_TOURS = 6
 
-internal class ModeEnvoi(val nom: String) { val temps = ArrayList<Long>(); var perdus = 0; var paquets = 0; var arrete = false }
+internal class ModeEnvoi(val nom: String) { val temps = ArrayList<Long>(); var perdus = 0; var paquets = 0; var arrete = false; val fautes = LinkedHashMap<String, Int>() }
 
 /** Répartit des trames dans le moins de paquets possible, sans changer l'ordre (fonction pure, testée). */
 internal fun repartirPaquets(tailles: List<Int>, place: Int): List<List<Int>> {
@@ -25,12 +25,17 @@ internal fun texteEnvoiProfil(profil: Int, modes: List<ModeEnvoi>, remis: Boolea
     val l = ArrayList<String>()
     if (interrompu) l.add("interrompu : manette touchée ou déconnectée")
     for (m in modes) if (m.temps.size + m.perdus > 0) l.add(m.nom + (if (m.paquets > 0) " (${m.paquets} paquets)" else "") + " : " +
-        (mediane(m.temps)?.let { "$it ms" } ?: "jamais bien reçu") + ", ${m.temps.size} bien reçus sur ${m.temps.size + m.perdus}" + if (m.arrete) ", arrêté" else "")
+        (mediane(m.temps)?.let { "$it ms" } ?: "jamais bien reçu") + ", ${m.temps.size} bien reçus sur ${m.temps.size + m.perdus}" + (if (m.fautes.isEmpty()) "" else " (faux : " + m.fautes.entries.joinToString(", ") { "${it.key} ${it.value} fois" } + ")") + if (m.arrete) ", arrêté" else "")
     val bons = modes.dropLast(1).filter { it.perdus == 0 && it.temps.size >= ENVOI_TOURS }
     if (!interrompu) l.add(bons.minByOrNull { mediane(it.temps)!! }?.let { "Le plus rapide sans perte pour tout le profil : ${it.nom}" } ?: "Aucune façon d'envoyer tout le profil n'est sans perte")
     l.add(when (remis) { true -> "profil ${profil + 1} remis comme avant et vérifié"; false -> "⚠ profil ${profil + 1} pas remis exactement : éteins et rallume la manette"; null -> "profil ${profil + 1} pas relu" })
     return l.joinToString(" · ")
 }
+
+/** Nom d'un bloc pour le bilan (fonction pure, testée). */
+internal fun nomBlocEnvoi(code: Int, side: Int): String = when (code) {
+    0x63 -> "courbe du stick ${if (side == 0) "gauche" else "droit"}"; 0x65 -> "courbe de ${if (side == 0) "L2" else "R2"}"
+    else -> "bloc 0x%02x côté %d".format(code, side) }
 
 internal fun MainActivity.lancerEssaiEnvoiProfil() {
     fun touchee() = stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1]
@@ -48,10 +53,11 @@ internal fun MainActivity.lancerEssaiEnvoiProfil() {
     fun nouveauxModes() = listOf(ModeEnvoi("un bloc après l'autre, avec réponse"), ModeEnvoi("en rafale, sans réponse"), ModeEnvoi("regroupé en paquets pleins"), ModeEnvoi("seulement la courbe du stick droit"))
     var modes = nouveauxModes()
     var interrompu = false
+    var detailsNotes = 0
     lateinit var profilSuivant: () -> Unit
     bancActif = true; testProfilsActif = true
-    scuf.garderLienRapide(120_000L)
-    toast("Essai d'envoi vers les profils ${cibles.joinToString(" puis ") { "${it + 1}" }} : ne touche pas la manette (environ 1 min)")
+    scuf.garderLienRapide(180_000L)
+    toast("Essai d'envoi vers les profils ${cibles.joinToString(" puis ") { "${it + 1}" }} : ne touche pas la manette (1 à 2 min)")
 
     fun trame(b: Pair<Int, Int>, d: ByteArray) = ScufProtocol.read(b.first + 1, cible, b.second, *IntArray(d.size) { d[it].toInt() and 0xFF })
     /** Lit un bloc du profil visé ; null si pas de réponse en 1,5 s. */
@@ -61,9 +67,13 @@ internal fun MainActivity.lancerEssaiEnvoiProfil() {
         main.postDelayed({ if (!clos) { clos = true; bancAttente = null; suite(null) } }, 1500L)
         scuf.send(ScufProtocol.read(b.first, cible, b.second))
     }
-    fun verifier(l: List<Pair<Int, Int>>, attendu: Map<Pair<Int, Int>, ByteArray>, i: Int = 0, suite: (Boolean) -> Unit) {
-        if (i >= l.size) { suite(true); return }
-        lire(l[i]) { lu -> if (lu == null || !lu.contentEquals(attendu[l[i]]!!)) suite(false) else verifier(l, attendu, i + 1, suite) }
+    fun verifier(l: List<Pair<Int, Int>>, attendu: Map<Pair<Int, Int>, ByteArray>, i: Int = 0, faux: List<Pair<Int, Int>> = emptyList(), suite: (List<Pair<Int, Int>>) -> Unit) {
+        if (i >= l.size) { suite(faux); return }
+        lire(l[i]) { lu ->
+            val ok = lu != null && lu.contentEquals(attendu[l[i]]!!)
+            if (!ok && detailsNotes++ < 6) noterJournal("Profils", "bloc différent pendant l'essai d'envoi", "profil ${cible + 1}, ${nomBlocEnvoi(l[i].first, l[i].second)} : lu ${lu?.let { ScufProtocol.hex(it) } ?: "rien"}, attendu ${ScufProtocol.hex(attendu[l[i]]!!)}", false)
+            verifier(l, attendu, i + 1, if (ok) faux else faux + l[i], suite)
+        }
     }
     fun finir(remis: Boolean?) {
         bancAttente = null
@@ -73,15 +83,15 @@ internal fun MainActivity.lancerEssaiEnvoiProfil() {
         val t = "Envoi en une fois du ${heure()}\n" + resultats.joinToString("\n")
         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("envoiProfilTexte", t).apply()
         for (r in resultats) noterJournal("Profils", "essai d'envoi en une fois", r, false)
-        main.postDelayed({ testProfilsActif = false; bancActif = false; appliquerVoulues(); toast("Essai d'envoi terminé"); rebuildKeepScroll() }, 700L)
+        main.postDelayed({ testProfilsActif = false; bancActif = false; appliquerVoulues(); toast("Essai d'envoi terminé"); rebuildKeepScroll(); planifierMiroir(2000L) }, 700L)
     }
     fun remettre(essai: Int = 0) {
         if (!scuf.ready || origine.size < blocs.size) { finir(if (origine.size < blocs.size) null else false); return }
         for ((b, d) in origine) scuf.send(trame(b, d))
-        main.postDelayed({ verifier(blocs, origine) { ok -> if (!ok && essai < 2) remettre(essai + 1) else finir(ok) } }, 1200L)
+        main.postDelayed({ verifier(blocs, origine) { faux -> if (faux.isNotEmpty() && essai < 2) remettre(essai + 1) else finir(faux.isEmpty()) } }, 1200L)
     }
     fun variante(k: Int): Map<Pair<Int, Int>, ByteArray> = origine.mapValues { (b, d) ->
-        if (b !in courbes || d.size < 3 || k % 2 == 1) d else d.copyOf().also { val i = it.size - 1; val y = it[i].toInt() and 0xFF; it[i] = (if (y > 0) y - 1 else y + 1).toByte() } }
+        if (b.first != 0x63 || d.size < 3 || k % 2 == 1) d else d.copyOf().also { val i = it.size - 1; val y = it[i].toInt() and 0xFF; it[i] = (if (y > 0) y - 1 else y + 1).toByte() } }
     fun tour(m: Int, k: Int) {
         if (m >= modes.size) { remettre(); return }
         if (!scuf.ready || touchee()) { interrompu = true; remettre(); return }
@@ -103,8 +113,9 @@ internal fun MainActivity.lancerEssaiEnvoiProfil() {
         }
         lire(droit) { lu ->
             val ms = SystemClock.uptimeMillis() - t0
-            fun juge(ok: Boolean) { if (ok) mode.temps.add(ms) else { mode.perdus++; if (mode.perdus >= 3) mode.arrete = true }; main.postDelayed({ tour(m, k + 1) }, 120L) }
-            if (lu == null || !lu.contentEquals(v[droit]!!)) juge(false) else if (m == 3) juge(true) else verifier(courbes.filter { it != droit }, v) { juge(it) }
+            fun juge(faux: List<Pair<Int, Int>>) { if (faux.isEmpty()) mode.temps.add(ms) else { mode.perdus++; for (f in faux) { val n = nomBlocEnvoi(f.first, f.second); mode.fautes[n] = (mode.fautes[n] ?: 0) + 1 }; if (mode.perdus >= 3) mode.arrete = true }; main.postDelayed({ tour(m, k + 1) }, 120L) }
+            val debut = if (lu == null || !lu.contentEquals(v[droit]!!)) listOf(droit) else emptyList()
+            if (m == 3) juge(debut) else verifier(blocs.filter { it != droit }, v, faux = debut) { juge(it) }
         }
     }
     fun lireTout(i: Int) {
