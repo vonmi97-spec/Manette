@@ -1028,7 +1028,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         if (stickAFond[s] && (sortieFond(a, sousFondDepuis[s], maintenant) || a < 0.2f)) {   // 3.532 : stick revenu au centre : sortie tout de suite
             stickAFond[s] = false
             if (s == 1) noterFondFin(a)   // 3.527 : diagnostic
-            if (s == 1 && MiroirFond.actif) { ++jetonGachetteStickPublic[1]; retourMiroir("fin du tir", MiroirFond) }   // 3.541 : rien à écrire au retour
+            if (s == 1 && MiroirFond.actif) { ++jetonGachetteStickPublic[1]; retourMiroir("fin du tir", MiroirFond) }   // 3.541 : rien à écrire au retour ; 3.552 : les demandes mises en attente partent maintenant
             else {
             if (prefs.contains("sFond_${pr}_$s")) retourStick(s)?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom plus à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) if (prefs.contains("gFond_${pr}_${s}_$c")) retourGachette(c)?.let { demanderAction(c, it, "stick $nom plus à fond") } }
@@ -1221,6 +1221,7 @@ internal fun MainActivity.vitesseAutoViews(): List<View> {
 }
 
 internal const val REGROUPEMENT_MS = 50L
+internal var demandesApresTir = 0   // 3.552 : demandes mises en attente pendant un tir sur le miroir « à fond »
 private fun nomCible(d: DemandeAuto) = if (d.stick) (if (d.side == 0) "Stick gauche" else "Stick droit") else (if (d.side == 0) "L2" else "R2")
 
 internal val RAISONS_ECLAIR = listOf("coup rapide anticipé", "coup prévu", "enchaînement prévu", "armement", "coup anticipé corrigé en vol", "rotation anticipée", "rythme", "stick droit à fond", "stick droit plus à fond")
@@ -1261,6 +1262,8 @@ internal fun MainActivity.appliquerVoulues() {
         if (miroirActif()) {
             // 3.547 : pendant un tir sur le miroir « à fond », une demande que le miroir porte déjà n'a rien à écrire (et ne force plus le retour)
             if (MiroirFond.actif && d.stick && MiroirFond.reglesSticks[d.side] == d.id) { noterJournal(nomCible(d), d.raison, "déjà dans le miroir « à fond » : rien écrit", false); continue }
+            // 3.552 : pendant un tir sur le miroir « à fond », une demande ordinaire (L2 relâchée, stick gauche…) attend la fin du tir au lieu de forcer le retour
+            if (MiroirFond.actif && !estPrioritaire(d.raison)) { fileAuto.remettreDevant(d); demandesApresTir++; return }
             retourMiroirActif("changement pendant le coup")   // 3.526
         }   // toute écriture se fait sur le profil joué
         val directAvant = d.stick && d.side == 1 && stickDroitDirect != null

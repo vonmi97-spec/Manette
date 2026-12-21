@@ -283,6 +283,7 @@ internal fun MainActivity.retourMiroir(raison: String, m: EtatMiroir = Miroir) {
     if (!raison.startsWith("fin du coup") && !raison.startsWith("fin du tir")) noterJournal("Miroir", "retour sur le profil ${src + 1}", raison, true)
     // 3.541 : retour forcé pendant le tir maintenu : les règles « à fond » sont écrites normalement sur le profil joué
     if (m === MiroirFond && !raison.startsWith("fin du tir") && stickAFond[1]) main.post { ecrireReglesFond("$raison : règles « à fond » écrites") }
+    if (m === MiroirFond) main.post { appliquerVoulues() }   // 3.552 : les demandes mises en attente pendant le tir partent
 }
 
 internal fun MainActivity.ecrireReglesFond(raison: String) {
@@ -338,4 +339,4 @@ internal fun MainActivity.miroirAuDemarrage() {
 
 internal fun MainActivity.texteMiroir(): String =
     "Miroir : ${if (!miroirAutorise()) "coupé" else Miroir.etat} · ${Miroir.bascules} bascules, ${Miroir.retours} retours, ${Miroir.remises} remises (profil choisi à la main), ${Miroir.pasAJour} coups avec un miroir pas tout à fait à jour" +
-    "\nMiroir « à fond » : ${if (!miroirFondAutorise()) "coupé" else MiroirFond.etat} · ${MiroirFond.bascules} bascules, ${MiroirFond.retours} retours, ${MiroirFond.pasAJour} tirs avec un miroir pas tout à fait à jour"
+    "\nMiroir « à fond » : ${if (!miroirFondAutorise()) "coupé" else MiroirFond.etat} · ${MiroirFond.bascules} bascules, ${MiroirFond.retours} retours, ${MiroirFond.pasAJour} tirs avec un miroir pas tout à fait à jour, $demandesApresTir demandes mises en attente jusqu'à la fin du tir"

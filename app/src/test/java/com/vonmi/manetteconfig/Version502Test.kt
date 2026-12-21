@@ -671,3 +671,15 @@ class Version551Test {
         assertEquals("« stick droit revenu au centre »", nomMutation("stick droit revenu au centre"))
     }
 }
+
+class Version552Test {
+    @Test
+    fun demandeRemiseDevant() {
+        val f = FileDemandesAuto()
+        f.ajouter(DemandeAuto(true, 1, "b", "stick gauche poussé"))
+        f.remettreDevant(DemandeAuto(true, 0, "a", "relâchement de L2"))
+        assertEquals("a", f.premiere()?.id)
+        f.remettreDevant(DemandeAuto(true, 1, "c", "stick gauche relâché"))   // une plus récente vise déjà le stick droit
+        assertEquals(2, f.taille)
+    }
+}
