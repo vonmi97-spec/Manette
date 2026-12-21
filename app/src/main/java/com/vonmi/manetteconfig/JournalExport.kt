@@ -70,7 +70,8 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("\n").append(texteEnregistrementActuel()).append('\n')   // 3.540
     sb.append(texteReseau()).append('\n')   // 3.542
     sb.append(texteTirTot()).append('\n')   // 3.545
-    sb.append("\n--- Coach de tir ---\n").append(texteCoach()).append('\n').append(texteLacher()).append('\n').append(texteMatchs()).append('\n')   // 3.547
+    sb.append("\n--- Coach de tir ---\n").append(texteCoach()).append('\n').append(texteLacher()).append('\n')
+    sb.append("\n--- Évolution du pack ---\n").append(texteEvolution()).append('\n')   // 3.549.append(texteMatchs()).append('\n')   // 3.547
     sb.append("\n--- Bilan de session (propositions : rien n'est appliqué) ---\n").append(texteBilans()).append('\n')   // 3.539
     sb.append("\n--- Carte de vos positions (courbes sur mesure) ---\n").append(texteCartes()).append('\n')   // 3.537
     sb.append("\n--- Tranches de 15 minutes (pack, mode, gestes, écritures) ---\n").append(texteTranches()).append('\n')

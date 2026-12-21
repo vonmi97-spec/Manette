@@ -633,3 +633,19 @@ class Version548Test {
         assertEquals("nettard", choisirVarianteLacher(m))
     }
 }
+
+class Version549Test {
+    @Test
+    fun evolutionDuPack() {
+        assertTrue(declencheurCoupable("stick droit revenu au centre")); assertTrue(declencheurCoupable("relâchement de L2"))
+        assertFalse(declencheurCoupable("stick droit à fond")); assertFalse(declencheurCoupable("fin du coup rapide sur le stick droit")); assertFalse(declencheurCoupable("armement"))
+        val s = mapOf("stick droit revenu au centre" to intArrayOf(20, 18), "stick gauche poussé" to intArrayOf(20, 5), "relâchement de L2" to intArrayOf(5, 5))
+        assertEquals(listOf("stick droit revenu au centre"), mutationsPossibles(s, emptySet()).map { it.first })
+        assertTrue(mutationsPossibles(s, setOf("stick droit revenu au centre")).isEmpty())
+        val avant = Mesures(95, 1, 40)
+        assertTrue(garderMutation(avant, Mesures(94, 1, 33), 45.0, 44.0))
+        assertFalse(garderMutation(avant, Mesures(90, 1, 33), null, null))
+        assertFalse(garderMutation(avant, Mesures(95, 1, 39), null, null))
+        assertFalse(garderMutation(avant, Mesures(95, 1, 30), 50.0, 40.0))
+    }
+}

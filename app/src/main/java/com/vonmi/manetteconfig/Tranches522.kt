@@ -55,6 +55,7 @@ internal fun MainActivity.planifierTranches() {
             if (j != tranchesJeton) return@postDelayed
             verifierSessionJeu()   // 3.539
             sauverRejeu()   // 3.543
+            verifierEvolution()   // 3.549
             val d = trancheEnCours
             if (d == null) ouvrirTranche()
             else if (System.currentTimeMillis() - d.ms >= TRANCHE_MS || d.pack != jeuAnticipation() || d.prudent != modePrudent()) fermerTranche()

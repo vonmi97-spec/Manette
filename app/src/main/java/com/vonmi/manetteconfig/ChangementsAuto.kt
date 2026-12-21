@@ -205,6 +205,9 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(Button(this).apply { text = "🏀 Pourcentage au tir du match (feuille de match de 2K)"; setOnClickListener { demanderPourcentageMatch() } })   // 3.547
     v.add(Button(this).apply { text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)"; setOnClickListener { changerModeLacher(); text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)" } })   // 3.548
     v.add(body(texteLacher()))
+    v.add(switchRow("Le pack évolue tout seul : une mutation à la fois (un déclencheur du stick droit qui n'est plus écrit), gardée seulement si elle fait mieux, annulée sinon", prefs.getBoolean("evoActive_${jeuAnticipation()}", false)) { c -> prefs.edit().putBoolean("evoActive_${jeuAnticipation()}", c).apply() })   // 3.549
+    v.add(Button(this).apply { text = "↩ Revenir à la version précédente du pack"; setOnClickListener { revenirVersionPrecedente() } })
+    v.add(body(texteEvolution()))
     v.add(switchRow("Le pack qui suit votre jeu : la manette passe d'elle-même d'un pack entier à l'autre (seulement si les boutons des profils sont identiques ; le miroir est alors coupé)", prefs.getBoolean("situationPack", true)) { c -> prefs.edit().putBoolean("situationPack", c).apply(); if (c) restaurerMiroir("pack qui suit votre jeu") })
     v.add(switchRow("… Finisseur quand L2 est tenue longtemps (jeu au poste)", prefs.getBoolean("situationL2", true)) { c -> prefs.edit().putBoolean("situationL2", c).apply() })
     v.add(switchRow("… Finisseur en course (stick gauche à fond depuis 0,7 s ; coupé par défaut, on court trop souvent)", prefs.getBoolean("situationCourse", false)) { c -> prefs.edit().putBoolean("situationCourse", c).apply() })
@@ -1105,6 +1108,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 
 /** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
 internal fun MainActivity.demanderStick(side: Int, id: String, raison: String) {
+    if (side == 1 && declencheurCoupe(raison)) return   // 3.549 : déclencheur retiré par l'évolution du pack
     if (!compterRegle(raison)) return
     fileAuto.ajouter(DemandeAuto(true, side, id, raison))
     appliquerVoulues()
@@ -1888,6 +1892,7 @@ internal val journalAuto = ArrayDeque<EntreeJournal>()
 internal const val JOURNAL_MAX = 30
 
 internal fun MainActivity.noterJournal(element: String, raison: String, cible: String, ecrit: Boolean) {
+    if (ecrit) evoEcriture(element, raison)   // 3.549 : évolution du pack
     journalAuto.addFirst(EntreeJournal(heure(), element, raison, cible, ecrit))
     noterExport(System.currentTimeMillis(), scufProfile, element, raison, cible, ecrit)
     while (journalAuto.size > JOURNAL_MAX) journalAuto.removeLast()

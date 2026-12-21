@@ -16,7 +16,7 @@ private const val SESSION_MIN_MS = 5 * 60_000L
 
 internal fun noterActiviteJeu(maintenant: Long) { derniereActiviteJeu = maintenant }
 
-private fun MainActivity.tramesTotal(): Long = (scuf.tramesRapide + scuf.tramesEquilibre + scuf.tramesSansReponse).toLong()
+internal fun MainActivity.tramesTotal(): Long = (scuf.tramesRapide + scuf.tramesEquilibre + scuf.tramesSansReponse).toLong()
 
 private fun MainActivity.directionsRetirees(): List<String> =
     listOf("libre", "L2", "R2", "course").flatMap { ctx -> (0..7).filter { directionEvitee(it, ctx) }.map { DIRECTIONS[it] + if (ctx == "libre") "" else " ($ctx)" } }
