@@ -4,7 +4,8 @@ import android.content.Context
 import android.os.SystemClock
 
 /*
- * 3.578 : essai d'envoi d'un profil complet en une seule fois (manette posée, environ 30 s).
+ * 3.578 : essai d'envoi d'un profil complet en une seule fois (manette posée, environ 1 min).
+ * 3.579 : vers le premier profil de cache, puis vers le second, l'un après l'autre.
  * Les 12 blocs d'un profil libre (pas celui qu'on joue) sont envoyés de quatre façons, puis les 4 courbes sont relues : une seule valeur fausse = essai perdu.
  * Chaque essai change les courbes de 1 % ; le contenu d'origine du profil est remis et relu à la fin. L'essai mesure : il ne change aucun réglage de l'appli.
  */
@@ -38,15 +39,19 @@ internal fun MainActivity.lancerEssaiEnvoiProfil() {
     if (scufActive != scufProfile) { toast("Affiche d'abord le profil actif de la manette"); return }
     if (!scuf.sansReponsePossible()) { toast("Cette manette n'accepte pas l'envoi sans réponse"); return }
     if (touchee()) { toast("Pose la manette (sticks et gâchettes lâchés), puis recommence"); return }
-    val cible = (0..2).last { it != scufProfile }
+    val cibles = (0..2).filter { it != scufProfile }   // 3.579 : les deux profils de cache, l'un après l'autre
+    var rang = 0; var cible = cibles[0]
+    val resultats = ArrayList<String>()
     val blocs = ScufProtocol.SIDE_READS.flatMap { c -> listOf(c to 0, c to 1) }
     val origine = LinkedHashMap<Pair<Int, Int>, ByteArray>()
     val courbes = blocs.filter { it.first == 0x63 || it.first == 0x65 }
-    val modes = listOf(ModeEnvoi("un bloc après l'autre, avec réponse"), ModeEnvoi("en rafale, sans réponse"), ModeEnvoi("regroupé en paquets pleins"), ModeEnvoi("seulement la courbe du stick droit"))
+    fun nouveauxModes() = listOf(ModeEnvoi("un bloc après l'autre, avec réponse"), ModeEnvoi("en rafale, sans réponse"), ModeEnvoi("regroupé en paquets pleins"), ModeEnvoi("seulement la courbe du stick droit"))
+    var modes = nouveauxModes()
     var interrompu = false
+    lateinit var profilSuivant: () -> Unit
     bancActif = true; testProfilsActif = true
-    scuf.garderLienRapide(60_000L)
-    toast("Essai d'envoi vers le profil ${cible + 1} : ne touche pas la manette (environ 30 s)")
+    scuf.garderLienRapide(120_000L)
+    toast("Essai d'envoi vers les profils ${cibles.joinToString(" puis ") { "${it + 1}" }} : ne touche pas la manette (environ 1 min)")
 
     fun trame(b: Pair<Int, Int>, d: ByteArray) = ScufProtocol.read(b.first + 1, cible, b.second, *IntArray(d.size) { d[it].toInt() and 0xFF })
     /** Lit un bloc du profil visé ; null si pas de réponse en 1,5 s. */
@@ -62,9 +67,12 @@ internal fun MainActivity.lancerEssaiEnvoiProfil() {
     }
     fun finir(remis: Boolean?) {
         bancAttente = null
-        val t = "Envoi en une fois du ${heure()} : " + texteEnvoiProfil(cible, modes, remis, interrompu)
+        resultats.add("Vers le profil ${cible + 1} : " + texteEnvoiProfil(cible, modes, remis, interrompu))
+        // le second profil n'est essayé que si le premier est bien remis comme avant
+        if (!interrompu && remis == true && rang + 1 < cibles.size) { rang++; cible = cibles[rang]; modes = nouveauxModes(); origine.clear(); main.postDelayed({ profilSuivant() }, 300L); return }
+        val t = "Envoi en une fois du ${heure()}\n" + resultats.joinToString("\n")
         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("envoiProfilTexte", t).apply()
-        noterJournal("Profils", "essai d'envoi en une fois", t, false)
+        for (r in resultats) noterJournal("Profils", "essai d'envoi en une fois", r, false)
         main.postDelayed({ testProfilsActif = false; bancActif = false; appliquerVoulues(); toast("Essai d'envoi terminé"); rebuildKeepScroll() }, 700L)
     }
     fun remettre(essai: Int = 0) {
@@ -103,5 +111,6 @@ internal fun MainActivity.lancerEssaiEnvoiProfil() {
         if (i >= blocs.size) { tour(0, 0); return }
         lire(blocs[i]) { lu -> if (lu == null) { interrompu = true; origine.clear(); finir(null) } else { origine[blocs[i]] = lu; lireTout(i + 1) } }
     }
-    lireTout(0)
+    profilSuivant = { lireTout(0) }
+    profilSuivant()
 }
