@@ -545,3 +545,20 @@ class Version540Test {
     @Test
     fun enregistrementVide() { viderEnregistrement(); assertEquals("Enregistrement pour le rejeu : vide", texteEnregistrement()) }
 }
+
+class Version542Test {
+    @Test
+    fun reseauMemeCalculQueLEntrainement() {
+        val z = sortieReseau(arrayOf(floatArrayOf(0.1f, 0.2f), floatArrayOf(-0.3f, 0.4f)), floatArrayOf(0f, 0.1f),
+            arrayOf(floatArrayOf(1f, -1f), floatArrayOf(0.5f, 0.5f), floatArrayOf(0f, 2f)), floatArrayOf(0f, 0f, 0.1f), floatArrayOf(1f, 2f))
+        assertEquals(-0.07493f, z[0], 1e-4f); assertEquals(0.49958f, z[1], 1e-4f); assertEquals(1.17410f, z[2], 1e-4f)
+    }
+    @Test
+    fun traitsDernierValeurConnue() {
+        val f = traitsReseau(longArrayOf(100, 130), floatArrayOf(0.3f, 0.6f), floatArrayOf(0.4f, 0.8f), 2, 140, 16, 4, 0.5f, 0f)
+        assertEquals(0.6f, f[0], 1e-6f); assertEquals(1.0f, f[2], 1e-6f)    // t = 140 → trame de 130
+        assertEquals(0.3f, f[3], 1e-6f)                                       // t = 124 → trame de 100
+        assertEquals(0.3f, f[6], 1e-6f); assertEquals(0f, f[9], 1e-6f)        // 108 → 100 ; 92 → rien
+        assertEquals(0.5f, f[12], 1e-6f)
+    }
+}

@@ -68,6 +68,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Mode prudent : ${if (modePrudent()) "actif (nouveautés depuis la 3.513 coupées)" else "non"}\n")
     sb.append("\n--- Coup d'avance (enchaînements) ---\n").append(texteCoupDAvance()).append('\n')   // 3.535
     sb.append("\n").append(texteEnregistrement()).append('\n')   // 3.540
+    sb.append(texteReseau()).append('\n')   // 3.542
     sb.append("\n--- Bilan de session (propositions : rien n'est appliqué) ---\n").append(texteBilans()).append('\n')   // 3.539
     sb.append("\n--- Carte de vos positions (courbes sur mesure) ---\n").append(texteCartes()).append('\n')   // 3.537
     sb.append("\n--- Tranches de 15 minutes (pack, mode, gestes, écritures) ---\n").append(texteTranches()).append('\n')
