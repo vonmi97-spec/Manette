@@ -11,10 +11,15 @@ import android.content.Context
  *  - à la connexion suivante si l'appli a été fermée entre-temps.
  * Le miroir ne se construit que si les boutons (assignations) des deux profils sont identiques : rien n'est copié dans la table des boutons.
  */
-internal object Miroir {
+/*
+ * 3.541 : double miroir. Le second profil libre reçoit la règle « à fond » du stick droit (et les règles « à fond » des gâchettes) :
+ * au tir maintenu, la manette bascule dessus au lieu d'écrire jusqu'à trois réglages, puis revient au relâchement (rien à écrire au retour).
+ * Les champs partagés (réponses attendues, boutons et éclairages lus, remises) restent dans « Miroir ».
+ */
+internal class EtatMiroir(val role: String, val cleSauve: String) {
     var slot: Int? = null
     var source: Int? = null
-    var coup: String? = null
+    var coup: String? = null   // règle portée : technique du coup rapide, ou signature des règles « à fond »
     var pret = false
     var actif = false
     var depuis = 0L
@@ -23,14 +28,22 @@ internal object Miroir {
     var reponsesEcriture = 0
     var construction = false
     val copie = HashMap<String, ByteArray>()
+    val figes = HashSet<String>()
     val remapLu = HashMap<Int, ByteArray>()
     val eclairageLu = HashMap<Int, ByteArray>()
     var bascules = 0; var retours = 0; var remises = 0; var pasAJour = 0
     var etat = "pas encore construit"
 }
+internal val Miroir = EtatMiroir("coup", "miroirSauve")
+internal val MiroirFond = EtatMiroir("fond", "miroirSauve2")
+private val miroirs get() = listOf(Miroir, MiroirFond)
+internal fun miroirActif(): Boolean = Miroir.actif || MiroirFond.actif
+internal var fondImpossiblePour: String? = null
 internal val coupMiroir = BooleanArray(2)
 
 internal fun MainActivity.miroirAutorise(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("miroir", true) && !situationAutorisee()   // 3.533 : le pack qui suit votre jeu a besoin des 3 profils
+
+internal fun MainActivity.miroirFondAutorise(): Boolean = miroirAutorise() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("miroirFond", true)
 
 private fun hexa(b: ByteArray): String = b.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
 private fun deHexa(s: String): ByteArray = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
@@ -57,21 +70,23 @@ private fun MainActivity.coupMiroirVoulu(src: Int): String? {
 internal fun MainActivity.miroirReponse(code: Int, payload: ByteArray, request: ByteArray?): Boolean {
     val pr = request?.getOrNull(2)?.toInt()
     when (code) {
-        ScufProtocol.READ_REMAP -> if (pr != null) { Miroir.remapLu[pr] = payload.copyOf(); return (Miroir.construction || System.currentTimeMillis() < lectureBoutonsJusqua) && pr != scufProfile }
+        ScufProtocol.READ_REMAP -> if (pr != null) { Miroir.remapLu[pr] = payload.copyOf(); return (miroirs.any { it.construction } || System.currentTimeMillis() < lectureBoutonsJusqua) && pr != scufProfile }
         ScufProtocol.READ_LIGHTING -> if (pr != null) Miroir.eclairageLu[pr] = payload.copyOf()
         ScufProtocol.WRITE_ACTIVE_PROFILE -> if (Miroir.ackAttendus > 0) { Miroir.ackAttendus--; return true }
         ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) {
             val lu = (payload[3].toInt() and 0xFF)
             if (situationReponse(lu)) return true   // 3.531
-            val slot = Miroir.slot ?: return false
-            if (Miroir.actif) return lu == slot
+            val presents = miroirs.filter { it.slot != null }
+            if (presents.isEmpty()) return false
+            presents.firstOrNull { it.actif }?.let { return lu == it.slot }
             // réponse à une lecture partie juste avant notre retour : ignorée
-            if (lu == slot && System.currentTimeMillis() - Miroir.retourA < 1500L) return true
-            if (lu == slot) {
+            if (presents.any { lu == it.slot } && System.currentTimeMillis() - Miroir.retourA < 1500L) return true
+            val choisi = presents.firstOrNull { lu == it.slot }
+            if (choisi != null) {
                 // Profil emprunté choisi à la main : il reprend son contenu d'origine avant que l'appli ne le lise
                 Miroir.remises++
-                restaurerMiroir("profil ${slot + 1} choisi sur la manette")
-            } else if (lu != Miroir.source) restaurerMiroir("profil ${lu + 1} choisi sur la manette")
+                restaurerUn(choisi, "profil ${lu + 1} choisi sur la manette")
+            } else if (lu != presents.first().source) restaurerMiroir("profil ${lu + 1} choisi sur la manette")
         }
         else -> if (Miroir.reponsesEcriture > 0 && (code - 1) in ScufProtocol.SIDE_READS) { Miroir.reponsesEcriture--; return true }
     }
@@ -79,12 +94,12 @@ internal fun MainActivity.miroirReponse(code: Int, payload: ByteArray, request: 
 }
 
 /* ---------------- Construction ---------------- */
-internal fun MainActivity.planifierMiroir(delai: Long = 4000L) { main.postDelayed({ construireMiroir() }, delai) }
+internal fun MainActivity.planifierMiroir(delai: Long = 4000L) { main.postDelayed({ construireMiroir(); construireMiroirFond() }, delai) }
 
 private fun MainActivity.auRepos(): Boolean = stickAmplitude[0] < 0.2f && stickAmplitude[1] < 0.2f && !gachetteTenue[0] && !gachetteTenue[1]
 
 internal fun MainActivity.construireMiroir() {
-    if (!miroirAutorise() || Miroir.construction || Miroir.slot != null || !scuf.ready || bancActif || prechauffeEnCours || !anticipationActive()) return
+    if (!miroirAutorise() || miroirs.any { it.construction } || Miroir.slot != null || !scuf.ready || bancActif || prechauffeEnCours || !anticipationActive()) return
     val src = scufProfile
     if (scufActive != src) return
     // 3.527 : seulement s'il peut servir, et pas de nouvel essai si les boutons différaient pour ce pack
@@ -99,30 +114,66 @@ internal fun MainActivity.construireMiroir() {
         scuf.send(ScufProtocol.readRemap(c)); scuf.send(Eclairages.lecture(c))
         for ((code, side) in BLOCS) scuf.send(ScufProtocol.read(code, c, side))
     }
-    main.postDelayed({ finirConstruction(src, coup, trames) }, 3000L)
+    val blocs = HashMap<String, ByteArray>()
+    for (t in trames) { val code = t.cle.substringBefore(":").toIntOrNull() ?: continue; if (code in STICK_CODES) blocs[cleBloc(code, 1)] = t.attendu }
+    main.postDelayed({ finirConstruction(Miroir, src, coup, blocs, STICK_CODES.map { cleBloc(it, 1) }.toSet()) }, 3000L)
 }
 
-private fun MainActivity.finirConstruction(src: Int, coup: String, trames: List<TramePrete>) {
-    if (!scuf.ready || scufProfile != src || scufActive != src) { Miroir.construction = false; return }
-    val slot = choisirSlot(src, { assignationsIdentiques(Miroir.remapLu[src], Miroir.remapLu[it]) }, { c -> BLOCS.all { (code, side) -> cfg[cfgKey(code, c, side)] != null } })
+/** 3.541 : second miroir, pour la règle « à fond » du stick droit et celles des gâchettes. */
+private fun MainActivity.signatureFond(src: Int): String? {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val r = p.getString("sFond_${src}_1", null) ?: return null
+    return r + "|" + (0..1).joinToString("|") { p.getString("gFond_${src}_1_$it", null) ?: "-" }
+}
+
+internal fun MainActivity.construireMiroirFond() {
+    val m = MiroirFond
+    if (!miroirFondAutorise() || m.slot != null || !scuf.ready || bancActif || prechauffeEnCours) return
+    if (miroirs.any { it.construction }) { main.postDelayed({ construireMiroirFond() }, 5000L); return }
+    val src = scufProfile
+    if (scufActive != src || fondImpossiblePour == "$src:${jeuAnticipation()}") return
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val sig = signatureFond(src) ?: run { m.etat = "pas de règle « à fond » au stick droit dans ce pack"; return }
+    if (directionDabord() && (0..3).any { p.contains("sDir_${src}_${it}_1") }) { m.etat = "impossible : la règle « à fond » change selon la direction (direction d'abord)"; return }
+    if (!auRepos() || coupEnCours()) { main.postDelayed({ construireMiroirFond() }, 5000L); return }
+    val regles = listOfNotNull(Triple(true, 1, p.getString("sFond_${src}_1", null)!!)) + (0..1).mapNotNull { c -> p.getString("gFond_${src}_1_$c", null)?.let { Triple(false, c, it) } }
+    val blocs = HashMap<String, ByteArray>(); val figes = HashSet(STICK_CODES.map { cleBloc(it, 1) })
+    for ((st, side, v) in regles) {
+        val l = tramesListe(cleTrames(st, side, v + (if (st) suffixeBord(v) else suffixeGachette(side, v)), src))
+            ?: run { m.etat = "en attente : règles « à fond » pas encore préparées"; planifierPrechauffe(3000L); main.postDelayed({ construireMiroirFond() }, 30_000L); return }
+        for (t in l) { val code = t.cle.substringBefore(":").toIntOrNull() ?: continue; val k = cleBloc(code, side); blocs[k] = t.attendu; figes.add(k) }
+    }
+    m.construction = true; m.etat = "construction"
+    scuf.send(ScufProtocol.readRemap(src)); scuf.send(Eclairages.lecture(src))
+    for (c in (0..2).filter { it != src }) {
+        scuf.send(ScufProtocol.readRemap(c)); scuf.send(Eclairages.lecture(c))
+        for ((code, side) in BLOCS) scuf.send(ScufProtocol.read(code, c, side))
+    }
+    main.postDelayed({ finirConstruction(m, src, sig, blocs, figes) }, 3000L)
+}
+
+private fun MainActivity.finirConstruction(m: EtatMiroir, src: Int, coup: String, blocsRegle: Map<String, ByteArray>, figes: Set<String>) {
+    if (!scuf.ready || scufProfile != src || scufActive != src) { m.construction = false; return }
+    val pris = miroirs.filter { it !== m }.mapNotNull { it.slot }
+    val slot = choisirSlot(src, { it !in pris && assignationsIdentiques(Miroir.remapLu[src], Miroir.remapLu[it]) }, { c -> BLOCS.all { (code, side) -> cfg[cfgKey(code, c, side)] != null } })
     if (slot == null) {
-        Miroir.construction = false
-        Miroir.etat = "impossible : les boutons (assignations) des autres profils sont différents de celles du profil ${src + 1}"
-        miroirImpossiblePour = "$src:${jeuAnticipation()}"
-        noterJournal("Miroir", "miroir pas construit", Miroir.etat, false)
+        m.construction = false
+        m.etat = if (pris.isNotEmpty()) "impossible : pas d'autre profil libre aux boutons identiques à ceux du profil ${src + 1}"
+            else "impossible : les boutons (assignations) des autres profils sont différents de celles du profil ${src + 1}"
+        if (m === Miroir) miroirImpossiblePour = "$src:${jeuAnticipation()}" else fondImpossiblePour = "$src:${jeuAnticipation()}"
+        noterJournal("Miroir", if (m === Miroir) "miroir pas construit" else "miroir « à fond » pas construit", m.etat, false)
         return
     }
     // Contenu d'origine du profil emprunté, gardé aussi dans le téléphone
     val sauve = StringBuilder("$slot|$src|")
     sauve.append(BLOCS.joinToString(";") { (code, side) -> "${cleBloc(code, side)}=${hexa(donneesBloc(code, slot, side)!!)}" })
     sauve.append("|").append(Miroir.eclairageLu[slot]?.let { hexa(it) } ?: "")
-    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("miroirSauve", sauve.toString()).apply()
-    // Copie : les blocs du profil joué, avec ceux du coup sur le stick droit
-    val coupParCode = trames.associateBy { it.cle.substringBefore(":").toIntOrNull() ?: -1 }
-    Miroir.copie.clear()
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString(m.cleSauve, sauve.toString()).apply()
+    // Copie : les blocs du profil joué, avec ceux de la règle portée (coup ou « à fond »)
+    m.copie.clear(); m.figes.clear(); m.figes.addAll(figes)
     for ((code, side) in BLOCS) {
-        val d = (if (side == 1 && code in STICK_CODES) coupParCode[code]?.attendu else null) ?: donneesBloc(code, src, side) ?: continue
-        Miroir.copie[cleBloc(code, side)] = d
+        val d = blocsRegle[cleBloc(code, side)] ?: donneesBloc(code, src, side) ?: continue
+        m.copie[cleBloc(code, side)] = d
         if (d.contentEquals(donneesBloc(code, slot, side))) continue
         Miroir.reponsesEcriture++
         scuf.send(ScufProtocol.read(code + 1, slot, side, *IntArray(d.size) { d[it].toInt() and 0xFF }))
@@ -130,77 +181,96 @@ private fun MainActivity.finirConstruction(src: Int, coup: String, trames: List<
     val lumSrc = Miroir.eclairageLu[src]?.let { Eclairages.depuisLecture(it) }
     val lumSlot = Miroir.eclairageLu[slot]?.let { Eclairages.depuisLecture(it) }
     if (lumSrc != null && (lumSlot == null || !Eclairages.identiques(lumSrc, lumSlot, slot))) scuf.send(Eclairages.ecriture(slot, lumSrc))
-    Miroir.slot = slot; Miroir.source = src; Miroir.coup = coup
+    m.slot = slot; m.source = src; m.coup = coup
     scuf.miroirPresent = true
     fun attendre(n: Int) {
         if (!scuf.inactif() && n < 40) { main.postDelayed({ attendre(n + 1) }, 100L); return }
-        Miroir.construction = false; Miroir.pret = true
-        Miroir.etat = "prêt : profil ${slot + 1} (copie du profil ${src + 1}, coup ${nomCourt(coup)})"
-        noterJournal("Miroir", "miroir prêt", Miroir.etat, true)
+        m.construction = false; m.pret = true
+        m.etat = "prêt : profil ${slot + 1} (copie du profil ${src + 1}, ${if (m === Miroir) "coup ${nomCourt(coup)}" else "à fond ${nomCourt(coup.substringBefore("|"))}"})"
+        noterJournal("Miroir", if (m === Miroir) "miroir prêt" else "miroir « à fond » prêt", m.etat, true)
     }
     attendre(0)
 }
 
 /* ---------------- Mise à jour au repos ---------------- */
 /** Blocs du profil joué qui ont changé depuis la copie (hors stick droit) : réécrits dans le miroir, manette au repos. */
-internal fun MainActivity.miroirMettreAJour() {
-    val slot = Miroir.slot ?: return; val src = Miroir.source ?: return
-    if (!Miroir.pret || Miroir.actif || !auRepos() || src != scufProfile) return
-    if (coupMiroirVoulu(src) != Miroir.coup) { restaurerMiroir("technique du coup changée"); planifierMiroir(); return }
+internal fun MainActivity.miroirMettreAJour() { for (m in miroirs) miroirMettreAJour(m) }
+
+private fun MainActivity.miroirMettreAJour(m: EtatMiroir) {
+    val slot = m.slot ?: return; val src = m.source ?: return
+    if (!m.pret || miroirActif() || !auRepos() || src != scufProfile) return
+    if ((if (m === Miroir) coupMiroirVoulu(src) else signatureFond(src)) != m.coup) { restaurerUn(m, if (m === Miroir) "technique du coup changée" else "règles « à fond » changées"); planifierMiroir(); return }
     for ((code, side) in BLOCS) {
-        if (side == 1 && code in STICK_CODES) continue
+        if (cleBloc(code, side) in m.figes) continue
         val d = donneesBloc(code, src, side) ?: continue
-        if (d.contentEquals(Miroir.copie[cleBloc(code, side)])) continue
-        Miroir.copie[cleBloc(code, side)] = d
+        if (d.contentEquals(m.copie[cleBloc(code, side)])) continue
+        m.copie[cleBloc(code, side)] = d
         Miroir.reponsesEcriture++
         scuf.send(ScufProtocol.read(code + 1, slot, side, *IntArray(d.size) { d[it].toInt() and 0xFF }))
     }
 }
 
-private fun MainActivity.miroirAJour(): Boolean {
-    val src = Miroir.source ?: return false
-    return BLOCS.all { (code, side) -> (side == 1 && code in STICK_CODES) || donneesBloc(code, src, side)?.contentEquals(Miroir.copie[cleBloc(code, side)]) != false }
+private fun MainActivity.miroirAJour(m: EtatMiroir): Boolean {
+    val src = m.source ?: return false
+    return BLOCS.all { (code, side) -> cleBloc(code, side) in m.figes || donneesBloc(code, src, side)?.contentEquals(m.copie[cleBloc(code, side)]) != false }
 }
 
 /* ---------------- Bascule ---------------- */
 internal fun MainActivity.miroirPourCoup(regle: String?): Boolean =
-    miroirAutorise() && Miroir.pret && !Miroir.actif && regle != null && regle == Miroir.coup && Miroir.source == scufProfile && scufActive == Miroir.source && !coupParBord[1]
+    miroirAutorise() && Miroir.pret && !miroirActif() && regle != null && regle == Miroir.coup && Miroir.source == scufProfile && scufActive == Miroir.source && !coupParBord[1]
 
-internal fun MainActivity.basculerMiroir(): Boolean {
-    val slot = Miroir.slot ?: return false
+/** 3.541 : tir maintenu : le miroir « à fond » est prêt et porte exactement les règles « à fond » voulues maintenant. */
+internal fun MainActivity.miroirPourFond(): Boolean =
+    miroirFondAutorise() && MiroirFond.pret && !miroirActif() && MiroirFond.source == scufProfile && scufActive == MiroirFond.source &&
+        directionPendantFond(1) == null && signatureFond(scufProfile) == MiroirFond.coup
+
+internal fun MainActivity.basculerMiroir(m: EtatMiroir = Miroir): Boolean {
+    val slot = m.slot ?: return false
     if (!scuf.ready) return false
-    if (!miroirAJour()) Miroir.pasAJour++
-    Miroir.actif = true; Miroir.depuis = System.currentTimeMillis(); Miroir.bascules++
+    if (!miroirAJour(m)) m.pasAJour++
+    m.actif = true; m.depuis = System.currentTimeMillis(); m.bascules++
     Miroir.ackAttendus++
     scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, slot), enTete = true)
     main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
-    val depuis = Miroir.depuis
-    main.postDelayed({ if (Miroir.actif && Miroir.depuis == depuis) retourMiroir("sécurité : 3 s sur le miroir") }, 3000L)
+    val depuis = m.depuis; val limite = if (m === Miroir) 3000L else 10_000L
+    main.postDelayed({ if (m.actif && m.depuis == depuis) retourMiroir("sécurité : ${limite / 1000} s sur le miroir", m) }, limite)
     return true
 }
 
-internal fun MainActivity.retourMiroir(raison: String) {
-    if (!Miroir.actif) return
-    val src = Miroir.source ?: return
-    Miroir.actif = false; Miroir.retours++; Miroir.retourA = System.currentTimeMillis()
-    coupMiroir[0] = false; coupMiroir[1] = false
+internal fun MainActivity.retourMiroirActif(raison: String) { miroirs.firstOrNull { it.actif }?.let { retourMiroir(raison, it) } }
+
+internal fun MainActivity.retourMiroir(raison: String, m: EtatMiroir = Miroir) {
+    if (!m.actif) return
+    val src = m.source ?: return
+    m.actif = false; m.retours++; Miroir.retourA = System.currentTimeMillis()
+    if (m === Miroir) { coupMiroir[0] = false; coupMiroir[1] = false }
     Miroir.ackAttendus++
     scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, src), enTete = true)
     main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
-    if (!raison.startsWith("fin du coup")) noterJournal("Miroir", "retour sur le profil ${src + 1}", raison, true)
+    if (!raison.startsWith("fin du coup") && !raison.startsWith("fin du tir")) noterJournal("Miroir", "retour sur le profil ${src + 1}", raison, true)
+    // 3.541 : retour forcé pendant le tir maintenu : les règles « à fond » sont écrites normalement sur le profil joué
+    if (m === MiroirFond && !raison.startsWith("fin du tir") && stickAFond[1]) main.post { ecrireReglesFond("$raison : règles « à fond » écrites") }
+}
+
+internal fun MainActivity.ecrireReglesFond(raison: String) {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
+    p.getString("sFond_${pr}_1", null)?.let { demanderStick(1, it, raison) }
+    for (c in 0..1) p.getString("gFond_${pr}_1_$c", null)?.let { demanderAction(c, it, raison) }
 }
 
 /* ---------------- Remise du profil emprunté ---------------- */
-internal fun MainActivity.restaurerMiroir(raison: String) {
+internal fun MainActivity.restaurerMiroir(raison: String) { for (m in miroirs) restaurerUn(m, raison) }
+
+internal fun MainActivity.restaurerUn(m: EtatMiroir, raison: String) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    val s = p.getString("miroirSauve", null)
-    if (Miroir.actif) retourMiroir(raison)
-    Miroir.pret = false; Miroir.construction = false
-    scuf.miroirPresent = false
-    if (s == null) { Miroir.slot = null; Miroir.source = null; return }
+    val s = p.getString(m.cleSauve, null)
+    if (m.actif) retourMiroir(raison, m)
+    m.pret = false; m.construction = false
+    scuf.miroirPresent = miroirs.any { it !== m && it.slot != null }
+    if (s == null) { m.slot = null; m.source = null; return }
     val parts = s.split("|")
     val slot = parts.getOrNull(0)?.toIntOrNull()
-    if (slot == null || slot !in 0..2 || !scuf.ready) { if (!scuf.ready) return; p.edit().remove("miroirSauve").apply(); Miroir.slot = null; return }
+    if (slot == null || slot !in 0..2 || !scuf.ready) { if (!scuf.ready) return; p.edit().remove(m.cleSauve).apply(); m.slot = null; return }
     var n = 0
     parts.getOrNull(2)?.split(";")?.forEach { e ->
         val kv = e.split("="); if (kv.size != 2) return@forEach
@@ -210,25 +280,28 @@ internal fun MainActivity.restaurerMiroir(raison: String) {
         scuf.send(ScufProtocol.read(code + 1, slot, side, *IntArray(d.size) { d[it].toInt() and 0xFF }))
     }
     parts.getOrNull(3)?.takeIf { it.isNotEmpty() }?.let { h -> try { Eclairages.depuisLecture(deHexa(h))?.let { scuf.send(Eclairages.ecriture(slot, it)) } } catch (_: Throwable) { } }
-    p.edit().remove("miroirSauve").apply()
-    Miroir.slot = null; Miroir.source = null; Miroir.coup = null; Miroir.copie.clear()
-    Miroir.etat = "profil ${slot + 1} remis ($raison)"
+    p.edit().remove(m.cleSauve).apply()
+    m.slot = null; m.source = null; m.coup = null; m.copie.clear(); m.figes.clear()
+    m.etat = "profil ${slot + 1} remis ($raison)"
     noterJournal("Miroir", "profil ${slot + 1} remis comme avant", "$raison ($n blocs)", true)
 }
 
 /** À la connexion : un miroir resté d'une session précédente est remis (en revenant d'abord sur le profil joué si la manette est restée dessus). */
 internal fun MainActivity.miroirAuDemarrage() {
-    val s = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("miroirSauve", null) ?: run { planifierMiroir(15_000L); return }
-    val parts = s.split("|"); val slot = parts.getOrNull(0)?.toIntOrNull(); val src = parts.getOrNull(1)?.toIntOrNull()
-    if (slot != null && src != null && scufActive == slot) {
-        Miroir.ackAttendus++
-        scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, src))
-        main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
+    for (m in miroirs) {
+        val s = getSharedPreferences("etat", Context.MODE_PRIVATE).getString(m.cleSauve, null) ?: continue
+        val parts = s.split("|"); val slot = parts.getOrNull(0)?.toIntOrNull(); val src = parts.getOrNull(1)?.toIntOrNull()
+        if (slot != null && src != null && scufActive == slot) {
+            Miroir.ackAttendus++
+            scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, src))
+            main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
+        }
+        m.slot = slot; m.source = src
+        restaurerUn(m, "miroir resté de la session précédente")
     }
-    Miroir.slot = slot; Miroir.source = src
-    restaurerMiroir("miroir resté de la session précédente")
     planifierMiroir(15_000L)
 }
 
 internal fun MainActivity.texteMiroir(): String =
-    "Miroir : ${if (!miroirAutorise()) "coupé" else Miroir.etat} · ${Miroir.bascules} bascules, ${Miroir.retours} retours, ${Miroir.remises} remises (profil choisi à la main), ${Miroir.pasAJour} coups avec un miroir pas tout à fait à jour"
+    "Miroir : ${if (!miroirAutorise()) "coupé" else Miroir.etat} · ${Miroir.bascules} bascules, ${Miroir.retours} retours, ${Miroir.remises} remises (profil choisi à la main), ${Miroir.pasAJour} coups avec un miroir pas tout à fait à jour" +
+    "\nMiroir « à fond » : ${if (!miroirFondAutorise()) "coupé" else MiroirFond.etat} · ${MiroirFond.bascules} bascules, ${MiroirFond.retours} retours, ${MiroirFond.pasAJour} tirs avec un miroir pas tout à fait à jour"

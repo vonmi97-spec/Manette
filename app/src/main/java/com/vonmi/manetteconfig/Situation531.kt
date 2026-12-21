@@ -121,7 +121,7 @@ internal fun MainActivity.planifierSituations() {
 
 internal fun MainActivity.evaluerSituation() {
     if (!scuf.ready) return
-    if (!situationAutorisee() || Miroir.actif || bancActif || prechauffeEnCours) { if (Situation.actif) situationFin("situation coupée"); return }
+    if (!situationAutorisee() || miroirActif() || bancActif || prechauffeEnCours) { if (Situation.actif) situationFin("situation coupée"); return }
     val t = System.currentTimeMillis()
     if (stickAmplitude[0] >= 0.9f) { if (courseDepuis == 0L) courseDepuis = t; sousCourseDepuis = 0L }
     else if (stickAmplitude[0] < 0.5f) { if (sousCourseDepuis == 0L) sousCourseDepuis = t; if (t - sousCourseDepuis >= COURSE_SORTIE_MS) courseDepuis = 0L }
@@ -150,7 +150,7 @@ private fun MainActivity.basculerSituation(cible: Int, raison: String) {
     if (!Situation.actif) { if (scufActive != scufProfile) return; Situation.source = scufProfile }
     if (!assignationsIdentiques(Miroir.remapLu[Situation.source], Miroir.remapLu[cible])) { Situation.refus = "boutons différents entre le profil ${Situation.source + 1} et le profil ${cible + 1}"; return }
     Situation.refus = ""
-    if (Miroir.slot != null) restaurerMiroir("pack qui suit votre jeu")
+    if (Miroir.slot != null || MiroirFond.slot != null) restaurerMiroir("pack qui suit votre jeu")
     Situation.actif = true; Situation.cible = cible; Situation.raison = raison; Situation.bascules++
     Miroir.ackAttendus++
     scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, cible), enTete = true)

@@ -200,6 +200,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(switchRow("Écriture sans réponse : les gestes anticipés partent sans attendre l'accusé de la manette (relus ensuite, coupé tout seul après 3 pertes)", ecritureSansReponseActive()) { c -> prefs.edit().putBoolean("sansReponse", c).apply(); if (c) pertesSansReponse = 0 })
     v.add(switchRow("Bord du coup : au-delà de 80 %, la base du stick droit prend la sensibilité du coup rapide le plus joué (le pic du geste est juste même sans écriture)", bordCoupActif()) { c -> prefs.edit().putBoolean("bordCoup", c).apply() })
     v.add(switchRow("Miroir tournant : un profil que vous ne jouez pas reçoit une copie du profil joué avec la courbe du coup ; au coup, la manette bascule dessus (au lieu d'écrire). Son contenu d'origine est toujours remis", prefs.getBoolean("miroir", true)) { c -> prefs.edit().putBoolean("miroir", c).apply(); if (c) planifierMiroir(1000L) else restaurerMiroir("miroir coupé") })
+    v.add(switchRow("Miroir « à fond » : le second profil libre reçoit la règle « à fond » du stick droit et celles des gâchettes ; au tir maintenu, la manette bascule dessus au lieu d'écrire", prefs.getBoolean("miroirFond", true)) { c -> prefs.edit().putBoolean("miroirFond", c).apply(); if (c) planifierMiroir(1000L) else restaurerUn(MiroirFond, "miroir « à fond » coupé") })
     v.add(body(texteMiroir()))
     v.add(switchRow("Le pack qui suit votre jeu : la manette passe d'elle-même d'un pack entier à l'autre (seulement si les boutons des profils sont identiques ; le miroir est alors coupé)", prefs.getBoolean("situationPack", true)) { c -> prefs.edit().putBoolean("situationPack", c).apply(); if (c) restaurerMiroir("pack qui suit votre jeu") })
     v.add(switchRow("… Finisseur quand L2 est tenue longtemps (jeu au poste)", prefs.getBoolean("situationL2", true)) { c -> prefs.edit().putBoolean("situationL2", c).apply() })
@@ -1007,15 +1008,22 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             stickAFond[s] = true
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic
             if (s == 1) noterEvenement("TIR" + (secteurCourant[1].takeIf { it in 0..3 }?.toString() ?: ""))   // 3.535
+            // 3.541 : double miroir : bascule sur le profil qui porte déjà les règles « à fond » au lieu de les écrire
+            if (s == 1 && miroirPourFond() && basculerMiroir(MiroirFond)) { ++jetonGachetteStickPublic[1]; noterJournal("Stick droit", "stick droit à fond", "miroir « à fond » : profil ${(MiroirFond.slot ?: 0) + 1}", true) }
+            else {
             (directionPendantFond(s) ?: prefs.getString("sFond_${pr}_$s", null))?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
+            }
         }
         if (a < FOND_SORTIE) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
         if (stickAFond[s] && (sortieFond(a, sousFondDepuis[s], maintenant) || a < 0.2f)) {   // 3.532 : stick revenu au centre : sortie tout de suite
             stickAFond[s] = false
             if (s == 1) noterFondFin(a)   // 3.527 : diagnostic
+            if (s == 1 && MiroirFond.actif) { ++jetonGachetteStickPublic[1]; retourMiroir("fin du tir", MiroirFond) }   // 3.541 : rien à écrire au retour
+            else {
             if (prefs.contains("sFond_${pr}_$s")) retourStick(s)?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom plus à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) if (prefs.contains("gFond_${pr}_${s}_$c")) retourGachette(c)?.let { demanderAction(c, it, "stick $nom plus à fond") } }
+            }
         }
     }
     // Les deux sticks poussés ensemble
@@ -1036,6 +1044,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
  */
 internal const val GACHETTE_STICK_MS = 400L
 private val jetonGachetteStick = IntArray(2)
+internal val jetonGachetteStickPublic get() = jetonGachetteStick   // 3.541 : le miroir « à fond » annule les gâchettes en attente
 private fun MainActivity.estF1(): Boolean = JEUX_REGLAGE.firstOrNull { it.id == "f1" }?.let { jeuReglageActif(it, scufProfile) } == true
 private fun MainActivity.gachettesPlusTard(src: Int, tout: Boolean, action: () -> Unit) {
     val jeton = ++jetonGachetteStick[src]
@@ -1239,7 +1248,7 @@ internal fun MainActivity.appliquerVoulues() {
     // Une seule écriture à la fois : le premier changement qui a quelque chose à faire part, les autres attendent le prochain créneau, dans l'ordre
     while (true) {
         val d = fileAuto.prendre() ?: return
-        if (Miroir.actif) retourMiroir("changement pendant le coup")   // 3.526 : toute écriture se fait sur le profil joué
+        if (miroirActif()) retourMiroirActif("changement pendant le coup")   // 3.526 : toute écriture se fait sur le profil joué
         val directAvant = d.stick && d.side == 1 && stickDroitDirect != null
         if (d.stick && d.side == 1) stickDroitDirect = null
         if (!estPrioritaire(d.raison) && fileAuto.aPlusRecent(d)) { noterJournal(nomCible(d), d.raison, "remplacé par un changement plus récent", false); continue }
@@ -1804,7 +1813,7 @@ private fun MainActivity.verifierInactivite() {
     boucleInactivite = false
     inactiviteFaite = true
     if (!remiseInactiviteActive()) return
-    if (Miroir.actif) retourMiroir("pause")   // 3.526
+    if (miroirActif()) retourMiroirActif("pause")   // 3.526
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     for (i in 0..1) { coupActif[i] = false; coupParBord[i] = false; coupMiroir[i] = false; coupCroise[i] = false; coupDouble[i] = false; stickDirection[i] = -1; stableActif[i] = false; apresTirActif[i] = false
