@@ -26,6 +26,9 @@ private fun MainActivity.etatRepliable(cle: String, vararg textes: String): View
 
 internal fun MainActivity.buildIA() {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    // 3.567 : les actions des sticks et des gâchettes sont ici, avec le reste des automatismes
+    content.addView(actionsSticksCard())
+    content.addView(actionsGachettesCard())
     content.addView(card(
         title("🧠 IA"),
         option("IA réunie : reconnaît le tir et sa direction dès le début du geste", "cerveau"),
@@ -132,7 +135,7 @@ internal fun MainActivity.casesAccueil(): View {
     fun fond() = rounded(CARD, dp(10).toFloat())
     val cases = listOf(
         grandeCase("🎮", "Jeux et packs", if (n == 0) "Choisir mon jeu" else "$n mode(s) actif(s)", degrade(0xFF6B3A12.toInt(), 0xFF1E1E20.toInt())) { showTab(4) },
-        grandeCase("🧠", "IA et automatismes", "Tir, coup rapide, évolution", degrade(0xFF2F4A7A.toInt(), 0xFF1E1E20.toInt())) { showTab(ONGLET_IA) },
+        grandeCase("🧠", "IA et automatismes", "Actions, tir, coup rapide", degrade(0xFF2F4A7A.toInt(), 0xFF1E1E20.toInt())) { showTab(ONGLET_IA) },
         grandeCase("🎛️", "Configurer", "Sticks, gâchettes, touches", fond()) { showTab(6) },
         grandeCase("📜", "Journal", "Exporter, bilans", fond()) { showTab(ONGLET_JOURNAL) },
         grandeCase("⚙️", "Paramètres", "Connexion, sauvegardes", fond()) { showTab(5) },

@@ -96,7 +96,7 @@ internal fun MainActivity.montrerGuide() {
             "2. Sur l'accueil, touche le bandeau « SCUF OMEGA » pour la connecter.\n\n" +
             "3. Choisis le profil à régler.\n\n" +
             "4. « Jeux et packs » : active ton jeu et choisis le pack de chaque profil.\n\n" +
-            "5. « IA et automatismes » : l'IA, le tir, le coup rapide et l'évolution du pack. Tout est déjà allumé.\n\n" +
+            "5. « IA et automatismes » : l'action de chaque stick et gâchette, l'IA, le tir, le coup rapide et l'évolution du pack. Tout est déjà allumé.\n\n" +
             "6. « Configurer » : sticks, gâchettes et touches. « Avancé » donne les réglages fins.\n\n" +
             "7. « Journal » : après un match, exporte le journal et l'enregistrement des sticks.\n\n" +
             "Avant de faire des essais, enregistre ton profil : « Paramètres » → « Sauvegarde du profil ».")

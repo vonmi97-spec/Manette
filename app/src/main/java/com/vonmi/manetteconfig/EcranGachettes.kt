@@ -63,7 +63,7 @@ internal fun MainActivity.liveTriggersCard(): View {
 }
 
 internal fun MainActivity.buildTriggers() {
-    content.addView(actionsGachettesCard())
+    content.addView(button("🎯 Action de chaque gâchette : dans IA et automatismes") { showTab(ONGLET_IA) })   // 3.567
     if (trigSub == 0) {
         content.addView(liveTriggersCard())
         content.addView(neutreCard("trig"))
@@ -216,7 +216,7 @@ internal fun MainActivity.actionsGachettesCard(): View {
         menuRegle("gVite_${pr}_$side", "Quand j'écrase $cote d'un coup (moins de 0,1 s), elle passe à", side)
         menuRegle("gMi_${pr}_$side", "Quand je tiens $cote à mi-course (entre 30 et 70 %), elle passe à", side)
         bloc.add(repliable("⚡ Changements automatiques — " + (if (nbRegles == 0) "aucune règle" else if (nbRegles == 1) "1 règle" else "$nbRegles règles"), regBloc, ouvert = nbRegles > 0, couleur = TEXT))
-        v.add(repliable("Gâchette $cote", bloc, couleur = couleurCote(false, side)))
+        v.add(repliable("Gâchette $cote", bloc, ouvert = false, couleur = couleurCote(false, side), cle = "action_gachette_$side"))
     }
     v.add(body("Le suivi passe par la connexion Bluetooth de l'appli avec la manette, la même que les barres : il ne dépend pas de l'endroit où tu joues. Il reste actif appli en arrière-plan, mais Android peut la fermer au bout d'un moment : l'appli doit rester connectée."))
     return card(*v.toTypedArray())

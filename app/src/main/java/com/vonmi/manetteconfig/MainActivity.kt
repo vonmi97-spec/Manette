@@ -464,7 +464,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (code == 0x11 || code == 0x15) majZonesLive()
                 if (notifProfil != null) notifProfilVerifier()
                 scheduleRefresh()
-                if (premiere && currentTab in 0..4) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
+                if (premiere && (currentTab in 0..4 || currentTab == ONGLET_IA)) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
             }
         }
     }

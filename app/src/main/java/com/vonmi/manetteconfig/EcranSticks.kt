@@ -77,7 +77,7 @@ internal fun MainActivity.formeButton(side: Int): View {
 }
 
 internal fun MainActivity.buildSticks() {
-    content.addView(actionsSticksCard())
+    content.addView(button("🕹️ Action de chaque stick : dans IA et automatismes") { showTab(ONGLET_IA) })   // 3.567
     if (stickSub == 0) {
         content.addView(liveSticksCard())
         content.addView(neutreCard("stick"))
@@ -457,9 +457,8 @@ internal fun MainActivity.actionsSticksCard(): View {
             menuRegle(regBloc, side, clePref, q)
         }
         bloc.add(repliable("⚡ Changements automatiques — " + (if (nbRegles == 0) "aucune règle" else if (nbRegles == 1) "1 règle" else "$nbRegles règles"), regBloc, ouvert = nbRegles > 0, couleur = TEXT))
-        v.add(repliable("Stick $cote", bloc, couleur = couleurCote(true, side)))
+        v.add(repliable("Stick $cote", bloc, ouvert = false, couleur = couleurCote(true, side), cle = "action_stick_$side"))
     }
-    v.add(body("Vitesse, coup rapide, IA et priorités : écran « IA et automatismes ». Journal : écran « Journal »."))
     v.add(body("Le suivi de L2, R2 et des sticks passe par la connexion Bluetooth de l'appli avec la manette. Deux changements se suivent au plus vite selon la vitesse choisie, une fois que la manette a fini d'écrire le précédent, et seuls les réglages qui changent sont écrits : un stick doit rester poussé un court instant pour déclencher quelque chose, et l'appli doit rester connectée. « Selon le jeu activé » prend la vitesse conseillée du jeu (course et sport : maximum, action et aventure : rapide). Plus c'est rapide, plus la manette reçoit d'écritures : si elle se comporte mal, reviens à Normal ou Prudent."))
     return card(*v.toTypedArray())
 }
