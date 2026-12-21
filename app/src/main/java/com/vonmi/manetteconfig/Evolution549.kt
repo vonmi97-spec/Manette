@@ -16,6 +16,19 @@ import android.content.Context
 private const val EVO_MIN_ECRITURES = 10
 private const val EVO_GASPI_PCT = 80
 private const val EVO_ESSAI_MS = 15 * 60_000L
+private const val EVO_ESSAI_MAX_MS = 60 * 60_000L
+internal const val EVO_MIN_OCCASIONS = 5
+
+/* 3.553 : compteur d'écritures propre à l'appli (sauvegardé, insensible aux reconnexions de la manette) */
+private var ecrituresTotal = -1L
+internal fun MainActivity.ecrituresAppli(): Long {
+    if (ecrituresTotal < 0) ecrituresTotal = getSharedPreferences("etat", Context.MODE_PRIVATE).getLong("ecrituresTotal", 0L)
+    return ecrituresTotal
+}
+internal fun MainActivity.compterEcriture() {
+    ecrituresTotal = ecrituresAppli() + 1
+    if (ecrituresTotal % 10 == 0L) getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putLong("ecrituresTotal", ecrituresTotal).apply()
+}
 
 private val CRITIQUES = listOf("coup", "à fond", "armement", "base", "pack", "miroir", "écrites", "rotation", "sécurité", "pause", "tir")
 
@@ -43,6 +56,7 @@ private fun MainActivity.stats(): HashMap<String, IntArray> = statsEvo.getOrPut(
 
 /** Écriture réellement faite (appelée par le journal). */
 internal fun MainActivity.evoEcriture(element: String, raison: String) {
+    if (element == "Stick droit" || element == "Stick gauche" || element == "L2" || element == "R2") compterEcriture()
     if (element != "Stick droit") return
     val now = System.currentTimeMillis(); val s = stats()
     derniereEcritureDroit?.let { p -> if (declencheurCoupable(p.raison)) {
@@ -74,6 +88,8 @@ internal fun MainActivity.declencheurCoupe(raison: String, id: String? = null): 
     if (!declencheurCoupable(r)) return false   // jamais les coups, tirs, armements…
     val cles = listOfNotNull(r, id?.let { PREFIXE_REGLE + it })
     val coupes = declencheursCoupes(); val essai = if (evolutionActive()) essaiEnCours() else null
+    // 3.553 : chaque fois que la mutation à l'essai sert vraiment (le déclencheur se présente), on le compte
+    if (essai != null && essai in cles) { val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "evoOccasions_${jeuAnticipation()}"; p.edit().putInt(k, p.getInt(k, 0) + 1).apply() }
     return cles.any { it in coupes || it == essai }
 }
 
@@ -86,7 +102,7 @@ internal fun garderMutation(avant: Mesures, essai: Mesures, pctAvant: Double?, p
 
 private fun MainActivity.instantane(): String {
     val c = compteursActuels(getSharedPreferences("etat", Context.MODE_PRIVATE), jeuAnticipation())
-    return "${System.currentTimeMillis()}#${tramesTotal()}#" + c.entries.joinToString(",") { "${it.key}=${it.value}" }
+    return "${System.currentTimeMillis()}#${ecrituresAppli()}#" + c.entries.joinToString(",") { "${it.key}=${it.value}" }
 }
 
 private fun MainActivity.mesuresDepuis(inst: String?): Pair<Mesures, Long>? {
@@ -96,7 +112,7 @@ private fun MainActivity.mesuresDepuis(inst: String?): Pair<Mesures, Long>? {
     val c = compteursActuels(getSharedPreferences("etat", Context.MODE_PRIVATE), jeuAnticipation())
     val m = mesuresPeriode(c.mapValues { (k, v) -> (v - (c0[k] ?: 0L)).coerceAtLeast(0L) })
     val dureeMin = ((System.currentTimeMillis() - t0) / 60_000L).coerceAtLeast(1L)
-    return Mesures(m["armés %"] ?: 0L, m["écrits après %"] ?: 0L, (tramesTotal() - tr0).coerceAtLeast(0L) / dureeMin) to (System.currentTimeMillis() - t0)
+    return Mesures(m["armés %"] ?: 0L, m["écrits après %"] ?: 0L, (ecrituresAppli() - tr0).coerceAtLeast(0L) / dureeMin) to (System.currentTimeMillis() - t0)
 }
 
 private fun MainActivity.pctEntre(t0: Long, t1: Long): Double? {
@@ -109,6 +125,14 @@ private fun MainActivity.pctEntre(t0: Long, t1: Long): Double? {
 internal fun MainActivity.verifierEvolution() {
     if (!evolutionActive()) return
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = jeuAnticipation()
+    // 3.553 : les mesures d'avant (trames de la liaison, remises à zéro à chaque reconnexion) n'étaient pas fiables : les mutations gardées sont rejugées
+    if (!p.getBoolean("evoRejuge553_$k", false)) {
+        val gardees = declencheursCoupes()
+        p.edit().putBoolean("evoRejuge553_$k", true).remove("evoCoupes_$k").remove("evoEssai_$k").remove("evoRef_$k").putInt("evoVersion_$k", 1)
+            .putString("evoHist_$k", "").putString("evoRefus_$k", "").apply()
+        if (gardees.isNotEmpty()) noterJournal("Évolution du pack", "mutations à rejuger", "${gardees.joinToString(", ") { nomMutation(it) }} de nouveau écrit, en attente d'un essai mesuré correctement", false)
+        return
+    }
     val essai = essaiEnCours()
     if (essai == null) {
         // Il faut d'abord une période de référence d'au moins 15 min, puis une mutation possible
@@ -118,18 +142,24 @@ internal fun MainActivity.verifierEvolution() {
         if (duree < EVO_ESSAI_MS) return
         val m = mutationsPossibles(stats(), declencheursCoupes()).firstOrNull() ?: return
         val avant = mesuresDepuis(ref)!!.first
-        p.edit().putString("evoEssai_$k", m.first).putString("evoDebut_$k", instantane())
+        p.edit().putString("evoEssai_$k", m.first).putString("evoDebut_$k", instantane()).putInt("evoOccasions_$k", 0)
             .putString("evoAvant_$k", "${avant.armes},${avant.apres},${avant.tramesMin},${ref.substringBefore("#")}").apply()
         noterJournal("Évolution du pack", "essai d'une mutation", "ne plus écrire ${nomMutation(m.first)} (${m.second[1]} écritures sur ${m.second[0]} écrasées sans servir)", false)
         return
     }
     val (pendant, duree) = mesuresDepuis(p.getString("evoDebut_$k", null)) ?: return
     if (duree < EVO_ESSAI_MS) return
+    // 3.553 : on ne juge qu'une mutation qui a vraiment servi (le déclencheur s'est présenté au moins 5 fois) ; après 1 h sans occasion, l'essai est abandonné sans verdict
+    val occasions = p.getInt("evoOccasions_$k", 0)
+    if (occasions < EVO_MIN_OCCASIONS) {
+        if (duree >= EVO_ESSAI_MAX_MS) { p.edit().remove("evoEssai_$k").putString("evoRef_$k", instantane()).apply(); noterJournal("Évolution du pack", "essai abandonné sans verdict", "${nomMutation(essai)} : seulement $occasions occasions en 1 h", false) }
+        return
+    }
     val a = (p.getString("evoAvant_$k", "") ?: "").split(",").mapNotNull { it.toLongOrNull() }
     if (a.size < 4) { p.edit().remove("evoEssai_$k").apply(); return }
     val avant = Mesures(a[0], a[1], a[2]); val debut = p.getString("evoDebut_$k", "")!!.substringBefore("#").toLong()
     val garder = garderMutation(avant, pendant, pctEntre(a[3], debut), pctEntre(debut, System.currentTimeMillis()))
-    val resume = "armés ${avant.armes} → ${pendant.armes} %, écrits après ${avant.apres} → ${pendant.apres} %, trames ${avant.tramesMin} → ${pendant.tramesMin}/min"
+    val resume = "armés ${avant.armes} → ${pendant.armes} %, écrits après ${avant.apres} → ${pendant.apres} %, écritures ${avant.tramesMin} → ${pendant.tramesMin}/min, $occasions occasions"
     val ed = p.edit().remove("evoEssai_$k").putString("evoRef_$k", instantane())
     if (garder) {
         val coupes = declencheursCoupes() + essai
@@ -163,7 +193,7 @@ internal fun MainActivity.texteEvolution(): String {
     val refus = (p.getString("evoRefus_$k", "") ?: "").split("§").filter { it.isNotBlank() }.toSet()
     val l = ArrayList<String>()
     l.add("Évolution du pack ($k) : ${if (evolutionActive()) "active" else "coupée (mutations seulement listées)"} · version ${p.getInt("evoVersion_$k", 1)}")
-    essaiEnCours()?.let { l.add("  Essai en cours : ne plus écrire ${nomMutation(it)}") }
+    essaiEnCours()?.let { l.add("  Essai en cours : ne plus écrire ${nomMutation(it)} (${p.getInt("evoOccasions_$k", 0)} occasions sur les $EVO_MIN_OCCASIONS nécessaires)") }
     val coupes = declencheursCoupes(); if (coupes.isNotEmpty()) l.add("  Plus écrits (mutations gardées) : ${coupes.joinToString(", ") { nomMutation(it) }}")
     val m = mutationsPossibles(stats(), coupes + refus)
     l.add(if (m.isEmpty()) "  Mutations possibles : aucune pour l'instant" else "  Mutations possibles :\n" + m.joinToString("\n") { (r, c) -> "    ne plus écrire ${nomMutation(r)} : ${c[1]} écritures sur ${c[0]} remplacées sans que le stick droit ait servi" })

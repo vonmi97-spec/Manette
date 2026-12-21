@@ -683,3 +683,8 @@ class Version552Test {
         assertEquals(2, f.taille)
     }
 }
+
+class Version553Test {
+    @Test
+    fun evolutionAttendDesOccasions() { assertEquals(5, EVO_MIN_OCCASIONS) }
+}
