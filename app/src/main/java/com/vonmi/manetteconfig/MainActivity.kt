@@ -186,6 +186,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     override fun onPause() {
+        try { sauverRejeu() } catch (_: Throwable) { }   // 3.543
         super.onPause()
         auPremierPlan = false
         setStreams((if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0))

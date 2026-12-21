@@ -10,9 +10,39 @@ import android.content.Intent
  * des gestes (niveau 7). Format (rec.bin) : en-tête « MCREC1 », début (8 octets), pack ; puis des enregistrements :
  *   0, écart ms (2 octets), gauche x, y, droit x, y (−127..127), L2, R2 (0..255)   ·   1, écart ms (2 octets), longueur, texte de l'événement
  */
-internal const val DEMANDE_FICHIER_REJEU = 4812
+internal const val DEMANDE_FICHIER_REJEU = 4814   // 3.543 : 4812 était déjà celui de la sauvegarde (l'export était remplacé par la sauvegarde)
 private const val REJEU_MAX = 16 * 1024 * 1024
-private val rejeu = java.io.ByteArrayOutputStream()
+private class Tampon : java.io.ByteArrayOutputStream() { fun depuis(i: Int): ByteArray = buf.copyOfRange(i.coerceIn(0, count), count) }
+private val rejeu = Tampon()
+/* 3.543 : l'enregistrement est aussi gardé dans un fichier du téléphone (toutes les 30 s), pour survivre à une fermeture ou une mise à jour. */
+private var rejeuCharge = false
+private var rejeuEcrit = 0
+private fun MainActivity.fichierRejeu() = java.io.File(filesDir, "rejeu.bin")
+private fun MainActivity.chargerRejeu() {
+    if (rejeuCharge) return
+    rejeuCharge = true
+    try {
+        val f = fichierRejeu(); if (!f.exists()) return
+        val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+        val b = f.readBytes()
+        synchronized(rejeu) {
+            if (rejeu.size() > 0) return
+            rejeu.write(b); rejeuEcrit = b.size
+            rejeuDebut = p.getLong("rejeuDebut", 0L); rejeuPack = p.getString("rejeuPack", "") ?: ""; rejeuDernier = p.getLong("rejeuDernier", 0L)
+        }
+    } catch (_: Throwable) { }
+}
+/** Ajoute au fichier ce qui n'y est pas encore (appelée toutes les 30 s et avant l'export). */
+internal fun MainActivity.sauverRejeu() {
+    chargerRejeu()
+    val nouveau = synchronized(rejeu) { rejeu.depuis(rejeuEcrit) }
+    if (nouveau.isEmpty()) return
+    try {
+        java.io.FileOutputStream(fichierRejeu(), true).use { it.write(nouveau) }
+        rejeuEcrit += nouveau.size
+        getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putLong("rejeuDebut", rejeuDebut).putString("rejeuPack", rejeuPack).putLong("rejeuDernier", rejeuDernier).apply()
+    } catch (_: Throwable) { }
+}
 private var rejeuDebut = 0L
 private var rejeuPack = ""
 private var rejeuDernier = 0L
@@ -29,6 +59,7 @@ private fun MainActivity.ouvrirSiBesoin(t: Long) {
 /** Échantillon (fonction appelée à chaque trame des sticks). */
 internal fun MainActivity.enregistrerEchantillon(lx: Float, ly: Float, rx: Float, ry: Float, l2: Float, r2: Float) {
     if (!enregistrementActif()) return
+    if (!rejeuCharge) chargerRejeu()
     val v = intArrayOf((lx * 127).toInt(), (ly * 127).toInt(), (rx * 127).toInt(), (ry * 127).toInt(), (l2 * 255).toInt().coerceIn(0, 255), (r2 * 255).toInt().coerceIn(0, 255))
     if (v.indices.all { kotlin.math.abs(v[it] - dernierEchantillon[it]) <= 1 }) return
     synchronized(rejeu) {
@@ -52,7 +83,10 @@ internal fun MainActivity.enregistrerEvenementRejeu(e: String) {
     }
 }
 
-internal fun viderEnregistrement() = synchronized(rejeu) { rejeu.reset(); rejeuDernier = 0L; dernierEchantillon.fill(999) }
+internal fun viderEnregistrement() = synchronized(rejeu) { rejeu.reset(); rejeuDernier = 0L; rejeuEcrit = 0; dernierEchantillon.fill(999) }
+internal fun MainActivity.effacerEnregistrement() { rejeuCharge = true; viderEnregistrement(); try { fichierRejeu().delete() } catch (_: Throwable) { } }
+
+internal fun MainActivity.texteEnregistrementActuel(): String { chargerRejeu(); return texteEnregistrement() }
 
 internal fun texteEnregistrement(): String {
     val n = rejeu.size()
@@ -63,7 +97,9 @@ internal fun texteEnregistrement(): String {
 }
 
 internal fun MainActivity.exporterRejeu() {
+    chargerRejeu()
     if (rejeu.size() == 0) { toast("Rien d'enregistré pour l'instant"); return }
+    sauverRejeu()
     try {
         val i = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE); type = "application/zip"

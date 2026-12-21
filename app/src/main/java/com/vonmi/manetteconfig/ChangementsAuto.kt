@@ -1931,11 +1931,11 @@ internal fun MainActivity.journalEtReglesViews(): List<View> {
         body("⚡ Coup anticipé, bilan par jeu :\n" + bilanAnticipationTexte()),
         Button(this).apply { text = "Oublier ce que le coup anticipé a appris"; setOnClickListener { effacerApprentissageAnticipation(); rebuildKeepScroll() } },
         Button(this).apply { text = "💾 Enregistrer le journal en fichier (${journalExport.size} lignes)"; setOnClickListener { enregistrerJournal() } },
-        Button(this).apply { text = "🎞 Exporter l'enregistrement pour le rejeu (${texteEnregistrement().substringAfter(": ").substringBefore(",")})"; setOnClickListener { exporterRejeu() } },
+        Button(this).apply { text = "🎞 Exporter l'enregistrement pour le rejeu (${texteEnregistrementActuel().substringAfter(": ").substringBefore(",")})"; setOnClickListener { exporterRejeu() } },
         Button(this).apply { text = "📤 Envoyer le journal en texte"; setOnClickListener { partagerJournal() } },
         Button(this).apply { text = "📋 Copier le journal complet"; setOnClickListener { copierJournal() } },
         body("Le journal complet garde les $JOURNAL_EXPORT_MAX derniers changements avec l'heure à la milliseconde, les packs, les règles et les statistiques. Efface-le avant un match, puis enregistre-le en fichier après et joins le fichier à la conversation : le texte copié est coupé vers 200 lignes."),
-        Button(this).apply { text = "Effacer le journal et les statistiques"; setOnClickListener { scuf.effacerMesures(); journalAuto.clear(); journalExport.clear(); viderEnregistrement(); statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear(); rebuildKeepScroll() } }
+        Button(this).apply { text = "Effacer le journal et les statistiques"; setOnClickListener { scuf.effacerMesures(); journalAuto.clear(); journalExport.clear(); effacerEnregistrement(); statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear(); rebuildKeepScroll() } }
     )))
     // Statistiques
     val tri = statsTotal.entries.sortedByDescending { it.value }.take(12)
