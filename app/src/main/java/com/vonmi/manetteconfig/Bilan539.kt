@@ -22,7 +22,7 @@ private fun MainActivity.directionsRetirees(): List<String> =
     listOf("libre", "L2", "R2", "course").flatMap { ctx -> (0..7).filter { directionEvitee(it, ctx) }.map { DIRECTIONS[it] + if (ctx == "libre") "" else " ($ctx)" } }
 
 /** Ce que l'appli ajusterait (fonction pure, testée). m = chiffres de la session, trMin = trames par minute. */
-internal fun propositions(m: Map<String, Long>, trMin: Long, delaiFondMs: Long, retirees: Int, tirs: Long = 0L): List<String> {
+internal fun propositions(m: Map<String, Long>, trMin: Long, delaiFondMs: Long, retirees: Int, tirs: Long = 0L, situationActive: Boolean = false): List<String> {
     val n = m["n"] ?: 0L
     // 3.544 : 15 gestes suffisent, tirs maintenus compris (en Shooteur, on fait surtout des tirs)
     if (n + tirs < 15) return listOf("pas assez de gestes pour décider (${n + tirs} sur 15)")
@@ -31,7 +31,8 @@ internal fun propositions(m: Map<String, Long>, trMin: Long, delaiFondMs: Long, 
     if (armes < 80 && retirees > 0) l.add("rouvrir plus tôt les directions retirées ($retirees) : elles coûtent des coups armés")
     if (apres >= 15 && retard > 25 && delaiFondMs > 150) l.add("avancer la règle « à fond » : ${delaiFondMs} → ${(delaiFondMs - 20).coerceAtLeast(150)} ms")
     if (apres <= 5 && armes >= 90 && delaiFondMs < 480) l.add("le délai « à fond » a de la marge : le garder à ${delaiFondMs} ms")
-    if (trMin > 25) l.add("trop d'écritures ($trMin trames/min) : vérifier les situations du pack qui suit (course, dribbles)")
+    // 3.545 : seuil adapté à vos packs (chaque tir et chaque appui sur L2 écrivent 3 à 4 réglages) ; le pack qui suit n'est cité que s'il est activé
+    if (trMin > 45) l.add("beaucoup d'écritures ($trMin trames/min)" + if (situationActive) " : vérifier les situations du pack qui suit (course, dribbles)" else " : surtout les règles des tirs et de L2 de votre pack")
     if (l.isEmpty()) l.add("rien à changer")
     return l
 }
@@ -47,7 +48,7 @@ private fun MainActivity.texteBilan(s: SessionJeu, fin: Long): String? {
     val ret = directionsRetirees(); val df = delaiFond(); val tirs = (tirsJeu - s.tirs).coerceAtLeast(0L)
     val chiffres = listOfNotNull("${m["n"]} coups rapides", "$tirs tirs maintenus", m["armés %"]?.let { "armés $it %" }, m["écrits après %"]?.let { "écrits après $it %" }, m["retard ms"]?.let { "retard $it ms" },
         "$trMin trames/min", "délai à fond $df ms", if (ret.isEmpty()) "aucune direction retirée" else "retirées : ${ret.joinToString(", ")}").joinToString(", ")
-    return "Session ${heure(s.debut)}–${heure(fin)} (${dureeMin} min) · ${s.pack} : $chiffres\n    l'appli ajusterait : ${propositions(m, trMin, df, ret.size, tirs).joinToString(" ; ")}"
+    return "Session ${heure(s.debut)}–${heure(fin)} (${dureeMin} min) · ${s.pack} : $chiffres\n    l'appli ajusterait : ${propositions(m, trMin, df, ret.size, tirs, situationAutorisee()).joinToString(" ; ")}"
 }
 
 private fun MainActivity.fermerSessionJeu(fin: Long) {

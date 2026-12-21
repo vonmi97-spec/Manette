@@ -1001,17 +1001,20 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         noterPosition(s, a)   // 3.537 : carte de vos positions
         // 3.528 : temps passé au sommet, mesuré pour les coups rapides
         if (a > 0.95f) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else { if (s == 1 && fondDepuis[s] != 0L) { sejourHautMs = maintenant - fondDepuis[s]; sejourHautA = maintenant }; fondDepuis[s] = 0L }
-        val tenuAssez = if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()))
+        // 3.545 : le réseau peut reconnaître un tir maintenu avant le délai appris
+        val parReseau = s == 1 && fondDepuis[s] != 0L && maintenant - fondDepuis[s] < delaiFond() && tirTotDecide()
+        val tenuAssez = if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()) || parReseau)
             else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
         if (!stickAFond[s] && a > 0.95f && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic
+            if (parReseau && aUnCoupRapide(prefs, pr, 1)) { val gain = delaiFond() - (maintenant - fondDepuis[s]); noterGainTirTot(gain); noterJournal("Réseau", "tir maintenu reconnu tôt", "règle « à fond » $gain ms avant le délai appris", false) }
             if (s == 1) noterEvenement("TIR" + (secteurCourant[1].takeIf { it in 0..3 }?.toString() ?: ""))   // 3.535
             // 3.541 : double miroir : bascule sur le profil qui porte déjà les règles « à fond » au lieu de les écrire
             if (s == 1 && miroirPourFond() && basculerMiroir(MiroirFond)) { ++jetonGachetteStickPublic[1]; noterJournal("Stick droit", "stick droit à fond", "miroir « à fond » : profil ${(MiroirFond.slot ?: 0) + 1}", true) }
             else {
-            (directionPendantFond(s) ?: prefs.getString("sFond_${pr}_$s", null))?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom à fond") }
+            (directionPendantFond(s) ?: prefs.getString("sFond_${pr}_$s", null))?.let { if (s == 1 && !modePrudent()) passeDroit = true; if (s == 1) noterRegleFond(it); demanderStick(s, it, "stick $nom à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
             }
         }

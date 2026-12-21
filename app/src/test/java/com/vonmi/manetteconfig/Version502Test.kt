@@ -537,7 +537,8 @@ class Version539Test {
         assertEquals(listOf("rouvrir plus tôt les directions retirées (1) : elles coûtent des coups armés", "avancer la règle « à fond » : 256 → 236 ms"), propositions(mauvais, 15, 256, 1))
         val bon = mapOf("n" to 80L, "armés %" to 92L, "écrits après %" to 3L, "retard ms" to 10L)
         assertEquals(listOf("le délai « à fond » a de la marge : le garder à 256 ms"), propositions(bon, 14, 256, 0))
-        assertTrue(propositions(bon, 30, 256, 0).last().startsWith("trop d'écritures (30"))
+        assertTrue(propositions(bon, 50, 256, 0).last().startsWith("beaucoup d'écritures (50 trames/min) : surtout"))
+        assertEquals(listOf("le délai « à fond » a de la marge : le garder à 256 ms"), propositions(bon, 38, 256, 0))
     }
 }
 
@@ -571,5 +572,25 @@ class Version544Test {
         val ref = Forme(nVisee = 10, nMontees = 10, msMontees = 800)
         val tard = Forme(nVisee = 10, nMontees = 10, msMontees = 1000)
         assertEquals(" · forme : montée 100 ms (+25 %)", texteForme(tard, ref))
+    }
+}
+
+class Version545Test {
+    @Test
+    fun tirTotMemeCalculQueLEntrainement() {
+        val t = longArrayOf(1000, 1016, 1032, 1100, 1130)
+        val lx = floatArrayOf(0.5f, 0.5f, 0.5f, 0.4f, 0.4f); val ly = floatArrayOf(0f, 0f, 0f, 0.3f, 0.3f)
+        val rx = floatArrayOf(0.25f, 0.6f, 0.97f, 0.9f, 0.2f); val ry = floatArrayOf(0f, 0.1f, 0.1f, 0.3f, 0.1f)
+        val l2 = floatArrayOf(0f, 0f, 0.2f, 0.2f, 0.2f); val r2 = FloatArray(5)
+        val x = traitsTirTot(t, rx, ry, lx, ly, l2, r2, 5, 120)
+        val attendu = floatArrayOf(0.94868f, 0.97514f, 0.02646f, 0.32f, 0.94868f, 0.31623f, 0.2f, 0f, 0.5f, 1f)
+        for (i in attendu.indices) assertEquals("trait $i", attendu[i], x[i], 1e-4f)
+        assertEquals(0.48432f, probaTirTot(x), 1e-4f)
+    }
+    @Test
+    fun regleDuMiroirFond() {
+        assertEquals("a", choisirRegleFond(setOf("a"), emptyMap()))
+        assertEquals("fade", choisirRegleFond(setOf("susp", "fade", "hop"), mapOf("susp" to 1, "fade" to 7, "hop" to 3)))
+        assertNull(choisirRegleFond(setOf("susp", "fade"), mapOf("fade" to 2)))
     }
 }

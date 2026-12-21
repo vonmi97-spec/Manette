@@ -275,6 +275,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 stickX[0] = v(0); stickY[0] = v(1); stickX[1] = v(4); stickY[1] = v(5)
                 enregistrerEchantillon(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.540 : rejeu
                 reseauObserver(v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.542 : réseau en observation
+                tirTotObserver(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.545 : tir maintenu reconnu tôt
                 noterFlux()
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))

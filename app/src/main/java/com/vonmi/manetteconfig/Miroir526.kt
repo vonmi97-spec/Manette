@@ -120,9 +120,34 @@ internal fun MainActivity.construireMiroir() {
 }
 
 /** 3.541 : second miroir, pour la règle « à fond » du stick droit et celles des gâchettes. */
-private fun MainActivity.signatureFond(src: Int): String? {
+/*
+ * 3.545 : miroir « à fond » par direction. Avec « direction d'abord », la règle « à fond » change selon la direction : le miroir porte
+ * la règle la plus souvent écrite (au moins 3 fois) et ne bascule que pour elle ; les autres directions s'écrivent comme avant.
+ */
+private val reglesFondEcrites = HashMap<String, HashMap<String, Int>>()
+
+private fun MainActivity.comptesFond(): HashMap<String, Int> = reglesFondEcrites.getOrPut(jeuAnticipation()) {
+    HashMap<String, Int>().also { m -> (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("fondRegles_${jeuAnticipation()}", "") ?: "").split(";").forEach { e -> val r = e.substringBeforeLast("=", ""); val n = e.substringAfterLast("=", "").toIntOrNull(); if (r.isNotEmpty() && n != null) m[r] = n } }
+}
+
+internal fun MainActivity.noterRegleFond(regle: String) {
+    val m = comptesFond(); m[regle] = (m[regle] ?: 0) + 1
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("fondRegles_${jeuAnticipation()}", m.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
+}
+
+/** Règles « à fond » possibles du stick droit dans ce profil : celle du pack et, avec « direction d'abord », celles des directions. */
+private fun MainActivity.reglesFondPossibles(src: Int): Set<String> {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    val r = p.getString("sFond_${src}_1", null) ?: return null
+    return (listOfNotNull(p.getString("sFond_${src}_1", null)) + if (directionDabord()) (0..3).mapNotNull { p.getString("sDir_${src}_${it}_1", null) } else emptyList()).toSet()
+}
+
+/** Choix de la règle portée par le miroir (fonction pure, testée) : une seule règle possible → elle ; sinon la plus écrite, au moins 3 fois. */
+internal fun choisirRegleFond(possibles: Set<String>, comptes: Map<String, Int>): String? =
+    if (possibles.size == 1) possibles.first() else possibles.filter { (comptes[it] ?: 0) >= 3 }.maxByOrNull { comptes[it] ?: 0 }
+
+private fun MainActivity.signatureFond(src: Int, regle: String?): String? {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val r = regle?.takeIf { it in reglesFondPossibles(src) } ?: return null
     return r + "|" + (0..1).joinToString("|") { p.getString("gFond_${src}_1_$it", null) ?: "-" }
 }
 
@@ -133,10 +158,12 @@ internal fun MainActivity.construireMiroirFond() {
     val src = scufProfile
     if (scufActive != src || fondImpossiblePour == "$src:${jeuAnticipation()}") return
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    val sig = signatureFond(src) ?: run { m.etat = "pas de règle « à fond » au stick droit dans ce pack"; return }
-    if (directionDabord() && (0..3).any { p.contains("sDir_${src}_${it}_1") }) { m.etat = "impossible : la règle « à fond » change selon la direction (direction d'abord)"; return }
+    val possibles = reglesFondPossibles(src)
+    if (possibles.isEmpty()) { m.etat = "pas de règle « à fond » au stick droit dans ce pack"; return }
+    val regleM = choisirRegleFond(possibles, comptesFond()) ?: run { m.etat = "en attente : la règle « à fond » change selon la direction ; il faut 3 tirs écrits dans une même direction pour choisir"; main.postDelayed({ construireMiroirFond() }, 60_000L); return }
+    val sig = signatureFond(src, regleM)!!
     if (!auRepos() || coupEnCours()) { main.postDelayed({ construireMiroirFond() }, 5000L); return }
-    val regles = listOfNotNull(Triple(true, 1, p.getString("sFond_${src}_1", null)!!)) + (0..1).mapNotNull { c -> p.getString("gFond_${src}_1_$c", null)?.let { Triple(false, c, it) } }
+    val regles = listOf(Triple(true, 1, regleM)) + (0..1).mapNotNull { c -> p.getString("gFond_${src}_1_$c", null)?.let { Triple(false, c, it) } }
     val blocs = HashMap<String, ByteArray>(); val figes = HashSet(STICK_CODES.map { cleBloc(it, 1) })
     for ((st, side, v) in regles) {
         val l = tramesListe(cleTrames(st, side, v + (if (st) suffixeBord(v) else suffixeGachette(side, v)), src))
@@ -199,7 +226,7 @@ internal fun MainActivity.miroirMettreAJour() { for (m in miroirs) miroirMettreA
 private fun MainActivity.miroirMettreAJour(m: EtatMiroir) {
     val slot = m.slot ?: return; val src = m.source ?: return
     if (!m.pret || miroirActif() || !auRepos() || src != scufProfile) return
-    if ((if (m === Miroir) coupMiroirVoulu(src) else signatureFond(src)) != m.coup) { restaurerUn(m, if (m === Miroir) "technique du coup changée" else "règles « à fond » changées"); planifierMiroir(); return }
+    if ((if (m === Miroir) coupMiroirVoulu(src) else signatureFond(src, m.coup?.substringBefore("|"))) != m.coup) { restaurerUn(m, if (m === Miroir) "technique du coup changée" else "règles « à fond » changées"); planifierMiroir(); return }
     for ((code, side) in BLOCS) {
         if (cleBloc(code, side) in m.figes) continue
         val d = donneesBloc(code, src, side) ?: continue
@@ -222,7 +249,7 @@ internal fun MainActivity.miroirPourCoup(regle: String?): Boolean =
 /** 3.541 : tir maintenu : le miroir « à fond » est prêt et porte exactement les règles « à fond » voulues maintenant. */
 internal fun MainActivity.miroirPourFond(): Boolean =
     miroirFondAutorise() && MiroirFond.pret && !miroirActif() && MiroirFond.source == scufProfile && scufActive == MiroirFond.source &&
-        directionPendantFond(1) == null && signatureFond(scufProfile) == MiroirFond.coup
+        MiroirFond.coup?.substringBefore("|").let { r -> r != null && (directionPendantFond(1) ?: getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_1", null)) == r && signatureFond(scufProfile, r) == MiroirFond.coup }
 
 internal fun MainActivity.basculerMiroir(m: EtatMiroir = Miroir): Boolean {
     val slot = m.slot ?: return false
@@ -254,7 +281,7 @@ internal fun MainActivity.retourMiroir(raison: String, m: EtatMiroir = Miroir) {
 
 internal fun MainActivity.ecrireReglesFond(raison: String) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    p.getString("sFond_${pr}_1", null)?.let { demanderStick(1, it, raison) }
+    (directionPendantFond(1) ?: p.getString("sFond_${pr}_1", null))?.let { demanderStick(1, it, raison) }
     for (c in 0..1) p.getString("gFond_${pr}_1_$c", null)?.let { demanderAction(c, it, raison) }
 }
 
