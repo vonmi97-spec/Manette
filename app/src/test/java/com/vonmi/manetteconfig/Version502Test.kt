@@ -688,3 +688,12 @@ class Version553Test {
     @Test
     fun evolutionAttendDesOccasions() { assertEquals(5, EVO_MIN_OCCASIONS) }
 }
+
+class Version554Test {
+    @Test
+    fun reseau5() {
+        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
+        assertEquals(0.31918f, probaTirTot(x, POIDS_TIR_TOT_5), 1e-4f)
+        assertEquals(0.90f, TIR_TOT_SEUIL_ACTIF, 0f)
+    }
+}

@@ -205,6 +205,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(Button(this).apply { text = "🏀 Pourcentage au tir du match (feuille de match de 2K)"; setOnClickListener { demanderPourcentageMatch() } })   // 3.547
     v.add(Button(this).apply { text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)"; setOnClickListener { changerModeLacher(); text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)" } })   // 3.548
     v.add(body(texteLacher()))
+    v.add(switchRow("Réseau du tir en mode actif : il reconnaît plus de tirs maintenus tôt (seuil 90 %, environ 4 tirs sur 10, environ 4 % d'erreurs) ; coupé : mode prudent (95 %, environ 2,5 tirs sur 10, environ 2 % d'erreurs)", prefs.getBoolean("tirTotActif", true)) { c -> prefs.edit().putBoolean("tirTotActif", c).apply() })   // 3.554
     v.add(switchRow("Le pack évolue tout seul : une mutation à la fois (un déclencheur du stick droit qui n'est plus écrit), gardée seulement si elle fait mieux, annulée sinon", prefs.getBoolean("evoActive_${jeuAnticipation()}", false)) { c -> prefs.edit().putBoolean("evoActive_${jeuAnticipation()}", c).apply() })   // 3.549
     v.add(Button(this).apply { text = "↩ Revenir à la version précédente du pack"; setOnClickListener { revenirVersionPrecedente() } })
     v.add(body(texteEvolution()))

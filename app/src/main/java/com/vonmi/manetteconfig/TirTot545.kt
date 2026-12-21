@@ -22,6 +22,9 @@ internal val POIDS_TIR_TOT = floatArrayOf(0.30393f, -4.79879f, -5.10272f, 1.2659
 internal val POIDS_TIR_TOT_2 = floatArrayOf(-2.88241f, 2.00537f, -2.54761f, -2.04638f, -2.11570f, 3.52859f, -2.04121f, 4.65962f, 2.55074f, -1.62807f, -2.58298f, 0.11102f, 3.81275f, -0.29632f, -0.17272f, 0.28585f, -0.95571f)
 /* 3.547 : mêmes traits, réappris sur vos 4 sessions (300 gestes, 161 tirs). Vérifié sur chaque session laissée de côté : 40 tirs sur 161 reconnus tôt, 1 coup sur 139 pris pour un tir. */
 /* 3.551 : réappris sur vos 5 sessions (492 gestes, 250 tirs) ; seuil 95 % : vérifié sur chaque session laissée de côté, 79 tirs sur 250 reconnus tôt, 6 coups sur 242 pris pour des tirs. */
+/* 3.554 : réappris sur vos 7 sessions (674 gestes, 313 tirs). Vérifié sur chaque session laissée de côté :
+ * seuil 90 % (mode actif) : 130 tirs sur 313 reconnus tôt, 14 coups sur 361 pris pour des tirs ; seuil 95 % (mode prudent) : 76 tirs, 6 coups. */
+internal val POIDS_TIR_TOT_5 = floatArrayOf(1.06438f, 0.35379f, -2.23480f, -3.99565f, -2.19071f, 3.36447f, 0.25081f, 6.13187f, 1.28395f, -1.21069f, -1.33669f, -0.87459f, 4.24446f, -0.02254f, -0.60128f, 0.64475f, -2.97281f)
 internal val POIDS_TIR_TOT_4 = floatArrayOf(1.19030f, -0.31238f, -2.23763f, -3.99674f, -0.16179f, 2.80941f, -0.53819f, 5.32990f, 1.48692f, -1.26303f, -1.45432f, -0.69429f, 3.35214f, 0.06168f, -0.86226f, 0.59568f, -2.31648f)
 internal val POIDS_TIR_TOT_3 = floatArrayOf(-2.05676f, 0.89525f, -1.63813f, -2.71667f, -2.42380f, 3.50646f, -1.38955f, 4.79991f, 1.78618f, -1.46465f, -1.98288f, -0.44096f, 3.44272f, 0.21861f, -0.01791f, 0.36369f, -1.14061f)
 internal const val SOMMET_TIR_MS = 207L
@@ -29,6 +32,9 @@ internal const val APPRENTISSAGE_TIR_TOT = 0.01f
 internal const val PACK_TIR_TOT = "nba2k26.nbashooteur"
 internal const val TIR_TOT_MS = 120
 internal const val TIR_TOT_SEUIL = 0.95f
+internal const val TIR_TOT_SEUIL_ACTIF = 0.90f
+/** 3.554 : mode « actif » (seuil 90 %, coupé après 4 erreurs sur 20) ou « prudent » (95 %, coupé après 2 erreurs sur 20). */
+internal fun MainActivity.reseauActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("tirTotActif", true)
 
 internal object TirTot {
     @Volatile var decide = false
@@ -39,6 +45,7 @@ internal object TirTot {
     var decisions = ArrayDeque<Boolean>(); var justes = 0; var erreurs = 0; var evalues = 0; var coupe = false
     var gainMs = 0L
     var finPrec = 0L; var tirPrec = 0.5f
+    var modeActif = true
     var traits: FloatArray? = null
     var poids: FloatArray? = null; var appris = 0; var aSauver = 0
 }
@@ -65,8 +72,8 @@ internal fun apprendreTirTot(w: FloatArray, x: FloatArray, tir: Boolean, pas: Fl
 
 private fun MainActivity.poidsTirTot(): FloatArray {
     TirTot.poids?.let { return it }
-    val sauve = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("tirTotPoids4", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }
-    val w = if (sauve != null && sauve.size == POIDS_TIR_TOT_4.size) sauve.toFloatArray() else POIDS_TIR_TOT_4.copyOf()
+    val sauve = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("tirTotPoids5", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }
+    val w = if (sauve != null && sauve.size == POIDS_TIR_TOT_5.size) sauve.toFloatArray() else POIDS_TIR_TOT_5.copyOf()
     TirTot.poids = w; return w
 }
 
@@ -97,11 +104,11 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
     if (T.n < T.t.size) { val i = T.n++; T.t[i] = now; T.rx[i] = rxv; T.ry[i] = ryv; T.lx[i] = lxv; T.ly[i] = lyv; T.l2[i] = l2v; T.r2[i] = r2v }
     if (a >= 0.95f) { if (T.hautDebut == 0L) T.hautDebut = now } else if (T.hautDebut != 0L && T.hautFin == 0L) T.hautFin = now
     if (!T.evalue && now - T.t[0] >= TIR_TOT_MS) {
-        T.evalue = true; T.evalues++
+        T.evalue = true; T.evalues++; T.modeActif = reseauActif()
         val x = traitsTirTot2(T.t, T.rx, T.ry, T.lx, T.ly, T.l2, T.n, T.finPrec, T.tirPrec); T.traits = x
         techniquePredite(x)   // 3.550
         val p = probaTirTot(x, poidsTirTot())
-        if (p > TIR_TOT_SEUIL) T.decide = true
+        if (p > (if (reseauActif()) TIR_TOT_SEUIL_ACTIF else TIR_TOT_SEUIL)) T.decide = true
     }
     if (a < 0.15f) {
         // Fin du geste : vérification de la décision (un coup rapide quitte le sommet avant le délai appris)
@@ -110,9 +117,9 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
             val coup = T.hautDebut != 0L && auSommet < delaiFond()
             if (coup) T.erreurs++ else T.justes++
             T.decisions.addLast(!coup); if (T.decisions.size > 20) T.decisions.removeFirst()
-            if (T.decisions.count { !it } >= 2) {
+            if (T.decisions.count { !it } >= (if (reseauActif()) 4 else 2)) {
                 T.coupe = true
-                noterJournal("Réseau", "tir maintenu reconnu tôt", "coupé pour la session : 2 coups rapides pris pour des tirs sur les 20 dernières décisions", false)
+                noterJournal("Réseau", "tir maintenu reconnu tôt", "coupé pour la session : trop de coups rapides pris pour des tirs sur les 20 dernières décisions", false)
             }
         }
         // 3.546 : le geste est fini : on sait si c'était un tir (au moins 207 ms au sommet) ; le réseau apprend de ce geste
@@ -121,7 +128,7 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
             val tir = ((if (T.hautFin != 0L) T.hautFin else now) - T.hautDebut) >= SOMMET_TIR_MS
             T.traits?.let { x ->
                 T.poids = apprendreTirTot(poidsTirTot(), x, tir); T.appris++
-                if (++T.aSauver >= 10) { T.aSauver = 0; getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("tirTotPoids4", T.poids!!.joinToString(",")).apply() }
+                if (++T.aSauver >= 10) { T.aSauver = 0; getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("tirTotPoids5", T.poids!!.joinToString(",")).apply() }
             }
             T.tirPrec = if (tir) 1f else 0f
         }
@@ -139,5 +146,5 @@ internal fun texteTirTot(): String {
     val T = TirTot; val d = T.justes + T.erreurs
     return "Tir maintenu reconnu tôt (réseau, Shooteur NBA 2K26) : ${if (T.coupe) "coupé pour la session" else "actif"} · ${T.evalues} gestes évalués, $d reconnus tôt (${T.justes} justes, ${T.erreurs} coups rapides pris pour des tirs)" +
         (if (T.justes > 0) " · avance moyenne sur le délai appris : ${T.gainMs / T.justes.coerceAtLeast(1)} ms" else "") +
-        " · version 4 (5 sessions), seuil 95 %, ${T.appris} gestes appris sur le téléphone cette session"
+        " · version 5 (7 sessions), ${if (TirTot.modeActif) "mode actif, seuil 90 %" else "mode prudent, seuil 95 %"}, ${T.appris} gestes appris sur le téléphone cette session"
 }
