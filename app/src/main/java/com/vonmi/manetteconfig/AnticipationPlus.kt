@@ -539,13 +539,13 @@ internal fun MainActivity.regleArmement(): String? {
     // 3.506 : L2 tenue : le coup rapide avec L2 est armé s'il a le même objectif que la règle « L2 tenue » du stick droit (la sensibilité au repos ne change pas de famille)
     if (gachetteTenue[0]) {
         val c = p.getString("sCoupL2_${pr}_1", null) ?: return null
-        if ((0..7).any { directionEvitee(it, "L2") }) return null
+        if (!courbeMixteActive() && (0..7).any { directionEvitee(it, "L2") }) return null   // 3.536 : avec la courbe mixte, une direction retirée ne coupe plus l'armement
         val t = p.getString("sTient_${pr}_0_1", null)
         if (t != null && t != c && regleStickDe(t, 1)?.action != regleStickDe(c, 1)?.action) return null
         return c
     }
     val unique = techniqueUnique((0..7).map { p.getString("sCoupDir_${pr}_${it}_1", null) }, p.getString("sCoup_${pr}_1", null))
-    if (unique != null) return if ((0..7).any { directionEvitee(it, "libre") }) null else unique
+    if (unique != null) return if (!courbeMixteActive() && (0..7).any { directionEvitee(it, "libre") }) null else unique   // 3.536
     // 3.506 : armement par habitude : une direction jouée au moins 7 fois sur 10 dans ce contexte (20 coups ou plus)
     val ctx = contexteDirection(false, false, stickAmplitude[0] >= COURSE_SEUIL)
     val nombres = (0..7).map { nombreCoupsDirection(it, ctx) }
@@ -555,7 +555,7 @@ internal fun MainActivity.regleArmement(): String? {
         // 3.518 : technique dominante (plusieurs directions, même technique : familles de gestes de FC 24)
         val regles = (0..7).map { p.getString("sCoupDir_${pr}_${it}_1", null) ?: p.getString("sCoup_${pr}_1", null) }
         val t = techniqueDominante(regles, nombres) ?: return null
-        return if ((0..7).any { regles[it] == t && directionEvitee(it, ctx) }) null else t
+        return if (!courbeMixteActive() && (0..7).any { regles[it] == t && directionEvitee(it, ctx) }) null else t   // 3.536
     }
     if (directionEvitee(d, ctx)) return null
     return p.getString("sCoupDir_${pr}_${d}_1", null) ?: p.getString("sCoup_${pr}_1", null)

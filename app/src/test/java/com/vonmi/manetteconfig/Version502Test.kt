@@ -496,3 +496,12 @@ class Version535Test {
         assertEquals("tir maintenu vers le bas", nomEvenement("TIR1"))
     }
 }
+
+class Version536Test {
+    @Test
+    fun seulsLesGestesUtilesComptent() {
+        assertTrue(actionUtile("TIR1")); assertTrue(actionUtile("COUP")); assertTrue(actionUtile("L2t")); assertTrue(actionUtile("SDp"))
+        assertFalse(actionUtile("SGp")); assertFalse(actionUtile("SGr")); assertFalse(actionUtile("L2r"))
+        assertEquals("stick droit relâché", nomEvenement("SDr"))
+    }
+}

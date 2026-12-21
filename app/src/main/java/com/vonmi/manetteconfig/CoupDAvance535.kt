@@ -34,7 +34,8 @@ internal fun MainActivity.noterEvenement(action: String) {
     val t = System.currentTimeMillis()
     while (derniersEvenements.isNotEmpty() && t - derniersEvenements.last().second > AVANCE_ECART_MAX_MS) derniersEvenements.clear()
     if (derniersEvenements.lastOrNull()?.first == action) return
-    if (derniersEvenements.size >= 2) {
+    // 3.536 : seuls les enchaînements qui mènent à un geste utile sont comptés (tir maintenu, coup rapide, gâchette tenue, stick droit poussé)
+    if (derniersEvenements.size >= 2 && actionUtile(action)) {
         val ctx = derniersEvenements.takeLast(2).joinToString(">") { it.first }
         val ecart = t - derniersEvenements.last().second
         val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "avance_${jeuAnticipation()}_$ctx"
@@ -48,9 +49,12 @@ internal fun MainActivity.noterEvenement(action: String) {
     while (derniersEvenements.size > 2) derniersEvenements.removeFirst()
 }
 
+/** Action qui vaut la peine d'être préparée d'avance (fonction pure, testée). */
+internal fun actionUtile(a: String): Boolean = a.startsWith("TIR") || a == "COUP" || a == "L2t" || a == "R2t" || a == "SDp"
+
 internal fun nomEvenement(a: String): String = when {
     a == "L2t" -> "L2 tenue"; a == "L2r" -> "L2 lâchée"; a == "R2t" -> "R2 tenue"; a == "R2r" -> "R2 lâchée"
-    a == "SGp" -> "stick gauche poussé"; a == "SGr" -> "stick gauche relâché"; a == "SDp" -> "stick droit poussé"
+    a == "SGp" -> "stick gauche poussé"; a == "SGr" -> "stick gauche relâché"; a == "SDp" -> "stick droit poussé"; a == "SDr" -> "stick droit relâché"
     a.startsWith("TIR") -> "tir maintenu" + (a.substringAfter("TIR").toIntOrNull()?.let { " " + DIRECTIONS[it] } ?: "")
     a == "COUP" -> "coup rapide"; else -> a
 }
@@ -59,7 +63,7 @@ internal fun nomEvenement(a: String): String = when {
 internal fun MainActivity.texteCoupDAvance(): String {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val j = jeuAnticipation()
     val ctxs = (p.getString("avanceCtx_$j", "") ?: "").split("|").filter { it.isNotEmpty() }
-    val prev = ctxs.mapNotNull { c -> previsionDe(c, lireSuites(p.getString("avance_${j}_$c", null))) }.filter { it.total >= AVANCE_MIN }
+    val prev = ctxs.mapNotNull { c -> previsionDe(c, lireSuites(p.getString("avance_${j}_$c", null)).filterKeys { actionUtile(it) }) }.filter { it.total >= AVANCE_MIN }
         .sortedWith(compareByDescending<PrevisionAvance> { it.part }.thenByDescending { it.total })
     if (prev.isEmpty()) return "Coup d'avance ($j) : pas encore assez d'enchaînements (il en faut $AVANCE_MIN par suite)"
     return "Coup d'avance ($j), enchaînements les plus prévisibles :\n" + prev.take(12).joinToString("\n") { v ->
