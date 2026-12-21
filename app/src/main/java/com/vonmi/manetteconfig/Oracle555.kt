@@ -126,6 +126,10 @@ internal fun MainActivity.texteOracle(): String {
 internal object TirPrioritaire { var reportes = 0; var deuxApresTir = false }
 internal fun MainActivity.tirPrioritaireActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("tirPrioritaire", true)
 
+/** 3.558 : seulement quand la règle « à fond » du stick droit est un tir (NBA : tir_…) ; dans FC 24, « deux sticks » est un geste (roulette crochet) qui se fait stick droit tenu. */
+internal fun regleEstUnTir(regle: String?): Boolean = regle?.substringAfter(":")?.startsWith("tir_") == true
+internal fun MainActivity.fondEstUnTir(): Boolean = regleEstUnTir(directionPendantFond(1) ?: getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_1", null))
+
 internal fun MainActivity.texteTirPrioritaire(): String =
     "Tir maintenu prioritaire : ${if (!tirPrioritaireActif()) "coupé" else "actif"} · ${TirPrioritaire.reportes} règles « deux sticks poussés » reportées à la fin du tir"
 

@@ -1055,7 +1055,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         val raison = if (deux) "deux sticks poussés" else "deux sticks relâchés"
         for (st in 0..1) if (prefs.contains("sDeuxSticks_${pr}_$st")) {
             // 3.557 : tir maintenu prioritaire : le stick droit garde la règle de son tir, la règle « deux sticks » attend la fin du tir
-            if (st == 1 && stickAFond[1] && tirPrioritaireActif()) {
+            if (st == 1 && stickAFond[1] && tirPrioritaireActif() && fondEstUnTir()) {
                 TirPrioritaire.deuxApresTir = deux
                 if (deux) { TirPrioritaire.reportes++; noterJournal("Stick droit", raison, "tir maintenu en cours : la règle attend la fin du tir", false) }
                 continue

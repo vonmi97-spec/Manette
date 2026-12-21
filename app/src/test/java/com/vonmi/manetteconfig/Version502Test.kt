@@ -737,3 +737,13 @@ class Version557Test {
         assertEquals("hop", choisirOracle(h, setOf("hop", "step"), null))
     }
 }
+
+class Version558Test {
+    @Test
+    fun tirOuGeste() {
+        assertEquals(true, regleEstUnTir("nba2k26:tir_suspension__fin"))
+        assertEquals(false, regleEstUnTir("fc24:act_coursedir"))
+        assertEquals(false, regleEstUnTir("fc24:geste_roulettecrochetsticks"))
+        assertEquals(false, regleEstUnTir(null))
+    }
+}
