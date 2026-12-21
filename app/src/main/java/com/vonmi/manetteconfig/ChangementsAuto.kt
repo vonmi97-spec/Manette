@@ -205,6 +205,8 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(Button(this).apply { text = "🏀 Pourcentage au tir du match (feuille de match de 2K)"; setOnClickListener { demanderPourcentageMatch() } })   // 3.547
     v.add(Button(this).apply { text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)"; setOnClickListener { changerModeLacher(); text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)" } })   // 3.548
     v.add(body(texteLacher()))
+    v.add(switchRow("IA réunie (niveau 19) : un seul réseau reconnaît le tir et sa direction à 120 ms ; si un profil prêt porte déjà ce tir, la manette bascule dessus dès la décision", prefs.getBoolean("cerveau", true)) { c -> prefs.edit().putBoolean("cerveau", c).apply() })   // 3.560
+    v.add(body(texteCerveau()))
     v.add(switchRow("Réseau du tir en mode actif : il reconnaît plus de tirs maintenus tôt (seuil 90 %, environ 4 tirs sur 10, environ 4 % d'erreurs) ; coupé : mode prudent (95 %, environ 2,5 tirs sur 10, environ 2 % d'erreurs)", prefs.getBoolean("tirTotActif", true)) { c -> prefs.edit().putBoolean("tirTotActif", c).apply() })   // 3.554
     v.add(switchRow("Oracle : le dernier profil libre prépare d'avance le tir le plus probable après ceux que portent déjà le profil joué et le miroir « à fond » ; au tir, la manette bascule dessus au lieu d'écrire", prefs.getBoolean("oracle", true)) { c -> prefs.edit().putBoolean("oracle", c).apply(); if (c) planifierMiroir(1000L) else restaurerUn(MiroirOracle, "Oracle coupé") })   // 3.555
     v.add(switchRow("Correction des sticks en temps réel : la direction du tir reste celle du départ tant que le stick droit est à fond, et une direction ne change qu'à 10° au-delà de la diagonale", prefs.getBoolean("correctionSticks", true)) { c -> prefs.edit().putBoolean("correctionSticks", c).apply() })   // 3.555
@@ -1026,7 +1028,8 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             if (s == 1) noterEvenement("TIR" + (secteurCourant[1].takeIf { it in 0..3 }?.toString() ?: ""))   // 3.535
             // 3.541 : double miroir : bascule sur le profil qui porte déjà les règles « à fond » au lieu de les écrire
             val regleTir = if (s == 1) (directionPendantFond(1) ?: prefs.getString("sFond_${pr}_1", null)) else null   // 3.555 : pour l'Oracle
-            if (s == 1 && miroirPourFond() && basculerMiroir(MiroirFond)) { ++jetonGachetteStickPublic[1]; noterJournal("Stick droit", "stick droit à fond", "miroir « à fond » : profil ${(MiroirFond.slot ?: 0) + 1}", true); noterTirOracle(regleTir, "fond") }
+            if (s == 1 && cerveauDejaBascule(regleTir)) { ++jetonGachetteStickPublic[1]; val m = miroirFondActif(); noterJournal("Stick droit", "stick droit à fond", "déjà sur le profil ${((m?.slot) ?: 0) + 1} grâce à l'IA : rien écrit", true); noterTirOracle(regleTir, if (m === MiroirFond) "fond" else "oracle") }   // 3.560
+            else if (s == 1 && miroirPourFond() && basculerMiroir(MiroirFond)) { ++jetonGachetteStickPublic[1]; noterJournal("Stick droit", "stick droit à fond", "miroir « à fond » : profil ${(MiroirFond.slot ?: 0) + 1}", true); noterTirOracle(regleTir, "fond") }
             else if (s == 1 && miroirPourOracle() && basculerMiroir(MiroirOracle)) { ++jetonGachetteStickPublic[1]; noterJournal("Oracle", "tir prévu", "bascule sur le profil ${(MiroirOracle.slot ?: 0) + 1} (${nomCourt(regleTir ?: "")}) : rien écrit", true); noterTirOracle(regleTir, "oracle") }
             else {
             if (s == 1) noterTirOracle(regleTir, "autre")

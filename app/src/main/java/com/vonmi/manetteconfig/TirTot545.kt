@@ -101,16 +101,17 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
     val now = System.currentTimeMillis(); val a = kotlin.math.hypot(rxv, ryv); val T = TirTot
     if (!T.enGeste) {
         if (a > 0.2f && tirTotActif()) {
-            T.traits = null; T.enGeste = true; T.evalue = false; T.decide = false; T.n = 0; T.hautDebut = 0L; T.hautFin = 0L } else return
+            T.traits = null; T.enGeste = true; T.evalue = false; T.decide = false; T.n = 0; T.hautDebut = 0L; T.hautFin = 0L; Cerveau.direction = -1; Cerveau.secteurSommet = -1 } else return
     }
     if (T.n < T.t.size) { val i = T.n++; T.t[i] = now; T.rx[i] = rxv; T.ry[i] = ryv; T.lx[i] = lxv; T.ly[i] = lyv; T.l2[i] = l2v; T.r2[i] = r2v }
-    if (a >= 0.95f) { if (T.hautDebut == 0L) T.hautDebut = now } else if (T.hautDebut != 0L && T.hautFin == 0L) T.hautFin = now
+    if (a >= 0.95f) { if (T.hautDebut == 0L) { T.hautDebut = now; Cerveau.secteurSommet = secteurStick(rxv, ryv) } } else if (T.hautDebut != 0L && T.hautFin == 0L) T.hautFin = now
     if (!T.evalue && now - T.t[0] >= TIR_TOT_MS) {
         T.evalue = true; T.evalues++; T.modeActif = reseauActif()
         val x = traitsTirTot2(T.t, T.rx, T.ry, T.lx, T.ly, T.l2, T.n, T.finPrec, T.tirPrec); T.traits = x
         techniquePredite(x)   // 3.550
-        val p = probaTirTot(x, poidsTirTot())
-        if (p > (if (reseauActif()) TIR_TOT_SEUIL_ACTIF else TIR_TOT_SEUIL)) T.decide = true
+        // 3.560 : l'IA réunie décide (tir + direction) ; coupée, le réseau du tir version 6 décide comme avant
+        val p = if (cerveauActif()) cerveauDecider(x) else probaTirTot(x, poidsTirTot())
+        if (p > (if (reseauActif()) TIR_TOT_SEUIL_ACTIF else TIR_TOT_SEUIL)) { T.decide = true; if (cerveauActif()) cerveauBascule() }
     }
     if (a < 0.15f) {
         // Fin du geste : vérification de la décision (un coup rapide quitte le sommet avant le délai appris)
@@ -126,9 +127,12 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
         }
         // 3.546 : le geste est fini : on sait si c'était un tir (au moins 207 ms au sommet) ; le réseau apprend de ce geste
         techniqueFin(if (T.hautDebut != 0L) (if (T.hautFin != 0L) T.hautFin else now) - T.hautDebut else null)   // 3.550
+        val tirFin = T.hautDebut != 0L && ((if (T.hautFin != 0L) T.hautFin else now) - T.hautDebut) >= SOMMET_TIR_MS
+        val classe = if (tirFin && Cerveau.secteurSommet in 0..3) 1 + Cerveau.secteurSommet else 0
+        cerveauFinGeste(classe)   // 3.560
         if (T.hautDebut != 0L) {
-            val tir = ((if (T.hautFin != 0L) T.hautFin else now) - T.hautDebut) >= SOMMET_TIR_MS
-            T.traits?.let { x ->
+            val tir = tirFin
+            T.traits?.let { x -> if (cerveauActif()) cerveauApprendre(x, classe)
                 T.poids = apprendreTirTot(poidsTirTot(), x, tir); T.appris++
                 if (++T.aSauver >= 10) { T.aSauver = 0; getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("tirTotPoids6", T.poids!!.joinToString(",")).apply() }
             }

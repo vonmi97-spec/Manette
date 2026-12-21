@@ -763,3 +763,16 @@ class Version559Test {
         assertEquals(10L, EVO_MIN_TRAMES_REF)
     }
 }
+
+class Version560Test {
+    @Test
+    fun cerveau() {
+        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0f, -1f, -1f, 0f, 0.2f, 0.5f, 0.2f, 1f, 1f)
+        val p = probaCerveau(x)
+        assertEquals(0.91030f, p[2], 1e-3f)   // tir vers le bas
+        assertEquals(0.08791f, p[0], 1e-3f)
+        assertEquals(1f, p.sum(), 1e-4f)
+        val w2 = apprendreCerveau(POIDS_CERVEAU, x, 2)
+        assert(probaCerveau(x, w2)[2] > p[2])
+    }
+}
