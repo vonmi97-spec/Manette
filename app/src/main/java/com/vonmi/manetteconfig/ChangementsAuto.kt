@@ -379,7 +379,7 @@ private val traiteMax = FloatArray(2)
 private val prevAmp = FloatArray(2)
 private val vitessePrec = FloatArray(2)
 /** 3.509 : packs où les tirs se font en tenant le stick : départ vif plus exigeant, et un geste qui ralentit n'est pas annoncé. */
-internal val PACKS_TIR_TENU = setOf("nba2k26.nbashooteur", "nba2k26.nbashooteurfeinte")
+internal val PACKS_TIR_TENU = setOf("nba2k26.nbapostes")
 /** Le geste ralentit nettement avant 70 % : c'est un stick qu'on pousse pour le tenir, pas un coup rapide (fonction pure, testée). */
 internal fun gesteQuiRalentit(a: Float, vitesse: Float, vitesseAvant: Float): Boolean = a < 0.7f && vitesseAvant > 0f && vitesse < 0.7f * vitesseAvant
 private val prevTemps = LongArray(2)
@@ -724,14 +724,14 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
         val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val prof = scufProfile
         // 3.534 : après une bascule, scufProfile est le profil basculé : ses propres règles « tenue longtemps » s'appliquent
         if (!gachetteDouble[s]) p.getString("gLong_${prof}_$s", null)?.let { demanderAction(s, it, "$nom tenue longtemps") }
-        for (st in 0..1) p.getString("sLong_${prof}_${s}_$st", null)?.let { demanderStick(st, it, "$nom tenue longtemps") }
+        for (st in 0..1) if (!reporterR2(st)) p.getString("sLong_${prof}_${s}_$st", null)?.let { demanderStick(st, it, "$nom tenue longtemps") }
     }, dureeTenueLongue())
 }
 
 /** 3.495 : « tenue longtemps » plus tard dans le pack Shooteur de 2K26 (le Fadeaway au poste a le temps de servir), sinon le réglage choisi ; 1,5 s depuis la 3.497. */
 internal fun MainActivity.dureeTenueLongue(): Long {
     val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }
-    val shooteur = g != null && jeuReglageActif(g, scufProfile) && packChoisi(g)?.id == "nbashooteur"
+    val shooteur = g != null && jeuReglageActif(g, scufProfile) && packChoisi(g)?.id == PACK_COMPLET
     return if (shooteur) maxOf(seuilRegle(5), 1500L) else seuilRegle(5)
 }
 
@@ -749,14 +749,14 @@ private fun MainActivity.gachetteLachee(s: Int) {
     gachetteLongue[s] = false; gachetteDouble[s] = false
     if ((longue && prefs.contains("gLong_${pr}_$s")) || (double && prefs.contains("gDouble_${pr}_$s")))
         retourGachette(s)?.let { demanderAction(s, it, "$nom lâchée") }
-    if (longue) for (st in 0..1) if (prefs.contains("sLong_${pr}_${s}_$st") && !prefs.contains("sRelache_${pr}_${s}_$st"))
+    if (longue) for (st in 0..1) if (!reporterR2(st) && prefs.contains("sLong_${pr}_${s}_$st") && !prefs.contains("sRelache_${pr}_${s}_$st"))
         retourStick(st)?.let { demanderStick(st, it, "$nom lâchée après un appui long") }
 }
 
 /** Retire les règles ajoutées en 3.434 d'un stick. */
 internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: Int, side: Int): android.content.SharedPreferences.Editor {
-    for (d in 0..3) { remove("sDir_${pr}_${d}_$side"); remove("sDirR2_${pr}_${d}_$side") }
-    remove("sFondR2_${pr}_$side")   // 3.572
+    for (d in 0..3) { remove("sDir_${pr}_${d}_$side"); for (x in SUFFIXES_POSTES) remove("sDir${x}_${pr}_${d}_$side") }
+    for (x in SUFFIXES_POSTES) remove("sFond${x}_${pr}_$side")   // 3.572
     for (d in 0..7) remove("sCoupDir_${pr}_${d}_$side")
     for (k in 0..3) { remove("sRot_${pr}_${k}_$side"); remove("sRotL2_${pr}_${k}_$side") }
     for (src in 0..1) remove("sLong_${pr}_${src}_$side")
@@ -796,6 +796,7 @@ internal fun MainActivity.suiviGachettes() {
     val pr = scufProfile
     for (st in 0..1) {
         if (!prefs.contains("sDeux_${pr}_$st")) continue
+        if (reporterR2(st)) continue   // 3.574
         if (deux) prefs.getString("sDeux_${pr}_$st", null)?.let { demanderStick(st, it, "tenue de L2 + R2") }
         else (regleEncoreTenue(st) ?: prefs.getString("sRelache_${pr}_0_$st", null) ?: prefs.getString("sRelache_${pr}_1_$st", null))
             ?.let { demanderStick(st, it, "relâchement de L2 + R2") }
@@ -818,7 +819,7 @@ private fun MainActivity.envoyerReglesTenue(s: Int) {
     val habitude = habitudeGachettePrete(s)
     // 3.524 : tenue longue habituelle : la règle « tenue longtemps » du stick droit part dès l'appui
     val longueDirecte = if (!habitude && tenueLongueHabituelle(s)) prefs.getString("sLong_${pr}_${s}_1", null) else null
-    for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { if (!(st == 1 && (habitude || longueDirecte != null)) && !reporterR2(s, st)) demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
+    for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { if (!(st == 1 && (habitude || longueDirecte != null)) && !reporterR2(st)) demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
     longueDirecte?.let { demanderStick(1, it, "tenue de ${if (s == 0) "L2" else "R2"} (tenue longue habituelle)") }
     predireHabitude(s)
     planifierArmement()   // 3.506 : armement avec L2 tenue
@@ -852,7 +853,7 @@ private fun MainActivity.suiviGachettesSeules() {
             if (reglesTenueEnvoyees[s]) {
                 prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, gachetteGardee(1 - s) ?: it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
                 // 3.512 : stick droit au repos : directement le coup armé (même objectif), sans passer par la règle puis l'armement
-                for (st in 0..1) if (!reporterR2(s, st)) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> val r = regleEncoreTenue(st) ?: rel; val arme = if (st == 1) armementSur(r) else null
+                for (st in 0..1) if (!reporterR2(st)) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> val r = regleEncoreTenue(st) ?: rel; val arme = if (st == 1) armementSur(r) else null
                     demanderStick(st, arme ?: r, "relâchement de ${if (s == 0) "L2" else "R2"}${if (arme != null) " (coup armé)" else ""}") }
                 planifierArmement()
             }
@@ -940,7 +941,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic
-            if (s == 1 && Finition.tir) Finition.tirs++   // 3.572
+            if (s == 1) Finition.tirs[Finition.poste]++   // 3.572
             if (parReseau && aUnCoupRapide(prefs, pr, 1)) { val gain = delaiFond() - (maintenant - fondDepuis[s]); noterGainTirTot(gain); noterJournal("Réseau", "tir maintenu reconnu tôt", "règle « à fond » $gain ms avant le délai appris", false) }
             if (s == 1) noterEvenement("TIR" + (secteurCourant[1].takeIf { it in 0..3 }?.toString() ?: ""))   // 3.535
             // 3.541 : double miroir : bascule sur le profil qui porte déjà les règles « à fond » au lieu de les écrire
@@ -1036,7 +1037,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
         autreStickPousse[src] = !autreStickPousse[src]
         noterEvenement(if (src == 0) (if (autreStickPousse[src]) "SGp" else "SGr") else (if (autreStickPousse[src]) "SDp" else "SDr"))   // 3.535
         if (autreStickPousse[src]) {
-            sticksPlusTard(src, attente) { if (!(cible == 1 && coupEnCours())) prefs.getString("sPousse_${pr}_$cible", null)?.let { po -> val r = (if (cible == 1 && Finition.tir) regleEncoreTenue(1) else null) ?: po; val arme = if (cible == 1) armementSur(r) else null; demanderStick(cible, arme ?: r, if (arme != null) "armement : coup rapide prêt (stick $nom poussé)" else "stick $nom poussé") } }
+            sticksPlusTard(src, attente) { if (!(cible == 1 && coupEnCours())) prefs.getString("sPousse_${pr}_$cible", null)?.let { po -> val r = (if (cible == 1 && Finition.poste > 0) regleEncoreTenue(1) else null) ?: po; val arme = if (cible == 1) armementSur(r) else null; demanderStick(cible, arme ?: r, if (arme != null) "armement : coup rapide prêt (stick $nom poussé)" else "stick $nom poussé") } }
             if (src == 0) predireDeplacement()
             gachettesPlusTard(src, estF1()) { for (c in 0..1) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { if (!(gachetteTenue[1 - c] && prefs.contains("tient_${pr}_${1 - c}"))) demanderAction(c, gachetteGardee(c) ?: it, "stick $nom poussé") } }
         } else {

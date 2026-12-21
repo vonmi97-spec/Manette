@@ -118,7 +118,7 @@ internal fun MainActivity.noterRegleFond(regle: String) {
 /** Règles « à fond » possibles du stick droit dans ce profil : celle du pack et, avec « direction d'abord », celles des directions. */
 internal fun MainActivity.reglesFondPossibles(src: Int): Set<String> {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    val toutes = (listOfNotNull(p.getString("sFond_${src}_1", null), p.getString("sFondR2_${src}_1", null)) + if (directionDabord()) (0..3).flatMap { listOfNotNull(p.getString("sDir_${src}_${it}_1", null), p.getString("sDirR2_${src}_${it}_1", null)) } else emptyList()).toSet()
+    val toutes = ((listOf("") + SUFFIXES_POSTES).mapNotNull { x -> p.getString("sFond${x}_${src}_1", null) } + if (directionDabord()) (0..3).flatMap { (listOf("") + SUFFIXES_POSTES).mapNotNull { x -> p.getString("sDir${x}_${src}_${it}_1", null) } } else emptyList()).toSet()
     // 3.547 : une règle déjà en place au repos (stick gauche relâché ou poussé) ne demande pas d'écriture : le miroir n'a rien à y gagner
     val base = listOfNotNull(p.getString("sRepos_${src}_1", null), p.getString("sPousse_${src}_1", null), p.getString("sRelache_${src}_0_1", null), p.getString("sRelache_${src}_1_1", null)).toSet()
     return if (toutes.size > 1) toutes - base else toutes

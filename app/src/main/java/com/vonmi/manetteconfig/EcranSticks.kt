@@ -429,7 +429,8 @@ internal fun MainActivity.actionsSticksCard(): View {
         }
         // Ce stick poussé à fond, et les deux sticks poussés ensemble
         val plus = (0..3).map { d -> "sDir_${pr}_${d}_$side" to "Quand je pousse ce stick ${DIRECTIONS[d]}, il passe à" } +
-            (if (packComplet(prefs, pr) && side == 1) (0..3).map { d -> "sDirR2_${pr}_${d}_1" to "Quand je pousse ce stick ${DIRECTIONS[d]} en tenant R2, il passe à" } + listOf("sFondR2_${pr}_1" to "Quand je pousse ce stick à fond en tenant R2, il passe à") else emptyList()) +
+            (if (packComplet(prefs, pr) && side == 1) SUFFIXES_POSTES.flatMap { x -> val g = when (x) { "R2" -> "R2 (Ailier)"; "L2" -> "L2 (Pivot)"; else -> "L2 + R2 (Ailier fort)" }
+                (0..3).map { d -> "sDir${x}_${pr}_${d}_1" to "Quand je pousse ce stick ${DIRECTIONS[d]} en tenant $g, il passe à" } + listOf("sFond${x}_${pr}_1" to "Quand je pousse ce stick à fond en tenant $g, il passe à") } else emptyList()) +
             (if (side == 1) listOf("sCoup_${pr}_$side" to "Quand je donne un coup rapide sur ce stick (aller-retour), il passe à (0,7 s)",
                 "sCoup2_${pr}_$side" to "Quand je donne deux coups rapides de suite (moins de 0,4 s entre les deux), il passe à",
                 "sCoupL2_${pr}_$side" to "Quand je donne un coup rapide en tenant L2, il passe à (avant les directions)",

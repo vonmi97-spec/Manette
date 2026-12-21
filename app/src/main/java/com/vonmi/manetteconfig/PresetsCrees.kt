@@ -129,18 +129,11 @@ internal val PACKS_CREES: List<PackCree> = listOf(
 
     // ----- NBA 2K26 : dribble et défense au stick gauche, mouvements et tir au stick droit, protection L2, sprint R2 -----
     // NBA 2K26 refait (3.449) : trois packs neufs, le stick droit garde le tir infiniment précis dans les trois ; stick gauche et gâchettes propres à chaque rôle
-    PackCree("nba2k26", "nbashooteur", "Shooteur complet",
+    PackCree("nba2k26", "nbapostes", "Tous les postes",
         sg = StickCree(st(EQUI, Curve.HYB_DRIBBLE), autre = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
         r2 = GachetteCree(ga("sprint", 25, Curve.LOGISTIQUE))),
-    // Shooteur + feintes (3.449) : feinte de tir, jab step, hésitation, puis départ explosif ; stick gauche vif quand R2 (sprint) part après la feinte,
-    // R2 instantanée quand le stick droit bouge (feinte) pour passer le défenseur
-    PackCree("nba2k26", "nbashooteurfeinte", "Shooteur + feintes",
-        sg = StickCree(st(EQUI, Curve.HYB_DRIBBLE), r2 = st(VIF, Curve.HYPERBOLE), autre = st(PRECIS, Curve.CATENAIRE)),
-        sd = StickCree(TIR_INFINI),
-        l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),
-        r2 = GachetteCree(ga("sprint", 25, Curve.LOGISTIQUE), stickD = ga("tir", 5, Curve.XBOX_INSTANT))),
     PackCree("swo", "blaster", "Blaster",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(EQUI, Curve.CODA)),
         sd = StickCree(st(VIF, Curve.HYB_CAMERA_VIVE), l2 = st(PRECIS, Curve.ENHANCED_PLUS)),
@@ -250,8 +243,8 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "dav|1|guerrier" to intArrayOf(0, 1, 2), "dav|1|voleur" to intArrayOf(0, 1, 2), "dav|1|mage" to intArrayOf(0, 1, 1), "dav|1|esquive" to intArrayOf(0, 1, 2),
     "w3|0|epee" to intArrayOf(1, 2, 2), "w3|0|signes" to intArrayOf(0, 1, 2), "w3|0|cheval" to intArrayOf(1, 2, 2),
     "w3|1|epee" to intArrayOf(0, 1, 2), "w3|1|signes" to intArrayOf(0, 1, 1), "w3|1|cheval" to intArrayOf(0, 1, 2),
-    "nba2k26|0|nbashooteur" to intArrayOf(0, 1, 2), "nba2k26|0|nbashooteurfeinte" to intArrayOf(0, 1, 2),
-    "nba2k26|1|nbashooteur" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME), "nba2k26|1|nbashooteurfeinte" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME),
+    "nba2k26|0|nbapostes" to intArrayOf(0, 1, 2),
+    "nba2k26|1|nbapostes" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME),
     "swo|0|blaster" to intArrayOf(1, 2, 2), "swo|0|infiltration" to intArrayOf(0, 1, 2), "swo|0|speeder" to intArrayOf(1, 2, 2),
     "swo|1|blaster" to intArrayOf(0, 0, 1), "swo|1|infiltration" to intArrayOf(0, 0, 0), "swo|1|speeder" to intArrayOf(0, 0, 1),
     "horizon|0|archer" to intArrayOf(0, 1, 2), "horizon|0|melee" to intArrayOf(1, 2, 2), "horizon|0|exploration" to intArrayOf(1, 2, 2),
@@ -371,7 +364,7 @@ internal val PACKS_PAR_PROFIL: Map<String, List<String>> = mapOf(
     "dav" to listOf("guerrier", "voleur", "mage"),
     "w3" to listOf("epee", "signes", "cheval"),
     // 3.573 : un seul pack sur les 3 profils : les deux profils que vous ne jouez pas servent de cache pour les tirs (Cache573.kt)
-    "nba2k26" to listOf("nbashooteur", "nbashooteur", "nbashooteur"),
+    "nba2k26" to listOf("nbapostes", "nbapostes", "nbapostes"),
     "swo" to listOf("blaster", "infiltration", "speeder"),
     "horizon" to listOf("archer", "melee", "exploration"),
     "cp2077" to listOf("fusillade", "piratage", "conduite"),

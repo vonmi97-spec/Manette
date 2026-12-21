@@ -26,7 +26,7 @@ import android.content.Context
 internal val POIDS_TIR_TOT_6 = floatArrayOf(1.17276f, 0.29873f, -1.61882f, -4.45087f, -2.90888f, 4.47497f, 0.81299f, 5.16045f, 1.38016f, -1.21171f, -1.54448f, -0.82530f, 3.73111f, -0.01183f, -0.53748f, 0.65147f, -3.18522f)
 internal const val SOMMET_TIR_MS = 207L
 internal const val APPRENTISSAGE_TIR_TOT = 0.01f
-internal const val PACK_TIR_TOT = "nba2k26.nbashooteur"
+internal const val PACK_TIR_TOT = "nba2k26.nbapostes"
 internal const val TIR_TOT_MS = 120
 internal const val TIR_TOT_SEUIL = 0.95f
 internal const val TIR_TOT_SEUIL_ACTIF = 0.90f

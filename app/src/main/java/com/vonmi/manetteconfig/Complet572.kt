@@ -7,8 +7,7 @@ import android.content.SharedPreferences
  * 3.572 :
  * 1. Gâchettes en course courte : la position envoyée par la manette reste petite (mesuré : L2 20, R2 14 à fond, 0 au repos). L'ancien seuil fixe de 20
  *    ne voyait jamais R2. Chaque gâchette a maintenant son échelle : la plus forte valeur de ses 30 derniers appuis.
- * 2. Pack Shooteur complet (NBA 2K26) : R2 tenue sans L2, le stick droit tenu prend les finitions du Finisseur ; sans R2, ou avec L2, les tirs du Shooteur ;
- *    double coup et rotations : les dribbles du Meneur (avec L2 tenue, les rotations gardent les step-backs du Shooteur).
+ * 2. Pack de NBA 2K26 dont les techniques du stick droit dépendent des gâchettes (3.574 : les 5 postes, plus bas).
  */
 
 /** Plus petite valeur qui compte comme un appui, et valeur sous laquelle la gâchette est lâchée. Au repos, la manette envoie 0. */
@@ -37,43 +36,51 @@ internal class EchelleGachette {
 }
 internal val echellesGachettes = arrayOf(EchelleGachette(), EchelleGachette())
 
-/** Règles du stick droit R2 tenue : celles du Finisseur, dans l'ordre haut, bas, gauche, droite, puis stick à fond. */
-internal const val PACK_COMPLET = "nbashooteur"
-internal val FINITIONS_R2: List<Pair<String, String>> = listOf(
-    "sDirR2_PR_0" to "tir_dunk", "sDirR2_PR_1" to "tir_layup", "sDirR2_PR_2" to "tir_eurostep", "sDirR2_PR_3" to "tir_reverse", "sFondR2_PR" to "tir_dunkcontact")
-/** L2 tenue : les rotations du Shooteur. */
-internal val ROTATIONS_L2_SHOOTEUR: List<Pair<String, String>> = listOf(
-    "sRotL2_PR_0" to "nba_stepback", "sRotL2_PR_1" to "nba_tmstepback", "sRotL2_PR_2" to "tir_arcencielplus", "sRotL2_PR_3" to "tir_arcenciel")
+/**
+ * 3.574 : un seul pack de 2K26, les 5 postes. Sans gâchette : Arrière ; R2 : Ailier ; L2 : Pivot ; L2 + R2 : Ailier fort ; rotations et double coup : Meneur.
+ * Règles du stick droit par poste : haut, bas, gauche, droite, puis stick à fond.
+ */
+internal const val PACK_COMPLET = "nbapostes"
+internal val POSTES = listOf("Arrière", "Ailier", "Pivot", "Ailier fort")
+internal val SUFFIXES_POSTES = listOf("R2", "L2", "LR")
+internal val TIRS_POSTES: Map<String, List<String>> = mapOf(
+    "R2" to listOf("tir_dunk", "tir_layup", "tir_eurostep", "tir_reverse", "tir_dunkcontact"),
+    "L2" to listOf("tir_crochet", "tir_fadeposte", "tir_brasroule", "tir_dunkposte", "tir_poste"),
+    "LR" to listOf("tir_dunk2mains", "tir_hopposte", "tir_doublepasposte", "tir_pardessous", "tir_claquette"))
+internal val REGLES_POSTES: List<Pair<String, String>> = TIRS_POSTES.flatMap { (x, l) -> l.mapIndexed { d, t -> (if (d < 4) "sDir${x}_PR_$d" else "sFond${x}_PR") to t } } +
+    listOf("sRotL2_PR_0" to "nba_dropstep", "sRotL2_PR_1" to "nba_renverseposte", "sRotL2_PR_2" to "nba_retourner", "sRotL2_PR_3" to "nba_stepaway")
 
-internal object Finition { var tir = false; var reporte = false; var tirs = 0 }
+internal object Finition { var poste = 0; var reporte = false; val tirs = IntArray(4) }
 
-/** Finition au panier : R2 tenue et pas L2 (fonction pure, testée). */
-internal fun finitionVoulue(l2: Boolean, r2: Boolean): Boolean = r2 && !l2
+/** Poste selon les gâchettes : 0 Arrière, 1 Ailier (R2), 2 Pivot (L2), 3 Ailier fort (L2 + R2) (fonction pure, testée). */
+internal fun posteVoulu(l2: Boolean, r2: Boolean): Int = (if (r2) 1 else 0) + (if (l2) 2 else 0)
+
+private fun suffixePoste(st: Int): String? = if (st == 1) SUFFIXES_POSTES.getOrNull(Finition.poste - 1) else null
 
 internal fun packComplet(p: SharedPreferences, pr: Int): Boolean = p.contains("sFondR2_${pr}_1")
 
-/** Règle d'une direction du stick : avec R2 au départ du geste, celle du Finisseur si le pack en a une. */
+/** Règle d'une direction du stick : celle du poste choisi par les gâchettes au départ du geste, si le pack en a une. */
 internal fun regleDirectionTir(p: SharedPreferences, pr: Int, d: Int, st: Int): String? =
-    (if (st == 1 && Finition.tir) p.getString("sDirR2_${pr}_${d}_1", null) else null) ?: p.getString("sDir_${pr}_${d}_$st", null)
+    suffixePoste(st)?.let { p.getString("sDir${it}_${pr}_${d}_1", null) } ?: p.getString("sDir_${pr}_${d}_$st", null)
 
 internal fun regleFondTir(p: SharedPreferences, pr: Int, st: Int): String? =
-    (if (st == 1 && Finition.tir) p.getString("sFondR2_${pr}_1", null) else null) ?: p.getString("sFond_${pr}_$st", null)
+    suffixePoste(st)?.let { p.getString("sFond${it}_${pr}_1", null) } ?: p.getString("sFond_${pr}_$st", null)
 
-/** À chaque position des sticks : le choix finition ou tir se fait au départ du geste et ne change plus jusqu'au retour du stick au centre. */
+/** À chaque position des sticks : le choix du poste se fait au départ du geste et ne change plus jusqu'au retour du stick au centre. */
 internal fun MainActivity.suiviFinition() {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (!packComplet(p, scufProfile)) { Finition.tir = false; Finition.reporte = false; return }
+    if (!packComplet(p, scufProfile)) { Finition.poste = 0; Finition.reporte = false; return }
     if (kotlin.math.hypot(stickX[1], stickY[1]) >= 0.3f) return
-    Finition.tir = finitionVoulue(gachetteTenue[0], gachetteTenue[1])
+    Finition.poste = posteVoulu(gachetteTenue[0], gachetteTenue[1])
     if (Finition.reporte && !coupEnCours()) {
         Finition.reporte = false
-        retourStick(1)?.let { demanderStick(1, it, if (gachetteTenue[1]) "tenue de R2" else "relâchement de R2") }
+        retourStick(1)?.let { demanderStick(1, it, "gâchette changée pendant un tir : poste ${POSTES[Finition.poste]}") }
     }
 }
 
-/** R2 prise ou lâchée pendant que le stick droit tire : sa règle attend la fin du geste (vrai), pour ne rien changer en plein tir. */
-internal fun MainActivity.reporterR2(source: Int, st: Int): Boolean {
-    if (source != 1 || st != 1 || kotlin.math.hypot(stickX[1], stickY[1]) < 0.3f) return false
+/** L2 ou R2 prise ou lâchée pendant que le stick droit tire : sa règle attend la fin du geste (vrai), pour ne rien changer en plein tir. */
+internal fun MainActivity.reporterR2(st: Int): Boolean {
+    if (st != 1 || kotlin.math.hypot(stickX[1], stickY[1]) < 0.3f) return false
     if (!packComplet(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile)) return false
     Finition.reporte = true
     return true
@@ -81,4 +88,4 @@ internal fun MainActivity.reporterR2(source: Int, st: Int): Boolean {
 
 internal fun texteGachettes572(): String = "Gâchettes (position envoyée par la manette) : " +
     (0..1).joinToString(" ; ") { "${if (it == 0) "L2" else "R2"} au plus ${echellesGachettes[it].maximum}, ${echellesGachettes[it].appuis} appuis" } +
-    " · tirs maintenus avec R2 (finitions) : ${Finition.tirs}"
+    " · tirs maintenus par poste : " + POSTES.indices.joinToString(", ") { "${POSTES[it]} ${Finition.tirs[it]}" }
