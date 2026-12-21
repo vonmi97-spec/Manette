@@ -33,6 +33,7 @@ internal fun MainActivity.noterEvenement(action: String) {
     enregistrerEvenementRejeu(action)   // 3.540 : rejeu
     reseauEvenement(action)   // 3.542
     evoUtilisation(action)   // 3.549
+    iaFigeeEvenement(action)   // 3.561
     if (action.startsWith("TIR")) tirsJeu++   // 3.544 : bilan de session
     if (!reglageAutoActif()) return
     val t = System.currentTimeMillis()

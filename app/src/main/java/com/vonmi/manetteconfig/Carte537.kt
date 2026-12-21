@@ -26,7 +26,7 @@ internal fun MainActivity.noterPosition(st: Int, a: Float) {
     val d = kotlin.math.abs(a - dernierA[st]); dernierA[st] = a
     val maintenant = System.currentTimeMillis()
     if (st == 1) noterForme(a, maintenant)   // 3.538 : indice de forme
-    if (a > 0.2f) noterActiviteJeu(maintenant)   // 3.539 : sessions
+    if (a > 0.2f) { noterActiviteJeu(maintenant); iaFigeeReprise() }   // 3.539 : sessions ; 3.561 : fin de l'IA figée
     if (a < 0.05f || !reglageAutoActif()) return
     val ctx = when { st == 1 && stickAFond[1] -> "tir"; gachetteTenue[0] -> "L2"; gachetteTenue[1] -> "R2"; else -> "libre" }
     val k = "carte_${jeuAnticipation()}_${st}_$ctx"

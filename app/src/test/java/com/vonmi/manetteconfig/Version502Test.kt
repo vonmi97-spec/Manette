@@ -776,3 +776,14 @@ class Version560Test {
         assert(probaCerveau(x, w2)[2] > p[2])
     }
 }
+
+class Version561Test {
+    @Test
+    fun iaFigee() {
+        assertEquals("coup", choisirRegleFigee(62f, 33f, "coup", "tir"))
+        assertEquals("tir", choisirRegleFigee(10f, 33f, "coup", "tir"))
+        assertEquals("coup", choisirRegleFigee(0f, 5f, "coup", null))
+        assertEquals("tir", choisirRegleFigee(5f, 0f, null, "tir"))
+        assertEquals(77.0f, cumulFigee(50f, 42), 1e-4f)
+    }
+}

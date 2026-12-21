@@ -64,6 +64,7 @@ private fun MainActivity.fermerSessionJeu(fin: Long) {
 /** Appelée toutes les 30 s (avec les tranches). */
 internal fun MainActivity.verifierSessionJeu() {
     val now = System.currentTimeMillis(); val s = sessionJeu
+    if (derniereActiviteJeu > 0L) verifierIaFigee(now - derniereActiviteJeu)   // 3.561
     if (s != null && (now - derniereActiviteJeu >= FIN_SESSION_MS || s.pack != jeuAnticipation())) fermerSessionJeu(if (s.pack != jeuAnticipation()) now else derniereActiviteJeu)
     if (sessionJeu == null && now - derniereActiviteJeu < 60_000L) {
         val k = jeuAnticipation()

@@ -105,7 +105,7 @@ internal fun MainActivity.planifierMiroir(delai: Long = 4000L) { main.postDelaye
 private fun MainActivity.auRepos(): Boolean = stickAmplitude[0] < 0.2f && stickAmplitude[1] < 0.2f && !gachetteTenue[0] && !gachetteTenue[1]
 
 internal fun MainActivity.construireMiroir() {
-    if (!miroirAutorise() || miroirs.any { it.construction } || Miroir.slot != null || !scuf.ready || bancActif || prechauffeEnCours || !anticipationActive()) return
+    if (IaFigee.active || !miroirAutorise() || miroirs.any { it.construction } || Miroir.slot != null || !scuf.ready || bancActif || prechauffeEnCours || !anticipationActive()) return
     val src = scufProfile
     if (scufActive != src) return
     // 3.527 : seulement s'il peut servir, et pas de nouvel essai si les boutons différaient pour ce pack
@@ -163,7 +163,7 @@ internal fun MainActivity.signatureFond(src: Int, regle: String?): String? {
 
 internal fun MainActivity.construireMiroirFond() {
     val m = MiroirFond
-    if (!miroirFondAutorise() || m.slot != null || !scuf.ready || bancActif || prechauffeEnCours) return
+    if (IaFigee.active || !miroirFondAutorise() || m.slot != null || !scuf.ready || bancActif || prechauffeEnCours) return
     if (miroirs.any { it.construction }) { main.postDelayed({ construireMiroirFond() }, 5000L); return }
     val src = scufProfile
     if (scufActive != src || fondImpossiblePour == "$src:${jeuAnticipation()}") return

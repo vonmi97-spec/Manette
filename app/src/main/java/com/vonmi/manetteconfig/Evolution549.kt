@@ -30,7 +30,7 @@ internal fun MainActivity.compterEcriture() {
     if (ecrituresTotal % 10 == 0L) getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putLong("ecrituresTotal", ecrituresTotal).apply()
 }
 
-private val CRITIQUES = listOf("coup", "à fond", "armement", "base", "pack", "miroir", "écrites", "rotation", "sécurité", "pause", "tir")
+private val CRITIQUES = listOf("coup", "à fond", "armement", "base", "pack", "miroir", "écrites", "rotation", "sécurité", "pause", "tir", "figée")
 
 /** Un déclencheur peut-il être coupé ? (fonction pure, testée) : jamais les coups, tirs, armements, retours de base, packs. */
 internal fun declencheurCoupable(raison: String): Boolean = raison.startsWith(PREFIXE_REGLE) || CRITIQUES.none { raison.contains(it) }

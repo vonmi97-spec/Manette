@@ -205,6 +205,9 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(Button(this).apply { text = "🏀 Pourcentage au tir du match (feuille de match de 2K)"; setOnClickListener { demanderPourcentageMatch() } })   // 3.547
     v.add(Button(this).apply { text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)"; setOnClickListener { changerModeLacher(); text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)" } })   // 3.548
     v.add(body(texteLacher()))
+    v.add(switchRow("IA figée : à la fin de chaque session (2 min sans toucher un stick), ce que l'IA a appris est écrit dans la manette pour jouer sans le téléphone ; les profils prêtés reprennent leurs packs", prefs.getBoolean("iaFigee", true)) { c -> prefs.edit().putBoolean("iaFigee", c).apply() })   // 3.561
+    v.add(Button(this).apply { text = "🧊 Figer l'IA dans la manette maintenant"; setOnClickListener { figerIa("à la demande"); toast("IA figée écrite dans la manette") } })
+    v.add(body(texteIaFigee()))
     v.add(switchRow("IA réunie (niveau 19) : un seul réseau reconnaît le tir et sa direction à 120 ms ; si un profil prêt porte déjà ce tir, la manette bascule dessus dès la décision", prefs.getBoolean("cerveau", true)) { c -> prefs.edit().putBoolean("cerveau", c).apply() })   // 3.560
     v.add(body(texteCerveau()))
     v.add(switchRow("Réseau du tir en mode actif : il reconnaît plus de tirs maintenus tôt (seuil 90 %, environ 4 tirs sur 10, environ 4 % d'erreurs) ; coupé : mode prudent (95 %, environ 2,5 tirs sur 10, environ 2 % d'erreurs)", prefs.getBoolean("tirTotActif", true)) { c -> prefs.edit().putBoolean("tirTotActif", c).apply() })   // 3.554
