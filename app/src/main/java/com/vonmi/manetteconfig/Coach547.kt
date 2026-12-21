@@ -17,7 +17,7 @@ internal object Coach {
     var hautDebut = 0L; var hautFin = 0L; var angDebut = 0f; var angMin = 0f; var angMax = 0f; var regle: String? = null
 }
 
-private fun ecartAngle(a: Float, ref: Float): Float { var d = a - ref; while (d > 180f) d -= 360f; while (d < -180f) d += 360f; return d }
+private fun ecartAngleCoach(a: Float, ref: Float): Float { var d = a - ref; while (d > 180f) d -= 360f; while (d < -180f) d += 360f; return d }
 
 /** À chaque trame des sticks. */
 internal fun MainActivity.coachObserver(rx: Float, ry: Float) {
@@ -25,7 +25,7 @@ internal fun MainActivity.coachObserver(rx: Float, ry: Float) {
     val ang = Math.toDegrees(kotlin.math.atan2(ry, rx).toDouble()).toFloat()
     if (a >= 0.95f) {
         if (C.hautDebut == 0L) { C.hautDebut = now; C.hautFin = 0L; C.angDebut = ang; C.angMin = 0f; C.angMax = 0f; C.regle = null }
-        if (C.hautFin == 0L) { val d = ecartAngle(ang, C.angDebut); if (d < C.angMin) C.angMin = d; if (d > C.angMax) C.angMax = d }
+        if (C.hautFin == 0L) { val d = ecartAngleCoach(ang, C.angDebut); if (d < C.angMin) C.angMin = d; if (d > C.angMax) C.angMax = d }
         if (C.regle == null && stickAFond[1]) C.regle = directionPendantFond(1) ?: getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_1", null) ?: "?"
     } else if (C.hautDebut != 0L) {
         if (C.hautFin == 0L) C.hautFin = now

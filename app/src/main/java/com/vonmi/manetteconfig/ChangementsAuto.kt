@@ -1256,7 +1256,7 @@ internal fun MainActivity.appliquerVoulues() {
             // 3.547 : pendant un tir sur le miroir « à fond », une demande que le miroir porte déjà n'a rien à écrire (et ne force plus le retour)
             if (MiroirFond.actif && d.stick && MiroirFond.reglesSticks[d.side] == d.id) { noterJournal(nomCible(d), d.raison, "déjà dans le miroir « à fond » : rien écrit", false); continue }
             retourMiroirActif("changement pendant le coup")   // 3.526
-        } : toute écriture se fait sur le profil joué
+        }   // toute écriture se fait sur le profil joué
         val directAvant = d.stick && d.side == 1 && stickDroitDirect != null
         if (d.stick && d.side == 1) stickDroitDirect = null
         if (!estPrioritaire(d.raison) && fileAuto.aPlusRecent(d)) { noterJournal(nomCible(d), d.raison, "remplacé par un changement plus récent", false); continue }
