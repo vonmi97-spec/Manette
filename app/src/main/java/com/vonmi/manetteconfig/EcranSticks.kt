@@ -86,8 +86,7 @@ internal fun MainActivity.buildSticks() {
         content.addView(zonesPlusCard(listOf("stick")))
         for (side in 0..1) content.addView(essentialStickCard(side))
     } else {
-        for (side in 0..1) buildPresetEditor(true, side)
-        buildAdvanced(true)
+        buildAdvanced(true)   // 3.565 : l'éditeur « Mes préréglages » est retiré
     }
 }
 

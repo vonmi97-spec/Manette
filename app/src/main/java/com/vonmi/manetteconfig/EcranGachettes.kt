@@ -72,8 +72,7 @@ internal fun MainActivity.buildTriggers() {
         content.addView(zonesPlusCard(listOf("trig")))
         for (side in 0..1) content.addView(essentialTriggerCard(side))
     } else {
-        for (side in 0..1) buildPresetEditor(false, side)
-        buildAdvanced(false)
+        buildAdvanced(false)   // 3.565 : l'éditeur « Mes préréglages » est retiré
     }
 }
 
