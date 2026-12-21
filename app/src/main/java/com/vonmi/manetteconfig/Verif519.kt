@@ -46,6 +46,7 @@ internal fun MainActivity.planifierVerificationDemarrage() {
     main.postDelayed({ if (j == verifJeton) verificationDemarrage(0) }, 8000L)
     planifierControleRepos()
     planifierTranches()   // 3.522
+    planifierSituations()   // 3.533
     miroirImpossiblePour = null   // 3.527 : nouvel essai du miroir à chaque connexion
     main.postDelayed({ lireBoutonsDesProfils() }, 12_000L)
 }

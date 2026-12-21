@@ -30,7 +30,7 @@ internal object Miroir {
 }
 internal val coupMiroir = BooleanArray(2)
 
-internal fun MainActivity.miroirAutorise(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("miroir", true)
+internal fun MainActivity.miroirAutorise(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("miroir", true) && !situationAutorisee()   // 3.533 : le pack qui suit votre jeu a besoin des 3 profils
 
 private fun hexa(b: ByteArray): String = b.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
 private fun deHexa(s: String): ByteArray = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }

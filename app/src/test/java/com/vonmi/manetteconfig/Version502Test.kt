@@ -472,3 +472,17 @@ class Version532Test {
         assertTrue(etatTenueLongue(true, "11"))
     }
 }
+
+class Version533Test {
+    @Test
+    fun leColdePackSuitLeJeu() {
+        assertEquals("fin", situationVoulue(true, 0L, 0L, 0, Long.MAX_VALUE, false, false))
+        assertEquals("fin", situationVoulue(false, 800L, 0L, 0, Long.MAX_VALUE, false, false))
+        assertNull(situationVoulue(false, 500L, 0L, 0, Long.MAX_VALUE, false, false))
+        assertEquals("fin", situationVoulue(false, 900L, 200L, 0, Long.MAX_VALUE, true, false))
+        assertEquals("men", situationVoulue(false, 0L, 0L, 2, 100L, false, false))
+        assertEquals("men", situationVoulue(false, 0L, 0L, 0, 1500L, false, true))
+        assertNull(situationVoulue(false, 0L, 0L, 0, 2500L, false, true))
+        assertNull(situationVoulue(true, 0L, 0L, 0, Long.MAX_VALUE, false, false, avecL2 = false))
+    }
+}

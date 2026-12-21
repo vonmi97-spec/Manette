@@ -201,7 +201,10 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(switchRow("Bord du coup : au-delà de 80 %, la base du stick droit prend la sensibilité du coup rapide le plus joué (le pic du geste est juste même sans écriture)", bordCoupActif()) { c -> prefs.edit().putBoolean("bordCoup", c).apply() })
     v.add(switchRow("Miroir tournant : un profil que vous ne jouez pas reçoit une copie du profil joué avec la courbe du coup ; au coup, la manette bascule dessus (au lieu d'écrire). Son contenu d'origine est toujours remis", prefs.getBoolean("miroir", true)) { c -> prefs.edit().putBoolean("miroir", c).apply(); if (c) planifierMiroir(1000L) else restaurerMiroir("miroir coupé") })
     v.add(body(texteMiroir()))
-    v.add(switchRow("Changement de pack selon la situation : L2 tenue longtemps → la manette bascule sur le profil du Finisseur, retour au relâchement (seulement si les boutons des deux profils sont identiques)", prefs.getBoolean("situationPack", true)) { c -> prefs.edit().putBoolean("situationPack", c).apply() })
+    v.add(switchRow("Le pack qui suit votre jeu : la manette passe d'elle-même d'un pack entier à l'autre (seulement si les boutons des profils sont identiques ; le miroir est alors coupé)", prefs.getBoolean("situationPack", true)) { c -> prefs.edit().putBoolean("situationPack", c).apply(); if (c) restaurerMiroir("pack qui suit votre jeu") })
+    v.add(switchRow("… Finisseur quand L2 est tenue longtemps (jeu au poste)", prefs.getBoolean("situationL2", true)) { c -> prefs.edit().putBoolean("situationL2", c).apply() })
+    v.add(switchRow("… Finisseur en course (stick gauche à fond depuis 0,7 s)", prefs.getBoolean("situationCourse", true)) { c -> prefs.edit().putBoolean("situationCourse", c).apply() })
+    v.add(switchRow("… Meneur pendant une série de dribbles (2 coups rapides en moins de 1,5 s)", prefs.getBoolean("situationDribble", true)) { c -> prefs.edit().putBoolean("situationDribble", c).apply() })
     v.add(body(texteSituation()))
     for (pAl in 0..2) v.add(Button(this).apply { text = "🎮 Mêmes boutons que le profil ${pAl + 1} sur les autres profils"; setOnClickListener { alignerBoutons(pAl) } })
     v.add(switchRow("Tir maintenu : la direction tenue (Tir en suspension, Step-back, Hop shot, Fadeaway) passe avant la règle « à fond »", directionDabord()) { c -> prefs.edit().putBoolean("tirDirectionDabord", c).apply() })
@@ -371,6 +374,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
                 if (s == 1 && !finTot) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
                 if (s == 1) noterCoupPourLien()
                 if (s == 1) noterSejourCoup()   // 3.528
+                if (s == 1) noterCoupSituation()   // 3.533
                 if (s == 1) { val rc = regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)
                     noterGeste(if (coupDouble[s]) "double" else "coup", when { rc != null && (valeurAuDepart == rc || bordAuDepart == rc) -> "A"; etaitAnticipe -> "T"; else -> "R" })
                     if (coupDouble[s]) noterDoublePrepare(true) }
@@ -807,7 +811,7 @@ private fun MainActivity.gachetteLachee(s: Int) {
     val maintenant = System.currentTimeMillis()
     val nom = if (s == 0) "L2" else "R2"
     val longue = gachetteLongue[s]; val double = gachetteDouble[s]
-    if (s == 0 && Situation.actif) situationFin("relâchement de L2")   // 3.531
+    if (s == 0 && Situation.actif) main.post { evaluerSituation() }   // 3.533 : L2 lâchée : la situation est réévaluée tout de suite
     if (reglesTenueEnvoyees[s] && prefs.contains("sLong_${pr}_${s}_1")) noterTenueLongue(s, longue)   // 3.524
     gachetteAppuiCourt[s] = !double && maintenant - gachetteAppui[s] < 300L
     gachetteLacheeA[s] = maintenant

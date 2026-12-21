@@ -67,31 +67,90 @@ internal fun MainActivity.alignerBoutons(source: Int) {
         }.setNegativeButton("Annuler", null).show()
 }
 
-/* ---------------- Changement de pack selon la situation ---------------- */
-internal object Situation { var actif = false; var source = -1; var cible = -1; var bascules = 0; var refus = "" }
+/* ---------------- 3.533 : le pack qui suit votre jeu ---------------- */
+/*
+ * Vos 3 profils portent vos 3 packs et ont les mêmes boutons : la manette passe d'un pack entier à l'autre (une trame, environ 40 ms) selon ce que vous faites :
+ *  - Finisseur : L2 tenue longtemps (jeu au poste), ou course (stick gauche à fond depuis 0,7 s) ;
+ *  - Meneur : série de dribbles (2 coups rapides au stick droit en moins de 1,5 s), bascule entre deux gestes (stick droit revenu au centre) ;
+ *  - sinon : le pack choisi (celui du profil de départ).
+ * Sortie : L2 lâchée, stick gauche sous 50 % depuis 0,3 s, ou 2 s sans coup rapide. Pendant une bascule, rien n'est écrit sur le profil de départ (voir 3.532).
+ */
+internal object Situation { var actif = false; var source = -1; var cible = -1; var bascules = 0; var refus = ""; var raison = "" }
+internal const val COURSE_ENTREE_MS = 700L
+internal const val COURSE_SORTIE_MS = 300L
+internal const val DRIBBLE_FENETRE_MS = 1500L
+internal const val DRIBBLE_SORTIE_MS = 2000L
 
 internal fun MainActivity.situationAutorisee(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("situationPack", true)
+private fun MainActivity.situationOption(cle: String): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean(cle, true)
 
 /** Profil qui porte le pack donné de 2K26, s'il y en a un. */
-private fun MainActivity.profilDuPack(pack: String): Int? {
+internal fun MainActivity.profilDuPack(pack: String): Int? {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return null
     return (0..2).firstOrNull { pr -> jeuReglageActif(g, pr) && packRetenu(p.getString("packJeu_${pr}_${g.id}", null), packParDefaut(pr, g.id), PACKS_JEU.filter { it.jeu == g.id }.map { it.id }) == pack }
 }
 
-internal fun MainActivity.situationL2Longue(s: Int) {
-    if (s != 0 || Situation.actif || !situationAutorisee() || !scuf.ready || Miroir.actif || bancActif || prechauffeEnCours) return
-    val src = scufProfile; if (scufActive != src) return
-    val cible = profilDuPack("nbafinisseur") ?: return
-    if (cible == src) return
-    if (!assignationsIdentiques(Miroir.remapLu[src], Miroir.remapLu[cible])) { Situation.refus = "boutons différents entre le profil ${src + 1} et le profil ${cible + 1}"; return }
-    Situation.actif = true; Situation.source = src; Situation.cible = cible; Situation.bascules++
+/** Situation voulue (fonction pure, testée) : « fin » (Finisseur), « men » (Meneur) ou null. */
+internal fun situationVoulue(l2Longue: Boolean, courseMs: Long, sortieCourseMs: Long, coupsRecents: Int, depuisDernierCoupMs: Long, dejaFin: Boolean, dejaMen: Boolean,
+                             avecL2: Boolean = true, avecCourse: Boolean = true, avecDribble: Boolean = true): String? = when {
+    avecL2 && l2Longue -> "fin"
+    avecCourse && (courseMs >= COURSE_ENTREE_MS || (dejaFin && sortieCourseMs < COURSE_SORTIE_MS && courseMs > 0L)) -> "fin"
+    avecDribble && (coupsRecents >= 2 || (dejaMen && depuisDernierCoupMs < DRIBBLE_SORTIE_MS)) -> "men"
+    else -> null
+}
+
+private var courseDepuis = 0L
+private var sousCourseDepuis = 0L
+private val coupsSituation = ArrayDeque<Long>()
+private var evaluationJeton = 0
+
+/** Coup rapide confirmé au stick droit : compte pour la série de dribbles. */
+internal fun noterCoupSituation() { val t = System.currentTimeMillis(); coupsSituation.addLast(t); while (coupsSituation.size > 6) coupsSituation.removeFirst() }
+
+internal fun MainActivity.planifierSituations() {
+    val j = ++evaluationJeton
+    fun tick() { main.postDelayed({ if (j == evaluationJeton) { evaluerSituation(); tick() } }, 50L) }
+    tick()
+}
+
+internal fun MainActivity.evaluerSituation() {
+    if (!scuf.ready) return
+    if (!situationAutorisee() || Miroir.actif || bancActif || prechauffeEnCours) { if (Situation.actif) situationFin("situation coupée"); return }
+    val t = System.currentTimeMillis()
+    if (stickAmplitude[0] >= 0.9f) { if (courseDepuis == 0L) courseDepuis = t; sousCourseDepuis = 0L }
+    else if (stickAmplitude[0] < 0.5f) { if (sousCourseDepuis == 0L) sousCourseDepuis = t; if (t - sousCourseDepuis >= COURSE_SORTIE_MS) courseDepuis = 0L }
+    val recents = coupsSituation.count { t - it < DRIBBLE_FENETRE_MS }
+    val dernier = coupsSituation.lastOrNull()?.let { t - it } ?: Long.MAX_VALUE
+    val fin = profilDuPack("nbafinisseur"); val men = profilDuPack("nbameneur")
+    val voulu = situationVoulue(gachetteTenue[0] && gachetteLongue[0], if (courseDepuis > 0L) t - courseDepuis else 0L, if (sousCourseDepuis > 0L) t - sousCourseDepuis else 0L,
+        recents, dernier, Situation.actif && Situation.cible == fin, Situation.actif && Situation.cible == men,
+        situationOption("situationL2"), situationOption("situationCourse"), situationOption("situationDribble"))
+    val cible = when (voulu) { "fin" -> fin; "men" -> men; else -> null }
+    val source = if (Situation.actif) Situation.source else scufProfile
+    if (cible == null || cible == source) { if (Situation.actif) situationFin(if (voulu == null) "situation finie" else "retour au pack choisi"); return }
+    // une série de dribbles bascule entre deux gestes (stick droit revenu au centre), jamais en plein geste
+    if (voulu == "men" && (stickAmplitude[1] >= 0.2f || coupEnCours())) return
+    basculerSituation(cible, when (voulu) { "fin" -> if (gachetteTenue[0] && gachetteLongue[0]) "L2 tenue longtemps" else "course"; else -> "série de dribbles" })
+}
+
+private fun MainActivity.basculerSituation(cible: Int, raison: String) {
+    if (Situation.actif && Situation.cible == cible) return
+    if (!Situation.actif) { if (scufActive != scufProfile) return; Situation.source = scufProfile }
+    if (!assignationsIdentiques(Miroir.remapLu[Situation.source], Miroir.remapLu[cible])) { Situation.refus = "boutons différents entre le profil ${Situation.source + 1} et le profil ${cible + 1}"; return }
+    Situation.refus = ""
+    if (Miroir.slot != null) restaurerMiroir("pack qui suit votre jeu")
+    Situation.actif = true; Situation.cible = cible; Situation.raison = raison; Situation.bascules++
     Miroir.ackAttendus++
     scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, cible), enTete = true)
     main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
-    noterJournal("Situation", "L2 tenue longtemps : pack Finisseur", "profil ${cible + 1}", true)
-    main.postDelayed({ if (Situation.actif && !gachetteTenue[0]) situationFin("sécurité") }, 5000L)
+    noterJournal("Situation", "$raison : pack ${nomPackDuProfil(cible)}", "profil ${cible + 1}", true)
 }
+
+private fun MainActivity.nomPackDuProfil(pr: Int): String = when (pr) { profilDuPack("nbafinisseur") -> "Finisseur"; profilDuPack("nbameneur") -> "Meneur"; profilDuPack("nbashooteur") -> "Shooteur"; else -> "du profil ${pr + 1}" }
+
+/** Gardée pour les appels existants : L2 tenue longtemps évalue tout de suite. */
+internal fun MainActivity.situationL2Longue(s: Int) { if (s == 0) evaluerSituation() }
 
 internal fun MainActivity.situationFin(raison: String) {
     if (!Situation.actif) return
@@ -109,7 +168,7 @@ internal fun MainActivity.situationFin(raison: String) {
 internal fun situationReponse(lu: Int): Boolean = (Situation.actif && lu == Situation.cible) || (!Situation.actif && Situation.cible == lu && System.currentTimeMillis() - Miroir.retourA < 1500L)
 
 internal fun MainActivity.texteSituation(): String =
-    "Changement de pack selon la situation : ${if (!situationAutorisee()) "coupé" else if (Situation.refus.isNotEmpty()) "en attente (${Situation.refus})" else "prêt"} · ${Situation.bascules} bascules"
+    "Pack qui suit votre jeu : ${if (!situationAutorisee()) "coupé" else if (Situation.refus.isNotEmpty()) "en attente (${Situation.refus})" else "prêt"} · ${Situation.bascules} bascules"
 
 /* ---------------- Timing du tir ---------------- */
 internal fun MainActivity.decalageTir(): Int = if (modePrudent()) 0 else getSharedPreferences("etat", Context.MODE_PRIVATE).getInt("decalageTir", 0).coerceIn(-3, 3)
