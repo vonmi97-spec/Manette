@@ -79,7 +79,7 @@ internal fun MainActivity.construireMiroirOracle() {
     chargerHistoriqueOracle()
     val candidats = candidatsOracle(src)
     if (candidats.isEmpty()) { m.etat = "rien à préparer : le profil joué et le miroir « à fond » portent déjà toutes les règles de tir de ce pack"; return }
-    val regle = choisirOracle(Oracle.historique, candidats, null)
+    val regle = choisirOracle(Oracle.historique, candidats, null) ?: cacheParDefaut(candidats)   // 3.573
         ?: run { m.etat = "en attente : il faut au moins 2 tirs récents vers une direction que le miroir « à fond » ne porte pas"; return }
     construireFondPour(m, src, regle) { construireMiroirOracle() }
 }

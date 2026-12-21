@@ -108,6 +108,7 @@ internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
     val cle = "reglesPlus7_$pr"
     // Packs par usage (3.433) : les anciens choix de pack (Compétitif, Précision, Tournoi…) sont oubliés une fois, chaque profil reprend le pack de son profil
     nba2k26RefaitUneFois()
+    cacheUneFois()   // 3.573
     if (jeuTousEnCours) return
     // 3.446 : les jeux s'appliquent sur les 3 profils, chacun avec son pack
     if (!prefs.getBoolean("tousProfilsForce", false)) prefs.edit().putBoolean("jeuxTousProfils", true).putBoolean("tousProfilsForce", true).apply()

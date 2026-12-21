@@ -802,12 +802,13 @@ class Version572Test {
     @Test
     fun packComplet() {
         assertTrue(finitionVoulue(false, true)); assertFalse(finitionVoulue(true, true)); assertFalse(finitionVoulue(false, false)); assertFalse(finitionVoulue(true, false))
-        val s = TIRS_PAR_DECLENCHEUR_PACK.getValue(PACK_COMPLET); val m = TIRS_PAR_DECLENCHEUR_PACK.getValue("nbameneur"); val f = TIRS_PAR_DECLENCHEUR_PACK.getValue("nbafinisseur")
-        val cles = TIRS_PAR_DECLENCHEUR.map { it.first }
-        // Finisseur : mêmes directions et même tir à fond que son pack ; R2 tenue aussi
-        for ((c, t) in FINITIONS_R2) assertEquals(c, f[cles.indexOf(c.replace("R2_", "_"))], t)
-        for (c in listOf("sTient_PR_1", "sLong_PR_1")) assertEquals(c, f[cles.indexOf(c)], s[cles.indexOf(c)])
-        for (c in listOf("sCoup2_PR", "sRot_PR_0", "sRot_PR_1", "sRot_PR_2", "sRot_PR_3")) assertEquals(c, m[cles.indexOf(c)], s[cles.indexOf(c)])
+        val s = TIRS_PAR_DECLENCHEUR_PACK.getValue(PACK_COMPLET); val cles = TIRS_PAR_DECLENCHEUR.map { it.first }
+        for ((c, t) in listOf("sTient_PR_1" to "tir_dunk", "sLong_PR_1" to "tir_dunkelabore", "sCoup2_PR" to "nba_combobreakdown", "sRot_PR_0" to "nba_renverse", "sRot_PR_1" to "nba_semirenverse")) assertEquals(c, t, s[cles.indexOf(c)])
+        assertEquals(listOf("tir_dunk", "tir_layup", "tir_eurostep", "tir_reverse", "tir_dunkcontact"), FINITIONS_R2.map { it.second })
+        // 3.573 : cache de départ : deux tirs que le pack porte, un par profil libre
+        val regles = (9..12).map { "nba2k26:${s[it]}__fin" }.toSet()
+        assertEquals("nba2k26:tir_fadeaway__fin", cacheParDefaut(regles)); assertEquals("nba2k26:tir_stepback__fin", cacheParDefaut(regles - "nba2k26:tir_fadeaway__fin")); assertNull(cacheParDefaut(setOf("fc24:x")))
+        assertTrue(PACKS_CREES.none { it.id == "nbameneur" || it.id == "nbafinisseur" })
         val tirs = reglagesTirTechniques().map { it.id }.toSet(); val dribbles = Techniques2K26.DROIT.map { it.first }.toSet()
         for ((c, t) in FINITIONS_R2 + ROTATIONS_L2_SHOOTEUR) assertTrue("$c $t", if (t.startsWith("tir_")) "${t}__fin" in tirs else t in dribbles)
     }

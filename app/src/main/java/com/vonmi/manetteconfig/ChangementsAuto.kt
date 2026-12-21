@@ -379,7 +379,7 @@ private val traiteMax = FloatArray(2)
 private val prevAmp = FloatArray(2)
 private val vitessePrec = FloatArray(2)
 /** 3.509 : packs où les tirs se font en tenant le stick : départ vif plus exigeant, et un geste qui ralentit n'est pas annoncé. */
-internal val PACKS_TIR_TENU = setOf("nba2k26.nbashooteur", "nba2k26.nbafinisseur", "nba2k26.nbashooteurfeinte")
+internal val PACKS_TIR_TENU = setOf("nba2k26.nbashooteur", "nba2k26.nbashooteurfeinte")
 /** Le geste ralentit nettement avant 70 % : c'est un stick qu'on pousse pour le tenir, pas un coup rapide (fonction pure, testée). */
 internal fun gesteQuiRalentit(a: Float, vitesse: Float, vitesseAvant: Float): Boolean = a < 0.7f && vitesseAvant > 0f && vitesse < 0.7f * vitesseAvant
 private val prevTemps = LongArray(2)

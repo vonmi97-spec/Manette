@@ -143,7 +143,7 @@ internal fun MainActivity.construireMiroirFond() {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val possibles = reglesFondPossibles(src)
     if (possibles.isEmpty()) { m.etat = "pas de règle « à fond » au stick droit dans ce pack"; return }
-    val regleM = choisirRegleFond(possibles, comptesFond()) ?: run { m.etat = "en attente : la règle « à fond » change selon la direction ; il faut 3 tirs écrits dans une même direction pour choisir"; main.postDelayed({ construireMiroirFond() }, 60_000L); return }
+    val regleM = choisirRegleFond(possibles, comptesFond()) ?: cacheParDefaut(possibles) ?: run { m.etat = "en attente : la règle « à fond » change selon la direction ; il faut 3 tirs écrits dans une même direction pour choisir"; main.postDelayed({ construireMiroirFond() }, 60_000L); return }
     construireFondPour(m, src, regleM) { construireMiroirFond() }
 }
 

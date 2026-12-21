@@ -213,7 +213,7 @@ class ReglesPlusTest {
         assertTrue("début plus vif que la quartique", Curve.TIR_DEBUT_VIF.apply(0.3f) > Curve.QUARTIQUE.apply(0.3f))
         assertTrue("début plus doux que la quartique", Curve.TIR_DEBUT_DOUX.apply(0.3f) < Curve.QUARTIQUE.apply(0.3f))
         val ids = reglagesTirTechniques().map { it.id }.toSet()
-        for (t in TIRS_PAR_DECLENCHEUR_PACK.getValue("nbafinisseur").filter { it.startsWith("tir_") }) assertTrue("${t}__fin", "${t}__fin" in ids)
+        for (t in TIRS_PAR_DECLENCHEUR_PACK.getValue("nbashooteur").filter { it.startsWith("tir_") }) assertTrue("${t}__fin", "${t}__fin" in ids)
         assertEquals(PACKS_PAR_PROFIL.getValue("nba2k26").toSet() + "nbashooteurfeinte", TirInfiniPrecis.PACKS_HYBRIDES)
         assertTrue(TIRS_PAR_DECLENCHEUR.map { it.first }.containsAll((4..7).map { "sCoupDir_PR_$it" }))
         for (t in listOf("tir_eurostepdiag", "tir_hopstepdiag", "tir_layupdiag")) assertEquals(Curve.TIR_DEBUT_VIF, TirInfiniPrecis.courbeDebut(t))
@@ -271,8 +271,6 @@ class ReglesPlusTest {
         // 3.470
         assertTrue(Curve.TIR_ARC_EN_CIEL_PLUS.apply(0.4f) < Curve.TIR_ARC_EN_CIEL.apply(0.4f))
         for (i in 6..10) assertEquals(Curve.QUARTIQUE.apply(i / 10f), Curve.TIR_ARC_EN_CIEL_PLUS.apply(i / 10f), 1e-5f)
-        val fin = TIRS_PAR_DECLENCHEUR_PACK.getValue("nbafinisseur")
-        assertEquals("tir_flotteurarc", fin.last()); assertEquals("tir_layuparc", fin[20])
         for (p in listOf("nbashooteur", "nbashooteurfeinte")) assertEquals("tir_arcencielplus", TIRS_PAR_DECLENCHEUR_PACK.getValue(p)[27])
         assertEquals(TIRS_PAR_DECLENCHEUR.indexOfFirst { it.first == "sCoup2_PR" }, 20)
         assertEquals(TIRS_PAR_DECLENCHEUR.indexOfFirst { it.first == "sRot_PR_0" }, 25)
