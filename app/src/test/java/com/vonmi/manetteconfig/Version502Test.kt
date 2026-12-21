@@ -706,7 +706,7 @@ class Version555Test {
         assertEquals("a", choisirOracle(listOf("a", "x", "a"), c, null))
         assertEquals("b", choisirOracle(listOf("a", "a", "b", "b", "b"), c, null))
         assertEquals("a", choisirOracle(listOf("a", "a", "a", "b", "b"), c, "a"))   // gardée : 70 % de la meilleure
-        assertEquals(1.81f, scoresOracle(listOf("a", "x", "a"), c)["a"]!!, 1e-4f)
+        assertEquals(1.9f, scoresOracle(listOf("a", "x", "a"), c)["a"]!!, 1e-4f)
     }
     @Test
     fun secteurMarge() {
@@ -726,5 +726,14 @@ class Version556Test {
         val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
         assertEquals(0.28213f, probaTirTot(x, POIDS_TIR_TOT_6), 1e-4f)
         assertEquals(20L, EVO_MIN_GESTES_REF)
+    }
+}
+
+class Version557Test {
+    @Test
+    fun oracleSansDilution() {
+        // 2 Hop shots séparés par 4 Suspensions : prêt (les Suspensions ne comptent plus)
+        val h = listOf("hop", "susp", "susp", "susp", "susp", "hop", "susp")
+        assertEquals("hop", choisirOracle(h, setOf("hop", "step"), null))
     }
 }

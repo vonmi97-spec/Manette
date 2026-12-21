@@ -209,6 +209,8 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(switchRow("Oracle : le dernier profil libre prépare d'avance le tir le plus probable après ceux que portent déjà le profil joué et le miroir « à fond » ; au tir, la manette bascule dessus au lieu d'écrire", prefs.getBoolean("oracle", true)) { c -> prefs.edit().putBoolean("oracle", c).apply(); if (c) planifierMiroir(1000L) else restaurerUn(MiroirOracle, "Oracle coupé") })   // 3.555
     v.add(switchRow("Correction des sticks en temps réel : la direction du tir reste celle du départ tant que le stick droit est à fond, et une direction ne change qu'à 10° au-delà de la diagonale", prefs.getBoolean("correctionSticks", true)) { c -> prefs.edit().putBoolean("correctionSticks", c).apply() })   // 3.555
     v.add(body(texteCorrection()))
+    v.add(switchRow("Tir maintenu prioritaire : pendant un tir, la règle « deux sticks poussés » du stick droit attend la fin du tir (le tir garde la courbe de sa direction)", prefs.getBoolean("tirPrioritaire", true)) { c -> prefs.edit().putBoolean("tirPrioritaire", c).apply() })   // 3.557
+    v.add(body(texteTirPrioritaire()))
     v.add(switchRow("Le pack évolue tout seul : une mutation à la fois (un déclencheur du stick droit qui n'est plus écrit), gardée seulement si elle fait mieux, annulée sinon", prefs.getBoolean("evoActive_${jeuAnticipation()}", false)) { c -> prefs.edit().putBoolean("evoActive_${jeuAnticipation()}", c).apply() })   // 3.549
     v.add(Button(this).apply { text = "↩ Revenir à la version précédente du pack"; setOnClickListener { revenirVersionPrecedente() } })
     v.add(body(texteEvolution()))
@@ -1042,6 +1044,8 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             if (prefs.contains("sFond_${pr}_$s")) retourStick(s)?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom plus à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) if (prefs.contains("gFond_${pr}_${s}_$c")) retourGachette(c)?.let { demanderAction(c, it, "stick $nom plus à fond") } }
             }
+            // 3.557 : la règle « deux sticks poussés » reportée pendant le tir part maintenant (si les deux sticks sont encore poussés)
+            if (s == 1 && TirPrioritaire.deuxApresTir) { TirPrioritaire.deuxApresTir = false; if (deuxSticksPousses) prefs.getString("sDeuxSticks_${pr}_1", null)?.let { demanderStick(1, it, "deux sticks poussés (après le tir)") } }
         }
     }
     // Les deux sticks poussés ensemble
@@ -1049,8 +1053,15 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
     if (deux != deuxSticksPousses) {
         deuxSticksPousses = deux
         val raison = if (deux) "deux sticks poussés" else "deux sticks relâchés"
-        for (st in 0..1) if (prefs.contains("sDeuxSticks_${pr}_$st"))
+        for (st in 0..1) if (prefs.contains("sDeuxSticks_${pr}_$st")) {
+            // 3.557 : tir maintenu prioritaire : le stick droit garde la règle de son tir, la règle « deux sticks » attend la fin du tir
+            if (st == 1 && stickAFond[1] && tirPrioritaireActif()) {
+                TirPrioritaire.deuxApresTir = deux
+                if (deux) { TirPrioritaire.reportes++; noterJournal("Stick droit", raison, "tir maintenu en cours : la règle attend la fin du tir", false) }
+                continue
+            }
             (if (deux) prefs.getString("sDeuxSticks_${pr}_$st", null) else retourStick(st))?.let { demanderStick(st, it, raison) }
+        }
         for (c in 0..1) if (prefs.contains("gDeuxSticks_${pr}_$c"))
             (if (deux) prefs.getString("gDeuxSticks_${pr}_$c", null) else retourGachette(c))?.let { demanderAction(c, it, raison) }
     }

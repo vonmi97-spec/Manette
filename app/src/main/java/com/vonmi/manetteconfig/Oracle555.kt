@@ -26,10 +26,11 @@ internal const val ORACLE_SCORE_MIN = 1.5f
 
 internal fun MainActivity.oracleAutorise(): Boolean = miroirFondAutorise() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("oracle", true)
 
-/** Score de chaque règle candidate : chaque tir compte 1, multiplié par 0,9 à chaque tir plus récent (fonction pure, testée). */
+/** Score de chaque règle candidate : chaque tir compte 1, multiplié par 0,9 à chaque tir candidat plus récent (fonction pure, testée).
+ *  3.557 : seuls les tirs que l'Oracle peut préparer comptent ; les autres (Suspension, Fadeaway) n'effacent plus leur poids. */
 internal fun scoresOracle(hist: List<String>, candidats: Set<String>): Map<String, Float> {
     val s = HashMap<String, Float>(); var w = 1f
-    for (r in hist.asReversed()) { if (r in candidats) s[r] = (s[r] ?: 0f) + w; w *= ORACLE_DECROISSANCE }
+    for (r in hist.asReversed()) { if (r in candidats) { s[r] = (s[r] ?: 0f) + w; w *= ORACLE_DECROISSANCE } }
     return s
 }
 
@@ -116,6 +117,17 @@ internal fun MainActivity.texteOracle(): String {
     val juste = if (o.prevus > 0) " · prévisions justes : ${o.justes} sur ${o.prevus} tirs hors miroir « à fond » (${o.justes * 100 / o.prevus} %)" else ""
     return "Oracle : ${if (!oracleAutorise()) "coupé" else MiroirOracle.etat} · ${o.tirs} tirs maintenus : ${o.parFond} par le miroir « à fond », ${o.parOracle} par l'Oracle, ${o.tirs - o.parFond - o.parOracle} écrits ou déjà en place$juste · ${o.reciblages} prévisions changées"
 }
+
+/* ---------------- 3.557 : tir maintenu prioritaire ---------------- */
+/*
+ * Pendant un tir maintenu, la règle « deux sticks poussés » du stick droit attendait pas : en tirant en vous déplaçant, la courbe Fadeaway
+ * était écrite environ 0,3 s après le départ d'une Suspension (17 fois sur une session). Elle attend maintenant la fin du tir.
+ */
+internal object TirPrioritaire { var reportes = 0; var deuxApresTir = false }
+internal fun MainActivity.tirPrioritaireActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("tirPrioritaire", true)
+
+internal fun MainActivity.texteTirPrioritaire(): String =
+    "Tir maintenu prioritaire : ${if (!tirPrioritaireActif()) "coupé" else "actif"} · ${TirPrioritaire.reportes} règles « deux sticks poussés » reportées à la fin du tir"
 
 /* ---------------- Correction des sticks en temps réel ---------------- */
 internal object CorrectionSticks { var verrous = 0; var hysteresis = 0; var tirVerrouille = false; val dernierBrut = intArrayOf(-1, -1) }
