@@ -96,6 +96,8 @@ internal fun MainActivity.situationL2Longue(s: Int) {
 internal fun MainActivity.situationFin(raison: String) {
     if (!Situation.actif) return
     Situation.actif = false
+    fileAuto.retirerPrioritaires()   // 3.532 : coups notés pendant la bascule : périmés
+    passeDroit = true
     Miroir.ackAttendus++
     scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, Situation.source), enTete = true)
     main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
@@ -126,4 +128,14 @@ internal fun hautDecale(pts: List<Pair<Int, Int>>, k: Int): List<Pair<Int, Int>>
         val yy = when { k > 0 && x >= seuil -> 100; k < 0 && x >= seuil && i < s.size - 1 -> minOf(y, palier); else -> y }
         val m = maxOf(yy, prec); prec = m; x to m
     }
+}
+
+/* ---------------- 3.532 : direction d'abord pendant le tir maintenu ---------------- */
+internal val secteurCourant = intArrayOf(-1, -1)
+internal fun MainActivity.directionDabord(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("tirDirectionDabord", true)
+/** Règle de la direction tenue au stick droit pendant « à fond » (elle passe avant la règle « à fond ») ; null sinon. */
+internal fun MainActivity.directionPendantFond(st: Int): String? {
+    if (st != 1 || !directionDabord()) return null
+    val d = secteurCourant[st].takeIf { it in 0..3 } ?: return null
+    return getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sDir_${scufProfile}_${d}_$st", null)
 }

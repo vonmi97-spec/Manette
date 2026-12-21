@@ -63,14 +63,23 @@ internal fun MainActivity.directionsPartoutTexte(cle: String): String {
 internal fun tenueLongueFrequente(h: String): Boolean = h.length >= 10 && h.takeLast(10).count { it == '1' } >= 6
 
 internal fun MainActivity.tenueLongueHabituelle(s: Int): Boolean =
-    reglageAutoActif() && !modePrudent() && tenueLongueFrequente(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("antLong_${jeuAnticipation()}_$s", "") ?: "")
+    reglageAutoActif() && !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("antLongOn_${jeuAnticipation()}_$s", false)
+
+/** 3.532 : marge : active à 6 appuis longs sur 10, désactivée seulement à 4 sur 10 (fonction pure, testée). */
+internal fun etatTenueLongue(avant: Boolean, h: String): Boolean {
+    if (h.length < 10) return avant
+    val n = h.takeLast(10).count { it == '1' }
+    return if (avant) n > 4 else n >= 6
+}
 
 internal fun MainActivity.noterTenueLongue(s: Int, longue: Boolean) {
     if (!reglageAutoActif()) return
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "antLong_${jeuAnticipation()}_$s"
     val avant = p.getString(k, "") ?: ""; val apres = (avant + if (longue) "1" else "0").takeLast(10)
-    p.edit().putString(k, apres).apply()
-    if (tenueLongueFrequente(apres) != tenueLongueFrequente(avant))
-        noterJournal("Réglage auto", "${if (s == 0) "L2" else "R2"} tenue longtemps ${apres.count { it == '1' }} fois sur 10",
-            if (tenueLongueFrequente(apres)) "règle « tenue longtemps » écrite dès l'appui" else "retour à la règle « tenue » d'abord", false)
+    val kOn = "antLongOn_${jeuAnticipation()}_$s"
+    val etaitOn = p.getBoolean(kOn, tenueLongueFrequente(avant)); val estOn = etatTenueLongue(etaitOn, apres)
+    p.edit().putString(k, apres).putBoolean(kOn, estOn).apply()
+    if (estOn != etaitOn)
+        noterJournal("Réglage auto", "${if (s == 0) "L2" else "R2"} tenue longtemps ${apres.takeLast(10).count { it == '1' }} fois sur 10",
+            if (estOn) "règle « tenue longtemps » écrite dès l'appui" else "retour à la règle « tenue » d'abord", false)
 }

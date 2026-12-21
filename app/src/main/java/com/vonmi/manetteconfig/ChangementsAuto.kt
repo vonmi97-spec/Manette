@@ -204,6 +204,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(switchRow("Changement de pack selon la situation : L2 tenue longtemps → la manette bascule sur le profil du Finisseur, retour au relâchement (seulement si les boutons des deux profils sont identiques)", prefs.getBoolean("situationPack", true)) { c -> prefs.edit().putBoolean("situationPack", c).apply() })
     v.add(body(texteSituation()))
     for (pAl in 0..2) v.add(Button(this).apply { text = "🎮 Mêmes boutons que le profil ${pAl + 1} sur les autres profils"; setOnClickListener { alignerBoutons(pAl) } })
+    v.add(switchRow("Tir maintenu : la direction tenue (Tir en suspension, Step-back, Hop shot, Fadeaway) passe avant la règle « à fond »", directionDabord()) { c -> prefs.edit().putBoolean("tirDirectionDabord", c).apply() })
     v.add(liveSlider("Timing du tir (stick droit à fond) : − plus tôt, + plus tard (3 = neutre)", 0, 6, decalageTir() + 3, "") { x -> prefs.edit().putInt("decalageTir", (x - 3).coerceIn(-3, 3)).apply(); oublierTramesPretes() })
     v.add(switchRow("Fil d'envoi séparé : les envois Bluetooth ne passent plus par le fil principal de l'appli (pris en compte au prochain lancement)", prefs.getBoolean("filDedie", true)) { c -> prefs.edit().putBoolean("filDedie", c).apply() })
     v.add(Button(this).apply { text = if (bancActif) "Banc d'essai en cours…" else "🔬 Banc d'essai de la liaison (environ 30 s, manette posée)"; setOnClickListener { lancerBanc(); rebuildKeepScroll() } })
@@ -242,6 +243,7 @@ internal fun MainActivity.suiviDirections(x: FloatArray, y: FloatArray) {
         if ((0..3).none { prefs.contains("sDir_${pr}_${it}_$st") }) { stickDirection[st] = -1; continue }
         val a = kotlin.math.hypot(x[st], y[st])
         val d = when { a < 0.15f -> -1; a < 0.5f -> continue; else -> secteurStick(x[st], y[st]) }
+        secteurCourant[st] = d   // 3.532
         // Le coup rapide passe avant la direction : sur un stick qui en a un, la direction attend que le stick soit sorti du repos depuis 0,3 s
         if (d >= 0 && aUnCoupRapide(prefs, pr, st) && maintenant - coupDepart[st] < coupGesteMs()) continue
         if (d >= 0 && st == 1 && coupEnCours()) continue
@@ -526,6 +528,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     val doubleEnVue = coupActif[st] && maintenant - coupFinA[st] < coupDoubleMs() && getSharedPreferences("etat", Context.MODE_PRIVATE).contains("sCoup2_${scufProfile}_$st")
     if ((coupActif[st] && !doubleEnVue) || !anticipationActive() || prudenceVisee(st)) return
     if (!doubleEnVue && armementSuffitIci()) return   // 3.525 : l'armement suffit dans ce pack
+    if (Situation.actif) return   // 3.532 : pas d'écriture directe pendant la bascule sur le pack Finisseur
     // 3.502 : seuil par direction : on regarde d'abord si le départ est assez rapide pour le plus bas des seuils possibles
     // 3.506 : ou si le stick part si vite qu'il passera ce seuil dans la moitié du délai (annoncé dès 25 %)
     val dansDelai = departRepos[st] != 0L && maintenant - departRepos[st] <= delaiAnticipation()
@@ -782,8 +785,11 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
         gachetteLongue[s] = true
         situationL2Longue(s)   // 3.531
         val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val prof = scufProfile
-        if (!gachetteDouble[s]) p.getString("gLong_${prof}_$s", null)?.let { demanderAction(s, it, "$nom tenue longtemps") }
-        for (st in 0..1) p.getString("sLong_${prof}_${s}_$st", null)?.let { demanderStick(st, it, "$nom tenue longtemps") }
+        // 3.532 : bascule sur le pack Finisseur : rien n'est écrit sur le profil quitté
+        if (!Situation.actif) {
+            if (!gachetteDouble[s]) p.getString("gLong_${prof}_$s", null)?.let { demanderAction(s, it, "$nom tenue longtemps") }
+            for (st in 0..1) p.getString("sLong_${prof}_${s}_$st", null)?.let { demanderStick(st, it, "$nom tenue longtemps") }
+        }
     }, dureeTenueLongue())
 }
 
@@ -926,7 +932,8 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     // 3.457 : ordre de priorité réglable (onglet Joysticks, « Priorités des règles »)
     for (source in ordreSources(prefs, "ordreStick", SOURCES_STICK.map { it.first })) {
         val r = when (source) {
-            "fond" -> if (stickAFond[st]) prefs.getString("sFond_${pr}_$st", null) else null
+            // 3.532 : plus « à fond » une fois le stick revenu près du centre ; direction d'abord pendant le tir maintenu (stick droit)
+            "fond" -> if (stickAFond[st] && stickAmplitude[st] > 0.5f) (directionPendantFond(st) ?: prefs.getString("sFond_${pr}_$st", null)) else null
             "coup" -> if (coupActif[st] && !coupParBord[st] && !coupMiroir[st]) regleCoup(prefs, pr, st) else null
             "croise" -> if (coupCroise[st]) prefs.getString("sCoupAutre_${pr}_$st", null) else null
             "apresTir" -> if (apresTirActif[st]) prefs.getString("sApresTir_${pr}_$st", null) else null
@@ -994,11 +1001,11 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic
-            prefs.getString("sFond_${pr}_$s", null)?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom à fond") }
+            (directionPendantFond(s) ?: prefs.getString("sFond_${pr}_$s", null))?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
         }
         if (a < FOND_SORTIE) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
-        if (stickAFond[s] && sortieFond(a, sousFondDepuis[s], maintenant)) {
+        if (stickAFond[s] && (sortieFond(a, sousFondDepuis[s], maintenant) || a < 0.2f)) {   // 3.532 : stick revenu au centre : sortie tout de suite
             stickAFond[s] = false
             if (s == 1) noterFondFin(a)   // 3.527 : diagnostic
             if (prefs.contains("sFond_${pr}_$s")) retourStick(s)?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom plus à fond") }
@@ -1209,6 +1216,8 @@ internal fun MainActivity.appliquerVoulues() {
     if (calculEnAttente) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 5L); return }
     // 3.517 : pendant la préchauffe du pack ou le banc d'essai, les changements attendent (ils partent juste après)
     if (prechauffeEnCours || bancActif) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 100L); return }
+    // 3.532 : pendant la bascule sur le pack Finisseur, les changements attendent le retour (seul le dernier de chaque cible sera écrit)
+    if (Situation.actif) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 100L); return }
     val now = System.currentTimeMillis()
     // Des changements qui s'enchaînent (deux demandes en attente, ou le dernier changement date de moins de 2 s) : lien Bluetooth rapide, remis en équilibré 2 s après le dernier
     if (scuf.ready && (fileAuto.taille >= 2 || now - dernierAuto < 2000L)) scuf.lienRapide()

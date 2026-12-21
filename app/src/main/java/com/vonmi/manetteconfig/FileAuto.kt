@@ -50,6 +50,8 @@ internal class FileDemandesAuto(private val max: Int = 8) {
 
     /** La plus ancienne demande en attente, qui sort de la file. */
     fun prendre(): DemandeAuto? = if (file.isEmpty()) null else file.removeAt(0)
+    /** 3.532 : retire les gestes en attente (coups, armement…), périmés après une bascule de profil. */
+    fun retirerPrioritaires() { file.removeAll { estPrioritaire(it.raison) } }
 }
 
 
