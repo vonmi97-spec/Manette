@@ -808,7 +808,7 @@ class Version572Test {
         for ((c, t) in FINITIONS_R2) assertEquals(c, f[cles.indexOf(c.replace("R2_", "_"))], t)
         for (c in listOf("sTient_PR_1", "sLong_PR_1")) assertEquals(c, f[cles.indexOf(c)], s[cles.indexOf(c)])
         for (c in listOf("sCoup2_PR", "sRot_PR_0", "sRot_PR_1", "sRot_PR_2", "sRot_PR_3")) assertEquals(c, m[cles.indexOf(c)], s[cles.indexOf(c)])
-        for ((c, t) in FINITIONS_R2 + ROTATIONS_L2_SHOOTEUR) { val id = if (t.startsWith("tir_")) "${t}__fin" else t
-            assertTrue("$c $id", REGLAGES_STICKS.any { it.jeu == "nba2k26" && it.side == 1 && it.id == id }) }
+        val tirs = reglagesTirTechniques().map { it.id }.toSet(); val dribbles = Techniques2K26.DROIT.map { it.first }.toSet()
+        for ((c, t) in FINITIONS_R2 + ROTATIONS_L2_SHOOTEUR) assertTrue("$c $t", if (t.startsWith("tir_")) "${t}__fin" in tirs else t in dribbles)
     }
 }
