@@ -532,7 +532,7 @@ class Version538Test {
 class Version539Test {
     @Test
     fun propositionsDeFinDeSession() {
-        assertEquals(listOf("pas assez de gestes pour décider (10 sur 30)"), propositions(mapOf("n" to 10L), 10, 256, 0))
+        assertEquals(listOf("pas assez de gestes pour décider (10 sur 15)"), propositions(mapOf("n" to 10L), 10, 256, 0))
         val mauvais = mapOf("n" to 50L, "armés %" to 58L, "écrits après %" to 16L, "retard ms" to 32L)
         assertEquals(listOf("rouvrir plus tôt les directions retirées (1) : elles coûtent des coups armés", "avancer la règle « à fond » : 256 → 236 ms"), propositions(mauvais, 15, 256, 1))
         val bon = mapOf("n" to 80L, "armés %" to 92L, "écrits après %" to 3L, "retard ms" to 10L)
@@ -560,5 +560,16 @@ class Version542Test {
         assertEquals(0.3f, f[3], 1e-6f)                                       // t = 124 → trame de 100
         assertEquals(0.3f, f[6], 1e-6f); assertEquals(0f, f[9], 1e-6f)        // 108 → 100 ; 92 → rien
         assertEquals(0.5f, f[12], 1e-6f)
+    }
+}
+
+class Version544Test {
+    @Test
+    fun bilanCompteLesTirsEtFormeAUneReference() {
+        assertEquals(listOf("pas assez de gestes pour décider (14 sur 15)"), propositions(mapOf("n" to 4L), 10, 256, 0, 10))
+        assertEquals(listOf("rien à changer"), propositions(mapOf("n" to 5L, "armés %" to 85L, "écrits après %" to 6L, "retard ms" to 20L), 15, 256, 0, 20))
+        val ref = Forme(nVisee = 10, nMontees = 10, msMontees = 800)
+        val tard = Forme(nVisee = 10, nMontees = 10, msMontees = 1000)
+        assertEquals(" · forme : montée 100 ms (+25 %)", texteForme(tard, ref))
     }
 }

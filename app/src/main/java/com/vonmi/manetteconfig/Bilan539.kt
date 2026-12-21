@@ -7,7 +7,8 @@ import android.content.Context
  * mouvement d'un stick et se termine après 5 minutes sans mouvement (ou au changement de pack). Le bilan reprend les chiffres que
  * j'analyse dans vos journaux et dit ce que l'appli ajusterait, avec des règles fixes et de petits pas.
  */
-private class SessionJeu(val debut: Long, val pack: String, val compteurs: Map<String, Long>, val trames: Long)
+private class SessionJeu(val debut: Long, val pack: String, val compteurs: Map<String, Long>, val trames: Long, val tirs: Long)
+internal var tirsJeu = 0L   // 3.544 : tirs maintenus (événements TIR), comptés pour le bilan
 private var sessionJeu: SessionJeu? = null
 private var derniereActiviteJeu = 0L
 private const val FIN_SESSION_MS = 5 * 60_000L
@@ -21,9 +22,10 @@ private fun MainActivity.directionsRetirees(): List<String> =
     listOf("libre", "L2", "R2", "course").flatMap { ctx -> (0..7).filter { directionEvitee(it, ctx) }.map { DIRECTIONS[it] + if (ctx == "libre") "" else " ($ctx)" } }
 
 /** Ce que l'appli ajusterait (fonction pure, testée). m = chiffres de la session, trMin = trames par minute. */
-internal fun propositions(m: Map<String, Long>, trMin: Long, delaiFondMs: Long, retirees: Int): List<String> {
+internal fun propositions(m: Map<String, Long>, trMin: Long, delaiFondMs: Long, retirees: Int, tirs: Long = 0L): List<String> {
     val n = m["n"] ?: 0L
-    if (n < 30) return listOf("pas assez de gestes pour décider ($n sur 30)")
+    // 3.544 : 15 gestes suffisent, tirs maintenus compris (en Shooteur, on fait surtout des tirs)
+    if (n + tirs < 15) return listOf("pas assez de gestes pour décider (${n + tirs} sur 15)")
     val l = ArrayList<String>()
     val armes = m["armés %"] ?: 0L; val apres = m["écrits après %"] ?: 0L; val retard = m["retard ms"] ?: 0L
     if (armes < 80 && retirees > 0) l.add("rouvrir plus tôt les directions retirées ($retirees) : elles coûtent des coups armés")
@@ -42,10 +44,10 @@ private fun MainActivity.texteBilan(s: SessionJeu, fin: Long): String? {
     val c = compteursActuels(getSharedPreferences("etat", Context.MODE_PRIVATE), s.pack)
     val m = mesuresPeriode(c.mapValues { (k, v) -> (v - (s.compteurs[k] ?: 0L)).coerceAtLeast(0L) })
     val trMin = (tramesTotal() - s.trames).coerceAtLeast(0L) / dureeMin.coerceAtLeast(1L)
-    val ret = directionsRetirees(); val df = delaiFond()
-    val chiffres = listOfNotNull("${m["n"]} gestes", m["armés %"]?.let { "armés $it %" }, m["écrits après %"]?.let { "écrits après $it %" }, m["retard ms"]?.let { "retard $it ms" },
+    val ret = directionsRetirees(); val df = delaiFond(); val tirs = (tirsJeu - s.tirs).coerceAtLeast(0L)
+    val chiffres = listOfNotNull("${m["n"]} coups rapides", "$tirs tirs maintenus", m["armés %"]?.let { "armés $it %" }, m["écrits après %"]?.let { "écrits après $it %" }, m["retard ms"]?.let { "retard $it ms" },
         "$trMin trames/min", "délai à fond $df ms", if (ret.isEmpty()) "aucune direction retirée" else "retirées : ${ret.joinToString(", ")}").joinToString(", ")
-    return "Session ${heure(s.debut)}–${heure(fin)} (${dureeMin} min) · ${s.pack} : $chiffres\n    l'appli ajusterait : ${propositions(m, trMin, df, ret.size).joinToString(" ; ")}"
+    return "Session ${heure(s.debut)}–${heure(fin)} (${dureeMin} min) · ${s.pack} : $chiffres\n    l'appli ajusterait : ${propositions(m, trMin, df, ret.size, tirs).joinToString(" ; ")}"
 }
 
 private fun MainActivity.fermerSessionJeu(fin: Long) {
@@ -64,7 +66,7 @@ internal fun MainActivity.verifierSessionJeu() {
     if (s != null && (now - derniereActiviteJeu >= FIN_SESSION_MS || s.pack != jeuAnticipation())) fermerSessionJeu(if (s.pack != jeuAnticipation()) now else derniereActiviteJeu)
     if (sessionJeu == null && now - derniereActiviteJeu < 60_000L) {
         val k = jeuAnticipation()
-        sessionJeu = SessionJeu(now, k, compteursActuels(getSharedPreferences("etat", Context.MODE_PRIVATE), k), tramesTotal())
+        sessionJeu = SessionJeu(now, k, compteursActuels(getSharedPreferences("etat", Context.MODE_PRIVATE), k), tramesTotal(), tirsJeu)
     }
 }
 

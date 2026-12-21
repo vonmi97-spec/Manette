@@ -42,13 +42,14 @@ internal fun texteForme(f: Forme, ref: Forme?): String {
     val (ag, mo, co) = indicateursForme(f); val r = ref?.let { indicateursForme(it) }
     if (ag == null && mo == null) return " · forme : pas assez de visée"
     return " · forme : " + listOfNotNull(ag?.let { "agitation $it${ecart(it, r?.first)}" }, mo?.let { "montée $it ms${ecart(it, r?.second)}" }, co?.let { "corrections $it/min${ecart(it, r?.third)}" }).joinToString(", ") +
-        if (ref == null) " (référence de la session)" else ""
+        if (ref == null || ref === f) " (référence de la session)" else ""
 }
 
 internal fun texteFormeEnCours(): String = texteForme(forme, formeRef)
 
 /** Appelée à la fermeture d'une tranche : la première tranche assez remplie devient la référence. */
 internal fun nouvelleTrancheForme() {
-    if (formeRef == null && indicateursForme(forme).first != null) formeRef = forme
+    // 3.544 : la référence est la première tranche qui a au moins une mesure (la montée suffit : en Shooteur, il n'y a presque pas de visée)
+    if (formeRef == null && indicateursForme(forme).let { it.first != null || it.second != null }) formeRef = forme
     forme = Forme()
 }

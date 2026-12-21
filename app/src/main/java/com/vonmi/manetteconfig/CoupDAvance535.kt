@@ -32,6 +32,7 @@ private fun ecrireSuites(m: Map<String, List<Long>>): String = m.entries.joinToS
 internal fun MainActivity.noterEvenement(action: String) {
     enregistrerEvenementRejeu(action)   // 3.540 : rejeu
     reseauEvenement(action)   // 3.542
+    if (action.startsWith("TIR")) tirsJeu++   // 3.544 : bilan de session
     if (!reglageAutoActif()) return
     val t = System.currentTimeMillis()
     while (derniersEvenements.isNotEmpty() && t - derniersEvenements.last().second > AVANCE_ECART_MAX_MS) derniersEvenements.clear()
