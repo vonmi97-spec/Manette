@@ -1108,7 +1108,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 
 /** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
 internal fun MainActivity.demanderStick(side: Int, id: String, raison: String) {
-    if (side == 1 && declencheurCoupe(raison)) return   // 3.549 : déclencheur retiré par l'évolution du pack
+    if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id)) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
     if (!compterRegle(raison)) return
     fileAuto.ajouter(DemandeAuto(true, side, id, raison))
     appliquerVoulues()

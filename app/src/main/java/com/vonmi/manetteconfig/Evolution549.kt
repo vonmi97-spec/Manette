@@ -20,13 +20,18 @@ private const val EVO_ESSAI_MS = 15 * 60_000L
 private val CRITIQUES = listOf("coup", "à fond", "armement", "base", "pack", "miroir", "écrites", "rotation", "sécurité", "pause", "tir")
 
 /** Un déclencheur peut-il être coupé ? (fonction pure, testée) : jamais les coups, tirs, armements, retours de base, packs. */
-internal fun declencheurCoupable(raison: String): Boolean = CRITIQUES.none { raison.contains(it) }
+internal fun declencheurCoupable(raison: String): Boolean = raison.startsWith(PREFIXE_REGLE) || CRITIQUES.none { raison.contains(it) }
 
 private class EcritureDroit(val raison: String, val t: Long)
 private var derniereEcritureDroit: EcritureDroit? = null
 private var droitUtiliseDepuis = false
 private val statsEvo = HashMap<String, HashMap<String, IntArray>>()   // pack → déclencheur → (écritures, écrasées sans servir)
 private var aSauverEvo = 0
+/* 3.551 : la règle demandée par chaque déclencheur, pour les mutations « règle » (ex. ne plus écrire Ficelle par un déclencheur secondaire, quel qu'il soit) */
+private val idParDeclencheur = HashMap<String, String>()
+internal fun noterIdDemande(raison: String, id: String) { idParDeclencheur[raison.substringBefore(" : ")] = id }
+internal const val PREFIXE_REGLE = "règle:"
+internal fun nomMutation(cle: String): String = if (cle.startsWith(PREFIXE_REGLE)) "la règle « ${nomCourt(cle.removePrefix(PREFIXE_REGLE))} » par un déclencheur secondaire" else "« $cle »"
 
 private fun MainActivity.stats(): HashMap<String, IntArray> = statsEvo.getOrPut(jeuAnticipation()) {
     HashMap<String, IntArray>().also { m ->
@@ -40,7 +45,10 @@ private fun MainActivity.stats(): HashMap<String, IntArray> = statsEvo.getOrPut(
 internal fun MainActivity.evoEcriture(element: String, raison: String) {
     if (element != "Stick droit") return
     val now = System.currentTimeMillis(); val s = stats()
-    derniereEcritureDroit?.let { p -> if (declencheurCoupable(p.raison)) { val c = s.getOrPut(p.raison) { IntArray(2) }; c[0]++; if (!droitUtiliseDepuis) c[1]++ } }
+    derniereEcritureDroit?.let { p -> if (declencheurCoupable(p.raison)) {
+        val c = s.getOrPut(p.raison) { IntArray(2) }; c[0]++; if (!droitUtiliseDepuis) c[1]++
+        idParDeclencheur[p.raison]?.let { id -> val r = s.getOrPut(PREFIXE_REGLE + id) { IntArray(2) }; r[0]++; if (!droitUtiliseDepuis) r[1]++ }
+    } }
     derniereEcritureDroit = EcritureDroit(raison.substringBefore(" : "), now); droitUtiliseDepuis = false
     if (++aSauverEvo >= 20) { aSauverEvo = 0; getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("evoStats_${jeuAnticipation()}", s.entries.joinToString(";") { "${it.key}=${it.value[0]},${it.value[1]}" }).apply() }
 }
@@ -60,10 +68,13 @@ internal fun MainActivity.declencheursCoupes(): Set<String> = (getSharedPreferen
 private fun MainActivity.essaiEnCours(): String? = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("evoEssai_${jeuAnticipation()}", null)
 
 /** Le déclencheur est-il coupé (gardé ou à l'essai) ? Appelée avant chaque demande du stick droit. */
-internal fun MainActivity.declencheurCoupe(raison: String): Boolean {
+internal fun MainActivity.declencheurCoupe(raison: String, id: String? = null): Boolean {
     if (modePrudent()) return false
     val r = raison.substringBefore(" : ")
-    return r in declencheursCoupes() || (evolutionActive() && r == essaiEnCours())
+    if (!declencheurCoupable(r)) return false   // jamais les coups, tirs, armements…
+    val cles = listOfNotNull(r, id?.let { PREFIXE_REGLE + it })
+    val coupes = declencheursCoupes(); val essai = if (evolutionActive()) essaiEnCours() else null
+    return cles.any { it in coupes || it == essai }
 }
 
 internal class Mesures(val armes: Long, val apres: Long, val tramesMin: Long)
@@ -109,7 +120,7 @@ internal fun MainActivity.verifierEvolution() {
         val avant = mesuresDepuis(ref)!!.first
         p.edit().putString("evoEssai_$k", m.first).putString("evoDebut_$k", instantane())
             .putString("evoAvant_$k", "${avant.armes},${avant.apres},${avant.tramesMin},${ref.substringBefore("#")}").apply()
-        noterJournal("Évolution du pack", "essai d'une mutation", "ne plus écrire « ${m.first} » (${m.second[1]} écritures sur ${m.second[0]} écrasées sans servir)", false)
+        noterJournal("Évolution du pack", "essai d'une mutation", "ne plus écrire ${nomMutation(m.first)} (${m.second[1]} écritures sur ${m.second[0]} écrasées sans servir)", false)
         return
     }
     val (pendant, duree) = mesuresDepuis(p.getString("evoDebut_$k", null)) ?: return
@@ -125,11 +136,11 @@ internal fun MainActivity.verifierEvolution() {
         val v = p.getInt("evoVersion_$k", 1) + 1
         val hist = ((p.getString("evoHist_$k", "") ?: "").split("¤").filter { it.isNotBlank() } + "${System.currentTimeMillis()}|$v|$essai|$resume").takeLast(30)
         ed.putString("evoCoupes_$k", coupes.joinToString("§")).putInt("evoVersion_$k", v).putString("evoHist_$k", hist.joinToString("¤"))
-        noterJournal("Évolution du pack", "mutation gardée : version $v", "« $essai » n'est plus écrit · $resume", false)
+        noterJournal("Évolution du pack", "mutation gardée : version $v", "${nomMutation(essai)} n'est plus écrit · $resume", false)
     } else {
         val refusees = ((p.getString("evoRefus_$k", "") ?: "").split("§").filter { it.isNotBlank() } + essai).toSet()
         ed.putString("evoRefus_$k", refusees.joinToString("§"))
-        noterJournal("Évolution du pack", "mutation annulée", "« $essai » de nouveau écrit · $resume", false)
+        noterJournal("Évolution du pack", "mutation annulée", "${nomMutation(essai)} de nouveau écrit · $resume", false)
     }
     ed.apply()
 }
@@ -143,7 +154,7 @@ internal fun MainActivity.revenirVersionPrecedente() {
     p.edit().putString("evoCoupes_$k", coupes.joinToString("§")).putInt("evoVersion_$k", (dernier[1].toIntOrNull() ?: 2) - 1)
         .putString("evoHist_$k", hist.dropLast(1).joinToString("¤"))
         .putString("evoRefus_$k", (((p.getString("evoRefus_$k", "") ?: "").split("§").filter { it.isNotBlank() }) + dernier[2]).toSet().joinToString("§")).apply()
-    noterJournal("Évolution du pack", "retour à la version ${(dernier[1].toIntOrNull() ?: 2) - 1}", "« ${dernier[2]} » de nouveau écrit", false)
+    noterJournal("Évolution du pack", "retour à la version ${(dernier[1].toIntOrNull() ?: 2) - 1}", "${nomMutation(dernier[2])} de nouveau écrit", false)
     toast("Retour à la version ${(dernier[1].toIntOrNull() ?: 2) - 1}")
 }
 
@@ -152,12 +163,12 @@ internal fun MainActivity.texteEvolution(): String {
     val refus = (p.getString("evoRefus_$k", "") ?: "").split("§").filter { it.isNotBlank() }.toSet()
     val l = ArrayList<String>()
     l.add("Évolution du pack ($k) : ${if (evolutionActive()) "active" else "coupée (mutations seulement listées)"} · version ${p.getInt("evoVersion_$k", 1)}")
-    essaiEnCours()?.let { l.add("  Essai en cours : ne plus écrire « $it »") }
-    val coupes = declencheursCoupes(); if (coupes.isNotEmpty()) l.add("  Plus écrits (mutations gardées) : ${coupes.joinToString(", ") { "« $it »" }}")
+    essaiEnCours()?.let { l.add("  Essai en cours : ne plus écrire ${nomMutation(it)}") }
+    val coupes = declencheursCoupes(); if (coupes.isNotEmpty()) l.add("  Plus écrits (mutations gardées) : ${coupes.joinToString(", ") { nomMutation(it) }}")
     val m = mutationsPossibles(stats(), coupes + refus)
-    l.add(if (m.isEmpty()) "  Mutations possibles : aucune pour l'instant" else "  Mutations possibles :\n" + m.joinToString("\n") { (r, c) -> "    ne plus écrire « $r » : ${c[1]} écritures sur ${c[0]} remplacées sans que le stick droit ait servi" })
+    l.add(if (m.isEmpty()) "  Mutations possibles : aucune pour l'instant" else "  Mutations possibles :\n" + m.joinToString("\n") { (r, c) -> "    ne plus écrire ${nomMutation(r)} : ${c[1]} écritures sur ${c[0]} remplacées sans que le stick droit ait servi" })
     val autres = stats().entries.filter { (r, c) -> r !in coupes && declencheurCoupable(r) && c[0] >= EVO_MIN_ECRITURES && (r in refus || c[1] * 100 < c[0] * EVO_GASPI_PCT) }
-    if (autres.isNotEmpty()) l.add("  Déclencheurs utiles : " + autres.joinToString(" · ") { (r, c) -> "« $r » ${100 - c[1] * 100 / c[0]} % servis" + if (r in refus) " (mutation déjà refusée)" else "" })
-    (p.getString("evoHist_$k", "") ?: "").split("¤").filter { it.isNotBlank() }.forEach { h -> val x = h.split("|"); if (x.size >= 4) l.add("  Version ${x[1]} : « ${x[2]} » n'est plus écrit · ${x[3]}") }
+    if (autres.isNotEmpty()) l.add("  Déclencheurs utiles : " + autres.joinToString(" · ") { (r, c) -> "${nomMutation(r)} ${100 - c[1] * 100 / c[0]} % servis" + if (r in refus) " (mutation déjà refusée)" else "" })
+    (p.getString("evoHist_$k", "") ?: "").split("¤").filter { it.isNotBlank() }.forEach { h -> val x = h.split("|"); if (x.size >= 4) l.add("  Version ${x[1]} : ${nomMutation(x[2])} n'est plus écrit · ${x[3]}") }
     return l.joinToString("\n")
 }

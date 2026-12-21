@@ -659,3 +659,15 @@ class Version550Test {
         assertEquals(1, Techniques.confusion[1][1])
     }
 }
+
+class Version551Test {
+    @Test
+    fun reseau4EtMutationParRegle() {
+        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
+        assertEquals(0.34995f, probaTirTot(x, POIDS_TIR_TOT_4), 1e-4f)
+        assertEquals(0.95f, TIR_TOT_SEUIL, 0f)
+        assertTrue(declencheurCoupable("règle:nba2k26:tir_ultraprecis__fin"))
+        assertEquals("la règle « tir_ultraprecis » par un déclencheur secondaire", nomMutation("règle:nba2k26:tir_ultraprecis__fin"))
+        assertEquals("« stick droit revenu au centre »", nomMutation("stick droit revenu au centre"))
+    }
+}

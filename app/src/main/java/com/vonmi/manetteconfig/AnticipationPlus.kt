@@ -379,7 +379,7 @@ internal fun MainActivity.effacerApprentissageAnticipation() {
         k.startsWith("antDJ_") || k.startsWith("antDirG") || k.startsWith("antFond") || k.startsWith("antSejour_") || k.startsWith("avance") || k.startsWith("carte_") || k.startsWith("antArmeH_") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
     ed.apply()
     viderCartes()   // 3.537
-    ed.remove("tirTotPoids2").remove("tirTotPoids3").apply(); TirTot.poids = null   // 3.546 : le réseau repart de ses poids appris sur vos enregistrements
+    ed.remove("tirTotPoids2").remove("tirTotPoids3").remove("tirTotPoids4").apply(); TirTot.poids = null   // 3.546 : le réseau repart de ses poids appris sur vos enregistrements
 }
 
 
