@@ -128,7 +128,7 @@ internal fun MainActivity.tirPrioritaireActif(): Boolean = getSharedPreferences(
 
 /** 3.558 : seulement quand la règle « à fond » du stick droit est un tir (NBA : tir_…) ; dans FC 24, « deux sticks » est un geste (roulette crochet) qui se fait stick droit tenu. */
 internal fun regleEstUnTir(regle: String?): Boolean = regle?.substringAfter(":")?.startsWith("tir_") == true
-internal fun MainActivity.fondEstUnTir(): Boolean = regleEstUnTir(directionPendantFond(1) ?: getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_1", null))
+internal fun MainActivity.fondEstUnTir(): Boolean = regleEstUnTir(directionPendantFond(1) ?: regleFondTir(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1))
 
 internal fun MainActivity.texteTirPrioritaire(): String =
     "Tir maintenu prioritaire : ${if (!tirPrioritaireActif()) "coupé" else "actif"} · ${TirPrioritaire.reportes} règles « deux sticks poussés » reportées à la fin du tir"

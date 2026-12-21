@@ -95,5 +95,5 @@ internal fun MainActivity.directionDabord(): Boolean = !modePrudent() && getShar
 internal fun MainActivity.directionPendantFond(st: Int): String? {
     if (st != 1 || !directionDabord()) return null
     val d = secteurCourant[st].takeIf { it in 0..3 } ?: return null
-    return getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sDir_${scufProfile}_${d}_$st", null)
+    return regleDirectionTir(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, d, st)
 }

@@ -784,3 +784,31 @@ class Version571Test {
         assertFalse(essaiGarde(68L, 60L, 1, 10, 5L)); assertFalse(essaiGarde(68L, 65L, 0, 10, 5L)); assertFalse(essaiGarde(68L, 50L, 0, 6, 5L)); assertFalse(essaiGarde(null, 50L, 0, 10, 5L))
     }
 }
+
+class Version572Test {
+    @Test
+    fun gachettesEnCourseCourte() {
+        val r2 = EchelleGachette()
+        assertEquals(0f, r2.valeur(0), 0f); assertEquals(0f, r2.valeur(4), 0f)   // frôlement : rien
+        assertEquals(1f, r2.valeur(14), 0f); assertEquals(0f, r2.valeur(0), 0f); assertEquals(1, r2.appuis)
+        assertEquals(0.5f, r2.valeur(7), 1e-4f)
+        // passage en course longue, puis retour en course courte : l'échelle suit après 30 appuis
+        val g = EchelleGachette(); g.valeur(255); g.valeur(0)
+        assertEquals(0.5f, g.valeur(127), 0.01f); g.valeur(0)
+        repeat(30) { g.valeur(14); g.valeur(0) }
+        assertEquals(1f, g.valeur(14), 0f)
+    }
+
+    @Test
+    fun packComplet() {
+        assertTrue(finitionVoulue(false, true)); assertFalse(finitionVoulue(true, true)); assertFalse(finitionVoulue(false, false)); assertFalse(finitionVoulue(true, false))
+        val s = TIRS_PAR_DECLENCHEUR_PACK.getValue(PACK_COMPLET); val m = TIRS_PAR_DECLENCHEUR_PACK.getValue("nbameneur"); val f = TIRS_PAR_DECLENCHEUR_PACK.getValue("nbafinisseur")
+        val cles = TIRS_PAR_DECLENCHEUR.map { it.first }
+        // Finisseur : mêmes directions et même tir à fond que son pack ; R2 tenue aussi
+        for ((c, t) in FINITIONS_R2) assertEquals(c, f[cles.indexOf(c.replace("R2_", "_"))], t)
+        for (c in listOf("sTient_PR_1", "sLong_PR_1")) assertEquals(c, f[cles.indexOf(c)], s[cles.indexOf(c)])
+        for (c in listOf("sCoup2_PR", "sRot_PR_0", "sRot_PR_1", "sRot_PR_2", "sRot_PR_3")) assertEquals(c, m[cles.indexOf(c)], s[cles.indexOf(c)])
+        for ((c, t) in FINITIONS_R2 + ROTATIONS_L2_SHOOTEUR) { val id = if (t.startsWith("tir_")) "${t}__fin" else t
+            assertTrue("$c $id", REGLAGES_STICKS.any { it.jeu == "nba2k26" && it.side == 1 && it.id == id }) }
+    }
+}

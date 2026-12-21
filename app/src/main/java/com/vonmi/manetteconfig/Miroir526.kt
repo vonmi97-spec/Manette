@@ -118,7 +118,7 @@ internal fun MainActivity.noterRegleFond(regle: String) {
 /** Règles « à fond » possibles du stick droit dans ce profil : celle du pack et, avec « direction d'abord », celles des directions. */
 internal fun MainActivity.reglesFondPossibles(src: Int): Set<String> {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    val toutes = (listOfNotNull(p.getString("sFond_${src}_1", null)) + if (directionDabord()) (0..3).mapNotNull { p.getString("sDir_${src}_${it}_1", null) } else emptyList()).toSet()
+    val toutes = (listOfNotNull(p.getString("sFond_${src}_1", null), p.getString("sFondR2_${src}_1", null)) + if (directionDabord()) (0..3).flatMap { listOfNotNull(p.getString("sDir_${src}_${it}_1", null), p.getString("sDirR2_${src}_${it}_1", null)) } else emptyList()).toSet()
     // 3.547 : une règle déjà en place au repos (stick gauche relâché ou poussé) ne demande pas d'écriture : le miroir n'a rien à y gagner
     val base = listOfNotNull(p.getString("sRepos_${src}_1", null), p.getString("sPousse_${src}_1", null), p.getString("sRelache_${src}_0_1", null), p.getString("sRelache_${src}_1_1", null)).toSet()
     return if (toutes.size > 1) toutes - base else toutes
@@ -241,7 +241,7 @@ internal fun MainActivity.miroirPourFond(): Boolean = miroirFondAutorise() && mi
 
 internal fun MainActivity.miroirPourFondDe(m: EtatMiroir): Boolean =
     m.pret && !miroirActif() && m.source == scufProfile && scufActive == m.source &&
-        m.coup?.substringBefore("|").let { r -> r != null && (directionPendantFond(1) ?: getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_1", null)) == r && signatureFond(scufProfile, r) == m.coup }
+        m.coup?.substringBefore("|").let { r -> r != null && (directionPendantFond(1) ?: regleFondTir(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)) == r && signatureFond(scufProfile, r) == m.coup }
 
 internal fun MainActivity.basculerMiroir(m: EtatMiroir = Miroir): Boolean {
     val slot = m.slot ?: return false
@@ -273,7 +273,7 @@ internal fun MainActivity.retourMiroir(raison: String, m: EtatMiroir = Miroir) {
 
 internal fun MainActivity.ecrireReglesFond(raison: String) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    (directionPendantFond(1) ?: p.getString("sFond_${pr}_1", null))?.let { demanderStick(1, it, raison) }
+    (directionPendantFond(1) ?: regleFondTir(p, pr, 1))?.let { demanderStick(1, it, raison) }
     for (c in 0..1) p.getString("gFond_${pr}_1_$c", null)?.let { demanderAction(c, it, raison) }
     if (autreStickPousse[1]) p.getString("sPousse_${pr}_0", null)?.let { demanderStick(0, it, raison) }   // 3.547
 }

@@ -134,7 +134,7 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
         r2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PRO), autre = ga("accelmax", 2, Curve.XBOX_INSTANT))),
-    PackCree("nba2k26", "nbashooteur", "Shooteur",
+    PackCree("nba2k26", "nbashooteur", "Shooteur complet",
         sg = StickCree(st(EQUI, Curve.HYB_DRIBBLE), autre = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(TIR_INFINI),
         l2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE)),

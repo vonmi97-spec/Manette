@@ -140,7 +140,7 @@ internal fun MainActivity.cerveauDecider(x: FloatArray): Float {
 /** Règle du tir dans la direction prévue. */
 private fun MainActivity.regleDirection(d: Int): String? {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    return (if (directionDabord()) p.getString("sDir_${pr}_${d}_1", null) else null) ?: p.getString("sFond_${pr}_1", null)
+    return (if (directionDabord()) regleDirectionTir(p, pr, d, 1) else null) ?: regleFondTir(p, pr, 1)
 }
 
 /** Tir décidé tôt : si un profil prêt porte déjà la règle de la direction prévue, la manette bascule dessus tout de suite. */

@@ -26,7 +26,7 @@ internal fun MainActivity.coachObserver(rx: Float, ry: Float) {
     if (a >= 0.95f) {
         if (C.hautDebut == 0L) { C.hautDebut = now; C.hautFin = 0L; C.angDebut = ang; C.angMin = 0f; C.angMax = 0f; C.regle = null }
         if (C.hautFin == 0L) { val d = ecartAngleCoach(ang, C.angDebut); if (d < C.angMin) C.angMin = d; if (d > C.angMax) C.angMax = d }
-        if (C.regle == null && stickAFond[1]) C.regle = directionPendantFond(1) ?: getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_1", null) ?: "?"
+        if (C.regle == null && stickAFond[1]) C.regle = directionPendantFond(1) ?: regleFondTir(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1) ?: "?"
     } else if (C.hautDebut != 0L) {
         if (C.hautFin == 0L) C.hautFin = now
         if (a < 0.2f) {

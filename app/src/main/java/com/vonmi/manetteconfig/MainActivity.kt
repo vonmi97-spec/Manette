@@ -274,6 +274,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 liveL?.set(v(0), v(1), v(2), v(3), 0)
                 liveR?.set(v(4), v(5), v(6), v(7), 0)
                 stickX[0] = v(0); stickY[0] = v(1); stickX[1] = v(4); stickY[1] = v(5)
+                suiviFinition()   // 3.572
                 enregistrerEchantillon(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.540 : rejeu
                 tirTotObserver(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.545 : tir maintenu reconnu tôt
                 coachObserver(v(4), v(5))   // 3.547 : coach de tir
@@ -285,9 +286,9 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             7 -> if (payload.size >= 6) {
                 val b = IntArray(4) { payload[2 + it].toInt() and 0xFF }
                 for (i in 0..3) if (b[i] > trigMax[i]) trigMax[i] = b[i]
-                // Suivi tenue / lâchée : position réelle de chaque gâchette (octets 0 et 2), échelle connue une fois enfoncée à fond (au moins 20)
-                gachetteVal[0] = if (trigMax[0] >= 20) b[0].toFloat() / trigMax[0] else 0f
-                gachetteVal[1] = if (trigMax[2] >= 20) b[2].toFloat() / trigMax[2] else 0f
+                // Suivi tenue / lâchée : position réelle de chaque gâchette (octets 0 et 2), échelle d'après les appuis récents
+                gachetteVal[0] = echellesGachettes[0].valeur(b[0])   // 3.572 : course courte
+                gachetteVal[1] = echellesGachettes[1].valeur(b[2])
                 dernierSignal = System.currentTimeMillis()
                 suiviGachettes(); suiviSousPack(); majInfoSuivi()
                 if (liveT.size != 2) return

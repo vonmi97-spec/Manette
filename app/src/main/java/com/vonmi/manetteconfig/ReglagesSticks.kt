@@ -197,6 +197,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
             // 3.488 : les techniques de dribble, de triple menace et de poste (nba_…) n'ont pas de variante « __fin » : seuls les tirs la prennent
             for (i in TIRS_PAR_DECLENCHEUR.indices) { val t = techs.getOrNull(i) ?: TIRS_PAR_DECLENCHEUR[i].second
                 ed.putString("${TIRS_PAR_DECLENCHEUR[i].first.replace("PR", pr.toString())}_$side", "nba2k26:$t${if (t.startsWith("tir_")) suffixe else ""}") }
+            if (pk == PACK_COMPLET) for ((cle, t) in FINITIONS_R2 + ROTATIONS_L2_SHOOTEUR) ed.putString("${cle.replace("PR", pr.toString())}_$side", "nba2k26:$t${if (t.startsWith("tir_")) suffixe else ""}")   // 3.572
         }
     // NBA 2K26, stick gauche (3.488) : les techniques du pack quand L2 (poste / intensité défensive) ou R2 (sprint) est tenue, et L2 + R2
     if (jeuId == "nba2k26" && side == 0 && reglage?.id?.startsWith("c_") == true)
@@ -342,7 +343,7 @@ internal val GESTES_PAR_DECLENCHEUR = listOf(
 /** Stick gauche de 2K26 par pack (3.488) : L2 tenue (poste / intensité défensive), R2 tenue (sprint), L2 + R2 ; « PR » = profil, le stick est ajouté. */
 internal val GAUCHE_PAR_PACK_2K26: Map<String, List<Pair<String, String>>> = mapOf(
     "nbameneur" to listOf("sTient_PR_0" to "nba_repousser", "sTient_PR_1" to "nba_sprint", "sDeux_PR" to "nba_protectionrapide"),
-    "nbashooteur" to listOf("sTient_PR_0" to "nba_entrerposte", "sTient_PR_1" to "nba_demarquer", "sDeux_PR" to "nba_petitspas"),
+    "nbashooteur" to listOf("sTient_PR_0" to "nba_entrerposte", "sTient_PR_1" to "nba_sprint", "sDeux_PR" to "nba_petitspas"),
     "nbafinisseur" to listOf("sTient_PR_0" to "nba_lutteposte", "sTient_PR_1" to "nba_sprint", "sDeux_PR" to "nba_eurostepdir"),
     "nbashooteurfeinte" to listOf("sTient_PR_0" to "nba_repousser", "sTient_PR_1" to "nba_sprint", "sDeux_PR" to "nba_petitspas")
 )
@@ -357,10 +358,11 @@ internal val TIRS_PAR_DECLENCHEUR_PACK: Map<String, List<String>> = mapOf(
     // puis stick droit vers le haut, le bas, la gauche, la droite, coup rapide, L2 tenue longtemps, R2 tenue longtemps,
     // coup rapide vers le haut, le bas, la gauche, la droite, double coup rapide, puis en diagonale ↖ ↗ ↙ ↘ (3.465),
     // puis quart de tour horaire, antihoraire, demi-tour horaire, antihoraire (3.466)
-    "nbashooteur" to listOf("tir_fadeposte", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_coindecoupe", "tir_suspension", "tir_logo",
-        "tir_fadeaway", "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_rapide", "tir_lob", "tir_logo",
-        "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "nba_stepbackcross", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis",
-        "tir_ultraprecis", "nba_stepback", "nba_tmstepback", "tir_arcencielplus", "tir_arcenciel"),
+    // 3.572 : Shooteur complet : R2 tenue = Finisseur (dunk), double coup et rotations = Meneur ; voir Complet572.kt
+    "nbashooteur" to listOf("tir_fadeposte", "tir_suspension", "tir_dunk", "tir_suspension", "tir_stepback", "tir_coindecoupe", "tir_suspension", "tir_logo",
+        "tir_fadeaway", "tir_hopshot", "tir_suspension", "tir_stepback", "tir_fadeaway", "tir_rapide", "tir_lob", "tir_dunkelabore",
+        "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis", "nba_combobreakdown", "tir_ultraprecis", "tir_ultraprecis", "tir_ultraprecis",
+        "tir_ultraprecis", "nba_renverse", "nba_semirenverse", "tir_arcencielplus", "tir_arcenciel"),
     // Shooteur + feintes : feinte de tir quand L2 est tenue, jab step et hésitation sur les gestes du stick, double feinte au double coup rapide
     "nbashooteurfeinte" to listOf("tir_pumpfake", "tir_suspension", "tir_pullup", "tir_suspension", "tir_stepback", "tir_jabstep", "tir_apresspasse", "tir_logo",
         "tir_hesitation", "tir_hopshot", "tir_suspension", "tir_jabstep", "tir_stepthrough", "tir_pumpfake", "tir_lob", "nba_hesitationdeg",

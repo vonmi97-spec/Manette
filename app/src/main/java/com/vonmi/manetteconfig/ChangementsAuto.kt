@@ -202,7 +202,7 @@ internal fun MainActivity.suiviDirections(x: FloatArray, y: FloatArray) {
         val avant = stickDirection[st]
         stickDirection[st] = d
         val nom = if (st == 0) "gauche" else "droit"
-        val regle = if (d >= 0) prefs.getString("sDir_${pr}_${d}_$st", null) else null
+        val regle = if (d >= 0) regleDirectionTir(prefs, pr, d, st) else null
         val avaitRegle = avant >= 0 && prefs.contains("sDir_${pr}_${avant}_$st")
         if (regle != null) demanderStick(st, regle, "stick $nom ${DIRECTIONS[d]}")
         else if (avaitRegle) retourStick(st)?.let { demanderStick(st, it, if (d < 0) "stick $nom revenu au centre" else "stick $nom ${DIRECTIONS[d]}") }
@@ -755,7 +755,8 @@ private fun MainActivity.gachetteLachee(s: Int) {
 
 /** Retire les règles ajoutées en 3.434 d'un stick. */
 internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: Int, side: Int): android.content.SharedPreferences.Editor {
-    for (d in 0..3) remove("sDir_${pr}_${d}_$side")
+    for (d in 0..3) { remove("sDir_${pr}_${d}_$side"); remove("sDirR2_${pr}_${d}_$side") }
+    remove("sFondR2_${pr}_$side")   // 3.572
     for (d in 0..7) remove("sCoupDir_${pr}_${d}_$side")
     for (k in 0..3) { remove("sRot_${pr}_${k}_$side"); remove("sRotL2_${pr}_${k}_$side") }
     for (src in 0..1) remove("sLong_${pr}_${src}_$side")
@@ -817,7 +818,7 @@ private fun MainActivity.envoyerReglesTenue(s: Int) {
     val habitude = habitudeGachettePrete(s)
     // 3.524 : tenue longue habituelle : la règle « tenue longtemps » du stick droit part dès l'appui
     val longueDirecte = if (!habitude && tenueLongueHabituelle(s)) prefs.getString("sLong_${pr}_${s}_1", null) else null
-    for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { if (!(st == 1 && (habitude || longueDirecte != null))) demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
+    for (st in 0..1) prefs.getString("sTient_${pr}_${s}_$st", null)?.let { if (!(st == 1 && (habitude || longueDirecte != null)) && !reporterR2(s, st)) demanderStick(st, it, "tenue de ${if (s == 0) "L2" else "R2"}") }
     longueDirecte?.let { demanderStick(1, it, "tenue de ${if (s == 0) "L2" else "R2"} (tenue longue habituelle)") }
     predireHabitude(s)
     planifierArmement()   // 3.506 : armement avec L2 tenue
@@ -851,7 +852,7 @@ private fun MainActivity.suiviGachettesSeules() {
             if (reglesTenueEnvoyees[s]) {
                 prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, gachetteGardee(1 - s) ?: it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
                 // 3.512 : stick droit au repos : directement le coup armé (même objectif), sans passer par la règle puis l'armement
-                for (st in 0..1) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> val r = regleEncoreTenue(st) ?: rel; val arme = if (st == 1) armementSur(r) else null
+                for (st in 0..1) if (!reporterR2(s, st)) prefs.getString("sRelache_${pr}_${s}_$st", null)?.let { rel -> val r = regleEncoreTenue(st) ?: rel; val arme = if (st == 1) armementSur(r) else null
                     demanderStick(st, arme ?: r, "relâchement de ${if (s == 0) "L2" else "R2"}${if (arme != null) " (coup armé)" else ""}") }
                 planifierArmement()
             }
@@ -868,12 +869,12 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
     for (source in ordreSources(prefs, "ordreStick", SOURCES_STICK.map { it.first })) {
         val r = when (source) {
             // 3.532 : plus « à fond » une fois le stick revenu près du centre ; direction d'abord pendant le tir maintenu (stick droit)
-            "fond" -> if (stickAFond[st] && stickAmplitude[st] > 0.5f) (directionPendantFond(st) ?: prefs.getString("sFond_${pr}_$st", null)) else null
+            "fond" -> if (stickAFond[st] && stickAmplitude[st] > 0.5f) (directionPendantFond(st) ?: regleFondTir(prefs, pr, st)) else null
             "coup" -> if (coupActif[st] && !coupParBord[st]) regleCoup(prefs, pr, st) else null
             "croise" -> if (coupCroise[st]) prefs.getString("sCoupAutre_${pr}_$st", null) else null
             "apresTir" -> if (apresTirActif[st]) prefs.getString("sApresTir_${pr}_$st", null) else null
             "stable" -> if (stableActif[st]) prefs.getString("sStable_${pr}_$st", null) else null
-            "direction" -> if (stickDirection[st] >= 0) prefs.getString("sDir_${pr}_${stickDirection[st]}_$st", null) else null
+            "direction" -> if (stickDirection[st] >= 0) regleDirectionTir(prefs, pr, stickDirection[st], st) else null
             "longue" -> (0..1).firstNotNullOfOrNull { src -> if (gachetteLongue[src]) prefs.getString("sLong_${pr}_${src}_$st", null) else null }
             "deux" -> if (gachetteTenue[0] && gachetteTenue[1]) prefs.getString("sDeux_${pr}_$st", null) else null
             "deuxSticks" -> if (deuxSticksPousses) prefs.getString("sDeuxSticks_${pr}_$st", null) else null
@@ -939,16 +940,17 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic
+            if (s == 1 && Finition.tir) Finition.tirs++   // 3.572
             if (parReseau && aUnCoupRapide(prefs, pr, 1)) { val gain = delaiFond() - (maintenant - fondDepuis[s]); noterGainTirTot(gain); noterJournal("Réseau", "tir maintenu reconnu tôt", "règle « à fond » $gain ms avant le délai appris", false) }
             if (s == 1) noterEvenement("TIR" + (secteurCourant[1].takeIf { it in 0..3 }?.toString() ?: ""))   // 3.535
             // 3.541 : double miroir : bascule sur le profil qui porte déjà les règles « à fond » au lieu de les écrire
-            val regleTir = if (s == 1) (directionPendantFond(1) ?: prefs.getString("sFond_${pr}_1", null)) else null   // 3.555 : pour l'Oracle
+            val regleTir = if (s == 1) (directionPendantFond(1) ?: regleFondTir(prefs, pr, 1)) else null   // 3.555 : pour l'Oracle
             if (s == 1 && cerveauDejaBascule(regleTir)) { ++jetonGachetteStickPublic[1]; val m = miroirFondActif(); noterJournal("Stick droit", "stick droit à fond", "déjà sur le profil ${((m?.slot) ?: 0) + 1} grâce à l'IA : rien écrit", true); noterTirOracle(regleTir, if (m === MiroirFond) "fond" else "oracle") }   // 3.560
             else if (s == 1 && miroirPourFond() && basculerMiroir(MiroirFond)) { ++jetonGachetteStickPublic[1]; noterJournal("Stick droit", "stick droit à fond", "miroir « à fond » : profil ${(MiroirFond.slot ?: 0) + 1}", true); noterTirOracle(regleTir, "fond") }
             else if (s == 1 && miroirPourOracle() && basculerMiroir(MiroirOracle)) { ++jetonGachetteStickPublic[1]; noterJournal("Oracle", "tir prévu", "bascule sur le profil ${(MiroirOracle.slot ?: 0) + 1} (${nomCourt(regleTir ?: "")}) : rien écrit", true); noterTirOracle(regleTir, "oracle") }
             else {
             if (s == 1) noterTirOracle(regleTir, "autre")
-            (directionPendantFond(s) ?: prefs.getString("sFond_${pr}_$s", null))?.let { if (s == 1 && !modePrudent()) passeDroit = true; if (s == 1) noterRegleFond(it); demanderStick(s, it, "stick $nom à fond") }
+            (directionPendantFond(s) ?: regleFondTir(prefs, pr, s))?.let { if (s == 1 && !modePrudent()) passeDroit = true; if (s == 1) noterRegleFond(it); demanderStick(s, it, "stick $nom à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
             }
         }
@@ -1034,7 +1036,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
         autreStickPousse[src] = !autreStickPousse[src]
         noterEvenement(if (src == 0) (if (autreStickPousse[src]) "SGp" else "SGr") else (if (autreStickPousse[src]) "SDp" else "SDr"))   // 3.535
         if (autreStickPousse[src]) {
-            sticksPlusTard(src, attente) { if (!(cible == 1 && coupEnCours())) prefs.getString("sPousse_${pr}_$cible", null)?.let { r -> val arme = if (cible == 1) armementSur(r) else null; demanderStick(cible, arme ?: r, if (arme != null) "armement : coup rapide prêt (stick $nom poussé)" else "stick $nom poussé") } }
+            sticksPlusTard(src, attente) { if (!(cible == 1 && coupEnCours())) prefs.getString("sPousse_${pr}_$cible", null)?.let { po -> val r = (if (cible == 1 && Finition.tir) regleEncoreTenue(1) else null) ?: po; val arme = if (cible == 1) armementSur(r) else null; demanderStick(cible, arme ?: r, if (arme != null) "armement : coup rapide prêt (stick $nom poussé)" else "stick $nom poussé") } }
             if (src == 0) predireDeplacement()
             gachettesPlusTard(src, estF1()) { for (c in 0..1) prefs.getString("gPousse_${pr}_${src}_$c", null)?.let { if (!(gachetteTenue[1 - c] && prefs.contains("tient_${pr}_${1 - c}"))) demanderAction(c, gachetteGardee(c) ?: it, "stick $nom poussé") } }
         } else {
