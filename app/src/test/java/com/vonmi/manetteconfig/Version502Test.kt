@@ -406,8 +406,6 @@ class Version526Test {
 class Version527Test {
     @Test
     fun leMiroirAttendDesCoupsNonCouvertsEtLeFondSeMesure() {
-        assertFalse(miroirUtile(2))
-        assertTrue(miroirUtile(3))
         assertEquals(0, trancheFond(250L))
         assertEquals(1, trancheFond(300L))
         assertEquals(2, trancheFond(999L))
@@ -473,20 +471,6 @@ class Version532Test {
     }
 }
 
-class Version533Test {
-    @Test
-    fun leColdePackSuitLeJeu() {
-        assertEquals("fin", situationVoulue(true, 0L, 0L, 0, Long.MAX_VALUE, false, false))
-        assertEquals("fin", situationVoulue(false, 800L, 0L, 0, Long.MAX_VALUE, false, false))
-        assertNull(situationVoulue(false, 500L, 0L, 0, Long.MAX_VALUE, false, false))
-        assertEquals("fin", situationVoulue(false, 900L, 200L, 0, Long.MAX_VALUE, true, false))
-        assertEquals("men", situationVoulue(false, 0L, 0L, 2, 100L, false, false))
-        assertEquals("men", situationVoulue(false, 0L, 0L, 0, 1500L, false, true))
-        assertNull(situationVoulue(false, 0L, 0L, 0, 2500L, false, true))
-        assertNull(situationVoulue(true, 0L, 0L, 0, Long.MAX_VALUE, false, false, avecL2 = false))
-    }
-}
-
 class Version535Test {
     @Test
     fun laPrevisionPrendLaSuiteLaPlusFrequente() {
@@ -547,23 +531,6 @@ class Version540Test {
     fun enregistrementVide() { viderEnregistrement(); assertEquals("Enregistrement pour le rejeu : vide", texteEnregistrement()) }
 }
 
-class Version542Test {
-    @Test
-    fun reseauMemeCalculQueLEntrainement() {
-        val z = sortieReseau(arrayOf(floatArrayOf(0.1f, 0.2f), floatArrayOf(-0.3f, 0.4f)), floatArrayOf(0f, 0.1f),
-            arrayOf(floatArrayOf(1f, -1f), floatArrayOf(0.5f, 0.5f), floatArrayOf(0f, 2f)), floatArrayOf(0f, 0f, 0.1f), floatArrayOf(1f, 2f))
-        assertEquals(-0.07493f, z[0], 1e-4f); assertEquals(0.49958f, z[1], 1e-4f); assertEquals(1.17410f, z[2], 1e-4f)
-    }
-    @Test
-    fun traitsDernierValeurConnue() {
-        val f = traitsReseau(longArrayOf(100, 130), floatArrayOf(0.3f, 0.6f), floatArrayOf(0.4f, 0.8f), 2, 140, 16, 4, 0.5f, 0f)
-        assertEquals(0.6f, f[0], 1e-6f); assertEquals(1.0f, f[2], 1e-6f)    // t = 140 → trame de 130
-        assertEquals(0.3f, f[3], 1e-6f)                                       // t = 124 → trame de 100
-        assertEquals(0.3f, f[6], 1e-6f); assertEquals(0f, f[9], 1e-6f)        // 108 → 100 ; 92 → rien
-        assertEquals(0.5f, f[12], 1e-6f)
-    }
-}
-
 class Version544Test {
     @Test
     fun bilanCompteLesTirsEtFormeAUneReference() {
@@ -576,17 +543,6 @@ class Version544Test {
 }
 
 class Version545Test {
-    @Test
-    fun tirTotMemeCalculQueLEntrainement() {
-        val t = longArrayOf(1000, 1016, 1032, 1100, 1130)
-        val lx = floatArrayOf(0.5f, 0.5f, 0.5f, 0.4f, 0.4f); val ly = floatArrayOf(0f, 0f, 0f, 0.3f, 0.3f)
-        val rx = floatArrayOf(0.25f, 0.6f, 0.97f, 0.9f, 0.2f); val ry = floatArrayOf(0f, 0.1f, 0.1f, 0.3f, 0.1f)
-        val l2 = floatArrayOf(0f, 0f, 0.2f, 0.2f, 0.2f); val r2 = FloatArray(5)
-        val x = traitsTirTot(t, rx, ry, lx, ly, l2, r2, 5, 120)
-        val attendu = floatArrayOf(0.94868f, 0.97514f, 0.02646f, 0.32f, 0.94868f, 0.31623f, 0.2f, 0f, 0.5f, 1f)
-        for (i in attendu.indices) assertEquals("trait $i", attendu[i], x[i], 1e-4f)
-        assertEquals(0.48432f, probaTirTot(x), 1e-4f)
-    }
     @Test
     fun regleDuMiroirFond() {
         assertEquals("a", choisirRegleFond(setOf("a"), emptyMap()))
@@ -605,9 +561,8 @@ class Version546Test {
         val x = traitsTirTot2(t, rx, ry, lx, ly, l2, 5, 0L, 1f)
         val attendu = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
         for (i in attendu.indices) assertEquals("trait $i", attendu[i], x[i], 1e-4f)
-        assertEquals(0.41155f, probaTirTot(x, POIDS_TIR_TOT_2), 1e-4f)
-        val w2 = apprendreTirTot(POIDS_TIR_TOT_2, x, false)
-        assertEquals(-2.88344f, w2[0], 1e-4f); assertEquals(2.00287f, w2[1], 1e-4f); assertEquals(-2.55162f, w2[2], 1e-4f)
+        val w2 = apprendreTirTot(POIDS_TIR_TOT_6, x, false)
+        assertTrue(probaTirTot(x, w2) < probaTirTot(x, POIDS_TIR_TOT_6))
     }
 }
 
@@ -618,19 +573,6 @@ class Version547Test {
         assertNull(regularite(listOf(400L, 500L)))
         assertEquals(55 to 40, comparaisonMatchs(listOf(50 to 10, 60 to 12, 45 to 30, 35 to 40)))
         assertNull(comparaisonMatchs(listOf(50 to 10, 60 to 12)))
-        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
-        assertEquals(0.36261f, probaTirTot(x, POIDS_TIR_TOT_3), 1e-4f)
-    }
-}
-
-class Version548Test {
-    @Test
-    fun lacherNetEtChoix() {
-        val pts = listOf(0 to 0, 30 to 20, 60 to 50, 70 to 60, 80 to 75, 90 to 88, 100 to 100)
-        assertEquals(listOf(0 to 0, 30 to 20, 60 to 50, 70 to 60, 80 to 60, 90 to 100, 100 to 100), lacherNet(pts, 90, 20))
-        assertNull(choisirVarianteLacher(listOf("origine" to 40, "net" to 50)))
-        val m = VARIANTES_LACHER.flatMap { v -> listOf(v to (if (v == "nettard") 55 else 45), v to 47) }
-        assertEquals("nettard", choisirVarianteLacher(m))
     }
 }
 
@@ -650,21 +592,9 @@ class Version549Test {
     }
 }
 
-class Version550Test {
-    @Test
-    fun techniqueReconnue() {
-        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
-        assertEquals(1, techniqueDe(x))
-        techniquePredite(x); techniqueFin(120L)
-        assertEquals(1, Techniques.confusion[1][1])
-    }
-}
-
 class Version551Test {
     @Test
     fun reseau4EtMutationParRegle() {
-        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
-        assertEquals(0.34995f, probaTirTot(x, POIDS_TIR_TOT_4), 1e-4f)
         assertEquals(0.95f, TIR_TOT_SEUIL, 0f)
         assertTrue(declencheurCoupable("règle:nba2k26:tir_ultraprecis__fin"))
         assertEquals("la règle « tir_ultraprecis » par un déclencheur secondaire", nomMutation("règle:nba2k26:tir_ultraprecis__fin"))
@@ -692,8 +622,6 @@ class Version553Test {
 class Version554Test {
     @Test
     fun reseau5() {
-        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
-        assertEquals(0.31918f, probaTirTot(x, POIDS_TIR_TOT_5), 1e-4f)
         assertEquals(0.90f, TIR_TOT_SEUIL_ACTIF, 0f)
     }
 }

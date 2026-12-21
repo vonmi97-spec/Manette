@@ -71,7 +71,7 @@ internal fun MainActivity.miroirPourOracle(): Boolean = oracleAutorise() && miro
 internal fun MainActivity.construireMiroirOracle() {
     val m = MiroirOracle
     if (IaFigee.active || !oracleAutorise() || m.slot != null || !scuf.ready || bancActif || prechauffeEnCours) return
-    if (Miroir.slot != null) { m.etat = "en attente : le miroir du coup utilise le dernier profil libre"; return }
+    if (Miroir.slot != null) { m.etat = "en attente : remise d'un ancien miroir"; return }
     if (MiroirFond.slot == null || !MiroirFond.pret) { m.etat = "en attente du miroir « à fond »"; return }
     val src = scufProfile
     if (scufActive != src || oracleImpossiblePour == "$src:${jeuAnticipation()}") return

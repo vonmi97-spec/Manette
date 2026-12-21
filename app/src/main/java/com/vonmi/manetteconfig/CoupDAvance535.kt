@@ -31,7 +31,6 @@ private fun ecrireSuites(m: Map<String, List<Long>>): String = m.entries.joinToS
 /** Une action vient d'avoir lieu : elle complète l'enchaînement en cours. */
 internal fun MainActivity.noterEvenement(action: String) {
     enregistrerEvenementRejeu(action)   // 3.540 : rejeu
-    reseauEvenement(action)   // 3.542
     evoUtilisation(action)   // 3.549
     iaFigeeEvenement(action)   // 3.561
     if (action.startsWith("TIR")) tirsJeu++   // 3.544 : bilan de session

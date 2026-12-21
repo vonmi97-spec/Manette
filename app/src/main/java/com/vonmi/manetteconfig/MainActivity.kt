@@ -274,7 +274,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 liveR?.set(v(4), v(5), v(6), v(7), 0)
                 stickX[0] = v(0); stickY[0] = v(1); stickX[1] = v(4); stickY[1] = v(5)
                 enregistrerEchantillon(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.540 : rejeu
-                reseauObserver(v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.542 : réseau en observation
                 tirTotObserver(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.545 : tir maintenu reconnu tôt
                 coachObserver(v(4), v(5))   // 3.547 : coach de tir
                 noterFlux()

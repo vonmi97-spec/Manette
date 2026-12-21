@@ -9,15 +9,8 @@ import android.content.Context
  * 2. Diagnostic : octets bruts de la table des boutons des 3 profils (lus une fois à la connexion) dans le journal.
  * 3. Diagnostic : stick droit à fond (durée passée à fond, relâché d'un coup ou redescendu), par pack, sans rien changer au comportement.
  */
-internal var miroirImpossiblePour: String? = null
 internal var lectureBoutonsJusqua = 0L
 
-internal fun MainActivity.coupsNonCouverts(): Int {
-    val h = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("antArmeH_${jeuAnticipation()}", "") ?: ""
-    return h.takeLast(20).count { it == '0' }
-}
-/** Le miroir peut servir : au moins 3 coups non couverts sur les 20 derniers (fonction pure, testée). */
-internal fun miroirUtile(nonCouverts: Int): Boolean = nonCouverts >= 3
 
 internal fun MainActivity.lireBoutonsDesProfils() {
     if (!scuf.ready) return

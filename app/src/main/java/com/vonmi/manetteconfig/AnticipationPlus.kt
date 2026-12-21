@@ -130,7 +130,7 @@ internal fun MainActivity.texteLiaisonPlus(): String {
         if (fluxPlusRapide(fluxRapideN, fluxRapideMs, fluxEqN, fluxEqMs)) " : lien rapide gardé en jeu" else "")
     texteEcritures515()?.let { l.add(it) }
     l.add(texteMiroir())   // 3.526
-    l.add(texteSituation() + " · timing du tir : ${decalageTir()}")   // 3.531
+    l.add("Timing du tir : ${decalageTir()}")   // 3.531
     if (scuf.tramesRetirees > 0 || calculsDifferes > 0) l.add("File d'envoi : ${scuf.tramesRetirees} écritures périmées retirées, $calculsDifferes calculs lancés après l'envoi direct")
     return l.joinToString("\n")
 }
@@ -236,10 +236,10 @@ internal fun MainActivity.coupPourBord(valeur: String): String? {
 }
 
 /** Ajout à la signature du stick droit quand sa courbe porte le bord d'un coup (une même règle, avec ou sans bord, n'est pas la même écriture). */
-internal fun MainActivity.suffixeBord(valeur: String): String = (coupPourBord(valeur)?.let { "|bord:$it@${debutBord()}" } ?: "") + suffixeTir(valeur) + suffixeLacher(valeur)
+internal fun MainActivity.suffixeBord(valeur: String): String = (coupPourBord(valeur)?.let { "|bord:$it@${debutBord()}" } ?: "") + suffixeTir(valeur)
 /** 3.531 : timing du tir sur la règle « à fond » du stick droit. */
 internal fun MainActivity.suffixeTir(valeur: String): String = if (decalageTir() != 0 && valeur == getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_1", null)) "|tir:${decalageTir()}" else ""
-internal fun MainActivity.avecTimingTir(valeur: String, pts: List<Pair<Int, Int>>): List<Pair<Int, Int>> = avecLacher(valeur, if (suffixeTir(valeur).isEmpty()) pts else hautDecale(pts, decalageTir()))
+internal fun MainActivity.avecTimingTir(valeur: String, pts: List<Pair<Int, Int>>): List<Pair<Int, Int>> = if (suffixeTir(valeur).isEmpty()) pts else hautDecale(pts, decalageTir())
 
 /** Bilan : « J » juste, « C » corrigé, « A » annulé. */
 internal fun MainActivity.compterAnticipation(type: String, d: Int = -1) {

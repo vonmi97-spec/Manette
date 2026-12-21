@@ -61,7 +61,7 @@ internal fun MainActivity.jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReg
 internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
     val pr = scufProfile
     if (getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).let { it.contains("miroirSauve") || it.contains("miroirSauve2") }) restaurerMiroir("nouveau pack")   // 3.526
-    miroirImpossiblePour = null; fondImpossiblePour = null   // 3.527
+    fondImpossiblePour = null; oracleImpossiblePour = null   // 3.527
     oublierTramesPretes()
     noterJournal("Pack", "pack appliqué", "${g.nom} — ${pk?.nom ?: "préréglage du jeu"}", true)
     reglagesLesPlusRapides()
@@ -129,22 +129,8 @@ internal fun MainActivity.packsAssociesUneFois(essai: Int = 0) {
 /** Éléments d'un pack qu'on peut prendre dans un autre pack du même jeu : stick gauche, stick droit, L2, R2. */
 internal val ELEMENTS_PACK = listOf("sg" to "Stick gauche", "sd" to "Stick droit", "l2" to "L2", "r2" to "R2")
 
-internal fun PackJeu.element(e: String) = when (e) { "sg" -> sg; "sd" -> sd; "l2" -> l2; else -> r2 }
 
-/** Pack d'un élément choisi à part (null = celui du pack du jeu). */
-internal fun MainActivity.packElement(g: JeuReglage, e: String): PackJeu? {
-    val id = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("packPart_${scufProfile}_${g.id}_$e", null) ?: return null
-    return packsDuJeu(g).firstOrNull { it.id == id }
-}
 
-/** Pack du jeu avec, pour chaque élément choisi à part, l'élément d'un autre pack (ex. stick gauche du pack Défense, gâchettes du pack Compétitif). */
-internal fun MainActivity.packCombine(g: JeuReglage, base: PackJeu): PackJeu {
-    val parts = ELEMENTS_PACK.map { (e, _) -> packElement(g, e)?.takeIf { it.id != base.id } }
-    if (parts.all { it == null }) return base
-    val noms = ELEMENTS_PACK.indices.mapNotNull { i -> parts[i]?.let { "${ELEMENTS_PACK[i].second} ${it.nom}" } }
-    fun el(i: Int) = (parts[i] ?: base).element(ELEMENTS_PACK[i].first)
-    return PackJeu(base.jeu, base.id, "${base.nom} + ${noms.joinToString(", ")}", el(0), el(1), el(2), el(3))
-}
 
 /**
  * Pack d'un jeu quand aucun n'a été choisi pour le profil (0, 1, 2 = profils 1, 2, 3) : le pack de ce profil dans PACKS_PAR_PROFIL (packs par usage, 3.433).

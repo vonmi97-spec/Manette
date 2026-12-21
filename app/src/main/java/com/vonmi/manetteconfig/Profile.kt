@@ -308,7 +308,6 @@ data class Profile(
         put("paddles", JSONObject(paddles.toMap()))
     }
 
-    fun copyAs(newName: String): Profile = fromJson(toJson()).also { it.name = newName }
 
     companion object {
         fun fromJson(o: JSONObject): Profile {

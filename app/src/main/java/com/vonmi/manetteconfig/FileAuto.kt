@@ -52,8 +52,6 @@ internal class FileDemandesAuto(private val max: Int = 8) {
     fun prendre(): DemandeAuto? = if (file.isEmpty()) null else file.removeAt(0)
     /** 3.552 : remet une demande en tête de file (elle attend la fin du tir), sauf si une plus récente vise déjà la même cible. */
     fun remettreDevant(d: DemandeAuto) { if (file.none { it.memeCible(d) }) file.add(0, d) }
-    /** 3.532 : retire les gestes en attente (coups, armement…), périmés après une bascule de profil. */
-    fun retirerPrioritaires() { file.removeAll { estPrioritaire(it.raison) } }
     /** 3.534 : vide la file (bascule de pack : les demandes visaient l'autre pack). */
     fun vider() { file.clear() }
 }

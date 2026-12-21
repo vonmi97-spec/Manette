@@ -10,7 +10,7 @@ import android.content.Context
  * pendant la tenue (degrés) et la vitesse du lâcher (temps pour revenir sous 20 %). Après un match, vous entrez votre pourcentage au tir
  * (feuille de match de 2K) : l'appli le range avec la régularité mesurée, pour trouver ce qui va avec vos bons matchs.
  */
-internal class TirMesure(val regle: String, val tenueMs: Long, val balayageDeg: Float, val lacherMs: Long, val variante: String = "origine")
+internal class TirMesure(val regle: String, val tenueMs: Long, val balayageDeg: Float, val lacherMs: Long)
 
 internal object Coach {
     val tirs = ArrayList<TirMesure>()
@@ -32,7 +32,7 @@ internal fun MainActivity.coachObserver(rx: Float, ry: Float) {
         if (a < 0.2f) {
             val tenue = C.hautFin - C.hautDebut
             if (tenue >= delaiFond() && C.regle != null) {
-                C.tirs.add(TirMesure(C.regle!!, tenue, C.angMax - C.angMin, now - C.hautFin, varianteLacher())); if (C.tirs.size > 400) C.tirs.removeAt(0)
+                C.tirs.add(TirMesure(C.regle!!, tenue, C.angMax - C.angMin, now - C.hautFin)); if (C.tirs.size > 400) C.tirs.removeAt(0)
             }
             C.hautDebut = 0L
         }
@@ -57,9 +57,6 @@ internal fun texteCoach(): String {
         l.add("  ${nomCourt(r)} : ${ts.size} tirs" + (ten?.let { " · tenue ${it.first} ms (régularité ±${it.second / 2} %)" } ?: " · tenue ${ts.map { it.tenueMs }}") +
             " · pouce : balayage ${"%.0f".format(bal)}°" + (lac?.let { " · lâcher en ${it.first} ms" } ?: ""))
     }
-    // 3.548 : lâcher par variante de courbe
-    val parV = T.groupBy { it.variante }
-    if (parV.size > 1 || parV.keys.firstOrNull() != "origine") l.add("  Par variante du lâcher : " + parV.entries.joinToString(" · ") { (v, ts) -> "${nomVariante(v)} : ${ts.size} tirs" + (regularite(ts.map { it.lacherMs })?.let { ", lâcher ${it.first} ms ±${it.second / 2} %" } ?: "") })
     return l.joinToString("\n")
 }
 
@@ -69,13 +66,11 @@ private var tirsAuDernierMatch = 0
 internal fun MainActivity.enregistrerPourcentageMatch(pct: Int) {
     val T = Coach.tirs.drop(tirsAuDernierMatch.coerceAtMost(Coach.tirs.size)); tirsAuDernierMatch = Coach.tirs.size
     val reg = regularite(T.map { it.tenueMs }); val bal = T.map { it.balayageDeg }.sorted().let { if (it.isEmpty()) -1f else it[it.size / 2] }
-    val ligne = "${System.currentTimeMillis()}|$pct|${T.size}|${reg?.first ?: -1}|${reg?.second ?: -1}|${"%.0f".format(java.util.Locale.US, bal)}|${jeuAnticipation()}|${varianteLacher()}"
+    val ligne = "${System.currentTimeMillis()}|$pct|${T.size}|${reg?.first ?: -1}|${reg?.second ?: -1}|${"%.0f".format(java.util.Locale.US, bal)}|${jeuAnticipation()}|origine"
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val l = ((p.getString("matchsTir", "") ?: "").split(";").filter { it.isNotBlank() } + ligne).takeLast(40)
     p.edit().putString("matchsTir", l.joinToString(";")).apply()
-    noterJournal("Coach de tir", "pourcentage au tir du match", "$pct % · ${T.size} tirs mesurés · ${nomVariante(varianteLacher())}" + (reg?.let { " · tenue ${it.first} ms ±${it.second / 2} %" } ?: ""), false)
-    // 3.548 : lâcher automatique : la variante suivante (ou la meilleure) pour le prochain match
-    lacherApresMatch(l.map { it.split("|") }.filter { it.size >= 8 && it[6] == jeuAnticipation() }.map { it[7] to it[1].toInt() })
+    noterJournal("Coach de tir", "pourcentage au tir du match", "$pct % · ${T.size} tirs mesurés" + (reg?.let { " · tenue ${it.first} ms ±${it.second / 2} %" } ?: ""), false)
 }
 
 /** Comparaison des matchs (fonction pure, testée) : pourcentage moyen des matchs les plus réguliers contre les moins réguliers. */
@@ -90,10 +85,9 @@ internal fun MainActivity.texteMatchs(): String {
     val l = (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("matchsTir", "") ?: "").split(";").filter { it.isNotBlank() }.map { it.split("|") }
     if (l.isEmpty()) return "Matchs : aucun pourcentage entré (bouton « 🏀 Pourcentage au tir du match »)"
     val f = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.FRANCE)
-    val lignes = l.takeLast(10).joinToString("\n") { m -> "  ${f.format(java.util.Date(m[0].toLong()))} · ${m[1]} % au tir · ${m[2]} tirs mesurés" + (if (m.size >= 8) " · ${nomVariante(m[7])}" else "") + (if (m[3] != "-1") " · tenue ${m[3]} ms ±${m[4].toInt() / 2} % · balayage ${m[5]}°" else "") }
+    val lignes = l.takeLast(10).joinToString("\n") { m -> "  ${f.format(java.util.Date(m[0].toLong()))} · ${m[1]} % au tir · ${m[2]} tirs mesurés" + (if (m[3] != "-1") " · tenue ${m[3]} ms ±${m[4].toInt() / 2} % · balayage ${m[5]}°" else "") }
     val c = comparaisonMatchs(l.map { it[1].toInt() to it[4].toInt() })
-    val parV = l.filter { it.size >= 8 }.groupBy { it[7] }.entries.joinToString(" · ") { (v, ms) -> "${nomVariante(v)} : ${ms.map { it[1].toInt() }.average().toInt()} % sur ${ms.size} matchs" }
-    return "Matchs (pourcentage entré après le match) :\n$lignes" + (if (parV.isNotEmpty()) "\n  Par variante du lâcher : $parV" else "") + (c?.let { "\n  Matchs à la tenue la plus régulière : ${it.first} % en moyenne · les moins réguliers : ${it.second} %" } ?: "\n  (comparaison à partir de 4 matchs)")
+    return "Matchs (pourcentage entré après le match) :\n$lignes" + (c?.let { "\n  Matchs à la tenue la plus régulière : ${it.first} % en moyenne · les moins réguliers : ${it.second} %" } ?: "\n  (comparaison à partir de 4 matchs)")
 }
 
 internal fun MainActivity.demanderPourcentageMatch() {

@@ -46,8 +46,7 @@ internal fun MainActivity.planifierVerificationDemarrage() {
     main.postDelayed({ if (j == verifJeton) verificationDemarrage(0) }, 8000L)
     planifierControleRepos()
     planifierTranches()   // 3.522
-    planifierSituations()   // 3.533
-    miroirImpossiblePour = null; fondImpossiblePour = null   // 3.527 : nouvel essai du miroir à chaque connexion
+    fondImpossiblePour = null; oracleImpossiblePour = null   // 3.527 : nouvel essai du miroir à chaque connexion
     main.postDelayed({ lireBoutonsDesProfils() }, 12_000L)
 }
 private fun MainActivity.verificationDemarrage(essai: Int) {
@@ -75,7 +74,7 @@ private fun MainActivity.planifierControleRepos() {
 }
 private fun MainActivity.controleRepos() {
     if (!scuf.ready || prechauffeEnCours || bancActif || coupEnCours()) return
-    miroirMettreAJour(); if (Miroir.slot == null) construireMiroir(); if (MiroirFond.slot == null) construireMiroirFond(); if (MiroirOracle.slot == null) construireMiroirOracle()   // 3.526, 3.541, 3.555
+    miroirMettreAJour(); if (MiroirFond.slot == null) construireMiroirFond(); if (MiroirOracle.slot == null) construireMiroirOracle()   // 3.526, 3.541, 3.555
     if (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1]) return
     val pr = scufProfile; val t = System.currentTimeMillis()
     for (code in listOf(0x63, 0x65)) for (s in 0..1) {
