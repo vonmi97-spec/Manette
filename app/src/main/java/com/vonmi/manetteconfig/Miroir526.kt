@@ -29,6 +29,7 @@ internal class EtatMiroir(val role: String, val cleSauve: String) {
     var construction = false
     val copie = HashMap<String, ByteArray>()
     val figes = HashSet<String>()
+    val reglesSticks = HashMap<Int, String>()   // 3.547 : règle portée par chaque stick (miroir « à fond » : stick droit et stick gauche du tir)
     val remapLu = HashMap<Int, ByteArray>()
     val eclairageLu = HashMap<Int, ByteArray>()
     var bascules = 0; var retours = 0; var remises = 0; var pasAJour = 0
@@ -138,7 +139,10 @@ internal fun MainActivity.noterRegleFond(regle: String) {
 /** Règles « à fond » possibles du stick droit dans ce profil : celle du pack et, avec « direction d'abord », celles des directions. */
 private fun MainActivity.reglesFondPossibles(src: Int): Set<String> {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    return (listOfNotNull(p.getString("sFond_${src}_1", null)) + if (directionDabord()) (0..3).mapNotNull { p.getString("sDir_${src}_${it}_1", null) } else emptyList()).toSet()
+    val toutes = (listOfNotNull(p.getString("sFond_${src}_1", null)) + if (directionDabord()) (0..3).mapNotNull { p.getString("sDir_${src}_${it}_1", null) } else emptyList()).toSet()
+    // 3.547 : une règle déjà en place au repos (stick gauche relâché ou poussé) ne demande pas d'écriture : le miroir n'a rien à y gagner
+    val base = listOfNotNull(p.getString("sRepos_${src}_1", null), p.getString("sPousse_${src}_1", null), p.getString("sRelache_${src}_0_1", null), p.getString("sRelache_${src}_1_1", null)).toSet()
+    return if (toutes.size > 1) toutes - base else toutes
 }
 
 /** Choix de la règle portée par le miroir (fonction pure, testée) : une seule règle possible → elle ; sinon la plus écrite, au moins 3 fois. */
@@ -148,7 +152,7 @@ internal fun choisirRegleFond(possibles: Set<String>, comptes: Map<String, Int>)
 private fun MainActivity.signatureFond(src: Int, regle: String?): String? {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val r = regle?.takeIf { it in reglesFondPossibles(src) } ?: return null
-    return r + "|" + (0..1).joinToString("|") { p.getString("gFond_${src}_1_$it", null) ?: "-" }
+    return r + "|" + (0..1).joinToString("|") { p.getString("gFond_${src}_1_$it", null) ?: "-" } + "|" + (p.getString("sPousse_${src}_0", null) ?: "-")
 }
 
 internal fun MainActivity.construireMiroirFond() {
@@ -163,12 +167,14 @@ internal fun MainActivity.construireMiroirFond() {
     val regleM = choisirRegleFond(possibles, comptesFond()) ?: run { m.etat = "en attente : la règle « à fond » change selon la direction ; il faut 3 tirs écrits dans une même direction pour choisir"; main.postDelayed({ construireMiroirFond() }, 60_000L); return }
     val sig = signatureFond(src, regleM)!!
     if (!auRepos() || coupEnCours()) { main.postDelayed({ construireMiroirFond() }, 5000L); return }
-    val regles = listOf(Triple(true, 1, regleM)) + (0..1).mapNotNull { c -> p.getString("gFond_${src}_1_$c", null)?.let { Triple(false, c, it) } }
+    // 3.547 : le stick gauche du tir (« précis quand l'autre stick est poussé ») est aussi dans le miroir : sinon son écriture forçait le retour
+    val regles = listOf(Triple(true, 1, regleM)) + listOfNotNull(p.getString("sPousse_${src}_0", null)?.let { Triple(true, 0, it) }) + (0..1).mapNotNull { c -> p.getString("gFond_${src}_1_$c", null)?.let { Triple(false, c, it) } }
     val blocs = HashMap<String, ByteArray>(); val figes = HashSet(STICK_CODES.map { cleBloc(it, 1) })
     for ((st, side, v) in regles) {
-        val l = tramesListe(cleTrames(st, side, v + (if (st) suffixeBord(v) else suffixeGachette(side, v)), src))
+        val l = tramesListe(cleTrames(st, side, v + (if (st && side == 1) suffixeBord(v) else if (!st) suffixeGachette(side, v) else ""), src))
             ?: run { m.etat = "en attente : règles « à fond » pas encore préparées"; planifierPrechauffe(3000L); main.postDelayed({ construireMiroirFond() }, 30_000L); return }
         for (t in l) { val code = t.cle.substringBefore(":").toIntOrNull() ?: continue; val k = cleBloc(code, side); blocs[k] = t.attendu; figes.add(k) }
+        if (st) { m.reglesSticks[side] = v; if (side == 0) figes.addAll(STICK_CODES.map { cleBloc(it, 0) }) }
     }
     m.construction = true; m.etat = "construction"
     scuf.send(ScufProtocol.readRemap(src)); scuf.send(Eclairages.lecture(src))
@@ -283,6 +289,7 @@ internal fun MainActivity.ecrireReglesFond(raison: String) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
     (directionPendantFond(1) ?: p.getString("sFond_${pr}_1", null))?.let { demanderStick(1, it, raison) }
     for (c in 0..1) p.getString("gFond_${pr}_1_$c", null)?.let { demanderAction(c, it, raison) }
+    if (autreStickPousse[1]) p.getString("sPousse_${pr}_0", null)?.let { demanderStick(0, it, raison) }   // 3.547
 }
 
 /* ---------------- Remise du profil emprunté ---------------- */
@@ -308,7 +315,7 @@ internal fun MainActivity.restaurerUn(m: EtatMiroir, raison: String) {
     }
     parts.getOrNull(3)?.takeIf { it.isNotEmpty() }?.let { h -> try { Eclairages.depuisLecture(deHexa(h))?.let { scuf.send(Eclairages.ecriture(slot, it)) } } catch (_: Throwable) { } }
     p.edit().remove(m.cleSauve).apply()
-    m.slot = null; m.source = null; m.coup = null; m.copie.clear(); m.figes.clear()
+    m.slot = null; m.source = null; m.coup = null; m.copie.clear(); m.figes.clear(); m.reglesSticks.clear()
     m.etat = "profil ${slot + 1} remis ($raison)"
     noterJournal("Miroir", "profil ${slot + 1} remis comme avant", "$raison ($n blocs)", true)
 }

@@ -610,3 +610,15 @@ class Version546Test {
         assertEquals(-2.88344f, w2[0], 1e-4f); assertEquals(2.00287f, w2[1], 1e-4f); assertEquals(-2.55162f, w2[2], 1e-4f)
     }
 }
+
+class Version547Test {
+    @Test
+    fun coachEtReseau3() {
+        assertEquals(500L to 40, regularite(listOf(400L, 450L, 500L, 600L, 650L)))
+        assertNull(regularite(listOf(400L, 500L)))
+        assertEquals(55 to 40, comparaisonMatchs(listOf(50 to 10, 60 to 12, 45 to 30, 35 to 40)))
+        assertNull(comparaisonMatchs(listOf(50 to 10, 60 to 12)))
+        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
+        assertEquals(0.36261f, probaTirTot(x, POIDS_TIR_TOT_3), 1e-4f)
+    }
+}
