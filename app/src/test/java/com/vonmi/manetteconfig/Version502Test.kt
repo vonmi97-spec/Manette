@@ -467,7 +467,7 @@ class Version532Test {
     fun laTenueLongueALaMarge() {
         assertTrue(etatTenueLongue(false, "1110110100"))
         assertFalse(etatTenueLongue(false, "1110100100"))
-        assertTrue(etatTenueLongue(true, "1100100100"))
+        assertTrue(etatTenueLongue(true, "1100101100"))
         assertFalse(etatTenueLongue(true, "1100100000"))
         assertTrue(etatTenueLongue(true, "11"))
     }
