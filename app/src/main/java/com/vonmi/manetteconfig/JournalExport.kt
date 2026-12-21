@@ -66,6 +66,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append(comparaisonJournal()).append('\n')
     sb.append(texteBoutonsBruts()).append('\n')   // 3.527
     sb.append("Mode prudent : ${if (modePrudent()) "actif (nouveautés depuis la 3.513 coupées)" else "non"}\n")
+    sb.append("\n--- Coup d'avance (enchaînements) ---\n").append(texteCoupDAvance()).append('\n')   // 3.535
     sb.append("\n--- Tranches de 15 minutes (pack, mode, gestes, écritures) ---\n").append(texteTranches()).append('\n')
     sb.append("\n--- Coup anticipé (bilan par jeu) ---\n").append(bilanAnticipationTexte()).append('\n')
     sb.append("\n--- Statistiques (total, dernière minute) ---\n")

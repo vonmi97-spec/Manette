@@ -375,6 +375,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
                 if (s == 1) noterCoupPourLien()
                 if (s == 1) noterSejourCoup()   // 3.528
                 if (s == 1) noterCoupSituation()   // 3.533
+                if (s == 1) noterEvenement("COUP")   // 3.535
                 if (s == 1) { val rc = regleCoup(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)
                     noterGeste(if (coupDouble[s]) "double" else "coup", when { rc != null && (valeurAuDepart == rc || bordAuDepart == rc) -> "A"; etaitAnticipe -> "T"; else -> "R" })
                     if (coupDouble[s]) noterDoublePrepare(true) }
@@ -776,6 +777,7 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
     val maintenant = System.currentTimeMillis()
     val nom = if (s == 0) "L2" else "R2"
     gachetteAppui[s] = maintenant
+    noterEvenement(if (s == 0) "L2t" else "R2t")   // 3.535
     // 3.516 : une habitude prévoit un coup avec cette gâchette : le lien rapide se met en place dès l'appui, avant le geste
     if (anticipationActive() && !modePrudent() && lienRapideUtile() && regleHabitudeGachette(s) != null) { preparerLienRapide(); if (scuf.ready) scuf.garderLienRapide(3000L) }
     if (gachetteAppuiCourt[s] && maintenant - gachetteLacheeA[s] < seuilRegle(6)) {
@@ -808,6 +810,7 @@ private fun MainActivity.gachetteLachee(s: Int) {
     val maintenant = System.currentTimeMillis()
     val nom = if (s == 0) "L2" else "R2"
     val longue = gachetteLongue[s]; val double = gachetteDouble[s]
+    noterEvenement(if (s == 0) "L2r" else "R2r")   // 3.535
     if (s == 0 && Situation.actif) main.post { evaluerSituation() }   // 3.533 : L2 lâchée : la situation est réévaluée tout de suite
     if (reglesTenueEnvoyees[s] && prefs.contains("sLong_${pr}_${s}_1")) noterTenueLongue(s, longue)   // 3.524
     gachetteAppuiCourt[s] = !double && maintenant - gachetteAppui[s] < 300L
@@ -1002,6 +1005,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic
+            if (s == 1) noterEvenement("TIR" + (secteurCourant[1].takeIf { it in 0..3 }?.toString() ?: ""))   // 3.535
             (directionPendantFond(s) ?: prefs.getString("sFond_${pr}_$s", null))?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
         }
@@ -1071,6 +1075,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
         if (maintenant - autreStickDepuis[src] < attente) continue
         autreStickDepuis[src] = 0L
         autreStickPousse[src] = !autreStickPousse[src]
+        noterEvenement(if (src == 0) (if (autreStickPousse[src]) "SGp" else "SGr") else (if (autreStickPousse[src]) "SDp" else "SDr"))   // 3.535
         if (autreStickPousse[src]) {
             sticksPlusTard(src, attente) { if (!(cible == 1 && coupEnCours())) prefs.getString("sPousse_${pr}_$cible", null)?.let { r -> val arme = if (cible == 1) armementSur(r) else null; demanderStick(cible, arme ?: r, if (arme != null) "armement : coup rapide prêt (stick $nom poussé)" else "stick $nom poussé") } }
             if (src == 0) predireDeplacement()

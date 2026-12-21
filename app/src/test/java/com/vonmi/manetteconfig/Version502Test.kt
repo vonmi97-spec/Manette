@@ -486,3 +486,13 @@ class Version533Test {
         assertNull(situationVoulue(true, 0L, 0L, 0, Long.MAX_VALUE, false, false, avecL2 = false))
     }
 }
+
+class Version535Test {
+    @Test
+    fun laPrevisionPrendLaSuiteLaPlusFrequente() {
+        val v = previsionDe("SGr>R2r", mapOf("TIR1" to listOf(300L, 200L, 400L), "COUP" to listOf(100L)))!!
+        assertEquals(4, v.total); assertEquals("TIR1", v.suivante); assertEquals(75, v.part); assertEquals(300L, v.delaiMs)
+        assertNull(previsionDe("x", emptyMap()))
+        assertEquals("tir maintenu vers le bas", nomEvenement("TIR1"))
+    }
+}
