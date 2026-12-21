@@ -1,0 +1,90 @@
+package com.vonmi.manetteconfig
+
+import android.content.Context
+import android.content.Intent
+
+/*
+ * 3.540 : enregistrement des sessions pour le rejeu (niveau 6, étape 1). L'appli garde le mouvement brut des deux sticks et des gâchettes
+ * (seulement quand quelque chose bouge) et les événements notés (tir maintenu, coup rapide, gâchettes…), jusqu'à environ 16 Mo.
+ * Le fichier .zip s'exporte depuis l'onglet du journal ; il sert à rejouer la session à travers d'autres réglages et à entraîner la reconnaissance
+ * des gestes (niveau 7). Format (rec.bin) : en-tête « MCREC1 », début (8 octets), pack ; puis des enregistrements :
+ *   0, écart ms (2 octets), gauche x, y, droit x, y (−127..127), L2, R2 (0..255)   ·   1, écart ms (2 octets), longueur, texte de l'événement
+ */
+internal const val DEMANDE_FICHIER_REJEU = 4812
+private const val REJEU_MAX = 16 * 1024 * 1024
+private val rejeu = java.io.ByteArrayOutputStream()
+private var rejeuDebut = 0L
+private var rejeuPack = ""
+private var rejeuDernier = 0L
+private val dernierEchantillon = IntArray(6) { 999 }
+
+internal fun MainActivity.enregistrementActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("enregistrerRejeu", true)
+
+private fun ecart(t: Long): Int { val d = if (rejeuDernier == 0L) 0L else t - rejeuDernier; rejeuDernier = t; return d.coerceIn(0L, 65535L).toInt() }
+
+private fun MainActivity.ouvrirSiBesoin(t: Long) {
+    if (rejeu.size() == 0) { rejeuDebut = t; rejeuPack = jeuAnticipation(); rejeuDernier = t }
+}
+
+/** Échantillon (fonction appelée à chaque trame des sticks). */
+internal fun MainActivity.enregistrerEchantillon(lx: Float, ly: Float, rx: Float, ry: Float, l2: Float, r2: Float) {
+    if (!enregistrementActif()) return
+    val v = intArrayOf((lx * 127).toInt(), (ly * 127).toInt(), (rx * 127).toInt(), (ry * 127).toInt(), (l2 * 255).toInt().coerceIn(0, 255), (r2 * 255).toInt().coerceIn(0, 255))
+    if (v.indices.all { kotlin.math.abs(v[it] - dernierEchantillon[it]) <= 1 }) return
+    synchronized(rejeu) {
+        if (rejeu.size() > REJEU_MAX) return
+        val t = System.currentTimeMillis(); ouvrirSiBesoin(t)
+        val d = ecart(t)
+        rejeu.write(0); rejeu.write(d and 0xFF); rejeu.write(d shr 8)
+        for (i in 0..3) rejeu.write(v[i].coerceIn(-127, 127) and 0xFF)
+        rejeu.write(v[4]); rejeu.write(v[5])
+        v.copyInto(dernierEchantillon)
+    }
+}
+
+internal fun MainActivity.enregistrerEvenementRejeu(e: String) {
+    if (!enregistrementActif()) return
+    synchronized(rejeu) {
+        if (rejeu.size() > REJEU_MAX) return
+        val t = System.currentTimeMillis(); ouvrirSiBesoin(t)
+        val d = ecart(t); val b = e.take(60).toByteArray(Charsets.UTF_8)
+        rejeu.write(1); rejeu.write(d and 0xFF); rejeu.write(d shr 8); rejeu.write(b.size); rejeu.write(b)
+    }
+}
+
+internal fun viderEnregistrement() = synchronized(rejeu) { rejeu.reset(); rejeuDernier = 0L; dernierEchantillon.fill(999) }
+
+internal fun texteEnregistrement(): String {
+    val n = rejeu.size()
+    if (n == 0) return "Enregistrement pour le rejeu : vide"
+    val min = (rejeuDernier - rejeuDebut) / 60_000L
+    return "Enregistrement pour le rejeu : ${n / 1024} Ko, environ $min min depuis ${java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(rejeuDebut))} (${rejeuPack})" +
+        if (n > REJEU_MAX) " · plein : exporte-le puis efface le journal pour recommencer" else ""
+}
+
+internal fun MainActivity.exporterRejeu() {
+    if (rejeu.size() == 0) { toast("Rien d'enregistré pour l'instant"); return }
+    try {
+        val i = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE); type = "application/zip"
+            putExtra(Intent.EXTRA_TITLE, "rejeu-manette-" + java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.FRANCE).format(java.util.Date(rejeuDebut)) + ".zip")
+        }
+        startActivityForResult(i, DEMANDE_FICHIER_REJEU)
+    } catch (_: Throwable) { toast("Enregistrement impossible") }
+}
+
+internal fun MainActivity.rejeuEnregistreDans(uri: android.net.Uri) {
+    try {
+        val donnees = synchronized(rejeu) { rejeu.toByteArray() }
+        contentResolver.openOutputStream(uri)?.use { out ->
+            java.util.zip.ZipOutputStream(out).use { z ->
+                z.putNextEntry(java.util.zip.ZipEntry("rec.bin"))
+                z.write("MCREC1".toByteArray()); z.write(java.nio.ByteBuffer.allocate(8).putLong(rejeuDebut).array())
+                val p = rejeuPack.toByteArray(Charsets.UTF_8); z.write(p.size); z.write(p)
+                z.write(donnees); z.closeEntry()
+            }
+        } ?: throw IllegalStateException()
+        toast("Enregistrement exporté")
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "application/zip"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }, "Envoyer l'enregistrement"))
+    } catch (_: Throwable) { toast("Export impossible") }
+}

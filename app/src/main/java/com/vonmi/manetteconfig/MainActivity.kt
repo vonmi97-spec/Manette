@@ -159,6 +159,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == DEMANDE_FICHIER_JOURNAL && resultCode == RESULT_OK) data?.data?.let { journalEnregistreDans(it) }
+        if (requestCode == DEMANDE_FICHIER_REJEU && resultCode == RESULT_OK) data?.data?.let { rejeuEnregistreDans(it) }
         if (requestCode == DEMANDE_SAUVEGARDE && resultCode == RESULT_OK) data?.data?.let { sauvegardeVers(it) }
         if (requestCode == DEMANDE_IMPORT && resultCode == RESULT_OK) data?.data?.let { importDepuis(it) }
     }
@@ -271,6 +272,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 liveL?.set(v(0), v(1), v(2), v(3), 0)
                 liveR?.set(v(4), v(5), v(6), v(7), 0)
                 stickX[0] = v(0); stickY[0] = v(1); stickX[1] = v(4); stickY[1] = v(5)
+                enregistrerEchantillon(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.540 : rejeu
                 noterFlux()
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))

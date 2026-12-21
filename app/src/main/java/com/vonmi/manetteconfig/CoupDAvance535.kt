@@ -30,6 +30,7 @@ private fun ecrireSuites(m: Map<String, List<Long>>): String = m.entries.joinToS
 
 /** Une action vient d'avoir lieu : elle complète l'enchaînement en cours. */
 internal fun MainActivity.noterEvenement(action: String) {
+    enregistrerEvenementRejeu(action)   // 3.540 : rejeu
     if (!reglageAutoActif()) return
     val t = System.currentTimeMillis()
     while (derniersEvenements.isNotEmpty() && t - derniersEvenements.last().second > AVANCE_ECART_MAX_MS) derniersEvenements.clear()

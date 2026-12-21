@@ -540,3 +540,8 @@ class Version539Test {
         assertTrue(propositions(bon, 30, 256, 0).last().startsWith("trop d'écritures (30"))
     }
 }
+
+class Version540Test {
+    @Test
+    fun enregistrementVide() { viderEnregistrement(); assertEquals("Enregistrement pour le rejeu : vide", texteEnregistrement()) }
+}
