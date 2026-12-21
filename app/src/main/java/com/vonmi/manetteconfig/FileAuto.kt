@@ -29,7 +29,11 @@ internal class FileDemandesAuto(private val max: Int = 8) {
 
     fun ajouter(d: DemandeAuto) {
         val derniere = file.lastOrNull { it.memeCible(d) }
-        if (derniere != null && derniere.id == d.id) return
+        if (derniere != null && derniere.id == d.id) {
+            // 3.564 : une demande prioritaire (à fond, coup…) identique à une demande ordinaire en attente n'est plus ignorée : elle passe devant
+            if (!estPrioritaire(d.raison) || estPrioritaire(derniere.raison)) return
+            file.remove(derniere)
+        }
         // 3.501 : les gestes en cours (coup anticipé, armement, rotation anticipée, coup prévu) passent devant les autres changements
         if (estPrioritaire(d.raison)) file.add(0, d) else file.add(d)
         while (file.size > max) {

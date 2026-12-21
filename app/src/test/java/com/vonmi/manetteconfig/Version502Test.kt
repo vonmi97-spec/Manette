@@ -726,3 +726,17 @@ class Version562Test {
         assertEquals(true, cerveauValide(150, 40, 1))
     }
 }
+
+class Version564Test {
+    @Test
+    fun prioritaireIdentiquePasseDevant() {
+        val f = FileDemandesAuto()
+        f.ajouter(DemandeAuto(false, 0, "g", "relâchement de L2"))
+        f.ajouter(DemandeAuto(true, 1, "susp", "stick gauche relâché"))
+        f.ajouter(DemandeAuto(true, 1, "susp", "stick droit à fond"))
+        assertEquals("stick droit à fond", f.premiere()?.raison)
+        assertEquals(2, f.taille)
+        f.ajouter(DemandeAuto(true, 1, "susp", "stick gauche relâché"))   // ordinaire identique : ignorée
+        assertEquals(2, f.taille)
+    }
+}
