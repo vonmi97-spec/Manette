@@ -594,3 +594,19 @@ class Version545Test {
         assertNull(choisirRegleFond(setOf("susp", "fade"), mapOf("fade" to 2)))
     }
 }
+
+class Version546Test {
+    @Test
+    fun tirTot2MemeCalculQueLEntrainement() {
+        val t = longArrayOf(1000, 1016, 1032, 1100, 1130)
+        val lx = floatArrayOf(0.5f, 0.5f, 0.5f, 0.4f, 0.4f); val ly = floatArrayOf(0f, 0f, 0f, 0.3f, 0.3f)
+        val rx = floatArrayOf(0.25f, 0.6f, 0.97f, 0.9f, 0.2f); val ry = floatArrayOf(0f, 0.1f, 0.1f, 0.3f, 0.1f)
+        val l2 = floatArrayOf(0f, 0f, 0.2f, 0.2f, 0.2f)
+        val x = traitsTirTot2(t, rx, ry, lx, ly, l2, 5, 0L, 1f)
+        val attendu = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
+        for (i in attendu.indices) assertEquals("trait $i", attendu[i], x[i], 1e-4f)
+        assertEquals(0.41155f, probaTirTot(x, POIDS_TIR_TOT_2), 1e-4f)
+        val w2 = apprendreTirTot(POIDS_TIR_TOT_2, x, false)
+        assertEquals(-2.88344f, w2[0], 1e-4f); assertEquals(2.00287f, w2[1], 1e-4f); assertEquals(-2.55162f, w2[2], 1e-4f)
+    }
+}
