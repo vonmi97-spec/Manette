@@ -93,7 +93,8 @@ internal fun probaTirTot(x: FloatArray, w: FloatArray = POIDS_TIR_TOT): Float {
     return 1f / (1f + kotlin.math.exp(-s))
 }
 
-internal fun MainActivity.tirTotActif(): Boolean = !TirTot.coupe && !modePrudent() && jeuAnticipation() == PACK_TIR_TOT &&
+internal fun MainActivity.tirTotActif(): Boolean = !TirTot.coupe && !modePrudent() &&
+    (jeuAnticipation() == PACK_TIR_TOT || cerveauActif()) &&   // 3.562 : l'IA réunie observe (puis décide) dans tous les packs
     getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("tirTot", true)
 
 /** À chaque trame des sticks, avant le suivi. */
@@ -111,7 +112,10 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
         techniquePredite(x)   // 3.550
         // 3.560 : l'IA réunie décide (tir + direction) ; coupée, le réseau du tir version 6 décide comme avant
         val p = if (cerveauActif()) cerveauDecider(x) else probaTirTot(x, poidsTirTot())
-        if (p > (if (reseauActif()) TIR_TOT_SEUIL_ACTIF else TIR_TOT_SEUIL)) { T.decide = true; if (cerveauActif()) cerveauBascule() }
+        val auDessus = p > (if (reseauActif()) TIR_TOT_SEUIL_ACTIF else TIR_TOT_SEUIL)
+        // 3.562 : dans un pack où l'IA n'a pas encore fait ses preuves, elle observe seulement (sa décision est notée, rien ne change en jeu)
+        if (cerveauActif() && !cerveauDecidePack()) Cerveau.prevuTir = auDessus
+        else if (auDessus) { T.decide = true; if (cerveauActif()) cerveauBascule() }
     }
     if (a < 0.15f) {
         // Fin du geste : vérification de la décision (un coup rapide quitte le sommet avant le délai appris)
@@ -130,11 +134,12 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
         val tirFin = T.hautDebut != 0L && ((if (T.hautFin != 0L) T.hautFin else now) - T.hautDebut) >= SOMMET_TIR_MS
         val classe = if (tirFin && Cerveau.secteurSommet in 0..3) 1 + Cerveau.secteurSommet else 0
         cerveauFinGeste(classe)   // 3.560
+        if (T.hautDebut != 0L || Cerveau.prevuTir) cerveauObservation(tirFin, T.hautDebut != 0L && ((if (T.hautFin != 0L) T.hautFin else now) - T.hautDebut) < delaiFond())   // 3.562
         if (T.hautDebut != 0L) {
             val tir = tirFin
             T.traits?.let { x -> if (cerveauActif()) cerveauApprendre(x, classe)
-                T.poids = apprendreTirTot(poidsTirTot(), x, tir); T.appris++
-                if (++T.aSauver >= 10) { T.aSauver = 0; getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("tirTotPoids6", T.poids!!.joinToString(",")).apply() }
+                if (jeuAnticipation() == PACK_TIR_TOT) { T.poids = apprendreTirTot(poidsTirTot(), x, tir); T.appris++ }   // 3.562 : l'ancien réseau n'apprend que dans le Shooteur
+                if (jeuAnticipation() == PACK_TIR_TOT && T.poids != null && ++T.aSauver >= 10) { T.aSauver = 0; getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("tirTotPoids6", T.poids!!.joinToString(",")).apply() }
             }
             T.tirPrec = if (tir) 1f else 0f
         }

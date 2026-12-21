@@ -787,3 +787,14 @@ class Version561Test {
         assertEquals(77.0f, cumulFigee(50f, 42), 1e-4f)
     }
 }
+
+class Version562Test {
+    @Test
+    fun cerveauTousLesJeux() {
+        assertEquals(false, cerveauValide(99, 20, 0))
+        assertEquals(false, cerveauValide(150, 9, 0))
+        assertEquals(true, cerveauValide(150, 20, 0))
+        assertEquals(false, cerveauValide(150, 20, 1))   // 5 % : pas encore
+        assertEquals(true, cerveauValide(150, 40, 1))
+    }
+}

@@ -21,6 +21,46 @@ internal object Cerveau {
     var secteurSommet = -1             // direction réelle au sommet du geste en cours
     var basculeIA: EtatMiroir? = null  // profil sur lequel l'IA a fait basculer la manette pour ce geste
     var bascules = 0; var basculesJustes = 0; var retoursIA = 0; var directionsJustes = 0; var directionsVues = 0
+    var packCharge: String? = null
+    var prevuTir = false               // 3.562 : décision notée en observation
+}
+
+/*
+ * 3.562 : l'IA réunie s'adapte à tous les jeux. Chaque pack a ses propres poids, partis de ceux du Shooteur et appris sur le téléphone.
+ * Hors Shooteur, elle observe d'abord : elle note ce qu'elle aurait décidé et l'appli vérifie à la fin du geste.
+ * Elle prend la main dans un pack après au moins 100 gestes appris, au moins 10 décisions et moins de 5 % d'erreurs.
+ */
+internal const val CERVEAU_MIN_GESTES = 100
+internal const val CERVEAU_MIN_DECISIONS = 10
+internal const val CERVEAU_ERREURS_MAX_PCT = 5
+
+/** Le pack a-t-il fait ses preuves ? (fonction pure, testée) */
+internal fun cerveauValide(gestes: Int, decisions: Int, erreurs: Int): Boolean =
+    gestes >= CERVEAU_MIN_GESTES && decisions >= CERVEAU_MIN_DECISIONS && erreurs * 100 < decisions * CERVEAU_ERREURS_MAX_PCT
+
+private fun MainActivity.clePoids(): String = if (jeuAnticipation() == PACK_TIR_TOT) "cerveauPoids" else "cerveauPoids_${jeuAnticipation()}"
+
+/** L'IA décide-t-elle dans ce pack ? Toujours pour le Shooteur (appris sur vos enregistrements), sinon une fois ses preuves faites. */
+internal fun MainActivity.cerveauDecidePack(): Boolean =
+    jeuAnticipation() == PACK_TIR_TOT || getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("cerveauValide_${jeuAnticipation()}", false)
+
+private fun MainActivity.obsPack(): IntArray =
+    (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("cerveauObs_${jeuAnticipation()}", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }.takeIf { it.size == 3 }?.toIntArray() ?: IntArray(3)
+
+/** Fin d'un geste dans un pack en observation : gestes appris, décisions qu'elle aurait prises, erreurs (un coup rapide pris pour un tir). */
+internal fun MainActivity.cerveauObservation(tir: Boolean, coupRapide: Boolean) {
+    val k = jeuAnticipation()
+    if (!cerveauActif() || k == PACK_TIR_TOT || cerveauDecidePack()) { Cerveau.prevuTir = false; return }
+    val o = obsPack(); o[0]++
+    if (Cerveau.prevuTir) { o[1]++; if (!tir || coupRapide) o[2]++ }
+    Cerveau.prevuTir = false
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val ed = p.edit().putString("cerveauObs_$k", o.joinToString(","))
+    if (cerveauValide(o[0], o[1], o[2])) {
+        ed.putBoolean("cerveauValide_$k", true)
+        noterJournal("IA", "l'IA prend la main dans ce pack", "${o[0]} gestes appris, ${o[1]} tirs qu'elle aurait reconnus tôt, ${o[2]} erreurs", true)
+    }
+    ed.apply()
 }
 
 internal fun MainActivity.cerveauActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("cerveau", true)
@@ -39,8 +79,9 @@ internal fun apprendreCerveau(w: FloatArray, x: FloatArray, classe: Int, pas: Fl
 }
 
 internal fun MainActivity.poidsCerveau(): FloatArray {
+    if (Cerveau.packCharge != jeuAnticipation()) { Cerveau.poids = null; Cerveau.aSauver = 0; Cerveau.packCharge = jeuAnticipation() }   // 3.562 : poids propres à chaque pack
     Cerveau.poids?.let { return it }
-    val s = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("cerveauPoids", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }
+    val s = getSharedPreferences("etat", Context.MODE_PRIVATE).getString(clePoids(), null)?.split(",")?.mapNotNull { it.toFloatOrNull() }
     val w = if (s != null && s.size == POIDS_CERVEAU.size) s.toFloatArray() else POIDS_CERVEAU.copyOf()
     Cerveau.poids = w; return w
 }
@@ -93,11 +134,14 @@ internal fun MainActivity.cerveauFinGeste(classe: Int) {
 
 internal fun MainActivity.cerveauApprendre(x: FloatArray, classe: Int) {
     Cerveau.poids = apprendreCerveau(poidsCerveau(), x, classe); Cerveau.appris++
-    if (++Cerveau.aSauver >= 10) { Cerveau.aSauver = 0; getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("cerveauPoids", Cerveau.poids!!.joinToString(",")).apply() }
+    if (++Cerveau.aSauver >= 10) { Cerveau.aSauver = 0; getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString(clePoids(), Cerveau.poids!!.joinToString(",")).apply() }
 }
 
 internal fun MainActivity.texteCerveau(): String {
     val c = Cerveau
-    return "IA réunie (niveau 19) : ${if (!cerveauActif()) "coupée (le réseau du tir version 6 décide)" else "active"} · direction juste pour ${c.directionsJustes} tirs sur ${c.directionsVues} · " +
+    val o = obsPack()
+    val etat = if (!cerveauActif()) "coupée (le réseau du tir version 6 décide dans le Shooteur)" else if (cerveauDecidePack()) "active dans ce pack"
+        else "en observation dans ce pack (${o[0]} gestes appris sur $CERVEAU_MIN_GESTES, ${o[1]} tirs qu'elle aurait reconnus tôt, ${o[2]} erreurs ; elle prend la main à moins de $CERVEAU_ERREURS_MAX_PCT % d'erreurs)"
+    return "IA réunie (niveau 19) : $etat · direction juste pour ${c.directionsJustes} tirs sur ${c.directionsVues} · " +
         "${c.bascules} bascules dès la décision (${c.basculesJustes} gardées pour le tir, ${c.retoursIA} retours) · ${c.appris} gestes appris sur le téléphone cette session"
 }
