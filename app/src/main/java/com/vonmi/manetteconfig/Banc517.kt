@@ -130,7 +130,7 @@ internal fun MainActivity.lancerBanc() {
     if (scuf.sansReponsePossible()) { modes.add(ModeBanc("sans réponse, lien équilibré", true, false)); modes.add(ModeBanc("sans réponse, lien rapide", true, true))
         // 3.571 : un seul paquet, puis mode radio double débit (seul, puis avec un seul paquet)
         modes.add(ModeBanc("un seul paquet", true, true, groupe = true))
-        if (Build.VERSION.SDK_INT >= 26 && scuf.phyInitial != 2) { modes.add(ModeBanc("double débit", true, true, double = true)); modes.add(ModeBanc("double débit et un seul paquet", true, true, groupe = true, double = true)) } }
+        if (android.os.Build.VERSION.SDK_INT >= 26 && scuf.phyInitial != 2) { modes.add(ModeBanc("double débit", true, true, double = true)); modes.add(ModeBanc("double débit et un seul paquet", true, true, groupe = true, double = true)) } }
     val profils = ArrayList<Long>(); val coupures = ArrayList<Long>(); var profilRefuse = false
     val fluxNormal = if (fluxRapideN + fluxEqN > 0) (fluxRapideMs + fluxEqMs) / (fluxRapideN + fluxEqN) else 0L
     bancActif = true; ecartMax = 0L; dernierFluxBanc = 0L
