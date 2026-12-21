@@ -761,3 +761,17 @@ class Version569Test {
         assertTrue(probaLiaison(apprendreLiaison(w, x, true), x) > probaLiaison(w, x))
     }
 }
+
+class Version570Test {
+    @Test
+    fun decisionDes64ms() {
+        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0f, -1f, -1f, 0f, 0.2f, 0.5f, 0.2f, 1f, 1f)
+        val p = probaCerveau(x, POIDS_CERVEAU_64)
+        assertEquals(0.91339f, p[2], 1e-3f); assertEquals(0.08441f, p[0], 1e-3f)
+        assertEquals(CERVEAU_CLASSES * 13, POIDS_CERVEAU_64.size)
+        // mêmes traits que l'entraînement : amplitudes à 0, 16, 32, 48 ms, puis la direction à 64 ms
+        val t = longArrayOf(1000, 1016, 1032, 1050, 1070); val rx = floatArrayOf(0.25f, 0.6f, 0.9f, 1f, 0f); val ry = floatArrayOf(0f, 0f, 0f, 0f, 1f); val z = FloatArray(5)
+        val f = traits64(traitsTirTot2(t, rx, ry, z, z, z, 5, 0L, 1f, CERVEAU_TOT_MS))
+        assertEquals(13, f.size); assertEquals(0.9f, f[3], 1e-4f); assertEquals(1f, f[4], 1e-4f); assertEquals(1f, f[12], 0f)
+    }
+}

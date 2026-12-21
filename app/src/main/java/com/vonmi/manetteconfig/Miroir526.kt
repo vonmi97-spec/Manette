@@ -73,7 +73,7 @@ internal fun MainActivity.miroirReponse(code: Int, payload: ByteArray, request: 
     when (code) {
         ScufProtocol.READ_REMAP -> if (pr != null) { Miroir.remapLu[pr] = payload.copyOf(); return (miroirs.any { it.construction } || System.currentTimeMillis() < lectureBoutonsJusqua) && pr != scufProfile }
         ScufProtocol.READ_LIGHTING -> if (pr != null) Miroir.eclairageLu[pr] = payload.copyOf()
-        ScufProtocol.WRITE_ACTIVE_PROFILE -> if (Miroir.ackAttendus > 0) { Miroir.ackAttendus--; return true }
+        ScufProtocol.WRITE_ACTIVE_PROFILE -> if (Miroir.ackAttendus > 0) { TempsBascule.reponse(System.currentTimeMillis()); Miroir.ackAttendus--; return true }
         ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) {
             val lu = (payload[3].toInt() and 0xFF)
             val presents = miroirs.filter { it.slot != null }
@@ -247,7 +247,7 @@ internal fun MainActivity.basculerMiroir(m: EtatMiroir = Miroir): Boolean {
     val slot = m.slot ?: return false
     if (!scuf.ready) return false
     if (!miroirAJour(m)) m.pasAJour++
-    m.actif = true; m.depuis = System.currentTimeMillis(); m.bascules++
+    m.actif = true; m.depuis = System.currentTimeMillis(); TempsBascule.depart(m.depuis); m.bascules++
     Miroir.ackAttendus++
     scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, slot), enTete = true)
     main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
@@ -261,7 +261,7 @@ internal fun MainActivity.retourMiroirActif(raison: String) { miroirs.firstOrNul
 internal fun MainActivity.retourMiroir(raison: String, m: EtatMiroir = Miroir) {
     if (!m.actif) return
     val src = m.source ?: return
-    m.actif = false; m.retours++; Miroir.retourA = System.currentTimeMillis()
+    TempsBascule.ordre = 0L; m.actif = false; m.retours++; Miroir.retourA = System.currentTimeMillis()
     Miroir.ackAttendus++
     scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, src), enTete = true)
     main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
