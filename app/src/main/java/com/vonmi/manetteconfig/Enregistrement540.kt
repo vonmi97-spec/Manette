@@ -50,7 +50,13 @@ private val dernierEchantillon = IntArray(6) { 999 }
 
 internal fun MainActivity.enregistrementActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("enregistrerRejeu", true)
 
-private fun ecart(t: Long): Int { val d = if (rejeuDernier == 0L) 0L else t - rejeuDernier; rejeuDernier = t; return d.coerceIn(0L, 65535L).toInt() }
+private fun ecart(t: Long): Int {
+    var d = (if (rejeuDernier == 0L) 0L else t - rejeuDernier).coerceIn(0L, 86_400_000L); rejeuDernier = t
+    // 3.569 : une pause de plus de 65 s décalait l'heure de tout le reste : elle est notée en plusieurs morceaux
+    val b = "PAUSE".toByteArray()
+    while (d > 60_000L) { rejeu.write(1); rejeu.write(60_000 and 0xFF); rejeu.write(60_000 shr 8); rejeu.write(b.size); rejeu.write(b); d -= 60_000L }
+    return d.toInt()
+}
 
 private fun MainActivity.ouvrirSiBesoin(t: Long) {
     if (rejeu.size() == 0) { rejeuDebut = t; rejeuPack = jeuAnticipation(); rejeuDernier = t }

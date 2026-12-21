@@ -748,3 +748,16 @@ class Version568Test {
         assertEquals(61_000L, finMaintienLien(61_000L, 2_000L, 3_000L))
     }
 }
+
+class Version569Test {
+    @Test
+    fun iaDeLiaison() {
+        val w = floatArrayOf(0f, 1f, 0f, 0f, 0f, 0f)
+        val inutile = probaLiaison(w, traitsLiaison(0, 26, false, false, 5000L, false))
+        assertEquals(2f / 30f, inutile, 1e-4f)
+        assertTrue(eviterLiaison(inutile, 26)); assertFalse(eviterLiaison(inutile, 9))
+        assertFalse(eviterLiaison(probaLiaison(w, traitsLiaison(18, 19, false, false, 0L, true)), 19))
+        val x = traitsLiaison(5, 10, true, false, 1000L, true)
+        assertTrue(probaLiaison(apprendreLiaison(w, x, true), x) > probaLiaison(w, x))
+    }
+}

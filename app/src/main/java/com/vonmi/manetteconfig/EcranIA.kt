@@ -39,7 +39,7 @@ internal fun MainActivity.buildIA() {
             else if (modePrudent() || !iaFigeeAutorisee()) toast("IA figée coupée : allume-la et coupe le mode prudent")
             else { figerIa("à la demande"); toast("IA figée envoyée à la manette") }
         },
-        etatRepliable("etat_ia", texteCerveau(), texteIaFigee())
+        etatRepliable("etat_ia", texteCerveau(), texteIaFigee(), texteLiaisonIA())
     ))
     content.addView(card(
         title("🏀 Tir maintenu"),

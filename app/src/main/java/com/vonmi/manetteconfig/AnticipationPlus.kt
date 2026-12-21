@@ -383,9 +383,9 @@ internal fun MainActivity.effacerApprentissageAnticipation() {
     for (k in p.all.keys) if (k.startsWith("habit_") || k.startsWith("chaine_") || k.startsWith("antJ_") || k.startsWith("antC_") || k.startsWith("antA_") ||
         k.startsWith("anticipSeuil_") || k.startsWith("anticipMs_") || k.startsWith("coupsDoubles_") || k.startsWith("coupsTotal_") || k.startsWith("antDir_") || k.startsWith("antDirN_") || k.startsWith("antV_") ||
         k.startsWith("antArr") || k.startsWith("antPre_") || k.startsWith("antRot_") || k.startsWith("antGeste_") || k.startsWith("bordDebut_") || k.startsWith("antDblPrep_") || k.startsWith("antGainSom_") || k.startsWith("antGainNb_") || k.startsWith("antVite_") || k.startsWith("antVif_") || k.startsWith("antHab_") || k.startsWith("antMi_") ||
-        k.startsWith("antDJ_") || k.startsWith("antDirG") || k.startsWith("antFond") || k.startsWith("antSejour_") || k.startsWith("avance") || k.startsWith("carte_") || k.startsWith("antArmeH_") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
+        k.startsWith("antDJ_") || k.startsWith("antDirG") || k.startsWith("antFond") || k.startsWith("antSejour_") || k.startsWith("avance") || k.startsWith("carte_") || k.startsWith("liaison_") || k.startsWith("antArmeH_") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
     ed.apply()
-    viderCartes()   // 3.537
+    viderCartes(); oublierLiaison()   // 3.537, 3.569
     ed.remove("tirTotPoids2").remove("tirTotPoids3").remove("tirTotPoids4").remove("tirTotPoids5").remove("tirTotPoids6").apply(); TirTot.poids = null   // 3.546 : le réseau repart de ses poids appris sur vos enregistrements
 }
 

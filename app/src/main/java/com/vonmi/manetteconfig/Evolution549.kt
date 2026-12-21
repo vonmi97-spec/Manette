@@ -62,7 +62,14 @@ internal fun cleCoupable(cle: String): Boolean = gachetteDeCle(cle)?.let { decle
 private val derniereEcritureGachette = arrayOfNulls<String>(2)
 private val gachetteUtiliseeDepuis = BooleanArray(2)
 
-private fun MainActivity.stats(): HashMap<String, IntArray> = statsEvo.getOrPut(jeuAnticipation()) {
+/** 3.569 : les comptes d'avant étaient faussés (réglage écrit stick déjà poussé compté « sans servir ») : ils repartent de zéro, une fois. */
+private fun MainActivity.remettreStatsEvo() {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); if (p.getBoolean("evoStats569", false)) return
+    val ed = p.edit().putBoolean("evoStats569", true); for (k in p.all.keys) if (k.startsWith("evoStats_") || k.startsWith("evoEssai_")) ed.remove(k)
+    ed.apply(); statsEvo.clear()
+}
+
+private fun MainActivity.stats(): HashMap<String, IntArray> = remettreStatsEvo().let { statsEvo }.getOrPut(jeuAnticipation()) {
     HashMap<String, IntArray>().also { m ->
         (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("evoStats_${jeuAnticipation()}", "") ?: "").split(";").forEach { e ->
             val p = e.split("="); if (p.size == 2) { val v = p[1].split(","); if (v.size == 2) m[p[0]] = intArrayOf(v[0].toIntOrNull() ?: 0, v[1].toIntOrNull() ?: 0) }
@@ -72,11 +79,12 @@ private fun MainActivity.stats(): HashMap<String, IntArray> = statsEvo.getOrPut(
 
 /** Écriture réellement faite (appelée par le journal). */
 internal fun MainActivity.evoEcriture(element: String, raison: String) {
+    iaLiaisonEcriture(element, raison)   // 3.569
     if (element == "Stick droit" || element == "Stick gauche" || element == "L2" || element == "R2") compterEcriture()
     if (element == "L2" || element == "R2") {   // 3.559
         val c = if (element == "L2") 0 else 1; val s = stats()
         derniereEcritureGachette[c]?.let { p -> if (declencheurGachetteCoupable(p)) { val k = s.getOrPut(cleGachette(c, p)) { IntArray(2) }; k[0]++; if (!gachetteUtiliseeDepuis[c]) k[1]++ } }
-        derniereEcritureGachette[c] = raison.substringBefore(" : "); gachetteUtiliseeDepuis[c] = false
+        derniereEcritureGachette[c] = raison.substringBefore(" : "); gachetteUtiliseeDepuis[c] = gachetteTenue[c]   // 3.569 : déjà appuyée = déjà en train de servir
         return
     }
     if (element != "Stick droit") return
@@ -85,12 +93,12 @@ internal fun MainActivity.evoEcriture(element: String, raison: String) {
         val c = s.getOrPut(p.raison) { IntArray(2) }; c[0]++; if (!droitUtiliseDepuis) c[1]++
         idParDeclencheur[p.raison]?.let { id -> val r = s.getOrPut(PREFIXE_REGLE + id) { IntArray(2) }; r[0]++; if (!droitUtiliseDepuis) r[1]++ }
     } }
-    derniereEcritureDroit = EcritureDroit(raison.substringBefore(" : "), now); droitUtiliseDepuis = false
+    derniereEcritureDroit = EcritureDroit(raison.substringBefore(" : "), now); droitUtiliseDepuis = stickAmplitude[1] > 0.2f   // 3.569 : écrite pendant que le stick droit est poussé = elle sert (« deux sticks poussés » était comptée inutile à tort)
     if (++aSauverEvo >= 20) { aSauverEvo = 0; getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("evoStats_${jeuAnticipation()}", s.entries.joinToString(";") { "${it.key}=${it.value[0]},${it.value[1]}" }).apply() }
 }
 
 /** Le stick droit a servi (coup rapide, tir, stick droit poussé). */
-internal fun evoUtilisation(action: String) { if (action == "COUP" || action.startsWith("TIR") || action == "SDp") droitUtiliseDepuis = true; if (action == "L2t") gachetteUtiliseeDepuis[0] = true; if (action == "R2t") gachetteUtiliseeDepuis[1] = true }
+internal fun evoUtilisation(action: String) { iaLiaisonUtilisation(action); if (action == "COUP" || action.startsWith("TIR") || action == "SDp") droitUtiliseDepuis = true; if (action == "L2t") gachetteUtiliseeDepuis[0] = true; if (action == "R2t") gachetteUtiliseeDepuis[1] = true }
 
 /** Mutations possibles (fonction pure, testée) : déclencheurs écrasés sans servir, du plus coûteux au moins coûteux. */
 internal fun mutationsPossibles(s: Map<String, IntArray>, coupes: Set<String>): List<Pair<String, IntArray>> =
