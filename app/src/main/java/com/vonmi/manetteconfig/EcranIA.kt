@@ -50,9 +50,7 @@ internal fun MainActivity.buildIA() {
         option("« Deux sticks poussés » attend la fin du tir", "tirPrioritaire"),
         liveSlider("Timing du tir : − plus tôt, + plus tard (3 = neutre)", 0, 6, decalageTir() + 3, "") { x -> prefs.edit().putInt("decalageTir", (x - 3).coerceIn(-3, 3)).apply(); oublierTramesPretes() },
         bouton("Entrer mon pourcentage au tir du match") { demanderPourcentageMatch() },
-        etatRepliable("etat_tir", texteMiroir(), texteCorrection(), texteTirPrioritaire()),
-        repliable("Mettre les mêmes boutons sur les 3 profils (nécessaire au miroir et à l'Oracle)",
-            (0..2).map { p -> bouton("Copier les boutons du profil ${p + 1} sur les autres") { alignerBoutons(p) } }, ouvert = false, couleur = MUTED, cle = "memes_boutons")
+        etatRepliable("etat_tir", texteMiroir(), texteCorrection(), texteTirPrioritaire())
     ))
     content.addView(card(
         title("🌱 Évolution du pack"),

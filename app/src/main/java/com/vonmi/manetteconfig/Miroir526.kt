@@ -71,7 +71,7 @@ internal fun MainActivity.donneesBloc(code: Int, pr: Int, side: Int): ByteArray?
 internal fun MainActivity.miroirReponse(code: Int, payload: ByteArray, request: ByteArray?): Boolean {
     val pr = request?.getOrNull(2)?.toInt()
     when (code) {
-        ScufProtocol.READ_REMAP -> if (pr != null) { Miroir.remapLu[pr] = payload.copyOf(); return (miroirs.any { it.construction } || System.currentTimeMillis() < lectureBoutonsJusqua) && pr != scufProfile }
+        ScufProtocol.READ_REMAP -> if (pr != null) { Miroir.remapLu[pr] = payload.copyOf(); main.post { boutonsRelus() }; return (miroirs.any { it.construction } || System.currentTimeMillis() < lectureBoutonsJusqua) && pr != scufProfile }
         ScufProtocol.READ_LIGHTING -> if (pr != null) Miroir.eclairageLu[pr] = payload.copyOf()
         ScufProtocol.WRITE_ACTIVE_PROFILE -> if (Miroir.ackAttendus > 0) { TempsBascule.reponse(System.currentTimeMillis()); Miroir.ackAttendus--; return true }
         ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) {

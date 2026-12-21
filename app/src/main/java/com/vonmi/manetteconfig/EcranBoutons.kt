@@ -42,6 +42,7 @@ internal fun MainActivity.buildButtons() {
     })
     buildLayoutSection(scufSection)
     content.addView(assignationsCard())
+    content.addView(memesBoutonsCard())   // 3.576
     content.addView(toutRemettreCard())
 }
 

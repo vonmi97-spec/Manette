@@ -826,3 +826,14 @@ class Version575Test {
         r.interrompu = true; assertTrue(texteTestProfils(r).contains("interrompu"))
     }
 }
+
+class Version576Test {
+    @Test
+    fun boutonsEtCache() {
+        assertEquals(EffetBoutons.RELANCER, effetBoutons(listOf(true, true), false, true))
+        assertEquals(EffetBoutons.RIEN, effetBoutons(listOf(true, null), false, true)); assertEquals(EffetBoutons.RIEN, effetBoutons(listOf(true, false), false, true))
+        assertEquals(EffetBoutons.RIEN, effetBoutons(listOf(true, true), false, false)); assertEquals(EffetBoutons.RETIRER, effetBoutons(listOf(false, true), true, false))
+        val r = ResultatProfils(0); r.raisons.add("premier cache : boutons différents")
+        assertTrue(texteTestProfils(r).contains("0 cache prêt sur 2 (premier cache : boutons différents)"))
+    }
+}

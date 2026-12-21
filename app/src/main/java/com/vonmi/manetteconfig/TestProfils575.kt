@@ -16,6 +16,7 @@ internal class ResultatProfils(val joue: Int) {
     val boutonsDifferents = ArrayList<Int>(); var boutonsNonLus = 0
     val blocsLus = HashMap<Int, Int>(); val blocsFaux = HashMap<Int, Int>()
     val caches = ArrayList<Pair<Int, String>>()
+    val raisons = ArrayList<String>()   // 3.576 : pourquoi un cache n'est pas prêt
     val temps = ArrayList<Long>(); var rates = 0
     var interrompu = false
 }
@@ -28,7 +29,7 @@ internal fun texteTestProfils(r: ResultatProfils): String {
     if (r.boutonsDifferents.isNotEmpty()) pb.add("boutons différents sur le profil ${r.boutonsDifferents.joinToString(" et ") { "${it + 1}" }} : il ne peut pas servir de cache")
     for ((p, n) in r.blocsFaux.toSortedMap()) if (n > 0) pb.add("profil ${p + 1} : $n réglages sur ${r.blocsLus[p] ?: 0} ne sont pas ceux attendus")
     if (r.rates > 0) pb.add("${r.rates} changements de profil ratés sur ${r.temps.size + r.rates}")
-    if (r.caches.size < 2) pb.add("${r.caches.size} cache prêt sur 2")
+    if (r.caches.size < 2) pb.add("${r.caches.size} cache prêt sur 2" + if (r.raisons.isEmpty()) "" else " (${r.raisons.joinToString(" ; ")})")
     l.add(if (pb.isEmpty()) "✔ Tout est bon" else "⚠ À voir : " + pb.joinToString(" ; "))
     l.add("profil joué : ${r.joue + 1}")
     for ((p, tir) in r.caches) l.add("cache : profil ${p + 1}, $tir")
@@ -47,6 +48,7 @@ internal fun MainActivity.lancerTestProfils() {
     val r = ResultatProfils(pr)
     val prets = listOf(MiroirFond, MiroirOracle).filter { it.pret && it.slot != null && it.source == pr }
     for (m in prets) r.caches.add(m.slot!! to nomCourt(m.coup?.substringBefore("|") ?: "?"))
+    for ((m, nom) in listOf(MiroirFond to "premier cache", MiroirOracle to "second cache")) if (m !in prets) r.raisons.add("$nom : ${m.etat}")
     bancActif = true; testProfilsActif = true
     scuf.garderLienRapide(30_000L)
     lectureBoutonsJusqua = System.currentTimeMillis() + 5000L
