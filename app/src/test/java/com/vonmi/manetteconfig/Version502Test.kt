@@ -622,3 +622,14 @@ class Version547Test {
         assertEquals(0.36261f, probaTirTot(x, POIDS_TIR_TOT_3), 1e-4f)
     }
 }
+
+class Version548Test {
+    @Test
+    fun lacherNetEtChoix() {
+        val pts = listOf(0 to 0, 30 to 20, 60 to 50, 70 to 60, 80 to 75, 90 to 88, 100 to 100)
+        assertEquals(listOf(0 to 0, 30 to 20, 60 to 50, 70 to 60, 80 to 60, 90 to 100, 100 to 100), lacherNet(pts, 90, 20))
+        assertNull(choisirVarianteLacher(listOf("origine" to 40, "net" to 50)))
+        val m = VARIANTES_LACHER.flatMap { v -> listOf(v to (if (v == "nettard") 55 else 45), v to 47) }
+        assertEquals("nettard", choisirVarianteLacher(m))
+    }
+}

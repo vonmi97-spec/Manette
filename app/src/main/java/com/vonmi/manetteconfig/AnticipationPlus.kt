@@ -236,10 +236,10 @@ internal fun MainActivity.coupPourBord(valeur: String): String? {
 }
 
 /** Ajout à la signature du stick droit quand sa courbe porte le bord d'un coup (une même règle, avec ou sans bord, n'est pas la même écriture). */
-internal fun MainActivity.suffixeBord(valeur: String): String = (coupPourBord(valeur)?.let { "|bord:$it@${debutBord()}" } ?: "") + suffixeTir(valeur)
+internal fun MainActivity.suffixeBord(valeur: String): String = (coupPourBord(valeur)?.let { "|bord:$it@${debutBord()}" } ?: "") + suffixeTir(valeur) + suffixeLacher(valeur)
 /** 3.531 : timing du tir sur la règle « à fond » du stick droit. */
 internal fun MainActivity.suffixeTir(valeur: String): String = if (decalageTir() != 0 && valeur == getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_1", null)) "|tir:${decalageTir()}" else ""
-internal fun MainActivity.avecTimingTir(valeur: String, pts: List<Pair<Int, Int>>): List<Pair<Int, Int>> = if (suffixeTir(valeur).isEmpty()) pts else hautDecale(pts, decalageTir())
+internal fun MainActivity.avecTimingTir(valeur: String, pts: List<Pair<Int, Int>>): List<Pair<Int, Int>> = avecLacher(valeur, if (suffixeTir(valeur).isEmpty()) pts else hautDecale(pts, decalageTir()))
 
 /** Bilan : « J » juste, « C » corrigé, « A » annulé. */
 internal fun MainActivity.compterAnticipation(type: String, d: Int = -1) {

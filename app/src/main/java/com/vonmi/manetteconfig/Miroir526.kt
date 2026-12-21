@@ -152,7 +152,7 @@ internal fun choisirRegleFond(possibles: Set<String>, comptes: Map<String, Int>)
 private fun MainActivity.signatureFond(src: Int, regle: String?): String? {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val r = regle?.takeIf { it in reglesFondPossibles(src) } ?: return null
-    return r + "|" + (0..1).joinToString("|") { p.getString("gFond_${src}_1_$it", null) ?: "-" } + "|" + (p.getString("sPousse_${src}_0", null) ?: "-")
+    return r + "|" + (0..1).joinToString("|") { p.getString("gFond_${src}_1_$it", null) ?: "-" } + "|" + (p.getString("sPousse_${src}_0", null) ?: "-") + suffixeTir(r) + suffixeLacher(r)
 }
 
 internal fun MainActivity.construireMiroirFond() {

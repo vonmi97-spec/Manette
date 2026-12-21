@@ -203,6 +203,8 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(switchRow("Miroir « à fond » : le second profil libre reçoit la règle « à fond » du stick droit et celles des gâchettes ; au tir maintenu, la manette bascule dessus au lieu d'écrire", prefs.getBoolean("miroirFond", true)) { c -> prefs.edit().putBoolean("miroirFond", c).apply(); if (c) planifierMiroir(1000L) else restaurerUn(MiroirFond, "miroir « à fond » coupé") })
     v.add(body(texteMiroir()))
     v.add(Button(this).apply { text = "🏀 Pourcentage au tir du match (feuille de match de 2K)"; setOnClickListener { demanderPourcentageMatch() } })   // 3.547
+    v.add(Button(this).apply { text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)"; setOnClickListener { changerModeLacher(); text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)" } })   // 3.548
+    v.add(body(texteLacher()))
     v.add(switchRow("Le pack qui suit votre jeu : la manette passe d'elle-même d'un pack entier à l'autre (seulement si les boutons des profils sont identiques ; le miroir est alors coupé)", prefs.getBoolean("situationPack", true)) { c -> prefs.edit().putBoolean("situationPack", c).apply(); if (c) restaurerMiroir("pack qui suit votre jeu") })
     v.add(switchRow("… Finisseur quand L2 est tenue longtemps (jeu au poste)", prefs.getBoolean("situationL2", true)) { c -> prefs.edit().putBoolean("situationL2", c).apply() })
     v.add(switchRow("… Finisseur en course (stick gauche à fond depuis 0,7 s ; coupé par défaut, on court trop souvent)", prefs.getBoolean("situationCourse", false)) { c -> prefs.edit().putBoolean("situationCourse", c).apply() })
