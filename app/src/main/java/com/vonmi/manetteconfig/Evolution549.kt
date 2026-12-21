@@ -44,7 +44,23 @@ private var aSauverEvo = 0
 private val idParDeclencheur = HashMap<String, String>()
 internal fun noterIdDemande(raison: String, id: String) { idParDeclencheur[raison.substringBefore(" : ")] = id }
 internal const val PREFIXE_REGLE = "règle:"
-internal fun nomMutation(cle: String): String = if (cle.startsWith(PREFIXE_REGLE)) "la règle « ${nomCourt(cle.removePrefix(PREFIXE_REGLE))} » par un déclencheur secondaire" else "« $cle »"
+internal fun nomMutation(cle: String): String = if (cle.startsWith(PREFIXE_REGLE)) "la règle « ${nomCourt(cle.removePrefix(PREFIXE_REGLE))} » par un déclencheur secondaire"
+    else gachetteDeCle(cle)?.let { g -> "« ${cle.substringAfter(SEP_GACHETTE)} » pour ${if (g == 0) "L2" else "R2"}" } ?: "« $cle »"
+
+/*
+ * 3.559 : l'évolution s'étend aux gâchettes. Une écriture de L2 (ou R2) est « écrasée sans servir » si la gâchette suivante est réécrite sans avoir été
+ * appuyée entre les deux. Clé : « L2 · stick gauche à fond ». Pour une gâchette, « stick gauche à fond » et « plus à fond » sont coupables
+ * (ce ne sont pas des tirs) ; jamais les règles du stick droit à fond, des coups ni de la base.
+ */
+internal const val SEP_GACHETTE = " · "
+internal fun cleGachette(c: Int, raison: String): String = (if (c == 0) "L2" else "R2") + SEP_GACHETTE + raison
+internal fun gachetteDeCle(cle: String): Int? = when { cle.startsWith("L2$SEP_GACHETTE") -> 0; cle.startsWith("R2$SEP_GACHETTE") -> 1; else -> null }
+internal fun declencheurGachetteCoupable(raison: String): Boolean =
+    declencheurCoupable(raison.replace("stick gauche plus à fond", "stick gauche plus fond").replace("stick gauche à fond", "stick gauche fond"))
+/** Pour toute clé (stick droit ou gâchette). */
+internal fun cleCoupable(cle: String): Boolean = gachetteDeCle(cle)?.let { declencheurGachetteCoupable(cle.substringAfter(SEP_GACHETTE)) } ?: declencheurCoupable(cle)
+private val derniereEcritureGachette = arrayOfNulls<String>(2)
+private val gachetteUtiliseeDepuis = BooleanArray(2)
 
 private fun MainActivity.stats(): HashMap<String, IntArray> = statsEvo.getOrPut(jeuAnticipation()) {
     HashMap<String, IntArray>().also { m ->
@@ -57,6 +73,12 @@ private fun MainActivity.stats(): HashMap<String, IntArray> = statsEvo.getOrPut(
 /** Écriture réellement faite (appelée par le journal). */
 internal fun MainActivity.evoEcriture(element: String, raison: String) {
     if (element == "Stick droit" || element == "Stick gauche" || element == "L2" || element == "R2") compterEcriture()
+    if (element == "L2" || element == "R2") {   // 3.559
+        val c = if (element == "L2") 0 else 1; val s = stats()
+        derniereEcritureGachette[c]?.let { p -> if (declencheurGachetteCoupable(p)) { val k = s.getOrPut(cleGachette(c, p)) { IntArray(2) }; k[0]++; if (!gachetteUtiliseeDepuis[c]) k[1]++ } }
+        derniereEcritureGachette[c] = raison.substringBefore(" : "); gachetteUtiliseeDepuis[c] = false
+        return
+    }
     if (element != "Stick droit") return
     val now = System.currentTimeMillis(); val s = stats()
     derniereEcritureDroit?.let { p -> if (declencheurCoupable(p.raison)) {
@@ -68,11 +90,11 @@ internal fun MainActivity.evoEcriture(element: String, raison: String) {
 }
 
 /** Le stick droit a servi (coup rapide, tir, stick droit poussé). */
-internal fun evoUtilisation(action: String) { if (action == "COUP" || action.startsWith("TIR") || action == "SDp") droitUtiliseDepuis = true }
+internal fun evoUtilisation(action: String) { if (action == "COUP" || action.startsWith("TIR") || action == "SDp") droitUtiliseDepuis = true; if (action == "L2t") gachetteUtiliseeDepuis[0] = true; if (action == "R2t") gachetteUtiliseeDepuis[1] = true }
 
 /** Mutations possibles (fonction pure, testée) : déclencheurs écrasés sans servir, du plus coûteux au moins coûteux. */
 internal fun mutationsPossibles(s: Map<String, IntArray>, coupes: Set<String>): List<Pair<String, IntArray>> =
-    s.entries.filter { (r, c) -> r !in coupes && declencheurCoupable(r) && c[0] >= EVO_MIN_ECRITURES && c[1] * 100 >= c[0] * EVO_GASPI_PCT }
+    s.entries.filter { (r, c) -> r !in coupes && cleCoupable(r) && c[0] >= EVO_MIN_ECRITURES && c[1] * 100 >= c[0] * EVO_GASPI_PCT }
         .sortedByDescending { it.value[1] }.map { it.key to it.value }
 
 /* ---------- Étape 2 : essais ---------- */
@@ -80,6 +102,17 @@ internal fun mutationsPossibles(s: Map<String, IntArray>, coupes: Set<String>): 
 internal fun MainActivity.evolutionActive(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("evoActive_${jeuAnticipation()}", false)
 internal fun MainActivity.declencheursCoupes(): Set<String> = (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("evoCoupes_${jeuAnticipation()}", "") ?: "").split("§").filter { it.isNotBlank() }.toSet()
 private fun MainActivity.essaiEnCours(): String? = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("evoEssai_${jeuAnticipation()}", null)
+
+/** 3.559 : le déclencheur de cette gâchette est-il coupé (gardé ou à l'essai) ? Appelée avant chaque demande de L2 ou R2. */
+internal fun MainActivity.declencheurGachetteCoupe(c: Int, raison: String): Boolean {
+    if (modePrudent()) return false
+    val r = raison.substringBefore(" : ")
+    if (!declencheurGachetteCoupable(r)) return false
+    val cle = cleGachette(c, r)
+    val essai = if (evolutionActive()) essaiEnCours() else null
+    if (essai == cle) { val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = "evoOccasions_${jeuAnticipation()}"; p.edit().putInt(k, p.getInt(k, 0) + 1).apply() }
+    return cle in declencheursCoupes() || cle == essai
+}
 
 /** Le déclencheur est-il coupé (gardé ou à l'essai) ? Appelée avant chaque demande du stick droit. */
 internal fun MainActivity.declencheurCoupe(raison: String, id: String? = null): Boolean {
@@ -94,6 +127,8 @@ internal fun MainActivity.declencheurCoupe(raison: String, id: String? = null): 
 }
 
 internal const val EVO_MIN_GESTES_REF = 20L
+/** 3.559 : dans FC 24, peu de gestes du stick droit : une référence vaut aussi si la manette a été jouée (au moins 10 écritures par minute). */
+internal const val EVO_MIN_TRAMES_REF = 10L
 internal class Mesures(val armes: Long, val apres: Long, val tramesMin: Long, val gestes: Long = 0L)
 
 /** Décision (fonction pure, testée) : garder la mutation ? */
@@ -124,6 +159,8 @@ private fun MainActivity.pctEntre(t0: Long, t1: Long): Double? {
 
 /** Appelée toutes les 30 s (avec les tranches). */
 internal fun MainActivity.verifierEvolution() {
+    // 3.559 : l'évolution (gâchettes comprises) est activée une fois pour le pack Milieu de FC 24
+    run { val p = getSharedPreferences("etat", Context.MODE_PRIVATE); if (jeuAnticipation() == "fc24.milieu" && !p.getBoolean("evoFc24Milieu559", false)) p.edit().putBoolean("evoFc24Milieu559", true).putBoolean("evoActive_fc24.milieu", true).apply() }
     if (!evolutionActive()) return
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = jeuAnticipation()
     // 3.553 : les mesures d'avant (trames de la liaison, remises à zéro à chaque reconnexion) n'étaient pas fiables : les mutations gardées sont rejugées
@@ -142,7 +179,7 @@ internal fun MainActivity.verifierEvolution() {
         val (mesRef, duree) = mesuresDepuis(ref) ?: return
         if (duree < EVO_ESSAI_MS) return
         // 3.556 : une référence prise pendant que vous ne jouiez presque pas ne vaut rien : elle recommence
-        if (mesRef.gestes < EVO_MIN_GESTES_REF) { p.edit().putString("evoRef_$k", instantane()).apply(); return }
+        if (mesRef.gestes < EVO_MIN_GESTES_REF && mesRef.tramesMin < EVO_MIN_TRAMES_REF) { p.edit().putString("evoRef_$k", instantane()).apply(); return }
         // 3.556 : une mutation refusée n'est plus jamais réessayée
         val refusees = (p.getString("evoRefus_$k", "") ?: "").split("§").filter { it.isNotBlank() }.toSet()
         val m = mutationsPossibles(stats(), declencheursCoupes() + refusees).firstOrNull() ?: return
@@ -202,7 +239,7 @@ internal fun MainActivity.texteEvolution(): String {
     val coupes = declencheursCoupes(); if (coupes.isNotEmpty()) l.add("  Plus écrits (mutations gardées) : ${coupes.joinToString(", ") { nomMutation(it) }}")
     val m = mutationsPossibles(stats(), coupes + refus)
     l.add(if (m.isEmpty()) "  Mutations possibles : aucune pour l'instant" else "  Mutations possibles :\n" + m.joinToString("\n") { (r, c) -> "    ne plus écrire ${nomMutation(r)} : ${c[1]} écritures sur ${c[0]} remplacées sans que le stick droit ait servi" })
-    val autres = stats().entries.filter { (r, c) -> r !in coupes && declencheurCoupable(r) && c[0] >= EVO_MIN_ECRITURES && (r in refus || c[1] * 100 < c[0] * EVO_GASPI_PCT) }
+    val autres = stats().entries.filter { (r, c) -> r !in coupes && cleCoupable(r) && c[0] >= EVO_MIN_ECRITURES && (r in refus || c[1] * 100 < c[0] * EVO_GASPI_PCT) }
     if (autres.isNotEmpty()) l.add("  Déclencheurs utiles : " + autres.joinToString(" · ") { (r, c) -> "${nomMutation(r)} ${100 - c[1] * 100 / c[0]} % servis" + if (r in refus) " (mutation déjà refusée)" else "" })
     (p.getString("evoHist_$k", "") ?: "").split("¤").filter { it.isNotBlank() }.forEach { h -> val x = h.split("|"); if (x.size >= 4) l.add("  Version ${x[1]} : ${nomMutation(x[2])} n'est plus écrit · ${x[3]}") }
     return l.joinToString("\n")

@@ -1201,6 +1201,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
 
 /** Demande l'action pour une gâchette : elle entre dans la file des changements automatiques, un changement part à la fois (pause selon la vitesse choisie). */
 internal fun MainActivity.demanderAction(side: Int, id: String, raison: String) {
+    if (declencheurGachetteCoupe(side, raison)) return   // 3.559 : déclencheur de gâchette retiré par l'évolution du pack
     if (!compterRegle(raison)) return
     fileAuto.ajouter(DemandeAuto(false, side, id, raison))
     appliquerVoulues()

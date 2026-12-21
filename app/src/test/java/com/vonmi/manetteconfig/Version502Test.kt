@@ -747,3 +747,19 @@ class Version558Test {
         assertEquals(false, regleEstUnTir(null))
     }
 }
+
+class Version559Test {
+    @Test
+    fun evolutionGachettes() {
+        assertEquals("L2 · stick gauche à fond", cleGachette(0, "stick gauche à fond"))
+        assertEquals(0, gachetteDeCle("L2 · stick gauche à fond")); assertEquals(1, gachetteDeCle("R2 · stick gauche poussé")); assertEquals(null, gachetteDeCle("stick gauche poussé"))
+        assertEquals(true, cleCoupable("L2 · stick gauche à fond"))
+        assertEquals(true, cleCoupable("L2 · stick gauche plus à fond"))
+        assertEquals(false, cleCoupable("L2 · stick droit à fond"))
+        assertEquals(false, cleCoupable("R2 · 6 s sans toucher la manette : réglage de base"))
+        assertEquals(false, cleCoupable("stick gauche à fond"))   // stick droit : inchangé
+        val m = mutationsPossibles(mapOf("L2 · stick gauche à fond" to intArrayOf(82, 80), "R2 · stick gauche poussé" to intArrayOf(51, 20)), emptySet())
+        assertEquals(listOf("L2 · stick gauche à fond"), m.map { it.first })
+        assertEquals(10L, EVO_MIN_TRAMES_REF)
+    }
+}
