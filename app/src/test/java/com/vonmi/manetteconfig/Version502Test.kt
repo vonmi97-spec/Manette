@@ -852,3 +852,18 @@ class Version578Test {
         assertTrue(texteEnvoiProfil(2, listOf(a, c, d), true, false).contains("3 bien reçus sur 6 (faux : courbe de L2 3 fois), arrêté"))
     }
 }
+
+class Version581Test {
+    @Test
+    fun varianteAccepteeParLaManette() {
+        fun o(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
+        // courbe du stick gauche du journal du 22/12 00:49 : 100 % dès 82 % d'entrée
+        val c = o(11, 0, 0, 7, 2, 11, 5, 15, 9, 34, 38, 42, 45, 50, 46, 67, 76, 81, 99, 82, 100, 100, 100)
+        for (d in listOf(c, o(3, 0, 0, 1, 100, 100, 100), o(4, 0, 0, 10, 0, 20, 0, 100, 100))) {
+            val v = varianteCourbe(d)!!
+            assertEquals(1, d.indices.count { d[it] != v[it] })
+            for (i in 1 until (v[0].toInt())) assertTrue(v[2 + 2 * i].toInt() >= v[2 * i].toInt())
+        }
+        assertNull(varianteCourbe(o(2, 0, 0, 100, 100))); assertNull(varianteCourbe(o(3, 0, 50, 10, 50, 20, 50)))
+    }
+}

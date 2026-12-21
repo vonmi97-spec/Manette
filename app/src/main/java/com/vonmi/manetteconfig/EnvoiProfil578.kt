@@ -7,7 +7,7 @@ import android.os.SystemClock
  * 3.578 : essai d'envoi d'un profil complet en une seule fois (manette posée, environ 1 min).
  * 3.579 : vers le premier profil de cache, puis vers le second, l'un après l'autre.
  * Les 12 blocs d'un profil libre (pas celui qu'on joue) sont envoyés de quatre façons, puis les 12 blocs sont relus : une seule valeur fausse = essai perdu.
- * Chaque essai change les courbes des deux sticks de 1 % (3.580 : plus celles des gâchettes, l'essai les croyait perdues) ; le contenu d'origine du profil est remis et relu à la fin. L'essai mesure : il ne change aucun réglage de l'appli.
+ * Chaque essai change les 4 courbes de 1 % en un point ; le contenu d'origine du profil est remis et relu à la fin. L'essai mesure : il ne change aucun réglage de l'appli.
  */
 internal const val ENVOI_TOURS = 6
 
@@ -91,7 +91,7 @@ internal fun MainActivity.lancerEssaiEnvoiProfil() {
         main.postDelayed({ verifier(blocs, origine) { faux -> if (faux.isNotEmpty() && essai < 2) remettre(essai + 1) else finir(faux.isEmpty()) } }, 1200L)
     }
     fun variante(k: Int): Map<Pair<Int, Int>, ByteArray> = origine.mapValues { (b, d) ->
-        if (b.first != 0x63 || d.size < 3 || k % 2 == 1) d else d.copyOf().also { val i = it.size - 1; val y = it[i].toInt() and 0xFF; it[i] = (if (y > 0) y - 1 else y + 1).toByte() } }
+        if (b !in courbes || k % 2 == 1) d else varianteCourbe(d) ?: d }   // 3.581 : les 4 courbes, sans jamais redescendre
     fun tour(m: Int, k: Int) {
         if (m >= modes.size) { remettre(); return }
         if (!scuf.ready || touchee()) { interrompu = true; remettre(); return }

@@ -189,25 +189,31 @@ private fun MainActivity.finirConstruction(m: EtatMiroir, src: Int, coup: String
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString(m.cleSauve, sauve.toString()).apply()
     // Copie : les blocs du profil joué, avec ceux de la règle portée (coup ou « à fond »)
     m.copie.clear(); m.figes.clear(); m.figes.addAll(figes)
+    val aEcrire = LinkedHashMap<String, ByteArray>(); val depart = System.currentTimeMillis()   // 3.581
     for ((code, side) in BLOCS) {
         val d = blocsRegle[cleBloc(code, side)] ?: donneesBloc(code, src, side) ?: continue
         m.copie[cleBloc(code, side)] = d
         if (d.contentEquals(donneesBloc(code, slot, side))) continue
-        Miroir.reponsesEcriture++
-        scuf.send(ScufProtocol.read(code + 1, slot, side, *IntArray(d.size) { d[it].toInt() and 0xFF }))
+        aEcrire[cleBloc(code, side)] = d
     }
     val lumSrc = Miroir.eclairageLu[src]?.let { Eclairages.depuisLecture(it) }
     val lumSlot = Miroir.eclairageLu[slot]?.let { Eclairages.depuisLecture(it) }
     if (lumSrc != null && (lumSlot == null || !Eclairages.identiques(lumSrc, lumSlot, slot))) scuf.send(Eclairages.ecriture(slot, lumSrc))
     m.slot = slot; m.source = src; m.coup = coup
     scuf.miroirPresent = true
-    fun attendre(n: Int) {
-        if (!scuf.inactif() && n < 40) { main.postDelayed({ attendre(n + 1) }, 100L); return }
-        m.construction = false; m.pret = true
+    ecrireEtVerifier(slot, aEcrire) { ok ->
+        m.construction = false
+        if (m.slot != slot || m.source != src || !scuf.ready) return@ecrireEtVerifier
+        if (!ok) {
+            // 3.581 : un cache faux n'est jamais utilisé
+            restaurerUn(m, "contenu du cache faux après deux envois")
+            if (m === MiroirFond) fondImpossiblePour = "$src:${jeuAnticipation()}" else oracleImpossiblePour = "$src:${jeuAnticipation()}"
+            return@ecrireEtVerifier
+        }
+        m.pret = true
         m.etat = "prêt : profil ${slot + 1} (copie du profil ${src + 1}, ${if (m === Miroir) "coup ${nomCourt(coup)}" else if (m === MiroirFond) "à fond ${nomCourt(coup.substringBefore("|"))}" else "prépare ${nomCourt(coup.substringBefore("|"))}"})"
-        noterJournal(if (m === MiroirOracle) "Oracle" else "Miroir", "${nomMiroir(m)} prêt", m.etat, true)
+        noterJournal(if (m === MiroirOracle) "Oracle" else "Miroir", "${nomMiroir(m)} prêt", m.etat + " · ${aEcrire.size} blocs ${if (rafalePossible()) "en rafale" else "un par un"}, relus, en ${System.currentTimeMillis() - depart} ms", true)
     }
-    attendre(0)
 }
 
 /* ---------------- Mise à jour au repos ---------------- */
@@ -219,13 +225,27 @@ private fun MainActivity.miroirMettreAJour(m: EtatMiroir) {
     if (!m.pret || miroirActif() || !auRepos() || src != scufProfile) return
     if (m === MiroirOracle && reciblerOracle(src)) return   // 3.555 : la prévision a changé : le profil prépare l'autre tir
     if (signatureFond(src, m.coup?.substringBefore("|")) != m.coup) { restaurerUn(m, "règles « à fond » changées"); planifierMiroir(); return }
+    val aEcrire = LinkedHashMap<String, ByteArray>()
     for ((code, side) in BLOCS) {
         if (cleBloc(code, side) in m.figes) continue
         val d = donneesBloc(code, src, side) ?: continue
         if (d.contentEquals(m.copie[cleBloc(code, side)])) continue
         m.copie[cleBloc(code, side)] = d
-        Miroir.reponsesEcriture++
-        scuf.send(ScufProtocol.read(code + 1, slot, side, *IntArray(d.size) { d[it].toInt() and 0xFF }))
+        aEcrire[cleBloc(code, side)] = d
+    }
+    majCache(m, slot, aEcrire)
+}
+
+/** 3.581 : mise à jour d'un cache en rafale ; il n'est de nouveau utilisable qu'une fois relu. */
+internal fun MainActivity.majCache(m: EtatMiroir, slot: Int, blocs: Map<String, ByteArray>) {
+    if (blocs.isEmpty()) return
+    val src = m.source
+    m.pret = false; m.construction = true
+    ecrireEtVerifier(slot, blocs) { ok ->
+        m.construction = false
+        if (m.slot != slot || m.source != src || !scuf.ready) return@ecrireEtVerifier
+        if (ok) { m.pret = true; return@ecrireEtVerifier }
+        restaurerUn(m, "contenu du cache faux après deux envois"); planifierMiroir(10_000L)
     }
 }
 

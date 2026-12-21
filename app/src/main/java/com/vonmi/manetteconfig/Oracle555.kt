@@ -97,14 +97,15 @@ internal fun MainActivity.reciblerOracle(src: Int): Boolean {
     val l = tramesListe(cleTrames(true, 1, voulue + suffixeBord(voulue), src)) ?: run { planifierPrechauffe(3000L); return false }
     val nouveaux = HashMap<Int, ByteArray>()
     for (t in l) { val code = t.cle.substringBefore(":").toIntOrNull() ?: continue; if (code in STICK_CODES) nouveaux[code] = t.attendu }
+    val aEcrire = LinkedHashMap<String, ByteArray>()   // 3.581
     for (code in STICK_CODES) {
         val k = "$code:1"
         val d = nouveaux[code] ?: donneesBloc(code, src, 1) ?: continue
         if (d.contentEquals(m.copie[k])) continue
         m.copie[k] = d
-        Miroir.reponsesEcriture++
-        scuf.send(ScufProtocol.read(code + 1, slot, 1, *IntArray(d.size) { d[it].toInt() and 0xFF }))
+        aEcrire[k] = d
     }
+    majCache(m, slot, aEcrire)
     m.coup = sig; m.reglesSticks[1] = voulue
     Oracle.reciblages++; Oracle.derniereCible = now
     m.etat = "prêt : profil ${slot + 1} (copie du profil ${src + 1}, prépare ${nomCourt(voulue)})"
