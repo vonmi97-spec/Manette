@@ -150,7 +150,7 @@ private fun MainActivity.basculerSituation(cible: Int, raison: String) {
     if (!Situation.actif) { if (scufActive != scufProfile) return; Situation.source = scufProfile }
     if (!assignationsIdentiques(Miroir.remapLu[Situation.source], Miroir.remapLu[cible])) { Situation.refus = "boutons différents entre le profil ${Situation.source + 1} et le profil ${cible + 1}"; return }
     Situation.refus = ""
-    if (Miroir.slot != null || MiroirFond.slot != null) restaurerMiroir("pack qui suit votre jeu")
+    if (Miroir.slot != null || MiroirFond.slot != null || MiroirOracle.slot != null) restaurerMiroir("pack qui suit votre jeu")
     Situation.actif = true; Situation.cible = cible; Situation.raison = raison; Situation.bascules++
     Miroir.ackAttendus++
     scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, cible), enTete = true)

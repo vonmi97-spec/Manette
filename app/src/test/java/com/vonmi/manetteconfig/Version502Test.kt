@@ -697,3 +697,25 @@ class Version554Test {
         assertEquals(0.90f, TIR_TOT_SEUIL_ACTIF, 0f)
     }
 }
+
+class Version555Test {
+    @Test
+    fun oracleChoix() {
+        val c = setOf("a", "b")
+        assertEquals(null, choisirOracle(listOf("a"), c, null))           // 1 seul tir : pas assez
+        assertEquals("a", choisirOracle(listOf("a", "x", "a"), c, null))
+        assertEquals("b", choisirOracle(listOf("a", "a", "b", "b", "b"), c, null))
+        assertEquals("a", choisirOracle(listOf("a", "a", "a", "b", "b"), c, "a"))   // gardée : 70 % de la meilleure
+        assertEquals(1.9f, scoresOracle(listOf("a", "x", "a"), c)["a"]!!, 1e-4f)
+    }
+    @Test
+    fun secteurMarge() {
+        // 50° (haut, mais seulement 5° au-delà de la diagonale depuis la droite) : on reste à droite
+        val x = Math.cos(Math.toRadians(50.0)).toFloat(); val y = Math.sin(Math.toRadians(50.0)).toFloat()
+        assertEquals(0, secteurStick(x, y)); assertEquals(3, secteurAvecMarge(x, y, 3))
+        val x2 = Math.cos(Math.toRadians(60.0)).toFloat(); val y2 = Math.sin(Math.toRadians(60.0)).toFloat()
+        assertEquals(0, secteurAvecMarge(x2, y2, 3))
+        assertEquals(1, secteurAvecMarge(0f, -1f, -1))
+        assertEquals(2, secteurAvecMarge(-1f, 0.05f, 2))
+    }
+}

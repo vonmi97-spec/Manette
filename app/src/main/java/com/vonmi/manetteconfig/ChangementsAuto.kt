@@ -206,6 +206,9 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(Button(this).apply { text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)"; setOnClickListener { changerModeLacher(); text = "🎯 Lâcher du tir : ${if (modeLacher() == "auto") "automatique" else nomVariante(modeLacher())} (toucher pour changer)" } })   // 3.548
     v.add(body(texteLacher()))
     v.add(switchRow("Réseau du tir en mode actif : il reconnaît plus de tirs maintenus tôt (seuil 90 %, environ 4 tirs sur 10, environ 4 % d'erreurs) ; coupé : mode prudent (95 %, environ 2,5 tirs sur 10, environ 2 % d'erreurs)", prefs.getBoolean("tirTotActif", true)) { c -> prefs.edit().putBoolean("tirTotActif", c).apply() })   // 3.554
+    v.add(switchRow("Oracle : le dernier profil libre prépare d'avance le tir le plus probable après ceux que portent déjà le profil joué et le miroir « à fond » ; au tir, la manette bascule dessus au lieu d'écrire", prefs.getBoolean("oracle", true)) { c -> prefs.edit().putBoolean("oracle", c).apply(); if (c) planifierMiroir(1000L) else restaurerUn(MiroirOracle, "Oracle coupé") })   // 3.555
+    v.add(switchRow("Correction des sticks en temps réel : la direction du tir reste celle du départ tant que le stick droit est à fond, et une direction ne change qu'à 10° au-delà de la diagonale", prefs.getBoolean("correctionSticks", true)) { c -> prefs.edit().putBoolean("correctionSticks", c).apply() })   // 3.555
+    v.add(body(texteCorrection()))
     v.add(switchRow("Le pack évolue tout seul : une mutation à la fois (un déclencheur du stick droit qui n'est plus écrit), gardée seulement si elle fait mieux, annulée sinon", prefs.getBoolean("evoActive_${jeuAnticipation()}", false)) { c -> prefs.edit().putBoolean("evoActive_${jeuAnticipation()}", c).apply() })   // 3.549
     v.add(Button(this).apply { text = "↩ Revenir à la version précédente du pack"; setOnClickListener { revenirVersionPrecedente() } })
     v.add(body(texteEvolution()))
@@ -253,7 +256,8 @@ internal fun MainActivity.suiviDirections(x: FloatArray, y: FloatArray) {
     for (st in 0..1) {
         if ((0..3).none { prefs.contains("sDir_${pr}_${it}_$st") }) { stickDirection[st] = -1; continue }
         val a = kotlin.math.hypot(x[st], y[st])
-        val d = when { a < 0.15f -> -1; a < 0.5f -> continue; else -> secteurStick(x[st], y[st]) }
+        val brut = when { a < 0.15f -> -1; a < 0.5f -> continue; else -> secteurStick(x[st], y[st]) }
+        val d = corrigerSecteur(st, brut, x[st], y[st]) ?: continue   // 3.555 : correction des sticks en temps réel
         secteurCourant[st] = d   // 3.532
         // Le coup rapide passe avant la direction : sur un stick qui en a un, la direction attend que le stick soit sorti du repos depuis 0,3 s
         if (d >= 0 && aUnCoupRapide(prefs, pr, st) && maintenant - coupDepart[st] < coupGesteMs()) continue
@@ -1019,8 +1023,11 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             if (parReseau && aUnCoupRapide(prefs, pr, 1)) { val gain = delaiFond() - (maintenant - fondDepuis[s]); noterGainTirTot(gain); noterJournal("Réseau", "tir maintenu reconnu tôt", "règle « à fond » $gain ms avant le délai appris", false) }
             if (s == 1) noterEvenement("TIR" + (secteurCourant[1].takeIf { it in 0..3 }?.toString() ?: ""))   // 3.535
             // 3.541 : double miroir : bascule sur le profil qui porte déjà les règles « à fond » au lieu de les écrire
-            if (s == 1 && miroirPourFond() && basculerMiroir(MiroirFond)) { ++jetonGachetteStickPublic[1]; noterJournal("Stick droit", "stick droit à fond", "miroir « à fond » : profil ${(MiroirFond.slot ?: 0) + 1}", true) }
+            val regleTir = if (s == 1) (directionPendantFond(1) ?: prefs.getString("sFond_${pr}_1", null)) else null   // 3.555 : pour l'Oracle
+            if (s == 1 && miroirPourFond() && basculerMiroir(MiroirFond)) { ++jetonGachetteStickPublic[1]; noterJournal("Stick droit", "stick droit à fond", "miroir « à fond » : profil ${(MiroirFond.slot ?: 0) + 1}", true); noterTirOracle(regleTir, "fond") }
+            else if (s == 1 && miroirPourOracle() && basculerMiroir(MiroirOracle)) { ++jetonGachetteStickPublic[1]; noterJournal("Oracle", "tir prévu", "bascule sur le profil ${(MiroirOracle.slot ?: 0) + 1} (${nomCourt(regleTir ?: "")}) : rien écrit", true); noterTirOracle(regleTir, "oracle") }
             else {
+            if (s == 1) noterTirOracle(regleTir, "autre")
             (directionPendantFond(s) ?: prefs.getString("sFond_${pr}_$s", null))?.let { if (s == 1 && !modePrudent()) passeDroit = true; if (s == 1) noterRegleFond(it); demanderStick(s, it, "stick $nom à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
             }
@@ -1029,7 +1036,8 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         if (stickAFond[s] && (sortieFond(a, sousFondDepuis[s], maintenant) || a < 0.2f)) {   // 3.532 : stick revenu au centre : sortie tout de suite
             stickAFond[s] = false
             if (s == 1) noterFondFin(a)   // 3.527 : diagnostic
-            if (s == 1 && MiroirFond.actif) { ++jetonGachetteStickPublic[1]; retourMiroir("fin du tir", MiroirFond) }   // 3.541 : rien à écrire au retour ; 3.552 : les demandes mises en attente partent maintenant
+            val fondM = if (s == 1) miroirFondActif() else null
+            if (fondM != null) { ++jetonGachetteStickPublic[1]; retourMiroir("fin du tir", fondM) }   // 3.541 : rien à écrire au retour ; 3.552 : les demandes mises en attente partent maintenant
             else {
             if (prefs.contains("sFond_${pr}_$s")) retourStick(s)?.let { if (s == 1 && !modePrudent()) passeDroit = true; demanderStick(s, it, "stick $nom plus à fond") }
             gachettesPlusTard(s, f1) { for (c in 0..1) if (prefs.contains("gFond_${pr}_${s}_$c")) retourGachette(c)?.let { demanderAction(c, it, "stick $nom plus à fond") } }
@@ -1262,9 +1270,9 @@ internal fun MainActivity.appliquerVoulues() {
         val d = fileAuto.prendre() ?: return
         if (miroirActif()) {
             // 3.547 : pendant un tir sur le miroir « à fond », une demande que le miroir porte déjà n'a rien à écrire (et ne force plus le retour)
-            if (MiroirFond.actif && d.stick && MiroirFond.reglesSticks[d.side] == d.id) { noterJournal(nomCible(d), d.raison, "déjà dans le miroir « à fond » : rien écrit", false); continue }
+            if (d.stick && miroirFondActif()?.let { it.reglesSticks[d.side] == d.id } == true) { noterJournal(nomCible(d), d.raison, "déjà dans le ${nomMiroir(miroirFondActif()!!)} : rien écrit", false); continue }
             // 3.552 : pendant un tir sur le miroir « à fond », une demande ordinaire (L2 relâchée, stick gauche…) attend la fin du tir au lieu de forcer le retour
-            if (MiroirFond.actif && !estPrioritaire(d.raison)) { fileAuto.remettreDevant(d); demandesApresTir++; return }
+            if (miroirFondActif() != null && !estPrioritaire(d.raison)) { fileAuto.remettreDevant(d); demandesApresTir++; return }
             retourMiroirActif("changement pendant le coup")   // 3.526
         }   // toute écriture se fait sur le profil joué
         val directAvant = d.stick && d.side == 1 && stickDroitDirect != null
