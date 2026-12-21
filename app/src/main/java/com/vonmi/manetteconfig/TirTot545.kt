@@ -88,7 +88,7 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
     val now = System.currentTimeMillis(); val a = kotlin.math.hypot(rxv, ryv); val T = TirTot
     if (!T.enGeste) {
         if (a > 0.2f && tirTotActif()) {
-            T.traits = null T.enGeste = true; T.evalue = false; T.decide = false; T.n = 0; T.hautDebut = 0L; T.hautFin = 0L } else return
+            T.traits = null; T.enGeste = true; T.evalue = false; T.decide = false; T.n = 0; T.hautDebut = 0L; T.hautFin = 0L } else return
     }
     if (T.n < T.t.size) { val i = T.n++; T.t[i] = now; T.rx[i] = rxv; T.ry[i] = ryv; T.lx[i] = lxv; T.ly[i] = lyv; T.l2[i] = l2v; T.r2[i] = r2v }
     if (a >= 0.95f) { if (T.hautDebut == 0L) T.hautDebut = now } else if (T.hautDebut != 0L && T.hautFin == 0L) T.hautFin = now
