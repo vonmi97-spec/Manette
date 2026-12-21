@@ -528,3 +528,15 @@ class Version538Test {
         assertEquals(" · forme : pas assez de visée", texteForme(Forme(), null))
     }
 }
+
+class Version539Test {
+    @Test
+    fun propositionsDeFinDeSession() {
+        assertEquals(listOf("pas assez de gestes pour décider (10 sur 30)"), propositions(mapOf("n" to 10L), 10, 256, 0))
+        val mauvais = mapOf("n" to 50L, "armés %" to 58L, "écrits après %" to 16L, "retard ms" to 32L)
+        assertEquals(listOf("rouvrir plus tôt les directions retirées (1) : elles coûtent des coups armés", "avancer la règle « à fond » : 256 → 236 ms"), propositions(mauvais, 15, 256, 1))
+        val bon = mapOf("n" to 80L, "armés %" to 92L, "écrits après %" to 3L, "retard ms" to 10L)
+        assertEquals(listOf("le délai « à fond » a de la marge : le garder à 256 ms"), propositions(bon, 14, 256, 0))
+        assertTrue(propositions(bon, 30, 256, 0).last().startsWith("trop d'écritures (30"))
+    }
+}
