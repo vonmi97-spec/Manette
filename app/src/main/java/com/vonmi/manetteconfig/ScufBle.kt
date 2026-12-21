@@ -251,6 +251,9 @@ object MesuresLiaison {
     var tramesRapide = 0; var msRapide = 0L; var tramesEquilibre = 0; var msEquilibre = 0L; var tramesSansReponse = 0; var msSansReponse = 0L
 }
 
+/** Le paquet groupé tient-il dans un seul envoi ? (fonction pure, testée) 3 octets sont pris par le Bluetooth. */
+internal fun tientDansPaquet(tailles: List<Int>, mtu: Int): Boolean = tailles.sum() <= mtu - 3
+
 class ScufBle(private val ctx: Context, var listener: Listener?) {
 
     interface Listener {
@@ -348,7 +351,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         main.removeCallbacks(suiviProfil)
         lienRapideRaz()
         gatt?.disconnect(); gatt?.close(); gatt = null
-        fileH.post { queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear(); prioritaires.clear() }
+        fileH.post { queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear(); prioritaires.clear(); groupes.clear() }
         synchronized(awaiting) { awaiting.clear() }
     }
 
@@ -366,6 +369,24 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private val retourEquilibre = Runnable {
         lienRapideActif = false
         demanderPriorite(BluetoothGatt.CONNECTION_PRIORITY_BALANCED)
+    }
+
+    /*
+     * 3.571 : mode radio double débit (« 2M »), facultatif en Bluetooth 5 : demandé seulement au banc d'essai, puis à la connexion si le banc l'a gardé.
+     * Rien n'est écrit dans la manette ; elle ou le téléphone peuvent refuser (phyActuel reste alors à 1).
+     */
+    @Volatile var phyActuel = 0
+        private set
+    /** Mode choisi d'eux-mêmes par le téléphone et la manette (0 = pas encore lu) : s'il est déjà à 2, il n'y a rien à demander. */
+    @Volatile var phyInitial = 0
+        private set
+    private var phyDemande = false
+    var garder2M = false
+    fun demanderPhy(double: Boolean) {
+        if (Build.VERSION.SDK_INT < 26 || phyInitial == 2 || (!double && !phyDemande)) return
+        phyDemande = true
+        val m = if (double) BluetoothDevice.PHY_LE_2M_MASK else BluetoothDevice.PHY_LE_1M_MASK
+        try { gatt?.setPreferredPhy(m, m, BluetoothDevice.PHY_OPTION_NO_PREFERRED) } catch (_: Throwable) { }
     }
 
     private fun demanderPriorite(priorite: Int) {
@@ -454,7 +475,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         fileH.post {
             // 3.516 : une écriture plus ancienne du même bloc qui attend encore est retirée (sinon elle partirait après et écraserait la nouvelle)
             var remplacePrioritaire = false
-            cleBloc(frame)?.let { k -> val itq = queue.iterator(); while (itq.hasNext()) { val f = itq.next(); if (cleBloc(f) == k) { itq.remove(); sansRep.remove(f); suivis.remove(f); if (prioritaires.remove(f)) remplacePrioritaire = true; tramesRetirees++ } } }
+            cleBloc(frame)?.let { if (retirerBloc(it)) remplacePrioritaire = true }
             // 3.519 : la trame qui remplace une trame prioritaire (geste) garde sa place devant
             val enTete = enTete || remplacePrioritaire
             if (sansReponse) sansRep.add(frame)
@@ -464,6 +485,49 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
             if (enTete) { var i = 0; while (i < queue.size && queue[i] in prioritaires) i++; queue.add(i, frame); prioritaires.add(frame) } else queue.addLast(frame)
             pump()
         }
+    }
+
+    /*
+     * 3.571 : plusieurs trames connues dans un seul paquet Bluetooth (elles finissent toutes par 0 : la manette peut les séparer si elle lit un flux).
+     * Chaque trame passe par le même contrôle qu'un envoi normal. Faux si le paquet ne tient pas : l'appelant envoie alors les trames une par une.
+     */
+    @Volatile private var mtuActuel = 23
+    private val groupes = java.util.IdentityHashMap<ByteArray, List<ByteArray>>()
+
+    fun sendGroupe(trames: List<ByteArray>, suivi: Boolean = false, enTete: Boolean = false): Boolean {
+        if (trames.size < 2 || !sansReponsePossible() || !tientDansPaquet(trames.map { it.size }, mtuActuel)) return false
+        if (trames.any { ScufProtocol.refus(it) != null }) return false
+        fileH.post {
+            var devant = enTete
+            for (f in trames) cleBloc(f)?.let { if (retirerBloc(it)) devant = true }
+            val paquet = concat(trames)
+            groupes[paquet] = trames; sansRep.add(paquet)
+            if (suivi) suivis.add(paquet)
+            if (devant) { var i = 0; while (i < queue.size && queue[i] in prioritaires) i++; queue.add(i, paquet); prioritaires.add(paquet) } else queue.addLast(paquet)
+            pump()
+        }
+        return true
+    }
+
+    private fun concat(l: List<ByteArray>): ByteArray { var r = ByteArray(0); for (f in l) r += f; return r }
+
+    /** Retire de la file l'écriture en attente de ce bloc (seule, ou dans un paquet : les autres trames du paquet restent). Vrai si elle était prioritaire. */
+    private fun retirerBloc(k: String): Boolean {
+        var prio = false; var i = 0
+        while (i < queue.size) {
+            val f = queue[i]; val g = groupes[f]
+            if (if (g != null) g.none { cleBloc(it) == k } else cleBloc(f) != k) { i++; continue }
+            tramesRetirees++
+            val reste = g?.filter { cleBloc(it) != k } ?: emptyList()
+            val etaitSuivi = suivis.remove(f); val etaitPrio = prioritaires.remove(f); sansRep.remove(f); groupes.remove(f)
+            if (etaitPrio) prio = true
+            if (reste.isEmpty()) { queue.removeAt(i); continue }
+            val n = if (reste.size == 1) reste[0] else concat(reste)
+            if (reste.size > 1) groupes[n] = reste
+            sansRep.add(n); if (etaitSuivi) suivis.add(n); if (etaitPrio) prioritaires.add(n)
+            queue[i] = n; i++
+        }
+        return prio
     }
 
     /** Lit le fabricant, le modèle, le matériel, le firmware et le logiciel par le service standard Device Information : lecture seule, aucune écriture dans la manette. */
@@ -521,7 +585,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         if (queue.size >= 3) lienRapide()
         busy = true
         debutTrame = android.os.SystemClock.elapsedRealtime()
-        ScufProtocol.parse(f)?.let { synchronized(awaiting) { awaiting.add(it.second); if (awaiting.size > 50) awaiting.removeAt(0) } }
+        for (u in groupes.remove(f) ?: listOf(f)) ScufProtocol.parse(u)?.let { synchronized(awaiting) { awaiting.add(it.second); if (awaiting.size > 50) awaiting.removeAt(0) } }
         log("→ " + describe(f))
         enCours = f
         if (f in suivis) surSuiviDebut?.invoke()
@@ -552,6 +616,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
                 state("Connectée, préparation…")
+                mtuActuel = 23; phyActuel = 1; phyInitial = 0; phyDemande = false
                 g.requestMtu(247)
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 ready = false
@@ -567,13 +632,25 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
                         gatt?.close(); gatt = null
                         synchronized(awaiting) { awaiting.clear() }
                     }
-                    fileH.post { queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear(); prioritaires.clear() }
+                    fileH.post { queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear(); prioritaires.clear(); groupes.clear() }
                     main.postDelayed({ if (!userClosed) open(dev) }, 2000)
                 } else state(if (userClosed) "Non connectée" else "Déconnectée (code $status). Appuie sur « Connecter la manette ».")
             }
         }
 
+        override fun onPhyRead(g: BluetoothGatt, txPhy: Int, rxPhy: Int, status: Int) {
+            if (status == BluetoothGatt.GATT_SUCCESS) { phyActuel = minOf(txPhy, rxPhy); if (!phyDemande) phyInitial = phyActuel }
+            log("Mode radio au départ : envoi $txPhy, réception $rxPhy")
+            if (garder2M) demanderPhy(true)
+        }
+
+        override fun onPhyUpdate(g: BluetoothGatt, txPhy: Int, rxPhy: Int, status: Int) {
+            if (status == BluetoothGatt.GATT_SUCCESS) { phyActuel = minOf(txPhy, rxPhy); if (!phyDemande) phyInitial = phyActuel }
+            log("Mode radio : envoi $txPhy, réception $rxPhy (code $status)")
+        }
+
         override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+            if (status == BluetoothGatt.GATT_SUCCESS) mtuActuel = mtu
             log("MTU = $mtu")
             g.discoverServices()
         }
@@ -609,6 +686,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
             ready = true
             retries = 0
             state("Prête ✔")
+            if (Build.VERSION.SDK_INT >= 26) try { g.readPhy() } catch (_: Throwable) { }   // 3.571
             send(ScufProtocol.handshake())
             send(ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(ScufProtocol.BATTERY)))
             send(ScufProtocol.read(ScufProtocol.DEVICE_INFO))

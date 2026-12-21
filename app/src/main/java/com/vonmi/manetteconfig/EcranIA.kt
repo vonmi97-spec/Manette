@@ -107,7 +107,7 @@ private fun MainActivity.techniqueViews(): List<View> {
         switchRow("Écriture sans attendre la réponse de la manette", ecritureSansReponseActive()) { c -> prefs.edit().putBoolean("sansReponse", c).apply(); if (c) pertesSansReponse = 0 },
         s("Fil d'envoi séparé (au prochain lancement)", prefs.getBoolean("filDedie", true), "filDedie"),
         bouton(if (prechauffeEnCours) "Préchauffe en cours…" else "🔥 Préchauffer le pack (manette posée)") { prechauffer(manuel = true) },
-        bouton(if (bancActif) "Banc d'essai en cours…" else "🔬 Banc d'essai de la liaison (30 s, manette posée)") { lancerBanc(); rebuildKeepScroll() })
+        bouton(if (bancActif) "Banc d'essai en cours…" else "🔬 Banc d'essai de la liaison (1 min, manette posée)") { lancerBanc(); rebuildKeepScroll() })
     prefs.getString("bancTexte", null)?.let { v.add(body(it)) }
     return v
 }

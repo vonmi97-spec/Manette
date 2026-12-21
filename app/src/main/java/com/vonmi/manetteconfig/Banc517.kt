@@ -109,7 +109,12 @@ internal fun mediane(l: List<Long>): Long? = if (l.isEmpty()) null else l.sorted
 
 internal fun MainActivity.lienRapideUtile(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("bancLienRapide", true)
 
-private class ModeBanc(val nom: String, val sansRep: Boolean, val rapide: Boolean) { val tous = ArrayList<Long>(); val un = ArrayList<Long>(); var perdus = 0 }
+/** 3.571 : envoi groupé gardé par le banc d'essai (et pas en mode prudent). */
+internal fun MainActivity.envoiGroupeActif(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("bancGroupe", false)
+/** Un essai est gardé s'il n'a rien perdu et fait gagner au moins « marge » ms (fonction pure, testée). */
+internal fun essaiGarde(reference: Long?, essai: Long?, perdus: Int, mesures: Int, marge: Long): Boolean = reference != null && essai != null && perdus == 0 && mesures >= BANC_TOURS && essai <= reference - marge
+
+private class ModeBanc(val nom: String, val sansRep: Boolean, val rapide: Boolean, val groupe: Boolean = false, val double: Boolean = false) { var refuse = false; val tous = ArrayList<Long>(); val un = ArrayList<Long>(); var perdus = 0 }
 
 internal fun MainActivity.lancerBanc() {
     if (!scuf.ready || bancActif || prechauffeEnCours) return
@@ -122,12 +127,15 @@ internal fun MainActivity.lancerBanc() {
     val variante = courbe.copyOf().also { val i = it.size - 1; val y = it[i].toInt() and 0xFF; it[i] = (if (y > 0) y - 1 else y + 1).toByte() }
     fun trame(code: Int, d: ByteArray) = ScufProtocol.read(code + 1, pr, 1, *IntArray(d.size) { d[it].toInt() and 0xFF })
     val modes = arrayListOf(ModeBanc("avec réponse, lien équilibré", false, false), ModeBanc("avec réponse, lien rapide", false, true))
-    if (scuf.sansReponsePossible()) { modes.add(ModeBanc("sans réponse, lien équilibré", true, false)); modes.add(ModeBanc("sans réponse, lien rapide", true, true)) }
+    if (scuf.sansReponsePossible()) { modes.add(ModeBanc("sans réponse, lien équilibré", true, false)); modes.add(ModeBanc("sans réponse, lien rapide", true, true))
+        // 3.571 : un seul paquet, puis mode radio double débit (seul, puis avec un seul paquet)
+        modes.add(ModeBanc("un seul paquet", true, true, groupe = true))
+        if (Build.VERSION.SDK_INT >= 26 && scuf.phyInitial != 2) { modes.add(ModeBanc("double débit", true, true, double = true)); modes.add(ModeBanc("double débit et un seul paquet", true, true, groupe = true, double = true)) } }
     val profils = ArrayList<Long>(); val coupures = ArrayList<Long>(); var profilRefuse = false
     val fluxNormal = if (fluxRapideN + fluxEqN > 0) (fluxRapideMs + fluxEqMs) / (fluxRapideN + fluxEqN) else 0L
     bancActif = true; ecartMax = 0L; dernierFluxBanc = 0L
-    toast("Banc d'essai : ne touche pas la manette (environ 30 s)")
-    noterJournal("Liaison", "banc d'essai lancé", "${modes.size} modes × $BANC_TOURS écritures", false)
+    toast("Banc d'essai : ne touche pas la manette (environ 1 minute)")
+    noterJournal("Liaison", "banc d'essai lancé", "${modes.size} modes × $BANC_TOURS écritures, mode radio au départ : ${if (scuf.phyInitial == 2) "double débit" else if (scuf.phyInitial == 1) "normal" else "inconnu"}", false)
 
     val origineProfil = scufActive
     var profilTouche = false
@@ -142,21 +150,26 @@ internal fun MainActivity.lancerBanc() {
         scuf.send(trame(0x63, dernierEnvoi[kC] ?: courbe)); scuf.send(trame(0x11, dernierEnvoi[kZ] ?: zones)); scuf.send(trame(0x13, dernierEnvoi[kF] ?: forme))
         // le profil d'origine revient (au cas où un retour n'aurait pas eu de réponse)
         if (profilTouche && origineProfil != null) scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, origineProfil))
+        scuf.send(ScufProtocol.read(0x63, pr, 1))   // 3.571 : l'appli relit la vraie courbe (le banc a lu sa variante)
         val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+        if (abandon) scuf.demanderPhy(scuf.garder2M)
         val sb = StringBuilder("Banc d'essai du ${heure()}${if (abandon) " (interrompu : manette touchée)" else ""} : ")
         sb.append(modes.filter { it.tous.isNotEmpty() }.joinToString(" · ") { m -> "${m.nom} ${mediane(m.tous)} ms" + (if (m.perdus > 0) " (${m.perdus} sans réponse)" else "") })
+        if (scuf.phyInitial == 2) sb.append(" · double débit déjà actif")
+        for (m in modes) if (m.refuse) sb.append(" · ${m.nom} : refusé")
         val unBloc = mediane(modes.filter { !it.sansRep }.flatMap { it.un })
         unBloc?.let { sb.append(" · un seul bloc : $it ms") }
         val mp = mediane(profils)
         if (profilRefuse) sb.append(" · changement de profil refusé par la manette")
         else if (mp != null) sb.append(" · changement de profil : $mp ms, flux coupé jusqu'à ${coupures.maxOrNull() ?: 0} ms (normal $fluxNormal ms)")
         if (!abandon) {
-            val avec = modes.filter { !it.sansRep && it.tous.isNotEmpty() }.minByOrNull { mediane(it.tous)!! }
-            val sans = modes.filter { it.sansRep && it.tous.isNotEmpty() && it.perdus <= 1 }.minByOrNull { mediane(it.tous)!! }
+            val base = modes.filter { !it.groupe && !it.double }
+            val avec = base.filter { !it.sansRep && it.tous.isNotEmpty() }.minByOrNull { mediane(it.tous)!! }
+            val sans = base.filter { it.sansRep && it.tous.isNotEmpty() && it.perdus <= 1 }.minByOrNull { mediane(it.tous)!! }
             val ed = p.edit()
             val choixSans = sans != null && avec != null && mediane(sans.tous)!! <= mediane(avec.tous)!! - 2
             if (avec != null) ed.putBoolean("sansReponse", choixSans)
-            val famille = modes.filter { it.sansRep == choixSans && it.tous.isNotEmpty() }
+            val famille = base.filter { it.sansRep == choixSans && it.tous.isNotEmpty() }
             val eq = famille.firstOrNull { !it.rapide }?.let { mediane(it.tous) }; val ra = famille.firstOrNull { it.rapide }?.let { mediane(it.tous) }
             val rapideUtile = eq == null || ra == null || ra <= eq - 2
             ed.putBoolean("bancLienRapide", rapideUtile)
@@ -164,6 +177,13 @@ internal fun MainActivity.lancerBanc() {
             ed.putBoolean("bancProfilUtile", profilUtile)
             sb.append(". Gardé : écriture ${if (choixSans) "sans" else "avec"} réponse, lien ${if (rapideUtile) "rapide en jeu" else "équilibré"}")
             sb.append(if (mp == null) "" else if (profilUtile) ". Le changement de profil est plus rapide qu'une écriture : les profils miroirs valent la peine" else ". Le changement de profil n'est pas plus rapide qu'une écriture : les profils miroirs ne valent pas la peine")
+            // 3.571 : chaque essai est gardé seulement s'il est plus rapide que l'envoi normal, sans aucune perte
+            val ref = base.firstOrNull { it.sansRep && it.rapide }?.let { mediane(it.tous) }
+            fun bon(g: Boolean, d: Boolean, r: Long?, marge: Long) = modes.firstOrNull { it.groupe == g && it.double == d && it.sansRep && it.rapide }?.let { !it.refuse && essaiGarde(r, mediane(it.tous), it.perdus, it.tous.size, marge) } == true
+            val gGroupe = choixSans && bon(true, false, ref, 5L)
+            val g2M = if (gGroupe) bon(true, true, modes.firstOrNull { it.groupe && !it.double }?.let { mediane(it.tous) }, 3L) else bon(false, true, ref, 3L)
+            ed.putBoolean("bancGroupe", gGroupe).putBoolean("banc2M", g2M); scuf.garder2M = g2M; scuf.demanderPhy(g2M)
+            sb.append(". Un seul paquet : ${if (gGroupe) "gardé" else "pas gardé"} · double débit : ${if (g2M) "gardé" else "pas gardé"}")
             ed.apply()
             if (choixSans) pertesSansReponse = 0
         }
@@ -196,15 +216,34 @@ internal fun MainActivity.lancerBanc() {
             attendre(setOf(0x64, 0x12, 0x14), 3, { t -> if (premier < 0) premier = t }) { ms, _ -> if (ms != null) { mode.tous.add(ms); if (premier >= 0) mode.un.add(premier) } else mode.perdus++; tourSuivant(m, k) }
             scuf.send(trame(0x63, c)); scuf.send(trame(0x11, zones)); scuf.send(trame(0x13, forme))
         } else {
-            attendre(setOf(0x13), 1, null) { ms, _ -> if (ms != null) mode.tous.add(ms) else mode.perdus++; tourSuivant(m, k) }
-            scuf.send(trame(0x63, c), sansReponse = true); scuf.send(trame(0x11, zones), sansReponse = true); scuf.send(trame(0x13, forme), sansReponse = true)
+            // 3.571 : la courbe est relue après chaque essai : un paquet que la manette n'a pas compris en entier compte comme perdu
+            val verifier = mode.groupe || mode.double
+            attendre(setOf(0x13), 1, null) { ms, _ ->
+                if (ms == null) { mode.perdus++; tourSuivant(m, k) }
+                else if (!verifier) { mode.tous.add(ms); tourSuivant(m, k) }
+                else {
+                    attendre(setOf(0x63), 1, null) { lu, pl ->
+                        if (lu != null && pl != null && pl.size > 3 && pl.copyOfRange(3, pl.size).contentEquals(c)) mode.tous.add(ms) else mode.perdus++
+                        if (mode.groupe && mode.perdus >= 3) mode.refuse = true
+                        if (mode.refuse) tour(m + 1, 0) else tourSuivant(m, k)
+                    }
+                    scuf.send(ScufProtocol.read(0x63, pr, 1))
+                }
+            }
+            if (mode.groupe) {
+                // la courbe est tantôt la dernière, tantôt la première du paquet : les deux places sont vérifiées
+                val l = listOf(trame(0x11, zones), trame(0x13, forme)); val t = trame(0x63, c)
+                if (!scuf.sendGroupe(if (k % 2 == 0) l + t else listOf(t) + l)) mode.refuse = true
+            } else { scuf.send(trame(0x63, c), sansReponse = true); scuf.send(trame(0x11, zones), sansReponse = true); scuf.send(trame(0x13, forme), sansReponse = true) }
             scuf.send(ScufProtocol.read(0x13, pr, 1))
         }
     }
     tour = { m, k ->
-        if (m >= modes.size) phaseProfil(0)
+        if (m >= modes.size) { scuf.demanderPhy(scuf.garder2M); main.postDelayed({ phaseProfil(0) }, 700L) }
         else if (bouge()) terminer(true)
-        else if (k == 0) { if (modes[m].rapide) scuf.garderLienRapide(60_000L) else scuf.lienEquilibre(); main.postDelayed({ ecrire(m, 0) }, 700L) }
+        else if (k == 0) { if (modes[m].rapide) scuf.garderLienRapide(60_000L) else scuf.lienEquilibre()
+            scuf.demanderPhy(modes[m].double)
+            main.postDelayed({ if (modes[m].double && scuf.phyActuel != 2) { modes[m].refuse = true; tour(m + 1, 0) } else ecrire(m, 0) }, if (modes[m].double) 1200L else 700L) }
         else ecrire(m, k)
     }
     tour(0, 0)

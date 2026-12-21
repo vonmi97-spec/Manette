@@ -93,6 +93,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { pleinEcran() } catch (_: Throwable) { }
         store = ProfileStore(this)
         scuf = ScufBle(applicationContext, this)
+        scuf.garder2M = getSharedPreferences("etat", MODE_PRIVATE).let { it.getBoolean("banc2M", false) && !it.getBoolean("modePrudent", false) }   // 3.571
         scuf.filDedie = getSharedPreferences("etat", MODE_PRIVATE).let { it.getBoolean("filDedie", true) && !it.getBoolean("modePrudent", false) }
         loadNames()
         try { loadState() } catch (_: Throwable) { getSharedPreferences("etat", MODE_PRIVATE).edit().clear().apply() }

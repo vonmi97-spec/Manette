@@ -254,10 +254,12 @@ internal fun MainActivity.ecrireDirect(regle: String): Boolean {
     val l = tramesDe("$regle@$scufProfile") ?: return false
     val sr = ecritureSansReponseActive() && scuf.sansReponsePossible()
     var envoye = false
-    for (t in l) {
-        if (dejaEnvoye(dernierEnvoi[t.cle], t.attendu)) continue
+    val aEnvoyer = l.filter { !dejaEnvoye(dernierEnvoi[it.cle], it.attendu) }
+    val groupe = sr && envoiGroupeActif() && scuf.sendGroupe(aEnvoyer.map { it.trame }, suivi = true, enTete = true)   // 3.571
+    for (t in aEnvoyer) {
         dernierEnvoi[t.cle] = t.attendu.copyOf(); envoiMs[t.cle] = System.currentTimeMillis(); attenteVerif.remove(t.cle)
-        scuf.send(t.trame, sansReponse = sr, suivi = true, enTete = true); envoye = true
+        if (!groupe) scuf.send(t.trame, sansReponse = sr, suivi = true, enTete = true)
+        envoye = true
         if (sr) verifierPlusTardPublic(t.cle, t.attendu)
     }
     stickDroitDirect = regle
@@ -273,10 +275,12 @@ internal fun MainActivity.ecrireDirectCible(stick: Boolean, cote: Int, regle: St
     val l = tramesDe(cleTrames(stick, cote, regle, scufProfile)) ?: return false
     val sr = ecritureSansReponseActive() && scuf.sansReponsePossible()
     var envoye = false
-    for (t in l) {
-        if (dejaEnvoye(dernierEnvoi[t.cle], t.attendu)) continue
+    val aEnvoyer = l.filter { !dejaEnvoye(dernierEnvoi[it.cle], it.attendu) }
+    val groupe = sr && envoiGroupeActif() && scuf.sendGroupe(aEnvoyer.map { it.trame }, suivi = ecritureEclair && stick && cote == 1, enTete = ecritureEclair)   // 3.571
+    for (t in aEnvoyer) {
         dernierEnvoi[t.cle] = t.attendu.copyOf(); envoiMs[t.cle] = System.currentTimeMillis(); attenteVerif.remove(t.cle)
-        scuf.send(t.trame, sansReponse = sr, suivi = ecritureEclair && stick && cote == 1, enTete = ecritureEclair); envoye = true
+        if (!groupe) scuf.send(t.trame, sansReponse = sr, suivi = ecritureEclair && stick && cote == 1, enTete = ecritureEclair)
+        envoye = true
         if (sr) verifierPlusTardPublic(t.cle, t.attendu)
     }
     if (envoye) directesAutres++

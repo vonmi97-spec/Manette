@@ -775,3 +775,12 @@ class Version570Test {
         assertEquals(13, f.size); assertEquals(0.9f, f[3], 1e-4f); assertEquals(1f, f[4], 1e-4f); assertEquals(1f, f[12], 0f)
     }
 }
+
+class Version571Test {
+    @Test
+    fun paquetGroupeEtBanc() {
+        assertTrue(tientDansPaquet(listOf(33, 20, 20), 247)); assertFalse(tientDansPaquet(listOf(33, 20, 20), 23))
+        assertTrue(essaiGarde(68L, 60L, 0, 10, 5L))
+        assertFalse(essaiGarde(68L, 60L, 1, 10, 5L)); assertFalse(essaiGarde(68L, 65L, 0, 10, 5L)); assertFalse(essaiGarde(68L, 50L, 0, 6, 5L)); assertFalse(essaiGarde(null, 50L, 0, 10, 5L))
+    }
+}
