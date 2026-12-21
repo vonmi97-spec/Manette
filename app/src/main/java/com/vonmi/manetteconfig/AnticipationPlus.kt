@@ -114,10 +114,17 @@ internal fun MainActivity.noterFlux() {
     // 3.516 : repos des sticks, pour la lecture du profil actif
     if (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f) dernierMouvementStick = t
     if (reposPour !== scuf) { reposPour = scuf; scuf.sticksAuRepos = { android.os.SystemClock.uptimeMillis() - dernierMouvementStick >= 1000L } }
-    if (anticipationActive() && lienRapideUtile() && (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f) && t - dernierGarde > 2000L && fluxPlusRapide(fluxRapideN, fluxRapideMs, fluxEqN, fluxEqMs)) {
-        dernierGarde = t; scuf.garderLienRapide(5000L)
+    // 3.568 : lien rapide gardé pendant tout le match : chaque mouvement le prolonge d'une minute (avant : 5 s, il retombait à chaque pause)
+    if (lienRapideUtile() && !bancActif && (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f) && t - dernierGarde > 2000L) {
+        if (lienMatchActif()) { dernierGarde = t; scuf.garderLienRapide(LIEN_MATCH_MS) }
+        else if (anticipationActive() && fluxPlusRapide(fluxRapideN, fluxRapideMs, fluxEqN, fluxEqMs)) { dernierGarde = t; scuf.garderLienRapide(5000L) }
     }
 }
+
+internal const val LIEN_MATCH_MS = 60_000L
+internal fun MainActivity.lienMatchActif(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("lienMatch", true)
+/** Fin du maintien (fonction pure, testée) : une demande plus courte ne raccourcit jamais celle en cours. */
+internal fun finMaintienLien(actuelle: Long, maintenant: Long, ms: Long): Long = maxOf(actuelle, maintenant + ms)
 
 private var dernierMouvementStick = 0L
 private var reposPour: ScufBle? = null

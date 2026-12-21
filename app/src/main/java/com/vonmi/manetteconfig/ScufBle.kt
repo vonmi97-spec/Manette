@@ -382,7 +382,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     /** 3.506 : garde le lien rapide pendant « ms » (coups rapides fréquents). */
     private var garderJusqua = 0L
     fun garderLienRapide(ms: Long) {
-        garderJusqua = android.os.SystemClock.uptimeMillis() + ms
+        garderJusqua = finMaintienLien(garderJusqua, android.os.SystemClock.uptimeMillis(), ms)   // 3.568
         lienRapide()
     }
 

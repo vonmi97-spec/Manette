@@ -740,3 +740,11 @@ class Version564Test {
         assertEquals(2, f.taille)
     }
 }
+
+class Version568Test {
+    @Test
+    fun maintienDuLienJamaisRaccourci() {
+        assertEquals(61_000L, finMaintienLien(0L, 1_000L, LIEN_MATCH_MS))
+        assertEquals(61_000L, finMaintienLien(61_000L, 2_000L, 3_000L))
+    }
+}

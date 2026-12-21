@@ -62,6 +62,7 @@ internal fun MainActivity.buildIA() {
     ))
     content.addView(card(title("⚡ Coup rapide"), *coupRapideViews().toTypedArray()))
     content.addView(card(title("⏱️ Vitesse et règles"), *(vitesseAutoViews() +
+        option("Lien Bluetooth rapide pendant tout le match (coupé 1 min après le dernier mouvement)", "lienMatch") { c -> if (!c) scuf.lienEquilibre() } +
         switchRow("Remettre le réglage de base quand je ne touche plus la manette", remiseInactiviteActive()) { c -> prefs.edit().putBoolean("remiseInactivite", c).apply() } +
         seuilsEtPrioritesViews()).toTypedArray()))
     content.addView(card(
