@@ -1914,6 +1914,7 @@ internal fun MainActivity.compterRegle(raison: String): Boolean {
     val maintenant = System.currentTimeMillis()
     coupeesJusqua[cle]?.let { if (maintenant < it) return false else coupeesJusqua.remove(cle) }
     statsTotal[cle] = (statsTotal[cle] ?: 0) + 1
+    noterTechniqueRejeu(cle)   // 3.550 : techniques dans l'enregistrement
     val q = statsMinute.getOrPut(cle) { ArrayDeque() }
     q.addLast(maintenant)
     while (q.isNotEmpty() && maintenant - q.first() > 60_000L) q.removeFirst()

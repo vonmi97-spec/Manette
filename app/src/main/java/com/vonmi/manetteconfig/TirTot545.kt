@@ -97,6 +97,7 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
     if (!T.evalue && now - T.t[0] >= TIR_TOT_MS) {
         T.evalue = true; T.evalues++
         val x = traitsTirTot2(T.t, T.rx, T.ry, T.lx, T.ly, T.l2, T.n, T.finPrec, T.tirPrec); T.traits = x
+        techniquePredite(x)   // 3.550
         val p = probaTirTot(x, poidsTirTot())
         if (p > TIR_TOT_SEUIL) T.decide = true
     }
@@ -113,6 +114,7 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
             }
         }
         // 3.546 : le geste est fini : on sait si c'était un tir (au moins 207 ms au sommet) ; le réseau apprend de ce geste
+        techniqueFin(if (T.hautDebut != 0L) (if (T.hautFin != 0L) T.hautFin else now) - T.hautDebut else null)   // 3.550
         if (T.hautDebut != 0L) {
             val tir = ((if (T.hautFin != 0L) T.hautFin else now) - T.hautDebut) >= SOMMET_TIR_MS
             T.traits?.let { x ->

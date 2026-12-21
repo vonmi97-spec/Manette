@@ -649,3 +649,13 @@ class Version549Test {
         assertFalse(garderMutation(avant, Mesures(95, 1, 30), 50.0, 40.0))
     }
 }
+
+class Version550Test {
+    @Test
+    fun techniqueReconnue() {
+        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
+        assertEquals(1, techniqueDe(x))
+        techniquePredite(x); techniqueFin(120L)
+        assertEquals(1, Techniques.confusion[1][1])
+    }
+}
