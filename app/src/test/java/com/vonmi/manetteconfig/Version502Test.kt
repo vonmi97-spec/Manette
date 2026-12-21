@@ -719,3 +719,12 @@ class Version555Test {
         assertEquals(2, secteurAvecMarge(-1f, 0.05f, 2))
     }
 }
+
+class Version556Test {
+    @Test
+    fun reseau6() {
+        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
+        assertEquals(0.28213f, probaTirTot(x, POIDS_TIR_TOT_6), 1e-4f)
+        assertEquals(20L, EVO_MIN_GESTES_REF)
+    }
+}

@@ -93,7 +93,8 @@ internal fun MainActivity.declencheurCoupe(raison: String, id: String? = null): 
     return cles.any { it in coupes || it == essai }
 }
 
-internal class Mesures(val armes: Long, val apres: Long, val tramesMin: Long)
+internal const val EVO_MIN_GESTES_REF = 20L
+internal class Mesures(val armes: Long, val apres: Long, val tramesMin: Long, val gestes: Long = 0L)
 
 /** Décision (fonction pure, testée) : garder la mutation ? */
 internal fun garderMutation(avant: Mesures, essai: Mesures, pctAvant: Double?, pctEssai: Double?): Boolean =
@@ -112,7 +113,7 @@ private fun MainActivity.mesuresDepuis(inst: String?): Pair<Mesures, Long>? {
     val c = compteursActuels(getSharedPreferences("etat", Context.MODE_PRIVATE), jeuAnticipation())
     val m = mesuresPeriode(c.mapValues { (k, v) -> (v - (c0[k] ?: 0L)).coerceAtLeast(0L) })
     val dureeMin = ((System.currentTimeMillis() - t0) / 60_000L).coerceAtLeast(1L)
-    return Mesures(m["armés %"] ?: 0L, m["écrits après %"] ?: 0L, (ecrituresAppli() - tr0).coerceAtLeast(0L) / dureeMin) to (System.currentTimeMillis() - t0)
+    return Mesures(m["armés %"] ?: 0L, m["écrits après %"] ?: 0L, (ecrituresAppli() - tr0).coerceAtLeast(0L) / dureeMin, m["n"] ?: 0L) to (System.currentTimeMillis() - t0)
 }
 
 private fun MainActivity.pctEntre(t0: Long, t1: Long): Double? {
@@ -138,9 +139,13 @@ internal fun MainActivity.verifierEvolution() {
         // Il faut d'abord une période de référence d'au moins 15 min, puis une mutation possible
         val ref = p.getString("evoRef_$k", null)
         if (ref == null) { p.edit().putString("evoRef_$k", instantane()).apply(); return }
-        val (_, duree) = mesuresDepuis(ref) ?: return
+        val (mesRef, duree) = mesuresDepuis(ref) ?: return
         if (duree < EVO_ESSAI_MS) return
-        val m = mutationsPossibles(stats(), declencheursCoupes()).firstOrNull() ?: return
+        // 3.556 : une référence prise pendant que vous ne jouiez presque pas ne vaut rien : elle recommence
+        if (mesRef.gestes < EVO_MIN_GESTES_REF) { p.edit().putString("evoRef_$k", instantane()).apply(); return }
+        // 3.556 : une mutation refusée n'est plus jamais réessayée
+        val refusees = (p.getString("evoRefus_$k", "") ?: "").split("§").filter { it.isNotBlank() }.toSet()
+        val m = mutationsPossibles(stats(), declencheursCoupes() + refusees).firstOrNull() ?: return
         val avant = mesuresDepuis(ref)!!.first
         p.edit().putString("evoEssai_$k", m.first).putString("evoDebut_$k", instantane()).putInt("evoOccasions_$k", 0)
             .putString("evoAvant_$k", "${avant.armes},${avant.apres},${avant.tramesMin},${ref.substringBefore("#")}").apply()

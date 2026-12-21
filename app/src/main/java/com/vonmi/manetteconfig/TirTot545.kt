@@ -24,6 +24,8 @@ internal val POIDS_TIR_TOT_2 = floatArrayOf(-2.88241f, 2.00537f, -2.54761f, -2.0
 /* 3.551 : réappris sur vos 5 sessions (492 gestes, 250 tirs) ; seuil 95 % : vérifié sur chaque session laissée de côté, 79 tirs sur 250 reconnus tôt, 6 coups sur 242 pris pour des tirs. */
 /* 3.554 : réappris sur vos 7 sessions (674 gestes, 313 tirs). Vérifié sur chaque session laissée de côté :
  * seuil 90 % (mode actif) : 130 tirs sur 313 reconnus tôt, 14 coups sur 361 pris pour des tirs ; seuil 95 % (mode prudent) : 76 tirs, 6 coups. */
+/** 3.556 : version 6, réapprise sur 8 sessions (147 tirs sur 353 reconnus tôt, 14 coups sur 450 pris pour des tirs, au seuil de 90 %, sur des sessions jamais vues). */
+internal val POIDS_TIR_TOT_6 = floatArrayOf(1.17276f, 0.29873f, -1.61882f, -4.45087f, -2.90888f, 4.47497f, 0.81299f, 5.16045f, 1.38016f, -1.21171f, -1.54448f, -0.82530f, 3.73111f, -0.01183f, -0.53748f, 0.65147f, -3.18522f)
 internal val POIDS_TIR_TOT_5 = floatArrayOf(1.06438f, 0.35379f, -2.23480f, -3.99565f, -2.19071f, 3.36447f, 0.25081f, 6.13187f, 1.28395f, -1.21069f, -1.33669f, -0.87459f, 4.24446f, -0.02254f, -0.60128f, 0.64475f, -2.97281f)
 internal val POIDS_TIR_TOT_4 = floatArrayOf(1.19030f, -0.31238f, -2.23763f, -3.99674f, -0.16179f, 2.80941f, -0.53819f, 5.32990f, 1.48692f, -1.26303f, -1.45432f, -0.69429f, 3.35214f, 0.06168f, -0.86226f, 0.59568f, -2.31648f)
 internal val POIDS_TIR_TOT_3 = floatArrayOf(-2.05676f, 0.89525f, -1.63813f, -2.71667f, -2.42380f, 3.50646f, -1.38955f, 4.79991f, 1.78618f, -1.46465f, -1.98288f, -0.44096f, 3.44272f, 0.21861f, -0.01791f, 0.36369f, -1.14061f)
@@ -72,8 +74,8 @@ internal fun apprendreTirTot(w: FloatArray, x: FloatArray, tir: Boolean, pas: Fl
 
 private fun MainActivity.poidsTirTot(): FloatArray {
     TirTot.poids?.let { return it }
-    val sauve = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("tirTotPoids5", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }
-    val w = if (sauve != null && sauve.size == POIDS_TIR_TOT_5.size) sauve.toFloatArray() else POIDS_TIR_TOT_5.copyOf()
+    val sauve = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("tirTotPoids6", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }
+    val w = if (sauve != null && sauve.size == POIDS_TIR_TOT_6.size) sauve.toFloatArray() else POIDS_TIR_TOT_6.copyOf()
     TirTot.poids = w; return w
 }
 
@@ -128,7 +130,7 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
             val tir = ((if (T.hautFin != 0L) T.hautFin else now) - T.hautDebut) >= SOMMET_TIR_MS
             T.traits?.let { x ->
                 T.poids = apprendreTirTot(poidsTirTot(), x, tir); T.appris++
-                if (++T.aSauver >= 10) { T.aSauver = 0; getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("tirTotPoids5", T.poids!!.joinToString(",")).apply() }
+                if (++T.aSauver >= 10) { T.aSauver = 0; getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("tirTotPoids6", T.poids!!.joinToString(",")).apply() }
             }
             T.tirPrec = if (tir) 1f else 0f
         }
@@ -146,5 +148,5 @@ internal fun texteTirTot(): String {
     val T = TirTot; val d = T.justes + T.erreurs
     return "Tir maintenu reconnu tôt (réseau, Shooteur NBA 2K26) : ${if (T.coupe) "coupé pour la session" else "actif"} · ${T.evalues} gestes évalués, $d reconnus tôt (${T.justes} justes, ${T.erreurs} coups rapides pris pour des tirs)" +
         (if (T.justes > 0) " · avance moyenne sur le délai appris : ${T.gainMs / T.justes.coerceAtLeast(1)} ms" else "") +
-        " · version 5 (7 sessions), ${if (TirTot.modeActif) "mode actif, seuil 90 %" else "mode prudent, seuil 95 %"}, ${T.appris} gestes appris sur le téléphone cette session"
+        " · version 6 (8 sessions), ${if (TirTot.modeActif) "mode actif, seuil 90 %" else "mode prudent, seuil 95 %"}, ${T.appris} gestes appris sur le téléphone cette session"
 }
