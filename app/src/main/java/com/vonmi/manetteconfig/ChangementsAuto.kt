@@ -203,7 +203,7 @@ internal fun MainActivity.tempoCoupViews(): List<View> {
     v.add(body(texteMiroir()))
     v.add(switchRow("Le pack qui suit votre jeu : la manette passe d'elle-même d'un pack entier à l'autre (seulement si les boutons des profils sont identiques ; le miroir est alors coupé)", prefs.getBoolean("situationPack", true)) { c -> prefs.edit().putBoolean("situationPack", c).apply(); if (c) restaurerMiroir("pack qui suit votre jeu") })
     v.add(switchRow("… Finisseur quand L2 est tenue longtemps (jeu au poste)", prefs.getBoolean("situationL2", true)) { c -> prefs.edit().putBoolean("situationL2", c).apply() })
-    v.add(switchRow("… Finisseur en course (stick gauche à fond depuis 0,7 s)", prefs.getBoolean("situationCourse", true)) { c -> prefs.edit().putBoolean("situationCourse", c).apply() })
+    v.add(switchRow("… Finisseur en course (stick gauche à fond depuis 0,7 s ; coupé par défaut, on court trop souvent)", prefs.getBoolean("situationCourse", false)) { c -> prefs.edit().putBoolean("situationCourse", c).apply() })
     v.add(switchRow("… Meneur pendant une série de dribbles (2 coups rapides en moins de 1,5 s)", prefs.getBoolean("situationDribble", true)) { c -> prefs.edit().putBoolean("situationDribble", c).apply() })
     v.add(body(texteSituation()))
     for (pAl in 0..2) v.add(Button(this).apply { text = "🎮 Mêmes boutons que le profil ${pAl + 1} sur les autres profils"; setOnClickListener { alignerBoutons(pAl) } })
@@ -532,7 +532,6 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     val doubleEnVue = coupActif[st] && maintenant - coupFinA[st] < coupDoubleMs() && getSharedPreferences("etat", Context.MODE_PRIVATE).contains("sCoup2_${scufProfile}_$st")
     if ((coupActif[st] && !doubleEnVue) || !anticipationActive() || prudenceVisee(st)) return
     if (!doubleEnVue && armementSuffitIci()) return   // 3.525 : l'armement suffit dans ce pack
-    if (Situation.actif) return   // 3.532 : pas d'écriture directe pendant la bascule sur le pack Finisseur
     // 3.502 : seuil par direction : on regarde d'abord si le départ est assez rapide pour le plus bas des seuils possibles
     // 3.506 : ou si le stick part si vite qu'il passera ce seuil dans la moitié du délai (annoncé dès 25 %)
     val dansDelai = departRepos[st] != 0L && maintenant - departRepos[st] <= delaiAnticipation()
@@ -789,11 +788,9 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
         gachetteLongue[s] = true
         situationL2Longue(s)   // 3.531
         val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val prof = scufProfile
-        // 3.532 : bascule sur le pack Finisseur : rien n'est écrit sur le profil quitté
-        if (!Situation.actif) {
-            if (!gachetteDouble[s]) p.getString("gLong_${prof}_$s", null)?.let { demanderAction(s, it, "$nom tenue longtemps") }
-            for (st in 0..1) p.getString("sLong_${prof}_${s}_$st", null)?.let { demanderStick(st, it, "$nom tenue longtemps") }
-        }
+        // 3.534 : après une bascule, scufProfile est le profil basculé : ses propres règles « tenue longtemps » s'appliquent
+        if (!gachetteDouble[s]) p.getString("gLong_${prof}_$s", null)?.let { demanderAction(s, it, "$nom tenue longtemps") }
+        for (st in 0..1) p.getString("sLong_${prof}_${s}_$st", null)?.let { demanderStick(st, it, "$nom tenue longtemps") }
     }, dureeTenueLongue())
 }
 
@@ -1220,8 +1217,6 @@ internal fun MainActivity.appliquerVoulues() {
     if (calculEnAttente) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 5L); return }
     // 3.517 : pendant la préchauffe du pack ou le banc d'essai, les changements attendent (ils partent juste après)
     if (prechauffeEnCours || bancActif) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 100L); return }
-    // 3.532 : pendant la bascule sur le pack Finisseur, les changements attendent le retour (seul le dernier de chaque cible sera écrit)
-    if (Situation.actif) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 100L); return }
     val now = System.currentTimeMillis()
     // Des changements qui s'enchaînent (deux demandes en attente, ou le dernier changement date de moins de 2 s) : lien Bluetooth rapide, remis en équilibré 2 s après le dernier
     if (scuf.ready && (fileAuto.taille >= 2 || now - dernierAuto < 2000L)) scuf.lienRapide()

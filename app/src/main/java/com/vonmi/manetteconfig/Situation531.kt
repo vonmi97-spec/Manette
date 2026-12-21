@@ -82,7 +82,7 @@ internal const val DRIBBLE_FENETRE_MS = 1500L
 internal const val DRIBBLE_SORTIE_MS = 2000L
 
 internal fun MainActivity.situationAutorisee(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("situationPack", true)
-private fun MainActivity.situationOption(cle: String): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean(cle, true)
+private fun MainActivity.situationOption(cle: String): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean(cle, cle != "situationCourse")   // 3.534 : course coupée par défaut
 
 /** Profil qui porte le pack donné de 2K26, s'il y en a un. */
 internal fun MainActivity.profilDuPack(pack: String): Int? {
@@ -104,6 +104,11 @@ private var courseDepuis = 0L
 private var sousCourseDepuis = 0L
 private val coupsSituation = ArrayDeque<Long>()
 private var evaluationJeton = 0
+private var vouluClef = "aucune"
+private var vouluDepuis = 0L
+internal const val SITUATION_ENTREE_MS = 1000L
+internal const val SITUATION_ENTREE_L2_MS = 300L
+internal const val SITUATION_SORTIE_MS = 500L
 
 /** Coup rapide confirmé au stick droit : compte pour la série de dribbles. */
 internal fun noterCoupSituation() { val t = System.currentTimeMillis(); coupsSituation.addLast(t); while (coupsSituation.size > 6) coupsSituation.removeFirst() }
@@ -128,7 +133,13 @@ internal fun MainActivity.evaluerSituation() {
         situationOption("situationL2"), situationOption("situationCourse"), situationOption("situationDribble"))
     val cible = when (voulu) { "fin" -> fin; "men" -> men; else -> null }
     val source = if (Situation.actif) Situation.source else scufProfile
-    if (cible == null || cible == source) { if (Situation.actif) situationFin(if (voulu == null) "situation finie" else "retour au pack choisi"); return }
+    // 3.534 : durées minimales : une situation doit tenir (0,3 s pour L2 tenue longtemps, 1 s sinon) avant la bascule, et le calme 0,5 s avant le retour
+    val clef = if (cible == null || cible == source) "aucune" else "$voulu:$cible"
+    if (clef != vouluClef) { vouluClef = clef; vouluDepuis = t }
+    val tenu = t - vouluDepuis
+    if (cible == null || cible == source) { if (Situation.actif && tenu >= SITUATION_SORTIE_MS) situationFin(if (voulu == null) "situation finie" else "retour au pack choisi"); return }
+    if (Situation.actif && Situation.cible == cible) return
+    if (tenu < (if (gachetteTenue[0] && gachetteLongue[0]) SITUATION_ENTREE_L2_MS else SITUATION_ENTREE_MS)) return
     // une série de dribbles bascule entre deux gestes (stick droit revenu au centre), jamais en plein geste
     if (voulu == "men" && (stickAmplitude[1] >= 0.2f || coupEnCours())) return
     basculerSituation(cible, when (voulu) { "fin" -> if (gachetteTenue[0] && gachetteLongue[0]) "L2 tenue longtemps" else "course"; else -> "série de dribbles" })
@@ -145,6 +156,8 @@ private fun MainActivity.basculerSituation(cible: Int, raison: String) {
     scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, cible), enTete = true)
     main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
     noterJournal("Situation", "$raison : pack ${nomPackDuProfil(cible)}", "profil ${cible + 1}", true)
+    // 3.534 : le pack basculé vit : l'appli applique ses règles sur ce profil, comme si vous l'aviez choisi
+    passerAuProfil(cible, "bascule sur le pack ${nomPackDuProfil(cible)}")
 }
 
 private fun MainActivity.nomPackDuProfil(pr: Int): String = when (pr) { profilDuPack("nbafinisseur") -> "Finisseur"; profilDuPack("nbameneur") -> "Meneur"; profilDuPack("nbashooteur") -> "Shooteur"; else -> "du profil ${pr + 1}" }
@@ -155,13 +168,12 @@ internal fun MainActivity.situationL2Longue(s: Int) { if (s == 0) evaluerSituati
 internal fun MainActivity.situationFin(raison: String) {
     if (!Situation.actif) return
     Situation.actif = false
-    fileAuto.retirerPrioritaires()   // 3.532 : coups notés pendant la bascule : périmés
-    passeDroit = true
     Miroir.ackAttendus++
     scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, Situation.source), enTete = true)
     main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
     Miroir.retourA = System.currentTimeMillis()
     noterJournal("Situation", raison, "retour sur le profil ${Situation.source + 1}", true)
+    passerAuProfil(Situation.source, "retour au pack choisi")
 }
 
 /** Réponse « profil actif » pendant une situation : la bascule de l'appli n'est pas un changement de profil. */
@@ -197,4 +209,17 @@ internal fun MainActivity.directionPendantFond(st: Int): String? {
     if (st != 1 || !directionDabord()) return null
     val d = secteurCourant[st].takeIf { it in 0..3 } ?: return null
     return getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sDir_${scufProfile}_${d}_$st", null)
+}
+
+/*
+ * 3.534 : l'appli passe au profil basculé : ses règles, ses coups armés et ses écritures visent ce profil. Les changements en attente (calculés
+ * pour l'autre pack) sont abandonnés, puis chaque stick et chaque gâchette reprend le réglage voulu maintenant dans ce pack (rien n'est écrit s'il y est déjà).
+ */
+internal fun MainActivity.passerAuProfil(pr: Int, raison: String) {
+    fileAuto.vider()
+    scufProfile = pr; scufActive = pr
+    passeDroit = true
+    for (st in 0..1) retourStick(st)?.let { demanderStick(st, it, raison) }
+    for (c in 0..1) retourGachette(c)?.let { demanderAction(c, it, raison) }
+    planifierArmement()
 }
