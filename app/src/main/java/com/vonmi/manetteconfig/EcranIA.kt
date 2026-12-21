@@ -117,6 +117,9 @@ internal fun MainActivity.buildJournal() {
         body("Manette posée, environ 15 s : boutons identiques, contenu des profils et du cache, puis 20 changements de profil chronométrés. Aucun réglage n'est modifié."),
         bouton(if (testProfilsActif) "Test en cours…" else "Tester les profils et le cache") { lancerTestProfils(); rebuildKeepScroll() })
     getSharedPreferences("etat", Context.MODE_PRIVATE).getString("testProfilsTexte", null)?.let { profils.add(body(it)) }
+    profils.add(body("Envoi en une fois : tout le contenu d'un profil libre part de quatre façons, puis est relu (environ 30 s, manette posée). Le profil est remis comme avant."))
+    profils.add(bouton(if (testProfilsActif) "Essai en cours…" else "📦 Tester l'envoi en une seule fois") { lancerEssaiEnvoiProfil(); rebuildKeepScroll() })
+    getSharedPreferences("etat", Context.MODE_PRIVATE).getString("envoiProfilTexte", null)?.let { profils.add(body(it)) }
     content.addView(card(*profils.toTypedArray()))
     val essai = arrayListOf(title("🧪 Session d'essai"),
         body("Sauvegarde, banc d'essai, puis 15 minutes de jeu : l'appli propose ensuite d'exporter le journal."),

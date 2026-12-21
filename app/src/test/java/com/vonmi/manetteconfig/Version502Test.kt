@@ -837,3 +837,16 @@ class Version576Test {
         assertTrue(texteTestProfils(r).contains("0 cache prêt sur 2 (premier cache : boutons différents)"))
     }
 }
+
+class Version578Test {
+    @Test
+    fun envoiEnUneFois() {
+        assertEquals(listOf(listOf(0, 1), listOf(2)), repartirPaquets(listOf(100, 100, 100), 244))
+        assertEquals(1, repartirPaquets(List(12) { 20 }, 244).size); assertEquals(12, repartirPaquets(List(12) { 20 }, 20).size)
+        val a = ModeEnvoi("a").apply { temps.addAll(List(6) { 200L }) }; val b = ModeEnvoi("b").apply { temps.addAll(List(6) { 90L }) }
+        val c = ModeEnvoi("c").apply { temps.addAll(List(3) { 40L }); perdus = 3; arrete = true; paquets = 2 }; val d = ModeEnvoi("d").apply { temps.addAll(List(6) { 30L }) }
+        val t = texteEnvoiProfil(2, listOf(a, b, c, d), true, false)
+        assertTrue(t.contains("sans perte pour tout le profil : b")); assertTrue(t.contains("c (2 paquets) : 40 ms, 3 bien reçus sur 6, arrêté")); assertTrue(t.contains("profil 3 remis"))
+        assertTrue(texteEnvoiProfil(2, listOf(c, d), false, false).contains("Aucune façon"))
+    }
+}

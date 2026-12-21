@@ -492,6 +492,8 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
      * Chaque trame passe par le même contrôle qu'un envoi normal. Faux si le paquet ne tient pas : l'appelant envoie alors les trames une par une.
      */
     @Volatile private var mtuActuel = 23
+    /** 3.578 : octets utiles d'un paquet Bluetooth. */
+    fun placePaquet(): Int = mtuActuel - 3
     private val groupes = java.util.IdentityHashMap<ByteArray, List<ByteArray>>()
 
     fun sendGroupe(trames: List<ByteArray>, suivi: Boolean = false, enTete: Boolean = false): Boolean {

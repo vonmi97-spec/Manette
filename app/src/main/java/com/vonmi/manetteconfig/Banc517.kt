@@ -102,7 +102,7 @@ internal fun bancEcartFlux() {
 internal fun bancReponse(code: Int, payload: ByteArray): Boolean {
     if (!bancActif) return false
     bancAttente?.invoke(code, payload)
-    if (testProfilsActif) return code in ScufProtocol.SIDE_READS || code == ScufProtocol.READ_REMAP || code == ScufProtocol.ACTIVE_PROFILE || code == ScufProtocol.WRITE_ACTIVE_PROFILE   // 3.575
+    if (testProfilsActif) return code in ScufProtocol.SIDE_READS || (code - 1) in ScufProtocol.SIDE_READS || code == ScufProtocol.READ_REMAP || code == ScufProtocol.ACTIVE_PROFILE || code == ScufProtocol.WRITE_ACTIVE_PROFILE   // 3.575
     return code in setOf(0x64, 0x12, 0x14) || (bancProfil && (code == ScufProtocol.ACTIVE_PROFILE || code == ScufProtocol.WRITE_ACTIVE_PROFILE))
 }
 
