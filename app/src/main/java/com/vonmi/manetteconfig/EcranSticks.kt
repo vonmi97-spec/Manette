@@ -429,7 +429,7 @@ internal fun MainActivity.actionsSticksCard(): View {
         }
         // Ce stick poussé à fond, et les deux sticks poussés ensemble
         val plus = (0..3).map { d -> "sDir_${pr}_${d}_$side" to "Quand je pousse ce stick ${DIRECTIONS[d]}, il passe à" } +
-            (if (packComplet(prefs, pr) && side == 1) SUFFIXES_POSTES.flatMap { x -> val g = when (x) { "R2" -> "R2 (Ailier)"; "L2" -> "L2 (Pivot)"; else -> "L2 + R2 (Ailier fort)" }
+            (if (packComplet(prefs, pr) && side == 1) SUFFIXES_POSTES.flatMap { x -> val n = nomsPostes(); val g = when (x) { "R2" -> "R2 (${n[1]})"; "L2" -> "L2 (${n[2]})"; else -> "L2 + R2 (${n[3]})" }
                 (0..3).map { d -> "sDir${x}_${pr}_${d}_1" to "Quand je pousse ce stick ${DIRECTIONS[d]} en tenant $g, il passe à" } + listOf("sFond${x}_${pr}_1" to "Quand je pousse ce stick à fond en tenant $g, il passe à") } else emptyList()) +
             (if (side == 1) listOf("sCoup_${pr}_$side" to "Quand je donne un coup rapide sur ce stick (aller-retour), il passe à (0,7 s)",
                 "sCoup2_${pr}_$side" to "Quand je donne deux coups rapides de suite (moins de 0,4 s entre les deux), il passe à",

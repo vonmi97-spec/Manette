@@ -36,7 +36,7 @@ class PacksRetenusTest {
         for (g in JEUX_REGLAGE) {
             val packs = PACKS_JEU.filter { it.jeu == g.id }.map { it.id }
             val parProfil = (0..2).map { packParDefaut(it, g.id) }
-            assertEquals(g.id, if (g.id == "nba2k26") 1 else 3, parProfil.toSet().size)   // 3.573 : 2K26, un seul pack
+            assertEquals(g.id, if (g.id in JEUX_PACK_UNIQUE) 1 else 3, parProfil.toSet().size)   // 3.573 : 2K26, un seul pack
             for (pr in 0..2) {
                 assertTrue("${g.id} / profil $pr", parProfil[pr] in packs)
                 for (choix in listOf(null, "jeu", "competitif", "precision", "tournoi") + packs) {

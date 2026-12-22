@@ -293,7 +293,7 @@ internal fun MainActivity.nba2k26RefaitUneFois(essai: Int = 0) {
  * Sous-pack au double appui sur L2 (3.480) : dans un jeu qui a un sous-pack, L2 tapée deux fois (deux appuis en moins de 0,4 s) passe du pack à son sous-pack
  * et inversement (FC 24 : Attaquant ↔ Attaquant + Tir). Le pack entier est appliqué, comme s'il était choisi dans « Packs par jeu ». Rien ne change depuis un autre pack.
  */
-internal val SOUS_PACKS: Map<String, Pair<String, String>> = mapOf("fc24" to ("attaquant" to "attaquanttir"))
+internal val SOUS_PACKS: Map<String, Pair<String, String>> = emptyMap()   // 3.582 : FC 24 n'a plus qu'un pack
 internal const val SOUS_PACK_DOUBLE_MS = 400L
 private const val APPUI = 0.5f
 private const val RELACHE = 0.3f

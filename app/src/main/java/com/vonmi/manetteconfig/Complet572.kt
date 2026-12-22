@@ -74,7 +74,7 @@ internal fun MainActivity.suiviFinition() {
     Finition.poste = posteVoulu(gachetteTenue[0], gachetteTenue[1])
     if (Finition.reporte && !coupEnCours()) {
         Finition.reporte = false
-        retourStick(1)?.let { demanderStick(1, it, "gâchette changée pendant un tir : poste ${POSTES[Finition.poste]}") }
+        retourStick(1)?.let { demanderStick(1, it, "gâchette changée pendant un tir : poste ${nomsPostes()[Finition.poste]}") }
     }
 }
 
@@ -86,6 +86,8 @@ internal fun MainActivity.reporterR2(st: Int): Boolean {
     return true
 }
 
-internal fun texteGachettes572(): String = "Gâchettes (position envoyée par la manette) : " +
+internal fun MainActivity.nomsPostes(): List<String> = if (jeuAnticipation().startsWith("fc24")) POSTES_FC24 else POSTES
+
+internal fun MainActivity.texteGachettes572(): String = "Gâchettes (position envoyée par la manette) : " +
     (0..1).joinToString(" ; ") { "${if (it == 0) "L2" else "R2"} au plus ${echellesGachettes[it].maximum}, ${echellesGachettes[it].appuis} appuis" } +
-    " · tirs maintenus par poste : " + POSTES.indices.joinToString(", ") { "${POSTES[it]} ${Finition.tirs[it]}" }
+    " · stick droit tenu, par poste : " + POSTES.indices.joinToString(", ") { "${nomsPostes()[it]} ${Finition.tirs[it]}" }

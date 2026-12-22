@@ -210,6 +210,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     if (jeuId == "fc24" && side == 1 && (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("geste_") == true || reglage?.id?.startsWith("act_") == true)) {
         val pk = packDeReglage(jeuId, reglage?.id) ?: JEUX_REGLAGE.firstOrNull { it.id == "fc24" }?.let { packChoisi(it)?.id }
         for ((cle, geste) in gestesFc24Pack(pk)) ed.putString("${cle.replace("PR", pr.toString())}_$side", "fc24:$geste")
+        if (pk == PACK_FC24) for ((cle, geste) in REGLES_POSTES_FC24) ed.putString("${cle.replace("PR", pr.toString())}_$side", "fc24:$geste")   // 3.582
     }
     // Autres jeux : leurs techniques dans chaque menu, pour un pack comme pour une technique choisie
     if (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("tq_") == true) ecrireTechniquesStick(ed, pr, side, jeuId, packDeReglage(jeuId, reglage?.id))

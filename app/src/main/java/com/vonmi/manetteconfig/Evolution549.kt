@@ -168,7 +168,7 @@ private fun MainActivity.pctEntre(t0: Long, t1: Long): Double? {
 /** Appelée toutes les 30 s (avec les tranches). */
 internal fun MainActivity.verifierEvolution() {
     // 3.559 : l'évolution (gâchettes comprises) est activée une fois pour le pack Milieu de FC 24
-    run { val p = getSharedPreferences("etat", Context.MODE_PRIVATE); if (jeuAnticipation() == "fc24.milieu" && !p.getBoolean("evoFc24Milieu559", false)) p.edit().putBoolean("evoFc24Milieu559", true).putBoolean("evoActive_fc24.milieu", true).apply() }
+    run { val p = getSharedPreferences("etat", Context.MODE_PRIVATE); if (jeuAnticipation() == "fc24.fc24postes" && !p.getBoolean("evoFc24Milieu559", false)) p.edit().putBoolean("evoFc24Milieu559", true).putBoolean("evoActive_fc24.fc24postes", true).apply() }
     if (!evolutionActive()) return
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = jeuAnticipation()
     // 3.553 : les mesures d'avant (trames de la liaison, remises à zéro à chaque reconnexion) n'étaient pas fiables : les mutations gardées sont rejugées

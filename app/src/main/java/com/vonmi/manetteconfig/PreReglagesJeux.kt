@@ -183,8 +183,8 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
         if (!scuf.ready) { fin("Connexion perdue : arrêt du réglage sur les 3 profils"); return }
         if (i >= ordre.size) {
             fin("${g.nom} : ${if (on) "activé" else "retiré"} sur les 3 profils")
-            // 3.574 : NBA 2K26 se joue sur le profil 1 ; les profils 2 et 3 servent de cache
-            if (on && g.id == "nba2k26" && scufActive != 0) main.postDelayed({ if (scuf.ready && !jeuTousEnCours) { scufProfile = 0; readConfig(0); refreshHeader(); rebuildKeepScroll(); activerProfilManette(0) } }, 800L)
+            // 3.574, 3.582 : NBA 2K26 et FC 24 se jouent sur le profil 1 ; les profils 2 et 3 servent de cache
+            if (on && g.id in JEUX_PACK_UNIQUE && scufActive != 0) main.postDelayed({ if (scuf.ready && !jeuTousEnCours) { scufProfile = 0; readConfig(0); refreshHeader(); rebuildKeepScroll(); activerProfilManette(0) } }, 800L)
             return
         }
         val p = ordre[i]

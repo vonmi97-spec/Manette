@@ -99,10 +99,8 @@ class Version504Test {
             assertEquals(GESTES_PAR_DECLENCHEUR.size, l.size)
             for ((k, g) in l) assertTrue("$pk $k → $g", g in ids)
         }
-        val def = gestesFc24Pack("defenseur").toMap()
-        assertEquals("act_changement", def["sDir_PR_0"]); assertEquals("act_verrouillage", def["sDeuxSticks_PR"])
-        assertEquals("act_coursedir", gestesFc24Pack("milieu").toMap()["sCoupDir_PR_0"])
-        assertEquals(GESTES_PAR_DECLENCHEUR, gestesFc24Pack("attaquant"))
+        val m = gestesFc24Pack(PACK_FC24).toMap()
+        assertEquals("act_changement", m["sTient_PR_0"]); assertEquals("act_coursedir", m["sTient_PR_1"]); assertEquals("geste_pichenette", m["sDir_PR_0"])
         val techs = TECHNIQUES_JEUX.filter { it.jeu == "fc24" }.map { it.element to it.id.removePrefix("tq_") }.toSet()
         for ((k, l) in TECHNIQUES_AUTO_GACHETTE_PACK.filterKeys { it.first == "fc24" }) { assertEquals(9, l.size); for (t in l) assertTrue("$k $t", (k.second + 2 to t) in techs) }
         for ((k, l) in TECHNIQUES_EXTRA_GACHETTE_PACK) { assertEquals(4, l.size); for (t in l) assertTrue("$k $t", (k.second + 2 to t) in techs) }
@@ -114,9 +112,7 @@ class Version505Test {
     @Test
     fun lesMenusDeFc24RestentRemplis() {
         assertTrue("fc24" in JEUX_GACHETTE_SUIT_STICKS && "fc24" in JEUX_MENUS_COMPLETS)
-        assertEquals("act_changement", techniqueDefaut("fc24", 1, "defenseur"))
-        assertEquals("act_coursedir", techniqueDefaut("fc24", 1, "milieu"))
-        assertEquals("geste_feintecorps", techniqueDefaut("fc24", 1, "attaquant"))
+        assertEquals("geste_feintecorps", techniqueDefaut("fc24", 1, PACK_FC24))
     }
 }
 

@@ -25,8 +25,8 @@ class PresetsCreesTest {
     @Test
     fun chaqueJeuATroisPacksComplets() {
         // Trois packs par jeu, et un quatrième pour F1 (sans ABS ni antipatinage), pour 2K26 (défense) et pour FC 24 (tirs)
-        val supplementaires = mapOf("f1" to listOf(AntiBlocage.PACK), "got" to listOf("lune", "fantome"), "dav" to listOf("esquive"), "fc24" to listOf("attaquanttir"))
-        assertEquals("trois packs par jeu plus les packs en plus", JEUX_REGLAGE.size * 3 - 2 + supplementaires.values.sumOf { it.size }, PACKS_CREES.size)
+        val supplementaires = mapOf("f1" to listOf(AntiBlocage.PACK), "got" to listOf("lune", "fantome"), "dav" to listOf("esquive"))
+        assertEquals("trois packs par jeu plus les packs en plus", JEUX_REGLAGE.size * 3 - 4 + supplementaires.values.sumOf { it.size }, PACKS_CREES.size)
         assertTrue("plus de packs Compétitif, Précision, Tournoi", PACKS_CREES.none { it.id in listOf("competitif", "precision", "tournoi") })
         for (j in JEUX_REGLAGE) {
             assertEquals("${j.id} : trois packs par profil", 3, PACKS_PAR_PROFIL.getValue(j.id).size)
@@ -214,7 +214,7 @@ class PresetsCreesTest {
 
     @Test
     fun r2DeFc24GardeLeDribbleFinPendantUnGesteDansLesPacksVifs() {
-        for (id in listOf("attaquant", "milieu")) {
+        for (id in listOf(PACK_FC24)) {
             val r2 = PACKS_CREES.first { it.jeu == "fc24" && it.id == id }.r2
             assertEquals("fc24|$id : dribble fin au stick droit", "accelfin", r2.stickD?.action)
         }

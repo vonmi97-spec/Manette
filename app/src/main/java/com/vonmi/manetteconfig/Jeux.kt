@@ -1038,15 +1038,8 @@ internal object ActionsFc24 {
     )
 }
 
-/** Stick droit de FC 24 par pack (3.504) : ce qui change par rapport à GESTES_PAR_DECLENCHEUR (l'Attaquant et l'Attaquant + Tir gardent tous les gestes). */
-internal val GESTES_PAR_PACK_FC24: Map<String, Map<String, String>> by lazy { mapOf(
-    // Milieu : un coup rapide ou le stick tenu dans une direction oriente les courses ; double coup et L2 immobile = une-deux dirigé
-    "milieu" to ((0..3).map { "sDir_PR_$it" to "act_coursedir" } + (0..7).map { "sCoupDir_PR_$it" to "act_coursedir" } +
-        listOf("sCoup_PR" to "act_coursedir", "sCoup2_PR" to "act_unedeux", "sStable_PR" to "act_unedeux", "sLong_PR_0" to "act_unedeux")).toMap(),
-    // Défenseur : le stick droit sert à changer de joueur partout ; les deux sticks, le double coup et les appuis longs = verrouillage joueur
-    "defenseur" to (GESTES_PAR_DECLENCHEUR_CLES.associateWith { "act_changement" } +
-        listOf("sDeuxSticks_PR" to "act_verrouillage", "sCoup2_PR" to "act_verrouillage", "sLong_PR_0" to "act_verrouillage", "sLong_PR_1" to "act_verrouillage", "sStable_PR" to "act_verrouillage"))
-) }
+/** Stick droit de FC 24 par pack (3.504, un seul pack depuis la 3.582) : ce qui change par rapport à GESTES_PAR_DECLENCHEUR. */
+internal val GESTES_PAR_PACK_FC24: Map<String, Map<String, String>> get() = mapOf(PACK_FC24 to CHANGEMENTS_FC24)
 
 /** Gestes du stick droit de FC 24 pour un pack : la liste de base, modifiée par le pack. */
 internal fun gestesFc24Pack(pack: String?): List<Pair<String, String>> {
@@ -1477,7 +1470,6 @@ internal fun techniqueVisible(jeuId: String, rid: String, packEnCours: String?):
 /** Pack spécial : technique de base propre au pack (passe avant TECHNIQUE_DEFAUT), clé (jeu, élément, pack). */
 internal val TECHNIQUE_DEFAUT_PACK: Map<Triple<String, Int, String>, String> = mapOf(
     // FC 24 (3.505) : stick droit de base du Milieu (courses directionnelles) et du Défenseur (changement de joueur)
-    Triple("fc24", 1, "milieu") to "act_coursedir", Triple("fc24", 1, "defenseur") to "act_changement",
     Triple("cp2077", 0, "piratage") to "tq_furtif", Triple("cp2077", 1, "piratage") to "tq_scan",
     Triple("dav", 0, "voleur") to "tq_esquive", Triple("dav", 1, "voleur") to "tq_duel", Triple("dav", 3, "voleur") to "tq_hanche",
     Triple("got", 1, "pierre") to "tq_pierre",
@@ -1572,13 +1564,7 @@ internal fun sansEsquiveGauche(jeuId: String, tech: String): String {
 /** Pack spécial : techniques des menus de changement automatique d'une gâchette (même ordre que TECHNIQUES_AUTO_GACHETTE). */
 internal val TECHNIQUES_AUTO_GACHETTE_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
     // FC 24 par poste (3.504) : autre gâchette tenue, lâchée, stick gauche poussé, relâché, stick droit poussé, relâché, stick gauche à fond, stick droit à fond, deux sticks
-    Triple("fc24", 1, "attaquant") to "sprintdose sprint explosif feintepasse dribblesprint sprint explosif dribblesprint dribblesprint".split(" "),
-    Triple("fc24", 0, "attaquanttir") to "annuler jockey intuitif jockey gestesl2 jockey intuitif gestesl2 gestesl2".split(" "),
-    Triple("fc24", 1, "attaquanttir") to "sprintdose sprint explosif feintepasse dribblesprint sprint explosif dribblesprint dribblesprint".split(" "),
-    Triple("fc24", 0, "milieu") to "annuler jockey intuitif jockey intuitif jockey protection intuitif intuitif".split(" "),
-    Triple("fc24", 1, "milieu") to "sprintdose sprintdose sprint feintepasse sprintdose sprint sprint sprintdose sprintdose".split(" "),
-    Triple("fc24", 0, "defenseur") to "jockey jockey jockey jockey jockey jockey jockey jockey jockey".split(" "),
-    Triple("fc24", 1, "defenseur") to "sprintdose sprint sprint sprint sprint sprint explosif sprint sprint".split(" "),
+    Triple("fc24", 1, "fc24postes") to "sprintdose sprint explosif feintepasse dribblesprint sprint explosif dribblesprint dribblesprint".split(" "),
     // Voleur de Veilguard : R2 garde le tir chargé à l'arc, tir à la hanche quand L2 est tenue, quand le stick gauche est poussé à fond ou avec les deux sticks (combat rapproché)
     Triple("dav", 1, "voleur") to "hanche tircharge tircharge tircharge tircharge tircharge hanche tircharge hanche".split(" "),
     // Packs par usage (3.433)
@@ -1696,9 +1682,7 @@ internal val TECHNIQUES_VITE_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
 
 /** Par pack (3.504) : appui long, double appui, gâchette écrasée, mi-course. */
 internal val TECHNIQUES_EXTRA_GACHETTE_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
-    Triple("fc24", 1, "milieu") to listOf("sprintdose", "feintepasse", "explosif", "sprintdose"),
-    Triple("fc24", 0, "defenseur") to listOf("jockey", "jockey", "jockey", "jockey"),
-    Triple("fc24", 1, "defenseur") to listOf("sprint", "explosif", "explosif", "sprintdose")
+    // 3.582 : le pack unique de FC 24 prend les techniques de base du jeu
 )
 
 /** Gâchette tenue à mi-course (3.456) : trail braking et sortie de virage dans F1, arc à moitié bandé. */
