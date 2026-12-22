@@ -86,7 +86,7 @@ class Version503Test {
     @Test
     fun leStickDroitDeFc24RemplitVisseeStabiliseeEtApresTir() {
         val m = GESTES_PAR_DECLENCHEUR.toMap()
-        assertTrue(m.containsKey("sStable_PR") && m.containsKey("sApresTir_PR"))
+        assertTrue(m.containsKey("sStable_PR") && !m.containsKey("sApresTir_PR"))
         assertTrue("fc24" in JEUX_SANS_PRUDENCE)
     }
 }
@@ -1162,5 +1162,22 @@ class Version617Test {
         assertTrue(ArretNet.garde("nba2k26", 0, "nba2k26:nba_sprint", "tenue de R2")); assertTrue(ArretNet.garde("fc24", 0, "x", "relâchement de L2 + R2"))
         assertFalse(ArretNet.garde("nba2k26", 0, ArretNet.regle("nba2k26", 0)!!, "relâchement de R2")); assertFalse(ArretNet.garde("nba2k26", 0, "x", "stick droit poussé")); assertFalse(ArretNet.garde("nba2k26", 1, "x", "stick droit vers le bas"))
         assertFalse("L2 change la visée", ArretNet.garde("cp2077", 1, "x", "tenue de L2")); assertTrue(ArretNet.garde("fc24", 1, "fc24:geste_x", "stick droit vers la gauche")); assertFalse(ArretNet.garde("f1", 0, "x", "tenue de R2"))
+    }
+}
+
+class Version618Test {
+    @Test
+    fun antiRebondSeulementEnCourseCourte() {
+        assertTrue(lacherConfirme(false, 0L, 10L)); assertFalse(lacherConfirme(true, 1000L, 1099L)); assertTrue(lacherConfirme(true, 1000L, 1100L)); assertFalse(lacherConfirme(true, 0L, 5000L))
+        val e = EchelleGachette(); fun appui(b: Int) { e.valeur(b); e.valeur(0) }
+        repeat(4) { appui(9) }; assertFalse(e.courte); appui(9); assertTrue(e.courte)
+        e.valeur(180); assertFalse("retour en longue vu dès l'appui", e.courte); e.valeur(0); assertFalse(e.courte)
+        repeat(5) { appui(8) }; assertTrue("retour en courte vu après 5 appuis", e.courte)
+    }
+
+    @Test
+    fun l2NeSuitPlusLeSprintDansFc24() {
+        val t = TECHNIQUES_AUTO_GACHETTE_PACK.getValue(Triple("fc24", 0, "fc24postes")); assertEquals(setOf("jockey"), listOf(t[0], t[1], t[2], t[3], t[5], t[6]).toSet())
+        assertFalse(cleReglageProfil1("reglesVersion_fc24")); assertFalse(cleReglageJeu("reglesVersion_fc24", "fc24"))
     }
 }

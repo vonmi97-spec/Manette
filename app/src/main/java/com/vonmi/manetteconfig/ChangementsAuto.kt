@@ -857,6 +857,13 @@ private fun MainActivity.suiviGachettesSeules() {
             val jeton = ++jetonTenue[s]
             main.postDelayed({ if (gachetteTenue[s] && jetonTenue[s] == jeton) { envoyerReglesTenue(s); retourApresEcriture(s) } }, TENUE_MIN_MS)
         } else if (lachee) {
+            // 3.618 : course courte : R2 posée près du seuil retombe à 0 un instant ; elle n'est lâchée que si elle y reste
+            if (echellesGachettes[s].courte) {
+                val ici = System.currentTimeMillis()
+                if (lacheeDepuis[s] == 0L) { lacheeDepuis[s] = ici; main.postDelayed({ suiviGachettes() }, ANTI_REBOND_MS + 5L) }
+                if (!lacherConfirme(true, lacheeDepuis[s], ici)) continue
+            }
+            lacheeDepuis[s] = 0L
             gachetteTenue[s] = false
             gachetteCacheLachee(s)   // 3.587
             gachetteLachee(s)
@@ -868,7 +875,7 @@ private fun MainActivity.suiviGachettesSeules() {
                 planifierArmement()
             }
             reglesTenueEnvoyees[s] = false
-        }
+        } else if (lacheeDepuis[s] != 0L) { lacheeDepuis[s] = 0L; rebondsEvites++ }
     }
 }
 

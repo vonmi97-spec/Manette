@@ -22,6 +22,9 @@ internal class EchelleGachette {
     var appuis = 0; private set
     var maximum = 0; private set
 
+    /** 3.618 : course courte : les 5 derniers appuis ne dépassent pas 40 sur 255 (en course longue, un appui normal dépasse 100). */
+    val courte: Boolean get() = pics.size >= 5 && pics.takeLast(5).all { it < COURSE_COURTE_MAX } && pic < COURSE_COURTE_MAX
+
     fun valeur(b: Int): Float {
         if (b > maximum) maximum = b
         if (b > pic) pic = b
@@ -88,6 +91,6 @@ internal fun MainActivity.reporterR2(st: Int): Boolean {
 
 internal fun MainActivity.nomsPostes(): List<String> = if (jeuAnticipation().startsWith("fc24")) POSTES_FC24 else POSTES
 
-internal fun MainActivity.texteGachettes572(): String = "Gâchettes (position envoyée par la manette) : " +
+internal fun MainActivity.texteGachettes572(): String = "Rebonds de gâchette évités : $rebondsEvites · lâcher net posé : ${LacherNet.poses} fois · R2 en course ${if (echellesGachettes[1].courte) "courte" else "longue"}\nGâchettes (position envoyée par la manette) : " +
     (0..1).joinToString(" ; ") { "${if (it == 0) "L2" else "R2"} au plus ${echellesGachettes[it].maximum}, ${echellesGachettes[it].appuis} appuis" } +
     " · stick droit tenu, par poste : " + POSTES.indices.joinToString(", ") { "${nomsPostes()[it]} ${Finition.tirs[it]}" }

@@ -104,7 +104,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { doubleCoupRemisUneFois() } catch (_: Throwable) { }
         try { seuilShooteurRemisUneFois() } catch (_: Throwable) { }
         try { lireEtatF1(); apprisVersPostesUneFois() } catch (_: Throwable) { }   // 3.574
-        main.postDelayed({ try { packsAssociesUneFois() } catch (_: Throwable) { }; try { tirsSansCourbeUniqueUneFois() } catch (_: Throwable) { }; try { effacerFiltreUneFois() } catch (_: Throwable) { }; try { reserverProfilsUneFois() } catch (_: Throwable) { } }, 4000)
+        main.postDelayed({ try { packsAssociesUneFois() } catch (_: Throwable) { }; try { tirsSansCourbeUniqueUneFois() } catch (_: Throwable) { }; try { effacerFiltreUneFois() } catch (_: Throwable) { }; try { reserverProfilsUneFois() } catch (_: Throwable) { }; try { mettreJeuAJour() } catch (_: Throwable) { } }, 4000)
         if (outNames.isEmpty()) { outNames[0x08] = "Croix"; saveNames() }
         inputManager = getSystemService(Context.INPUT_SERVICE) as InputManager
         window.decorView.setBackgroundColor(BG)

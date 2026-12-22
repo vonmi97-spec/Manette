@@ -1515,8 +1515,9 @@ internal val TECHNIQUES_AUTO_GACHETTE_PACK: Map<Triple<String, Int, String>, Lis
     Triple("w3", 0, "complet") to "parade parade parade parade contre parade sens contre parade".split(" "),   // 3.584
     // FC 24 par poste (3.504) : autre gâchette tenue, lâchée, stick gauche poussé, relâché, stick droit poussé, relâché, stick gauche à fond, stick droit à fond, deux sticks
     // 3.615 : le stick gauche ne change plus L2 ni R2 (une écriture à chaque départ, arrêt et course à fond) : R2 garde le sprint explosif, L2 le jockey ; la protection reste sur L2 tenue longtemps
+    // 3.618 : L2 ne suit plus R2 non plus (match du 22/12 : 148 écritures en 15 min ; 0 sur 130 et 5 sur 120 ont servi)
     Triple("fc24", 1, "fc24postes") to "sprintdose explosif explosif explosif dribblesprint explosif explosif dribblesprint dribblesprint".split(" "),
-    Triple("fc24", 0, "fc24postes") to "annuler jockey jockey jockey gestesl2 jockey jockey gestesl2 gestesl2".split(" "),
+    Triple("fc24", 0, "fc24postes") to "jockey jockey jockey jockey gestesl2 jockey jockey gestesl2 gestesl2".split(" "),
     // Voleur de Veilguard : R2 garde le tir chargé à l'arc, tir à la hanche quand L2 est tenue, quand le stick gauche est poussé à fond ou avec les deux sticks (combat rapproché)
     // Packs par usage (3.433)
     Triple("f1", 0, "pluie") to "frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie".split(" "),

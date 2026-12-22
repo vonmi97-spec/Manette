@@ -67,7 +67,8 @@ internal fun MainActivity.finLacherNet() {
     retourGachette(1)?.let { fileAuto.ajouter(DemandeAuto(false, 1, it, "R2 lâchée : départ vif")); appliquerVoulues() }
 }
 
-internal fun MainActivity.flecheNetteVues(g: JeuReglage): List<View> = listOf(
+internal fun MainActivity.flecheNetteVues(g: JeuReglage): List<View> = listOfNotNull<View>(
+    if (echellesGachettes[1].courte) body("⚠ R2 est en course courte : le lâcher net est inactif. Passe-la en course longue sur la manette.") else null,
     switchRow(when (g.id) { "horizon" -> "🏹 Lâcher net : la flèche part dès que le doigt remonte"; "fc24" -> "🏃 Lâcher net : le sprint s'arrête dès que le doigt remonte"; else -> "✨ Lâcher net : l'attaque chargée part dès que le doigt remonte" },
         FlecheNette.active(g.id)) { c -> changerFlecheNette(g, c) },
     body("R2 réagit toujours tout de suite à l'appui. Tenue plus de 0,35 s et bien enfoncée (la moitié de la course), elle passe au lâcher net. Garde R2 en course longue sur la manette : en course courte, cette option ne fait rien. Posé ${LacherNet.poses} fois depuis l'ouverture.")
