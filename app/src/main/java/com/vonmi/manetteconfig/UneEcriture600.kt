@@ -171,7 +171,7 @@ internal fun MainActivity.optionsJeuVues(g: JeuReglage): List<View> {
     if (g.id == "nba2k26") {
         v.add(body(TirInfiniPrecis.RESUME))
         v.add(switchRow("🎯 Relâchement net : le jeu voit le tir lâché dès que le pouce quitte le bord", relachementNetActif()) { c -> changerRelachementNet(c) })   // 3.611
-        v.add(body("Pour les tirs (courbe Main Froide), pas pour les dunks et layups. Pousse le stick bien à fond et garde-le au bord jusqu'au moment de lâcher."))
+        v.add(body("Pour tous les tirs : suspension, fadeaway, dunks, layups, tirs au poste. Les dribbles ne changent pas. Pousse le stick bien à fond et garde-le au bord jusqu'au moment de lâcher."))
     }
     val s = prefs.getString(cleSauveJeu(g), null)?.let { lireSauvegardeJeu(it) }
     if (actif) {

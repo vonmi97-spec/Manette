@@ -1094,3 +1094,15 @@ class Version611Test {
         assertTrue(cleReglageJeu("relachementNet", "nba2k26")); assertFalse(cleReglageJeu("relachementNet", "fc24"))
     }
 }
+
+class Version612Test {
+    @Test
+    fun relachementNetPourToutesLesFamillesDeTir() {
+        for (id in TirInfiniPrecis.TECHNIQUES.map { it.first }) assertNotNull(id, courbeDuTir("nba2k26:${id}__fin"))
+        val formes = TirInfiniPrecis.TECHNIQUES.map { TirInfiniPrecis.courbeDebut(it.first) }.toSet(); assertTrue(formes.size >= 5)
+        for (f in formes) { val c = pointsPlaces(listOf(f), -20); val net = relachementNet(c)
+            assertEquals(f.name, net, CurvePoints.clean(net)); assertTrue(f.name, interpoler(net, 90) < 40f); assertEquals(f.name, 100f, interpoler(net, 95), 0f)
+            for (x in listOf(15, 30, 45, 60, 70)) assertTrue("$f $x : $c $net", kotlin.math.abs(interpoler(net, x) - minOf(interpoler(c, x), 38f)) <= 1f) }
+        assertNull(courbeDuTir("nba2k26:nba_combobreakdown"))
+    }
+}
