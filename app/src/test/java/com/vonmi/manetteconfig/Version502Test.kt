@@ -912,3 +912,25 @@ class Version585Test {
         assertEquals(100, reglagesGachettesTechniquesPacks().first { it.jeu == "f1" && it.id == "tq_accel_pluie__complet" }.profil!!.course)
     }
 }
+
+class Version586Test {
+    private fun pts(vararg v: Pair<Int, Int>) = v.mapIndexed { i, (b, s) -> PointG(i * 15L, b.toFloat(), s.toFloat()) }
+
+    @Test
+    fun unAccrocEstUneSortieQuiTombeGachetteAuFond() {
+        assertFalse(aUnAccroc(pts(0 to 0, 7 to 40, 14 to 121, 14 to 121, 14 to 121, 5 to 20, 0 to 0)))
+        assertTrue(aUnAccroc(pts(0 to 0, 14 to 121, 14 to 0, 14 to 121, 0 to 0)))
+        assertFalse("sortie en retard d'un message", aUnAccroc(pts(0 to 0, 14 to 0, 14 to 121, 14 to 121, 0 to 0)))
+        assertFalse(aUnAccroc(emptyList())); assertFalse(aUnAccroc(pts(0 to 0)))
+        assertEquals(30L, tempsJusquaTenue(pts(0 to 0, 3 to 0, 4 to 0, 14 to 121, 14 to 121))); assertEquals(null, tempsJusquaTenue(pts(0 to 0)))
+    }
+
+    @Test
+    fun leBilanDeLEssaiDesGachettesDitLaVerite() {
+        fun m(nom: String, a: Long?, accrocs: Int = 0) = ModeG(nom).apply { appuis = 10; a?.let { aller.add(it); retour.add(it) }; accrocsGachette = accrocs }
+        assertTrue(texteEssaiGachettes(listOf(m("r", null), m("c", 16), m("e", 50)), listOf(20L), 1, true, null).contains("plus rapide que l'écriture de 34 ms"))
+        assertTrue(texteEssaiGachettes(listOf(m("r", null), m("c", 16, 3), m("e", 50)), emptyList(), 1, true, null).contains("à ne pas utiliser en jeu"))
+        assertTrue(texteEssaiGachettes(listOf(m("r", null), m("c", 60), m("e", 50)), emptyList(), 1, true, null).contains("pas plus rapide"))
+        val x = texteEssaiGachettes(listOf(m("r", null), m("c", 16), m("e", 50)), emptyList(), 1, null, "pas d'appui"); assertTrue(x.contains("arrêté") && x.contains("réapplique") && !x.contains("✔"))
+    }
+}

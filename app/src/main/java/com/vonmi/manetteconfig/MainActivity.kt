@@ -267,6 +267,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onStream(payload: ByteArray) {
         if (payload.size < 2) return
         bancEcartFlux()
+        EssaiGachettes.observateur?.let { noterFlux(); it(payload); return }   // 3.586 : pendant cet essai, aucun changement automatique
         when (payload[0].toInt()) {
             8 -> if (payload.size >= 18) {
                 fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f
