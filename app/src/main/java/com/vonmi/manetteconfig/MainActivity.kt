@@ -57,6 +57,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     // Liaison directe avec la mémoire de la manette
     internal lateinit var scuf: ScufBle
     internal val bleLog = ArrayDeque<String>()
+    internal var barreBas: LinearLayout? = null   // 4.0
     internal var bleState = "Non connectée"
     internal var bleStateText: TextView? = null
     internal var bleLogText: TextView? = null
@@ -103,6 +104,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { packTirsFc24UneFois() } catch (_: Throwable) { }
         try { doubleCoupRemisUneFois() } catch (_: Throwable) { }
         try { seuilShooteurRemisUneFois() } catch (_: Throwable) { }
+        try { menage400() } catch (_: Throwable) { }   // 4.0
         try { lireEtatF1(); apprisVersPostesUneFois() } catch (_: Throwable) { }   // 3.574
         main.postDelayed({ try { packsAssociesUneFois() } catch (_: Throwable) { }; try { tirsSansCourbeUniqueUneFois() } catch (_: Throwable) { }; try { effacerFiltreUneFois() } catch (_: Throwable) { }; try { reserverProfilsUneFois() } catch (_: Throwable) { }; try { mettreJeuAJour() } catch (_: Throwable) { } }, 4000)
         if (outNames.isEmpty()) { outNames[0x08] = "Croix"; saveNames() }
@@ -128,11 +130,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(4), dp(14), dp(16)) }
         root.addView(ScrollView(this).apply { addView(content); scrollView = this }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        root.addView(TextView(this).apply {
-            text = "© 2026 vonmi97-spec. Tous droits réservés."
-            textSize = 10f; setTextColor(MUTED); gravity = Gravity.CENTER
-        })
-        window.navigationBarColor = BG
+        // 4.0 : barre du bas, toujours visible
+        val bas = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setBackgroundColor(CARD); setPadding(dp(4), dp(4), dp(4), dp(6)) }
+        barreBas = bas
+        root.addView(bas, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        window.navigationBarColor = CARD
 
         setContentView(root)
         try { applyOrientation() } catch (_: Throwable) { }
@@ -174,7 +176,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         refreshHeader()
         if (::content.isInitialized) setStreams(modeFor(currentTab))
         majMaintien(true)
-        verifierFinSessionEssai()   // 3.521
         if (Batterie.retour) { Batterie.retour = false; if (::content.isInitialized) rebuildKeepScroll() }
     }
 
@@ -268,7 +269,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onStream(payload: ByteArray) {
         if (payload.size < 2) return
         bancEcartFlux()
-        EssaiGachettes.observateur?.let { noterFlux(); it(payload); return }   // 3.586 : pendant cet essai, aucun changement automatique
         when (payload[0].toInt()) {
             8 -> if (payload.size >= 18) {
                 fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f
@@ -279,11 +279,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 stickX[0] = v(0); stickY[0] = v(1); stickX[1] = v(4); stickY[1] = v(5)
                 suiviFinition()   // 3.572
                 enregistrerEchantillon(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.540 : rejeu
-                tirTotObserver(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.545 : tir maintenu reconnu tôt
                 coachObserver(v(4), v(5))   // 3.547 : coach de tir
                 noterFlux()
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
                 suiviTripleCourbe()   // 3.619
+                suiviSurMesure(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5)))   // 4.0
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))
                 suiviRaccourciF1(v(4), v(5))
             }
@@ -470,7 +470,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (code == 0x11 || code == 0x15) majZonesLive()
                 if (notifProfil != null) notifProfilVerifier()
                 scheduleRefresh()
-                if (premiere && (currentTab in 0..4 || currentTab == ONGLET_IA)) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
+                if (premiere && (currentTab in 0..4 || currentTab == ONGLET_IA || currentTab >= ONGLET_COURBES)) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 500) }
             }
         }
     }

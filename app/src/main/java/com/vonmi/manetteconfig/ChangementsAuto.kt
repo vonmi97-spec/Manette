@@ -152,10 +152,6 @@ internal val gachetteDouble = BooleanArray(2)
 internal val gachetteAppui = LongArray(2)
 private val gachetteLacheeA = LongArray(2)
 private val gachetteAppuiCourt = BooleanArray(2)
-internal const val LONGUE_MS = 600L
-internal const val DOUBLE_MS = 350L
-internal const val COUP_MS = 300L
-internal const val COUP_DUREE_MS = 700L
 
 /** Tempo du coup rapide, un seul réglage pour tous les jeux (3.441) : durée du geste, durée du réglage, écart du double coup, seuil du geste. */
 internal val TEMPO_COUP = listOf(
@@ -462,8 +458,6 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     if (passe40[st] == 0L && a >= seuilAnticipation()) passe40[st] = maintenant   // 3.494 : temps mesuré jusqu'au seuil réel
     if (anticipe[st]) {
         if (a > anticipeMax[st] + 0.01f) { anticipeMax[st] = a; anticipeCroit[st] = maintenant }
-        // 3.595 : l'IA a reconnu un tir : le coup annoncé s'arrête tout de suite, le tir n'attend plus
-        if (st == 1 && tirTotDecide() && fusionCoupActive()) { CoupIA.coupesParTir++; anticipe[st] = false; noterBilan(false); annulerAnticipation(st, "coup anticipé annulé : l'IA a reconnu un tir"); return }
         // Le stick reste loin du centre : c'était un mouvement de caméra, pas un coup rapide
         if (maintenant - anticipeA[st] > coupGesteMs()) { anticipe[st] = false; noterBilan(false); annulerAnticipation(st, "coup anticipé annulé : simple mouvement") }
         // 3.502 : le stick s'arrête avant le seuil du coup rapide (hors rotation) : annulé tout de suite
@@ -510,9 +504,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     val dirA = diagA.takeIf { it >= 4 } ?: secteurA
     val parVitesse = !departRapide(a, departRepos[st], maintenant, seuilDirection(dirA), delaiAnticipation())
     if (parVitesse && !(reglageAppris("antVif", 6) && dansDelai && departParVitesse(a, vitesse, seuilDirection(dirA), delaiAnticipation(), facteurVif))) return
-    // 3.595 : l'IA confirme ou refuse l'annonce ; quand elle décide, elle connaît déjà la direction et L2 : les directions écartées ne comptent plus
-    if (st == 1 && coupIARetient()) return
-    if (!(st == 1 && TirTot.enGeste && coupIADecide()) && dirA >= 0 && (directionEvitee(dirA, ctxA) || directionEviteePartout(dirA))) return   // 3.523 : aussi toutes situations confondues
+    if (dirA >= 0 && (directionEvitee(dirA, ctxA) || directionEviteePartout(dirA))) return   // 3.523 : aussi toutes situations confondues
     val secteurAvant = coupSecteur[st]; val diagAvant = coupDiagonale[st]
     coupSecteur[st] = secteurA; coupDiagonale[st] = diagA
     // 3.501 : un second coup qui part dans l'écart du double coup est anticipé comme double coup
@@ -635,7 +627,6 @@ private fun MainActivity.noterBilan(confirme: Boolean) {
  * Double coup rapide (3.440) : un second coup rapide moins de 0,4 s après le premier. Le premier s'applique tout de suite (rien n'attend un éventuel second),
  * le second remplace alors sa règle par celle du double coup (sCoup2_). Aucun retard ajouté au coup rapide simple.
  */
-internal const val DOUBLE_COUP_MS = 400L
 internal val coupDouble = BooleanArray(2)
 /** Coup rapide croisé (3.452) : un coup rapide au stick droit change le stick gauche (sCoupAutre_{pr}_0), sans jamais de coup rapide au stick gauche lui-même. */
 internal val coupCroise = BooleanArray(2)
@@ -674,7 +665,6 @@ private fun MainActivity.coupDeStick(st: Int, precision: String = "") {
  * Fin intelligente (3.444) : le stick reprend son réglage quand tu as fini, c'est-à-dire quand il reste calme près du centre (moins de 10 % pendant 0,3 s),
  * au plus tôt 0,3 s après le coup et au plus tard à la durée maximale réglée.
  */
-internal const val FIN_MIN_MS = 300L
 internal const val FIN_CALME_MS = 300L
 
 internal const val RETOUR_MIXTE_MS = 500L
@@ -965,9 +955,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         noterPosition(s, a)   // 3.537 : carte de vos positions
         // 3.528 : temps passé au sommet, mesuré pour les coups rapides
         if (a > 0.95f) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else { if (s == 1 && fondDepuis[s] != 0L) { sejourHautMs = maintenant - fondDepuis[s]; sejourHautA = maintenant }; fondDepuis[s] = 0L }
-        // 3.545 : le réseau peut reconnaître un tir maintenu avant le délai appris
-        val parReseau = s == 1 && fondDepuis[s] != 0L && maintenant - fondDepuis[s] < delaiFond() && tirTotDecide()
-        val tenuAssez = if (imm) GesteImmediat.poser(GesteImmediat.depuis, maintenant) || parReseau else if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()) || parReseau)
+        val tenuAssez = if (imm) GesteImmediat.poser(GesteImmediat.depuis, maintenant) else if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()))
             else if (dbl) DoubleLarge.poser(jeuDouble!!, DoubleLarge.depuis, maintenant) else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
         if (s == 1 && !stickAFond[1] && a > 0.95f && tenuAssez && dribbleEnPlace()) finirDribblePourTir()   // 3.598
         if (!stickAFond[s] && a > (if (dbl) DoubleLarge.SEUIL else if (imm) GesteImmediat.SEUIL else 0.95f) && tenuAssez && !(s == 1 && coupEnCours())) {
@@ -975,12 +963,10 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             stickAFond[s] = true
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic
             if (s == 1) Finition.tirs[Finition.poste]++   // 3.572
-            if (parReseau && aUnCoupRapide(prefs, pr, 1)) { val gain = delaiFond() - (maintenant - fondDepuis[s]); noterGainTirTot(gain); noterJournal("Réseau", "tir maintenu reconnu tôt", "règle « à fond » $gain ms avant le délai appris", false) }
             if (s == 1) noterEvenement("TIR" + (secteurCourant[1].takeIf { it in 0..3 }?.toString() ?: ""))   // 3.535
             // 3.541 : double miroir : bascule sur le profil qui porte déjà les règles « à fond » au lieu de les écrire
             val regleTir = if (s == 1) (directionPendantFond(1) ?: regleFondTir(prefs, pr, 1)) else null   // 3.555 : pour l'Oracle
-            if (s == 1 && cerveauDejaBascule(regleTir)) { ++jetonGachetteStickPublic[1]; val m = miroirFondActif(); noterJournal("Stick droit", "stick droit à fond", "déjà sur le profil ${((m?.slot) ?: 0) + 1} grâce à l'IA : rien écrit", true); noterTirOracle(regleTir, if (m === MiroirFond) "fond" else "oracle") }   // 3.560
-            else if (s == 1 && miroirPourFond() && basculerMiroir(MiroirFond)) { ++jetonGachetteStickPublic[1]; noterJournal("Stick droit", "stick droit à fond", "miroir « à fond » : profil ${(MiroirFond.slot ?: 0) + 1}", true); noterTirOracle(regleTir, "fond") }
+            if (s == 1 && miroirPourFond() && basculerMiroir(MiroirFond)) { ++jetonGachetteStickPublic[1]; noterJournal("Stick droit", "stick droit à fond", "miroir « à fond » : profil ${(MiroirFond.slot ?: 0) + 1}", true); noterTirOracle(regleTir, "fond") }
             else if (s == 1 && miroirPourOracle() && basculerMiroir(MiroirOracle)) { ++jetonGachetteStickPublic[1]; noterJournal("Oracle", "tir prévu", "bascule sur le profil ${(MiroirOracle.slot ?: 0) + 1} (${nomCourt(regleTir ?: "")}) : rien écrit", true); noterTirOracle(regleTir, "oracle") }
             else {
             if (s == 1) noterTirOracle(regleTir, "autre")
@@ -1112,7 +1098,8 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     val formesStick = reglage?.formes ?: profilStick(jeu?.id ?: "", side, a.id)
     // Place automatique de la courbe (selon l'objectif et la hauteur du stick) : répartie entre les couches, et appliquée aux points enregistrés et envoyés
     val placeTotale = hauteurPour(a.id) + (reglage?.ajuste ?: 0) + ajusteHauteur(pr, side)
-    val (seq, pts) = if (formesStick != null) formesStick to pointsPlaces(formesStick, placeTotale) else combinaisonPlacee(a.id, placeTotale)
+    val (seq, ptsAppli) = if (formesStick != null) formesStick to pointsPlaces(formesStick, placeTotale) else combinaisonPlacee(a.id, placeTotale)
+    val pts = pointsSurMesure(jeu?.id, reglage?.id) ?: ptsAppli   // 4.0
     val places = repartirPlace(placeTotale, seq.size)
     val lettres = listOf("A", "B", "C", "D")
     val ed = prefs.edit()
@@ -1330,7 +1317,8 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
     prefs.edit().putString("sigGachette_${pr}_$side", signatureGachette(side, a.id, jeuId, reglageId) + suffixeGachette(side, valeurG)).apply()
     // Place automatique de la courbe selon l'objectif de l'action (précis plus bas, réactif plus haut), répartie entre les couches et appliquée aux points
     val placeTotale = hauteurPour(a.objectif)
-    val (seq, pts) = if (profil != null) profil.formes to pointsPlaces(profil.formes, placeTotale) else combinaisonPlacee(a.objectif, placeTotale)
+    val (seq, ptsAppli) = if (profil != null) profil.formes to pointsPlaces(profil.formes, placeTotale) else combinaisonPlacee(a.objectif, placeTotale)
+    val pts = pointsSurMesure(jeu?.id, reglage?.id) ?: ptsAppli   // 4.0
     val places = repartirPlace(placeTotale, seq.size)
     val lettres = listOf("A", "B", "C", "D")
     val ed = prefs.edit()
@@ -1653,13 +1641,13 @@ internal fun MainActivity.signatureStick(side: Int, action: String, jeuId: Strin
     val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
     val r = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
     val formes = r?.formes ?: profilStick(jeu?.id ?: "", side, action)
-    return "$action|${formes?.joinToString(",") { it.name }}|${r?.ajuste ?: 0}|${ajusteHauteur(scufProfile, side)}|${r?.forme ?: formePour(action, side)}"
+    return "$action|${formes?.joinToString(",") { it.name }}|${r?.ajuste ?: 0}|${ajusteHauteur(scufProfile, side)}|${r?.forme ?: formePour(action, side)}" + suffixeSurMesure(jeu?.id, reglageId)
 }
 
 internal fun MainActivity.signatureGachette(side: Int, action: String, jeuId: String?, reglageId: String?): String {
     val r = if (jeuId != null && reglageId != null) REGLAGES_GACHETTES.firstOrNull { it.jeu == jeuId && it.side == side && it.id == reglageId } else null
     val p = r?.profil ?: profilGachette(jeuId ?: "", side, action)
-    return "$action|${p?.course}|${p?.formes?.joinToString(",") { it.name }}"
+    return "$action|${p?.course}|${p?.formes?.joinToString(",") { it.name }}" + suffixeSurMesure(jeuId, reglageId)
 }
 
 
@@ -1671,11 +1659,7 @@ internal fun MainActivity.signatureGachette(side: Int, action: String, jeuId: St
  * 4. Après un tir (sApresTir_{pr}_{st}) : R2 appuyée → le stick passe à sa règle pendant 0,5 s (contrôle du recul).
  * 6. Remise à zéro après 3 s sans rien toucher : chaque stick et chaque gâchette reprend son réglage de base (option, allumée par défaut).
  */
-internal const val STABLE_MS = 400L
-internal const val VITE_MS = 100L
 internal const val MI_MS = 250L
-internal const val APRES_TIR_MS = 500L
-internal const val INACTIVITE_MS = 3000L
 internal val stableActif = BooleanArray(2)
 private val stableDepuis = LongArray(2)
 internal val gachetteVite = BooleanArray(2)

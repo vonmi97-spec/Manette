@@ -54,27 +54,6 @@ internal fun MainActivity.storePresets(stick: Boolean, list: List<Pair<String, L
         list.joinToString(";") { "${it.first.replace(";", " ").replace("|", " ")}|${ptsToStr(it.second)}" }).apply()
 }
 
-/** Demande confirmation puis efface un préréglage enregistré (la manette n'est pas modifiée). */
-internal fun MainActivity.supprimerPreset(stick: Boolean, nom: String) {
-    dialogue().setTitle("Supprimer « $nom » ?")
-        .setMessage("Le préréglage est effacé du téléphone. La manette garde sa courbe actuelle.")
-        .setPositiveButton("Supprimer") { _, _ ->
-            val list = savedPresets(stick)
-            val index = list.indexOfFirst { it.first == nom }
-            if (index < 0) return@setPositiveButton
-            list.removeAt(index); storePresets(stick, list)
-            // La liste est commune aux deux côtés : on décale la sélection de chacun
-            val perso = if (stick) COURBES.size else TRIG_ALL.size
-            for (side in 0..1) {
-                val key = (if (stick) "s" else "t") + side
-                val choisi = (presetSel[key] ?: continue) - perso - 1
-                if (choisi == index) presetSel[key] = perso
-                else if (choisi > index) presetSel[key] = perso + choisi
-            }
-            toast("« $nom » supprimé"); rebuildKeepScroll()
-        }.setNegativeButton("Annuler", null).show()
-}
-
 /** Enregistre le préréglage de courbe de chaque réglage de gâchette (liste de entreesPresetsGachettes), sans rien activer ; un préréglage du même nom est remplacé. */
 internal fun MainActivity.refairePreReglagesGachettes(): Int {
     val liste = savedPresets(false)

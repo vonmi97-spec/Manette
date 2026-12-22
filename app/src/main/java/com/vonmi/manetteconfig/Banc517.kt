@@ -116,7 +116,6 @@ internal fun bancEcartFlux() {
 internal fun bancReponse(code: Int, payload: ByteArray): Boolean {
     if (!bancActif) return false
     bancAttente?.invoke(code, payload)
-    if (testProfilsActif) return code in ScufProtocol.SIDE_READS || (code - 1) in ScufProtocol.SIDE_READS || code == ScufProtocol.READ_REMAP || code == ScufProtocol.ACTIVE_PROFILE || code == ScufProtocol.WRITE_ACTIVE_PROFILE   // 3.575
     return code in setOf(0x64, 0x12, 0x14) || (bancProfil && (code == ScufProtocol.ACTIVE_PROFILE || code == ScufProtocol.WRITE_ACTIVE_PROFILE))
 }
 
@@ -298,12 +297,6 @@ internal fun MainActivity.compteursActuels(p: android.content.SharedPreferences,
     for (n in CLES_PERIODE) c[n] = p.getLong("${n}_$k", 0L)
     for (res in listOf("A", "T", "R")) c[res] = listOf("coup", "double", "rotation").sumOf { p.getLong("antGeste_${k}_${it}_$res", 0L) }
     return c
-}
-
-/** 3.521 : la comparaison repart des compteurs actuels (début d'une session d'essai). */
-internal fun MainActivity.photographierCompteurs() {
-    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = jeuAnticipation()
-    p.edit().putString("journalSnap_$k", ecrireCarte(compteursActuels(p, k))).apply()
 }
 
 internal fun MainActivity.comparaisonJournal(enregistrer: Boolean = true): String {

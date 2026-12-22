@@ -79,7 +79,6 @@ private fun MainActivity.stats(): HashMap<String, IntArray> = remettreStatsEvo()
 
 /** Écriture réellement faite (appelée par le journal). */
 internal fun MainActivity.evoEcriture(element: String, raison: String) {
-    iaLiaisonEcriture(element, raison)   // 3.569
     if (element == "Stick droit" || element == "Stick gauche" || element == "L2" || element == "R2") compterEcriture()
     if (element == "L2" || element == "R2") {   // 3.559
         val c = if (element == "L2") 0 else 1; val s = stats()
@@ -98,7 +97,7 @@ internal fun MainActivity.evoEcriture(element: String, raison: String) {
 }
 
 /** Le stick droit a servi (coup rapide, tir, stick droit poussé). */
-internal fun evoUtilisation(action: String) { iaLiaisonUtilisation(action); if (action == "COUP" || action.startsWith("TIR") || action == "SDp") droitUtiliseDepuis = true; if (action == "L2t") gachetteUtiliseeDepuis[0] = true; if (action == "R2t") gachetteUtiliseeDepuis[1] = true }
+internal fun evoUtilisation(action: String) { if (action == "COUP" || action.startsWith("TIR") || action == "SDp") droitUtiliseDepuis = true; if (action == "L2t") gachetteUtiliseeDepuis[0] = true; if (action == "R2t") gachetteUtiliseeDepuis[1] = true }
 
 /** Mutations possibles (fonction pure, testée) : déclencheurs écrasés sans servir, du plus coûteux au moins coûteux. */
 internal fun mutationsPossibles(s: Map<String, IntArray>, coupes: Set<String>): List<Pair<String, IntArray>> =

@@ -529,66 +529,11 @@ internal fun MainActivity.points(p: ByteArray?): List<Pair<Int, Int>>? {
 internal fun MainActivity.rawData(p: ByteArray?): String =
     if (p == null) "—" else if (p.size > 3) ScufProtocol.hex(p.copyOfRange(3, p.size)) else "(vide)"
 
-internal fun MainActivity.stickPoints(side: Int): List<Pair<Int, Int>> = adapterRaideur(stickBase(side), "stick", side)
-
-/** Forme du stick sans adaptation à la raideur. */
-internal fun MainActivity.stickBase(side: Int): List<Pair<Int, Int>> {
-    val curve = Curve.values()[stickType[side]]
-    val pts = mutableListOf(0 to 0)
-    var prev = 0
-    for (x in 10..90 step 10) {
-        var y = (curveValue(x / 100f, stickDz[side], stickSens[side], curve) * 100).toInt().coerceIn(0, 100)
-        if (y < prev) y = prev
-        prev = y
-        pts.add(x to y)
-    }
-    pts.add(100 to 100)
-    // Placement automatique : points resserrés là où la courbe se plie (zone morte et sensibilité comprises)
-    val dz = stickDz[side]; val sens = stickSens[side]
-    return CurvePoints.adapter({ x -> curveValue((x / 100.0).toFloat(), dz, sens, curve) * 100.0 }, pts)
-}
-
 /** Adapte une forme de préréglage à la raideur réglée du côté (Réglable, Très raide, Ultra raide) : la raideur agit d'abord, puis la forme. */
 internal fun MainActivity.adapterRaideur(pts: List<Pair<Int, Int>>, kind: String, side: Int): List<Pair<Int, Int>> {
     val raide = courbePerso(scufProfile, kind, side) ?: return pts
     val base = CurvePoints.even(CurvePoints.compose(raide, pts))
     return CurvePoints.adapter(CurvePoints.courbeContinue(listOf(raide, pts), true), base)
-}
-
-internal fun MainActivity.triggerPoints(side: Int): List<Pair<Int, Int>> = adapterRaideur(triggerBase(side), "trig", side)
-
-/** Forme de la gâchette sans adaptation à la raideur. */
-internal fun MainActivity.triggerBase(side: Int): List<Pair<Int, Int>> {
-    val pts = mutableListOf(0 to 0)
-    var prev = 0
-    for (x in 10..90 step 10) {
-        val start = trigStart[side]; val end = trigEnd[side].coerceAtLeast(start + 10)
-        val n = ((x - start).toFloat() / (end - start)).coerceIn(0f, 1f)
-        val mode = trigMode[side]
-        val v = if (mode >= TRIG_MODES.size) Curve.values()[mode - TRIG_MODES.size].apply(n) else when (mode) {
-            1 -> (n * 2f).coerceAtMost(1f)
-            2 -> if (x > start) 1f else 0f
-            3 -> n * n
-            else -> n
-        }
-        var y = (v * 100).toInt().coerceIn(0, 100)
-        if (y < prev) y = prev
-        prev = y
-        pts.add(x to y)
-    }
-    pts.add(100 to 100)
-    // Placement automatique : même forme, calculée à tous les pour cent, points resserrés là où la courbe se plie
-    val debut = trigStart[side]; val fin = trigEnd[side].coerceAtLeast(debut + 10); val mode = trigMode[side]
-    return CurvePoints.adapter({ x ->
-        val n = ((x - debut).toFloat() / (fin - debut)).coerceIn(0f, 1f)
-        val v = if (mode >= TRIG_MODES.size) Curve.values()[mode - TRIG_MODES.size].apply(n) else when (mode) {
-            1 -> (n * 2f).coerceAtMost(1f)
-            2 -> if (x > debut) 1f else 0f
-            3 -> n * n
-            else -> n
-        }
-        v * 100.0
-    }, pts)
 }
 
 internal fun MainActivity.writeTriggerCurve(side: Int, pts: List<Pair<Int, Int>>) {

@@ -63,7 +63,7 @@ internal fun MainActivity.liveTriggersCard(): View {
 }
 
 internal fun MainActivity.buildTriggers() {
-    content.addView(button("🎯 Action de chaque gâchette : dans IA et automatismes") { showTab(ONGLET_IA) })   // 3.567
+    content.addView(button("🎯 Action de chaque gâchette : dans Avancé, Automatismes") { showTab(ONGLET_IA) })   // 3.567
     if (trigSub == 0) {
         content.addView(liveTriggersCard())
         content.addView(neutreCard("trig"))
@@ -114,7 +114,7 @@ internal fun MainActivity.actionsGachettesCard(): View {
         title("🎯 Action de chaque gâchette"),
         body("Choisis ce que fait chaque gâchette : la courbe et la course sont écrites dans la manette tout de suite. Chaque entrée a aussi son préréglage de courbe, du même nom, dans la liste des préréglages de gâchette. Version $version."),
         repliable("ℹ️ Comment lire ces menus", listOf(body(
-            "• Une section par jeu (🎮) : les réglages créés pour ce jeu, chacun avec sa variante quand l'autre gâchette est tenue. Activer un jeu applique tout seul le pack du profil (Jeux et packs), sans passer par le préréglage du jeu.\n" +
+            "• Une section par jeu (🎮) : les réglages créés pour ce jeu, chacun avec sa variante quand l'autre gâchette est tenue. Activer un jeu applique tout seul le pack du profil (Mes jeux), sans passer par le préréglage du jeu.\n" +
             "• « Quand je tiens ou lâche… passe à » : une gâchette peut changer l'autre. « Quand je pousse ou relâche le stick… » : un stick peut changer la gâchette. « Rien » = aucune règle.")),
             ouvert = false, couleur = MUTED)
     )

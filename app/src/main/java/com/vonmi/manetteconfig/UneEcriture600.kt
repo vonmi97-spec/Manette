@@ -77,7 +77,7 @@ internal fun cleReglageProfil1(k: String): Boolean {
 }
 
 /** Réglages propres à un jeu, hors profil (fonction pure, testée). */
-internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k == "flecheNette_$jeu" || k == "arretNet_$jeu" || k == "arretVif_$jeu" || k == "cameraLarge_$jeu" || k == "packSimple_$jeu" || k == "doubleLarge_$jeu" || k == "gesteImmediat_$jeu" || k == "pedalesLarges_$jeu" || k == "tripleCourbe_$jeu" || k == "cameraNette_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && k == "relachementNet")
+internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k.startsWith("surMesure_$jeu:") || k == "flecheNette_$jeu" || k == "arretNet_$jeu" || k == "arretVif_$jeu" || k == "cameraLarge_$jeu" || k == "packSimple_$jeu" || k == "doubleLarge_$jeu" || k == "gesteImmediat_$jeu" || k == "pedalesLarges_$jeu" || k == "tripleCourbe_$jeu" || k == "cameraNette_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && k == "relachementNet")
 
 internal class SauvegardeJeu(val date: String, val reglages: Map<String, Any>, val blocs: Map<String, ByteArray>)
 

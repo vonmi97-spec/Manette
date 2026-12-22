@@ -548,21 +548,6 @@ class Version545Test {
     }
 }
 
-class Version546Test {
-    @Test
-    fun tirTot2MemeCalculQueLEntrainement() {
-        val t = longArrayOf(1000, 1016, 1032, 1100, 1130)
-        val lx = floatArrayOf(0.5f, 0.5f, 0.5f, 0.4f, 0.4f); val ly = floatArrayOf(0f, 0f, 0f, 0.3f, 0.3f)
-        val rx = floatArrayOf(0.25f, 0.6f, 0.97f, 0.9f, 0.2f); val ry = floatArrayOf(0f, 0.1f, 0.1f, 0.3f, 0.1f)
-        val l2 = floatArrayOf(0f, 0f, 0.2f, 0.2f, 0.2f)
-        val x = traitsTirTot2(t, rx, ry, lx, ly, l2, 5, 0L, 1f)
-        val attendu = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
-        for (i in attendu.indices) assertEquals("trait $i", attendu[i], x[i], 1e-4f)
-        val w2 = apprendreTirTot(POIDS_TIR_TOT_6, x, false)
-        assertTrue(probaTirTot(x, w2) < probaTirTot(x, POIDS_TIR_TOT_6))
-    }
-}
-
 class Version547Test {
     @Test
     fun coachEtReseau3() {
@@ -592,7 +577,6 @@ class Version549Test {
 class Version551Test {
     @Test
     fun reseau4EtMutationParRegle() {
-        assertEquals(0.95f, TIR_TOT_SEUIL, 0f)
         assertTrue(declencheurCoupable("règle:nba2k26:tir_ultraprecis__fin"))
         assertEquals("la règle « tir_ultraprecis » par un déclencheur secondaire", nomMutation("règle:nba2k26:tir_ultraprecis__fin"))
         assertEquals("« stick droit revenu au centre »", nomMutation("stick droit revenu au centre"))
@@ -614,13 +598,6 @@ class Version552Test {
 class Version553Test {
     @Test
     fun evolutionAttendDesOccasions() { assertEquals(5, EVO_MIN_OCCASIONS) }
-}
-
-class Version554Test {
-    @Test
-    fun reseau5() {
-        assertEquals(0.90f, TIR_TOT_SEUIL_ACTIF, 0f)
-    }
 }
 
 class Version555Test {
@@ -647,11 +624,7 @@ class Version555Test {
 
 class Version556Test {
     @Test
-    fun reseau6() {
-        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0.94868f, 0.31623f, 0.8f, 0.6f, 0.2f, 0.5f, 0.2f, 1f, 1f)
-        assertEquals(0.28213f, probaTirTot(x, POIDS_TIR_TOT_6), 1e-4f)
-        assertEquals(20L, EVO_MIN_GESTES_REF)
-    }
+    fun gestesDeReference() { assertEquals(20L, EVO_MIN_GESTES_REF) }
 }
 
 class Version557Test {
@@ -689,19 +662,6 @@ class Version559Test {
     }
 }
 
-class Version560Test {
-    @Test
-    fun cerveau() {
-        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.97514f, 0.94868f, 0f, -1f, -1f, 0f, 0.2f, 0.5f, 0.2f, 1f, 1f)
-        val p = probaCerveau(x)
-        assertEquals(0.91030f, p[2], 1e-3f)   // tir vers le bas
-        assertEquals(0.08791f, p[0], 1e-3f)
-        assertEquals(1f, p.sum(), 1e-4f)
-        val w2 = apprendreCerveau(POIDS_CERVEAU, x, 2)
-        assert(probaCerveau(x, w2)[2] > p[2])
-    }
-}
-
 class Version561Test {
     @Test
     fun iaFigee() {
@@ -710,17 +670,6 @@ class Version561Test {
         assertEquals("coup", choisirRegleFigee(0f, 5f, "coup", null))
         assertEquals("tir", choisirRegleFigee(5f, 0f, null, "tir"))
         assertEquals(77.0f, cumulFigee(50f, 42), 1e-4f)
-    }
-}
-
-class Version562Test {
-    @Test
-    fun cerveauTousLesJeux() {
-        assertEquals(false, cerveauValide(99, 20, 0))
-        assertEquals(false, cerveauValide(150, 9, 0))
-        assertEquals(true, cerveauValide(150, 20, 0))
-        assertEquals(false, cerveauValide(150, 20, 1))   // 5 % : pas encore
-        assertEquals(true, cerveauValide(150, 40, 1))
     }
 }
 
@@ -743,33 +692,6 @@ class Version568Test {
     fun maintienDuLienJamaisRaccourci() {
         assertEquals(61_000L, finMaintienLien(0L, 1_000L, LIEN_MATCH_MS))
         assertEquals(61_000L, finMaintienLien(61_000L, 2_000L, 3_000L))
-    }
-}
-
-class Version569Test {
-    @Test
-    fun iaDeLiaison() {
-        val w = floatArrayOf(0f, 1f, 0f, 0f, 0f, 0f)
-        val inutile = probaLiaison(w, traitsLiaison(0, 26, false, false, 5000L, false))
-        assertEquals(2f / 30f, inutile, 1e-4f)
-        assertTrue(eviterLiaison(inutile, 26)); assertFalse(eviterLiaison(inutile, 9))
-        assertFalse(eviterLiaison(probaLiaison(w, traitsLiaison(18, 19, false, false, 0L, true)), 19))
-        val x = traitsLiaison(5, 10, true, false, 1000L, true)
-        assertTrue(probaLiaison(apprendreLiaison(w, x, true), x) > probaLiaison(w, x))
-    }
-}
-
-class Version570Test {
-    @Test
-    fun decisionDes64ms() {
-        val x = floatArrayOf(0.25f, 0.60828f, 0.97514f, 0.97514f, 0f, -1f, -1f, 0f, 0.2f, 0.5f, 0.2f, 1f, 1f)
-        val p = probaCerveau(x, POIDS_CERVEAU_64)
-        assertEquals(0.91339f, p[2], 1e-3f); assertEquals(0.08441f, p[0], 1e-3f)
-        assertEquals(CERVEAU_CLASSES * 13, POIDS_CERVEAU_64.size)
-        // mêmes traits que l'entraînement : amplitudes à 0, 16, 32, 48 ms, puis la direction à 64 ms
-        val t = longArrayOf(1000, 1016, 1032, 1050, 1070); val rx = floatArrayOf(0.25f, 0.6f, 0.9f, 1f, 0f); val ry = floatArrayOf(0f, 0f, 0f, 0f, 1f); val z = FloatArray(5)
-        val f = traits64(traitsTirTot2(t, rx, ry, z, z, z, 5, 0L, 1f, CERVEAU_TOT_MS))
-        assertEquals(13, f.size); assertEquals(0.9f, f[3], 1e-4f); assertEquals(1f, f[4], 1e-4f); assertEquals(1f, f[12], 0f)
     }
 }
 
@@ -813,40 +735,12 @@ class Version572Test {
     }
 }
 
-class Version575Test {
-    @Test
-    fun bilanDuTestDesProfils() {
-        val r = ResultatProfils(0); r.caches.add(1 to "tir_fadeaway"); r.caches.add(2 to "tir_stepback"); r.temps.addAll(listOf(25L, 26L, 40L)); r.blocsLus[0] = 12
-        assertTrue(texteTestProfils(r).startsWith("✔")); assertTrue(texteTestProfils(r).contains("26 ms (au pire 40 ms), 3 réussis sur 3"))
-        r.boutonsDifferents.add(2); r.rates = 1; r.blocsFaux[1] = 2; r.blocsLus[1] = 12
-        val t = texteTestProfils(r); assertTrue(t.startsWith("⚠")); assertTrue(t.contains("profil 3")); assertTrue(t.contains("profil 2 : 2 réglages sur 12")); assertTrue(t.contains("1 changements de profil ratés sur 4"))
-        r.interrompu = true; assertTrue(texteTestProfils(r).contains("interrompu"))
-    }
-}
-
 class Version576Test {
     @Test
     fun boutonsEtCache() {
         assertEquals(EffetBoutons.RELANCER, effetBoutons(listOf(true, true), false, true))
         assertEquals(EffetBoutons.RIEN, effetBoutons(listOf(true, null), false, true)); assertEquals(EffetBoutons.RIEN, effetBoutons(listOf(true, false), false, true))
         assertEquals(EffetBoutons.RIEN, effetBoutons(listOf(true, true), false, false)); assertEquals(EffetBoutons.RETIRER, effetBoutons(listOf(false, true), true, false))
-        val r = ResultatProfils(0); r.raisons.add("premier cache : boutons différents")
-        assertTrue(texteTestProfils(r).contains("0 cache prêt sur 2 (premier cache : boutons différents)"))
-    }
-}
-
-class Version578Test {
-    @Test
-    fun envoiEnUneFois() {
-        assertEquals(listOf(listOf(0, 1), listOf(2)), repartirPaquets(listOf(100, 100, 100), 244))
-        assertEquals(1, repartirPaquets(List(12) { 20 }, 244).size); assertEquals(12, repartirPaquets(List(12) { 20 }, 20).size)
-        val a = ModeEnvoi("a").apply { temps.addAll(List(6) { 200L }) }; val b = ModeEnvoi("b").apply { temps.addAll(List(6) { 90L }) }
-        val c = ModeEnvoi("c").apply { temps.addAll(List(3) { 40L }); perdus = 3; arrete = true; paquets = 2 }; val d = ModeEnvoi("d").apply { temps.addAll(List(6) { 30L }) }
-        val t = texteEnvoiProfil(2, listOf(a, b, c, d), true, false)
-        assertTrue(t.contains("sans perte pour tout le profil : b")); assertTrue(t.contains("c (2 paquets) : 40 ms, 3 bien reçus sur 6, arrêté")); assertTrue(t.contains("profil 3 remis"))
-        assertTrue(texteEnvoiProfil(2, listOf(c, d), false, false).contains("Aucune façon"))
-        c.fautes[nomBlocEnvoi(0x65, 0)] = 3   // 3.580
-        assertTrue(texteEnvoiProfil(2, listOf(a, c, d), true, false).contains("3 bien reçus sur 6 (faux : courbe de L2 3 fois), arrêté"))
     }
 }
 
@@ -895,28 +789,6 @@ class Version585Test {
     }
 }
 
-class Version586Test {
-    private fun pts(vararg v: Pair<Int, Int>) = v.mapIndexed { i, (b, s) -> PointG(i * 15L, b.toFloat(), s.toFloat()) }
-
-    @Test
-    fun unAccrocEstUneSortieQuiTombeGachetteAuFond() {
-        assertFalse(aUnAccroc(pts(0 to 0, 7 to 40, 14 to 121, 14 to 121, 14 to 121, 5 to 20, 0 to 0)))
-        assertTrue(aUnAccroc(pts(0 to 0, 14 to 121, 14 to 0, 14 to 121, 0 to 0)))
-        assertFalse("sortie en retard d'un message", aUnAccroc(pts(0 to 0, 14 to 0, 14 to 121, 14 to 121, 0 to 0)))
-        assertFalse(aUnAccroc(emptyList())); assertFalse(aUnAccroc(pts(0 to 0)))
-        assertEquals(30L, tempsJusquaTenue(pts(0 to 0, 3 to 0, 4 to 0, 14 to 121, 14 to 121))); assertEquals(null, tempsJusquaTenue(pts(0 to 0)))
-    }
-
-    @Test
-    fun leBilanDeLEssaiDesGachettesDitLaVerite() {
-        fun m(nom: String, a: Long?, accrocs: Int = 0) = ModeG(nom).apply { appuis = 10; a?.let { aller.add(it); retour.add(it) }; accrocsGachette = accrocs }
-        assertTrue(texteEssaiGachettes(listOf(m("r", null), m("c", 16), m("e", 50)), listOf(20L), 1, true, null).contains("plus rapide que l'écriture de 34 ms"))
-        assertTrue(texteEssaiGachettes(listOf(m("r", null), m("c", 16, 3), m("e", 50)), emptyList(), 1, true, null).contains("à ne pas utiliser en jeu"))
-        assertTrue(texteEssaiGachettes(listOf(m("r", null), m("c", 60), m("e", 50)), emptyList(), 1, true, null).contains("pas plus rapide"))
-        val x = texteEssaiGachettes(listOf(m("r", null), m("c", 16), m("e", 50)), emptyList(), 1, null, "pas d'appui"); assertTrue(x.contains("arrêté") && x.contains("réapplique") && !x.contains("✔"))
-    }
-}
-
 class Version587Test {
     @Test
     fun leCacheDesGachettesPorteLesReglesTenues() {
@@ -947,24 +819,6 @@ class Version591Test {
         assertTrue(touchesRemises(mapOf(5 to 5, 6 to 6, 7 to 7), r))
         assertFalse(touchesRemises(mapOf(5 to 6, 6 to 5), r)); assertFalse(touchesRemises(null, r)); assertFalse(touchesRemises(mapOf(5 to 5), r))
         for (x in listOf(null, "", "3|0|5:5", "1|1|5:5", "1|0|", "a|b|c")) assertNull(lireRemiseT(x))
-    }
-}
-
-class Version595Test {
-    @Test
-    fun lIADuCoupDonneLesMemesProbabilitesQueLAnalyse() {
-        val a = floatArrayOf(0.3107f, 0.5808f, 0.9707f, 0.2404f, 0.8845f, 0.4666f, 0f, 0.8842f, 1f, 1f, 1f); val b = floatArrayOf(0.2617f, 0.396f, 0.942f, 0.3355f, 0.7749f, 0.6321f, 0f, 0.0157f, 1f, 0f, 1f)
-        assertEquals(0.7863f, probaTirTot(a, POIDS_COUP_IA), 0.002f); assertEquals(0.7281f, probaTirTot(b, POIDS_COUP_IA), 0.002f)
-        assertTrue("L2 tenue : presque jamais un coup", probaTirTot(a.copyOf().also { it[6] = 1f }, POIDS_COUP_IA) < COUP_IA_SEUIL)
-        val x = traits32(FloatArray(17) { it.toFloat() }); assertEquals(POIDS_COUP_IA.size, x.size); assertEquals(listOf(0f, 1f, 8f, 16f), listOf(x[0], x[1], x[2], x[10]))
-    }
-
-    @Test
-    fun lIANePrendLaMainQueSiElleFaitMieux() {
-        assertFalse(BilanCoupIA().meilleure()); assertFalse(BilanCoupIA(60, 30, 39, 39).meilleure())
-        assertTrue(BilanCoupIA(100, 50, 40, 30).meilleure()); assertFalse(BilanCoupIA(100, 50, 40, 22).meilleure())
-        val b = BilanCoupIA(); b.noter(true, true); b.noter(false, false); b.noter(false, true); assertEquals("3,1,2,1", b.texte())
-        assertEquals("3,1,2,1", lireBilanCoupIA("3,1,2,1").texte()); assertEquals("0,0,0,0", lireBilanCoupIA("x").texte())
     }
 }
 
@@ -1420,7 +1274,56 @@ class Version629Test {
     }
 }
 
-class Version631Test {
+class Version400Test {
+    private fun pose(vararg v: Pair<Int, Int>) = IntArray(SurMesure.CASES).also { h -> for ((c, n) in v) h[c] = n }
+
     @Test
-    fun lIaNeDevinePlusRien() { assertFalse(devinerActif()) }
+    fun laCourbeSurMesureEstPlusCalmeLaOuLePouceSePose() {
+        for ((c, fixe) in listOf(Curve.LARGE to 0.20f, Curve.VOLANT to 0.05f, Curve.FREIN_LARGE to 0.05f, Curve.CAMERA_LARGE to 0.05f, Curve.VISEE_LARGE to 0.05f)) for (k in 2..8) {
+            val h = pose(k - 1 to 60, k to 200, k + 1 to 60); val p = SurMesure.courbe(h, c, fixe)
+            assertEquals("$c $k", 0 to 0, p.first()); assertEquals("$c $k", 100 to 100, p.last()); assertEquals("points acceptés par la manette", p, CurvePoints.clean(p))
+            for (i in 1 until p.size) assertTrue("$c $k $p", p[i].first > p[i - 1].first && p[i].second >= p[i - 1].second)
+            assertTrue("$c $k", SurMesure.gain(h, c, fixe) >= 0)
+        }
+        val h = pose(6 to 60, 7 to 200, 8 to 60); assertTrue("${SurMesure.gain(h, Curve.LARGE, 0.20f)}", SurMesure.pret(h, Curve.LARGE, 0.20f)); assertEquals(75, SurMesure.position(h))
+    }
+
+    @Test
+    fun leDepartNeBougePasEtRienNEstProposeSansMesure() {
+        val h = pose(6 to 60, 7 to 200, 8 to 60); val p = SurMesure.courbe(h, Curve.LARGE, 0.20f)
+        for (x in listOf(5, 10, 15)) assertTrue("$x $p", kotlin.math.abs(interpoler(p, x) - 100f * Curve.LARGE.apply(x / 100f)) <= 5f)
+        assertFalse(SurMesure.pret(pose(7 to 149), Curve.LARGE, 0.20f)); assertEquals("pouce partout : rien à gagner", 0, SurMesure.gain(IntArray(10) { 50 }, Curve.LARGE, 0.20f))
+        assertEquals(0, SurMesure.gain(IntArray(10), Curve.LARGE, 0.20f)); assertEquals(0, SurMesure.position(IntArray(10)))
+    }
+
+    @Test
+    fun seulCeQuiSeDoseEstConcerne() {
+        assertEquals(listOf("fc24:tq_large"), SurMesure.cibles("fc24", false).map { it.cle }); assertEquals(listOf("nba2k26:tq_large"), SurMesure.cibles("nba2k26", false).map { it.cle })
+        assertEquals(3, SurMesure.cibles("f1", false).size); assertTrue(SurMesure.cibles("f1", true).none { c -> SurMesure.cibles("f1", false).any { it.cle == c.cle } })
+        val sticks = reglagesSticksCrees() + reglagesSticksTechniquesPacks() + reglagesDoubleLarge() + reglagesVolantF1() + reglagesTripleCamera(); val gach = reglagesPedalesF1()
+        for (g in JEUX_REGLAGE) for (pluie in listOf(false, true)) for (c in SurMesure.cibles(g.id, pluie)) {
+            val id = c.cle.substringAfter(":")
+            val formes = if (c.element < 2) sticks.first { it.jeu == g.id && it.side == c.element && it.id == id }.formes else gach.first { it.jeu == g.id && it.side == c.element - 2 && it.id == id }.profil?.formes
+            assertEquals("la courbe affichée est celle du réglage : ${c.cle}", listOf(c.courbe), formes)
+            assertTrue(cleReglageJeu(SurMesure.cleCourbe(c.cle), g.id))
+        }
+    }
+
+    @Test
+    fun seuleUnePositionTenueEstNotee() {
+        SurMesure.oublierFenetres(); var vus = 0
+        for (i in 0..40) if (SurMesure.noter(0, 0.7f + (i % 2) * 0.02f, 1000L + i * 16L) != null) vus++
+        assertTrue("$vus", vus in 2..3); SurMesure.oublierFenetres()
+        for (i in 0..40) assertNull(SurMesure.noter(0, i / 40f, 1000L + i * 16L).takeIf { i < 30 })
+        SurMesure.oublierFenetres(); for (i in 0..40) assertNull("au repos", SurMesure.noter(1, 0.02f, 1000L + i * 16L)); SurMesure.oublierFenetres()
+        val h = IntArray(10); repeat(3500) { SurMesure.ajouter(h, 0.72f) }; assertTrue(h.sum() in 1500..3000); assertEquals(h.sum(), h[7])
+    }
+
+    @Test
+    fun chaqueEcranSaitOuRevenir() {
+        assertEquals(listOf("Jouer", "Mes jeux", "Courbes", "Bilan", "Avancé"), PRINCIPAUX.map { it.nom })
+        for (p in PRINCIPAUX) { assertEquals(p.onglet, principalDe(p.onglet)); assertTrue(p.onglet in TITRES.indices) }
+        for (t in listOf(1, 2, 3, 5, ONGLET_IA, ONGLET_ZONES)) assertEquals(ONGLET_AVANCE, principalDe(t))
+        assertTrue(inutile400("cerveauPoids")); assertTrue(inutile400("tirTotPoids6")); assertFalse(inutile400("surMesure_fc24:tq_large")); assertFalse(inutile400("actionStick_0_1")); assertFalse(inutile400("evoActive_fc24"))
+    }
 }

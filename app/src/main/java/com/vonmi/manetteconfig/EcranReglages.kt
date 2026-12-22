@@ -78,6 +78,7 @@ internal fun MainActivity.buildSettings() {
     content.addView(card(
         title("À propos"),
         body("Manette Config ${packageManager.getPackageInfo(packageName, 0).versionName}\n" +
+            "© 2026 vonmi97-spec. Tous droits réservés.\n" +
             "Outil indépendant, non affilié à SCUF ou Corsair. En cas de souci, la réinitialisation de la manette (voir sa notice) remet tout d'usine.")
     ))
     content.addView(title("Diagnostic"))

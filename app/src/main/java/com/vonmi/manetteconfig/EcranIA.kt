@@ -115,55 +115,8 @@ private fun MainActivity.techniqueViews(): List<View> {
     return v
 }
 
-internal fun MainActivity.buildJournal() {
-    content.addView(card(title("📜 Journal et enregistrement"), *journalViews().toTypedArray()))
-    content.addView(card(title("📊 Bilan"), body(bilanAppliTexte())))
-    val profils = arrayListOf(title("🎮 Test des profils"),
-        body("Manette posée, environ 15 s : boutons identiques, contenu des profils et du cache, puis 20 changements de profil chronométrés. Aucun réglage n'est modifié."),
-        bouton(if (testProfilsActif) "Test en cours…" else "Tester les profils et le cache") { lancerTestProfils(); rebuildKeepScroll() })
-    getSharedPreferences("etat", Context.MODE_PRIVATE).getString("testProfilsTexte", null)?.let { profils.add(body(it)) }
-    profils.add(body("Envoi en une fois : tout le contenu du premier profil de cache, puis du second, part de quatre façons et est relu (1 à 2 min, manette posée). Chaque profil est remis comme avant."))
-    profils.add(bouton(if (testProfilsActif) "Essai en cours…" else "📦 Tester l'envoi en une seule fois") { lancerEssaiEnvoiProfil(); rebuildKeepScroll() })
-    getSharedPreferences("etat", Context.MODE_PRIVATE).getString("envoiProfilTexte", null)?.let { profils.add(body(it)) }
-    val gEnCours = EssaiGachettes.observateur != null
-    profils.add(body("Cache sur les gâchettes : 15 appuis sur L2 puis 15 sur R2 (environ 1 min 30, manette en main, PS5 à l'accueil ou jeu en pause). L'appli compare la bascule de profil à l'écriture, et cherche un accroc. Tout est remis comme avant."))
-    profils.add(bouton(if (gEnCours) "Arrêter l'essai des gâchettes" else "🎯 Tester le cache sur L2 et R2") { lancerEssaiGachettes(); rebuildKeepScroll() })
-    if (gEnCours) profils.add(body(EssaiGachettes.consigne).also { EssaiGachettes.vue = it as? android.widget.TextView })
-    getSharedPreferences("etat", Context.MODE_PRIVATE).getString("essaiGachettesTexte", null)?.let { if (!gEnCours) profils.add(body(it)) }
-    content.addView(card(*profils.toTypedArray()))
-    val essai = arrayListOf(title("🧪 Session d'essai"),
-        body("Sauvegarde, banc d'essai, puis 15 minutes de jeu : l'appli propose ensuite d'exporter le journal."),
-        bouton("Lancer une session d'essai") { lancerSessionEssai(); rebuildKeepScroll() })
-    texteSessionEssai()?.let { essai.add(body(it)) }
-    essai.add(bouton("↩ Remettre la sauvegarde de la session d'essai") { restaurerSauvegardeEssai() })
-    content.addView(card(*essai.toTypedArray()))
-}
-
 /** Paramètres : sauvegarde complète de l'appli (réglages et apprentissages). */
 internal fun MainActivity.sauvegardeAppliCard(): View = card(
     title("💾 Sauvegarde de l'appli"),
     body("Tous les réglages et ce que l'appli a appris, dans un fichier."),
     twoButtons("Sauvegarder", { demanderSauvegarde() }, "Importer", { demanderImport() }))
-
-/** Accueil : six cases, deux par ligne (trois en horizontal). */
-internal fun MainActivity.casesAccueil(): View {
-    val large = paysage(); val parLigne = if (large) 3 else 2
-    val n = modesActifs(scufProfile).size
-    fun fond() = rounded(CARD, dp(10).toFloat())
-    val cases = listOf(
-        grandeCase("🎮", "Jeux et packs", if (n == 0) "Choisir mon jeu" else "$n mode(s) actif(s)", degrade(0xFF6B3A12.toInt(), 0xFF1E1E20.toInt())) { showTab(4) },
-        grandeCase("🧠", "IA et automatismes", "Actions, tir, coup rapide", degrade(0xFF2F4A7A.toInt(), 0xFF1E1E20.toInt())) { showTab(ONGLET_IA) },
-        grandeCase("🎛️", "Configurer", "Sticks, gâchettes, touches", fond()) { showTab(6) },
-        grandeCase("📜", "Journal", "Exporter, bilans", fond()) { showTab(ONGLET_JOURNAL) },
-        grandeCase("⚙️", "Paramètres", "Connexion, sauvegardes", fond()) { showTab(5) },
-        grandeCase("📘", "Guide", "Les premiers pas", fond()) { montrerGuide() })
-    return LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        cases.chunked(parLigne).forEach { rang ->
-            addView(LinearLayout(this@casesAccueil).apply {
-                orientation = LinearLayout.HORIZONTAL
-                rang.forEachIndexed { i, c -> addView(c, LinearLayout.LayoutParams(0, dp(if (large) 100 else 120), 1f).apply { if (i > 0) marginStart = dp(10) }) }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
-        }
-    }
-}

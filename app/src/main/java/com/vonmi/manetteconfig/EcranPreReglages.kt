@@ -238,8 +238,6 @@ internal fun MainActivity.presetSwitches(pref: String, cibles: List<String>, nom
 internal fun MainActivity.buildPresetsTab() {
     // 3.566 : le jeu et le pack d'abord, puis les options du jeu, puis la détection
     content.addView(jeuxCard())
-    content.addView(modesCard())
-    content.addView(neutreJeuCard())
     content.addView(comptePsnCard())
     content.addView(detectionJeuCard())
 }

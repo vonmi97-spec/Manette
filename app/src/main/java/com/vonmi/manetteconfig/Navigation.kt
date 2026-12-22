@@ -47,7 +47,7 @@ internal fun MainActivity.ouvrirAvance(oui: Boolean) {
 /** Un cran en arrière : Avancé → écran simple → accueil. Faux si on est déjà à l'accueil. */
 internal fun MainActivity.reculer(): Boolean {
     if (enAvance()) ouvrirAvance(false)
-    else if (currentTab in 1..3) showTab(6)
+    else if (principalDe(currentTab) != currentTab) showTab(ONGLET_AVANCE)
     else if (currentTab != 0) showTab(0)
     else return false
     return true
@@ -64,7 +64,7 @@ internal fun MainActivity.refreshBarre() {
     }
     fun ajouter(v: View) = bar.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34))
         .apply { marginStart = dp(6) })
-    if (currentTab != 0) bar.addView(pastille(if (enAvance() || currentTab in 1..3) "← Retour" else "← Accueil", CHIP, TEXT) { reculer() },
+    if (enAvance() || principalDe(currentTab) != currentTab) bar.addView(pastille("← Retour", CHIP, TEXT) { reculer() },
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)))
     bar.addView(TextView(this).apply {
         text = TITRES[currentTab.coerceIn(0, TITRES.lastIndex)] + if (enAvance()) " — Avancé" else ""
@@ -123,6 +123,7 @@ internal fun MainActivity.profilDemandeVerifier(lu: Int) {
 
 internal fun MainActivity.showTab(i: Int) {
     currentTab = i
+    barreBas?.let { remplirBarreBas(it) }   // 4.0
     refreshHeader()
     leftStick = null; rightStick = null; l2View = null; r2View = null
     bleStateText = null; bleLogText = null; configBox = null; controllerView = null
@@ -132,14 +133,16 @@ internal fun MainActivity.showTab(i: Int) {
     content.removeAllViews()
     try {
         when (i) {
-            0 -> buildHome()
+            0 -> buildJouer()
             1 -> buildButtons()
             2 -> buildSticks()
             3 -> buildTriggers()
             4 -> buildPresetsTab()
-            6 -> buildConfigurer()
+            6, ONGLET_AVANCE -> buildAvance()
+            ONGLET_COURBES -> buildCourbes()
+            ONGLET_BILAN, ONGLET_JOURNAL -> buildBilan()
+            ONGLET_ZONES -> buildZones()
             ONGLET_IA -> buildIA()
-            ONGLET_JOURNAL -> buildJournal()
             else -> buildSettings()
         }
     } catch (e: Throwable) {

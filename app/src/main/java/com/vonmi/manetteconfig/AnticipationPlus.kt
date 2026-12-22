@@ -180,6 +180,7 @@ internal fun MainActivity.regleBord(): String? {
 
 internal fun MainActivity.pointsDeRegle(valeur: String): List<Pair<Int, Int>>? {
     val rg = regleStickDe(valeur, 1) ?: return null
+    pointsSurMesure(rg.jeu?.id, rg.reglage?.id)?.let { return it }   // 4.0
     val formes = rg.reglage?.formes ?: profilStick(rg.jeu?.id ?: "", 1, rg.action)
     val place = hauteurPour(rg.action) + (rg.reglage?.ajuste ?: 0) + ajusteHauteur(scufProfile, 1)
     return if (formes != null) pointsPlaces(formes, place) else combinaisonPlacee(rg.action, place).second
@@ -387,8 +388,8 @@ internal fun MainActivity.effacerApprentissageAnticipation() {
         k.startsWith("antArr") || k.startsWith("antPre_") || k.startsWith("antRot_") || k.startsWith("antGeste_") || k.startsWith("bordDebut_") || k.startsWith("antDblPrep_") || k.startsWith("antGainSom_") || k.startsWith("antGainNb_") || k.startsWith("antVite_") || k.startsWith("antVif_") || k.startsWith("antHab_") || k.startsWith("antMi_") ||
         k.startsWith("antDJ_") || k.startsWith("antDirG") || k.startsWith("antFond") || k.startsWith("antSejour_") || k.startsWith("avance") || k.startsWith("carte_") || k.startsWith("liaison_") || k.startsWith("antArmeH_") || k.startsWith("antDC_") || k.startsWith("antDA_")) ed.remove(k)
     ed.apply()
-    viderCartes(); oublierLiaison()   // 3.537, 3.569
-    ed.remove("tirTotPoids2").remove("tirTotPoids3").remove("tirTotPoids4").remove("tirTotPoids5").remove("tirTotPoids6").apply(); TirTot.poids = null   // 3.546 : le réseau repart de ses poids appris sur vos enregistrements
+    viderCartes()   // 3.537, 3.569
+    ed.remove("tirTotPoids2").remove("tirTotPoids3").remove("tirTotPoids4").remove("tirTotPoids5").remove("tirTotPoids6").apply()   // 3.546 : le réseau repart de ses poids appris sur vos enregistrements
 }
 
 

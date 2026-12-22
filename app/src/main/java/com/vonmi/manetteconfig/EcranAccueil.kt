@@ -45,29 +45,6 @@ internal fun MainActivity.grandeCase(icone: String, titre: String, resume: Strin
     setOnClickListener { onClick() }
 }
 
-internal fun MainActivity.buildHome() {
-    val large = paysage()
-
-    // En-tête : pastille et message de bienvenue
-    content.addView(LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(if (large) 56 else 4), dp(if (large) 6 else 28), 0, dp(10))
-        addView(texte("MC", 16f, 0xFF000000.toInt(), true).apply {
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ACCENT) }
-        }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(12) })
-        addView(LinearLayout(this@buildHome).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(texte("Bienvenue dans Manette Config", 13f, ACCENT))
-            addView(texte("Configurez. Ajustez. Jouez. 🚀", 17f, TEXT, true))
-        })
-    })
-
-    // 3.566 : la manette d'abord, puis six cases
-    content.addView(carteManette(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(if (paysage()) 74 else 96)).apply { bottomMargin = dp(10) })
-    content.addView(casesAccueil())
-}
-
 /** Bandeau de la manette : connexion, profil et batterie. */
 internal fun MainActivity.carteManette(): View = LinearLayout(this).apply {
     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -93,29 +70,11 @@ internal fun MainActivity.carteManette(): View = LinearLayout(this).apply {
 internal fun MainActivity.montrerGuide() {
     dialogue().setTitle("Guide de démarrage")
         .setMessage("1. Allume la manette et appaire-la au téléphone en Bluetooth.\n\n" +
-            "2. Sur l'accueil, touche le bandeau « SCUF OMEGA » pour la connecter.\n\n" +
-            "3. Choisis le profil à régler.\n\n" +
-            "4. « Jeux et packs » : active ton jeu et choisis le pack de chaque profil.\n\n" +
-            "5. « IA et automatismes » : l'action de chaque stick et gâchette, l'IA, le tir, le coup rapide et l'évolution du pack. Tout est déjà allumé.\n\n" +
-            "6. « Configurer » : sticks, gâchettes et touches. « Avancé » donne les réglages fins.\n\n" +
-            "7. « Journal » : après un match, exporte le journal et l'enregistrement des sticks.\n\n" +
-            "Avant de faire des essais, enregistre ton profil : « Paramètres » → « Sauvegarde du profil ».")
+            "2. « Jouer » : touche le bandeau « SCUF OMEGA » pour la connecter, puis choisis ton jeu.\n\n" +
+            "3. « Mes jeux » : les options de chaque jeu, et sa sauvegarde.\n\n" +
+            "4. « Courbes » : après un peu de jeu, l'appli te propose des courbes réglées sur ton pouce.\n\n" +
+            "5. « Bilan » : après un match, exporte le journal et l'enregistrement des sticks.\n\n" +
+            "6. « Avancé » : tout le reste (touches, zones mortes, automatismes, sauvegardes).\n\n" +
+            "Reste sur le profil 1 pour jouer : les profils 2 et 3 servent à l'appli.")
         .setPositiveButton("OK", null).show()
-}
-
-/** Écran « Configurer » : que veut-on régler ? */
-internal fun MainActivity.buildConfigurer() {
-    val large = paysage()
-    val hauteur = if (large) (resources.displayMetrics.heightPixels - dp(130)).coerceIn(dp(120), dp(220)) else dp(130)
-    val cases = listOf(
-        grandeCase("🕹️", "Joysticks", "Sensibilité, zones mortes", rounded(CARD, dp(10).toFloat())) { stickSub = 0; showTab(2) },
-        grandeCase("🎯", "Gâchettes", "Course, inversion", rounded(CARD, dp(10).toFloat())) { trigSub = 0; showTab(3) },
-        grandeCase("🎮", "Touches", "Assignation des boutons", rounded(CARD, dp(10).toFloat())) { showTab(1) })
-    val row = LinearLayout(this).apply { orientation = if (large) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL }
-    cases.forEachIndexed { i, c ->
-        row.addView(c, if (large) LinearLayout.LayoutParams(0, hauteur, 1f).apply { if (i > 0) marginStart = dp(10) }
-            else LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, hauteur).apply { bottomMargin = dp(10) })
-    }
-    content.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        .apply { topMargin = dp(8) })
 }

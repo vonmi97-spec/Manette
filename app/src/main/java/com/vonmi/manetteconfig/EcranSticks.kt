@@ -77,7 +77,7 @@ internal fun MainActivity.formeButton(side: Int): View {
 }
 
 internal fun MainActivity.buildSticks() {
-    content.addView(button("🕹️ Action de chaque stick : dans IA et automatismes") { showTab(ONGLET_IA) })   // 3.567
+    content.addView(button("🕹️ Action de chaque stick : dans Avancé, Automatismes") { showTab(ONGLET_IA) })   // 3.567
     if (stickSub == 0) {
         content.addView(liveSticksCard())
         content.addView(neutreCard("stick"))
@@ -359,7 +359,7 @@ internal fun MainActivity.actionsSticksCard(): View {
             "• Précis (cercle, courbe douce), Équilibré ou Vif (carré, courbe réactive) : les trois actions de base.\n" +
             "• Une section par jeu (🎮) : les réglages créés pour ce jeu, avec une variante quand L2 ou R2 est tenue ou quand l'autre stick est poussé.\n" +
             "• 🕹️ Selon ton capuchon : réglages par type de stick (concave, dôme, creux). Indique ton type et ta hauteur dans « Capuchon » : tant que le type n'est pas choisi, les trois sont listés.\n" +
-            "• Activer un jeu dans « Jeux et packs » applique tout seul le pack du profil : un réglage créé pour chaque stick et chaque gâchette, et les règles « Quand je… passe à ».\n" +
+            "• Activer un jeu dans « Mes jeux » applique tout seul le pack du profil : un réglage créé pour chaque stick et chaque gâchette, et les règles « Quand je… passe à ».\n" +
             "• « Rien » = aucune règle. Si tu tiens L2 et R2 ensemble, le menu « L2 + R2 ensemble » décide ; sans règle, le stick garde celle de la dernière tenue.\n" +
             "• La hauteur ajuste toutes les courbes du stick : court = un peu plus bas (il est déjà nerveux), long = un peu plus haut.")),
             ouvert = false, couleur = MUTED),

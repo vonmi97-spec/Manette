@@ -98,13 +98,6 @@ internal fun MainActivity.niveauRaide(pr: Int, kind: String, side: Int): Int = w
     else -> 0
 }
 
-/** Course adaptée à une forme de gâchette : 100 % atteint à ce pourcentage (au moins 10 % imposé par l'appli). */
-internal fun MainActivity.formeCourse(c: Curve): Int = when (c) {
-    Curve.XBOX_INSTANT, Curve.ENHANCED_PLUS, Curve.ENHANCED_PRO, Curve.CODA, Curve.LAME_REACTIF, Curve.SQUIRCLE_REACTIF -> 10
-    Curve.SMOOTH -> 100
-    else -> 25
-}
-
 /** Préréglage de stick choisi, mémorisé pour qu'il s'applique automatiquement. */
 internal fun MainActivity.saveStickPreset(side: Int, pts: List<Pair<Int, Int>>?) {
     val pr = scufProfile
