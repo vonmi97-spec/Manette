@@ -1496,7 +1496,7 @@ class Version440Test {
         val e = EtudeF1(); val g = Ingenieur(); val dits = ArrayList<Pair<Int, String>>(); var dernier = 0; var t = 100_000L
         for ((k, fm) in (freine + freine.last()).withIndex()) { var ms = 0; var d = 0f
             while (d < 4000f) { val f = d >= fm && d < 2050f; val lent = d >= fm && d < 2150f; val v = if (lent) 120 else 280; e.r(pos(k + 1, dernier, ms, d)); e.r(cde(v, if (lent) 0f else 1f, if (f) 0.8f else 0f))
-                if (f && bloque && k > 0) repeat(2) { e.r(m(13, 273) { b -> b.putFloat(29 + 64 + 8, 0.7f) }) } else if (f) e.r(m(13, 273) { })
+                if (f && bloque && k > 0) repeat(2) { e.r(m(13, 273) { b -> b.putFloat(29 + 64 + 8, 0.7f) }) } else e.r(m(13, 273) { })
                 g.suite(e, t)?.let { dits.add(d.toInt() to it) }; d += 5f; val pas = (5000f / (v / 3.6f)).toInt(); ms += pas; t += pas }
             dernier = ms; if (k == freine.size) break }
         return e to dits
