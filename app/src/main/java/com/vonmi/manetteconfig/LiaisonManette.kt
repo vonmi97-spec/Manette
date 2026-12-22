@@ -72,6 +72,7 @@ internal fun MainActivity.quandManetteFinie(minMs: Long, maxMs: Long, action: ()
  * pour que rien ne parte avant elle (par exemple le pack d'un jeu, ou le profil suivant).
  */
 internal fun MainActivity.etapeEcriture(minMs: Long, maxMs: Long, apresLesAutres: Boolean = false, action: () -> Unit) {
+    if (FusionEssai.capture != null) { action(); return }   // 3.599 : test de fusion, rien n'est écrit : pas d'attente
     etapesEcriture++
     // Une étape qui doit passer après toutes les autres (le pack d'un jeu) attend qu'il n'en reste qu'elle
     attendreFin(minMs, maxMs, { (!apresLesAutres || etapesEcriture <= 1) && fileFinie() }) {
@@ -82,6 +83,7 @@ internal fun MainActivity.etapeEcriture(minMs: Long, maxMs: Long, apresLesAutres
 
 internal fun MainActivity.startVerify() {
     main.removeCallbacks(verifyRun)
+    if (FusionEssai.actif) { verifyExpect.clear(); return }   // 3.599 : le test relit lui-même les 12 blocs
     verifLimite = System.currentTimeMillis() + 3000L
     main.postDelayed(verifyRun, 400)
 }
@@ -150,6 +152,7 @@ internal fun MainActivity.dejaEnPlace(cle: String, attendu: ByteArray): Boolean 
 internal fun MainActivity.sendCurve(read: Int, side: Int, pts: List<Pair<Int, Int>>) {
     val cle = cfgKey(read, scufProfile, side)
     val attendu = byteArrayOf(pts.size.toByte()) + ByteArray(pts.size * 2) { i -> (if (i % 2 == 0) pts[i / 2].first else pts[i / 2].second).toByte() }
+    FusionEssai.capture?.let { m -> m["$read:$side"] = attendu.copyOf(); cfg[cle] = (cfg[cle]?.takeIf { it.size >= 3 }?.copyOf(3) ?: ByteArray(3)) + attendu; return }   // 3.599
     verifyExpect[cle] = attendu
     val args = mutableListOf(scufProfile, side, pts.size)
     pts.forEach { args.add(it.first); args.add(it.second) }
@@ -173,6 +176,7 @@ internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
     // La mémoire des zones suit ce qui est envoyé (préréglages compris), sinon la remise automatique l'annulerait
     if ((read == 0x11 || read == 0x15) && data.size >= 4) getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
         .putString(cleZone(scufProfile, read, side), (0..3).joinToString(",") { (data[it].toInt() and 0xFF).toString() }).apply()
+    FusionEssai.capture?.let { m -> m["$read:$side"] = data.copyOf(); cfg[cle] = (cfg[cle]?.takeIf { it.size >= 3 }?.copyOf(3) ?: ByteArray(3)) + data; return }   // 3.599
     val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
     val trame = ScufProtocol.read(read + 1, *args)
     capturer(cle, side, read, data, trame)
@@ -406,6 +410,7 @@ internal fun MainActivity.writeAdv(readCode: Int, side: Int, reconstruire: Boole
     if (p == null || p.size < 4 || p[2].toInt() != 0) { toast("Réglage pas encore lu : appuie sur « Relire »"); return }
     val data = p.copyOfRange(3, p.size)
     mutate(data)
+    FusionEssai.capture?.let { m -> m["$readCode:$side"] = data.copyOf(); cfg[key] = p.copyOfRange(0, 3) + data; return }   // 3.599
     envoiMs[key] = System.currentTimeMillis()
     val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
     scuf.send(ScufProtocol.read(readCode + 1, *args))

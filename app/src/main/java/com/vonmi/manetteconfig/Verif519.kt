@@ -57,6 +57,7 @@ private fun MainActivity.verificationDemarrage(essai: Int) {
         if (essai < 10) main.postDelayed({ verificationDemarrage(essai + 1) }, 3000L); return
     }
     remettreTouchesEssai()   // 3.590
+    remettreFusion()   // 3.599
     miroirAuDemarrage()   // 3.526
     val n = reecrireRepos("vérification au démarrage")
     noterJournal("Liaison", "vérification au démarrage", if (n == 0) "tout est en place dans la manette" else "$n blocs différents réécrits", n > 0)

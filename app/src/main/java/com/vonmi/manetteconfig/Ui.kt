@@ -180,7 +180,7 @@ internal fun MainActivity.dp(v: Int) = (v * resources.displayMetrics.density).to
 
 internal fun MainActivity.hex(v: Int) = String.format("%04X", v)
 
-internal fun MainActivity.toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+internal fun MainActivity.toast(s: String) { if (!FusionEssai.actif || !bancActif) Toast.makeText(this, s, Toast.LENGTH_SHORT).show() }   // 3.599 : muet pendant le test de fusion
 
 internal fun MainActivity.rounded(color: Int, r: Float) = GradientDrawable().apply { setColor(color); cornerRadius = r }
 

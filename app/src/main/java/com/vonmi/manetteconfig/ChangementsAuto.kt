@@ -1846,7 +1846,7 @@ internal val journalAuto = ArrayDeque<EntreeJournal>()
 internal const val JOURNAL_MAX = 30
 
 internal fun MainActivity.noterJournal(element: String, raison: String, cible: String, ecrit: Boolean) {
-    if (ecrit) evoEcriture(element, raison)   // 3.549 : évolution du pack
+    if (ecrit && !FusionEssai.actif) evoEcriture(element, raison)   // 3.549 : évolution du pack
     journalAuto.addFirst(EntreeJournal(heure(), element, raison, cible, ecrit))
     noterExport(System.currentTimeMillis(), scufProfile, element, raison, cible, ecrit)
     while (journalAuto.size > JOURNAL_MAX) journalAuto.removeLast()

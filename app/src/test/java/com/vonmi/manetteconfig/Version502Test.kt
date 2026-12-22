@@ -1036,3 +1036,24 @@ class Version598Test {
         assertTrue(regleDribble("nba2k26:nba_combobreakdown")); assertFalse(regleDribble("nba2k26:tir_suspension__ret")); assertFalse(regleDribble("fc24:geste_roulette")); assertFalse(regleDribble(null))
     }
 }
+
+class Version599Test {
+    private fun complet() = ResultatFusion().apply { avant.addAll(listOf(3000L, 3200L, 3100L)); fusion.addAll(listOf(400L, 420L, 410L)); calcul.addAll(listOf(80L, 80L, 80L)); compares = 3 }
+
+    @Test
+    fun leBilanDeFusionNeConclutQueSiToutEstPareil() {
+        val t = texteFusion("NBA 2K26", 1, complet(), true, null); assertTrue(t, t.contains("✔") && t.contains("2690 ms gagnées"))
+        for (r in listOf(complet().apply { differents.add("99:1") }, complet().apply { echecs = 1 }, complet().apply { compares = 2 })) assertFalse(texteFusion("x", 1, r, true, null).contains("✔"))
+        assertTrue(texteFusion("x", 1, ResultatFusion(), true, "manette touchée").contains("pas terminé"))
+        assertFalse(texteFusion("x", 1, complet().apply { fusion.clear(); fusion.add(5000L) }, true, null).contains("✔"))
+    }
+
+    @Test
+    fun lesBlocsSontComparesEtLaNoteSeRelit() {
+        val a = ScufProtocol.SIDE_READS.flatMap { c -> listOf("$c:0", "$c:1") }.associateWith { byteArrayOf(1, -1, 0) }
+        assertTrue(blocsDifferents(a, a.mapValues { it.value.copyOf() }).isEmpty())
+        assertEquals(listOf("99:1"), blocsDifferents(a, a + ("99:1" to byteArrayOf(1, 2, 0)))); assertEquals(listOf("99:0"), blocsDifferents(a, a - "99:0"))
+        val (slot, m) = lireNoteFusion(noteFusion(2, a))!!; assertEquals(2, slot); assertTrue(blocsDifferents(a, m).isEmpty())
+        assertNull(lireNoteFusion("x")); assertNull(lireNoteFusion(noteFusion(1, a - "99:0")))
+    }
+}
