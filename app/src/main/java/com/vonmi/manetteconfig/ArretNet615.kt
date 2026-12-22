@@ -37,7 +37,7 @@ internal object ArretNet {
     fun regle(jeu: String, side: Int): String? = if (actif(jeu, side)) "$jeu:${if (side == 0) REGLAGE else if (jeu == "fc24") REGLAGE_GESTE else REGLAGE_CAMERA}" else null
 }
 
-private fun objectifDeBase(jeu: String, side: Int): String = TECHNIQUES_JEUX.first { it.jeu == jeu && it.element == side && it.id == TECHNIQUE_DEFAUT.getValue(jeu to side) }.base
+internal fun objectifDeBase(jeu: String, side: Int): String = TECHNIQUES_JEUX.first { it.jeu == jeu && it.element == side && it.id == TECHNIQUE_DEFAUT.getValue(jeu to side) }.base
 
 /** La place opposée annule celle de l'objectif : la courbe est appliquée telle quelle. */
 private fun reglageNet(jeu: String, side: Int, id: String, nom: String, base: String, courbe: Curve, forme: Int?): ReglageStick =

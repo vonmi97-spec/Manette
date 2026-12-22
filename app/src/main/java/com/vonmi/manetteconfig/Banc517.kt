@@ -43,6 +43,12 @@ internal fun MainActivity.ciblesPrechauffe(): List<CiblePrechauffe> {
         val cle = cleTrames(stick, side, v + (if (stick && side == 1) suffixeBord(v) else if (!stick) suffixeGachette(side, v) else ""), pr)
         if (!tramesPretesPour(cle)) l[cle] = CiblePrechauffe(stick, side, v)
     }
+    // 3.621 : les courbes de la triple courbe, posées sans règle dans les menus
+    val jeu = jeuAnticipation().substringBefore(".")
+    if (TripleCourbe.actif(jeu)) for (v in listOf(TripleCourbe.depart(jeu), TripleCourbe.conduite(jeu))) {
+        val cle = cleTrames(true, 0, v, pr)
+        if (regleStickDe(v, 0)?.jeu != null && !tramesPretesPour(cle)) l[cle] = CiblePrechauffe(true, 0, v)
+    }
     return l.values.toList()
 }
 

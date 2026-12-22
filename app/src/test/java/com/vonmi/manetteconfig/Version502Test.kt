@@ -1185,7 +1185,7 @@ class Version618Test {
 class Version619Test {
     @Test
     fun laTripleCourbePartTotEtSeDose() {
-        val (d, c) = reglagesTripleCourbe().map { r -> pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste).also { assertEquals(it, CurvePoints.clean(it)) } }
+        val (d, c) = reglagesTripleCourbe().filter { it.jeu == "fc24" }.map { r -> pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste).also { assertEquals(it, CurvePoints.clean(it)) } }
         assertTrue("$d", interpoler(d, 4) <= 6f); assertTrue("$d", interpoler(d, 16) >= 15f); assertTrue("$d", interpoler(d, 50) in 42f..58f)
         assertTrue("$c", interpoler(c, 50) in 28f..43f); for (x in listOf(20, 35, 50, 70)) assertTrue("$x $c $d", interpoler(c, x) < interpoler(d, x))
         assertTrue("ancienne base : presque rien à mi-course", Curve.HYB_VISEE_RETOURNEMENT.apply(0.5f) < 0.10f)
@@ -1193,9 +1193,10 @@ class Version619Test {
 
     @Test
     fun seulLeReglageDeBaseEstRemplace() {
-        assertEquals(TripleCourbe.DEPART, TripleCourbe.choisir(TripleCourbe.BASE, 0.05f)); assertEquals(TripleCourbe.CONDUITE, TripleCourbe.choisir(TripleCourbe.BASE, 0.5f))
+        val base = TripleCourbe.base("fc24")
+        assertEquals("fc24:tq_departnet", TripleCourbe.choisir(base, 0.05f)); assertEquals("fc24:tq_conduite", TripleCourbe.choisir(base, 0.5f))
         for (x in listOf("fc24:c_fc24postes_r2", "fc24:c_fc24postes_l2", "nba2k26:c_nbapostes", ArretNet.regle("fc24", 0)!!)) assertEquals(x, TripleCourbe.choisir(x, 0.1f))
-        TripleCourbe.actif = false; assertEquals(TripleCourbe.BASE, TripleCourbe.choisir(TripleCourbe.BASE, 0.1f)); TripleCourbe.actif = true
+        try { TripleCourbe.lire { false }; assertEquals(base, TripleCourbe.choisir(base, 0.1f)) } finally { TripleCourbe.lire { true } }
         assertTrue(cleReglageJeu("tripleCourbe_fc24", "fc24"))
     }
 }
@@ -1217,5 +1218,23 @@ class Version620Test {
         assertEquals(null, VolantF1.technique("f1", 0, true)); assertEquals(null, VolantF1.technique("f1", 1, false)); assertEquals(null, VolantF1.technique("fc24", 0, false))
         try { VolantF1.actif = false; assertEquals("tq_rapide", techniqueDefaut("f1", 0, "complet")) } finally { VolantF1.actif = true }
         assertTrue(cleReglageJeu(VolantF1.PREF, "f1"))
+    }
+}
+
+class Version621Test {
+    @Test
+    fun laTripleCourbeDesJeuxDAventure() {
+        assertEquals(8, TripleCourbe.JEUX.size); assertFalse("nba2k26" in TripleCourbe.JEUX); assertFalse("f1" in TripleCourbe.JEUX)
+        val regles = reglagesTripleCourbe().map { "${it.jeu}:${it.id}" }.toSet(); val techniques = reglagesSticksTechniquesPacks().filter { it.side == 0 }.map { "${it.jeu}:${it.id}" }.toSet()
+        assertEquals(14, regles.size)
+        for (j in ArretNet.AVENTURE) {
+            val base = TripleCourbe.base(j); assertTrue(base, base in techniques)
+            assertEquals("base réelle du pack", base, cleTechnique(j, techniqueDefaut(j, 0, "complet")!!, "complet"))
+            assertTrue(j, TripleCourbe.choisir(base, 0.5f) in regles)
+            assertEquals(j, if (j in TripleCourbe.SANS_DEPART) base else "$j:tq_departnet", TripleCourbe.choisir(base, 0.1f))
+            assertEquals(ArretNet.regle(j, 0), TripleCourbe.choisir(ArretNet.regle(j, 0)!!, 0.5f)); assertTrue(cleReglageJeu("tripleCourbe_$j", j))
+        }
+        for (r in reglagesTripleCourbe()) { val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p)) }
+        try { TripleCourbe.lire { it != "tripleCourbe_w3" }; assertEquals(TripleCourbe.base("w3"), TripleCourbe.choisir(TripleCourbe.base("w3"), 0.5f)); assertTrue(TripleCourbe.actif("got")) } finally { TripleCourbe.lire { true } }
     }
 }
