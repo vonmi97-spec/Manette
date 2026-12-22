@@ -187,6 +187,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         super.onDestroy()
         BoutonsRapides.recevoir = null   // 4.1
         EcouteF1.prise?.let { EcouteF1.prise = null; it.close() }; try { EcouteF1.verrou?.release() } catch (_: Throwable) { }; EcouteF1.verrou = null   // 4.3
+        fermerVoix()   // 4.4
         arreterSondeJeu()
         try { stopService(android.content.Intent(this, SuiviService::class.java)) } catch (_: Throwable) { }
         retirerNotifProfil()

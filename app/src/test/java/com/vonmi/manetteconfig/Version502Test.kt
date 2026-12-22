@@ -1484,3 +1484,43 @@ class Version430Test {
         for ((o, n) in listOf(ONGLET_LABO to "Labo", ONGLET_TELEMETRIE to "Le jeu vous parle", ONGLET_ARBITRE to "Arbitre des tirs", ONGLET_REGARD to "Il regarde le jeu", ONGLET_DOUBLE to "Votre double", ONGLET_DUEL to "Duel d'amis")) assertEquals(n, TITRES[o])
     }
 }
+
+class Version440Test {
+    private fun m(id: Int, taille: Int, f: (java.nio.ByteBuffer) -> Unit): ByteArray { val b = java.nio.ByteBuffer.allocate(taille).order(java.nio.ByteOrder.LITTLE_ENDIAN); b.putShort(0, 2025); b.put(6, id.toByte()); b.put(27, 0); f(b); return b.array() }
+    private fun EtudeF1.r(b: ByteArray) = recu(b, b.size, 0.5f, 0.5f)
+    private fun pos(n: Int, dernier: Int, ms: Int, d: Float) = m(2, 1285) { b -> b.putInt(29, dernier); b.putInt(33, ms); b.putFloat(49, d); b.put(61, 4); b.put(62, n.toByte()) }
+    private fun cde(v: Int, a: Float, f: Float) = m(6, 1352) { b -> b.putShort(29, v.toShort()); b.putFloat(31, a); b.putFloat(39, f); b.put(44, 5) }
+
+    /** Tours de 4 km, un virage vers 2000 m ; [freine] : mètre du freinage de chaque tour. Rend l'étude et tout ce que dit l'ingénieur. */
+    private fun course(freine: List<Int>, bloque: Boolean = false): Pair<EtudeF1, List<Pair<Int, String>>> {
+        val e = EtudeF1(); val g = Ingenieur(); val dits = ArrayList<Pair<Int, String>>(); var dernier = 0; var t = 100_000L
+        for ((k, fm) in (freine + freine.last()).withIndex()) { var ms = 0; var d = 0f
+            while (d < 4000f) { val f = d >= fm && d < 2050f; val lent = d >= fm && d < 2150f; val v = if (lent) 120 else 280; e.r(pos(k + 1, dernier, ms, d)); e.r(cde(v, if (lent) 0f else 1f, if (f) 0.8f else 0f))
+                if (f && bloque && k > 0) repeat(2) { e.r(m(13, 273) { b -> b.putFloat(29 + 64 + 8, 0.7f) }) } else if (f) e.r(m(13, 273) { })
+                g.suite(e, t)?.let { dits.add(d.toInt() to it) }; d += 5f; val pas = (5000f / (v / 3.6f)).toInt(); ms += pas; t += pas }
+            dernier = ms; if (k == freine.size) break }
+        return e to dits
+    }
+
+    @Test
+    fun lIngenieurDitQuoiChangerAvantLeVirage() {
+        val (e, d) = course(listOf(1900, 1700, 1700)); assertEquals("${e.tours.size}", 3, e.tours.size)
+        val c = d.filter { "mètres" in it.second }; assertTrue("$d", c.isNotEmpty() && c.all { "plus tard" in it.second && it.first in 1300..1850 }); assertTrue("un seul par tour : $c", c.size <= 2)
+        assertTrue("$d", d.any { "de ton meilleur" in it.second }); val (_, b) = course(listOf(1900, 1700, 1700, 1700), bloque = true); assertTrue("$b", b.any { "roues bloquent" in it.second })
+        val (_, rien) = course(listOf(1900, 1900, 1900)); assertTrue("$rien", rien.none { "mètres" in it.second })
+    }
+
+    @Test
+    fun lEcartEtLesEtatsSontJustes() {
+        val (e, _) = course(listOf(1900, 1700)); val best = e.meilleur!!; e.r(pos(4, 0, 0, 0f)); e.r(pos(4, 0, best.temps[20] + 300, 1000f)); assertEquals(300f, e.ecart()!!.toFloat(), 25f); assertNull(EtudeF1().ecart())
+        e.r(m(10, 1041) { b -> for (i in 0..3) b.putFloat(29 + i * 4, 10f * i) }); assertEquals(30f, e.usure[3], 0f); assertEquals(4, e.position); assertEquals(5, e.rapport)
+        val x = EtudeF1(); val g = Ingenieur(); x.r(m(1, 753) { b -> b.put(29, 0) }); assertNull(g.suite(x, 10_000L)); x.r(m(1, 753) { b -> b.put(29, 3) }); assertEquals("Il commence à pleuvoir.", g.suite(x, 20_000L)); assertNull("pas deux fois", g.suite(x, 30_000L))
+        x.r(m(7, 1239) { b -> b.put(29 + 28, 3) }); assertNull("5 s entre deux phrases", g.suite(x, 22_000L)); assertEquals("Drapeau jaune, prudence.", g.suite(x, 40_000L))
+    }
+
+    @Test
+    fun lesNombresSeDisentBien() {
+        assertEquals("2 dixièmes", Ingenieur.dixiemes(210)); assertEquals("un dixième", Ingenieur.dixiemes(90)); assertEquals("1 seconde 3", Ingenieur.dixiemes(1300)); assertEquals("moins d'un dixième", Ingenieur.dixiemes(20))
+        assertEquals("1 minute 20 secondes 3", Ingenieur.tempsDit(80_310)); assertEquals("1:20.3", chronoDit(80_310)); assertEquals("R", rapportDit(-1)); assertEquals("N", rapportDit(0)); assertEquals("7", rapportDit(7))
+    }
+}
