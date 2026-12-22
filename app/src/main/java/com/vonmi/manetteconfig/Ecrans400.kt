@@ -14,6 +14,7 @@ internal const val ONGLET_COURBES = 9
 internal const val ONGLET_BILAN = 10
 internal const val ONGLET_AVANCE = 11
 internal const val ONGLET_ZONES = 12
+internal const val ONGLET_SANTE = 13   // 4.1
 
 internal class Principal(val onglet: Int, val icone: String, val nom: String)
 internal val PRINCIPAUX = listOf(Principal(0, "🎮", "Jouer"), Principal(ONGLET_JEUX, "🕹️", "Mes jeux"), Principal(ONGLET_COURBES, "📈", "Courbes"), Principal(ONGLET_BILAN, "📊", "Bilan"), Principal(ONGLET_AVANCE, "⚙️", "Avancé"))
@@ -64,7 +65,7 @@ internal fun MainActivity.buildJouer() {
     }
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) })
     content.addView(card(*v.toTypedArray()))
-    val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsSurMesure(c.jeu, c.cle.substringAfter(":")) == null }
+    val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
     if (prets.isNotEmpty()) content.addView(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
     content.addView(card(title("Après la partie"), body("Tes gestes sont enregistrés tout seuls. ${texteEnregistrementActuel()}"), button("Voir le bilan") { showTab(ONGLET_BILAN) }))
 }
@@ -88,6 +89,7 @@ internal fun MainActivity.buildCourbes() {
     val l = SurMesure.cibles(g.id)
     content.addView(card(title("${g.emoji} ${g.nom}"), body(if (l.isEmpty()) "Dans ce jeu, avec tes options actuelles, aucune courbe ne se règle sur mesure."
         else "L'appli regarde où ton pouce se pose quand tu doses, puis te propose une courbe plus calme à cet endroit. Rien ne change sans ton accord, et jamais pendant une partie. Les tirs, les gestes et l'arrêt net ne sont pas concernés.")))
+    carteBoutonsRapides(g)?.let { content.addView(it) }   // 4.1
     for (c in l) content.addView(carteSurMesure(c))
 }
 
@@ -108,6 +110,7 @@ internal fun MainActivity.buildAvance() {
         setOnClickListener { action() }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
     }
+    content.addView(ligne("🩺", "Santé des sticks", "Centre, bords, plus petite zone morte sûre") { showTab(ONGLET_SANTE) })
     content.addView(ligne("🔌", "Connexion et sauvegardes", "Manette, sauvegarde, éclairage, notification") { showTab(5) })
     content.addView(ligne("🕹️", "Joysticks", "Zones mortes, sensibilité, anti-dérive") { stickSub = 0; showTab(2) })
     content.addView(ligne("🎯", "Gâchettes", "Course, zones mortes") { trigSub = 0; showTab(3) })

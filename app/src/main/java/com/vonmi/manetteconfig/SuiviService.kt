@@ -19,6 +19,7 @@ class SuiviService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == BoutonsRapides.ACTION) BoutonsRapides.recevoir?.invoke(intent.getIntExtra("sens", 0))   // 4.1
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(NotificationChannel("suivi", "Suivi de la manette", NotificationManager.IMPORTANCE_LOW))
         val ouvrir = PendingIntent.getActivity(
@@ -32,6 +33,7 @@ class SuiviService : Service() {
             .setContentText("Les changements automatiques restent actifs")
             .setContentIntent(ouvrir)
             .setOngoing(true)
+            .also { BoutonsRapides.ajouter(this, it) }   // 4.1
             .build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) else startForeground(7, n)
         if (verrou == null) {

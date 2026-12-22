@@ -122,6 +122,7 @@ internal fun MainActivity.profilDemandeVerifier(lu: Int) {
 }
 
 internal fun MainActivity.showTab(i: Int) {
+    if (SanteSticks.actif && i != ONGLET_SANTE) { currentTab = i; arreterSante(); return }   // 4.1 : elle redessine l'écran choisi
     currentTab = i
     barreBas?.let { remplirBarreBas(it) }   // 4.0
     refreshHeader()
@@ -142,6 +143,7 @@ internal fun MainActivity.showTab(i: Int) {
             ONGLET_COURBES -> buildCourbes()
             ONGLET_BILAN, ONGLET_JOURNAL -> buildBilan()
             ONGLET_ZONES -> buildZones()
+            ONGLET_SANTE -> buildSante()
             ONGLET_IA -> buildIA()
             else -> buildSettings()
         }

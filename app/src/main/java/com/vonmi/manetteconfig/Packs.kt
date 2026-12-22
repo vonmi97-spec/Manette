@@ -54,6 +54,7 @@ internal fun MainActivity.jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReg
         val action = REGLAGES_GACHETTES.firstOrNull { it.jeu == g.id && it.side == side && it.id == rid }?.base ?: reglagesOrigine(g)["act$side"]
         ACTIONS_GACHETTE.firstOrNull { it.id == action }?.let { zones[2 + side] = zoneGachetteObjectif(it.objectif) }
     }
+    for (side in 0..1) if (!(g.id == "f1" && side == 1)) zoneSante(side)?.let { zones[side] = it }   // 4.1 : plus petite zone sûre de ces sticks (le stick droit de F1 passe les rapports)
     return JeuReglage(g.id, g.nom, g.emoji, g.courbes, zones, sens, g.course)
 }
 

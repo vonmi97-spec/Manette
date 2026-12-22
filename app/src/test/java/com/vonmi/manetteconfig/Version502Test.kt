@@ -1327,3 +1327,37 @@ class Version400Test {
         assertTrue(inutile400("cerveauPoids")); assertTrue(inutile400("tirTotPoids6")); assertFalse(inutile400("surMesure_fc24:tq_large")); assertFalse(inutile400("actionStick_0_1")); assertFalse(inutile400("evoActive_fc24"))
     }
 }
+
+class Version410Test {
+    @Test
+    fun plusVifEtPlusDouxGardentUneCourbeValable() {
+        for (g in JEUX_REGLAGE) for (c in BoutonsRapides.toutes(g.id)) { val p = pointsPlaces(listOf(c.courbe), 0); assertEquals(p, BoutonsRapides.vivacite(p, 0))
+            var avant = BoutonsRapides.vivacite(p, -4)
+            for (n in -4..4) { val q = BoutonsRapides.vivacite(p, n); assertEquals("${c.cle} $n", q, CurvePoints.clean(q)); assertEquals(p.map { it.first }, q.map { it.first })
+                for (i in q.indices) { assertTrue("${c.cle} $n", q[i].second >= avant[i].second); assertEquals("pas de zone vide ajoutée", p[i].second == 0, q[i].second == 0) }; avant = q }
+            assertTrue(BoutonsRapides.vivacite(p, 4) != p && BoutonsRapides.vivacite(p, -4) != p) }
+        assertEquals(listOf(0), BoutonsRapides.sticks("fc24")); assertEquals(listOf(0), BoutonsRapides.sticks("nba2k26")); assertEquals(listOf(0), BoutonsRapides.sticks("f1")); assertEquals(listOf(0, 1), BoutonsRapides.sticks("got"))
+        assertTrue(cleReglageJeu(BoutonsRapides.cleNiveau("fc24", 0), "fc24")); assertFalse(cleReglageJeu("vif_got:1", "fc24"))
+    }
+
+    @Test
+    fun laSanteDUnStickSeMesureAuLacher() {
+        val m = MesureStick(); var t = 1000L
+        for (d in 0..7) { val x = kotlin.math.cos(d * Math.PI / 4).toFloat(); val y = kotlin.math.sin(d * Math.PI / 4).toFloat()
+            for (k in 0..10) { m.noter(x * k / 10f, y * k / 10f, t); t += 16 }; for (k in 10 downTo 0) { m.noter(x * k / 10f, y * k / 10f, t); t += 16 }; repeat(30) { m.noter(0.028f, 0f, t); t += 16 } }
+        val r = resultatSante(m); assertEquals(3, r.repos); assertEquals(100, r.bord); assertEquals(8, r.retours); assertTrue(r.complet); assertEquals(5, r.zone); assertEquals("en bon état", r.verdict)
+        assertEquals(r.texte(), lireSante(r.texte())!!.texte()); assertNull(lireSante("x")); assertFalse(resultatSante(MesureStick()).complet)
+        assertNull("trop usé pour être masqué", ResultatSante(11, 100, 8, 8).zone); assertEquals(3, ResultatSante(0, 100, 8, 8).zone); assertTrue(ResultatSante(7, 100, 8, 8).verdict.contains("dériver"))
+    }
+
+    @Test
+    fun unReglagePartageNeContientQueLesChoixDuJeu() {
+        val courbe = pointsPlaces(listOf(Curve.LARGE), 0).joinToString(",") { "${it.first}:${it.second}" }
+        val tout = mapOf<String, Any>("surMesure_fc24:tq_large" to courbe, "vif_fc24:0" to 2, "doubleLarge_fc24" to true, "doubleLarge_got" to false, "psnCompte" to "secret", "serie" to "123", "vif_fc24:7" to 1, "arretNet_fc24" to "oui")
+        val t = ecrirePartage("fc24", 710, tout); assertFalse(t.contains("secret")); assertFalse(t.contains("123,")); val r = lirePartage(t)!!
+        assertEquals(mapOf("surMesure_fc24:tq_large" to courbe, "vif_fc24:0" to 2, "doubleLarge_fc24" to true), r.choix.toMap()); assertEquals("fc24", r.jeu); assertEquals(0, r.ignores)
+        for (faux in listOf("", "bonjour", "{}", t.replace("\"jeu\":\"fc24\"", "\"jeu\":\"autre\""), "x".repeat(30000))) assertNull(faux.take(40), lirePartage(faux))
+        val pirate = lirePartage("""{"manetteConfig":1,"version":710,"jeu":"fc24","choix":{"base_0":"sx","vif_fc24:0":"i99","surMesure_fc24:tq_large":"s0:0,5:200","surMesure_fc24:autre":"s$courbe","doubleLarge_fc24":"bfalse"}}""")!!
+        assertEquals(mapOf<String, Any>("doubleLarge_fc24" to false), pirate.choix.toMap()); assertEquals(4, pirate.ignores)
+    }
+}

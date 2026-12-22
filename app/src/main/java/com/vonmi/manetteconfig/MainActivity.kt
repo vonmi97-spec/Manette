@@ -143,6 +143,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         showTab(0)
         showLastCrash()
         try { autoConnect() } catch (_: Throwable) { }
+        BoutonsRapides.recevoir = { sens -> main.post { boutonRapide(sens) } }   // 4.1
         try { publierRaccourcis() } catch (_: Throwable) { }
         try { demarrerSondeJeu() } catch (_: Throwable) { }
         if (savedInstanceState == null) jeuDemandeDepuis(intent)
@@ -167,6 +168,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (requestCode == DEMANDE_FICHIER_REJEU && resultCode == RESULT_OK) data?.data?.let { rejeuEnregistreDans(it) }
         if (requestCode == DEMANDE_SAUVEGARDE && resultCode == RESULT_OK) data?.data?.let { sauvegardeVers(it) }
         if (requestCode == DEMANDE_IMPORT && resultCode == RESULT_OK) data?.data?.let { importDepuis(it) }
+        if (requestCode == DEMANDE_PARTAGE && resultCode == RESULT_OK) data?.data?.let { partageVers(it) }   // 4.1
+        if (requestCode == DEMANDE_RECEVOIR && resultCode == RESULT_OK) data?.data?.let { partageDepuis(it) }
     }
 
     override fun onResume() {
@@ -181,6 +184,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     override fun onDestroy() {
         super.onDestroy()
+        BoutonsRapides.recevoir = null   // 4.1
         arreterSondeJeu()
         try { stopService(android.content.Intent(this, SuiviService::class.java)) } catch (_: Throwable) { }
         retirerNotifProfil()
@@ -193,6 +197,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { sauverRejeu() } catch (_: Throwable) { }   // 3.543
         super.onPause()
         auPremierPlan = false
+        arreterSante()   // 4.1
         setStreams((if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0))
         saveState()
         inputManager.unregisterInputDeviceListener(this)
@@ -206,6 +211,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     internal fun refreshHeader() {
         majWidget()
+        try { majBoutonsRapides(BoutonsRapides.texte.takeIf { BoutonsRapides.titre != null && it.startsWith("Lâche") }) } catch (_: Throwable) { }   // 4.1
         if (!::headerState.isInitialized) return
         if (scuf.ready) {
             headerState.text = "● $bleState  ·  touche pour relire"
@@ -269,6 +275,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onStream(payload: ByteArray) {
         if (payload.size < 2) return
         bancEcartFlux()
+        if (santeRecoit(payload)) { noterFlux(); return }   // 4.1 : pendant la mesure, aucun changement automatique
         when (payload[0].toInt()) {
             8 -> if (payload.size >= 18) {
                 fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f

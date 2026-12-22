@@ -77,7 +77,7 @@ internal fun cleReglageProfil1(k: String): Boolean {
 }
 
 /** Réglages propres à un jeu, hors profil (fonction pure, testée). */
-internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k.startsWith("surMesure_$jeu:") || k == "flecheNette_$jeu" || k == "arretNet_$jeu" || k == "arretVif_$jeu" || k == "cameraLarge_$jeu" || k == "packSimple_$jeu" || k == "doubleLarge_$jeu" || k == "gesteImmediat_$jeu" || k == "pedalesLarges_$jeu" || k == "tripleCourbe_$jeu" || k == "cameraNette_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && k == "relachementNet")
+internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k.startsWith("surMesure_$jeu:") || k.startsWith("vif_$jeu:") || k == "vifStick_$jeu" || k == "flecheNette_$jeu" || k == "arretNet_$jeu" || k == "arretVif_$jeu" || k == "cameraLarge_$jeu" || k == "packSimple_$jeu" || k == "doubleLarge_$jeu" || k == "gesteImmediat_$jeu" || k == "pedalesLarges_$jeu" || k == "tripleCourbe_$jeu" || k == "cameraNette_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && k == "relachementNet")
 
 internal class SauvegardeJeu(val date: String, val reglages: Map<String, Any>, val blocs: Map<String, ByteArray>)
 
@@ -180,6 +180,7 @@ internal fun MainActivity.optionsJeuVues(g: JeuReglage): List<View> {
         v.add(switchRow("🎯 Relâchement net : le jeu voit le tir lâché dès que le pouce quitte le bord", relachementNetActif()) { c -> changerRelachementNet(c) })   // 3.611
         v.add(body("Pour tous les tirs : suspension, fadeaway, dunks, layups, tirs au poste. Les dribbles ne changent pas. Pousse le stick bien à fond et garde-le au bord jusqu'au moment de lâcher."))
     }
+    v.addAll(partageVues(g))   // 4.1
     val s = prefs.getString(cleSauveJeu(g), null)?.let { lireSauvegardeJeu(it) }
     if (actif) {
         v.add(body(if (s == null) "Pas encore de sauvegarde pour ce jeu." else "Sauvegarde du ${s.date}."))

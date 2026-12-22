@@ -136,14 +136,21 @@ internal fun MainActivity.suiviSurMesure(gauche: Float, droit: Float) {
 }
 
 /** Points acceptés par le joueur pour un réglage, ou null. */
-internal fun MainActivity.pointsSurMesure(jeuId: String?, reglageId: String?): List<Pair<Int, Int>>? {
+internal fun MainActivity.pointsAcceptes(jeuId: String?, reglageId: String?): List<Pair<Int, Int>>? {
     if (jeuId == null || reglageId == null) return null
     val s = getSharedPreferences("etat", Context.MODE_PRIVATE).getString(SurMesure.cleCourbe("$jeuId:$reglageId"), null) ?: return null
     return strToPts(s)?.let { CurvePoints.clean(it) }
 }
-/** Ajout à la signature d'un réglage : une courbe sur mesure n'est pas la même écriture. */
-internal fun MainActivity.suffixeSurMesure(jeuId: String?, reglageId: String?): String =
-    if (jeuId == null || reglageId == null) "" else getSharedPreferences("etat", Context.MODE_PRIVATE).getString(SurMesure.cleCourbe("$jeuId:$reglageId"), null)?.let { "|sm${it.hashCode()}" } ?: ""
+/** Points à envoyer à la place de ceux de l'appli : courbe acceptée, puis plus vive ou plus douce (4.1) ; null si rien n'a été choisi. */
+internal fun MainActivity.pointsSurMesure(jeuId: String?, reglageId: String?): List<Pair<Int, Int>>? {
+    val base = pointsAcceptes(jeuId, reglageId)
+    if (jeuId == null || reglageId == null) return null
+    val c = BoutonsRapides.toutes(jeuId).firstOrNull { it.cle == "$jeuId:$reglageId" } ?: return base
+    val n = niveauVif(jeuId, c.element); if (n == 0) return base
+    return BoutonsRapides.vivacite(base ?: pointsPlaces(listOf(c.courbe), 0), n)
+}
+/** Ajout à la signature d'un réglage : une courbe sur mesure, plus vive ou plus douce n'est pas la même écriture. */
+internal fun MainActivity.suffixeSurMesure(jeuId: String?, reglageId: String?): String = pointsSurMesure(jeuId, reglageId)?.let { "|sm${it.hashCode()}" } ?: ""
 
 internal fun MainActivity.choisirSurMesure(c: CibleMesure, points: List<Pair<Int, Int>>?) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
@@ -162,7 +169,7 @@ internal fun MainActivity.choisirSurMesure(c: CibleMesure, points: List<Pair<Int
 
 /** Carte d'une commande qui se dose : courbe en place, mesure, proposition. */
 internal fun MainActivity.carteSurMesure(c: CibleMesure): View {
-    val h = mesuresDe(c.cle); val n = h.sum(); val enPlace = pointsSurMesure(c.jeu, c.cle.substringAfter(":"))
+    val h = mesuresDe(c.cle); val n = h.sum(); val enPlace = pointsAcceptes(c.jeu, c.cle.substringAfter(":"))
     val defaut = pointsPlaces(listOf(c.courbe), 0)
     val v = ArrayList<View>()
     v.add(title(c.nom + if (enPlace != null) " — sur mesure" else ""))
