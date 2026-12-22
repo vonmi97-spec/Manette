@@ -969,3 +969,14 @@ class Version590Test {
         val x = texteEssaiTouches(40L, listOf(16L, 20L, 18L), 0, emptyList(), listOf(0, 0), null, "coupé"); assertTrue(x.contains("prochaine connexion") && x.contains("18 ms") && !x.contains("✔"))
     }
 }
+
+class Version591Test {
+    @Test
+    fun laReparationDesTouchesEstVerifiee() {
+        val r = lireRemiseT("1|0|5:5,6:6")!!
+        assertEquals(1, r.slot); assertEquals(0, r.joue); assertEquals(listOf(5 to 5, 6 to 6), r.touches)
+        assertTrue(touchesRemises(mapOf(5 to 5, 6 to 6, 7 to 7), r))
+        assertFalse(touchesRemises(mapOf(5 to 6, 6 to 5), r)); assertFalse(touchesRemises(null, r)); assertFalse(touchesRemises(mapOf(5 to 5), r))
+        for (x in listOf(null, "", "3|0|5:5", "1|1|5:5", "1|0|", "a|b|c")) assertNull(lireRemiseT(x))
+    }
+}

@@ -51,18 +51,47 @@ internal fun texteEssaiTouches(ecriture: Long?, bascules: List<Long>, rates: Int
 
 internal object EssaiTouches { var etape = -1; var actif = false; var repondre: ((Int) -> Unit)? = null; var arreter: (() -> Unit)? = null; var etat = "" }
 
-/** À la connexion : un essai coupé en route est réparé (touches du profil libre, puis profil joué). */
-internal fun MainActivity.remettreTouchesEssai() {
+/** Réparation notée par un essai : profil libre, profil joué, touches d'origine ; null si illisible (fonction pure, testée). */
+internal class RemiseT(val slot: Int, val joue: Int, val touches: List<Pair<Int, Int>>)
+internal fun lireRemiseT(s: String?): RemiseT? {
+    val parts = s?.split("|") ?: return null
+    val slot = parts.getOrNull(0)?.toIntOrNull()?.takeIf { it in 0..2 } ?: return null
+    val joue = parts.getOrNull(1)?.toIntOrNull()?.takeIf { it in 0..2 && it != slot } ?: return null
+    val t = parts.getOrNull(2).orEmpty().split(",").mapNotNull { e -> val a = e.substringBefore(":").toIntOrNull(); val b = e.substringAfter(":").toIntOrNull(); if (a != null && b != null) a to b else null }
+    return if (t.isEmpty()) null else RemiseT(slot, joue, t)
+}
+
+/** Les touches lues sont bien celles d'origine (fonction pure, testée). */
+internal fun touchesRemises(lues: Map<Int, Int?>?, r: RemiseT): Boolean = lues != null && r.touches.all { (e, s) -> lues[e] == s }
+
+private var remiseEnCours = false
+
+/** Un essai coupé en route est réparé, puis relu ; la note n'est effacée qu'une fois les touches vérifiées (3.591). « suite » : vrai si tout est en ordre. */
+internal fun MainActivity.remettreTouchesEssai(essai: Int = 0, suite: (Boolean) -> Unit = {}) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    val s = p.getString(CLE_REMISE_T, null) ?: return
-    if (EssaiTouches.actif || !scuf.ready) return
-    val parts = s.split("|"); val slot = parts.getOrNull(0)?.toIntOrNull(); val pr = parts.getOrNull(1)?.toIntOrNull()
-    if (slot != null && pr != null && slot in 0..2 && pr in 0..2) {
-        if (scufActive == slot) scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, pr))
-        for (e in parts.getOrNull(2).orEmpty().split(",")) { val a = e.substringBefore(":").toIntOrNull() ?: continue; val b = e.substringAfter(":").toIntOrNull() ?: continue; scuf.send(ScufProtocol.writeRemap(slot, a, b)) }
-        noterJournal("Boutons", "essai des touches coupé en route", "touches du profil ${slot + 1} remises", true)
-    }
-    p.edit().remove(CLE_REMISE_T).apply()
+    val note = p.getString(CLE_REMISE_T, null)
+    if (note == null) { suite(true); return }
+    val r = lireRemiseT(note)
+    if (r == null) { p.edit().remove(CLE_REMISE_T).apply(); suite(true); return }
+    if (EssaiTouches.actif || !scuf.ready || (remiseEnCours && essai == 0)) { suite(false); return }
+    remiseEnCours = true
+    if (scufActive == r.slot) scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, r.joue))
+    for ((e, s) in r.touches) scuf.send(ScufProtocol.writeRemap(r.slot, e, s))
+    main.postDelayed({
+        Miroir.remapLu.remove(r.slot)
+        lectureBoutonsJusqua = System.currentTimeMillis() + 3000L
+        scuf.send(ScufProtocol.readRemap(r.slot))
+        main.postDelayed({
+            val ok = touchesRemises(entreesBoutons(Miroir.remapLu[r.slot])?.filter { it.etat == 1 }?.associate { it.entree to it.sortie }, r)
+            if (!ok && essai < 2 && scuf.ready) remettreTouchesEssai(essai + 1, suite)
+            else {
+                remiseEnCours = false
+                if (ok) p.edit().remove(CLE_REMISE_T).apply()
+                noterJournal("Boutons", "essai des touches coupé en route", if (ok) "touches du profil ${r.slot + 1} remises et vérifiées" else "touches du profil ${r.slot + 1} pas encore remises", ok)
+                suite(ok)
+            }
+        }, 1000L)
+    }, 500L)
 }
 
 internal fun MainActivity.lancerEssaiTouches() {
@@ -71,6 +100,12 @@ internal fun MainActivity.lancerEssaiTouches() {
     if (bancActif || prechauffeEnCours || jeuTousEnCours || miroirActif() || miroirEnConstruction()) { toast("L'appli prépare les profils : réessaie dans quelques secondes"); return }
     if (scufActive != scufProfile) { toast("Affiche d'abord le profil actif de la manette"); return }
     if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche les gâchettes, puis recommence"); return }
+    // 3.591 : un essai précédent a été coupé : ses touches sont réparées et vérifiées d'abord
+    if (getSharedPreferences("etat", Context.MODE_PRIVATE).contains(CLE_REMISE_T)) {
+        toast("Réparation des touches de l'essai précédent…")
+        remettreTouchesEssai { ok -> if (ok) lancerEssaiTouches() else toast("Touches pas encore réparées : réessaie dans quelques secondes") }
+        return
+    }
     val carre = stdCode("Carré"); val triangle = stdCode("Triangle")
     if (carre == null || triangle == null) { toast("Carré ou Triangle inconnus de l'appli"); return }
     val pr = scufProfile; var slot = -1
@@ -142,10 +177,10 @@ internal fun MainActivity.lancerEssaiTouches() {
     fun echanger() {
         prefs.edit().putString(CLE_REMISE_T, "$slot|$pr|" + origine.joinToString(",") { "${it.first}:${it.second}" }).commit()
         ecrit = true; val t0 = SystemClock.uptimeMillis()
-        scuf.send(ScufProtocol.writeRemap(slot, carre, triangle)); scuf.send(ScufProtocol.writeRemap(slot, triangle, carre))
+        scuf.send(ScufProtocol.writeRemap(slot, carre, origine[1].second)); scuf.send(ScufProtocol.writeRemap(slot, triangle, origine[0].second))
         touches(slot) { t ->
             if (fini) return@touches
-            if (t == null || t[carre] != triangle || t[triangle] != carre) terminer("les touches n'ont pas pu être échangées")
+            if (t == null || t[carre] != origine[1].second || t[triangle] != origine[0].second) terminer("les touches n'ont pas pu être échangées")
             else { ecriture = SystemClock.uptimeMillis() - t0; basculer(0) }
         }
     }
@@ -157,14 +192,20 @@ internal fun MainActivity.lancerEssaiTouches() {
     EssaiTouches.repondre = { r -> if (!fini && EssaiTouches.etape == reponses.size) { reponses.add(r); if (reponses.size >= ETAPES_T.size) terminer(null) else montrer(reponses.size) } }
     EssaiGachettes.observateur = { observer(it) }   // aucun changement automatique pendant l'essai
     setStreams(3)
-    slot = (0..2).first { it != pr }
-    touches(slot) { t ->
-        if (fini) return@touches
+    // 3.591 : seulement sur un profil libre qui a exactement les touches du profil joué
+    val tables = HashMap<Int, ByteArray>()
+    fun lireTables(p: Int) {
+        if (fini) return
+        if (p <= 2) { demander(ScufProtocol.READ_REMAP, ScufProtocol.readRemap(p)) { pl -> pl?.let { tables[p] = it.copyOf() }; lireTables(p + 1) }; return }
+        slot = (0..2).firstOrNull { it != pr && assignationsIdentiques(tables[pr], tables[it]) } ?: -1
+        if (slot < 0) { terminer("aucun autre profil n'a les mêmes touches que le profil ${pr + 1} : écran Boutons, copie-les, puis recommence"); return }
+        val t = entreesBoutons(tables[slot])?.filter { it.etat == 1 }?.associate { it.entree to it.sortie }
         val c = t?.get(carre); val g = t?.get(triangle)
-        if (c == null || g == null) { terminer("Carré ou Triangle absents de la table du profil ${slot + 1}"); return@touches }
+        if (c == null || g == null || c == g) { terminer("Carré ou Triangle absents de la table du profil ${slot + 1}"); return }
         origine.add(carre to c); origine.add(triangle to g)
         echanger()
     }
+    lireTables(0)
 }
 
 internal fun MainActivity.essaiTouchesVues(): List<View> {
