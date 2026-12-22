@@ -1,0 +1,181 @@
+package com.vonmi.manetteconfig
+
+import android.content.Context
+import android.os.SystemClock
+import android.view.View
+
+/*
+ * 3.590 : essai des touches en cache. Chaque profil a sa propre table de boutons : sur un profil libre, Carré et Triangle sont échangés, et la manette y passe tant que L2 est tenue.
+ * L'appli ne voit pas les boutons : c'est le joueur qui regarde l'écran de la PS5 et répond. Question décisive : que devient une touche enfoncée au moment où le profil change ?
+ * Seul le profil libre est modifié ; il est remis et relu à la fin (et à la connexion suivante si l'appli a été coupée pendant l'essai).
+ */
+internal const val ESSAI_T_BASCULES = 10
+private const val ESSAI_T_ATTENTE = 180_000L
+private const val CLE_REMISE_T = "essaiTouchesRemise"
+
+/** Une étape : ce qu'il faut faire et les réponses ; « bonne » = celle d'un cache utilisable, « bloque » = touche restée enfoncée. */
+internal class EtapeT(val nom: String, val consigne: String, val choix: List<String>, val bonne: Int, val bloque: Int = -1)
+
+internal val ETAPES_T = listOf(
+    EtapeT("sans L2", "Sans toucher L2 : appuie 3 fois sur Triangle.", listOf("Ça ajoute des espaces", "Autre chose"), 0),
+    EtapeT("touche échangée", "Tiens L2. Appuie 3 fois sur Triangle, puis relâche L2.", listOf("Ça efface (touche échangée)", "Ça ajoute des espaces (pas échangée)", "Rien ne se passe", "Autre chose"), 0),
+    EtapeT("Triangle tenu, L2 appuyée", "Tiens Triangle. En le gardant, appuie sur L2 et attends 1 seconde. Relâche Triangle, puis L2. Fais-le 3 fois.",
+        listOf("Des espaces, puis ça efface : normal", "Ça reste en espaces", "Tout s'arrête quand j'appuie sur L2", "Ça continue après avoir tout relâché", "Autre chose"), 0, 3),
+    EtapeT("Triangle tenu, L2 relâchée", "Tiens L2, puis Triangle. En gardant Triangle, relâche L2 et attends 1 seconde. Relâche Triangle. Fais-le 3 fois.",
+        listOf("Ça efface, puis des espaces : normal", "Ça continue d'effacer", "Tout s'arrête quand je relâche L2", "Ça continue après avoir tout relâché", "Autre chose"), 0, 3),
+    EtapeT("appuis rapides", "Appuie vite et sans arrêt sur Triangle pendant que tu appuies et relâches L2, 10 fois.",
+        listOf("Aucun problème", "Des appuis se perdent", "Des appuis comptent double", "Ça continue après avoir tout relâché"), 0, 3)
+)
+
+/** Conclusion (fonction pure, testée). */
+internal fun conclusionTouches(reponses: List<Int>): String = when {
+    reponses.size < ETAPES_T.size -> "Essai pas terminé : pas de conclusion"
+    reponses[0] != 0 -> "Le clavier de la PS5 ne réagit pas comme prévu à Triangle : essai à refaire dans un champ de texte"
+    reponses[1] != 0 -> "La touche ne change pas avec L2 : les touches en cache ne marchent pas"
+    ETAPES_T.indices.any { ETAPES_T[it].bloque >= 0 && reponses[it] == ETAPES_T[it].bloque } -> "⚠ Une touche peut rester enfoncée : à ne pas utiliser en jeu"
+    ETAPES_T.indices.all { reponses[it] == ETAPES_T[it].bonne } -> "✔ Les touches en cache marchent, même enfoncées pendant le changement"
+    else -> "La touche change bien avec L2, mais le changement a un défaut quand elle est enfoncée : utilisable seulement pour des touches appuyées après L2"
+}
+
+internal fun texteEssaiTouches(ecriture: Long?, bascules: List<Long>, rates: Int, enL2: List<Long>, reponses: List<Int>, remis: Boolean?, arret: String?): String {
+    val l = ArrayList<String>()
+    if (arret != null) l.add("arrêté : $arret")
+    ecriture?.let { l.add("2 touches échangées et relues en $it ms") }
+    mediane(bascules)?.let { l.add("changement vers un profil aux touches différentes : $it ms (au pire ${bascules.max()} ms), ${bascules.size} réussis sur ${bascules.size + rates}") }
+    mediane(enL2)?.let { l.add("avec L2 : $it ms (au pire ${enL2.max()} ms), ${enL2.size} changements") }
+    for ((i, r) in reponses.withIndex()) l.add("${ETAPES_T[i].nom} : ${ETAPES_T[i].choix[r]}")
+    l.add(conclusionTouches(reponses))
+    l.add(when (remis) { true -> "touches remises comme avant et vérifiées"; false -> "⚠ touches pas remises : écran Boutons, copie celles de ton profil sur les autres"; null -> "⚠ touches pas relues : elles seront remises à la prochaine connexion" })
+    return l.joinToString("\n")
+}
+
+internal object EssaiTouches { var etape = -1; var actif = false; var repondre: ((Int) -> Unit)? = null; var arreter: (() -> Unit)? = null; var etat = "" }
+
+/** À la connexion : un essai coupé en route est réparé (touches du profil libre, puis profil joué). */
+internal fun MainActivity.remettreTouchesEssai() {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val s = p.getString(CLE_REMISE_T, null) ?: return
+    if (EssaiTouches.actif || !scuf.ready) return
+    val parts = s.split("|"); val slot = parts.getOrNull(0)?.toIntOrNull(); val pr = parts.getOrNull(1)?.toIntOrNull()
+    if (slot != null && pr != null && slot in 0..2 && pr in 0..2) {
+        if (scufActive == slot) scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, pr))
+        for (e in parts.getOrNull(2).orEmpty().split(",")) { val a = e.substringBefore(":").toIntOrNull() ?: continue; val b = e.substringAfter(":").toIntOrNull() ?: continue; scuf.send(ScufProtocol.writeRemap(slot, a, b)) }
+        noterJournal("Boutons", "essai des touches coupé en route", "touches du profil ${slot + 1} remises", true)
+    }
+    p.edit().remove(CLE_REMISE_T).apply()
+}
+
+internal fun MainActivity.lancerEssaiTouches() {
+    if (EssaiTouches.actif) { EssaiTouches.arreter?.invoke(); return }
+    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+    if (bancActif || prechauffeEnCours || jeuTousEnCours || miroirActif() || miroirEnConstruction()) { toast("L'appli prépare les profils : réessaie dans quelques secondes"); return }
+    if (scufActive != scufProfile) { toast("Affiche d'abord le profil actif de la manette"); return }
+    if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche les gâchettes, puis recommence"); return }
+    val carre = stdCode("Carré"); val triangle = stdCode("Triangle")
+    if (carre == null || triangle == null) { toast("Carré ou Triangle inconnus de l'appli"); return }
+    val pr = scufProfile; var slot = -1
+    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    val origine = ArrayList<Pair<Int, Int>>()
+    val bascules = ArrayList<Long>(); val enL2 = ArrayList<Long>(); var rates = 0; var ecriture: Long? = null
+    val reponses = ArrayList<Int>(); var arret: String? = null; var fini = false; var ecrit = false
+    var veille = 0
+
+    fun demander(code: Int, trame: ByteArray, suite: (ByteArray?) -> Unit) {
+        var clos = false
+        bancAttente = { c, pl -> if (!clos && c == code) { clos = true; bancAttente = null; suite(pl) } }
+        main.postDelayed({ if (!clos) { clos = true; bancAttente = null; suite(null) } }, 1500L)
+        scuf.send(trame)
+    }
+    fun activer(p: Int, suite: (Boolean) -> Unit) = demander(ScufProtocol.WRITE_ACTIVE_PROFILE, ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, p)) { pl -> suite(pl != null && pl.size >= 3 && pl[2].toInt() == 0) }
+    fun touches(p: Int, suite: (Map<Int, Int?>?) -> Unit) = demander(ScufProtocol.READ_REMAP, ScufProtocol.readRemap(p)) { pl -> suite(entreesBoutons(pl)?.filter { it.etat == 1 }?.associate { it.entree to it.sortie }) }
+
+    fun cloturer(remis: Boolean?) {
+        bancAttente = null; EssaiGachettes.observateur = null
+        EssaiTouches.actif = false; EssaiTouches.etape = -1; EssaiTouches.repondre = null; EssaiTouches.arreter = null; EssaiTouches.etat = ""
+        if (remis == true) prefs.edit().remove(CLE_REMISE_T).apply()
+        val t = "Essai des touches en cache du ${heure()}\n" + texteEssaiTouches(ecriture, bascules, rates, enL2, reponses, remis, arret)
+        prefs.edit().putString("essaiTouchesTexte", t).apply()
+        noterJournal("Profils", "essai des touches en cache", t.replace("\n", " · "), false)
+        main.postDelayed({ testProfilsActif = false; bancActif = false; appliquerVoulues(); setStreams(modeFor(currentTab)); toast("Essai des touches terminé"); rebuildKeepScroll(); planifierMiroir(2000L) }, 700L)
+    }
+    fun terminer(raison: String?) {
+        if (fini) return
+        fini = true; arret = raison; EssaiTouches.etape = -1; EssaiTouches.etat = "Remise en place…"; rebuildKeepScroll()
+        fun remettre(essai: Int) {
+            if (!scuf.ready) { cloturer(if (ecrit) null else true); return }
+            activer(pr) { ok ->
+                if (!ecrit) { cloturer(ok); return@activer }
+                for ((e, s) in origine) scuf.send(ScufProtocol.writeRemap(slot, e, s))
+                main.postDelayed({ touches(slot) { t -> val bon = ok && t != null && origine.all { (e, s) -> t[e] == s }; if (!bon && essai < 2) remettre(essai + 1) else cloturer(bon) } }, 500L)
+            }
+        }
+        // une réponse encore attendue ne doit pas être prise pour celle de la remise en place
+        main.postDelayed({ remettre(0) }, 1600L)
+    }
+
+    // ----- L2 tenue : profil aux touches échangées ; lâchée : profil joué -----
+    var suivi = false; var voulu = pr; var actuel = pr; var enCours = false
+    fun suivre() {
+        if (fini || enCours || voulu == actuel) return
+        enCours = true; val vers = voulu; val t0 = SystemClock.uptimeMillis()
+        activer(vers) { ok -> enCours = false; if (ok) { actuel = vers; if (!fini) enL2.add(SystemClock.uptimeMillis() - t0) } else rates++
+            if (!ok && rates >= 5) terminer("changements de profil ratés") else suivre() }
+    }
+    fun observer(p: ByteArray) {
+        if (fini || !suivi || p.size < 6 || p[0].toInt() != 7) return
+        val b = p[2].toInt() and 0xFF
+        val v = if (b >= GACHETTE_APPUI_MIN) slot else if (b <= GACHETTE_LACHEE_MAX) pr else voulu
+        if (v != voulu) { voulu = v; suivre() }
+    }
+    fun montrer(i: Int) {
+        EssaiTouches.etape = i; EssaiTouches.etat = ""; rebuildKeepScroll()
+        val v = ++veille
+        main.postDelayed({ if (!fini && v == veille) terminer("pas de réponse depuis 3 minutes") }, ESSAI_T_ATTENTE)
+    }
+    fun basculer(i: Int) {
+        if (fini) return
+        if (i >= 2 * ESSAI_T_BASCULES) { suivi = true; montrer(0); return }
+        val t0 = SystemClock.uptimeMillis()
+        activer(if (i % 2 == 0) slot else pr) { ok -> if (fini) return@activer; if (ok) bascules.add(SystemClock.uptimeMillis() - t0) else rates++
+            if (rates >= 3) terminer("changements de profil ratés") else main.postDelayed({ basculer(i + 1) }, 60L) }
+    }
+    fun echanger() {
+        prefs.edit().putString(CLE_REMISE_T, "$slot|$pr|" + origine.joinToString(",") { "${it.first}:${it.second}" }).commit()
+        ecrit = true; val t0 = SystemClock.uptimeMillis()
+        scuf.send(ScufProtocol.writeRemap(slot, carre, triangle)); scuf.send(ScufProtocol.writeRemap(slot, triangle, carre))
+        touches(slot) { t ->
+            if (fini) return@touches
+            if (t == null || t[carre] != triangle || t[triangle] != carre) terminer("les touches n'ont pas pu être échangées")
+            else { ecriture = SystemClock.uptimeMillis() - t0; basculer(0) }
+        }
+    }
+    bancActif = true; testProfilsActif = true
+    lectureBoutonsJusqua = System.currentTimeMillis() + 5000L
+    scuf.garderLienRapide(600_000L)
+    EssaiTouches.actif = true; EssaiTouches.etat = "Préparation… ne touche pas la manette"
+    EssaiTouches.arreter = { terminer("arrêté à la main") }
+    EssaiTouches.repondre = { r -> if (!fini && EssaiTouches.etape == reponses.size) { reponses.add(r); if (reponses.size >= ETAPES_T.size) terminer(null) else montrer(reponses.size) } }
+    EssaiGachettes.observateur = { observer(it) }   // aucun changement automatique pendant l'essai
+    setStreams(3)
+    slot = (0..2).first { it != pr }
+    touches(slot) { t ->
+        if (fini) return@touches
+        val c = t?.get(carre); val g = t?.get(triangle)
+        if (c == null || g == null) { terminer("Carré ou Triangle absents de la table du profil ${slot + 1}"); return@touches }
+        origine.add(carre to c); origine.add(triangle to g)
+        echanger()
+    }
+}
+
+internal fun MainActivity.essaiTouchesVues(): List<View> {
+    val v = arrayListOf<View>(body("Touches en cache : sur un profil libre, Carré et Triangle sont échangés tant que tu tiens L2. Ouvre un champ de texte sur la PS5 (clavier à l'écran) : normalement Triangle ajoute un espace et Carré efface. Tu fais 5 gestes et tu réponds ici. Environ 3 min, puis tout est remis."))
+    val i = EssaiTouches.etape
+    if (EssaiTouches.actif && i in ETAPES_T.indices) {
+        val e = ETAPES_T[i]
+        v.add(body("Étape ${i + 1} sur ${ETAPES_T.size}\n${e.consigne}\n\nQue se passe-t-il à l'écran de la PS5 ?"))
+        for ((k, c) in e.choix.withIndex()) v.add(bouton(c) { EssaiTouches.repondre?.invoke(k) })
+    } else if (EssaiTouches.actif) v.add(body(EssaiTouches.etat))
+    v.add(bouton(if (EssaiTouches.actif) "Arrêter l'essai des touches" else "🔘 Tester les touches en cache") { lancerEssaiTouches(); rebuildKeepScroll() })
+    if (!EssaiTouches.actif) getSharedPreferences("etat", Context.MODE_PRIVATE).getString("essaiTouchesTexte", null)?.let { v.add(body(it)) }
+    return v
+}

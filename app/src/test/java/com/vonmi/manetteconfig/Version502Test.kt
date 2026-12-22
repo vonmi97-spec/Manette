@@ -956,3 +956,16 @@ class Version587Test {
         assertTrue(garderReglesStick("nba2k26", 1)); assertFalse(garderReglesStick("nba2k26", 0)); assertTrue(garderReglesStick("fc24", 0)); assertFalse(garderReglesStick("got", 1))
     }
 }
+
+class Version590Test {
+    @Test
+    fun laConclusionDesTouchesSuitLesReponses() {
+        assertTrue(conclusionTouches(listOf(0, 0, 0, 0, 0)).startsWith("✔"))
+        assertTrue(conclusionTouches(listOf(0, 0, 3, 0, 0)).startsWith("⚠")); assertTrue(conclusionTouches(listOf(0, 0, 0, 0, 3)).startsWith("⚠"))
+        assertTrue(conclusionTouches(listOf(0, 1, 0, 0, 0)).contains("ne marchent pas"))
+        assertTrue(conclusionTouches(listOf(0, 0, 2, 0, 0)).contains("défaut"))
+        assertTrue(conclusionTouches(listOf(0, 0)).contains("pas terminé"))
+        for (e in ETAPES_T) assertTrue(e.nom, e.bonne in e.choix.indices && e.bloque < e.choix.size && e.bonne != e.bloque)
+        val x = texteEssaiTouches(40L, listOf(16L, 20L, 18L), 0, emptyList(), listOf(0, 0), null, "coupé"); assertTrue(x.contains("prochaine connexion") && x.contains("18 ms") && !x.contains("✔"))
+    }
+}

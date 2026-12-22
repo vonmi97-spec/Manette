@@ -56,6 +56,7 @@ private fun MainActivity.verificationDemarrage(essai: Int) {
     if (!lu || prechauffeEnCours || bancActif || stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1] || coupEnCours()) {
         if (essai < 10) main.postDelayed({ verificationDemarrage(essai + 1) }, 3000L); return
     }
+    remettreTouchesEssai()   // 3.590
     miroirAuDemarrage()   // 3.526
     val n = reecrireRepos("vérification au démarrage")
     noterJournal("Liaison", "vérification au démarrage", if (n == 0) "tout est en place dans la manette" else "$n blocs différents réécrits", n > 0)
