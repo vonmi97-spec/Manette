@@ -194,6 +194,7 @@ internal fun MainActivity.packAppliquer(g: JeuReglage, pack: PackJeu?, essai: In
     poserTripleCamera(g.id)   // 3.623
     poserPedalesF1(g.id)   // 3.624
     poserPackSimple(g.id)   // 3.626
+    poserDoubleLarge(g.id)   // 3.628
     // 3.602 : le stick droit part directement avec son réglage de repos (coup armé, ou base des règles). Avant, il gardait
     // la courbe de base du pack jusqu'au premier changement automatique ou à la vérification de la connexion suivante
     retourStick(1)?.let { v -> if (v != getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null)) regleStickDe(v, 1)?.let {

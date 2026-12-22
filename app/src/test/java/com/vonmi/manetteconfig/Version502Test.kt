@@ -1128,6 +1128,9 @@ class Version614Test {
 }
 
 class Version615Test {
+    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+
     @Test
     fun lArretNetTientLaCourseEtRetombeVersLaMoitie() {
         val r = reglagesArretNet().first { it.jeu == "fc24" && it.side == 0 }; val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
@@ -1145,6 +1148,9 @@ class Version615Test {
 }
 
 class Version616Test {
+    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+
     @Test
     fun doubleCourbeDesSticksDansLesJeuxDAventure() {
         val l = reglagesArretNet(); assertEquals(l.size, l.map { "${it.jeu}|${it.side}" }.toSet().size)
@@ -1157,6 +1163,9 @@ class Version616Test {
 }
 
 class Version617Test {
+    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+
     @Test
     fun aFondLesGachettesNeFontPlusPartirLArretNet() {
         assertTrue(ArretNet.garde("nba2k26", 0, "nba2k26:nba_sprint", "tenue de R2")); assertTrue(ArretNet.garde("fc24", 0, "x", "relâchement de L2 + R2"))
@@ -1183,6 +1192,9 @@ class Version618Test {
 }
 
 class Version619Test {
+    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+
     @Test
     fun laTripleCourbePartTotEtSeDose() {
         val (d, c) = reglagesTripleCourbe().filter { it.jeu == "fc24" }.map { r -> pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste).also { assertEquals(it, CurvePoints.clean(it)) } }
@@ -1222,6 +1234,9 @@ class Version620Test {
 }
 
 class Version621Test {
+    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+
     @Test
     fun laTripleCourbeDesJeuxDAventure() {
         assertEquals(8, TripleCourbe.JEUX.size); assertFalse("nba2k26" in TripleCourbe.JEUX); assertFalse("f1" in TripleCourbe.JEUX)
@@ -1240,6 +1255,9 @@ class Version621Test {
 }
 
 class Version622Test {
+    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+
     @Test
     fun lArretRapideDeFc24CoupePlusTot() {
         val r = reglageArretVif(); val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
@@ -1354,5 +1372,39 @@ class Version627Test {
         for (c in PACK_COURBES) { val p = pointsDeFormes(listOf(c)); assertEquals("$c", p, CurvePoints.clean(p)) }
         assertEquals(PACK_COURBES, choixCourbes(Curve.VOLANT))
         assertEquals("la courbe en place reste visible", Curve.HYB_GESTE, choixCourbes(Curve.HYB_GESTE).first()); assertEquals(PACK_COURBES.size + 1, choixCourbes(Curve.HYB_GESTE).size)
+    }
+}
+
+class Version628Test {
+    @Test
+    fun laCourbeLargePartTotDoseLargeEtLArretCoupe() {
+        val l = reglagesDoubleLarge(); assertEquals(16, l.size)
+        for (r in l) { val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
+            if (r.id == "tq_large") { assertTrue("$p", interpoler(p, 16) >= 17f); assertTrue("$p", interpoler(p, 5) <= 8f); assertTrue("$p", interpoler(p, 80) in 52f..68f); assertTrue("$p", interpoler(p, 98) >= 97f) }
+            else { assertTrue("$p", interpoler(p, 45) <= 9f); for (x in listOf(75, 85, 100)) assertTrue("$x $p", interpoler(p, x) >= 97f) } }
+    }
+
+    @Test
+    fun uneSeuleBaseEtUnSeulChangement() {
+        val regles = reglagesDoubleLarge().map { "${it.jeu}:${it.id}" }.toSet()
+        for (j in DoubleLarge.JEUX) {
+            assertEquals(DoubleLarge.arret(j), ArretNet.regle(j, 0)); assertTrue(DoubleLarge.arret(j) in regles); assertTrue(cleReglageJeu("doubleLarge_$j", j))
+            val base = TripleCourbe.base(j)
+            if (j in DoubleLarge.ARRET_SEUL) { assertTrue(DoubleLarge.retires(j, 0).isEmpty()); assertEquals("départ vif gardé", base, TripleCourbe.choisir(base, 0.05f)) }
+            else {
+                for (a in listOf(0.05f, 0.5f, 1f)) assertEquals(DoubleLarge.base(j), TripleCourbe.choisir(base, a)); assertTrue(DoubleLarge.base(j) in regles)
+                val r = DoubleLarge.retires(j, 0); for (k in listOf("sTient_0_0_0", "sTient_0_1_0", "sDeux_0_0", "sPousse_0_0", "sRelache_0_1_0")) assertTrue("$j $k", k in r)
+                assertFalse("sFond_0_0" in r); assertFalse("sRetour_0_0" in r); assertTrue("le stick droit ne bouge pas", r.none { it.endsWith("_1") && it.startsWith("sFond") || it == "sTient_0_0_1" })
+            }
+        }
+        assertFalse(DoubleLarge.actif("f1")); assertTrue(PACK_COMPLET == "nbapostes" && REGLAGES_NBA_BASE())
+        try { DoubleLarge.lire { it != "doubleLarge_nba2k26" }; assertEquals("nba2k26:tq_arretnet", ArretNet.regle("nba2k26", 0)); assertEquals("nba2k26:c_nbapostes", TripleCourbe.choisir("nba2k26:c_nbapostes", 0.1f)); assertTrue(DoubleLarge.retires("nba2k26", 0).isEmpty()) } finally { DoubleLarge.lire { true } }
+    }
+    private fun REGLAGES_NBA_BASE() = reglagesSticksCrees().any { it.jeu == "nba2k26" && it.side == 0 && "nba2k26:${it.id}" == TripleCourbe.base("nba2k26") }
+
+    @Test
+    fun lArretEstPoseViteEtGardeJusquAuCentre() {
+        assertFalse(DoubleLarge.poser("fc24", 1000L, 1199L)); assertTrue(DoubleLarge.poser("fc24", 1000L, 1200L)); assertFalse(DoubleLarge.poser("nba2k26", 1000L, 1299L)); assertTrue(DoubleLarge.poser("nba2k26", 1000L, 1300L)); assertFalse(DoubleLarge.poser("fc24", 0L, 9000L))
+        assertFalse("petit relâchement", DoubleLarge.rendre(0.6f, 1000L, 1300L)); assertTrue("incliné longtemps", DoubleLarge.rendre(0.6f, 1000L, 1400L)); assertFalse(DoubleLarge.rendre(0.15f, 1000L, 1100L)); assertTrue(DoubleLarge.rendre(0.09f, 0L, 1100L)); assertFalse(DoubleLarge.rendre(0.95f, 0L, 9000L))
     }
 }

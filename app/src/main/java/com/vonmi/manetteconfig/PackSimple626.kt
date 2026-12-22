@@ -37,7 +37,7 @@ internal fun MainActivity.poserPackSimple(jeu: String) {
 }
 
 /** Jeux dont les sticks et les gâchettes sont lus même sans règle dans les menus : triple courbe, et F1 (enregistrement, course courte). */
-internal fun lectureToujours(jeu: String): Boolean = jeu == "f1" || TripleCourbe.actif(jeu)
+internal fun lectureToujours(jeu: String): Boolean = jeu == "f1" || TripleCourbe.actif(jeu) || DoubleLarge.actif(jeu)
 
 internal fun MainActivity.packSimpleVues(g: JeuReglage): List<View> = listOf(
     switchRow("🧹 Pack refait : moins de courbes, moins de changements", PackSimple.actif(g.id)) { c -> changerPackSimple(g, c) },

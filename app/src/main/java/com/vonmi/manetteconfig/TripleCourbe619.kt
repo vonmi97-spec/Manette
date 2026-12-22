@@ -25,19 +25,20 @@ internal object TripleCourbe {
     fun lire(pref: (String) -> Boolean) { actifs = JEUX.filter { pref("tripleCourbe_$it") }.toSet() }
     fun actif(jeu: String): Boolean = jeu in actifs
     /** Réglage de base du stick gauche dans ce jeu : le seul que la triple courbe remplace. */
-    fun base(jeu: String): String = if (jeu == "fc24") "fc24:c_fc24postes" else "$jeu:${TECHNIQUE_DEFAUT.getValue(jeu to 0)}__complet"
+    fun base(jeu: String): String = if (jeu == "fc24") "fc24:c_fc24postes" else if (jeu == "nba2k26") "nba2k26:c_$PACK_COMPLET" else "$jeu:${TECHNIQUE_DEFAUT.getValue(jeu to 0)}__complet"
     fun depart(jeu: String): String = if (jeu in SANS_DEPART) base(jeu) else "$jeu:tq_departnet"
     fun conduite(jeu: String): String = "$jeu:tq_conduite"
     /** Règle réellement posée quand on demande le réglage de base (fonction pure, testée). */
     fun choisir(id: String, amplitude: Float): String {
         val jeu = id.substringBefore(":")
+        if (DoubleLarge.large(jeu) && id == base(jeu)) return DoubleLarge.base(jeu)   // 3.628
         return if (!actif(jeu) || id != base(jeu)) id else if (amplitude < CENTRE) depart(jeu) else conduite(jeu)
     }
 }
 
 /** Courbes faites pour une règle précise : elles ne remplacent jamais une courbe retirée. */
 internal val COURBES_DE_REGLE = setOf(Curve.FLECHE_NETTE, Curve.ARRET_NET, Curve.CAMERA_NETTE, Curve.DEPART_NET, Curve.CONDUITE, Curve.VOLANT, Curve.ARRET_NET_VIF, Curve.CAMERA_LARGE, Curve.VISEE_LARGE, Curve.FREIN_LARGE, Curve.ACCEL_LARGE,
-    Curve.DISCRETE_LARGE, Curve.VOLANT_PLUIE, Curve.FREIN_PLUIE, Curve.ACCEL_PLUIE)
+    Curve.DISCRETE_LARGE, Curve.VOLANT_PLUIE, Curve.FREIN_PLUIE, Curve.ACCEL_PLUIE, Curve.LARGE, Curve.ARRET_LARGE)
 
 internal fun reglagesTripleCourbe(): List<ReglageStick> = TripleCourbe.JEUX.flatMap { j ->
     val objectif = if (j == "fc24") "reactif" else objectifDeBase(j, 0)
@@ -50,7 +51,7 @@ internal fun reglagesTripleCourbe(): List<ReglageStick> = TripleCourbe.JEUX.flat
 /** À chaque position reçue : départ quand le stick est revenu au centre, conduite quand il reste incliné. */
 internal fun MainActivity.suiviTripleCourbe() {
     val jeu = jeuAnticipation().substringBefore(".")
-    if (!TripleCourbe.actif(jeu) || modePrudent() || !scuf.ready || jeuTousEnCours || bancActif) return
+    if (!(TripleCourbe.actif(jeu) || DoubleLarge.large(jeu)) || modePrudent() || !scuf.ready || jeuTousEnCours || bancActif) return
     val a = stickAmplitude[0]; val t = System.currentTimeMillis()
     if (a >= TripleCourbe.CENTRE && a < TripleCourbe.INCLINE_MAX) { if (TripleCourbe.incline == 0L) TripleCourbe.incline = t } else TripleCourbe.incline = 0L
     val centre = a < TripleCourbe.CENTRE
@@ -59,7 +60,7 @@ internal fun MainActivity.suiviTripleCourbe() {
     val base = TripleCourbe.base(jeu)
     val enPlace = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_0", null)
     // Seulement entre les courbes de base : une règle de gâchette ou du stick droit reste en place
-    if (enPlace != base && enPlace != TripleCourbe.depart(jeu) && enPlace != TripleCourbe.conduite(jeu)) return
+    if (enPlace != base && enPlace != TripleCourbe.depart(jeu) && enPlace != TripleCourbe.conduite(jeu) && enPlace != DoubleLarge.base(jeu)) return
     if (enPlace == TripleCourbe.choisir(base, a) || regleEncoreTenue(0).let { it != null && it != base }) return
     TripleCourbe.demande = t
     demanderStick(0, base, if (centre) "stick gauche au centre : départ" else "stick gauche incliné : conduite")

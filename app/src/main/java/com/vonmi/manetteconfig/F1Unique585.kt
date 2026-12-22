@@ -24,6 +24,7 @@ internal fun MainActivity.lireEtatF1() {
     EtatF1.pluie = p.getBoolean("f1Pluie", false)
     ArretNet.lire { p.getBoolean(it, true) }   // 3.615
     TripleCourbe.lire { p.getBoolean(it, true) }   // 3.619
+    DoubleLarge.lire { p.getBoolean(it, true) }   // 3.628
     PackSimple.lire { p.getBoolean(it, true) }   // 3.626
     TripleCamera.lire { p.getBoolean(it, true) }   // 3.623
     PedalesF1.actif = p.getBoolean(PedalesF1.PREF, true)   // 3.624

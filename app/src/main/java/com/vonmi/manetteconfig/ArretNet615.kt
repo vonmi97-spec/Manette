@@ -40,7 +40,7 @@ internal object ArretNet {
         (if (side == 0) raison.startsWith("tenue de ") || raison.startsWith("relâchement de ") else raison.startsWith("stick droit vers"))
     fun actif(jeu: String, side: Int): Boolean = jeu in (if (side == 0) gauche else camera)
     /** Règle « à fond » de ce stick, ou null si la double courbe est coupée ou pas prévue. */
-    fun regle(jeu: String, side: Int): String? = if (actif(jeu, side)) "$jeu:${if (side == 0) (if (jeu == "fc24" && vif) REGLAGE_VIF else REGLAGE) else if (jeu == "fc24") REGLAGE_GESTE else REGLAGE_CAMERA}" else null
+    fun regle(jeu: String, side: Int): String? = if (actif(jeu, side)) "$jeu:${if (side == 0) (if (DoubleLarge.actif(jeu)) DoubleLarge.arret(jeu).substringAfter(":") else if (jeu == "fc24" && vif) REGLAGE_VIF else REGLAGE) else if (jeu == "fc24") REGLAGE_GESTE else REGLAGE_CAMERA}" else null
 }
 
 internal fun objectifDeBase(jeu: String, side: Int): String = TECHNIQUES_JEUX.first { it.jeu == jeu && it.element == side && it.id == TECHNIQUE_DEFAUT.getValue(jeu to side) }.base
@@ -62,8 +62,8 @@ internal fun reglagesArretNet(): List<ReglageStick> =
 
 internal fun MainActivity.arretNetVues(g: JeuReglage): List<View> = listOf<View>(
     switchRow(if (g.id == "fc24" || g.id == "nba2k26") "🛑 Arrêt net : le joueur lancé s'arrête plus tôt quand tu lâches le stick gauche" else "🛑 Arrêt net : le personnage lancé s'arrête plus tôt quand tu lâches le stick gauche", ArretNet.actif(g.id, 0)) { c -> changerArretNet(g, 0, c) },
-    body("Seulement après 0,4 s de course à fond. Pour ralentir sans t'arrêter, garde le stick au-dessus des trois quarts. Éteint : la courbe d'avant.")
-) + (if (g.id == "fc24" && ArretNet.actif("fc24", 0)) listOf<View>(
+    body("Seulement après ${if (DoubleLarge.actif(g.id)) (if (g.id == "nba2k26") "0,3" else "0,2") else "0,4"} s de course à fond. Pour ralentir sans t'arrêter, garde le stick au-dessus des trois quarts. Éteint : la courbe d'avant.")
+) + (if (g.id == "fc24" && ArretNet.actif("fc24", 0) && !DoubleLarge.actif("fc24")) listOf<View>(
     switchRow("⚡ Arrêt encore plus rapide", ArretNet.vif) { c -> changerArretVif(g, c) },
     body("L'arrêt est vu un peu plus tôt, mais un petit relâchement en pleine course ralentit plus vite. Éteint : l'arrêt net d'avant.")
 ) else emptyList()) + (if (g.id in ArretNet.DROITE) listOf<View>(
