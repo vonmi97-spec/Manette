@@ -40,6 +40,21 @@ internal fun MainActivity.convertirAppris(on: Boolean) {
     reglesFondEcrites.clear(); Oracle.jeuCharge = null
 }
 
+/** 3.604 : Retardement doux. Même courbe pour tous les tirs, mais qui monte moins vite ; copie de la préférence « retardementDoux », lue au démarrage. */
+internal object Retardement { @Volatile var doux = false }
+
+internal fun MainActivity.changerRetardementDoux(on: Boolean) {
+    val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return
+    if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
+    val actif = (0..2).any { jeuReglageActif(g, it) } && retardementActif()
+    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("retardementDoux", on).apply()
+    Retardement.doux = on
+    oublierTramesPretes()
+    noterJournal("Stick droit", "courbe des tirs", if (on) "Retardement doux" else "Retardement", false)
+    if (actif) jeuSurTousProfils(g, true) else { toast(if (on) "Retardement doux : prêt" else "Retardement normal : prêt"); rebuildKeepScroll() }
+}
+
 internal fun MainActivity.changerRetardement(on: Boolean) {
     val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }

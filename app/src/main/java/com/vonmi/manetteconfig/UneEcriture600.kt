@@ -77,7 +77,7 @@ internal fun cleReglageProfil1(k: String): Boolean {
 }
 
 /** Réglages propres à un jeu, hors profil (fonction pure, testée). */
-internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && k == "retardement")
+internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && (k == "retardement" || k == "retardementDoux"))
 
 internal class SauvegardeJeu(val date: String, val reglages: Map<String, Any>, val blocs: Map<String, ByteArray>)
 
@@ -169,7 +169,13 @@ internal fun MainActivity.optionsJeuVues(g: JeuReglage): List<View> {
         v.add(body("Zones mortes : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}."))
     }
     if (g.id == "f1") v.addAll(reglagesF1Vues(g))
-    if (g.id == "nba2k26") v.add(body(TirInfiniPrecis.RESUME))
+    if (g.id == "nba2k26") {
+        v.add(body(TirInfiniPrecis.RESUME))
+        if (retardementActif()) {   // 3.604
+            v.add(switchRow("🪶 Retardement doux : le tir monte moins vite", Retardement.doux) { c -> changerRetardementDoux(c) })
+            v.add(body("Éteint : la courbe Retardement habituelle. Les deux servent pour tous les tirs. Joue quelques matchs avec chacune, entre ton pourcentage, et garde celle qui te réussit."))
+        }
+    }
     val s = prefs.getString(cleSauveJeu(g), null)?.let { lireSauvegardeJeu(it) }
     if (actif) {
         v.add(body(if (s == null) "Pas encore de sauvegarde pour ce jeu." else "Sauvegarde du ${s.date}."))

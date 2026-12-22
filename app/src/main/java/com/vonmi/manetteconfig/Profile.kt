@@ -139,7 +139,7 @@ enum class Curve(val label: String) {
         TIR_ARC_EN_CIEL_PLUS -> tirHybride(x, 14f)
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
-        TIR_RETARDEMENT -> tirRetardement(x)
+        TIR_RETARDEMENT -> if (Retardement.doux) tirRetardementDoux(x) else tirRetardement(x)   // 3.604
         HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)
         HYB_ARC -> hybride(x, QUARTIQUE, CODA, 0.55f, 0.12f)
         HYB_CAMERA -> hybride(x, CODA, GAUSS_CUMULEE, 0.55f, 0.35f)
@@ -183,6 +183,12 @@ enum class Curve(val label: String) {
          * 80–100 % une arrivée (Hermite cubique) qui part avec la pente de la quartique et finit avec une pente de 1,5 au lieu de 4 : plus de finesse au bout.
          */
         /** 3.583 : presque rien jusqu'à 55 %, montée franche jusqu'à 80 %, puis 100 % tenu jusqu'au bord. */
+        /** 3.604 : Retardement doux : même dessin, étalé de 30 à 90 % de course (montée vue par le jeu 41 ms au lieu de 17 sur 419 tirs enregistrés). */
+        fun tirRetardementDoux(x: Float): Float = when {
+            x <= 0.30f -> 0.05f * (x / 0.30f).pow(3f)
+            x >= 0.9f -> 1f
+            else -> { val t = (x - 0.30f) / 0.60f; 0.05f + 0.95f * t * t * (3f - 2f * t) }
+        }
         fun tirRetardement(x: Float): Float = when {
             x <= 0.55f -> 0.05f * (x / 0.55f).pow(3f)
             x >= 0.8f -> 1f

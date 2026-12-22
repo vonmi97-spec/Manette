@@ -1031,3 +1031,19 @@ class Version603Test {
     @Test
     fun lesBlocsDesZonesOntUnNom() { assertEquals("zones de R2", nomBlocEnvoi(0x15, 1)); assertEquals("zones du stick gauche", nomBlocEnvoi(0x11, 0)); assertEquals("courbe du stick droit", nomBlocEnvoi(0x63, 1)) }
 }
+
+class Version604Test {
+    @Test
+    fun retardementDouxMonteMoinsViteEtArriveAFond() {
+        val c = Curve.TIR_RETARDEMENT
+        try {
+            Retardement.doux = false; val net = (0..100).map { c.apply(it / 100f) }
+            Retardement.doux = true; val doux = (0..100).map { c.apply(it / 100f) }
+            assertTrue(doux.zipWithNext().all { (a, b) -> b >= a - 1e-6f }); assertEquals(1f, doux[90], 1e-4f); assertEquals(1f, doux[100], 1e-4f); assertTrue(doux[10] < 0.01f)
+            assertTrue("départ plus tôt", doux[50] > net[50]); assertTrue("moins haut à 78 %", doux[78] < net[78])
+            val p = pointsPlaces(listOf(c), 0); assertTrue(p.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }); assertEquals(100, p.last().second)
+            assertTrue("points fidèles : $p", p.all { (x, y) -> kotlin.math.abs(y - doux[x] * 100) <= 4f })
+        } finally { Retardement.doux = false }
+        assertTrue(cleReglageJeu("retardementDoux", "nba2k26")); assertFalse(cleReglageJeu("retardementDoux", "f1"))
+    }
+}
