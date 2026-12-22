@@ -1420,10 +1420,7 @@ class Version629Test {
     }
 }
 
-class Version630Test {
+class Version631Test {
     @Test
-    fun lIaNeDevinePlusSaufDansNba() {
-        for (g in JEUX_REGLAGE) assertEquals(g.id, g.id == "nba2k26", devinerParDefaut(g.id))
-        assertFalse("aucun jeu actif", devinerParDefaut("aucun"))
-    }
+    fun lIaNeDevinePlusRien() { assertFalse(devinerActif()) }
 }

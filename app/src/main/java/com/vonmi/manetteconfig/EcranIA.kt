@@ -30,18 +30,14 @@ internal fun MainActivity.buildIA() {
     content.addView(actionsSticksCard())
     content.addView(actionsGachettesCard())
     content.addView(card(
-        title("🧠 IA"),
-        *devinerVues().toTypedArray(),
-        *(if (devinerActif()) arrayOf(option("IA réunie : reconnaît le tir et sa direction dès le début du geste", "cerveau"),
-            option("L'IA décide aussi des coups rapides anticipés", "coupParIA"),
-            option("Mode actif : décide plus souvent (coupé : plus prudent)", "tirTotActif")) else emptyArray<View>()),
+        title("🧊 IA figée"),
         option("IA figée : écrit le réglage appris dans la manette après 2 min sans jouer", "iaFigee"),
         bouton("🧊 Figer l'IA dans la manette maintenant") {
             if (!scuf.ready) toast("Connecte d'abord la manette")
             else if (modePrudent() || !iaFigeeAutorisee()) toast("IA figée coupée : allume-la et coupe le mode prudent")
             else { figerIa("à la demande"); toast("IA figée envoyée à la manette") }
         },
-        etatRepliable("etat_ia", texteCerveau(), texteIaFigee(), texteLiaisonIA())
+        etatRepliable("etat_ia", texteIaFigee())
     ))
     content.addView(card(
         title("🏀 Tir maintenu"),

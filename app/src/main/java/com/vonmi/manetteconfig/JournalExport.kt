@@ -69,8 +69,9 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("\n--- Coup d'avance (enchaînements) ---\n").append(texteCoupDAvance()).append('\n')   // 3.535
     sb.append("\n").append(texteEnregistrementActuel()).append('\n')   // 3.540
     // 3.566 : ces bilans n'étaient affichés qu'à l'écran
-    sb.append("\n--- IA ---\n").append(texteCerveau()).append('\n').append(texteTirTot()).append('\n').append(texteIaFigee()).append('\n')
-    sb.append(texteLiaisonIA()).append('\n').append(texteCorrection()).append('\n').append(texteTirPrioritaire()).append('\n').append(texteGachettes572()).append('\n')
+    sb.append("\n--- IA ---\n").append(TempsBascule.texte()).append("\nTirs reconnus juste après un dribble : ${ApresDribble.tirs}\n").append(texteFeinte()).append('\n').append(texteIaFigee())   // 3.631
+        .append('\n')
+    sb.append(texteCorrection()).append('\n').append(texteTirPrioritaire()).append('\n').append(texteGachettes572()).append('\n')
     sb.append("\n--- Coach de tir ---\n").append(texteCoach()).append('\n')
     sb.append("\n--- Évolution du pack ---\n").append(texteEvolution()).append('\n').append(texteMatchs()).append('\n')   // 3.547
     sb.append("\n--- Bilan de session (propositions : rien n'est appliqué) ---\n").append(texteBilans()).append('\n')   // 3.539
