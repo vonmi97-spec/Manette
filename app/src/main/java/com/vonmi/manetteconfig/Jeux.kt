@@ -1669,7 +1669,7 @@ internal fun vivaciteCourbe(c: Curve): Double = (1..9).map { c.apply(it / 10f).t
 /** Courbes utilisables par classe, avec une marge entre les classes : précis (≤ 0,38, de la plus fine), équilibré (0,40 à 0,58), vif (≥ 0,62, de la plus vive). */
 internal val COURBES_PAR_CLASSE: Map<String, List<Curve>> by lazy {
     // 3.462 : jamais les courbes de base de la manette (Linéaire à Par paliers), seulement les courbes créées pour l'appli
-    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 && it !in COURBES_HYBRIDES && it != Curve.TIR_ULTRA_PRECIS && it != Curve.TIR_RETARDEMENT }
+    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 && it !in COURBES_HYBRIDES && it != Curve.TIR_ULTRA_PRECIS && it != Curve.TIR_RETARDEMENT && it != Curve.TIR_RETARDEMENT_NET }
     mapOf(
         "precis" to utiles.filter { vivaciteCourbe(it) <= 0.38 }.sortedBy { vivaciteCourbe(it) },
         "equilibre" to utiles.filter { vivaciteCourbe(it) in 0.40..0.58 }.sortedBy { kotlin.math.abs(vivaciteCourbe(it) - 0.5) },

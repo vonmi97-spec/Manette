@@ -1058,7 +1058,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 internal fun MainActivity.demanderStick(side: Int, id: String, raison: String) {
     if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id)) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
     if (!compterRegle(raison)) return
-    fileAuto.ajouter(DemandeAuto(true, side, id, raison))
+    fileAuto.ajouter(DemandeAuto(true, side, if (side == 1) regleSelonR2(id) else id, raison))   // 3.605
     appliquerVoulues()
 }
 

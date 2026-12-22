@@ -41,7 +41,44 @@ internal fun MainActivity.convertirAppris(on: Boolean) {
 }
 
 /** 3.604 : Retardement doux. Même courbe pour tous les tirs, mais qui monte moins vite ; copie de la préférence « retardementDoux », lue au démarrage. */
-internal object Retardement { @Volatile var doux = false }
+internal object Retardement { @Volatile var doux = false; @Volatile var melange = true }
+
+/*
+ * 3.605 : les deux courbes dans le même match : Retardement doux pour tirer (profil 1, et cache de L2), Retardement net pour les finitions avec R2 tenue
+ * (cache de R2). Les règles du pack ne changent pas : au moment de demander un tir, « __ret » devient « __net » si R2 est tenue.
+ * Pendant un tir, c'est la gâchette tenue au départ du geste qui compte : lâcher ou prendre R2 en plein tir ne change rien.
+ */
+internal const val SUFFIXE_NET = "__net"
+
+/** Règle à écrire selon R2 (fonction pure, testée). */
+internal fun regleMelange(regle: String, melange: Boolean, r2: Boolean): String =
+    if (melange && r2 && regle.endsWith(SUFFIXE_RETARDEMENT)) regle.removeSuffix(SUFFIXE_RETARDEMENT) + SUFFIXE_NET else regle
+
+internal fun MainActivity.melangeTirs(): Boolean = Retardement.doux && Retardement.melange && retardementActif()
+
+/** Vrai pendant un geste du stick droit dans NBA 2K26 (le même seuil que le choix du poste). */
+internal fun MainActivity.tirEnCours2k(): Boolean = kotlin.math.hypot(stickX[1], stickY[1]) >= 0.3f && jeuAnticipation().startsWith("nba2k26")
+
+internal fun MainActivity.regleSelonR2(regle: String): String =
+    if (!regle.endsWith(SUFFIXE_RETARDEMENT) || !melangeTirs()) regle
+    else regleMelange(regle, true, if (kotlin.math.hypot(stickX[1], stickY[1]) >= 0.3f) (Finition.poste and 1) == 1 else gachetteTenue[1])
+
+/** Version nette d'un tir Retardement ; mélange coupé : la version ordinaire. */
+internal val REGLAGES_NETS: Map<String, ReglageStick> by lazy { TirInfiniPrecis.TECHNIQUES.associate { (id, nom) ->
+    "$id$SUFFIXE_NET" to ReglageStick("nba2k26", 1, "$id$SUFFIXE_NET", "$nom : courbe Retardement net", "precis", ajuste = 10,
+        regles = List(3) { "nba2k26:$id$SUFFIXE_NET" }, formes = listOf(Curve.TIR_RETARDEMENT_NET), explicite = true, forme = TirInfiniPrecis.FORME) } }
+
+internal fun MainActivity.changerMelange(on: Boolean) {
+    val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return
+    if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
+    val actif = (0..2).any { jeuReglageActif(g, it) } && retardementActif()
+    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("retardementMelange", on).apply()
+    Retardement.melange = on
+    oublierTramesPretes()
+    noterJournal("Stick droit", "courbe des tirs", if (on) "Retardement doux, et net avec R2 tenue" else "Retardement doux partout", false)
+    if (actif) jeuSurTousProfils(g, true) else rebuildKeepScroll()
+}
 
 internal fun MainActivity.changerRetardementDoux(on: Boolean) {
     val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return

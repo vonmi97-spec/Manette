@@ -14,7 +14,7 @@ internal const val DRIBBLE_RETOUR_MS = 1000L
 internal fun regleDribble(regle: String?): Boolean = regle?.startsWith("nba2k26:nba_") == true
 
 /** Même courbe de tir : la même règle, ou deux tirs avec Retardement (fonction pure, testée). */
-internal fun memeCourbeTir(a: String?, b: String?): Boolean = a != null && b != null && (a == b || (a.endsWith(SUFFIXE_RETARDEMENT) && b.endsWith(SUFFIXE_RETARDEMENT)))
+internal fun memeCourbeTir(a: String?, b: String?): Boolean = a != null && b != null && (a == b || (a.endsWith(SUFFIXE_RETARDEMENT) && b.endsWith(SUFFIXE_RETARDEMENT)) || (a.endsWith(SUFFIXE_NET) && b.endsWith(SUFFIXE_NET)))
 
 internal object ApresDribble { var tirs = 0 }
 

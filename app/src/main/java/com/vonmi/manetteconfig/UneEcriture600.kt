@@ -77,7 +77,7 @@ internal fun cleReglageProfil1(k: String): Boolean {
 }
 
 /** Réglages propres à un jeu, hors profil (fonction pure, testée). */
-internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && (k == "retardement" || k == "retardementDoux"))
+internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && (k == "retardement" || k == "retardementDoux" || k == "retardementMelange"))
 
 internal class SauvegardeJeu(val date: String, val reglages: Map<String, Any>, val blocs: Map<String, ByteArray>)
 
@@ -173,7 +173,8 @@ internal fun MainActivity.optionsJeuVues(g: JeuReglage): List<View> {
         v.add(body(TirInfiniPrecis.RESUME))
         if (retardementActif()) {   // 3.604
             v.add(switchRow("🪶 Retardement doux : le tir monte moins vite", Retardement.doux) { c -> changerRetardementDoux(c) })
-            v.add(body("Éteint : la courbe Retardement habituelle. Les deux servent pour tous les tirs. Joue quelques matchs avec chacune, entre ton pourcentage, et garde celle qui te réussit."))
+            if (Retardement.doux) v.add(switchRow("🔀 Les deux courbes : doux pour tirer, normal avec R2", Retardement.melange) { c -> changerMelange(c) })   // 3.605
+            v.add(body("Doux éteint : la courbe Retardement habituelle pour tous les tirs. Avec « Les deux courbes », le profil 1 et le cache de L2 portent le doux, le cache de R2 porte le normal ; rien ne change pendant un tir."))
         }
     }
     val s = prefs.getString(cleSauveJeu(g), null)?.let { lireSauvegardeJeu(it) }

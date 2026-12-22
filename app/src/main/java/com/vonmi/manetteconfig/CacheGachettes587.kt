@@ -27,13 +27,13 @@ internal fun MainActivity.cacheGachettesActive(): Boolean = getSharedPreferences
 internal fun jeuACacheGachettes(jeuPack: String): Boolean = jeuPack.substringBefore(".") in JEUX_CACHE_GACHETTES
 
 /** Vrai si le jeu en cours met L2 et R2 en cache (interrupteur allumé, pas de mode prudent). */
-internal fun MainActivity.cacheGachettesJeu(): Boolean = cacheGachettesActive() && miroirAutorise() && jeuACacheGachettes(jeuAnticipation())
+internal fun MainActivity.cacheGachettesJeu(): Boolean = cacheGachettesActive() && miroirAutorise() && jeuAnticipation().let { jeuACacheGachettes(it) || (it.startsWith("nba2k26") && melangeTirs()) }   // 3.605 : NBA 2K26 avec les deux courbes
 
 /** Les réglages que cette gâchette tenue demande : (stick ou gâchette, côté, règle) (fonction pure, testée). */
 internal fun reglesTenueDe(lire: (String) -> String?, pr: Int, s: Int): List<Triple<Boolean, Int, String>> =
     (0..1).mapNotNull { st -> lire("sTient_${pr}_${s}_$st")?.let { Triple(true, st, it) } } + listOfNotNull(lire("tient_${pr}_$s")?.let { Triple(false, 1 - s, it) })
 
-private fun MainActivity.reglesCache(src: Int, s: Int) = getSharedPreferences("etat", Context.MODE_PRIVATE).let { p -> reglesTenueDe({ k -> p.getString(k, null) }, src, s) }
+private fun MainActivity.reglesCache(src: Int, s: Int) = getSharedPreferences("etat", Context.MODE_PRIVATE).let { p -> reglesTenueDe({ k -> p.getString(k, null) }, src, s).map { (st, side, v) -> if (st && side == 1 && s == 1) Triple(st, side, regleMelange(v, melangeTirs(), true)) else Triple(st, side, v) } }
 
 private fun MainActivity.suffixeRegle(stick: Boolean, side: Int, v: String): String = if (stick) (if (side == 1) suffixeBord(v) else "") else suffixeGachette(side, v)
 
@@ -69,6 +69,7 @@ internal fun MainActivity.basculerGachette(s: Int): Boolean {
         miroirActif() -> "déjà sur un autre profil"
         gachetteTenue[1 - s] -> "autre gâchette tenue"
         coupEnCours() || coupActif[1] -> "coup rapide en cours"
+        tirEnCours2k() -> "tir en cours"   // 3.605
         signatureCacheG(m, scufProfile) != m.coup -> "règles changées"
         !miroirAJour(m) -> "profil pas à jour"
         else -> null
@@ -81,6 +82,8 @@ internal fun MainActivity.basculerGachette(s: Int): Boolean {
 internal fun MainActivity.gachetteCacheLachee(s: Int) {
     val m = cachesG[s]
     if (!m.actif) return
+    // 3.605 : gâchette lâchée en plein tir : le retour attend la fin du geste
+    if (tirEnCours2k()) { val d = m.depuis; main.postDelayed({ if (m.actif && m.depuis == d) gachetteCacheLachee(s) }, 30L); return }
     if (!reglesTenueEnvoyees[s]) StatsCacheG.courts++
     retourMiroir("gâchette lâchée", m)
 }
@@ -89,7 +92,7 @@ internal fun MainActivity.gachetteCacheLachee(s: Int) {
 internal fun MainActivity.retourApresEcriture(s: Int, depuis: Long = cachesG[s].depuis) {
     val m = cachesG[s]
     if (!m.actif || m.depuis != depuis) return
-    if (fileAuto.estVide() && !calculEnAttente && scuf.inactif()) {
+    if (!tirEnCours2k() && fileAuto.estVide() && !calculEnAttente && scuf.inactif()) {
         StatsCacheG.retours++; StatsCacheG.ecritMs += System.currentTimeMillis() - depuis
         retourMiroir("gâchette : réglages écrits", m); return
     }

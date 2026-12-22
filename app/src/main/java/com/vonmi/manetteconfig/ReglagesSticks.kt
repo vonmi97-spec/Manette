@@ -71,6 +71,8 @@ internal fun MainActivity.capUltra(jeu: String, side: Int, type: String) =
  * Réglage de stick par identifiant : celui de la liste, ou « cap » = le préréglage du jeu adapté au type de capuchon choisi pour ce stick (null tant que le type n'est pas choisi).
  */
 internal fun MainActivity.reglageDe(jeuId: String, side: Int, reglageId: String): ReglageStick? {
+    // 3.605 : tir net avec R2 ; si le mélange est coupé, la courbe ordinaire
+    if (jeuId == "nba2k26" && side == 1 && reglageId.endsWith(SUFFIXE_NET)) return if (melangeTirs()) REGLAGES_NETS[reglageId] else reglageDe(jeuId, side, reglageId.removeSuffix(SUFFIXE_NET) + SUFFIXE_RETARDEMENT)
     REGLAGES_STICKS.firstOrNull { it.jeu == jeuId && it.side == side && it.id == reglageId }?.let { return it }
     if (reglageId != "cap") return null
     val type = capuchonType(scufProfile, side) ?: return null

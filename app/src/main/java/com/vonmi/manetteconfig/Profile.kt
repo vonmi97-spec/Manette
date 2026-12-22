@@ -97,7 +97,9 @@ enum class Curve(val label: String) {
     HYB_G_FOND("Plein Gaz — gâchette à fond (Xbox instant → racine cubique)"),
     HYB_G_PLUIE("Piste Mouillée — accélérateur sous la pluie (quartique → Enhanced +)"),
     // 3.583 : ajoutée à la fin (les numéros enregistrés ne bougent pas)
-    TIR_RETARDEMENT("Retardement — tir 2K26 : départ net, 100 % dès 80 % de course, relâchement vu plus tard");
+    TIR_RETARDEMENT("Retardement — tir 2K26 : départ net, 100 % dès 80 % de course, relâchement vu plus tard"),
+    // 3.605 : toujours la version nette, pour les finitions avec R2 quand les tirs sont en Retardement doux
+    TIR_RETARDEMENT_NET("Retardement net — tir 2K26 : finitions avec R2 tenue");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -139,6 +141,7 @@ enum class Curve(val label: String) {
         TIR_ARC_EN_CIEL_PLUS -> tirHybride(x, 14f)
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
+        TIR_RETARDEMENT_NET -> tirRetardement(x)
         TIR_RETARDEMENT -> if (Retardement.doux) tirRetardementDoux(x) else tirRetardement(x)   // 3.604
         HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)
         HYB_ARC -> hybride(x, QUARTIQUE, CODA, 0.55f, 0.12f)

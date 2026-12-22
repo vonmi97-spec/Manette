@@ -1047,3 +1047,23 @@ class Version604Test {
         assertTrue(cleReglageJeu("retardementDoux", "nba2k26")); assertFalse(cleReglageJeu("retardementDoux", "f1"))
     }
 }
+
+class Version605Test {
+    @Test
+    fun avecR2LeTirDevientNetEtRienDAutreNeChange() {
+        assertEquals("nba2k26:tir_dunk__net", regleMelange("nba2k26:tir_dunk__ret", true, true))
+        for ((m, r2) in listOf(false to true, true to false, false to false)) assertEquals("nba2k26:tir_dunk__ret", regleMelange("nba2k26:tir_dunk__ret", m, r2))
+        for (x in listOf("nba2k26:nba_renverse", "nba2k26:tir_dunk__fin", "fc24:geste_roulette")) assertEquals(x, regleMelange(x, true, true))
+        assertTrue(memeCourbeTir("nba2k26:tir_dunk__net", "nba2k26:tir_layup__net")); assertFalse(memeCourbeTir("nba2k26:tir_dunk__net", "nba2k26:tir_dunk__ret"))
+    }
+
+    @Test
+    fun chaqueTirRetardementASaVersionNette() {
+        assertEquals(reglagesRetardement().map { it.id.removeSuffix("__ret") + "__net" }.toSet(), REGLAGES_NETS.keys)
+        try {
+            Retardement.doux = true
+            val doux = pointsPlaces(listOf(Curve.TIR_RETARDEMENT), 0); val net = pointsPlaces(listOf(Curve.TIR_RETARDEMENT_NET), 0); assertFalse(doux == net)
+            Retardement.doux = false; assertEquals(net, pointsPlaces(listOf(Curve.TIR_RETARDEMENT), 0))
+        } finally { Retardement.doux = false }
+    }
+}
