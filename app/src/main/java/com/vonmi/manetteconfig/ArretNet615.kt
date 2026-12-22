@@ -40,7 +40,7 @@ internal object ArretNet {
         (if (side == 0) raison.startsWith("tenue de ") || raison.startsWith("relâchement de ") else raison.startsWith("stick droit vers"))
     fun actif(jeu: String, side: Int): Boolean = jeu in (if (side == 0) gauche else camera)
     /** Règle « à fond » de ce stick, ou null si la double courbe est coupée ou pas prévue. */
-    fun regle(jeu: String, side: Int): String? = if (actif(jeu, side)) "$jeu:${if (side == 0) (if (DoubleLarge.actif(jeu)) DoubleLarge.arret(jeu).substringAfter(":") else if (jeu == "fc24" && vif) REGLAGE_VIF else REGLAGE) else if (jeu == "fc24") REGLAGE_GESTE else REGLAGE_CAMERA}" else null
+    fun regle(jeu: String, side: Int): String? = if (actif(jeu, side)) "$jeu:${if (side == 0) (if (DoubleLarge.actif(jeu)) DoubleLarge.arret(jeu).substringAfter(":") else if (jeu == "fc24" && vif) REGLAGE_VIF else REGLAGE) else if (jeu == "fc24") (if (GesteImmediat.actif(jeu)) GesteImmediat.regle(jeu).substringAfter(":") else REGLAGE_GESTE) else REGLAGE_CAMERA}" else null
 }
 
 internal fun objectifDeBase(jeu: String, side: Int): String = TECHNIQUES_JEUX.first { it.jeu == jeu && it.element == side && it.id == TECHNIQUE_DEFAUT.getValue(jeu to side) }.base

@@ -11,8 +11,8 @@ android {
         applicationId = "com.vonmi.manetteconfig"
         minSdk = 26
         targetSdk = 34
-        versionCode = 667
-        versionName = "3.628"
+        versionCode = 668
+        versionName = "3.629"
     }
 
     // Clé fixe : chaque nouvelle version s'installe par-dessus la précédente

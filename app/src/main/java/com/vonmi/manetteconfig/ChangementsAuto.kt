@@ -948,9 +948,15 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
     val maintenant = System.currentTimeMillis()
     val f1 = JEUX_REGLAGE.firstOrNull { it.id == "f1" }?.let { jeuReglageActif(it, pr) } == true
     val jeuDouble = jeuAnticipation().substringBefore(".").takeIf { DoubleLarge.actif(it) && ArretNet.actif(it, 0) }   // 3.628
+    val immediatActif = jeuAnticipation().substringBefore(".").let { GesteImmediat.actif(it) && ArretNet.actif(it, 1) }   // 3.629
     for (s in 0..1) {
         val nom = if (s == 0) "gauche" else "droit"
         val a = amplitude[s]
+        val imm = s == 1 && immediatActif
+        if (imm) {
+            if (a > GesteImmediat.SEUIL) { if (GesteImmediat.depuis == 0L) GesteImmediat.depuis = maintenant } else GesteImmediat.depuis = 0L
+            if (a >= DoubleLarge.CENTRE && a < TripleCourbe.INCLINE_MAX) { if (GesteImmediat.incline == 0L) GesteImmediat.incline = maintenant } else GesteImmediat.incline = 0L
+        }
         val dbl = s == 0 && jeuDouble != null
         if (dbl) {
             if (a > DoubleLarge.SEUIL) { if (DoubleLarge.depuis == 0L) DoubleLarge.depuis = maintenant } else DoubleLarge.depuis = 0L
@@ -961,10 +967,10 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         if (a > 0.95f) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else { if (s == 1 && fondDepuis[s] != 0L) { sejourHautMs = maintenant - fondDepuis[s]; sejourHautA = maintenant }; fondDepuis[s] = 0L }
         // 3.545 : le réseau peut reconnaître un tir maintenu avant le délai appris
         val parReseau = s == 1 && fondDepuis[s] != 0L && maintenant - fondDepuis[s] < delaiFond() && tirTotDecide()
-        val tenuAssez = if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()) || parReseau)
+        val tenuAssez = if (imm) GesteImmediat.poser(GesteImmediat.depuis, maintenant) || parReseau else if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()) || parReseau)
             else if (dbl) DoubleLarge.poser(jeuDouble!!, DoubleLarge.depuis, maintenant) else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
         if (s == 1 && !stickAFond[1] && a > 0.95f && tenuAssez && dribbleEnPlace()) finirDribblePourTir()   // 3.598
-        if (!stickAFond[s] && a > (if (dbl) DoubleLarge.SEUIL else 0.95f) && tenuAssez && !(s == 1 && coupEnCours())) {
+        if (!stickAFond[s] && a > (if (dbl) DoubleLarge.SEUIL else if (imm) GesteImmediat.SEUIL else 0.95f) && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic
@@ -983,7 +989,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             }
         }
         if (a < FOND_SORTIE) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
-        if (stickAFond[s] && (if (dbl) DoubleLarge.rendre(a, DoubleLarge.incline, maintenant) else sortieFond(a, sousFondDepuis[s], maintenant) || a < 0.2f)) {   // 3.532 : stick revenu au centre : sortie tout de suite
+        if (stickAFond[s] && (if (dbl) DoubleLarge.rendre(a, DoubleLarge.incline, maintenant) else if (imm) DoubleLarge.rendre(a, GesteImmediat.incline, maintenant) else sortieFond(a, sousFondDepuis[s], maintenant) || a < 0.2f)) {   // 3.532 : stick revenu au centre : sortie tout de suite
             stickAFond[s] = false
             if (s == 1) noterFondFin(a)   // 3.527 : diagnostic
             val fondM = if (s == 1) miroirFondActif() else null

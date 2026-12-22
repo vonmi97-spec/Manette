@@ -1128,8 +1128,8 @@ class Version614Test {
 }
 
 class Version615Test {
-    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
-    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+    @org.junit.Before fun sansDoubleLarge() { DoubleLarge.lire { false }; GesteImmediat.lire { false } }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() { DoubleLarge.lire { true }; GesteImmediat.lire { true } }
 
     @Test
     fun lArretNetTientLaCourseEtRetombeVersLaMoitie() {
@@ -1148,8 +1148,8 @@ class Version615Test {
 }
 
 class Version616Test {
-    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
-    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+    @org.junit.Before fun sansDoubleLarge() { DoubleLarge.lire { false }; GesteImmediat.lire { false } }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() { DoubleLarge.lire { true }; GesteImmediat.lire { true } }
 
     @Test
     fun doubleCourbeDesSticksDansLesJeuxDAventure() {
@@ -1163,8 +1163,8 @@ class Version616Test {
 }
 
 class Version617Test {
-    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
-    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+    @org.junit.Before fun sansDoubleLarge() { DoubleLarge.lire { false }; GesteImmediat.lire { false } }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() { DoubleLarge.lire { true }; GesteImmediat.lire { true } }
 
     @Test
     fun aFondLesGachettesNeFontPlusPartirLArretNet() {
@@ -1192,8 +1192,8 @@ class Version618Test {
 }
 
 class Version619Test {
-    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
-    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+    @org.junit.Before fun sansDoubleLarge() { DoubleLarge.lire { false }; GesteImmediat.lire { false } }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() { DoubleLarge.lire { true }; GesteImmediat.lire { true } }
 
     @Test
     fun laTripleCourbePartTotEtSeDose() {
@@ -1234,8 +1234,8 @@ class Version620Test {
 }
 
 class Version621Test {
-    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
-    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+    @org.junit.Before fun sansDoubleLarge() { DoubleLarge.lire { false }; GesteImmediat.lire { false } }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() { DoubleLarge.lire { true }; GesteImmediat.lire { true } }
 
     @Test
     fun laTripleCourbeDesJeuxDAventure() {
@@ -1255,8 +1255,8 @@ class Version621Test {
 }
 
 class Version622Test {
-    @org.junit.Before fun sansDoubleLarge() = DoubleLarge.lire { false }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
-    @org.junit.After fun remettreDoubleLarge() = DoubleLarge.lire { true }
+    @org.junit.Before fun sansDoubleLarge() { DoubleLarge.lire { false }; GesteImmediat.lire { false } }   // 3.628 : ces règles servent quand la double courbe élargie est coupée
+    @org.junit.After fun remettreDoubleLarge() { DoubleLarge.lire { true }; GesteImmediat.lire { true } }
 
     @Test
     fun lArretRapideDeFc24CoupePlusTot() {
@@ -1406,5 +1406,16 @@ class Version628Test {
     fun lArretEstPoseViteEtGardeJusquAuCentre() {
         assertFalse(DoubleLarge.poser("fc24", 1000L, 1199L)); assertTrue(DoubleLarge.poser("fc24", 1000L, 1200L)); assertFalse(DoubleLarge.poser("nba2k26", 1000L, 1299L)); assertTrue(DoubleLarge.poser("nba2k26", 1000L, 1300L)); assertFalse(DoubleLarge.poser("fc24", 0L, 9000L))
         assertFalse("petit relâchement", DoubleLarge.rendre(0.6f, 1000L, 1300L)); assertTrue("incliné longtemps", DoubleLarge.rendre(0.6f, 1000L, 1400L)); assertFalse(DoubleLarge.rendre(0.15f, 1000L, 1100L)); assertTrue(DoubleLarge.rendre(0.09f, 0L, 1100L)); assertFalse(DoubleLarge.rendre(0.95f, 0L, 9000L))
+    }
+}
+
+class Version629Test {
+    @Test
+    fun leGesteTenuEstVuLacheDesLeDepartDuBord() {
+        val r = reglagesGesteImmediat().single(); val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
+        for (x in listOf(90, 95, 100)) assertTrue("$x $p", interpoler(p, x) >= 95f); assertTrue("$p", interpoler(p, 78) <= 36f); assertTrue("$p", interpoler(p, 50) <= 12f)
+        assertEquals("fc24:${r.id}", ArretNet.regle("fc24", 1)); assertEquals("cp2077:tq_cameranette", ArretNet.regle("cp2077", 1)); assertNull("les tirs de 2K26 ne changent pas", ArretNet.regle("nba2k26", 1))
+        try { GesteImmediat.lire { false }; assertEquals("fc24:tq_gestenet", ArretNet.regle("fc24", 1)) } finally { GesteImmediat.lire { true } }
+        assertFalse(GesteImmediat.poser(1000L, 1099L)); assertTrue(GesteImmediat.poser(1000L, 1100L)); assertFalse(GesteImmediat.poser(0L, 5000L)); assertTrue(cleReglageJeu("gesteImmediat_fc24", "fc24"))
     }
 }

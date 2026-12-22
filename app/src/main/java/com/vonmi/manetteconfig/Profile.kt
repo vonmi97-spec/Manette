@@ -122,7 +122,9 @@ enum class Curve(val label: String) {
     ACCEL_PLUIE("Accélérateur Pluie — F1 mouillée : puissance très progressive"),
     // 3.628
     LARGE("Large — stick gauche : départ immédiat, vitesse facile à doser, pleine vitesse au bord"),
-    ARRET_LARGE("Arrêt Large — stick gauche lancé à fond : coupe entre 50 et 70 % de course");
+    ARRET_LARGE("Arrêt Large — stick gauche lancé à fond : coupe entre 50 et 70 % de course"),
+    // 3.629
+    LACHER_IMMEDIAT("Lâcher Immédiat — stick droit tenu à fond : vu lâché dès que le pouce quitte le bord");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -178,6 +180,7 @@ enum class Curve(val label: String) {
         FREIN_PLUIE -> PLUIE_FREIN.y(x)
         ACCEL_PLUIE -> PLUIE_ACCEL.y(x)
         LARGE -> COURBE_LARGE.y(x)
+        LACHER_IMMEDIAT -> lacherImmediat(x)
         ARRET_LARGE -> arretNet(x, 0.50f, 0.70f)
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
