@@ -82,6 +82,16 @@ private var voixPrete = false
 internal fun fermerVoix() { try { voix?.shutdown() } catch (_: Throwable) { }; voix = null; voixPrete = false }
 internal fun MainActivity.voixF1Active() = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("voixF1", true)
 
+/** Le guetteur : phrase courte, tout de suite, dans l'oreille du bon côté ; elle coupe l'ingénieur. */
+internal fun MainActivity.crier(t: String, essai: Boolean = false) {
+    if (!essai && !EcouteF1.guette) return
+    val v = voix; if (v == null || !voixPrete) { if (v == null) direF1(t, essai = true); return }
+    v.speak(t, TextToSpeech.QUEUE_FLUSH, android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_PAN, Guetteur.oreille(t)) }, "guetteur")
+}
+
+/** Prépare la voix sans rien dire : le premier « à gauche » ne doit pas attendre. */
+internal fun MainActivity.preparerVoix() { if (voix == null && (EcouteF1.guette || voixF1Active())) direF1("", essai = true) }
+
 /** Dit une phrase ; la première fois, la voix du téléphone se prépare d'abord. */
 internal fun MainActivity.direF1(t: String, essai: Boolean = false) {
     if (!essai) { if (!voixF1Active()) return; noterJournal("Ingénieur", "dit", t, false) }
@@ -99,6 +109,10 @@ internal fun MainActivity.vuesIngenieur() {
         switchRow("Il dit aussi ma position et les drapeaux bleus", tout) { c -> p.edit().putBoolean("voixF1Tout", c).apply(); EcouteF1.ingenieur.bavard = c },
         body("Il lui faut au moins deux tours propres pour donner ses premiers conseils. Il parle avant l'endroit, jamais pendant un freinage."),
         button("Essayer la voix") { direF1("Ici ton ingénieur. Dans 200 mètres, freine un peu plus tard.", essai = true) }))
+    content.addView(card(title("👂 Guetteur"), switchRow("Il me dit qui est à côté de moi", EcouteF1.guette) { c -> p.edit().putBoolean("guetteurF1", c).apply(); EcouteF1.guette = c },
+        body("« À gauche », « à droite », « des deux côtés », « libre ». Avec un casque ou des écouteurs sur le téléphone, la voix vient du bon côté. Il se tait contre la montre et au stand."),
+        twoButtons("Essayer à gauche", { crier(Guetteur.GAUCHE, essai = true) }, "Essayer à droite", { crier(Guetteur.DROITE, essai = true) }),
+        switchRow("Inverser gauche et droite, s'il se trompe de côté", EcouteF1.guetteur.inverse) { c -> p.edit().putBoolean("guetteurInverse", c).apply(); EcouteF1.guetteur.inverse = c }))
     content.addView(card(title("📟 Tableau de bord"), body("Pose le téléphone derrière ta manette : rapport, vitesse, écart avec ton meilleur tour, pneus. Touche l'écran pour en sortir."),
         twoButtons("Ouvrir", { ouvrirTableauF1(false) }, "Démonstration", { ouvrirTableauF1(true) })))
 }
@@ -110,7 +124,7 @@ internal fun MainActivity.ouvrirTableauF1(demo: Boolean) {
 }
 
 /** Ce que montre le tableau de bord à un instant. */
-internal class InstantF1(val rapport: String, val vitesse: Int, val voyants: Int, val ecart: Int?, val temps: Long, val tour: Int, val position: Int, val usure: FloatArray, val frein: Float, val accel: Float, val drs: Boolean, val bloque: Boolean, val vivant: Boolean)
+internal class InstantF1(val rapport: String, val vitesse: Int, val voyants: Int, val ecart: Int?, val temps: Long, val tour: Int, val position: Int, val usure: FloatArray, val frein: Float, val accel: Float, val drs: Boolean, val bloque: Boolean, val vivant: Boolean, val gauche: Boolean = false, val droite: Boolean = false)
 internal fun rapportDit(r: Int) = when { r < 0 -> "R"; r == 0 -> "N"; else -> "$r" }
 internal fun chronoDit(ms: Long) = "%d:%02d.%d".format(Locale.US, ms / 60000, ms % 60000 / 1000, ms % 1000 / 100)
 
@@ -119,8 +133,8 @@ internal class TableauF1(c: Context, private val demo: Boolean) : View(c) {
     private fun instant(): InstantF1 {
         val t = System.currentTimeMillis()
         if (demo) { val x = (t - debut) / 1000.0; val k = (x % 8) / 8; val fr = k > 0.8; val v = if (fr) 310 - ((k - 0.8) * 1000).toInt() else 110 + (k * 250).toInt(); val g = (v / 42 + 1).coerceIn(1, 8)
-            return InstantF1("$g", v, if (fr) 0 else ((v % 42) * 100 / 42), (Math.sin(x / 5) * 400).toInt(), t - debut, 3, 4, floatArrayOf(22f, 25f, 48f, 55f), if (fr) 0.8f else 0f, if (fr) 0f else 1f, k in 0.4..0.7, k in 0.82..0.86, true) }
-        return synchronized(EcouteF1) { val e = EcouteF1.etude; InstantF1(rapportDit(e.rapport), e.vitesse, e.voyants, e.ecart(), e.tempsTour, e.numeroTour, e.position, e.usure.copyOf(), e.frein, e.accel, e.drs, t - e.bloqueA < 700L, t - EcouteF1.dernier < 2000L) }
+            return InstantF1("$g", v, if (fr) 0 else ((v % 42) * 100 / 42), (Math.sin(x / 5) * 400).toInt(), t - debut, 3, 4, floatArrayOf(22f, 25f, 48f, 55f), if (fr) 0.8f else 0f, if (fr) 0f else 1f, k in 0.4..0.7, k in 0.82..0.86, true, k in 0.1..0.3, k in 0.2..0.45) }
+        return synchronized(EcouteF1) { val e = EcouteF1.etude; InstantF1(rapportDit(e.rapport), e.vitesse, e.voyants, e.ecart(), e.tempsTour, e.numeroTour, e.position, e.usure.copyOf(), e.frein, e.accel, e.drs, t - e.bloqueA < 700L, t - EcouteF1.dernier < 2000L, EcouteF1.guetteur.gauche, EcouteF1.guetteur.droite) }
     }
     private fun ecrire(c: Canvas, s: String, x: Float, y: Float, taille: Float, couleur: Int, a: Paint.Align = Paint.Align.CENTER) { p.color = couleur; p.textSize = taille; p.textAlign = a; p.style = Paint.Style.FILL; c.drawText(s, x, y, p) }
     private fun bloc(c: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, couleur: Int) { p.color = couleur; p.style = Paint.Style.FILL; r.set(x0, y0, x1, y1); c.drawRoundRect(r, 10f, 10f, p) }
@@ -128,6 +142,8 @@ internal class TableauF1(c: Context, private val demo: Boolean) : View(c) {
     override fun onDraw(c: Canvas) {
         val i = instant(); val l = width.toFloat(); val h = height.toFloat(); val u = minOf(l, h); c.drawColor(if (i.bloque) 0xFF5A0010.toInt() else 0xFF000000.toInt())
         val gris = 0xFF9A9CA3.toInt(); val vert = 0xFF1EE05A.toInt(); val rouge = 0xFFFF4040.toInt(); val blanc = 0xFFFFFFFF.toInt()
+        // Guetteur : le bord de l'écran s'allume du côté de la voiture
+        if (i.gauche) bloc(c, 0f, 0f, l * 0.035f, h, 0xFFFF8A1F.toInt()); if (i.droite) bloc(c, l * 0.965f, 0f, l, h, 0xFFFF8A1F.toInt())
         // Voyants de régime
         val n = 15; val pas = l * 0.9f / n; for (k in 0 until n) { val on = i.voyants * n / 100 > k; bloc(c, l * 0.05f + k * pas + pas * 0.1f, h * 0.04f, l * 0.05f + (k + 1) * pas - pas * 0.1f, h * 0.11f, if (!on) 0xFF222428.toInt() else if (k < 5) vert else if (k < 10) rouge else 0xFF9B6BFF.toInt()) }
         ecrire(c, i.rapport, l / 2, h * 0.62f, u * 0.55f, blanc); ecrire(c, "${i.vitesse} km/h", l / 2, h * 0.76f, u * 0.10f, blanc)

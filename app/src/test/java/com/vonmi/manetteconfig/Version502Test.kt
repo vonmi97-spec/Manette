@@ -1524,3 +1524,29 @@ class Version440Test {
         assertEquals("1 minute 20 secondes 3", Ingenieur.tempsDit(80_310)); assertEquals("1:20.3", chronoDit(80_310)); assertEquals("R", rapportDit(-1)); assertEquals("N", rapportDit(0)); assertEquals("7", rapportDit(7))
     }
 }
+
+class Version450Test {
+    private fun suite(g: Guetteur, debut: Long, ms: Int, autres: List<Pair<Float, Float>>, v: Int = 200): List<String> = (0 until ms step 16).mapNotNull { g.voir(autres, v, debut + it) }
+
+    @Test
+    fun leGuetteurDitLeBonCoteUneSeuleFois() {
+        val g = Guetteur(); assertEquals(emptyList<String>(), suite(g, 1000, 500, listOf(12f to -3f)))
+        assertEquals(listOf(Guetteur.GAUCHE), suite(g, 2000, 1000, listOf(2f to -3f))); assertTrue(g.gauche && !g.droite)
+        assertEquals("un peu plus loin : toujours là", emptyList<String>(), suite(g, 3000, 500, listOf(7f to -3f)))
+        assertEquals(listOf(Guetteur.DEUX), suite(g, 3600, 500, listOf(2f to -3f, 0f to 3f))); assertEquals(listOf("Encore à droite"), suite(g, 4200, 500, listOf(0f to 3f)))
+        assertEquals(listOf(Guetteur.LIBRE), suite(g, 5000, 1500, emptyList())); assertEquals(emptyList<String>(), suite(g, 7000, 48, listOf(0f to 3f)))
+        assertEquals("devant dans la même ligne", emptyList<String>(), suite(g, 8000, 500, listOf(5f to 0.4f))); assertEquals("à l'arrêt", emptyList<String>(), suite(g, 9000, 500, listOf(1f to 3f), 20))
+        g.inverse = true; assertEquals(listOf(Guetteur.DROITE), suite(g, 10_000, 500, listOf(1f to -3f))); assertEquals(-1f, Guetteur.oreille(Guetteur.GAUCHE), 0f); assertEquals(1f, Guetteur.oreille("Encore à droite"), 0f); assertEquals(0f, Guetteur.oreille(Guetteur.DEUX), 0f)
+    }
+
+    @Test
+    fun lesPositionsDuJeuDeviennentDevantEtACote() {
+        val b = java.nio.ByteBuffer.allocate(1349).order(java.nio.ByteOrder.LITTLE_ENDIAN); b.putShort(0, 2025); b.put(6, 0); b.put(27, 2)
+        fun auto(c: Int, x: Float, y: Float, z: Float) { b.putFloat(29 + c * 60, x); b.putFloat(29 + c * 60 + 4, y); b.putFloat(29 + c * 60 + 8, z) }
+        // La mienne avance vers +x ; sa droite est vers −z
+        auto(2, 500f, 10f, 100f); b.putShort(29 + 120 + 24, 32767); b.putShort(29 + 120 + 34, -32767); auto(5, 502f, 10f, 97f); auto(6, 498f, 10f, 103f); auto(7, 501f, 20f, 97f); auto(8, 900f, 10f, 100f)
+        val e = EtudeF1(); e.recu(b.array(), 1349, 0f, 0f); assertEquals("sous un pont et au loin : ignorées", 2, e.voisines.size)
+        assertEquals(2f, e.voisines[0].first, 0.01f); assertEquals(3f, e.voisines[0].second, 0.01f); assertEquals(-2f, e.voisines[1].first, 0.01f); assertEquals(-3f, e.voisines[1].second, 0.01f)
+        val s = java.nio.ByteBuffer.allocate(753).order(java.nio.ByteOrder.LITTLE_ENDIAN); s.putShort(0, 2025); s.put(6, 1); s.put(29 + 6, 18); e.recu(s.array(), 753, 0f, 0f); assertTrue(e.contreLaMontre)
+    }
+}

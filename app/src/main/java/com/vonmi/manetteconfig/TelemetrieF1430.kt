@@ -27,7 +27,8 @@ internal class EtudeF1 {
     var vitesse = 0; var accel = 0f; var frein = 0f; var distance = 0f; private var tour = -1; private var chrono = 0L
     // 4.4 : pour le tableau de bord et l'ingénieur
     var direction = 0f; var rapport = 0; var regime = 0; var voyants = 0; var drs = false; var position = 0; var meteo = -1; var longueur = 0; var drapeau = 0; var essence = 99f
-    val usure = FloatArray(4) { -1f }; val numeroTour: Int get() = tour; val tempsTour: Long get() = chrono; var dernierTour = 0; var stand = false; var bloqueA = 0L; var compte = 0
+    val usure = FloatArray(4) { -1f }; val numeroTour: Int get() = tour; val tempsTour: Long get() = chrono; var dernierTour = 0; var stand = false; var bloqueA = 0L; var compte = 0; var session = -1
+    var voisines: List<Pair<Float, Float>> = emptyList(); var numeroVoisines = 0; val contreLaMontre: Boolean get() = session == 18   // 4.5 : les fantômes ne comptent pas
     var glisseAvant = 0f; var glisseArriere = 0f
     class Faute(val metre: Int, val doigt: Float)
     val blocages = ArrayList<Faute>(); val patinages = ArrayList<Faute>(); var freinages = 0
@@ -47,7 +48,14 @@ internal class EtudeF1 {
         val voiture = b[27].toInt() and 0xFF; if (voiture > 21) return
         fun u8(i: Int) = b[i].toInt() and 0xFF
         when (u8(6)) {
-            1 -> if (n >= ENTETE + 8) { circuit = b[ENTETE + 7].toInt(); meteo = u8(ENTETE); longueur = d.getShort(ENTETE + 4).toInt() and 0xFFFF }
+            0 -> if (n >= ENTETE + 22 * 60) {
+                fun f(c: Int, o: Int) = d.getFloat(ENTETE + c * 60 + o); fun dir(o: Int) = d.getShort(ENTETE + voiture * 60 + o) / 32767f
+                val l = ArrayList<Pair<Float, Float>>(4); val x = f(voiture, 0); val y = f(voiture, 4); val z = f(voiture, 8)
+                for (c in 0..21) { if (c == voiture) continue; val ox = f(c, 0); val oz = f(c, 8); if (ox == 0f && oz == 0f) continue
+                    val dx = ox - x; val dz = oz - z; if (dx * dx + dz * dz < 400f && Math.abs(f(c, 4) - y) < 3f) l.add(Guetteur.place(dx, dz, dir(24), dir(28), dir(30), dir(34))) }
+                voisines = l; numeroVoisines++
+            }
+            1 -> if (n >= ENTETE + 8) { session = u8(ENTETE + 6); circuit = b[ENTETE + 7].toInt(); meteo = u8(ENTETE); longueur = d.getShort(ENTETE + 4).toInt() and 0xFFFF }
             2 -> { val o = ENTETE + voiture * 57; if (n >= o + 57) { position = u8(o + 32); stand = u8(o + 34) != 0; noterTour(u8(o + 33), d.getInt(o).toLong() and 0xFFFFFFFFL, d.getInt(o + 4).toLong() and 0xFFFFFFFFL, d.getFloat(o + 20), u8(o + 37) != 0 || stand) } }
             6 -> { val o = ENTETE + voiture * 60; if (n >= o + 60) { vitesse = d.getShort(o).toInt() and 0xFFFF; accel = d.getFloat(o + 2); frein = d.getFloat(o + 10)
                 direction = d.getFloat(o + 6); rapport = b[o + 15].toInt(); regime = d.getShort(o + 16).toInt() and 0xFFFF; drs = u8(o + 18) == 1; voyants = u8(o + 19)
@@ -111,7 +119,7 @@ internal class EtudeF1 {
 
 internal object EcouteF1 {
     @Volatile var prise: DatagramSocket? = null
-    var etude = EtudeF1(); var ingenieur = Ingenieur(); @Volatile var erreur: String? = null; @Volatile var dernier = 0L
+    var etude = EtudeF1(); var ingenieur = Ingenieur(); val guetteur = Guetteur(); var vues = 0; @Volatile var guette = true; @Volatile var erreur: String? = null; @Volatile var dernier = 0L
     var verrou: WifiManager.WifiLock? = null; var pneusVus: Boolean? = null; var enAttente = false; var sauveA = 0L
 }
 
@@ -124,19 +132,25 @@ internal fun MainActivity.majEcouteF1() {
     if (!voulue) { e.prise?.let { e.prise = null; it.close(); garderBilanF1() }; try { e.verrou?.takeIf { it.isHeld }?.release() } catch (_: Throwable) { }; e.verrou = null; return }
     if (e.prise != null) return
     try {
+        val pf = getSharedPreferences("etat", Context.MODE_PRIVATE); e.guette = pf.getBoolean("guetteurF1", true); e.guetteur.inverse = pf.getBoolean("guetteurInverse", false)
         val s = DatagramSocket(null).apply { reuseAddress = true; bind(InetSocketAddress(PORT_F1)) }; e.prise = s; e.erreur = null
         e.verrou = (applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "manetteconfig:f1").apply { setReferenceCounted(false); acquire() }
         Thread({
             val b = ByteArray(2048); val p = DatagramPacket(b, b.size)
             while (e.prise === s) try {
                 p.length = b.size; s.receive(p); e.dernier = System.currentTimeMillis()
-                val dire = synchronized(e) { e.etude.recu(b, p.length, gachetteVal[0], gachetteVal[1]); e.ingenieur.suite(e.etude, e.dernier) }
+                val dire = synchronized(e) { e.etude.recu(b, p.length, gachetteVal[0], gachetteVal[1])
+                    if (e.etude.numeroVoisines != e.vues) { e.vues = e.etude.numeroVoisines   // 4.5
+                        val cri = if (!e.guette || e.etude.contreLaMontre || e.etude.stand) { e.guetteur.oublier(); null } else e.guetteur.voir(e.etude.voisines, e.etude.vitesse, e.dernier)
+                        if (cri != null) main.post { crier(cri) } }
+                    if (e.guetteur.gauche || e.guetteur.droite) null else e.ingenieur.suite(e.etude, e.dernier) }
                 if (dire != null) main.post { direF1(dire) }   // 4.4
                 val pluie = e.etude.pneusPluie
                 if (pluie != null && pluie != e.pneusVus) { e.pneusVus = pluie; main.post { pneusChanges(pluie, 0) } }
                 if (e.dernier - e.sauveA > 60_000L) { e.sauveA = e.dernier; main.post { garderBilanF1() } }
             } catch (_: Throwable) { if (e.prise === s) try { Thread.sleep(200) } catch (_: Throwable) { } }
         }, "telemetrie-f1").apply { isDaemon = true; start() }
+        preparerVoix()   // 4.5
     } catch (t: Throwable) { e.erreur = "Écoute impossible : ${t.message ?: t.javaClass.simpleName}" }
 }
 
