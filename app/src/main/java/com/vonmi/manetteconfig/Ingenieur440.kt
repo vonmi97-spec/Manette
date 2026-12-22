@@ -57,7 +57,7 @@ internal class Ingenieur {
         fun conseils(e: EtudeF1): List<Conseil> {
             val best = e.meilleur ?: return emptyList(); val moi = e.tours.lastOrNull { it !== best } ?: return emptyList()
             return e.pertes(3).map { (m, ms) ->
-                val z = (m / 50 - 4).coerceAtLeast(0)..(m / 50 + 4).coerceAtMost(EtudeF1.TRANCHES - 1)
+                val z = (m / 50 - 4).coerceAtLeast(0)..(m / 50 + 8).coerceAtMost(EtudeF1.TRANCHES - 1)   // le virage entier : le freinage peut venir après le début de la perte
                 fun freinage(t: EtudeF1.Tour) = z.firstOrNull { t.freins[it] > 0.15f }
                 fun reprise(t: EtudeF1.Tour, f: Int?) = if (f == null) null else (f + 1..minOf(f + 10, EtudeF1.TRANCHES - 1)).firstOrNull { t.accels[it] > 0.6f && t.freins[it] < 0.1f }
                 val fb = freinage(best); val fm = freinage(moi); val bloc = e.blocages.count { it.metre in m - 200..m + 200 }; val pat = e.patinages.count { it.metre in m - 100..m + 300 }
@@ -71,7 +71,7 @@ internal class Ingenieur {
                     fb != null && fm != null && fm > fb -> "freine un peu plus tôt pour mieux sortir"
                     rb != null && rm != null && rm > rb -> "accélère plus tôt en sortie"
                     else -> "tu perds ${dixiemes(ms)}, soigne ta trajectoire" }
-                Conseil(minOf(m, (fb ?: fm ?: (m / 50)) * 50), quoi)
+                Conseil(listOfNotNull(fb, fm).minOrNull()?.let { it * 50 } ?: m, quoi)
             }.distinctBy { it.metre / 100 }.sortedBy { it.metre }
         }
     }
