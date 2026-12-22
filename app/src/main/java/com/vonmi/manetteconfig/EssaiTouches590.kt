@@ -11,7 +11,7 @@ import android.view.View
  */
 internal const val ESSAI_T_BASCULES = 10
 private const val ESSAI_T_ATTENTE = 180_000L
-private const val CLE_REMISE_T = "essaiTouchesRemise"
+internal const val CLE_REMISE_T = "essaiTouchesRemise"
 
 /** Une étape : ce qu'il faut faire et les réponses ; « bonne » = celle d'un cache utilisable, « bloque » = touche restée enfoncée. */
 internal class EtapeT(val nom: String, val consigne: String, val choix: List<String>, val bonne: Int, val bloque: Int = -1)
@@ -75,7 +75,7 @@ internal fun texteEssaiTouches(ecriture: Long?, bascules: List<Long>, rates: Int
     return l.joinToString("\n")
 }
 
-internal object EssaiTouches { var etapes = ETAPES_T; var etape = -1; var actif = false; var repondre: ((Int) -> Unit)? = null; var arreter: (() -> Unit)? = null; var etat = "" }
+internal object EssaiTouches { var etapes = ETAPES_T; var etape = -1; var actif = false; var repondre: ((Int) -> Unit)? = null; var arreter: (() -> Unit)? = null; var etat = ""; var vue: android.widget.TextView? = null }
 
 /** Réparation notée par un essai : profil libre, profil joué, touches d'origine ; null si illisible (fonction pure, testée). */
 internal class RemiseT(val slot: Int, val joue: Int, val touches: List<Pair<Int, Int>>)
@@ -267,9 +267,12 @@ internal fun MainActivity.essaiTouchesVues(): List<View> {
         val e = EssaiTouches.etapes[i]
         v.add(body("Étape ${i + 1} sur ${EssaiTouches.etapes.size}\n${e.consigne}\n\nQue se passe-t-il à l'écran de la PS5 ?"))
         for ((k, c) in e.choix.withIndex()) v.add(bouton(c) { EssaiTouches.repondre?.invoke(k) })
-    } else if (EssaiTouches.actif) v.add(body(EssaiTouches.etat))
+    } else if (EssaiTouches.actif) v.add(body(EssaiTouches.etat).also { EssaiTouches.vue = it as? android.widget.TextView })
     v.add(bouton(if (EssaiTouches.actif) "Arrêter l'essai des touches" else "🔘 Tester les touches en cache") { lancerEssaiTouches(); rebuildKeepScroll() })
     if (!EssaiTouches.actif) {
+        v.add(body("Test automatique : pose la manette, il n'y a rien à faire (environ 2 min). Les 4 combos de FC 24 (R1 + Rond, Croix, Carré, Triangle) passent en cache, la manette dort 1 min, puis tout est vérifié et remis."))
+        v.add(bouton("💤 Test automatique des touches") { lancerTouchesAuto(); rebuildKeepScroll() })
+        getSharedPreferences("etat", Context.MODE_PRIVATE).getString("touchesAutoTexte", null)?.let { v.add(body(it)) }
         v.add(body("Deux palettes voisines : tant que tu tiens L2, chacune prend l'action que tu choisis, et tu les presses avec le même doigt. Sur le clavier de la PS5, Croix et Triangle sont faciles à voir : une lettre et un espace."))
         v.add(bouton("🖐️ Tester deux palettes ensemble") { choisirPaire(); rebuildKeepScroll() })
     }

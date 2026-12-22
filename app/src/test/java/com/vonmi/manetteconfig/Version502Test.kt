@@ -992,3 +992,20 @@ class Version593Test {
         val x = texteEssaiTouches(80L, listOf(30L), 0, emptyList(), listOf(0, 0, 0, 0), true, null, "Palette P1 = Croix, Palette P2 = Triangle"); assertTrue(x.contains("Palette P1 = Croix") && x.contains("✔"))
     }
 }
+
+class Version594Test {
+    private fun complet() = ResultatAutoT().apply { for ((a, b) in COMBOS_AUTO) combos.add("$a + $b" to 100L); bascules.addAll(listOf(20L, 30L, 40L)); reveil = 60L; gardees = true; joueIntact = true }
+
+    @Test
+    fun leBilanAutomatiqueNeConclutQueSiToutEstBon() {
+        assertTrue(texteAutoT(complet(), "P1 et P2", true, null).contains("✔"))
+        for (r in listOf(complet().apply { gardees = false }, complet().apply { rates = 1 }, complet().apply { combos[2] = "R1 + Carré" to null }, complet().apply { joueIntact = false }, complet().apply { gardees = null })) assertFalse(texteAutoT(r, "", true, null).contains("✔"))
+        assertFalse(texteAutoT(complet(), "", false, null).contains("✔")); assertTrue(texteAutoT(complet(), "", null, "manette touchée").contains("pas terminé"))
+    }
+
+    @Test
+    fun laManetteTouchéeEstVue() {
+        assertFalse(manetteBougee(byteArrayOf(7, 0, 0, 0, 2, 0))); assertTrue(manetteBougee(byteArrayOf(7, 0, 14, 0, 0, 0))); assertTrue(manetteBougee(byteArrayOf(7, 0, 0, 0, 20, 0)))
+        val s = ByteArray(18); s[0] = 8; assertFalse(manetteBougee(s)); s[3] = 0x7F; assertTrue(manetteBougee(s)); assertFalse(manetteBougee(byteArrayOf(8, 0)))
+    }
+}
