@@ -88,7 +88,7 @@ internal fun MainActivity.barButton(texte: String, onClick: () -> Unit) = TextVi
 }
 
 internal fun MainActivity.choisirProfil() {
-    if (jeuTousEnCours) { toast("Patiente : un jeu se règle sur les 3 profils"); return }
+    if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
     val noms = Array(3) { "Profil ${it + 1}" + if (scufActive == it) "  (actif sur la manette)" else "" }
     dialogue().setTitle("Profil à régler et à activer")
         .setSingleChoiceItems(noms, scufProfile) { d, i ->

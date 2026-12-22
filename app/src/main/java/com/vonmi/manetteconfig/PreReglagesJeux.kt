@@ -151,17 +151,17 @@ internal fun MainActivity.profilLu(pr: Int): Boolean {
 }
 
 /**
- * Active (ou retire) un jeu sur les trois profils de la manette, l'un après l'autre : le profil est lu, le jeu est réglé comme pour un seul profil,
- * on attend la fin de ses écritures, puis on passe au suivant. À la fin, le profil édité redevient celui de départ.
+ * 3.600 : active un jeu sur le profil 1 seulement (les profils 2 et 3 sont réservés au cache : un jeu qui y restait est retiré), ou le retire partout.
+ * Chaque profil est lu, écrit en une fois et relu, puis on passe au suivant.
  */
 internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
-    if (jeuTousEnCours) { toast("Un réglage sur les 3 profils est déjà en cours"); rebuildKeepScroll(); return }
+    if (jeuTousEnCours) { toast("Un jeu est déjà en train de se régler"); rebuildKeepScroll(); return }
     if (!layersReady()) { rebuildKeepScroll(); return }
     jeuTousEnCours = true
     // 3.447 : à la sélection, chaque profil reprend le pack de son profil (PACKS_PAR_PROFIL) ; un pack choisi à la main avant est oublié pour ce jeu
     if (on) oublierChoixPacks(g)
     val depart = scufProfile
-    val ordre = listOf(depart) + (0..2).filter { it != depart }
+    val ordre = profilsATraiter(on, (0..2).filter { p -> if (on) JEUX_REGLAGE.any { jeuReglageActif(it, p) } else jeuReglageActif(g, p) }.toSet())
     fun fin(message: String) {
         scufProfile = scufActive ?: depart   // 3.445 : l'appli reste sur le profil actif de la manette
         jeuTousEnCours = false
@@ -174,40 +174,50 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
         main.postDelayed({
             val ecoule = System.currentTimeMillis() - debut
             val calme = if (ecoule >= minimum && manetteFinie()) calmes + 1 else 0
-            if (!scuf.ready) fin("Connexion perdue : arrêt du réglage sur les 3 profils")
+            if (!scuf.ready) fin("Connexion perdue : arrêt du réglage du jeu")
             else if (calme >= 2 || ecoule >= maximum) suite()
             else attendre(debut, minimum, maximum, calme, suite)
         }, 200)
     }
     fun etape(i: Int) {
-        if (!scuf.ready) { fin("Connexion perdue : arrêt du réglage sur les 3 profils"); return }
+        if (!scuf.ready) { fin("Connexion perdue : arrêt du réglage du jeu"); return }
         if (i >= ordre.size) {
-            fin("${g.nom} : ${if (on) "activé" else "retiré"} sur les 3 profils")
-            // 3.574, 3.582 : NBA 2K26 et FC 24 se jouent sur le profil 1 ; les profils 2 et 3 servent de cache
-            if (on && g.id in JEUX_PACK_UNIQUE && scufActive != 0) main.postDelayed({ if (scuf.ready && !jeuTousEnCours) { scufProfile = 0; readConfig(0); refreshHeader(); rebuildKeepScroll(); activerProfilManette(0) } }, 800L)
+            fin(if (on) "✔ ${g.nom} activé sur le profil 1" else "${g.nom} retiré : tes réglages d'avant sont revenus")
+            // 3.600 : tous les jeux se jouent sur le profil 1 ; les profils 2 et 3 servent de cache
+            if (on && scufActive != 0) main.postDelayed({ if (scuf.ready && !jeuTousEnCours) { scufProfile = 0; readConfig(0); refreshHeader(); rebuildKeepScroll(); activerProfilManette(0) } }, 800L)
             return
         }
         val p = ordre[i]
         scufProfile = p
         fun lancer() {
             if (!on && !jeuReglageActif(g, p)) { etape(i + 1); return }
-            toast("Profil ${p + 1} : ${g.nom} (pack ${packChoisi(g)?.nom ?: "aucun"})…")
+            if (on && p == 0) toast("${g.nom}…")
+            val ici = on && p == 0   // 3.600 : le jeu ne va que sur le profil 1
             // 3.446 : les autres jeux actifs sur ce profil sont d'abord retirés (leurs réglages d'avant reviennent), un par un
-            val autres = if (on) JEUX_REGLAGE.filter { it.id != g.id && jeuReglageActif(it, p) } else emptyList()
+            val autres = if (on) JEUX_REGLAGE.filter { (it.id != g.id || !ici) && jeuReglageActif(it, p) } else emptyList()
+            if (uneEcriturePossible()) {
+                val debut = System.currentTimeMillis()
+                enUneFois(if (ici) g.nom else "retour aux réglages d'avant", {
+                    autres.forEach { jeuReglageRetirer(it) }
+                    if (ici) jeuReglageActiver(g) else if (!on) jeuReglageRetirer(g)
+                }) { blocs -> if (ici) { if (jeuReglageActif(g, p)) jeuReglageDeuxTemps(g, packChoisi(g)) else jeuReglageActiver(g) } else { envoyerBlocs(p, blocs, false); readConfig(p) } }
+                attendre(debut, 300L, 40000L) { etape(i + 1) }
+                return
+            }
             fun suite(k: Int) {
                 if (k < autres.size) { jeuReglageRetirer(autres[k]); quandManetteFinie(600L, 4600L) { suite(k + 1) }; return }
                 val debut = System.currentTimeMillis()
-                if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
+                if (ici) jeuReglageActiver(g) else if (!on) jeuReglageRetirer(g)
                 attendre(debut, if (on) 1500L else 800L, if (on) 40000L else 20000L) { etape(i + 1) }
             }
             suite(0)
         }
-        if (i == 0 || profilLu(p)) { lancer(); return }
+        if (profilLu(p)) { lancer(); return }
         readConfig(p)
         val debutLecture = System.currentTimeMillis()
         fun attendreLecture() {
             main.postDelayed({
-                if (!scuf.ready) fin("Connexion perdue : arrêt du réglage sur les 3 profils")
+                if (!scuf.ready) fin("Connexion perdue : arrêt du réglage du jeu")
                 else if (profilLu(p)) lancer()
                 else if (System.currentTimeMillis() - debutLecture > 12000L) fin("Profil ${p + 1} : lecture trop longue, arrêt après $i profil(s)")
                 else attendreLecture()

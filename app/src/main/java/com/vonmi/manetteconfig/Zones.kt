@@ -179,6 +179,7 @@ internal fun MainActivity.ecrireZone16(code: Int, side: Int, hi: Int, x: Int) {
     val key = cfgKey(code, scufProfile, side)
     writeAdv(code, side, false) { it[hi] = (x shr 8).toByte(); it[hi + 1] = (x and 0xFF).toByte() }
     memoBloc(code, side)
+    if (UneEcriture.capture != null) return   // 3.600
     val envoye = cfg[key]
     main.postDelayed({
         val h = advByte(code, side, hi); val l = advByte(code, side, hi + 1)

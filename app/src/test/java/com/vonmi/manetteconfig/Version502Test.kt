@@ -1037,23 +1037,26 @@ class Version598Test {
     }
 }
 
-class Version599Test {
-    private fun complet() = ResultatFusion().apply { avant.addAll(listOf(3000L, 3200L, 3100L)); fusion.addAll(listOf(400L, 420L, 410L)); calcul.addAll(listOf(80L, 80L, 80L)); compares = 3 }
-
+class Version600Test {
     @Test
-    fun leBilanDeFusionNeConclutQueSiToutEstPareil() {
-        val t = texteFusion("NBA 2K26", 1, complet(), true, null); assertTrue(t, t.contains("✔") && t.contains("2690 ms gagnées"))
-        for (r in listOf(complet().apply { differents.add("99:1") }, complet().apply { echecs = 1 }, complet().apply { compares = 2 })) assertFalse(texteFusion("x", 1, r, true, null).contains("✔"))
-        assertTrue(texteFusion("x", 1, ResultatFusion(), true, "manette touchée").contains("pas terminé"))
-        assertFalse(texteFusion("x", 1, complet().apply { fusion.clear(); fusion.add(5000L) }, true, null).contains("✔"))
+    fun leJeuNeVaQueSurLeProfil1() {
+        assertEquals(listOf(0), profilsATraiter(true, emptySet())); assertEquals(listOf(0), profilsATraiter(true, setOf(0)))
+        assertEquals(listOf(0, 1, 2), profilsATraiter(true, setOf(0, 1, 2))); assertEquals(listOf(0, 2), profilsATraiter(false, setOf(0, 2))); assertTrue(profilsATraiter(false, emptySet()).isEmpty())
     }
 
     @Test
-    fun lesBlocsSontComparesEtLaNoteSeRelit() {
-        val a = ScufProtocol.SIDE_READS.flatMap { c -> listOf("$c:0", "$c:1") }.associateWith { byteArrayOf(1, -1, 0) }
-        assertTrue(blocsDifferents(a, a.mapValues { it.value.copyOf() }).isEmpty())
-        assertEquals(listOf("99:1"), blocsDifferents(a, a + ("99:1" to byteArrayOf(1, 2, 0)))); assertEquals(listOf("99:0"), blocsDifferents(a, a - "99:0"))
-        val (slot, m) = lireNoteFusion(noteFusion(2, a))!!; assertEquals(2, slot); assertTrue(blocsDifferents(a, m).isEmpty())
-        assertNull(lireNoteFusion("x")); assertNull(lireNoteFusion(noteFusion(1, a - "99:0")))
+    fun laSauvegardeGardeLesReglagesDuProfil1Seulement() {
+        for (k in listOf("sCoupDir_0_2_1", "jeuGachettes_0", "courbeInt_0_stick_1", "zoneMemo_0_17_1", "packJeu_0_f1")) assertTrue(k, cleReglageProfil1(k))
+        for (k in listOf("sCoupDir_1_0_1", "base_0", "antMi_0", "sigStick_0_1", "trames_x@0", "vitesseAuto", "habit_nba2k26_0")) assertFalse(k, cleReglageProfil1(k))
+        assertTrue(cleReglageJeu("zoneJeu_fc24_1", "fc24")); assertFalse(cleReglageJeu("zoneJeu_fc24_1", "f1")); assertTrue(cleReglageJeu("f1Pluie", "f1")); assertFalse(cleReglageJeu("retardement", "fc24"))
+    }
+
+    @Test
+    fun laSauvegardeSeRelitALIdentique() {
+        val blocs = ScufProtocol.SIDE_READS.flatMap { c -> listOf("$c:0", "$c:1") }.associateWith { byteArrayOf(11, -1, 0, 100) }
+        val r = mapOf<String, Any>("a_0" to "x;y=\"é", "b_0" to -3, "c_0" to true, "d_0" to 5L, "e_0" to 0.25f, "f_0" to "")
+        val s = lireSauvegardeJeu(ecrireSauvegardeJeu(SauvegardeJeu("22/12 à 05:00", r, blocs)))!!
+        assertEquals(r, s.reglages); assertEquals("22/12 à 05:00", s.date); assertTrue(blocs.all { (k, d) -> d.contentEquals(s.blocs[k]) })
+        assertNull(lireSauvegardeJeu("{}")); assertNull(lireSauvegardeJeu(ecrireSauvegardeJeu(SauvegardeJeu("x", r, blocs - "99:0"))))
     }
 }

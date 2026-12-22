@@ -238,7 +238,6 @@ internal fun MainActivity.presetSwitches(pref: String, cibles: List<String>, nom
 internal fun MainActivity.buildPresetsTab() {
     // 3.566 : le jeu et le pack d'abord, puis les options du jeu, puis la détection
     content.addView(jeuxCard())
-    content.addView(packsCard())
     content.addView(modesCard())
     content.addView(neutreJeuCard())
     content.addView(comptePsnCard())
@@ -279,65 +278,22 @@ internal fun MainActivity.toutRemettreCard(): View {
 
 
 
-/** Carte de l'onglet Préréglages : un pack par jeu (compétitif, précision, tournoi), appliqué automatiquement à l'activation du jeu. Seuls ces packs créés s'appliquent. */
-internal fun MainActivity.packsCard(): View {
-    val pr = scufProfile
-    val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    val v = mutableListOf<View>(
-        title("📦 Packs par jeu"),
-        body("Un pack par jeu règle d'un coup les deux sticks et L2 / R2. Par défaut : profil 1 Tournoi, profil 2 Compétitif, profil 3 Précision."),
-        repliable("ℹ️ Comment ça marche", listOf(
-            body("Par défaut : profil 1 = Tournoi, profil 2 = Compétitif, profil 3 = Précision. Seuls ces packs, créés pour la manette, s'appliquent à un jeu : le préréglage intégré du jeu n'est plus proposé. Pour chaque jeu, un pack règle d'un coup les deux sticks et L2 / R2 avec leurs variantes (précision en plus quand une gâchette est tenue). Le pack choisi s'applique tout de suite si le jeu est activé, et automatiquement à chaque activation du jeu ensuite.")
-        ), ouvert = false, couleur = MUTED, cle = "packs_aide")
-    )
-    for (g in JEUX_REGLAGE) {
-        val packs = packsDuJeu(g)
-        if (packs.isEmpty()) continue
-        val choisi = packChoisi(g) ?: continue
-        val actif = jeuReglageActif(g, pr)
-        val aj = jeuAjusteAuPack(g, choisi)
-        fun nomSens(i: Int) = SENSIBILITES[i].first.substringBefore(" —")
-        val bloc = listOf<View>(
-            spinner(packs.map { it.nom }, packs.indexOfFirst { it.id == choisi.id }.coerceAtLeast(0)) { k ->
-                val nouveau = packs[k]
-                prefs.edit().putString("packJeu_${pr}_${g.id}", nouveau.id).apply()
-                if (jeuReglageActif(g, pr)) jeuReglageAvecPack(g, packChoisi(g)) else rebuildKeepScroll()
-            },
-            body(RESUMES_PACKS["${choisi.jeu}|${choisi.id}"] ?: RESUMES_PACKS[choisi.id] ?: ""),
-            body("Zones mortes du pack : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}.")
-        ) + (if (g.id == "f1") reglagesF1Vues(g) else emptyList()) + (SOUS_PACKS[g.id]?.let { (pk, sous) -> listOf<View>(
-                switchRow("Changer de pack en tapant 2 fois sur L2 (${packs.firstOrNull { it.id == pk }?.nom} ↔ ${packs.firstOrNull { it.id == sous }?.nom})", prefs.getBoolean("raccourciSousPack", true)) { c ->
-                    prefs.edit().putBoolean("raccourciSousPack", c).apply(); setStreams(modeFor(currentTab))
-                },
-                body("Deux appuis sur L2 en moins de 0,4 s. Ça marche seulement depuis ces deux packs.")
-            ) } ?: emptyList()) +
-            (if (g.id == "nba2k26") listOf<View>(body(TirInfiniPrecis.RESUME)) else emptyList())
-        v.add(repliable("${g.emoji} ${g.nom} — ${choisi.nom}" + (if (actif) " · activé" else ""), bloc, ouvert = actif, couleur = CouleursSections.JEUX, cle = "packs_${g.id}"))
-    }
-    v.add(body("Ce sont des valeurs que j'ai choisies d'après les commandes des jeux, à ajuster ensuite dans les cartes « Action de chaque stick » et « Action de chaque gâchette »."))
-    return card(*v.toTypedArray())
-}
-
+/** 3.600 : une carte par jeu, le pack est dans le préréglage. Un jeu actif montre ses options et sa sauvegarde. */
 internal fun MainActivity.jeuxCard(): View {
-    val pr = scufProfile
-    val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, pr) }
+    val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, 0) }
     val vues = ArrayList<View>()
     vues.add(title("🎮 Préréglages de jeux" + if (actifs.isNotEmpty()) " — ${actifs.joinToString(", ") { it.nom }}" else ""))
-    vues.add(switchRow("Appliquer aux 3 profils, chacun avec son pack (environ 30 s par profil, ne touche à rien)", getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("jeuxTousProfils", true)) { on ->
-        getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("jeuxTousProfils", on).apply()
-        rebuildKeepScroll()
-    })
+    vues.add(body("Le jeu s'écrit sur le profil 1, avec tout son pack. Les profils 2 et 3 sont réservés au cache : reste sur le profil 1 pour jouer."))
     JEUX_REGLAGE.forEach { g ->
-        vues.add(switchRow("${g.emoji} ${g.nom}", jeuReglageActif(g, pr)) { on ->
-            if (jeuTousEnCours) { toast("Patiente : un jeu se règle sur les 3 profils"); rebuildKeepScroll(); return@switchRow }
-            if (getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("jeuxTousProfils", true)) { jeuSurTousProfils(g, on); return@switchRow }
-            if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
-            if (on) jeuReglageActiver(g) else jeuReglageRetirer(g)
+        val actif = jeuReglageActif(g, 0)
+        vues.add(switchRow("${g.emoji} ${g.nom}", actif) { on ->
+            if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return@switchRow }
+            jeuSurTousProfils(g, on)
         })
+        vues.add(repliable("Options de ${g.nom}", optionsJeuVues(g), ouvert = actif, couleur = CouleursSections.JEUX, cle = "options_${g.id}"))
     }
-    vues.add(body("Un interrupteur par jeu règle d'un coup, pour le profil ${pr + 1}, les courbes, zones mortes, anti-dérive et sensibilités. Désactiver remet tes réglages d'avant."))
     vues.add(repliable("ℹ️ Comment ça marche", listOf(
-        body("Un interrupteur par jeu : il règle d'un coup, pour le profil ${pr + 1} (ou pour les trois, avec « Appliquer aux 3 profils » : environ 30 s, ne touche à rien pendant ce temps ; un profil sans pack choisi reçoit Tournoi, Compétitif ou Précision pour les profils 1, 2 et 3), les courbes, les zones mortes, l'anti-dérive (forme ronde) et choisit le préréglage de sensibilité des sticks et de course des gâchettes. Tes autres modes restent actifs. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite à ta main. Appui long sur l'icône de l'appli : un raccourci par jeu (les derniers utilisés en premier), qui ouvre l'appli et applique le jeu dès que la manette est prête.")
+        body("Un interrupteur par jeu : il règle d'un coup, sur le profil 1, les courbes, les zones mortes, l'anti-dérive, les sensibilités, la course des gâchettes et toutes les techniques du jeu. Tout est écrit en une fois, puis relu dans la manette. Désactiver remet tes réglages d'avant. Ce sont des valeurs que j'ai choisies pour chaque jeu, pas un calcul : ajuste-les ensuite dans les cartes « Action de chaque stick » et « Action de chaque gâchette », puis touche « Sauvegarder ce jeu ». Les boutons doivent être les mêmes sur les 3 profils, sinon le cache ne marche pas. Appui long sur l'icône de l'appli : un raccourci par jeu (les derniers utilisés en premier).")
     ), ouvert = false, couleur = MUTED, cle = "jeux_aide"))
     actifs.forEach { vues.add(body("${it.emoji} ${it.nom} : ${resumeDuJeu(it)}")) }
     vues.add(button("Refaire les préréglages de tous les jeux") {

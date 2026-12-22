@@ -128,10 +128,7 @@ internal fun MainActivity.buildJournal() {
     profils.add(body("Envoi en une fois : tout le contenu du premier profil de cache, puis du second, part de quatre façons et est relu (1 à 2 min, manette posée). Chaque profil est remis comme avant."))
     profils.add(bouton(if (testProfilsActif) "Essai en cours…" else "📦 Tester l'envoi en une seule fois") { lancerEssaiEnvoiProfil(); rebuildKeepScroll() })
     getSharedPreferences("etat", Context.MODE_PRIVATE).getString("envoiProfilTexte", null)?.let { profils.add(body(it)) }
-    profils.add(body("Fusion des packs : le jeu actif est appliqué sur un profil libre comme aujourd'hui (préréglage puis pack), puis en une seule écriture, 3 fois chacun (environ 1 min, manette posée). L'appli compare le temps et les réglages reçus, puis remet tout comme avant."))
-    profils.add(bouton(if (FusionEssai.actif) "Test de fusion en cours…" else "🔗 Tester la fusion des packs") { lancerEssaiFusion(); rebuildKeepScroll() })
-    getSharedPreferences("etat", Context.MODE_PRIVATE).getString("fusionTexte", null)?.let { profils.add(body(it)) }
-    val gEnCours = EssaiGachettes.observateur != null && !EssaiTouches.actif && !FusionEssai.actif
+    val gEnCours = EssaiGachettes.observateur != null && !EssaiTouches.actif
     profils.add(body("Cache sur les gâchettes : 15 appuis sur L2 puis 15 sur R2 (environ 1 min 30, manette en main, PS5 à l'accueil ou jeu en pause). L'appli compare la bascule de profil à l'écriture, et cherche un accroc. Tout est remis comme avant."))
     profils.add(bouton(if (gEnCours) "Arrêter l'essai des gâchettes" else "🎯 Tester le cache sur L2 et R2") { lancerEssaiGachettes(); rebuildKeepScroll() })
     if (gEnCours) profils.add(body(EssaiGachettes.consigne).also { EssaiGachettes.vue = it as? android.widget.TextView })

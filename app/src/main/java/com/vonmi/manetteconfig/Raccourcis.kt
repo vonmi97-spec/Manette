@@ -52,26 +52,10 @@ internal fun MainActivity.essaiJeuDemande(essai: Int, silencieux: Boolean = fals
         return
     }
     jeuDemande = null
-    val pr = scufProfile
-    // 3.446 : par défaut le jeu s'applique sur les 3 profils, chacun avec le pack de son profil (Packs par usage)
-    if (getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("jeuxTousProfils", true)) {
-        if (jeuTousEnCours) return
-        // Même déjà actif, le jeu est réappliqué : chaque profil reprend son pack (un pack choisi à la main est oublié)
-        if (silencieux && (0..2).all { p -> jeuReglageActif(g, p) && JEUX_REGLAGE.none { it.id != g.id && jeuReglageActif(it, p) } }) return
-        if (!silencieux) toast("${g.nom} : réglage des 3 profils, chacun avec son pack…")
-        jeuSurTousProfils(g, true)
-        return
-    }
-    val actifs = JEUX_REGLAGE.filter { jeuReglageActif(it, pr) }
-    if (actifs.size == 1 && actifs[0].id == g.id) { if (!silencieux) toast("${g.nom} est déjà appliqué sur le profil ${pr + 1}"); return }
-    // Les autres jeux actifs sont retirés un par un (leurs réglages d'avant reviennent), puis celui-ci s'applique sur une base propre
-    // Chaque retrait part quand le précédent est fini dans la manette (au plus tard 4,6 s après), puis le jeu s'active
-    fun suite(i: Int) {
-        if (i >= actifs.size) { jeuReglageActiver(g); return }
-        jeuReglageRetirer(actifs[i])
-        quandManetteFinie(600L, 4600L) { suite(i + 1) }
-    }
-    suite(0)
+    // 3.600 : le jeu s'applique sur le profil 1 ; les profils 2 et 3 sont réservés au cache
+    if (jeuTousEnCours) return
+    if (silencieux && jeuReglageActif(g, 0) && JEUX_REGLAGE.none { j -> (0..2).any { p -> (p != 0 || j.id != g.id) && jeuReglageActif(j, p) } }) return
+    jeuSurTousProfils(g, true)
 }
 
 internal fun MainActivity.noterJeuRecent(id: String) {

@@ -27,7 +27,7 @@ internal fun MainActivity.dejaRetardement(regle: String): Boolean = regle.endsWi
 internal fun convertirSuffixe(s: String, versRetardement: Boolean): String =
     if (versRetardement) s.replace("__fin", SUFFIXE_RETARDEMENT) else s.replace(SUFFIXE_RETARDEMENT, "__fin")
 
-private fun MainActivity.convertirAppris(on: Boolean) {
+internal fun MainActivity.convertirAppris(on: Boolean) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val ed = p.edit()
     for ((k, v) in p.all) {
         if (v !is String || !k.contains("nba2k26.$PACK_COMPLET")) continue
@@ -42,7 +42,7 @@ private fun MainActivity.convertirAppris(on: Boolean) {
 
 internal fun MainActivity.changerRetardement(on: Boolean) {
     val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return
-    if (jeuTousEnCours) { toast("Patiente : un jeu se règle sur les 3 profils"); rebuildKeepScroll(); return }
+    if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
     val actif = (0..2).any { jeuReglageActif(g, it) }
     if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("retardement", on).apply()
@@ -61,7 +61,7 @@ internal fun MainActivity.retardementUneFois(essai: Int = 0) {
     p.edit().putBoolean("regles587", true).apply()
     convertirAppris(retardementActif())
     if (!actif) return
-    toast("NBA 2K26 : règles de tir remises sur les 3 profils…")
+    toast("NBA 2K26 : règles de tir remises…")
     jeuSurTousProfils(g, true)
 }
 
@@ -73,6 +73,6 @@ internal fun MainActivity.effacerFiltreUneFois(essai: Int = 0) {
     if (g != null && (jeuTousEnCours || !layersReady(avertir = false))) { if (essai < 60) main.postDelayed({ effacerFiltreUneFois(essai + 1) }, 3000L); return }
     p.edit().remove("filtre596").remove("filtreBord").remove("filtreEnvois").apply()
     if (g == null) return
-    toast("${g.nom} : filtre retiré des 3 profils…")
+    toast("${g.nom} : filtre retiré…")
     jeuSurTousProfils(g, true)
 }

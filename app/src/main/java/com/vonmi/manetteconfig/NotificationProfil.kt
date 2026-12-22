@@ -70,6 +70,7 @@ internal fun MainActivity.profilActifRecu(nouveau: Int) {
         refreshHeader()
         if (currentTab != 5) showTab(currentTab) else scheduleRefresh()
     }
+    avertirProfilCache(nouveau)   // 3.600
     if (!notifProfilActif()) return
     if (connexion) demanderNotifs()
     notifProfil = nouveau; notifAvant = avant; notifConnexion = connexion

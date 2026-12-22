@@ -27,7 +27,7 @@ internal fun MainActivity.cacheUneFois(essai: Int = 0) {
         if ((0..2).none { jeuReglageActif(g, it) }) { oublierChoixPacks(g); prefs.edit().putBoolean(cle, true).apply(); continue }
         if (!layersReady(avertir = false) || jeuTousEnCours) { if (essai < 20) main.postDelayed({ cacheUneFois(essai + 1) }, 3000); return }
         prefs.edit().putBoolean(cle, true).apply()
-        toast("${g.nom} : pack unique sur les 3 profils…")
+        toast("${g.nom} : pack unique…")
         jeuSurTousProfils(g, true)
         return
     }

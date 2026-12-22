@@ -59,8 +59,13 @@ internal fun MainActivity.jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReg
 
 /** Réglage du jeu avec son pack, comme à l'activation : base du jeu ajustée au pack, puis le pack lui-même une fois les écritures de base finies. */
 internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
+    if (uneEcriturePossible()) enUneFois(g.nom, { jeuReglageDeuxTemps(g, pk) }) { jeuReglageDeuxTemps(g, pk) } else jeuReglageDeuxTemps(g, pk)   // 3.600
+}
+
+/** Les deux temps d'avant la 3.600 : base du jeu, puis pack par-dessus (calcul de l'écriture en une fois, et secours). */
+internal fun MainActivity.jeuReglageDeuxTemps(g: JeuReglage, pk: PackJeu?) {
     val pr = scufProfile
-    if (getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).all.keys.any { it.startsWith("miroirSauve") }) restaurerMiroir("nouveau pack")   // 3.526
+    if (UneEcriture.capture == null && getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).all.keys.any { it.startsWith("miroirSauve") }) restaurerMiroir("nouveau pack")   // 3.526
     fondImpossiblePour = null; oracleImpossiblePour = null   // 3.527
     oublierTramesPretes()
     noterJournal("Pack", "pack appliqué", "${g.nom} — ${pk?.nom ?: "préréglage du jeu"}", true)
@@ -279,7 +284,7 @@ internal fun MainActivity.nba2k26RefaitUneFois(essai: Int = 0) {
     if (!layersReady(avertir = false) || jeuTousEnCours) { if (essai < 20) main.postDelayed({ nba2k26RefaitUneFois(essai + 1) }, 3000); return }
     prefs.edit().putBoolean("toutReapplique33", true).apply()
     oublierChoixPacks(g)
-    toast("${g.nom} : réglage des 3 profils avec leurs packs et coups rapides…")
+    toast("${g.nom} : réglage du jeu…")
     jeuSurTousProfils(g, true)
 }
 

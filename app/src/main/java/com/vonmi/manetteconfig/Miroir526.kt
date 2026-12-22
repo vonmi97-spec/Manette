@@ -178,7 +178,8 @@ internal fun MainActivity.lancerConstruction(m: EtatMiroir, src: Int, sig: Strin
 }
 
 private fun MainActivity.finirConstruction(m: EtatMiroir, src: Int, coup: String, blocsRegle: Map<String, ByteArray>, figes: Set<String>) {
-    if (!scuf.ready || scufProfile != src || scufActive != src) { m.construction = false; return }
+    if (!m.construction) return   // 3.600 : construction annulée entre-temps (nouveau jeu)
+    if (!scuf.ready || bancActif || scufProfile != src || scufActive != src) { m.construction = false; planifierMiroir(6000L); return }
     val pris = miroirs.filter { it !== m }.mapNotNull { it.slot }
     val slot = choisirSlot(src, { it !in pris && assignationsIdentiques(Miroir.remapLu[src], Miroir.remapLu[it]) }, { c -> BLOCS.all { (code, side) -> cfg[cfgKey(code, c, side)] != null } })
     if (slot == null) {
@@ -308,6 +309,9 @@ internal fun MainActivity.ecrireReglesFond(raison: String) {
 }
 
 /* ---------------- Remise du profil emprunté ---------------- */
+/** 3.600 : aucun cache n'est utilisé pendant qu'un jeu s'écrit ; ils sont remis comme avant, puis refaits, juste après. */
+internal fun MainActivity.suspendreMiroirs() { retourMiroirActif("nouveau jeu"); for (m in miroirs) m.pret = false }
+
 internal fun MainActivity.restaurerMiroir(raison: String) { for (m in miroirs) restaurerUn(m, raison) }
 
 internal fun MainActivity.restaurerUn(m: EtatMiroir, raison: String) {
