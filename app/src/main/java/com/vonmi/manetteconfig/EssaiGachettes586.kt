@@ -71,7 +71,6 @@ internal fun texteEssaiGachettes(modes: List<ModeG>, montee: List<Long>, slot: I
 }
 
 internal fun MainActivity.lancerEssaiGachettes() {
-    if (EssaiTouches.actif) { toast("L'essai des touches est en cours"); return }
     if (EssaiGachettes.observateur != null) { EssaiGachettes.arreter?.invoke(); return }
     if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     if (bancActif || prechauffeEnCours || jeuTousEnCours || miroirActif() || miroirEnConstruction()) { toast("L'appli prépare les profils : réessaie dans quelques secondes"); return }

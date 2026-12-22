@@ -34,6 +34,7 @@ internal fun texteEnvoiProfil(profil: Int, modes: List<ModeEnvoi>, remis: Boolea
 
 /** Nom d'un bloc pour le bilan (fonction pure, testée). */
 internal fun nomBlocEnvoi(code: Int, side: Int): String = when (code) {
+    0x15 -> "zones de ${if (side == 0) "L2" else "R2"}"; 0x11 -> "zones du stick ${if (side == 0) "gauche" else "droit"}"
     0x63 -> "courbe du stick ${if (side == 0) "gauche" else "droit"}"; 0x65 -> "courbe de ${if (side == 0) "L2" else "R2"}"
     else -> "bloc 0x%02x côté %d".format(code, side) }
 

@@ -128,13 +128,12 @@ internal fun MainActivity.buildJournal() {
     profils.add(body("Envoi en une fois : tout le contenu du premier profil de cache, puis du second, part de quatre façons et est relu (1 à 2 min, manette posée). Chaque profil est remis comme avant."))
     profils.add(bouton(if (testProfilsActif) "Essai en cours…" else "📦 Tester l'envoi en une seule fois") { lancerEssaiEnvoiProfil(); rebuildKeepScroll() })
     getSharedPreferences("etat", Context.MODE_PRIVATE).getString("envoiProfilTexte", null)?.let { profils.add(body(it)) }
-    val gEnCours = EssaiGachettes.observateur != null && !EssaiTouches.actif
+    val gEnCours = EssaiGachettes.observateur != null
     profils.add(body("Cache sur les gâchettes : 15 appuis sur L2 puis 15 sur R2 (environ 1 min 30, manette en main, PS5 à l'accueil ou jeu en pause). L'appli compare la bascule de profil à l'écriture, et cherche un accroc. Tout est remis comme avant."))
     profils.add(bouton(if (gEnCours) "Arrêter l'essai des gâchettes" else "🎯 Tester le cache sur L2 et R2") { lancerEssaiGachettes(); rebuildKeepScroll() })
     if (gEnCours) profils.add(body(EssaiGachettes.consigne).also { EssaiGachettes.vue = it as? android.widget.TextView })
     getSharedPreferences("etat", Context.MODE_PRIVATE).getString("essaiGachettesTexte", null)?.let { if (!gEnCours) profils.add(body(it)) }
     content.addView(card(*profils.toTypedArray()))
-    content.addView(card(title("🔘 Touches en cache (essai)"), *essaiTouchesVues().toTypedArray()))
     val essai = arrayListOf(title("🧪 Session d'essai"),
         body("Sauvegarde, banc d'essai, puis 15 minutes de jeu : l'appli propose ensuite d'exporter le journal."),
         bouton("Lancer une session d'essai") { lancerSessionEssai(); rebuildKeepScroll() })

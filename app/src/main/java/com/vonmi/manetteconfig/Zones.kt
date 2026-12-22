@@ -50,6 +50,7 @@ internal fun MainActivity.memoDe(pr: Int, code: Int, side: Int): List<Int>? =
 /** Après une lecture : si la manette a perdu les zones mémorisées, on les lui renvoie (au plus une fois par 15 s et par bloc). */
 internal fun MainActivity.reappliquerZones(code: Int, side: Int) {
     if (code != 0x11 && code != 0x15) return
+    if (bancActif) return   // 3.603 : une écriture en cours de contrôle se vérifie elle-même
     val m = memoDe(scufProfile, code, side) ?: return
     val o = (0..3).map { advByte(code, side, it) }
     if (o.any { it == null } || o == m) return

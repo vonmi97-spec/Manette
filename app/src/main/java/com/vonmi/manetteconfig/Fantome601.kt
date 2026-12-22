@@ -45,4 +45,4 @@ internal fun MainActivity.preparerFantome(c: CiblePrechauffe) {
 }
 
 /** Temps de la dernière écriture en rafale : première et dernière réponse de la manette à la relecture. */
-internal object TempsRafale { var premiere = 0L; var derniere = 0L }
+internal object TempsRafale { var premiere = 0L; var derniere = 0L; var lus = "" }

@@ -39,7 +39,7 @@ internal fun MainActivity.enUneFois(quoi: String, calcul: () -> Unit, secours: (
         bancActif = false; etapesEcriture = maxOf(0, etapesEcriture - 1); Miroir.reponsesEcriture = 0
         val ms = SystemClock.uptimeMillis() - t0
         if (ok) for ((k, d) in m) { val c = cleDuBloc(k, pr); dernierEnvoi[c] = d.copyOf(); envoiMs.remove(c); lectureMs[c] = System.currentTimeMillis() }
-        noterJournal("Pack", if (ok) "écrit en une fois" else "écriture en une fois ratée", "$quoi, profil ${pr + 1} : ${m.size} blocs" + if (ok) " relus, en $ms ms (calcul $calculMs, première réponse après ${TempsRafale.premiere - envoiA}, dernière après ${TempsRafale.derniere - envoiA})" else ", ancienne méthode", ok)
+        noterJournal("Pack", if (ok) "écrit en une fois" else "écriture en une fois ratée", "$quoi, profil ${pr + 1} : ${m.size} blocs" + if (ok) " relus, en $ms ms (calcul $calculMs, première réponse après ${TempsRafale.premiere - envoiA}, dernière après ${TempsRafale.derniere - envoiA})" else ", ancienne méthode (${TempsRafale.lus})", ok)
         if (scuf.ready) { restaurerMiroir("nouveau jeu"); if (!ok && scufProfile == pr) secours(m) }
         saveState(); appliquerVoulues(); rebuildKeepScroll()
     }

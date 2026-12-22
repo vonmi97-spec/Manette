@@ -26,6 +26,7 @@ internal fun MainActivity.relireBlocs(slot: Int, blocs: Map<String, ByteArray>, 
     fun attendre(n: Int) {
         if (scuf.ready && n < 40 && blocs.keys.any { lectureMs[cle(it)] == null }) { main.postDelayed({ attendre(n + 1) }, 50L); return }
         val faux = blocs.filter { (k, d) -> val lu = cfg[cle(k)]; lectureMs[cle(k)] == null || lu == null || lu.size <= 3 || !lu.copyOfRange(3, lu.size).contentEquals(d) }
+        TempsRafale.lus = faux.keys.joinToString(" ; ") { k -> "attendu ${ScufProtocol.hex(faux[k]!!)}, lu ${cfg[cle(k)]?.takeIf { it.size > 3 && lectureMs[cle(k)] != null }?.let { ScufProtocol.hex(it.copyOfRange(3, it.size)) } ?: "rien"}" }   // 3.603
         blocs.keys.mapNotNull { lectureMs[cle(it)] }.let { l -> TempsRafale.premiere = l.minOrNull() ?: 0L; TempsRafale.derniere = l.maxOrNull() ?: 0L }   // 3.601
         for (k in blocs.keys) { avant[k]?.let { cfg[cle(k)] = it }; dates[k]?.let { lectureMs[cle(k)] = it } }
         suite(faux)
@@ -38,7 +39,7 @@ internal fun MainActivity.ecrireEtVerifier(slot: Int, blocs: Map<String, ByteArr
     envoyerBlocs(slot, blocs, rafalePossible())
     relireBlocs(slot, blocs) { faux ->
         if (faux.isEmpty() || !scuf.ready) { fin(faux.isEmpty()); return@relireBlocs }
-        noterJournal("Miroir", "envoi en rafale : ${faux.size} blocs à refaire", "profil ${slot + 1} : ${faux.keys.joinToString(", ") { nomBlocEnvoi(it.substringBefore(":").toInt(), it.substringAfter(":").toInt()) }}", false)
+        noterJournal("Miroir", "envoi en rafale : ${faux.size} blocs à refaire", "profil ${slot + 1} : ${faux.keys.joinToString(", ") { nomBlocEnvoi(it.substringBefore(":").toInt(), it.substringAfter(":").toInt()) }} (${TempsRafale.lus})", false)
         envoyerBlocs(slot, faux, false)
         relireBlocs(slot, faux) { fin(it.isEmpty()) }
     }

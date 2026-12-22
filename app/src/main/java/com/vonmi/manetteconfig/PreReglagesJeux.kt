@@ -212,13 +212,14 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
             }
             suite(0)
         }
-        if (profilLu(p)) { lancer(); return }
+        // 3.603 : la manette finit d'abord de répondre à ce qui précède (jeu coupé puis remis aussitôt : une vieille réponse passait pour la nouvelle)
+        if (profilLu(p)) { quandManetteFinie(0L, 4000L) { if (scuf.ready) lancer() else fin("Connexion perdue : arrêt du réglage du jeu") }; return }
         readConfig(p)
         val debutLecture = System.currentTimeMillis()
         fun attendreLecture() {
             main.postDelayed({
                 if (!scuf.ready) fin("Connexion perdue : arrêt du réglage du jeu")
-                else if (profilLu(p)) lancer()
+                else if (profilLu(p)) quandManetteFinie(0L, 4000L) { if (scuf.ready) lancer() else fin("Connexion perdue : arrêt du réglage du jeu") }
                 else if (System.currentTimeMillis() - debutLecture > 12000L) fin("Profil ${p + 1} : lecture trop longue, arrêt après $i profil(s)")
                 else attendreLecture()
             }, 400)

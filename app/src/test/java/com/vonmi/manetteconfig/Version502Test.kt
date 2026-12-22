@@ -957,19 +957,6 @@ class Version587Test {
     }
 }
 
-class Version590Test {
-    @Test
-    fun laConclusionDesTouchesSuitLesReponses() {
-        assertTrue(conclusionTouches(listOf(0, 0, 0, 0, 0)).startsWith("✔"))
-        assertTrue(conclusionTouches(listOf(0, 0, 3, 0, 0)).startsWith("⚠")); assertTrue(conclusionTouches(listOf(0, 0, 0, 0, 3)).startsWith("⚠"))
-        assertTrue(conclusionTouches(listOf(0, 1, 0, 0, 0)).contains("ne marchent pas"))
-        assertTrue(conclusionTouches(listOf(0, 0, 2, 0, 0)).contains("défaut"))
-        assertTrue(conclusionTouches(listOf(0, 0)).contains("pas terminé"))
-        for (e in ETAPES_T) assertTrue(e.nom, e.bonne in e.choix.indices && e.bloque < e.choix.size && e.bonne != e.bloque)
-        val x = texteEssaiTouches(40L, listOf(16L, 20L, 18L), 0, emptyList(), listOf(0, 0), null, "coupé"); assertTrue(x.contains("prochaine connexion") && x.contains("18 ms") && !x.contains("✔"))
-    }
-}
-
 class Version591Test {
     @Test
     fun laReparationDesTouchesEstVerifiee() {
@@ -978,35 +965,6 @@ class Version591Test {
         assertTrue(touchesRemises(mapOf(5 to 5, 6 to 6, 7 to 7), r))
         assertFalse(touchesRemises(mapOf(5 to 6, 6 to 5), r)); assertFalse(touchesRemises(null, r)); assertFalse(touchesRemises(mapOf(5 to 5), r))
         for (x in listOf(null, "", "3|0|5:5", "1|1|5:5", "1|0|", "a|b|c")) assertNull(lireRemiseT(x))
-    }
-}
-
-class Version593Test {
-    @Test
-    fun laConclusionDesDeuxPalettesEstHonnete() {
-        assertTrue(conclusionPaire(listOf(0, 0, 0, 0)).startsWith("✔"))
-        assertTrue(conclusionPaire(listOf(0, 0, 1, 0)).startsWith("⚠")); assertTrue(conclusionPaire(listOf(0, 1, 0, 1)).startsWith("⚠"))
-        assertTrue(conclusionPaire(listOf(0, 3)).contains("ne changent pas")); assertTrue(conclusionPaire(listOf(0, 2, 0, 0)).startsWith("Une seule"))
-        assertTrue(conclusionPaire(listOf(0, 1, 0, 0)).contains("pas à chaque fois")); assertTrue(conclusionPaire(listOf(0, 0)).contains("pas terminé"))
-        for (e in ETAPES_PAIRE) assertTrue(e.nom, e.bonne in e.choix.indices && e.bloque < e.choix.size && e.bonne != e.bloque)
-        val x = texteEssaiTouches(80L, listOf(30L), 0, emptyList(), listOf(0, 0, 0, 0), true, null, "Palette P1 = Croix, Palette P2 = Triangle"); assertTrue(x.contains("Palette P1 = Croix") && x.contains("✔"))
-    }
-}
-
-class Version594Test {
-    private fun complet() = ResultatAutoT().apply { for ((a, b) in COMBOS_AUTO) combos.add("$a + $b" to 100L); bascules.addAll(listOf(20L, 30L, 40L)); reveil = 60L; gardees = true; joueIntact = true }
-
-    @Test
-    fun leBilanAutomatiqueNeConclutQueSiToutEstBon() {
-        assertTrue(texteAutoT(complet(), "P1 et P2", true, null).contains("✔"))
-        for (r in listOf(complet().apply { gardees = false }, complet().apply { rates = 1 }, complet().apply { combos[2] = "R1 + Carré" to null }, complet().apply { joueIntact = false }, complet().apply { gardees = null })) assertFalse(texteAutoT(r, "", true, null).contains("✔"))
-        assertFalse(texteAutoT(complet(), "", false, null).contains("✔")); assertTrue(texteAutoT(complet(), "", null, "manette touchée").contains("pas terminé"))
-    }
-
-    @Test
-    fun laManetteTouchéeEstVue() {
-        assertFalse(manetteBougee(byteArrayOf(7, 0, 0, 0, 2, 0))); assertTrue(manetteBougee(byteArrayOf(7, 0, 14, 0, 0, 0))); assertTrue(manetteBougee(byteArrayOf(7, 0, 0, 0, 20, 0)))
-        val s = ByteArray(18); s[0] = 8; assertFalse(manetteBougee(s)); s[3] = 0x7F; assertTrue(manetteBougee(s)); assertFalse(manetteBougee(byteArrayOf(8, 0)))
     }
 }
 
@@ -1067,4 +1025,9 @@ class Version601Test {
         val avant = mapOf<String, Any>("a" to 1, "b" to "x", "c" to true); val apres = mapOf<String, Any>("a" to 2, "b" to "x", "d" to 5L, "trames_z" to "1")
         assertEquals(setOf("a", "c", "d"), clesARemettre(avant, apres).toSet()); assertTrue(clesARemettre(avant, avant).isEmpty())
     }
+}
+
+class Version603Test {
+    @Test
+    fun lesBlocsDesZonesOntUnNom() { assertEquals("zones de R2", nomBlocEnvoi(0x15, 1)); assertEquals("zones du stick gauche", nomBlocEnvoi(0x11, 0)); assertEquals("courbe du stick droit", nomBlocEnvoi(0x63, 1)) }
 }
