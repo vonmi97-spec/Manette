@@ -1168,7 +1168,7 @@ class Version617Test {
 class Version618Test {
     @Test
     fun antiRebondSeulementEnCourseCourte() {
-        assertTrue(lacherConfirme(false, 0L, 10L)); assertFalse(lacherConfirme(true, 1000L, 1099L)); assertTrue(lacherConfirme(true, 1000L, 1100L)); assertFalse(lacherConfirme(true, 0L, 5000L))
+        assertTrue(lacherConfirme(false, 0L, 10L)); assertFalse(lacherConfirme(true, 1000L, 999L + ANTI_REBOND_MS)); assertTrue(lacherConfirme(true, 1000L, 1000L + ANTI_REBOND_MS)); assertFalse(lacherConfirme(true, 0L, 5000L))
         val e = EchelleGachette(); fun appui(b: Int) { e.valeur(b); e.valeur(0) }
         repeat(4) { appui(9) }; assertFalse(e.courte); appui(9); assertTrue(e.courte)
         e.valeur(180); assertFalse("retour en longue vu dès l'appui", e.courte); e.valeur(0); assertFalse(e.courte)

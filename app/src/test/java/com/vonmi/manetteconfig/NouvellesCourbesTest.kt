@@ -72,7 +72,7 @@ class NouvellesCourbesTest {
     @Test
     fun lesCourbesRetireesGardentLeurRemplacanteMemeAvecLesNouvelles() {
         // Les remplaçantes restent les plus proches parmi toutes les courbes proposées, nouvelles comprises
-        for (c in COURBES_RETIREES) assertEquals("$c", COURBES.minByOrNull { ecart(c, it) }, c.remplacante())
+        for (c in COURBES_RETIREES) assertEquals("$c", (COURBES - COURBES_DE_REGLE).minByOrNull { ecart(c, it) }, c.remplacante())
     }
 
     @Test

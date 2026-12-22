@@ -10,7 +10,8 @@ import android.content.Context
 internal const val REGLES_JEUX_VERSION = 618
 
 /** Gâchettes en course courte : temps à 0 avant de croire qu'elles sont lâchées. */
-internal const val ANTI_REBOND_MS = 100L
+/** 3.619 : 250 ms (100 avant) : 50 rebonds sur 129 passaient encore ; en course longue, un vrai réappui revient presque toujours après 250 ms. */
+internal const val ANTI_REBOND_MS = 250L
 internal const val COURSE_COURTE_MAX = 40
 internal val lacheeDepuis = LongArray(2)
 internal var rebondsEvites = 0

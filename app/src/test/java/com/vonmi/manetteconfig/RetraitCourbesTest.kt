@@ -32,7 +32,7 @@ class RetraitCourbesTest {
         for (c in retirees) {
             val r = c.remplacante()
             assertTrue("$c : la remplaçante doit être proposée", r in COURBES)
-            val plusProche = COURBES.minByOrNull { ecart(c, it) }
+            val plusProche = (COURBES - COURBES_DE_REGLE).minByOrNull { ecart(c, it) }
             assertEquals("$c : remplaçante", plusProche, r)
         }
         for (c in COURBES) assertEquals("$c se remplace elle-même", c, c.remplacante())

@@ -25,6 +25,9 @@ internal object TripleCourbe {
     fun choisir(id: String, amplitude: Float): String = if (!actif || id != BASE) id else if (amplitude < CENTRE) DEPART else CONDUITE
 }
 
+/** Courbes faites pour une règle précise : elles ne remplacent jamais une courbe retirée. */
+internal val COURBES_DE_REGLE = setOf(Curve.FLECHE_NETTE, Curve.ARRET_NET, Curve.CAMERA_NETTE, Curve.DEPART_NET, Curve.CONDUITE)
+
 internal fun reglagesTripleCourbe(): List<ReglageStick> = listOf(
     Triple(TripleCourbe.DEPART, "Départ net (stick gauche au repos)", Curve.DEPART_NET), Triple(TripleCourbe.CONDUITE, "Conduite (stick gauche incliné)", Curve.CONDUITE)
 ).map { (cle, nom, courbe) -> ReglageStick("fc24", 0, cle.substringAfter(":"), "Technique — $nom", "reactif", ajuste = -placeObjectif("reactif"), regles = List(3) { cle },
