@@ -23,7 +23,8 @@ internal fun MainActivity.relachementNetPour(regle: String): Boolean = courbeDuT
 
 /** Les caches et les trames préparées portent la forme dans leur signature : ils se refont tout seuls. */
 internal fun MainActivity.changerRelachementNet(on: Boolean) {
-    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("relachementNet", on).apply()
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("relachementNet", on)
+        .putString("valeurStick_${scufProfile}_1", "fin de courbe changée").apply()   // la règle en place sera réécrite, même si c'est la même
     oublierTramesPretes()
     noterJournal("Stick droit", "relâchement net", if (on) "allumé pour les tirs Main Froide" else "coupé : fin de courbe d'avant", false)
     if (scuf.ready && JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }?.let { jeuReglageActif(it, scufProfile) } == true) { retourStick(1)?.let { demanderStick(1, it, "relâchement net changé") }; planifierPrechauffe(1500L); planifierMiroir(6000L) }

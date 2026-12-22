@@ -18,9 +18,13 @@ internal fun courbeDuTir(regle: String?): Curve? = regle?.takeIf { it.startsWith
 /** Même courbe de tir : la même règle, ou deux tirs de la même famille (fonction pure, testée). */
 internal fun memeCourbeTir(a: String?, b: String?): Boolean = a != null && b != null && (a == b || courbeDuTir(a).let { it != null && it == courbeDuTir(b) })
 
-/** Le stick droit porte déjà la courbe de ce tir (même timing) : ni écriture ni bascule. */
-internal fun MainActivity.tirEnPlace(regle: String): Boolean = courbeDuTir(regle) != null &&
-    getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null).let { memeCourbeTir(it, regle) && it != null && suffixeTir(it) == suffixeTir(regle) }
+/** Le stick droit porte déjà la courbe de ce tir (même timing, même fin de courbe) : ni écriture ni bascule. */
+internal fun MainActivity.tirEnPlace(regle: String): Boolean {
+    if (courbeDuTir(regle) == null) return false
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val v = p.getString("valeurStick_${scufProfile}_1", null) ?: return false
+    if ((p.getString("sigStick_${scufProfile}_1", null) ?: "").endsWith("|net") != relachementNetPour(regle)) return false   // 3.611 : écrit avant le changement de fin de courbe
+    return memeCourbeTir(v, regle) && suffixeTir(v) == suffixeTir(regle)
+}
 
 internal object ApresDribble { var tirs = 0 }
 
