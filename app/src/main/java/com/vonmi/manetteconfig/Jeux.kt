@@ -1695,7 +1695,7 @@ internal val TECHNIQUES_MI_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
 /* ------------------------------------------------------------------ 3.461 : une courbe par technique ------------------------------------------------------------------ */
 
 /** Courbes de base de la manette (celles de l'appli officielle) : jamais attribuées aux techniques. */
-internal val COURBES_TIR_2K26 = setOf(Curve.TIR_DEBUT_VIF, Curve.TIR_DEBUT_MOYEN, Curve.TIR_DEBUT_DOUX, Curve.TIR_ARC_EN_CIEL, Curve.TIR_ARC_EN_CIEL_PLUS, Curve.TIR_LOB, Curve.TIR_RETARDEMENT)
+internal val COURBES_TIR_2K26 = setOf(Curve.TIR_DEBUT_VIF, Curve.TIR_DEBUT_MOYEN, Curve.TIR_DEBUT_DOUX, Curve.TIR_ARC_EN_CIEL, Curve.TIR_ARC_EN_CIEL_PLUS, Curve.TIR_LOB)
 /** Courbes hybrides (3.467) : attribuées seulement aux techniques de base prévues pour elles (HYBRIDES_TECHNIQUES). */
 internal val COURBES_HYBRIDES = setOf(Curve.HYB_VISEE_RETOURNEMENT, Curve.HYB_ARC, Curve.HYB_CAMERA, Curve.HYB_CAMERA_VIVE, Curve.HYB_DIRECTION,
     Curve.HYB_DEPLACEMENT, Curve.HYB_DRIBBLE, Curve.HYB_FREIN, Curve.HYB_ACCEL,
@@ -1733,7 +1733,7 @@ internal fun vivaciteCourbe(c: Curve): Double = (1..9).map { c.apply(it / 10f).t
 /** Courbes utilisables par classe, avec une marge entre les classes : précis (≤ 0,38, de la plus fine), équilibré (0,40 à 0,58), vif (≥ 0,62, de la plus vive). */
 internal val COURBES_PAR_CLASSE: Map<String, List<Curve>> by lazy {
     // 3.462 : jamais les courbes de base de la manette (Linéaire à Par paliers), seulement les courbes créées pour l'appli
-    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 && it !in COURBES_HYBRIDES && it != Curve.TIR_ULTRA_PRECIS }
+    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 && it !in COURBES_HYBRIDES && it != Curve.TIR_ULTRA_PRECIS && it != Curve.TIR_RETARDEMENT }
     mapOf(
         "precis" to utiles.filter { vivaciteCourbe(it) <= 0.38 }.sortedBy { vivaciteCourbe(it) },
         "equilibre" to utiles.filter { vivaciteCourbe(it) in 0.40..0.58 }.sortedBy { kotlin.math.abs(vivaciteCourbe(it) - 0.5) },
