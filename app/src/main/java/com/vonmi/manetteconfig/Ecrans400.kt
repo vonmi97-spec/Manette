@@ -110,6 +110,8 @@ internal fun MainActivity.buildAvance() {
         setOnClickListener { action() }
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
     }
+    content.addView(ligne("👁️", "L'œil (essai)", "Le téléphone filme la télé et mesure la caméra du jeu") { showTab(ONGLET_OEIL) })
+    content.addView(ligne("⏱️", "Chrono télé (essai)", "Le retard entre ton pouce et l'image") { showTab(ONGLET_CHRONO) })
     content.addView(ligne("🩺", "Santé des sticks", "Centre, bords, plus petite zone morte sûre") { showTab(ONGLET_SANTE) })
     content.addView(ligne("🔌", "Connexion et sauvegardes", "Manette, sauvegarde, éclairage, notification") { showTab(5) })
     content.addView(ligne("🕹️", "Joysticks", "Zones mortes, sensibilité, anti-dérive") { stickSub = 0; showTab(2) })

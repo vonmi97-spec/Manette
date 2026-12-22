@@ -122,6 +122,7 @@ internal fun MainActivity.profilDemandeVerifier(lu: Int) {
 }
 
 internal fun MainActivity.showTab(i: Int) {
+    if (Oeil.mode == 1 && i != ONGLET_OEIL || Oeil.mode == 2 && i != ONGLET_CHRONO) { currentTab = i; arreterOeil(); return }   // 4.2
     if (SanteSticks.actif && i != ONGLET_SANTE) { currentTab = i; arreterSante(); return }   // 4.1 : elle redessine l'écran choisi
     currentTab = i
     barreBas?.let { remplirBarreBas(it) }   // 4.0
@@ -144,6 +145,8 @@ internal fun MainActivity.showTab(i: Int) {
             ONGLET_BILAN, ONGLET_JOURNAL -> buildBilan()
             ONGLET_ZONES -> buildZones()
             ONGLET_SANTE -> buildSante()
+            ONGLET_OEIL -> buildOeil()
+            ONGLET_CHRONO -> buildChrono()
             ONGLET_IA -> buildIA()
             else -> buildSettings()
         }

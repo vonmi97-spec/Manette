@@ -197,7 +197,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { sauverRejeu() } catch (_: Throwable) { }   // 3.543
         super.onPause()
         auPremierPlan = false
-        arreterSante()   // 4.1
+        arreterSante(); arreterOeil()   // 4.1, 4.2
         setStreams((if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0))
         saveState()
         inputManager.unregisterInputDeviceListener(this)
@@ -275,7 +275,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onStream(payload: ByteArray) {
         if (payload.size < 2) return
         bancEcartFlux()
-        if (santeRecoit(payload)) { noterFlux(); return }   // 4.1 : pendant la mesure, aucun changement automatique
+        if (santeRecoit(payload) || Oeil.recoit(payload)) { noterFlux(); return }   // 4.1 : pendant la mesure, aucun changement automatique
         when (payload[0].toInt()) {
             8 -> if (payload.size >= 18) {
                 fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f

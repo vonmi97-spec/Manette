@@ -1361,3 +1361,56 @@ class Version410Test {
         assertEquals(mapOf<String, Any>("doubleLarge_fc24" to false), pirate.choix.toMap()); assertEquals(4, pirate.ignores)
     }
 }
+
+class Version420Test {
+    private val alea = java.util.Random(7)
+    /** Décor de 360 degrés, lissé à plusieurs échelles. */
+    private fun decor(): Array<FloatArray> = Array(24) { val f = FloatArray(3600); for ((pas, force) in listOf(8 to 25f, 24 to 30f, 80 to 35f)) { val n = FloatArray(3600 / pas) { (alea.nextFloat() - 0.5f) * force }
+        for (x in f.indices) { val u = x.toFloat() / pas; val i = u.toInt(); val k = u - i; f[x] += n[i % n.size] * (1 - k) + n[(i + 1) % n.size] * k } }; FloatArray(3600) { x -> 120f + f[x] } }
+    private fun image(d: Array<FloatArray>, cap: Double, bruit: Float): FloatArray = FloatArray(OEIL_L * OEIL_H) { k -> val x = k % OEIL_L; val y = k / OEIL_L
+        val v = if (x !in 45..274 || y !in 55..184) 15f else if (x in 140..179 && y in 100..184) 60f else {
+            val u = (x - 160) / 115.0 * Math.tan(Math.toRadians(40.0)); val p = ((Math.toDegrees(Math.atan(u)) + cap) * 10 % 3600 + 3600) % 3600; val i = p.toInt(); val f = (p - i).toFloat(); val l = d[(y - 55) / 6]; l[i % 3600] * (1 - f) + l[(i + 1) % 3600] * f }
+        v + alea.nextGaussian().toFloat() * bruit }
+
+    @Test
+    fun laVitesseDeLaCameraSeLitDansLImage() {
+        val r = HashMap<Int, Float>()
+        for (v in listOf(0, 3, 8, 20, 50, 90)) { val m = ArrayList<Float>(); repeat(2) { val d = decor(); val o = VitesseImage(); for (i in 0 until 24) { val s = o.ajouter(i / 30.0, image(d, v * i / 30.0, 3f)); if (i > 9 && s != null) m.add(Math.abs(s)) } }
+            assertTrue("$v : ${m.size} images lues", m.size >= 14); r[v] = m.sorted()[m.size / 2] }
+        assertTrue("$r", r[0]!! < 0.5f); val base = r[50]!! / 50f
+        for (v in listOf(3, 8, 20, 90)) assertEquals("$v dans $r", 1f, r[v]!! / v / base, 0.2f)
+        val vide = VitesseImage(); for (i in 0 until 12) assertNull("mur uni", vide.ajouter(i / 30.0, FloatArray(OEIL_L * OEIL_H) { 100f }))
+    }
+
+    @Test
+    fun laCorrectionRendLeJeuFideleALaCourbeVoulue() {
+        for ((z, exposant) in listOf(0.15f to 1.6f, 0.10f to 1f, 0.22f to 0.7f)) {
+            fun jeu(s: Float) = if (s <= z) 0f else Math.pow(((s - z) / (1 - z)).toDouble(), exposant.toDouble()).toFloat()
+            val m = ReponseJeu(); for (i in 0..200) repeat(2) { m.noter(i / 200f, jeu(i / 200f) * 240f * (1f + (alea.nextFloat() - 0.5f) * 0.1f)) }
+            assertTrue(m.complete()); val p = m.points(); val zone = CalculOeil.zone(p)!!; assertTrue("zone $zone au lieu de $z", Math.abs(zone - z * 100) <= 4f)
+            val voulue = pointsPlaces(listOf(Curve.CAMERA_LARGE), 0); val c = CalculOeil.courbe(p, zone, voulue)!!; val envoyee = NeutreJeu.compenser(c, zone)
+            var pire = 0f; var pireAvant = 0f
+            for (x in 5..100 step 5) { pire = maxOf(pire, Math.abs(jeu(interpoler(envoyee, x) / 100f) * 100f - interpoler(voulue, x))); pireAvant = maxOf(pireAvant, Math.abs(jeu(interpoler(voulue, x) / 100f) * 100f - interpoler(voulue, x))) }
+            assertTrue("jeu $z $exposant : écart $pire au lieu de $pireAvant", pire <= 7f && pire < pireAvant)
+            assertEquals(p.map { it.first }, lireOeil(ecrireOeil(p))!!.map { it.first })
+        }
+        assertNull(CalculOeil.zone(listOf(20 to 0.1f, 40 to 0.3f, 60 to 0.6f))); assertTrue(ReponseJeu().points().isEmpty()); assertNull(lireOeil("1:2,x"))
+    }
+
+    @Test
+    fun leChronoRetrouveLeRetard() {
+        for (vrai in listOf(60, 110)) { val c = ChronoTele(); var t = 0.0; var geste = -1.0; val calme = FloatArray(OEIL_L * OEIL_H) { 80f }; val autre = calme.copyOf().also { for (y in 80 until 110) for (x in 90 until 220) it[y * OEIL_L + x] = 150f }; var etat = calme
+            var n = 0; while (t < 60 && c.mesures.size < 12) { t += 1 / 30.0 
+                if (geste < 0 && c.pret(t) && n++ > 4) { geste = t + alea.nextFloat() / 30.0; c.geste(geste); n = 0 }
+                if (geste > 0 && t >= geste + vrai / 1000.0) { etat = if (etat === calme) autre else calme; geste = -1.0 }
+                c.image(t, FloatArray(etat.size) { etat[it] + alea.nextGaussian().toFloat() * 3f }) }
+            val r = c.resultat()!!; assertTrue("$vrai ms vu à ${r.first}", Math.abs(r.first - vrai) <= 15); assertTrue(r.second <= 15) }
+        assertNull(ChronoTele().resultat())
+    }
+
+    @Test
+    fun lImageEstRemiseDroite() {
+        assertEquals(0 to 0, pointCapteur(0f, 0f, 640, 480, 0)); assertEquals(639 to 479, pointCapteur(0f, 0f, 640, 480, 180)); assertEquals(0 to 479, pointCapteur(0f, 0f, 640, 480, 90)); assertEquals(639 to 0, pointCapteur(0f, 0f, 640, 480, 270))
+        assertEquals("Chrono télé", TITRES[ONGLET_CHRONO]); assertEquals("L'œil", TITRES[ONGLET_OEIL])
+    }
+}
