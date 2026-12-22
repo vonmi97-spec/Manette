@@ -1130,7 +1130,7 @@ class Version614Test {
 class Version615Test {
     @Test
     fun lArretNetTientLaCourseEtRetombeVersLaMoitie() {
-        val r = reglagesArretNet().first { it.jeu == "fc24" }; val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
+        val r = reglagesArretNet().first { it.jeu == "fc24" && it.side == 0 }; val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
         assertTrue("$p", interpoler(p, 30) <= 8f); assertTrue("$p", interpoler(p, 42) < 50f); for (x in listOf(65, 80, 100)) assertTrue("$x : $p", interpoler(p, x) >= 97f)
         // l'ancienne courbe « à fond » : encore la moitié de la sortie à 20 % de course
         assertTrue(Curve.HYB_PREMIER_PAS.apply(0.2f) >= 0.49f)
@@ -1149,9 +1149,18 @@ class Version616Test {
     fun doubleCourbeDesSticksDansLesJeuxDAventure() {
         val l = reglagesArretNet(); assertEquals(l.size, l.map { "${it.jeu}|${it.side}" }.toSet().size)
         for (r in l) { val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p)); assertEquals("${r.jeu}:${r.id}", ArretNet.regle(r.jeu, r.side))
-            assertTrue("${r.jeu} $p", interpoler(p, 85) >= 97f); if (r.side == 1) { assertTrue("$p", interpoler(p, 48) <= 22f); assertTrue("la fin du mouvement reste dosable : $p", interpoler(p, 30) >= 4f) } }
-        for (j in listOf("nba2k26", "f1")) for (s in 0..1) assertNull(ArretNet.regle(j, s)); assertNull(ArretNet.regle("kcd2", 1)); assertNull(ArretNet.regle("fc24", 1))
+            assertTrue("${r.jeu} $p", interpoler(p, 85) >= 97f); if (r.side == 1 && r.jeu != "fc24") { assertTrue("$p", interpoler(p, 48) <= 22f); assertTrue("la fin du mouvement reste dosable : $p", interpoler(p, 30) >= 4f) } }
+        for (s in 0..1) assertNull(ArretNet.regle("f1", s)); assertNull("le tir garde son relâchement net", ArretNet.regle("nba2k26", 1)); assertNotNull(ArretNet.regle("kcd2", 1)); assertEquals("fc24:tq_gestenet", ArretNet.regle("fc24", 1))
         ArretNet.lire { it == "cameraNette_got" }; assertNull(ArretNet.regle("got", 0)); assertNotNull(ArretNet.regle("got", 1)); assertNull(ArretNet.regle("fc24", 0)); ArretNet.lire { true }; assertNotNull(ArretNet.regle("fc24", 0))
         assertTrue(cleReglageJeu("cameraNette_got", "got"))
+    }
+}
+
+class Version617Test {
+    @Test
+    fun aFondLesGachettesNeFontPlusPartirLArretNet() {
+        assertTrue(ArretNet.garde("nba2k26", 0, "nba2k26:nba_sprint", "tenue de R2")); assertTrue(ArretNet.garde("fc24", 0, "x", "relâchement de L2 + R2"))
+        assertFalse(ArretNet.garde("nba2k26", 0, ArretNet.regle("nba2k26", 0)!!, "relâchement de R2")); assertFalse(ArretNet.garde("nba2k26", 0, "x", "stick droit poussé")); assertFalse(ArretNet.garde("nba2k26", 1, "x", "stick droit vers le bas"))
+        assertFalse("L2 change la visée", ArretNet.garde("cp2077", 1, "x", "tenue de L2")); assertTrue(ArretNet.garde("fc24", 1, "fc24:geste_x", "stick droit vers la gauche")); assertFalse(ArretNet.garde("f1", 0, "x", "tenue de R2"))
     }
 }

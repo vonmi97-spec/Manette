@@ -12,21 +12,29 @@ import android.view.View
  *
  * 3.616 : jeux d'aventure aussi (aucun enregistrement de ces jeux : rien n'y est mesuré).
  * Stick gauche : la même courbe. Stick droit : après un grand mouvement de caméra, une courbe fine jusqu'à la moitié de la course, 100 % dès 80 % ;
- * la caméra se pose plus tôt et la fin du mouvement reste dosable. KCD2 garde son stick droit : il y choisit la direction d'attaque.
+ * la caméra se pose plus tôt et la fin du mouvement reste dosable.
+ * 3.617 : NBA 2K26 au stick gauche (pouce mesuré : gain d'environ 25 ms) ; KCD2 et FC 24 au stick droit, seulement quand il est tenu à fond : un geste bref
+ * finit avant que la courbe change. À fond, toutes les directions donnent 100 % : la courbe propre à chaque direction n'y changeait que le retour.
  * L'objectif (donc la sensibilité et la forme) est celui de la technique de base du jeu, et 100 % reste 100 % : rien ne change tant que le stick est à fond.
  */
 internal object ArretNet {
     val AVENTURE = listOf("cp2077", "swo", "horizon", "got", "w3", "dav", "kcd2")
-    val GAUCHE = listOf("fc24") + AVENTURE
-    val CAMERA = AVENTURE - "kcd2"
+    val GAUCHE = listOf("fc24", "nba2k26") + AVENTURE
+    val CAMERA = AVENTURE
+    val DROITE = CAMERA + "fc24"
     const val REGLAGE = "tq_arretnet"
     const val REGLAGE_CAMERA = "tq_cameranette"
+    const val REGLAGE_GESTE = "tq_gestenet"
     @Volatile private var gauche: Set<String> = GAUCHE.toSet()
-    @Volatile private var camera: Set<String> = CAMERA.toSet()
-    fun lire(pref: (String) -> Boolean) { gauche = GAUCHE.filter { pref("arretNet_$it") }.toSet(); camera = CAMERA.filter { pref("cameraNette_$it") }.toSet() }
+    @Volatile private var camera: Set<String> = DROITE.toSet()
+    fun lire(pref: (String) -> Boolean) { gauche = GAUCHE.filter { pref("arretNet_$it") }.toSet(); camera = DROITE.filter { pref("cameraNette_$it") }.toSet() }
+    /** Stick à fond sur sa courbe nette : ces demandes ne changeraient rien en main (100 % partout) et la feraient partir (fonction pure, testée).
+     *  Stick droit : L2 et R2 passent toujours, elles changent aussi la sensibilité de la visée. */
+    fun garde(jeu: String, side: Int, id: String, raison: String): Boolean = regle(jeu, side).let { it != null && it != id } &&
+        (if (side == 0) raison.startsWith("tenue de ") || raison.startsWith("relâchement de ") else raison.startsWith("stick droit vers"))
     fun actif(jeu: String, side: Int): Boolean = jeu in (if (side == 0) gauche else camera)
     /** Règle « à fond » de ce stick, ou null si la double courbe est coupée ou pas prévue. */
-    fun regle(jeu: String, side: Int): String? = if (actif(jeu, side)) "$jeu:${if (side == 0) REGLAGE else REGLAGE_CAMERA}" else null
+    fun regle(jeu: String, side: Int): String? = if (actif(jeu, side)) "$jeu:${if (side == 0) REGLAGE else if (jeu == "fc24") REGLAGE_GESTE else REGLAGE_CAMERA}" else null
 }
 
 private fun objectifDeBase(jeu: String, side: Int): String = TECHNIQUES_JEUX.first { it.jeu == jeu && it.element == side && it.id == TECHNIQUE_DEFAUT.getValue(jeu to side) }.base
@@ -36,16 +44,18 @@ private fun reglageNet(jeu: String, side: Int, id: String, nom: String, base: St
     ReglageStick(jeu, side, id, nom, base, ajuste = -placeObjectif(base), regles = List(3) { "$jeu:$id" }, formes = listOf(courbe), explicite = true, forme = forme)
 
 internal fun reglagesArretNet(): List<ReglageStick> =
-    listOf(reglageNet("fc24", 0, ArretNet.REGLAGE, "Technique — Arrêt net (stick gauche lancé à fond)", "reactif", Curve.ARRET_NET, formeCree("fc24", 0, "fc24postes", "reactif"))) +
+    listOf(reglageNet("fc24", 0, ArretNet.REGLAGE, "Technique — Arrêt net (stick gauche lancé à fond)", "reactif", Curve.ARRET_NET, formeCree("fc24", 0, "fc24postes", "reactif")),
+        reglageNet("fc24", 1, ArretNet.REGLAGE_GESTE, "Technique — Geste net (stick droit tenu à fond)", "reactif", Curve.ARRET_NET, formeCree("fc24", 1, "fc24postes", "reactif")),
+        reglageNet("nba2k26", 0, ArretNet.REGLAGE, "Technique — Arrêt net (stick gauche lancé à fond)", "equilibre", Curve.ARRET_NET, formeCree("nba2k26", 0, PACK_COMPLET, "equilibre"))) +
     ArretNet.AVENTURE.map { reglageNet(it, 0, ArretNet.REGLAGE, "Technique — Arrêt net (stick gauche lancé à fond)", objectifDeBase(it, 0), Curve.ARRET_NET, null) } +
     ArretNet.CAMERA.map { reglageNet(it, 1, ArretNet.REGLAGE_CAMERA, "Technique — Caméra nette (après un grand mouvement)", objectifDeBase(it, 1), Curve.CAMERA_NETTE, null) }
 
 internal fun MainActivity.arretNetVues(g: JeuReglage): List<View> = listOf<View>(
-    switchRow(if (g.id == "fc24") "🛑 Arrêt net : le joueur lancé s'arrête plus tôt quand tu lâches le stick gauche" else "🛑 Arrêt net : le personnage lancé s'arrête plus tôt quand tu lâches le stick gauche", ArretNet.actif(g.id, 0)) { c -> changerArretNet(g, 0, c) },
+    switchRow(if (g.id == "fc24" || g.id == "nba2k26") "🛑 Arrêt net : le joueur lancé s'arrête plus tôt quand tu lâches le stick gauche" else "🛑 Arrêt net : le personnage lancé s'arrête plus tôt quand tu lâches le stick gauche", ArretNet.actif(g.id, 0)) { c -> changerArretNet(g, 0, c) },
     body("Seulement après 0,4 s de course à fond. Pour ralentir sans t'arrêter, garde le stick au-dessus des deux tiers. Éteint : la courbe d'avant.")
-) + (if (g.id in ArretNet.CAMERA) listOf<View>(
-    switchRow("🎥 Caméra nette : elle se pose dès que le pouce revient, après un grand mouvement", ArretNet.actif(g.id, 1)) { c -> changerArretNet(g, 1, c) },
-    body("Seulement quand le stick droit est resté à fond. Les petits mouvements et la visée gardent leurs courbes.")
+) + (if (g.id in ArretNet.DROITE) listOf<View>(
+    switchRow(if (g.id == "fc24") "⚽ Geste net : le stick droit tenu à fond est vu lâché plus tôt" else "🎥 Caméra nette : elle se pose dès que le pouce revient, après un grand mouvement", ArretNet.actif(g.id, 1)) { c -> changerArretNet(g, 1, c) },
+    body(if (g.id == "fc24") "Seulement quand le stick droit est tenu à fond. Les gestes brefs ne changent pas." else "Seulement quand le stick droit est resté à fond. Les petits mouvements et la visée gardent leurs courbes.")
 ) else emptyList())
 
 internal fun MainActivity.changerArretNet(g: JeuReglage, side: Int, on: Boolean) {

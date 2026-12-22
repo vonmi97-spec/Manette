@@ -216,7 +216,8 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     // Autres jeux : leurs techniques dans chaque menu, pour un pack comme pour une technique choisie
     if (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("tq_") == true) ecrireTechniquesStick(ed, pr, side, jeuId, packDeReglage(jeuId, reglage?.id))
     if (side == 1 && jeuId !in JEUX_FOND_STICK_DROIT) ed.remove("sFond_${pr}_$side")
-    ArretNet.regle(jeuId, side)?.let { ed.putString("sFond_${pr}_$side", it) }   // 3.616 : double courbe
+    ArretNet.regle(jeuId, side)?.let { ed.putString("sFond_${pr}_$side", it)   // 3.616 : double courbe
+        if (jeuId == "fc24" && side == 1) for (x in SUFFIXES_POSTES) ed.putString("sFond${x}_${pr}_1", it) }   // 3.617 : avec ou sans gâchette
     if (jeuId == "f1") sansStickDroitF1(ed, pr, side)
 }
 
