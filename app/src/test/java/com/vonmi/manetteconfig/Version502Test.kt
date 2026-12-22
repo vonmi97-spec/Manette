@@ -885,9 +885,9 @@ class Version583Test {
 
 class Version584Test {
     @Test
-    fun unSeulPackParJeuSaufF1() {
-        for (j in JEUX_REGLAGE) assertEquals(j.id, if (j.id == "f1") 4 else 1, PACKS_CREES.count { it.jeu == j.id })
-        assertEquals(JEUX_REGLAGE.map { it.id }.toSet() - "f1", JEUX_PACK_UNIQUE.keys)
+    fun unSeulPackParJeu() {
+        for (j in JEUX_REGLAGE) assertEquals(j.id, 1, PACKS_CREES.count { it.jeu == j.id })
+        assertEquals(JEUX_REGLAGE.map { it.id }.toSet(), JEUX_PACK_UNIQUE.keys)
         // techniques qui n'existaient que dans les anciens packs : toujours là, et connues du jeu
         val l = mapOf(("cp2077" to 0) to "voiture", ("cp2077" to 1) to "camconduite", ("swo" to 0) to "speeder", ("swo" to 1) to "camspeeder", ("w3" to 0) to "ablette", ("horizon" to 0) to "monture",
             ("horizon" to 1) to "outils", ("kcd2" to 0) to "crochetage")
@@ -895,5 +895,20 @@ class Version584Test {
         assertTrue("arbalete" in TECHNIQUES_LONGUE_STICK.getValue("kcd2" to 1) && "camcheval" in TECHNIQUES_LONGUE_STICK.getValue("w3" to 1))
         for ((k, v) in TECHNIQUES_AUTO_STICK_PACK) { assertEquals("$k", 9, v.size); for (t in v) assertTrue("$k $t", TECHNIQUES_JEUX.any { it.jeu == k.first && it.element == k.second && it.id == "tq_$t" }) }
         for ((k, v) in TECHNIQUES_LONGUE_STICK) for (t in v) assertTrue("$k $t", TECHNIQUES_JEUX.any { it.jeu == k.first && it.element == k.second && it.id == "tq_$t" })
+    }
+}
+
+class Version585Test {
+    @Test
+    fun f1GardeLaPluieDansSonPackUnique() {
+        assertEquals("pluie", variantePack("f1", "complet", true)); assertEquals("complet", variantePack("f1", "complet", false))
+        assertEquals("complet", variantePack("dav", "complet", true)); assertEquals(null, variantePack("f1", null, true))
+        try {
+            EtatF1.pluie = true
+            assertEquals(listOf("tq_pluie", "tq_regard", "tq_frein_pluie", "tq_accel_pluie"), (0..3).map { techniqueDefaut("f1", it, "complet") })
+            EtatF1.pluie = false
+            assertEquals(listOf("tq_rapide", "tq_regard", "tq_frein_degressif", "tq_accel_sortie"), (0..3).map { techniqueDefaut("f1", it, "complet") })
+        } finally { EtatF1.pluie = false }
+        assertEquals(100, reglagesGachettesTechniquesPacks().first { it.jeu == "f1" && it.id == "tq_accel_pluie__complet" }.profil!!.course)
     }
 }

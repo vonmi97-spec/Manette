@@ -207,7 +207,7 @@ private var raccourciF1Sens = 0
 private var raccourciF1Depuis = 0L
 private var raccourciF1Arme = true
 
-/** Pack visé par le stick droit de F1 : -1 gauche (Pluie), 1 droite (Sec), 0 rien. Seulement franchement de côté : le haut et le bas (rapports) ne comptent pas. */
+/** État de piste visé par le stick droit de F1 : -1 gauche (Pluie), 1 droite (Sec), 0 rien. Seulement franchement de côté : le haut et le bas (rapports) ne comptent pas. */
 internal fun sensRaccourciF1(x: Float, y: Float): Int = when {
     kotlin.math.abs(x) < 0.7f || kotlin.math.abs(x) < 2f * kotlin.math.abs(y) -> 0
     x < 0f -> -1
@@ -233,12 +233,7 @@ internal fun MainActivity.suiviRaccourciF1(x: Float, y: Float) {
     raccourciF1Arme = false
     val g = JEUX_REGLAGE.firstOrNull { it.id == "f1" } ?: return
     val id = packRaccourciF1(sens) ?: return
-    val pr = scufProfile
-    if (packChoisi(g)?.id == id) return
-    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("packJeu_${pr}_f1", id).apply()
-    val pk = packChoisi(g)
-    toast("F1 : pack ${pk?.nom ?: id}")
-    jeuReglageAvecPack(g, pk)
+    changerPluieF1(g, id == "pluie")   // 3.585 : un seul pack, le geste allume ou éteint « Piste mouillée »
 }
 
 

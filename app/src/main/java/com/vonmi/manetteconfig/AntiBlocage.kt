@@ -11,9 +11,6 @@ import android.view.View
  * les derniers pour cent (la butée). Appuyer fort sans écraser la gâchette donne le plafond, jamais plus. Fonctions pures, sans Android : elles servent aux tests.
  */
 object AntiBlocage {
-    /** Identifiant du pack F1 qui active le plafond. */
-    const val PACK = "sansassist"
-
     const val PLAFOND_DEFAUT = 90
     const val PLAFOND_MIN = 60
     const val PLAFOND_MAX = 99
@@ -84,9 +81,8 @@ internal fun MainActivity.lineariteFrein(): Int =
  */
 internal fun MainActivity.freinDeF1(pr: Int, side: Int, curve: List<Pair<Int, Int>>?): List<Pair<Int, Int>>? {
     if (side != 0) return curve
-    val f1 = JEUX_REGLAGE.firstOrNull { it.id == "f1" } ?: return curve
     if (jeuDeNeutre(pr)?.id != "f1") return curve
-    val plafond = packChoisi(f1)?.id == AntiBlocage.PACK
+    val plafond = sansAidesF1()
     val linearite = lineariteFreinActive() && lineariteFrein() > 0
     if (!plafond && !linearite) return curve
     var c = curve ?: CurvePoints.EVEN.map { it to it }

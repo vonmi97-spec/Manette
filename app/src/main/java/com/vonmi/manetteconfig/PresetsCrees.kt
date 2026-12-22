@@ -49,26 +49,12 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         r2 = GachetteCree(ga("tir", 5, Curve.HYB_G_TIR), autre = ga("accelmax", 2, Curve.HYB_G_FOND), stickG = ga("accel", 50, Curve.HYB_G_PROGRESSIF), stickD = ga("accelfin", 75, Curve.HYB_G_PRECISION))),
 
     // ----- F1 25 : direction au stick gauche, rapports au stick droit (aucun changement automatique), frein L2, accélérateur R2 -----
-    PackCree("f1", "attaque", "Attaque / qualifications",
-        sg = StickCree(st(PRECIS, Curve.HYB_DIRECTION), l2 = st(PRECIS, Curve.ENHANCED_PLUS)),
-        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
-        l2 = GachetteCree(ga("frein", 50, Curve.CODA), autre = ga("freinfin", 100, Curve.ENHANCED_PRO)),
-        r2 = GachetteCree(ga("accel", 50, Curve.SMOOTHERSTEP), stickG = ga("accelfin", 75, Curve.ENHANCED_PRO))),
-    PackCree("f1", "sec", "Course sur le sec",
+    // 3.585 : un seul pack ; pluie et sans aides sont des interrupteurs (voir F1Unique585.kt)
+    PackCree("f1", "complet", "Tout en un",
         sg = StickCree(st(PRECIS, Curve.HYB_DIRECTION), l2 = st(PRECIS, Curve.CATENAIRE)),
         sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
-        l2 = GachetteCree(ga("freinfin", 100, Curve.HYB_FREIN)),
-        r2 = GachetteCree(ga("accelfin", 75, Curve.HYB_ACCEL), stickG = ga("accelfin", 100, Curve.ENHANCED_PLUS))),
-    PackCree("f1", "pluie", "Pluie",
-        sg = StickCree(st(PRECIS, Curve.CATENAIRE)),
-        sd = StickCree(st(PRECIS, Curve.QUARTIQUE)),
-        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS)),
-        r2 = GachetteCree(ga("visee", 100, Curve.QUARTIQUE))),
-    PackCree("f1", AntiBlocage.PACK, "Sans aides (ABS, antipatinage)",
-        sg = StickCree(st(PRECIS, Curve.HYB_DIRECTION), l2 = st(PRECIS, Curve.CATENAIRE)),
-        sd = StickCree(st(VIF, Curve.RACINE_CUBIQUE)),
-        l2 = GachetteCree(ga("visee", 100, Curve.ENHANCED_PLUS), autre = ga("freinfin", 100, Curve.QUARTIQUE)),
-        r2 = GachetteCree(ga("visee", 50, Curve.QUARTIQUE), autre = ga("accelfin", 50, Curve.QUARTIQUE))),
+        l2 = GachetteCree(ga("freinfin", 100, Curve.HYB_FREIN), autre = ga("frein", 50, Curve.CODA)),
+        r2 = GachetteCree(ga("accelfin", 75, Curve.HYB_ACCEL), autre = ga("accel", 50, Curve.SMOOTHERSTEP), stickG = ga("accelfin", 100, Curve.ENHANCED_PLUS))),
 
     PackCree("dav", "complet", "Tout en un",
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.ENHANCED), autre = st(PRECIS, Curve.ENHANCED_PLUS)),
@@ -140,8 +126,7 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "kcd2|0|complet" to intArrayOf(1, 2, 2), "kcd2|1|complet" to intArrayOf(0, 1, 2),
     "got|0|complet" to intArrayOf(1, 2, 2), "got|1|complet" to intArrayOf(0, 1, 2),
     "fc24|0|fc24postes" to intArrayOf(0, 1, 2), "fc24|1|fc24postes" to intArrayOf(1, 2, 2),
-    "f1|0|attaque" to intArrayOf(0, 1, 1), "f1|0|sec" to intArrayOf(0, 1, 1), "f1|0|pluie" to intArrayOf(0, 0, 1), "f1|0|${AntiBlocage.PACK}" to intArrayOf(0, 1, 1),
-    "f1|1|attaque" to intArrayOf(0, 1, 2), "f1|1|sec" to intArrayOf(0, 1, 2), "f1|1|pluie" to intArrayOf(0, 1, 2), "f1|1|${AntiBlocage.PACK}" to intArrayOf(0, 1, 2),
+    "f1|0|complet" to intArrayOf(0, 1, 1), "f1|1|complet" to intArrayOf(0, 1, 2),
     "nba2k26|0|nbapostes" to intArrayOf(0, 1, 2),
     "nba2k26|1|nbapostes" to intArrayOf(TirInfiniPrecis.FORME, TirInfiniPrecis.FORME, TirInfiniPrecis.FORME),
 )
@@ -249,7 +234,7 @@ internal fun reglagesGachettesCombines(): List<ReglageGachette> {
 /** Pack de chaque profil (profil 1, 2, 3) à la sélection du jeu ; les autres packs du jeu (ex. Sans aides, Lune, Fantôme) se choisissent à la main. */
 internal val PACKS_PAR_PROFIL: Map<String, List<String>> = mapOf(
     "fc24" to listOf("fc24postes", "fc24postes", "fc24postes"),
-    "f1" to listOf("attaque", "sec", "pluie"),
+    "f1" to listOf("complet", "complet", "complet"),
     "dav" to listOf("complet", "complet", "complet"),
     "w3" to listOf("complet", "complet", "complet"),
     // 3.573 : un seul pack sur les 3 profils : les deux profils que vous ne jouez pas servent de cache pour les tirs (Cache573.kt)

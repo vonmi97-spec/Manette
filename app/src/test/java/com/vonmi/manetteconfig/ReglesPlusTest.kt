@@ -39,7 +39,7 @@ class ReglesPlusTest {
         assertEquals("diagonale : rien", 0, sensRaccourciF1(0.7f, 0.6f))
         assertEquals("pluie", packRaccourciF1(-1))
         assertEquals("sec", packRaccourciF1(1))
-        for (id in listOf("pluie", "sec")) assertTrue(PACKS_CREES.any { it.jeu == "f1" && it.id == id })
+        assertEquals(listOf("complet"), PACKS_CREES.filter { it.jeu == "f1" }.map { it.id })
     }
 
     @Test

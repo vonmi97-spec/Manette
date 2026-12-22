@@ -305,17 +305,12 @@ internal fun MainActivity.packsCard(): View {
             },
             body(RESUMES_PACKS["${choisi.jeu}|${choisi.id}"] ?: RESUMES_PACKS[choisi.id] ?: ""),
             body("Zones mortes du pack : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}.")
-        ) + (if (g.id == "f1") listOf<View>(
-                switchRow("Changer de pack au stick droit (gauche = Pluie, droite = Course sur le sec)", prefs.getBoolean("raccourciF1", false)) { c ->
-                    prefs.edit().putBoolean("raccourciF1", c).apply(); setStreams(modeFor(currentTab))
-                },
-                body("Tiens le stick droit à gauche ou à droite 0,6 s, puis ramène-le au centre. Le haut et le bas (rapports) ne changent rien.")
-            ) else emptyList()) + (SOUS_PACKS[g.id]?.let { (pk, sous) -> listOf<View>(
+        ) + (if (g.id == "f1") reglagesF1Vues(g) else emptyList()) + (SOUS_PACKS[g.id]?.let { (pk, sous) -> listOf<View>(
                 switchRow("Changer de pack en tapant 2 fois sur L2 (${packs.firstOrNull { it.id == pk }?.nom} ↔ ${packs.firstOrNull { it.id == sous }?.nom})", prefs.getBoolean("raccourciSousPack", true)) { c ->
                     prefs.edit().putBoolean("raccourciSousPack", c).apply(); setStreams(modeFor(currentTab))
                 },
                 body("Deux appuis sur L2 en moins de 0,4 s. Ça marche seulement depuis ces deux packs.")
-            ) } ?: emptyList()) + (if (g.id == "f1" && choisi.id == AntiBlocage.PACK) plafondFreinVues(g) else emptyList()) +
+            ) } ?: emptyList()) +
             (if (g.id == "nba2k26") listOf<View>(body(TirInfiniPrecis.RESUME)) else emptyList())
         v.add(repliable("${g.emoji} ${g.nom} — ${choisi.nom}" + (if (actif) " · activé" else ""), bloc, ouvert = actif, couleur = CouleursSections.JEUX, cle = "packs_${g.id}"))
     }

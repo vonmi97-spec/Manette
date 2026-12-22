@@ -1383,7 +1383,7 @@ internal fun ecrireTechniquesStick(ed: android.content.SharedPreferences.Editor,
     TECHNIQUES_DOUBLE_COUP[jeuId to side]?.let { ed.putString("sCoup2_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     (pack?.let { TECHNIQUES_COUP_DIRECTION_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_COUP_DIRECTION[jeuId to side])?.forEachIndexed { d, x -> if (x != "-") ed.putString("sCoupDir_${pr}_${d}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
     TECHNIQUES_LONGUE_STICK[jeuId to side]?.forEachIndexed { src, x -> ed.putString("sLong_${pr}_${src}_$side", cleTechnique(jeuId, "tq_$x", pack)) }
-    val t = (pack?.let { TECHNIQUES_AUTO_STICK_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_STICK[jeuId to side] ?: return)
+    val t = (pack?.let { TECHNIQUES_AUTO_STICK_PACK[Triple(jeuId, side, variantePack(jeuId, it) ?: it)] } ?: TECHNIQUES_AUTO_STICK[jeuId to side] ?: return)
         .map { if (side == 0) sansEsquiveGauche(jeuId, it) else it }
     val cles = listOf("sTient_${pr}_0_$side", "sRelache_${pr}_0_$side", "sTient_${pr}_1_$side", "sRelache_${pr}_1_$side", "sDeux_${pr}_$side",
         "sPousse_${pr}_$side", "sRepos_${pr}_$side", "sFond_${pr}_$side", "sDeuxSticks_${pr}_$side")
@@ -1397,7 +1397,7 @@ internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Edit
     (extra?.get(1) ?: TECHNIQUES_DOUBLE_GACHETTE[jeuId to side])?.let { ed.putString("gDouble_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     (extra?.get(2) ?: TECHNIQUES_VITE_GACHETTE[jeuId to side])?.let { ed.putString("gVite_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
     (extra?.get(3) ?: TECHNIQUES_MI_GACHETTE[jeuId to side])?.let { ed.putString("gMi_${pr}_$side", cleTechnique(jeuId, "tq_$it", pack)) }
-    val t = pack?.let { TECHNIQUES_AUTO_GACHETTE_PACK[Triple(jeuId, side, it)] } ?: TECHNIQUES_AUTO_GACHETTE[jeuId to side] ?: return
+    val t = pack?.let { TECHNIQUES_AUTO_GACHETTE_PACK[Triple(jeuId, side, variantePack(jeuId, it) ?: it)] } ?: TECHNIQUES_AUTO_GACHETTE[jeuId to side] ?: return
     val autre = 1 - side
     val cles = listOf("tient_${pr}_$autre", "relache_${pr}_$autre", "gPousse_${pr}_0_$side", "gRepos_${pr}_0_$side", "gPousse_${pr}_1_$side", "gRepos_${pr}_1_$side",
         "gFond_${pr}_0_$side", "gFond_${pr}_1_$side", "gDeuxSticks_${pr}_$side")
@@ -1445,7 +1445,7 @@ internal fun reglagesGachettesTechniquesPacks(): List<ReglageGachette> = TECHNIQ
         val soi = "${t.jeu}:$id"
         ReglageGachette(t.jeu, side, id, "Technique — ${t.nom} · pack ${p.nom}", t.base, null,
             // Course du pack, courbe créée pour la technique
-            ProfilGachette(etat?.course ?: c.base.course, COURBES_UNIQUES[Triple(t.jeu, t.element, t.id)]?.let { listOf(it) } ?: formesTechniqueGachette(t.base)), true, soi, soi, soi)
+            ProfilGachette(if (t.id == "tq_accel_pluie") 100 else etat?.course ?: c.base.course, COURBES_UNIQUES[Triple(t.jeu, t.element, t.id)]?.let { listOf(it) } ?: formesTechniqueGachette(t.base)), true, soi, soi, soi)
     }
 }
 
@@ -1474,7 +1474,6 @@ internal val TECHNIQUE_DEFAUT_PACK: Map<Triple<String, Int, String>, String> = m
     Triple("f1", 0, "pluie") to "tq_pluie",
     Triple("f1", 2, "pluie") to "tq_frein_pluie",
     Triple("f1", 3, "pluie") to "tq_accel_pluie",
-    Triple("f1", 0, "attaque") to "tq_trail",
 )
 
 /** Pack spécial : techniques de ses menus de changement automatique (même ordre que TECHNIQUES_AUTO_STICK). */
@@ -1490,12 +1489,12 @@ internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<S
     Triple("kcd2", 0, "complet") to "furtif deplacement deplacement deplacement esquive deplacement crochetage sprint esquive".split(" "),
     // Packs par usage (3.433)
     Triple("f1", 0, "pluie") to "pluie pluie pluie pluie pluie pluie pluie contre pluie".split(" "),
-    Triple("f1", 0, "attaque") to "trail rapide chicane rapide depasse vibreurs rapide epingle chicane".split(" "),
+    Triple("f1", 0, "complet") to "trail rapide rapide chicane depart droite rapide epingle depasse".split(" "),   // 3.585
 )
 
 /** Technique de base d'un élément pour un pack : celle du pack spécial s'il en a une, sinon celle du jeu. */
 internal fun techniqueDefaut(jeuId: String, element: Int, pack: String?): String? =
-    (pack?.let { TECHNIQUE_DEFAUT_PACK[Triple(jeuId, element, it)] } ?: TECHNIQUE_DEFAUT[jeuId to element])?.let { if (element == 0) sansEsquiveGauche(jeuId, it) else it }
+    (pack?.let { TECHNIQUE_DEFAUT_PACK[Triple(jeuId, element, variantePack(jeuId, it) ?: it)] } ?: TECHNIQUE_DEFAUT[jeuId to element])?.let { if (element == 0) sansEsquiveGauche(jeuId, it) else it }
 
 /** 3.459 : aucune esquive au stick gauche (il déplace le personnage) ; une technique d'esquive y est remplacée par le déplacement du jeu. */
 internal val FAMILLE_ESQUIVE = listOf("esquive", "roulade", "dash", "pasvoile")

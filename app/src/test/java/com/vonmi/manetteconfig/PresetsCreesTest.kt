@@ -25,7 +25,7 @@ class PresetsCreesTest {
     @Test
     fun chaqueJeuATroisPacksComplets() {
         // Trois packs par jeu, et un quatrième pour F1 (sans ABS ni antipatinage), pour 2K26 (défense) et pour FC 24 (tirs)
-        val supplementaires = mapOf("f1" to listOf(AntiBlocage.PACK))
+        val supplementaires = emptyMap<String, List<String>>()
         assertEquals("trois packs par jeu plus les packs en plus", JEUX_PACK_UNIQUE.size + (JEUX_REGLAGE.size - JEUX_PACK_UNIQUE.size) * 3 + supplementaires.values.sumOf { it.size }, PACKS_CREES.size)
         assertTrue("plus de packs Compétitif, Précision, Tournoi", PACKS_CREES.none { it.id in listOf("competitif", "precision", "tournoi") })
         for (j in JEUX_REGLAGE) {
@@ -96,8 +96,6 @@ class PresetsCreesTest {
             assertNotNull("$nom : action inconnue", action)
             assertTrue("$nom : action sans nom dans ce jeu", NOMS_ACTIONS_JEU.containsKey("${p.jeu}|$side|${e.action}"))
             assertTrue("$nom : course ${e.course} hors de la liste", e.course in courses)
-            // R2 du pack sans ABS ni antipatinage : course courte et courbe très douce, hors de la règle objectif / course (voir AntiBlocageTest)
-            if (p.jeu == "f1" && p.id == AntiBlocage.PACK && side == 1) continue
             val v = vivacite(e.formes)
             when (action?.objectif) {
                 "reactif" -> assertTrue("$nom : réactif ($v, course ${e.course})", v >= 0.60 && e.course <= 10)
