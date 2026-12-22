@@ -1060,3 +1060,11 @@ class Version600Test {
         assertNull(lireSauvegardeJeu("{}")); assertNull(lireSauvegardeJeu(ecrireSauvegardeJeu(SauvegardeJeu("x", r, blocs - "99:0"))))
     }
 }
+
+class Version601Test {
+    @Test
+    fun leFantomeRemetToutSaufLesTechniquesPreparees() {
+        val avant = mapOf<String, Any>("a" to 1, "b" to "x", "c" to true); val apres = mapOf<String, Any>("a" to 2, "b" to "x", "d" to 5L, "trames_z" to "1")
+        assertEquals(setOf("a", "c", "d"), clesARemettre(avant, apres).toSet()); assertTrue(clesARemettre(avant, avant).isEmpty())
+    }
+}

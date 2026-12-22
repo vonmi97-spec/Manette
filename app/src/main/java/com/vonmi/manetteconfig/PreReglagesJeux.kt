@@ -184,7 +184,7 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
         if (i >= ordre.size) {
             fin(if (on) "✔ ${g.nom} activé sur le profil 1" else "${g.nom} retiré : tes réglages d'avant sont revenus")
             // 3.600 : tous les jeux se jouent sur le profil 1 ; les profils 2 et 3 servent de cache
-            if (on && scufActive != 0) main.postDelayed({ if (scuf.ready && !jeuTousEnCours) { scufProfile = 0; readConfig(0); refreshHeader(); rebuildKeepScroll(); activerProfilManette(0) } }, 800L)
+            if (on && scufActive != 0) main.postDelayed({ if (scuf.ready && !jeuTousEnCours) { scufProfile = 0; readConfig(0); refreshHeader(); rebuildKeepScroll(); activerProfilManette(0); planifierPrechauffe(1500L) } }, 800L)
             return
         }
         val p = ordre[i]

@@ -169,12 +169,18 @@ internal fun MainActivity.construireFondPour(m: EtatMiroir, src: Int, regleM: St
 
 internal fun MainActivity.lancerConstruction(m: EtatMiroir, src: Int, sig: String, blocs: Map<String, ByteArray>, figes: Set<String>) {
     m.construction = true; m.etat = "construction"
+    val t0 = System.currentTimeMillis()
+    val tables = (0..2).associateWith { Miroir.remapLu[it] }; val lumieres = (0..2).associateWith { Miroir.eclairageLu[it] }
     scuf.send(ScufProtocol.readRemap(src)); scuf.send(Eclairages.lecture(src))
     for (c in (0..2).filter { it != src }) {
         scuf.send(ScufProtocol.readRemap(c)); scuf.send(Eclairages.lecture(c))
         for ((code, side) in BLOCS) scuf.send(ScufProtocol.read(code, c, side))
     }
-    main.postDelayed({ finirConstruction(m, src, sig, blocs, figes) }, 3000L)
+    // 3.601 : la suite part dès que tout est relu (3 s au plus, comme avant)
+    fun toutLu() = (0..2).all { Miroir.remapLu[it] !== tables[it] && Miroir.eclairageLu[it] !== lumieres[it] } &&
+        (0..2).filter { it != src }.all { c -> BLOCS.all { (code, side) -> (lectureMs[cfgKey(code, c, side)] ?: 0L) >= t0 } }
+    fun attendre() { if (toutLu() || !scuf.ready || System.currentTimeMillis() - t0 >= 3000L) finirConstruction(m, src, sig, blocs, figes) else main.postDelayed({ attendre() }, 50L) }
+    main.postDelayed({ attendre() }, 100L)
 }
 
 private fun MainActivity.finirConstruction(m: EtatMiroir, src: Int, coup: String, blocsRegle: Map<String, ByteArray>, figes: Set<String>) {
@@ -221,6 +227,7 @@ private fun MainActivity.finirConstruction(m: EtatMiroir, src: Int, coup: String
         m.pret = true
         m.etat = "prêt : profil ${slot + 1} (copie du profil ${src + 1}, ${if (m === Miroir) "coup ${nomCourt(coup)}" else if (m === MiroirFond) "à fond ${nomCourt(coup.substringBefore("|"))}" else if (m === MiroirL2 || m === MiroirR2) coup.substringBefore("|") else "prépare ${nomCourt(coup.substringBefore("|"))}"})"
         noterJournal(if (m === MiroirOracle) "Oracle" else "Miroir", "${nomMiroir(m)} prêt", m.etat + " · ${aEcrire.size} blocs ${if (rafalePossible()) "en rafale" else "un par un"}, relus, en ${System.currentTimeMillis() - depart} ms", true)
+        if (m === MiroirFond) main.postDelayed({ construireMiroirOracle() }, 100L) else if (m === MiroirL2) main.postDelayed({ construireMiroirFond() }, 100L)   // 3.601 : le second cache suit tout de suite
     }
 }
 

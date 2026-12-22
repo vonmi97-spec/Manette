@@ -17,8 +17,7 @@ internal object UneEcriture {
 }
 
 internal fun MainActivity.uneEcriturePossible(): Boolean = UneEcriture.capture == null && !bancActif && !prechauffeEnCours && etapesEcriture == 0 &&
-    scuf.ready && rafalePossible() && !modePrudent() &&
-    LAYER_CODES.all { c -> (0..1).all { s -> cfg[cfgKey(c, scufProfile, s)]?.let { it.size > 4 && it[2].toInt() == 0 } == true } }
+    scuf.ready && rafalePossible() && !modePrudent() && blocsLus(scufProfile)
 
 /** Fait « calcul » sans rien envoyer, puis écrit le résultat d'un coup et le relit. « secours » si le calcul ou l'écriture échoue. */
 internal fun MainActivity.enUneFois(quoi: String, calcul: () -> Unit, secours: (Map<String, ByteArray>) -> Unit) {
@@ -27,19 +26,20 @@ internal fun MainActivity.enUneFois(quoi: String, calcul: () -> Unit, secours: (
     suspendreMiroirs()
     var erreur: Throwable? = null
     UneEcriture.capture = m
-    try { calcul() } catch (e: Throwable) { erreur = e } finally { UneEcriture.capture = null; verifSilencieuse = false }
+    try { calcul() } catch (e: Throwable) { erreur = e } finally { UneEcriture.capture = null; verifSilencieuse = false; main.removeCallbacks(verifyRun); verifyExpect.clear() }
     if (erreur != null) {
         noterJournal("Pack", "écriture en une fois impossible", "$quoi : ${erreur.javaClass.simpleName}, ancienne méthode", false)
         restaurerMiroir("nouveau jeu"); secours(m); return
     }
     for (k in m.keys) attenteVerif.remove(cleDuBloc(k, pr))
+    val calculMs = SystemClock.uptimeMillis() - t0; val envoiA = System.currentTimeMillis()   // 3.601 : temps notés séparément
     bancActif = true; etapesEcriture++   // les changements automatiques et le cache attendent la fin
     scuf.garderLienRapide(5000L)
     ecrireEtVerifier(pr, m) { ok ->
         bancActif = false; etapesEcriture = maxOf(0, etapesEcriture - 1); Miroir.reponsesEcriture = 0
         val ms = SystemClock.uptimeMillis() - t0
         if (ok) for ((k, d) in m) { val c = cleDuBloc(k, pr); dernierEnvoi[c] = d.copyOf(); envoiMs.remove(c); lectureMs[c] = System.currentTimeMillis() }
-        noterJournal("Pack", if (ok) "écrit en une fois" else "écriture en une fois ratée", "$quoi, profil ${pr + 1} : ${m.size} blocs" + if (ok) " relus, en $ms ms" else ", ancienne méthode", ok)
+        noterJournal("Pack", if (ok) "écrit en une fois" else "écriture en une fois ratée", "$quoi, profil ${pr + 1} : ${m.size} blocs" + if (ok) " relus, en $ms ms (calcul $calculMs, première réponse après ${TempsRafale.premiere - envoiA}, dernière après ${TempsRafale.derniere - envoiA})" else ", ancienne méthode", ok)
         if (scuf.ready) { restaurerMiroir("nouveau jeu"); if (!ok && scufProfile == pr) secours(m) }
         saveState(); appliquerVoulues(); rebuildKeepScroll()
     }
@@ -153,7 +153,7 @@ internal fun MainActivity.revenirSauvegardeJeu(g: JeuReglage) {
         }
         noterJournal("Pack", if (ok) "retour à la sauvegarde" else "retour à la sauvegarde raté", "${g.nom}, sauvegarde du ${s.date}", ok)
         toast(if (ok) "✔ ${g.nom} : sauvegarde du ${s.date} remise" else "⚠ La manette n'a pas tout reçu : recommence")
-        if (scuf.ready) { restaurerMiroir("retour à la sauvegarde"); readConfig(0); planifierPrechauffe(4000L) }
+        if (scuf.ready) { restaurerMiroir("retour à la sauvegarde"); readConfig(0); planifierPrechauffe(1500L) }
         rebuildKeepScroll()
     }
 }

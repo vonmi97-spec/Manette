@@ -54,8 +54,10 @@ internal fun MainActivity.appliquerCible(c: CiblePrechauffe, raison: String) {
 internal fun MainActivity.prechauffer(manuel: Boolean = false) {
     if (!scuf.ready || prechauffeEnCours || bancActif || (modePrudent() && !manuel)) return
     if (bouge()) { if (!manuel) planifierPrechauffe(3000L) else toast("Pose la manette, puis recommence"); return }
+    if (jeuTousEnCours && !manuel) { planifierPrechauffe(500L); return }   // 3.601 : le jeu finit de s'écrire
     val cibles = ciblesPrechauffe()
-    if (cibles.isEmpty()) { if (manuel) toast("Tous les réglages du pack sont déjà prêts"); return }
+    if (cibles.isEmpty()) { if (manuel) toast("Tous les réglages du pack sont déjà prêts") else planifierMiroir(300L); return }
+    val fantome = fantomePossible()
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
     val bases = listOf(true to 0, true to 1, false to 0, false to 1).mapNotNull { (st, s) ->
         p.getString(if (st) "valeurStick_${pr}_$s" else "valeurGachette_${pr}_$s", null)?.let { CiblePrechauffe(st, s, it) } }
@@ -64,17 +66,23 @@ internal fun MainActivity.prechauffer(manuel: Boolean = false) {
     var faits = 0
     fun fin(interrompue: Boolean) {
         // 3.519 : interrompue par un coup : le stick droit est rendu par la fin du coup (retour normal), pas écrasé ici
-        for (b in bases) if (!(interrompue && b.stick && b.side == 1 && coupEnCours())) appliquerCible(b, "fin de la préchauffe")
+        if (!fantome) for (b in bases) if (!(interrompue && b.stick && b.side == 1 && coupEnCours())) appliquerCible(b, "fin de la préchauffe")
         prechauffeEnCours = false
-        noterJournal("Réglage auto", if (interrompue) "préchauffe du pack interrompue (manette touchée)" else "préchauffe du pack",
-            "$faits réglages sur ${cibles.size} prêts en ${(maintenantMs() - debut) / 100 / 10.0} s", false)
+        noterJournal("Réglage auto", (if (fantome) "profil fantôme" else "préchauffe du pack") + (if (interrompue) " interrompu (manette touchée)" else ""),
+            "$faits réglages sur ${cibles.size} prêts en ${(maintenantMs() - debut) / 100 / 10.0} s" + if (fantome) ", dans le téléphone, rien écrit dans la manette" else "", false)
         if (manuel) toast("Préchauffe : $faits réglages prêts" + if (interrompue) " (interrompue)" else "")
         main.postDelayed({ appliquerVoulues() }, 50L)
-        if (interrompue) planifierPrechauffe(15000L) else planifierMiroir(3000L)   // 3.526
+        if (interrompue) planifierPrechauffe(if (fantome) 5000L else 15000L) else planifierMiroir(if (fantome) 200L else 3000L)   // 3.526, 3.601
     }
     fun etape(i: Int, attente: Int) {
         if (!scuf.ready) { prechauffeEnCours = false; return }
         if (bouge()) { fin(true); return }
+        if (fantome) {   // 3.601
+            if (i >= cibles.size) { fin(false); return }
+            if (scufProfile != pr || !fantomePossible()) { fin(true); return }
+            try { preparerFantome(cibles[i]); faits++ } catch (e: Throwable) { noterJournal("Réglage auto", "profil fantôme : technique non préparée", "${cibles[i].regle} (${e.javaClass.simpleName})", false) }
+            main.postDelayed({ etape(i + 1, 0) }, 5L); return
+        }
         if (!scuf.inactif() && attente < 50) { main.postDelayed({ etape(i, attente + 1) }, 30L); return }
         if (i >= cibles.size) { fin(false); return }
         appliquerCible(cibles[i], "préchauffe"); faits++

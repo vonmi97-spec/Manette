@@ -26,6 +26,7 @@ internal fun MainActivity.relireBlocs(slot: Int, blocs: Map<String, ByteArray>, 
     fun attendre(n: Int) {
         if (scuf.ready && n < 40 && blocs.keys.any { lectureMs[cle(it)] == null }) { main.postDelayed({ attendre(n + 1) }, 50L); return }
         val faux = blocs.filter { (k, d) -> val lu = cfg[cle(k)]; lectureMs[cle(k)] == null || lu == null || lu.size <= 3 || !lu.copyOfRange(3, lu.size).contentEquals(d) }
+        blocs.keys.mapNotNull { lectureMs[cle(it)] }.let { l -> TempsRafale.premiere = l.minOrNull() ?: 0L; TempsRafale.derniere = l.maxOrNull() ?: 0L }   // 3.601
         for (k in blocs.keys) { avant[k]?.let { cfg[cle(k)] = it }; dates[k]?.let { lectureMs[cle(k)] = it } }
         suite(faux)
     }

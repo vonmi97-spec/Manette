@@ -76,7 +76,7 @@ internal fun MainActivity.jeuReglageDeuxTemps(g: JeuReglage, pk: PackJeu?) {
     etapeEcriture(600L, 8500L, apresLesAutres = true) {
         if (jeuReglageActif(g, pr)) packAppliquer(g, pk)
         if (!jeuTousEnCours) rafraichirNotifProfil()
-        planifierPrechauffe(6000L)   // 3.517 : préchauffe du pack, manette au repos   // 3.448 : la notification montre le nouveau pack
+        planifierPrechauffe(if (rafalePossible()) 1500L else 6000L)   // 3.517 : préchauffe du pack, manette au repos   // 3.448 : la notification montre le nouveau pack
     }
 }
 

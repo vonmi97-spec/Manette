@@ -82,8 +82,8 @@ internal fun MainActivity.etapeEcriture(minMs: Long, maxMs: Long, apresLesAutres
 }
 
 internal fun MainActivity.startVerify() {
+    if (UneEcriture.capture != null) return   // 3.600 : l'écriture en une fois est relue à part
     main.removeCallbacks(verifyRun)
-    if (UneEcriture.capture != null) { verifyExpect.clear(); return }   // 3.600 : l'écriture en une fois est relue à part
     verifLimite = System.currentTimeMillis() + 3000L
     main.postDelayed(verifyRun, 400)
 }
@@ -152,12 +152,12 @@ internal fun MainActivity.dejaEnPlace(cle: String, attendu: ByteArray): Boolean 
 internal fun MainActivity.sendCurve(read: Int, side: Int, pts: List<Pair<Int, Int>>) {
     val cle = cfgKey(read, scufProfile, side)
     val attendu = byteArrayOf(pts.size.toByte()) + ByteArray(pts.size * 2) { i -> (if (i % 2 == 0) pts[i / 2].first else pts[i / 2].second).toByte() }
-    UneEcriture.capture?.let { m -> m["$read:$side"] = attendu.copyOf(); cfg[cle] = (cfg[cle]?.takeIf { it.size >= 3 }?.copyOf(3) ?: ByteArray(3)) + attendu; return }   // 3.599
-    verifyExpect[cle] = attendu
+    if (UneEcriture.capture == null) verifyExpect[cle] = attendu
     val args = mutableListOf(scufProfile, side, pts.size)
     pts.forEach { args.add(it.first); args.add(it.second) }
     val trame = ScufProtocol.read(read + 1, *args.toIntArray())
     capturer(cle, side, read, attendu, trame)
+    UneEcriture.capture?.let { m -> m["$read:$side"] = attendu.copyOf(); cfg[cle] = (cfg[cle]?.takeIf { it.size >= 3 }?.copyOf(3) ?: ByteArray(3)) + attendu; return }   // 3.600
     if (dejaEnPlace(cle, attendu)) return
     envoiMs[cle] = System.currentTimeMillis()
     dernierEnvoi[cle] = attendu.copyOf()
@@ -172,14 +172,14 @@ internal fun MainActivity.sendCurve(read: Int, side: Int, pts: List<Pair<Int, In
 
 internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
     val cle = cfgKey(read, scufProfile, side)
-    verifyExpect[cle] = data.copyOf()
+    if (UneEcriture.capture == null) verifyExpect[cle] = data.copyOf()
     // La mémoire des zones suit ce qui est envoyé (préréglages compris), sinon la remise automatique l'annulerait
     if ((read == 0x11 || read == 0x15) && data.size >= 4) getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
         .putString(cleZone(scufProfile, read, side), (0..3).joinToString(",") { (data[it].toInt() and 0xFF).toString() }).apply()
-    UneEcriture.capture?.let { m -> m["$read:$side"] = data.copyOf(); cfg[cle] = (cfg[cle]?.takeIf { it.size >= 3 }?.copyOf(3) ?: ByteArray(3)) + data; return }   // 3.599
     val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
     val trame = ScufProtocol.read(read + 1, *args)
     capturer(cle, side, read, data, trame)
+    UneEcriture.capture?.let { m -> m["$read:$side"] = data.copyOf(); cfg[cle] = (cfg[cle]?.takeIf { it.size >= 3 }?.copyOf(3) ?: ByteArray(3)) + data; return }   // 3.600
     if (dejaEnPlace(cle, data)) return
     envoiMs[cle] = System.currentTimeMillis()
     dernierEnvoi[cle] = data.copyOf()

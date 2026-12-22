@@ -234,7 +234,7 @@ internal fun MainActivity.applyLayers() {
     }
     // Le taux d'interrogation n'est plus forcé : un ancien taux sauvegardé éventuel est remis
     base.remove("poll")?.let { restoreEntry("poll=$it") }
-    scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
+    if (UneEcriture.capture == null) scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
     val ed = prefs.edit()
     if (base.isEmpty()) ed.remove("base_$pr")
     else ed.putString("base_$pr", base.entries.joinToString(";") { "${it.key}=${it.value}" })

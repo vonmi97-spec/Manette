@@ -58,8 +58,10 @@ private fun MainActivity.verificationDemarrage(essai: Int) {
     }
     remettreTouchesEssai()   // 3.590
     miroirAuDemarrage()   // 3.526
+    val avant = HashMap(envoiMs)
     val n = reecrireRepos("vérification au démarrage")
-    noterJournal("Liaison", "vérification au démarrage", if (n == 0) "tout est en place dans la manette" else "$n blocs différents réécrits", n > 0)
+    val noms = envoiMs.filter { (k, t) -> avant[k] != t }.keys.mapNotNull { k -> k.split(":").takeIf { it.size == 3 }?.let { nomBlocEnvoi(it[0].toInt(), it[2].toInt()) } }.joinToString(", ")   // 3.601
+    noterJournal("Liaison", "vérification au démarrage", if (n == 0) "tout est en place dans la manette" else "$n blocs différents réécrits : $noms", n > 0)
 }
 
 /* ---------- Contrôle au repos ---------- */
