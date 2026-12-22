@@ -26,8 +26,6 @@ internal fun MainActivity.planifierPrechauffe(delai: Long = 5000L) {
     main.postDelayed({ if (j == prechauffeJeton) prechauffer() }, delai)
 }
 
-/** Règles qui ne servent jamais avec R2 tenue. */
-private val SANS_R2 = listOf("sDir_", "sDirL2_", "sFond_", "sFondL2_", "sRotL2_")
 
 /** Réglages du pack (règles des sticks et des gâchettes du profil) dont les blocs ne sont pas encore prêts. */
 internal fun MainActivity.ciblesPrechauffe(): List<CiblePrechauffe> {
@@ -42,12 +40,8 @@ internal fun MainActivity.ciblesPrechauffe(): List<CiblePrechauffe> {
         val side = parts.last().toIntOrNull()?.takeIf { it in 0..1 } ?: continue
         val ok = if (stick) regleStickDe(v, side)?.jeu != null else regleGachetteDe(v, side)?.jeu != null
         if (!ok) continue
-        // 3.605 : les deux courbes : chaque tir possible avec R2 tenue est aussi préparé en net
-        val net = if (stick && side == 1 && melangeTirs() && SANS_R2.none { k.startsWith(it) }) regleMelange(v, true, true) else v
-        for (r in setOf(v, net)) {
-            val cle = cleTrames(stick, side, r + (if (stick && side == 1) suffixeBord(r) else if (!stick) suffixeGachette(side, r) else ""), pr)
-            if (!tramesPretesPour(cle)) l[cle] = CiblePrechauffe(stick, side, r)
-        }
+        val cle = cleTrames(stick, side, v + (if (stick && side == 1) suffixeBord(v) else if (!stick) suffixeGachette(side, v) else ""), pr)
+        if (!tramesPretesPour(cle)) l[cle] = CiblePrechauffe(stick, side, v)
     }
     return l.values.toList()
 }

@@ -864,25 +864,6 @@ class Version581Test {
     }
 }
 
-class Version583Test {
-    @Test
-    fun courbeRetardement() {
-        val c = Curve.TIR_RETARDEMENT
-        assertEquals(0f, c.apply(0f), 0f); assertEquals(1f, c.apply(1f), 0f); assertEquals(1f, c.apply(0.8f), 0f); assertTrue(c.apply(0.5f) < 0.05f)
-        var avant = -1f; for (i in 0..1000) { val y = c.apply(i / 1000f); assertTrue(y >= avant); avant = y }
-        val l = reglagesRetardement(); assertEquals(TirInfiniPrecis.TECHNIQUES.size, l.size)
-        // ce qui part vraiment dans la manette : place annulée, 100 % tenu dès 82 % au plus tard, jamais redescendue
-        val pts = pointsPlaces(l[0].formes!!, placeObjectif("precis") + l[0].ajuste)
-        assertEquals(11, pts.size); assertEquals(100 to 100, pts.last())
-        for ((a, b) in pts.zipWithNext()) assertTrue(b.first > a.first && b.second >= a.second)
-        for ((x, y) in pts) { if (x >= 82) assertEquals("$pts", 100, y); assertTrue("$pts", kotlin.math.abs(y - c.apply(x / 100f) * 100) <= 2f) }
-        // Main Froide, comparée au même endroit : le relâchement est vu plus tard
-        val froide = pointsPlaces(listOf(Curve.TIR_DEBUT_DOUX), -20); assertTrue(froide.filter { it.first <= 80 }.all { it.second < 40 })
-        for (t in TIRS_PAR_DECLENCHEUR_PACK.getValue(PACK_COMPLET).filter { it.startsWith("tir_") } + REGLES_POSTES.map { it.second }.filter { it.startsWith("tir_") }) assertTrue(t, l.any { it.id == "$t$SUFFIXE_RETARDEMENT" })
-        assertEquals("chaine_nba2k26.nbapostes_nba2k26:tir_x__ret", convertirSuffixe("chaine_nba2k26.nbapostes_nba2k26:tir_x__fin", true)); assertEquals("a__fin=3", convertirSuffixe("a__ret=3", false))
-    }
-}
-
 class Version584Test {
     @Test
     fun unSeulPackParJeu() {
@@ -988,10 +969,10 @@ class Version595Test {
 
 class Version598Test {
     @Test
-    fun tousLesTirsRetardementOntLaMemeCourbe() {
-        assertTrue(memeCourbeTir("nba2k26:tir_fadeaway__ret", "nba2k26:tir_hopshot__ret")); assertTrue(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:tir_fadeaway__fin"))
-        assertFalse(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:tir_hopshot__fin")); assertFalse(memeCourbeTir("nba2k26:tir_fadeaway__ret", "nba2k26:nba_renverse")); assertFalse(memeCourbeTir(null, null))
-        assertTrue(regleDribble("nba2k26:nba_combobreakdown")); assertFalse(regleDribble("nba2k26:tir_suspension__ret")); assertFalse(regleDribble("fc24:geste_roulette")); assertFalse(regleDribble(null))
+    fun memeCourbeSeulementPourLeMemeTir() {
+        assertTrue(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:tir_fadeaway__fin"))
+        assertFalse(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:tir_hopshot__fin")); assertFalse(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:nba_renverse")); assertFalse(memeCourbeTir(null, null))
+        assertTrue(regleDribble("nba2k26:nba_combobreakdown")); assertFalse(regleDribble("nba2k26:tir_suspension__fin")); assertFalse(regleDribble("fc24:geste_roulette")); assertFalse(regleDribble(null))
     }
 }
 
@@ -1006,7 +987,7 @@ class Version600Test {
     fun laSauvegardeGardeLesReglagesDuProfil1Seulement() {
         for (k in listOf("sCoupDir_0_2_1", "jeuGachettes_0", "courbeInt_0_stick_1", "zoneMemo_0_17_1", "packJeu_0_f1")) assertTrue(k, cleReglageProfil1(k))
         for (k in listOf("sCoupDir_1_0_1", "base_0", "antMi_0", "sigStick_0_1", "trames_x@0", "vitesseAuto", "habit_nba2k26_0")) assertFalse(k, cleReglageProfil1(k))
-        assertTrue(cleReglageJeu("zoneJeu_fc24_1", "fc24")); assertFalse(cleReglageJeu("zoneJeu_fc24_1", "f1")); assertTrue(cleReglageJeu("f1Pluie", "f1")); assertFalse(cleReglageJeu("retardement", "fc24"))
+        assertTrue(cleReglageJeu("zoneJeu_fc24_1", "fc24")); assertFalse(cleReglageJeu("zoneJeu_fc24_1", "f1")); assertTrue(cleReglageJeu("f1Pluie", "f1"))
     }
 
     @Test
@@ -1032,49 +1013,12 @@ class Version603Test {
     fun lesBlocsDesZonesOntUnNom() { assertEquals("zones de R2", nomBlocEnvoi(0x15, 1)); assertEquals("zones du stick gauche", nomBlocEnvoi(0x11, 0)); assertEquals("courbe du stick droit", nomBlocEnvoi(0x63, 1)) }
 }
 
-class Version604Test {
-    @Test
-    fun retardementDouxMonteMoinsViteEtArriveAFond() {
-        val c = Curve.TIR_RETARDEMENT
-        try {
-            Retardement.doux = false; val net = (0..100).map { c.apply(it / 100f) }
-            Retardement.doux = true; val doux = (0..100).map { c.apply(it / 100f) }
-            assertTrue(doux.zipWithNext().all { (a, b) -> b >= a - 1e-6f }); assertEquals(1f, doux[90], 1e-4f); assertEquals(1f, doux[100], 1e-4f); assertTrue(doux[10] < 0.01f)
-            assertTrue("départ plus tôt", doux[50] > net[50]); assertTrue("moins haut à 78 %", doux[78] < net[78])
-            val p = pointsPlaces(listOf(c), 0); assertTrue(p.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }); assertEquals(100, p.last().second)
-            assertTrue("points fidèles : $p", p.all { (x, y) -> kotlin.math.abs(y - doux[x] * 100) <= 4f })
-        } finally { Retardement.doux = false }
-        assertTrue(cleReglageJeu("retardementDoux", "nba2k26")); assertFalse(cleReglageJeu("retardementDoux", "f1"))
-    }
-}
-
-class Version605Test {
-    @Test
-    fun avecR2LeTirDevientNetEtRienDAutreNeChange() {
-        assertEquals("nba2k26:tir_dunk__net", regleMelange("nba2k26:tir_dunk__ret", true, true))
-        for ((m, r2) in listOf(false to true, true to false, false to false)) assertEquals("nba2k26:tir_dunk__ret", regleMelange("nba2k26:tir_dunk__ret", m, r2))
-        for (x in listOf("nba2k26:nba_renverse", "nba2k26:tir_dunk__fin", "fc24:geste_roulette")) assertEquals(x, regleMelange(x, true, true))
-        assertTrue(memeCourbeTir("nba2k26:tir_dunk__net", "nba2k26:tir_layup__net")); assertFalse(memeCourbeTir("nba2k26:tir_dunk__net", "nba2k26:tir_dunk__ret"))
-    }
-
-    @Test
-    fun chaqueTirRetardementASaVersionNette() {
-        assertEquals(reglagesRetardement().map { it.id.removeSuffix("__ret") + "__net" }.toSet(), REGLAGES_NETS.keys)
-        try {
-            Retardement.doux = true
-            val doux = pointsPlaces(listOf(Curve.TIR_RETARDEMENT), 0); val net = pointsPlaces(listOf(Curve.TIR_RETARDEMENT_NET), 0); assertFalse(doux == net)
-            Retardement.doux = false; assertEquals(net, pointsPlaces(listOf(Curve.TIR_RETARDEMENT), 0))
-        } finally { Retardement.doux = false }
-    }
-}
-
 class Version606Test {
     @Test
     fun unBordDeMemeCourbeNeComptePas() {
-        val r = "nba2k26:tir_suspension__ret"; val c = "nba2k26:tir_ultraprecis__ret"
-        assertNull(bordUtile(r, c)); assertNull(bordUtile(r, null))
+        val r = "nba2k26:tir_suspension__fin"
+        assertNull(bordUtile(r, r)); assertNull(bordUtile(r, null))
         assertEquals("nba2k26:nba_crossover", bordUtile(r, "nba2k26:nba_crossover")); assertEquals("fc24:geste_pivot", bordUtile("fc24:geste_roulette", "fc24:geste_pivot"))
-        try { for (d in listOf(false, true)) { Retardement.doux = d; val p = pointsPlaces(listOf(Curve.TIR_RETARDEMENT), 0); for (x in listOf(75, 80, 92)) assertEquals("même courbe : le bord ne change aucun point", p, bordDuCoup(p, p, x)) } } finally { Retardement.doux = false }
     }
 }
 
@@ -1087,20 +1031,22 @@ class Version607Test {
     }
 }
 
-class Version608Test {
+class Version609Test {
     @Test
-    fun tirUltraRapideEstAFondAUnTiersSansBougerAuRepos() {
-        val c = Curve.TIR_RETARDEMENT
-        try {
-            Retardement.doux = false; Retardement.ultra = false; val net = (0..100).map { c.apply(it / 100f) }; val pNet = pointsPlaces(listOf(c), 0)
-            Retardement.ultra = true; val u = (0..100).map { c.apply(it / 100f) }
-            assertTrue(u.zipWithNext().all { (a, b) -> b >= a - 1e-6f }); assertEquals(1f, u[32], 1e-4f); assertEquals(1f, u[100], 1e-4f)
-            assertTrue("pouce au repos", u[8] < 0.02f); assertTrue((13..79).all { u[it] >= net[it] })
-            val p = pointsPlaces(listOf(c), 0); assertFalse(p == pNet); assertTrue(p.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }); assertEquals(100, p.last().second)
-            assertTrue("points fidèles : $p", p.all { (x, y) -> kotlin.math.abs(y - u[x] * 100) <= 5f })
-            assertTrue("jamais de départ au repos : $p", p.filter { it.first <= 10 }.all { it.second <= 5 })
-            assertTrue("à fond avant la mi-course : $p", p.any { it.first <= 45 && it.second >= 98 })
-        } finally { Retardement.ultra = false }
-        assertTrue(cleReglageJeu("tirUltraRapide", "nba2k26")); assertFalse(cleReglageJeu("tirUltraRapide", "fc24"))
+    fun chaqueTirRetrouveSaPropreCourbe() {
+        assertEquals("nba2k26:tir_dunk__fin", sansCourbeUnique("nba2k26:tir_dunk__ret")); assertEquals("nba2k26:tir_dunk__fin", sansCourbeUnique("nba2k26:tir_dunk__net"))
+        for (x in listOf("nba2k26:tir_dunk__fin", "nba2k26:nba_renverse", "fc24:geste_roulette", "sRetour_0_1", "")) assertEquals(x, sansCourbeUnique(x))
+        assertTrue(Curve.values().none { it.name.startsWith("TIR_RETARDEMENT") })
+        val ids = reglagesTirTechniques().map { it.id }.toSet()
+        for (t in TIRS_PAR_DECLENCHEUR_PACK.getValue(PACK_COMPLET).filter { it.startsWith("tir_") } + REGLES_POSTES.map { it.second }.filter { it.startsWith("tir_") }) assertTrue(t, "${t}__fin" in ids)
+        assertTrue(CACHE_DEPART.none { sansCourbeUnique(it) != it })
+        assertFalse(jeuACacheGachettes("nba2k26.nbapostes")); assertTrue(jeuACacheGachettes("cp2077.complet"))
+    }
+
+    @Test
+    fun uneCourbeRetireeDeLaListeDevientLaLigneCachee() {
+        val nb = COURBES.size + 2
+        for (stick in listOf(true, false)) { val d = if (stick) 0 else TRIG_MODES.size
+            assertEquals(d + 3, positionApresAjout(stick, d + 3, nb)); assertEquals(d + COURBES.size, positionApresAjout(stick, d + nb - 1, nb)); assertEquals(d + COURBES.size + 1, positionApresAjout(stick, d + nb + 1, nb)) }
     }
 }

@@ -253,9 +253,8 @@ internal fun MainActivity.oublierTramesPretes() {
 }
 
 /** Écriture directe d'un réglage du stick droit dont les trames sont prêtes : vrai si elle a eu lieu (ou si tout était déjà en place). */
-internal fun MainActivity.ecrireDirect(regleVoulue: String): Boolean {
+internal fun MainActivity.ecrireDirect(regle: String): Boolean {
     if (!scuf.ready) return false
-    val regle = regleSelonR2(regleVoulue)   // 3.605
     val l = tramesDe("$regle@$scufProfile") ?: return false
     val sr = ecritureSansReponseActive() && scuf.sansReponsePossible()
     var envoye = false

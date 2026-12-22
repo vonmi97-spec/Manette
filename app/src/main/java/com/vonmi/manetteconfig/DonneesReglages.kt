@@ -128,7 +128,8 @@ internal fun positionApresRetrait(stick: Boolean, ancienne: Int): Int {
  */
 internal fun positionApresAjout(stick: Boolean, position: Int, nbEnregistre: Int): Int {
     val debut = if (stick) 0 else TRIG_MODES.size
-    return if (position >= debut + nbEnregistre) position + (COURBES.size - nbEnregistre) else position
+    // 3.609 : des courbes ont aussi été retirées de la fin de la liste : leur place devient la ligne cachée « courbe modifiée »
+    return if (position >= debut + nbEnregistre) position + (COURBES.size - nbEnregistre) else minOf(position, debut + COURBES.size)
 }
 
 /** Poids (23 formes dans l'ordre de Curve, STEPPED à 0) : moyenne pondérée qui se rapproche de chaque objectif. Calculés par simulation, à vérifier sur la manette. Les courbes retirées ont un poids nul (celui d'Exponentielle est passé à Xbox Delayed, celui d'Agressive à Logarithmique). */

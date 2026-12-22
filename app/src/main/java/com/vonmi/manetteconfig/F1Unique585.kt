@@ -22,9 +22,6 @@ internal fun MainActivity.lireEtatF1() {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     if (!p.contains("f1SansAides")) p.edit().putBoolean("f1SansAides", (0..2).any { p.getString("packJeu_${it}_f1", null) == "sansassist" }).apply()
     EtatF1.pluie = p.getBoolean("f1Pluie", false)
-    Retardement.ultra = p.getBoolean("tirUltraRapide", false)   // 3.608
-    Retardement.doux = p.getBoolean("retardementDoux", false)   // 3.604
-    Retardement.melange = p.getBoolean("retardementMelange", true)   // 3.605
 }
 
 internal fun MainActivity.changerPluieF1(g: JeuReglage, pluie: Boolean) {

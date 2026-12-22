@@ -1056,9 +1056,9 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 
 /** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
 internal fun MainActivity.demanderStick(side: Int, id: String, raison: String) {
-    if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id) && regleSelonR2(id) == id) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
+    if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id)) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
     if (!compterRegle(raison)) return
-    fileAuto.ajouter(DemandeAuto(true, side, if (side == 1) regleSelonR2(id) else id, raison))   // 3.605
+    fileAuto.ajouter(DemandeAuto(true, side, id, raison))
     appliquerVoulues()
 }
 
@@ -2014,7 +2014,7 @@ internal val JEUX_GACHETTE_SUIT_STICKS = setOf("f1", "fc24")   // 3.505 : FC 24 
 /** 3.505 : jeux dont tous les menus restent remplis, même quand une règle vise le réglage de base (l'écriture identique n'est plus renvoyée à la manette). */
 internal val JEUX_MENUS_COMPLETS = setOf("fc24")
 
-/** 3.587 : stick droit de 2K26 aussi. Avec Retardement, tous les tirs ont la courbe de base : retirées, leurs règles ne ramenaient plus cette courbe au tir qui suit un dribble. */
+/** 3.587 : stick droit de 2K26 aussi : une règle de tir ramène sa courbe au tir qui suit un dribble, même quand c'est celle de base. */
 internal fun garderReglesStick(jeuId: String, side: Int): Boolean = jeuId in JEUX_MENUS_COMPLETS || (jeuId == "nba2k26" && side == 1)
 
 internal fun sansReglesSticksPourGachette(prefs: android.content.SharedPreferences, ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String) {

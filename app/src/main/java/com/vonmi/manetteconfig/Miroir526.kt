@@ -278,7 +278,7 @@ internal fun MainActivity.miroirPourFond(): Boolean = miroirFondAutorise() && mi
 
 internal fun MainActivity.miroirPourFondDe(m: EtatMiroir): Boolean =
     m.pret && !miroirActif() && m.source == scufProfile && scufActive == m.source &&
-        m.coup?.substringBefore("|").let { r -> r != null && memeCourbeTir(directionPendantFond(1) ?: regleFondTir(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1), r) && signatureFond(scufProfile, r) == m.coup && !dejaRetardement(r) }
+        m.coup?.substringBefore("|").let { r -> r != null && memeCourbeTir(directionPendantFond(1) ?: regleFondTir(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1), r) && signatureFond(scufProfile, r) == m.coup }
 
 internal fun MainActivity.basculerMiroir(m: EtatMiroir = Miroir): Boolean {
     val slot = m.slot ?: return false

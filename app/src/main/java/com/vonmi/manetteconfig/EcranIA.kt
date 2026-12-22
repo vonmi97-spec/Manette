@@ -44,7 +44,6 @@ internal fun MainActivity.buildIA() {
     ))
     content.addView(card(
         title("🏀 Tir maintenu"),
-        switchRow("💣 Retardement (NBA 2K26) : une seule courbe pour tous les tirs, relâchement vu un peu plus tard", retardementActif()) { c -> changerRetardement(c) },
         option("Miroir « à fond » : un profil libre porte déjà le tir le plus écrit", "miroirFond") { c -> if (c) planifierMiroir(1000L) else restaurerUn(MiroirFond, "miroir « à fond » coupé") },
         option("Oracle : l'autre profil libre prépare le tir suivant le plus probable", "oracle") { c -> if (c) planifierMiroir(1000L) else restaurerUn(MiroirOracle, "Oracle coupé") },
         switchRow("La direction du stick choisit le tir (Suspension, Step-back, Hop shot, Fadeaway)", directionDabord()) { c -> prefs.edit().putBoolean("tirDirectionDabord", c).apply() },
@@ -56,7 +55,7 @@ internal fun MainActivity.buildIA() {
     ))
     content.addView(card(
         title("🎯 Cache sur L2 et R2"),
-        body("Jeux d'aventure (Cyberpunk, Outlaws, Horizon, Ghost of Tsushima, Witcher 3, Veilguard, KCD2), F1, et NBA 2K26 avec Retardement : les profils 2 et 3 portent déjà les réglages de L2 tenue et de R2 tenue. Coupe-le pour comparer."),
+        body("Jeux d'aventure (Cyberpunk, Outlaws, Horizon, Ghost of Tsushima, Witcher 3, Veilguard, KCD2) et F1 : les profils 2 et 3 portent déjà les réglages de L2 tenue et de R2 tenue. Coupe-le pour comparer."),
         option("Basculer dès l'appui, sans attendre", "cacheGachettes") { c -> if (c) { restaurerMiroir("cache L2 / R2 allumé"); planifierMiroir(3000L) } else { restaurerUn(MiroirL2, "cache L2 / R2 coupé"); restaurerUn(MiroirR2, "cache L2 / R2 coupé"); planifierMiroir(3000L) } },
         etatRepliable("etat_cacheg", texteCacheGachettes())
     ))

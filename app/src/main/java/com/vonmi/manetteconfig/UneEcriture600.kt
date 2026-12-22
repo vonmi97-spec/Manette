@@ -77,7 +77,7 @@ internal fun cleReglageProfil1(k: String): Boolean {
 }
 
 /** Réglages propres à un jeu, hors profil (fonction pure, testée). */
-internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && (k == "retardement" || k == "retardementDoux" || k == "retardementMelange" || k == "tirUltraRapide" || k == "ultraAvant"))
+internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides"))
 
 internal class SauvegardeJeu(val date: String, val reglages: Map<String, Any>, val blocs: Map<String, ByteArray>)
 
@@ -136,7 +136,7 @@ internal fun MainActivity.revenirSauvegardeJeu(g: JeuReglage) {
     if (!jeuPretPourSauvegarde(g)) return
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val s = p.getString(cleSauveJeu(g), null)?.let { lireSauvegardeJeu(it) } ?: run { toast("Sauvegarde illisible"); return }
-    val retardementAvant = retardementActif()
+    if (s.reglages.values.any { it is String && sansCourbeUnique(it) != it }) { toast("Cette sauvegarde utilise une courbe retirée (Retardement ou Ultra rapide) : refais-en une"); return }   // 3.609
     suspendreMiroirs(); bancActif = true; etapesEcriture++
     // La manette d'abord ; les réglages de l'appli ne changent que si les 12 blocs sont bien reçus
     ecrireEtVerifier(0, s.blocs) { ok ->
@@ -147,7 +147,6 @@ internal fun MainActivity.revenirSauvegardeJeu(g: JeuReglage) {
             for ((k, v) in s.reglages) when (v) { is String -> ed.putString(k, v); is Int -> ed.putInt(k, v); is Long -> ed.putLong(k, v); is Float -> ed.putFloat(k, v); is Boolean -> ed.putBoolean(k, v) }
             ed.apply()
             lireEtatF1()
-            if (g.id == "nba2k26" && retardementActif() != retardementAvant) convertirAppris(retardementActif())
             for ((k, d) in s.blocs) { val c = cleDuBloc(k, 0); attenteVerif.remove(c); cfg[c] = (cfg[c]?.takeIf { it.size >= 3 }?.copyOf(3) ?: ByteArray(3)) + d }
             oublierTramesPretes()
         }
@@ -171,14 +170,6 @@ internal fun MainActivity.optionsJeuVues(g: JeuReglage): List<View> {
     if (g.id == "f1") v.addAll(reglagesF1Vues(g))
     if (g.id == "nba2k26") {
         v.add(body(TirInfiniPrecis.RESUME))
-        val ultra = Retardement.ultra && retardementActif()   // 3.608
-        v.add(switchRow("⚡ Tir ultra rapide : à fond dès un tiers de la course", ultra) { c -> changerUltraRapide(c) })
-        if (ultra) v.add(body("Une seule courbe pour tous les tirs. Pour feinter, le geste doit être très court et le stick relâché complètement. Éteint : retour à la courbe d'avant."))
-        if (retardementActif() && !ultra) {   // 3.604
-            v.add(switchRow("🪶 Retardement doux : le tir monte moins vite", Retardement.doux) { c -> changerRetardementDoux(c) })
-            if (Retardement.doux) v.add(switchRow("🔀 Les deux courbes : doux pour tirer, normal avec R2", Retardement.melange) { c -> changerMelange(c) })   // 3.605
-            v.add(body("Doux éteint : la courbe Retardement habituelle pour tous les tirs. Avec « Les deux courbes », le profil 1 et le cache de L2 portent le doux, le cache de R2 porte le normal ; rien ne change pendant un tir."))
-        }
     }
     val s = prefs.getString(cleSauveJeu(g), null)?.let { lireSauvegardeJeu(it) }
     if (actif) {
