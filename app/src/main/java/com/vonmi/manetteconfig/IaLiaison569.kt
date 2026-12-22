@@ -51,6 +51,7 @@ private fun MainActivity.sauverLiaison() {
 
 /** Une écriture vient de partir : l'ancien pari de cet élément est jugé, puis un nouveau est pris si l'écriture est ordinaire. */
 internal fun MainActivity.iaLiaisonEcriture(element: String, raison: String) {
+    if (!devinerActif()) return   // 3.630 : observation seulement, inutile quand l'IA ne devine plus
     val i = when (element) { "Stick droit" -> 0; "L2" -> 1; "R2" -> 2; else -> return }
     val e = etatLiaison(); val r = raison.substringBefore(" : ").substringBefore(" (")
     Liaison.paris[i]?.let { b ->

@@ -81,7 +81,7 @@ internal fun probaTirTot(x: FloatArray, w: FloatArray = POIDS_TIR_TOT_6): Float 
     return 1f / (1f + kotlin.math.exp(-s))
 }
 
-internal fun MainActivity.tirTotActif(): Boolean = !TirTot.coupe && !modePrudent() &&
+internal fun MainActivity.tirTotActif(): Boolean = !TirTot.coupe && !modePrudent() && devinerActif() &&
     (jeuAnticipation() == PACK_TIR_TOT || cerveauActif()) &&   // 3.562 : l'IA réunie observe (puis décide) dans tous les packs
     getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("tirTot", true)
 
@@ -150,7 +150,7 @@ internal fun noterGainTirTot(ms: Long) { TirTot.gainMs += ms.coerceAtLeast(0L) }
 
 internal fun MainActivity.texteTirTot(): String {
     val T = TirTot; val d = T.justes + T.erreurs
-    return "Tir maintenu reconnu tôt (${jeuAnticipation()}) : ${if (T.coupe) "coupé pour la session" else "actif"} · ${T.evalues} gestes évalués, $d reconnus tôt (${T.justes} justes, ${T.erreurs} coups rapides pris pour des tirs)" +
+    return "Tir maintenu reconnu tôt (${jeuAnticipation()}) : ${if (!devinerActif()) "éteint" else if (T.coupe) "coupé pour la session" else "actif"} · ${T.evalues} gestes évalués, $d reconnus tôt (${T.justes} justes, ${T.erreurs} coups rapides pris pour des tirs)" +
         (if (T.justes > 0) " · avance moyenne sur le délai appris : ${T.gainMs / T.justes.coerceAtLeast(1)} ms" else "") +
         " · décidé par ${if (cerveauActif()) "l'IA réunie" else "le réseau version 6"}, ${if (TirTot.modeActif) "mode actif, seuil 90 %" else "mode prudent, seuil 95 %"}, ${T.appris} gestes appris sur le téléphone cette session"
 }

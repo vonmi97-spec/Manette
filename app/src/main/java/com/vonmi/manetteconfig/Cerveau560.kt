@@ -106,7 +106,7 @@ internal fun MainActivity.cerveauObservation(tir: Boolean, coupRapide: Boolean) 
     ed.apply()
 }
 
-internal fun MainActivity.cerveauActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("cerveau", true)
+internal fun MainActivity.cerveauActif(): Boolean = devinerActif() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("cerveau", true)
 
 /** Probabilités des 5 réponses (fonction pure, testée). Poids rangés trait par trait (17 × 5). */
 internal fun probaCerveau(x: FloatArray, w: FloatArray = POIDS_CERVEAU): FloatArray {
@@ -184,7 +184,7 @@ internal fun MainActivity.cerveauApprendre(x: FloatArray, classe: Int) {
 internal fun MainActivity.texteCerveau(): String {
     val c = Cerveau
     val o = obsPack()
-    val etat = if (!cerveauActif()) "coupée (le réseau du tir version 6 décide dans NBA 2K26)" else if (cerveauDecidePack()) "active dans ce pack"
+    val etat = if (!devinerActif()) "éteinte dans ce jeu (elle ne devine plus les gestes)" else if (!cerveauActif()) "coupée (le réseau du tir version 6 décide dans NBA 2K26)" else if (cerveauDecidePack()) "active dans ce pack"
         else "en observation dans ce pack (${o[0]} gestes appris sur $CERVEAU_MIN_GESTES, ${o[1]} tirs qu'elle aurait reconnus tôt, ${o[2]} erreurs ; elle prend la main à moins de $CERVEAU_ERREURS_MAX_PCT % d'erreurs)"
     return "IA réunie (niveau 19) : $etat · direction juste pour ${c.directionsJustes} tirs sur ${c.directionsVues} · " +
         "${c.bascules} bascules dès la décision (${c.basculesJustes} gardées pour le tir, ${c.retoursIA} retours) · ${c.appris} gestes appris sur le téléphone cette session" +

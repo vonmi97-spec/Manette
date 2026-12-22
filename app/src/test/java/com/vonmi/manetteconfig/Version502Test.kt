@@ -1419,3 +1419,11 @@ class Version629Test {
         assertFalse(GesteImmediat.poser(1000L, 1099L)); assertTrue(GesteImmediat.poser(1000L, 1100L)); assertFalse(GesteImmediat.poser(0L, 5000L)); assertTrue(cleReglageJeu("gesteImmediat_fc24", "fc24"))
     }
 }
+
+class Version630Test {
+    @Test
+    fun lIaNeDevinePlusSaufDansNba() {
+        for (g in JEUX_REGLAGE) assertEquals(g.id, g.id == "nba2k26", devinerParDefaut(g.id))
+        assertFalse("aucun jeu actif", devinerParDefaut("aucun"))
+    }
+}
