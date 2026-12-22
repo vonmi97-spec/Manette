@@ -1434,7 +1434,9 @@ internal fun reglagesSticksTechniquesPacks(): List<ReglageStick> = TECHNIQUES_JE
         // Courbes créées pour les techniques (pas celles du pack) : précis caténaire, visée très fine quartique, équilibré smootherstep, vif hyperbole
         val formes = formesTechniqueStick(t)
         val id = "${t.id}__${p.id}"
-        ReglageStick(t.jeu, t.element, id, "Technique — ${t.nom} · pack ${p.nom}", t.base, regles = List(3) { "${t.jeu}:$id" }, formes = formes, explicite = true)
+        val discrete = "${t.jeu}:${t.id}" in TECHNIQUES_DISCRETES   // 3.625
+        ReglageStick(t.jeu, t.element, id, "Technique — ${t.nom} · pack ${p.nom}", t.base, ajuste = if (discrete) -placeObjectif(t.base) else 0,
+            regles = List(3) { "${t.jeu}:$id" }, formes = if (discrete) listOf(Curve.DISCRETE_LARGE) else formes, explicite = true)
     }
 }
 
@@ -1445,7 +1447,8 @@ internal fun reglagesGachettesTechniquesPacks(): List<ReglageGachette> = TECHNIQ
         val etat = listOfNotNull(c.base, c.autre, c.stickG, c.stickD).firstOrNull { it.action == t.base }
         val id = "${t.id}__${p.id}"
         val soi = "${t.jeu}:$id"
-        ReglageGachette(t.jeu, side, id, "Technique — ${t.nom} · pack ${p.nom}", t.base, null,
+        if ("${t.jeu}:${t.id}" in TECHNIQUES_R2_TENUE) ReglageGachette(t.jeu, side, id, "Technique — ${t.nom} · pack ${p.nom}", "tir", null, ProfilGachette(COURSE_R2_TENUE, listOf(Curve.HYPERBOLE)), true, soi, soi, soi)   // 3.625
+        else ReglageGachette(t.jeu, side, id, "Technique — ${t.nom} · pack ${p.nom}", t.base, null,
             // Course du pack, courbe créée pour la technique
             ProfilGachette(if (t.id == "tq_accel_pluie") 100 else etat?.course ?: c.base.course, COURBES_UNIQUES[Triple(t.jeu, t.element, t.id)]?.let { listOf(it) } ?: formesTechniqueGachette(t.base)), true, soi, soi, soi)
     }
@@ -1486,9 +1489,9 @@ internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<S
     Triple("swo", 0, "complet") to "furtif sprint speeder sprint roulade sprint sprint sprint roulade".split(" "),
     Triple("swo", 1, "complet") to "blaster hanche camspeeder hanche adrenaline hanche blaster hanche hanche".split(" "),
     Triple("w3", 0, "complet") to "tourner tourner ablette tourner roulade tourner tourner sprint esquive".split(" "),
-    Triple("horizon", 0, "complet") to "herbes sprint esquive sprint planeur sprint escalade monture esquive".split(" "),
+    Triple("horizon", 0, "complet") to "herbes sprint esquive sprint planeur sprint sprint monture esquive".split(" "),
     Triple("horizon", 1, "complet") to "arc melee melee melee concentration melee focus melee outils".split(" "),
-    Triple("kcd2", 0, "complet") to "furtif deplacement deplacement deplacement esquive deplacement crochetage sprint esquive".split(" "),
+    Triple("kcd2", 0, "complet") to "furtif deplacement deplacement deplacement esquive deplacement deplacement sprint esquive".split(" "),
     // Packs par usage (3.433)
     Triple("f1", 0, "pluie") to "pluie pluie pluie pluie pluie pluie pluie contre pluie".split(" "),
     Triple("f1", 0, "complet") to "trail rapide rapide chicane depart droite rapide epingle depasse".split(" "),   // 3.585

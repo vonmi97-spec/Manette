@@ -887,7 +887,7 @@ class Version585Test {
         assertEquals("complet", variantePack("dav", "complet", true)); assertEquals(null, variantePack("f1", null, true))
         try {
             EtatF1.pluie = true
-            assertEquals(listOf("tq_pluie", "tq_regard", "tq_frein_pluie", "tq_accel_pluie"), (0..3).map { techniqueDefaut("f1", it, "complet") })
+            assertEquals(listOf("tq_volantpluie", "tq_regard", "tq_freinpluielarge", "tq_accelpluielarge"), (0..3).map { techniqueDefaut("f1", it, "complet") })
             EtatF1.pluie = false
             assertEquals(listOf("tq_volant", "tq_regard", "tq_freinlarge", "tq_accellarge"), (0..3).map { techniqueDefaut("f1", it, "complet") })
         } finally { EtatF1.pluie = false }
@@ -1204,7 +1204,7 @@ class Version619Test {
 class Version620Test {
     @Test
     fun leVolantNeSautePas() {
-        val r = reglagesVolantF1().single(); val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste)
+        val r = reglagesVolantF1().first(); val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste)
         assertEquals(p, CurvePoints.clean(p))
         for (x in 1..100) assertTrue("$x $p", interpoler(p, x) - interpoler(p, x - 1) in 0f..2.6f)
         assertTrue("$p", interpoler(p, 25) in 6f..12f); assertTrue("$p", interpoler(p, 75) in 54f..62f)
@@ -1215,7 +1215,7 @@ class Version620Test {
     fun uneSeuleCourbeSaufSousLaPluieOuCoupee() {
         assertEquals(VolantF1.REGLAGE, cleTechnique("f1", VolantF1.technique("f1", 0, false)!!, "complet").substringAfter(":"))
         assertTrue("f1|0|${VolantF1.REGLAGE}" in REGLAGES_SANS_REGLES)
-        assertEquals(null, VolantF1.technique("f1", 0, true)); assertEquals(null, VolantF1.technique("f1", 1, false)); assertEquals(null, VolantF1.technique("fc24", 0, false))
+        assertEquals("tq_volantpluie", VolantF1.technique("f1", 0, true)); assertEquals(null, VolantF1.technique("f1", 1, false)); assertEquals(null, VolantF1.technique("fc24", 0, false))
         try { VolantF1.actif = false; assertEquals("tq_rapide", techniqueDefaut("f1", 0, "complet")) } finally { VolantF1.actif = true }
         assertTrue(cleReglageJeu(VolantF1.PREF, "f1"))
     }
@@ -1280,7 +1280,7 @@ class Version623Test {
 class Version624Test {
     @Test
     fun lesPedalesReagissentTotEtSansSaut() {
-        val l = reglagesPedalesF1(); assertEquals(listOf(0, 1), l.map { it.side })
+        val l = reglagesPedalesF1().take(2); assertEquals(listOf(0, 1), l.map { it.side })
         for (r in l) {
             val a = ACTIONS_GACHETTE.first { it.id == r.base }; assertEquals("aucune place ajoutée", 0, placeObjectif(a.objectif))
             val p = pointsPlaces(r.profil!!.formes, 0); assertEquals(p, CurvePoints.clean(p)); assertEquals(100, r.profil!!.course)
@@ -1292,9 +1292,34 @@ class Version624Test {
     @Test
     fun uneSeuleCourbeParPedaleSaufSousLaPluieOuCoupees() {
         for (s in 0..1) assertEquals("f1:${PedalesF1.reglage(s)}", cleTechnique("f1", techniqueDefaut("f1", s + 2, "complet")!!, "complet"))
-        for (e in 0..1) assertNull(PedalesF1.technique("f1", e, false)); assertNull(PedalesF1.technique("f1", 2, true)); assertNull(PedalesF1.technique("fc24", 3, false))
+        for (e in 0..1) assertNull(PedalesF1.technique("f1", e, false)); assertEquals("tq_freinpluielarge", PedalesF1.technique("f1", 2, true)); assertNull(PedalesF1.technique("fc24", 3, false))
         try { PedalesF1.actif = false; assertEquals("tq_frein_degressif", techniqueDefaut("f1", 2, "complet")); assertEquals("tq_accel_sortie", techniqueDefaut("f1", 3, "complet")) } finally { PedalesF1.actif = true }
         val m = menusGachette(0, 0); for (k in listOf("gRepos_0_0_0", "gVite_0_0", "tient_0_1", "relache_0_1", "gFond_0_0_0", "gMi_0_0")) assertTrue(k, k in m)
         assertTrue(cleReglageJeu(PedalesF1.PREF, "f1"))
+    }
+}
+
+class Version625Test {
+    private fun verifier(nom: String, p: List<Pair<Int, Int>>, saut: Float) {
+        assertEquals(nom, p, CurvePoints.clean(p)); assertTrue("$nom $p", interpoler(p, 10) >= 1f)
+        for (x in 5..100) assertTrue("$nom $x $p", interpoler(p, x) - interpoler(p, x - 5) <= saut)
+    }
+
+    @Test
+    fun laPluieEtLaMarcheDiscreteRepondentTot() {
+        for (r in reglagesVolantF1()) verifier(r.id, pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste), 14f)
+        for (r in reglagesPedalesF1()) verifier(r.id, pointsPlaces(r.profil!!.formes, placeObjectif(ACTIONS_GACHETTE.first { it.id == r.base }.objectif)), 15f)
+        val d = reglagesSticksTechniquesPacks().filter { "${it.jeu}:${it.id.substringBefore("__")}" in TECHNIQUES_DISCRETES }; assertEquals(5, d.size)
+        for (r in d) verifier(r.jeu, pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste), 14f)
+        val sec = reglagesPedalesF1()
+        for (x in listOf(30, 50, 70)) for (s in 0..1) assertTrue("pluie plus douce", interpoler(pointsPlaces(sec[s + 2].profil!!.formes, 0), x) < interpoler(pointsPlaces(sec[s].profil!!.formes, 0), x))
+    }
+
+    @Test
+    fun plusDeCourbeDEscaladeSurLaMarche() {
+        for (j in listOf("horizon", "kcd2")) { val t = TECHNIQUES_AUTO_STICK_PACK.getValue(Triple(j, 0, "complet")); assertEquals("caméra lâchée : $j", TECHNIQUE_DEFAUT[j to 0], "tq_${t[6]}") }
+        val r2 = reglagesGachettesTechniquesPacks().filter { "${it.jeu}:${it.id.substringBefore("__")}" in TECHNIQUES_R2_TENUE }; assertEquals(2, r2.size)
+        for (r in r2) { assertEquals(COURSE_R2_TENUE, r.profil!!.course); val p = pointsPlaces(r.profil!!.formes, 10); assertTrue("$p", interpoler(p, 20) >= 30f) }
+        assertTrue("f1|0|${VolantF1.REGLAGE_PLUIE}" in REGLAGES_SANS_REGLES)
     }
 }

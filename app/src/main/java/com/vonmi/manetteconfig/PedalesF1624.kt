@@ -14,9 +14,10 @@ internal object PedalesF1 {
     @Volatile var actif = true
     const val PREF = "pedalesLarges_f1"
     val TECHNIQUES = listOf("tq_freinlarge", "tq_accellarge")
-    fun reglage(side: Int): String = "${TECHNIQUES[side]}__complet"
+    val PLUIE = listOf("tq_freinpluielarge", "tq_accelpluielarge")   // 3.625
+    fun reglage(side: Int, pluie: Boolean = false): String = "${(if (pluie) PLUIE else TECHNIQUES)[side]}__complet"
     /** Technique de base de la pédale (élément 2 L2, 3 R2), ou null si elle ne remplace rien (fonction pure, testée). */
-    fun technique(jeu: String, element: Int, pluie: Boolean): String? = if (jeu == "f1" && element in 2..3 && actif && !pluie) TECHNIQUES[element - 2] else null
+    fun technique(jeu: String, element: Int, pluie: Boolean): String? = if (jeu == "f1" && element in 2..3 && actif) (if (pluie) PLUIE else TECHNIQUES)[element - 2] else null
 }
 internal val PEDALE_FREIN = CourbeParPoints(0f to 0f, 0.15f to 0.06f, 0.4f to 0.30f, 0.7f to 0.62f, 0.9f to 0.86f, 1f to 1f)
 internal val PEDALE_ACCEL = CourbeParPoints(0f to 0f, 0.2f to 0.08f, 0.5f to 0.30f, 0.75f to 0.60f, 0.92f to 0.88f, 1f to 1f)
@@ -24,7 +25,9 @@ internal val PEDALE_ACCEL = CourbeParPoints(0f to 0f, 0.2f to 0.08f, 0.5f to 0.3
 /** Objectif « équilibré » : aucune place ajoutée, la courbe est envoyée telle quelle. */
 internal fun reglagesPedalesF1(): List<ReglageGachette> = listOf(
     ReglageGachette("f1", 0, PedalesF1.reglage(0), "Technique — Frein élargi", "frein", null, ProfilGachette(100, listOf(Curve.FREIN_LARGE)), true),
-    ReglageGachette("f1", 1, PedalesF1.reglage(1), "Technique — Accélérateur élargi", "accel", null, ProfilGachette(100, listOf(Curve.ACCEL_LARGE)), true))
+    ReglageGachette("f1", 1, PedalesF1.reglage(1), "Technique — Accélérateur élargi", "accel", null, ProfilGachette(100, listOf(Curve.ACCEL_LARGE)), true),
+    ReglageGachette("f1", 0, PedalesF1.reglage(0, true), "Technique — Frein sous la pluie, élargi", "frein", null, ProfilGachette(100, listOf(Curve.FREIN_PLUIE)), true),
+    ReglageGachette("f1", 1, PedalesF1.reglage(1, true), "Technique — Accélérateur sous la pluie, élargi", "accel", null, ProfilGachette(100, listOf(Curve.ACCEL_PLUIE)), true))
 
 /** Tous les menus qui feraient changer une gâchette de réglage (fonction pure, testée). */
 internal fun menusGachette(pr: Int, side: Int): List<String> = clesReglesGachette(pr, side) +
@@ -40,7 +43,7 @@ internal fun MainActivity.poserPedalesF1(jeu: String) {
 
 internal fun MainActivity.pedalesF1Vues(g: JeuReglage): List<View> = listOfNotNull(
     switchRow("🦶 Frein et accélérateur élargis", PedalesF1.actif) { c -> changerPedalesF1(g, c) },
-    body("Une seule courbe par gâchette : elle réagit dès le début et rien ne change en roulant. Appuie jusqu'au fond pour avoir 100 %. Éteint : les réglages par situation, comme avant. Sur piste mouillée, les réglages de pluie restent."),
+    body("Une seule courbe par gâchette : elle réagit dès le début et rien ne change en roulant. Appuie jusqu'au fond pour avoir 100 %. Éteint : les réglages par situation, comme avant. Sur piste mouillée, la même idée en plus doux."),
     if (echellesGachettes.any { it.courte }) body("⚠ Une gâchette est en course courte : elle n'a presque pas de niveaux à doser. Passe L2 et R2 en course longue sur la manette.") else null
 )
 

@@ -114,7 +114,12 @@ enum class Curve(val label: String) {
     VISEE_LARGE("Visée Large — jeux d'aventure : le viseur suit dès les petits gestes"),
     // 3.624
     FREIN_LARGE("Frein Large — F1 : freinage moyen à fort étalé, sans saut"),
-    ACCEL_LARGE("Accélérateur Large — F1 : début étalé contre le patinage");
+    ACCEL_LARGE("Accélérateur Large — F1 : début étalé contre le patinage"),
+    // 3.625
+    DISCRETE_LARGE("Pas Discret — marche lente qui répond dès le début"),
+    VOLANT_PLUIE("Volant Pluie — F1 mouillée : direction douce qui répond dès le début"),
+    FREIN_PLUIE("Frein Pluie — F1 mouillée : freinage doux et étalé"),
+    ACCEL_PLUIE("Accélérateur Pluie — F1 mouillée : puissance très progressive");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -165,6 +170,10 @@ enum class Curve(val label: String) {
         VISEE_LARGE -> CAMERA_VISEE.y(x)
         FREIN_LARGE -> PEDALE_FREIN.y(x)
         ACCEL_LARGE -> PEDALE_ACCEL.y(x)
+        DISCRETE_LARGE -> MARCHE_DISCRETE.y(x)
+        VOLANT_PLUIE -> PLUIE_VOLANT.y(x)
+        FREIN_PLUIE -> PLUIE_FREIN.y(x)
+        ACCEL_PLUIE -> PLUIE_ACCEL.y(x)
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
         HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)

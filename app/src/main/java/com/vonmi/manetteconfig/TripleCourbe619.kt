@@ -36,7 +36,8 @@ internal object TripleCourbe {
 }
 
 /** Courbes faites pour une règle précise : elles ne remplacent jamais une courbe retirée. */
-internal val COURBES_DE_REGLE = setOf(Curve.FLECHE_NETTE, Curve.ARRET_NET, Curve.CAMERA_NETTE, Curve.DEPART_NET, Curve.CONDUITE, Curve.VOLANT, Curve.ARRET_NET_VIF, Curve.CAMERA_LARGE, Curve.VISEE_LARGE, Curve.FREIN_LARGE, Curve.ACCEL_LARGE)
+internal val COURBES_DE_REGLE = setOf(Curve.FLECHE_NETTE, Curve.ARRET_NET, Curve.CAMERA_NETTE, Curve.DEPART_NET, Curve.CONDUITE, Curve.VOLANT, Curve.ARRET_NET_VIF, Curve.CAMERA_LARGE, Curve.VISEE_LARGE, Curve.FREIN_LARGE, Curve.ACCEL_LARGE,
+    Curve.DISCRETE_LARGE, Curve.VOLANT_PLUIE, Curve.FREIN_PLUIE, Curve.ACCEL_PLUIE)
 
 internal fun reglagesTripleCourbe(): List<ReglageStick> = TripleCourbe.JEUX.flatMap { j ->
     val objectif = if (j == "fc24") "reactif" else objectifDeBase(j, 0)
