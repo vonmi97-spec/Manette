@@ -1323,3 +1323,24 @@ class Version625Test {
         assertTrue("f1|0|${VolantF1.REGLAGE_PLUIE}" in REGLAGES_SANS_REGLES)
     }
 }
+
+class Version626Test {
+    @Test
+    fun lePackRefaitNeGardeQueLEssentiel() {
+        for (j in PackSimple.JEUX) {
+            val l = PackSimple.retires(j, 0)
+            for (s in 0..1) for (k in PackSimple.gardes(0, s)) assertFalse("$j $k", k in l)
+            for (k in listOf("sTient_0_1_0", "sDeux_0_0", "sPousse_0_0", "sRepos_0_0", "sDeuxSticks_0_0", "tient_0_1", "gVite_0_1", "gLong_0_0", "gRepos_0_0_1")) assertTrue("$j $k", k in l)
+            assertEquals("$j directions d'attaque", j != "kcd2", "sCoupDir_0_3_1" in l)
+            assertTrue(cleReglageJeu("packSimple_$j", j))
+        }
+        for (j in listOf("horizon", "dav", "fc24", "nba2k26", "f1")) assertTrue(j, PackSimple.retires(j, 0).isEmpty())
+        try { PackSimple.lire { it != "packSimple_w3" }; assertTrue(PackSimple.retires("w3", 0).isEmpty()); assertTrue(PackSimple.retires("got", 0).isNotEmpty()) } finally { PackSimple.lire { true } }
+    }
+
+    @Test
+    fun cyberpunkViseEtTireSansGlissadeEtLaF1EstLue() {
+        val t = TECHNIQUES_AUTO_STICK_PACK.getValue(Triple("cp2077", 0, "complet")); assertEquals("L2 + R2", "furtif", t[4])
+        assertTrue(lectureToujours("f1")); assertTrue(lectureToujours("w3")); assertFalse(lectureToujours("nba2k26"))
+    }
+}

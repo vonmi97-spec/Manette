@@ -1484,7 +1484,7 @@ internal val TECHNIQUE_DEFAUT_PACK: Map<Triple<String, Int, String>, String> = m
 /** Pack spécial : techniques de ses menus de changement automatique (même ordre que TECHNIQUES_AUTO_STICK). */
 internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
     // 3.584 : pack unique « Tout en un » : R2 seule = véhicule ou monture là où le jeu en a, L2 = visée ou infiltration ; les techniques des anciens packs y sont toutes
-    Triple("cp2077", 0, "complet") to "furtif sprint voiture sprint glissade sprint sprint glissade dash".split(" "),
+    Triple("cp2077", 0, "complet") to "furtif sprint voiture sprint furtif sprint sprint glissade dash".split(" "),
     Triple("cp2077", 1, "complet") to "pistolet melee camconduite melee sniper melee scan melee pistolet".split(" "),
     Triple("swo", 0, "complet") to "furtif sprint speeder sprint roulade sprint sprint sprint roulade".split(" "),
     Triple("swo", 1, "complet") to "blaster hanche camspeeder hanche adrenaline hanche blaster hanche hanche".split(" "),
