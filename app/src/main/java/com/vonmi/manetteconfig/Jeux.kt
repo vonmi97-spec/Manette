@@ -1402,8 +1402,8 @@ internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Edit
     val cles = listOf("tient_${pr}_$autre", "relache_${pr}_$autre", "gPousse_${pr}_0_$side", "gRepos_${pr}_0_$side", "gPousse_${pr}_1_$side", "gRepos_${pr}_1_$side",
         "gFond_${pr}_0_$side", "gFond_${pr}_1_$side", "gDeuxSticks_${pr}_$side")
     for (i in cles.indices) ed.putString(cles[i], cleTechnique(jeuId, "tq_${t[i]}", pack))
-    // 3.613 : arc : R2 garde la flèche nette tant que L2 vise (ni appui long ni double appui ne la remplacent)
-    if (side == 1 && FlecheNette.active(jeuId)) ed.putString("tient_${pr}_0", FlecheNette.cle(jeuId)).remove("gLong_${pr}_1").remove("gDouble_${pr}_1")
+    // 3.614 : lâcher net quand R2 est tenue (préparé avec les autres réglages du pack)
+    if (side == 1 && FlecheNette.active(jeuId)) ed.putString("gNet_${pr}_1", FlecheNette.cle(jeuId))
 }
 
 

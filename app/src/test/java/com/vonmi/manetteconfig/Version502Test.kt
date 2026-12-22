@@ -1107,13 +1107,22 @@ class Version612Test {
     }
 }
 
-class Version613Test {
+class Version614Test {
     @Test
-    fun laFlecheNettePartVersUnQuartDeCourse() {
-        val p = pointsPlaces(listOf(Curve.FLECHE_NETTE), placeObjectif("precis")); assertEquals(p, CurvePoints.clean(p))
-        assertTrue("$p", interpoler(p, 15) < 8f); assertTrue("$p", interpoler(p, 21) < 50f); assertTrue("$p", interpoler(p, 31) > 60f); assertTrue("$p", interpoler(p, 40) >= 88f)
-        val r = reglagesFlecheNette().single(); assertEquals("horizon", r.jeu); assertEquals(1, r.side); assertEquals(100, r.profil!!.course); assertEquals(FlecheNette.cle("horizon"), "${r.jeu}:${r.id}")
-        assertTrue(cleReglageJeu("flecheNette_horizon", "horizon")); assertFalse(cleReglageJeu("flecheNette_horizon", "got"))
-        FlecheNette.lire { false }; assertFalse(FlecheNette.active("horizon")); FlecheNette.lire { true }; assertTrue(FlecheNette.active("horizon")); assertFalse(FlecheNette.active("nba2k26"))
+    fun leLacherNetGardeLaPleinePuissanceEtRetombeVersUnQuart() {
+        val p = pointsPlaces(listOf(Curve.FLECHE_NETTE), placeObjectif("reactif")); assertEquals(p, CurvePoints.clean(p))
+        assertTrue("$p", interpoler(p, 15) < 20f); assertTrue("$p", interpoler(p, 20) < 50f)
+        for (x in listOf(36, NET_COURSE_MIN, 64, 100)) assertTrue("$x : $p", interpoler(p, x) >= 98f)
+        assertEquals(FlecheNette.JEUX, reglagesFlecheNette().map { it.jeu }.toSet())
+        for (r in reglagesFlecheNette()) { assertEquals(1, r.side); assertEquals(100, r.profil!!.course); assertEquals("reactif", ACTIONS_GACHETTE.first { it.id == r.base }.objectif) }
+    }
+
+    @Test
+    fun leLacherNetNeRemplaceQueCeQuiEstPrevu() {
+        assertTrue(LacherNet.remplace("fc24:tq_sprint__fc24postes")); assertTrue(LacherNet.remplace("fc24:tq_explosif__fc24postes"))
+        for (x in listOf("fc24:tq_sprintdose__fc24postes", "fc24:tq_dribblesprint__fc24postes", "nba2k26:tir", "f1:tq_accel_sortie", FlecheNette.cle("horizon"))) assertFalse(x, LacherNet.remplace(x))
+        assertTrue(LacherNet.remplace("horizon:tq_tir__complet")); assertTrue(LacherNet.remplace("dav:tq_tircharge__complet"))
+        assertTrue(cleReglageJeu("flecheNette_fc24", "fc24")); assertTrue(cleReglageProfil1("gNet_0_1"))
+        FlecheNette.lire { it == "dav" }; assertFalse(FlecheNette.active("horizon")); assertTrue(FlecheNette.active("dav")); FlecheNette.lire { true }; assertFalse(FlecheNette.active("nba2k26"))
     }
 }

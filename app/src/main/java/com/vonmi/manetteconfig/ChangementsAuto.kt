@@ -149,7 +149,7 @@ internal fun aUnCoupRapide(prefs: android.content.SharedPreferences, pr: Int, st
     prefs.contains("sCoup_${pr}_$st") || prefs.contains("sCoup2_${pr}_$st") || (0..3).any { prefs.contains("sRot_${pr}_${it}_$st") || prefs.contains("sRotL2_${pr}_${it}_$st") } || prefs.contains("sCoupL2_${pr}_$st") || (0..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
 internal val gachetteLongue = BooleanArray(2)
 internal val gachetteDouble = BooleanArray(2)
-private val gachetteAppui = LongArray(2)
+internal val gachetteAppui = LongArray(2)
 private val gachetteLacheeA = LongArray(2)
 private val gachetteAppuiCourt = BooleanArray(2)
 internal const val LONGUE_MS = 600L
@@ -716,6 +716,7 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
     val maintenant = System.currentTimeMillis()
     val nom = if (s == 0) "L2" else "R2"
     gachetteAppui[s] = maintenant
+    if (s == 1) planifierLacherNet(maintenant)   // 3.614
     noterEvenement(if (s == 0) "L2t" else "R2t")   // 3.535
     // 3.516 : une habitude prévoit un coup avec cette gâchette : le lien rapide se met en place dès l'appui, avant le geste
     if (anticipationActive() && !modePrudent() && lienRapideUtile() && regleHabitudeGachette(s) != null) { preparerLienRapide(); if (scuf.ready) scuf.garderLienRapide(3000L) }
@@ -753,6 +754,7 @@ private fun MainActivity.gachetteLachee(s: Int) {
     gachetteAppuiCourt[s] = !double && maintenant - gachetteAppui[s] < 300L
     gachetteLacheeA[s] = maintenant
     gachetteLongue[s] = false; gachetteDouble[s] = false
+    if (s == 1) finLacherNet()   // 3.614
     if ((longue && prefs.contains("gLong_${pr}_$s")) || (double && prefs.contains("gDouble_${pr}_$s")))
         retourGachette(s)?.let { demanderAction(s, it, "$nom lâchée") }
     if (longue) for (st in 0..1) if (!reporterR2(st) && prefs.contains("sLong_${pr}_${s}_$st") && !prefs.contains("sRelache_${pr}_${s}_$st"))
@@ -772,7 +774,7 @@ internal fun android.content.SharedPreferences.Editor.sansReglesPlusStick(pr: In
 
 /** Retire les règles ajoutées en 3.434 d'une gâchette. */
 internal fun android.content.SharedPreferences.Editor.sansReglesPlusGachette(pr: Int, side: Int): android.content.SharedPreferences.Editor =
-    remove("gLong_${pr}_$side").remove("gDouble_${pr}_$side").remove("gVite_${pr}_$side").remove("gMi_${pr}_$side")
+    remove("gLong_${pr}_$side").remove("gDouble_${pr}_$side").remove("gVite_${pr}_$side").remove("gMi_${pr}_$side").remove("gNet_${pr}_$side")
 
 /** Ce que reprend un stick quand un déclencheur se relâche : une source encore active, sinon son entrée d'origine. */
 internal fun MainActivity.retourStick(st: Int): String? {
@@ -898,7 +900,10 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
 }
 
 /** Action qu'une gâchette garde parce qu'une autre source est encore active (l'autre gâchette tenue, ou un stick poussé qui a une règle pour elle) ; null si aucune. */
-internal fun MainActivity.gachetteGardee(c: Int): String? {
+internal fun MainActivity.gachetteGardee(c: Int): String? = gachetteGardeeParRegle(c).let { r ->
+    if (c == 1 && LacherNet.enPlace && (r == null || LacherNet.remplace(r))) getSharedPreferences("etat", Context.MODE_PRIVATE).getString("gNet_${scufProfile}_1", null) ?: r else r }   // 3.614
+
+private fun MainActivity.gachetteGardeeParRegle(c: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
     for (source in ordreSources(prefs, "ordreGachette", SOURCES_GACHETTE.map { it.first })) {
@@ -1132,6 +1137,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
 
 /** Demande l'action pour une gâchette : elle entre dans la file des changements automatiques, un changement part à la fois (pause selon la vitesse choisie). */
 internal fun MainActivity.demanderAction(side: Int, id: String, raison: String) {
+    if (side == 1 && LacherNet.enPlace && LacherNet.remplace(id)) return   // 3.614 : R2 tenue garde son lâcher net
     if (declencheurGachetteCoupe(side, raison)) return   // 3.559 : déclencheur de gâchette retiré par l'évolution du pack
     if (!compterRegle(raison)) return
     fileAuto.ajouter(DemandeAuto(false, side, id, raison))
@@ -1792,6 +1798,7 @@ private fun MainActivity.verifierInactivite() {
     val pr = scufProfile
     for (i in 0..1) { coupActif[i] = false; coupParBord[i] = false; coupCroise[i] = false; coupDouble[i] = false; stickDirection[i] = -1; stableActif[i] = false; apresTirActif[i] = false
         gachetteLongue[i] = false; gachetteDouble[i] = false; gachetteVite[i] = false; gachetteMi[i] = false }
+    LacherNet.enPlace = false
     val sec = "${delaiInactivite() / 1000} s sans toucher la manette : réglage de base"
     // 3.510 : le stick droit reprend le coup armé plutôt que sa base (pas de double écriture au mouvement suivant)
     // 3.525 : la règle en place porte déjà le coup armé (ou son bord, courbe mixte) : rien à écrire sur le stick droit
