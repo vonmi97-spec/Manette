@@ -106,7 +106,9 @@ enum class Curve(val label: String) {
     DEPART_NET("Départ Net — stick gauche au repos : la course part dès le début du geste"),
     CONDUITE("Conduite — stick gauche incliné : vitesse facile à doser"),
     // 3.620
-    VOLANT("Volant — F1 en trois zones : ligne droite, virage, épingle");
+    VOLANT("Volant — F1 en trois zones : ligne droite, virage, épingle"),
+    // 3.622
+    ARRET_NET_VIF("Arrêt Net rapide — FC 24, stick gauche lancé à fond : arrêt encore plus tôt");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -148,6 +150,7 @@ enum class Curve(val label: String) {
         TIR_ARC_EN_CIEL_PLUS -> tirHybride(x, 14f)
         FLECHE_NETTE -> flecheNette(x)
         ARRET_NET -> arretNet(x)
+        ARRET_NET_VIF -> arretNet(x, 0.45f, 0.70f)
         CAMERA_NETTE -> cameraNette(x)
         DEPART_NET -> departNet(x)
         CONDUITE -> conduite(x)
@@ -211,10 +214,10 @@ enum class Curve(val label: String) {
             else -> { val t = (x - 0.5f) / 0.3f; 0.18f + 0.82f * t * t * (3f - 2f * t) }
         }
         /** 3.615 : presque rien jusqu'à 35 % de course, à fond dès 60 %. */
-        fun arretNet(x: Float): Float = when {
-            x <= 0.35f -> 0.05f * (x / 0.35f).pow(2f)
-            x >= 0.60f -> 1f
-            else -> { val t = (x - 0.35f) / 0.25f; 0.05f + 0.95f * t * t * (3f - 2f * t) }
+        fun arretNet(x: Float, bas: Float = 0.35f, haut: Float = 0.60f): Float = when {
+            x <= bas -> 0.05f * (x / bas).pow(2f)
+            x >= haut -> 1f
+            else -> { val t = (x - bas) / (haut - bas); 0.05f + 0.95f * t * t * (3f - 2f * t) }
         }
         /** 3.613 : presque rien jusqu'à 18 % de course, à fond dès 32 %. */
         fun flecheNette(x: Float): Float = when {

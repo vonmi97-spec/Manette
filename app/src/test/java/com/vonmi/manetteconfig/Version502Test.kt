@@ -1134,7 +1134,7 @@ class Version615Test {
         assertTrue("$p", interpoler(p, 30) <= 8f); assertTrue("$p", interpoler(p, 42) < 50f); for (x in listOf(65, 80, 100)) assertTrue("$x : $p", interpoler(p, x) >= 97f)
         // l'ancienne courbe « à fond » : encore la moitié de la sortie à 20 % de course
         assertTrue(Curve.HYB_PREMIER_PAS.apply(0.2f) >= 0.49f)
-        assertEquals(ArretNet.regle("fc24", 0), "${r.jeu}:${r.id}"); assertTrue(cleReglageJeu("arretNet_fc24", "fc24"))
+        assertEquals("fc24:tq_arretvif", ArretNet.regle("fc24", 0)); assertTrue(cleReglageJeu("arretNet_fc24", "fc24"))
     }
 
     @Test
@@ -1148,7 +1148,7 @@ class Version616Test {
     @Test
     fun doubleCourbeDesSticksDansLesJeuxDAventure() {
         val l = reglagesArretNet(); assertEquals(l.size, l.map { "${it.jeu}|${it.side}" }.toSet().size)
-        for (r in l) { val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p)); assertEquals("${r.jeu}:${r.id}", ArretNet.regle(r.jeu, r.side))
+        for (r in l) { val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p)); if (r.jeu != "fc24" || r.side == 1) assertEquals("${r.jeu}:${r.id}", ArretNet.regle(r.jeu, r.side))
             assertTrue("${r.jeu} $p", interpoler(p, 85) >= 97f); if (r.side == 1 && r.jeu != "fc24") { assertTrue("$p", interpoler(p, 48) <= 22f); assertTrue("la fin du mouvement reste dosable : $p", interpoler(p, 30) >= 4f) } }
         for (s in 0..1) assertNull(ArretNet.regle("f1", s)); assertNull("le tir garde son relâchement net", ArretNet.regle("nba2k26", 1)); assertNotNull(ArretNet.regle("kcd2", 1)); assertEquals("fc24:tq_gestenet", ArretNet.regle("fc24", 1))
         ArretNet.lire { it == "cameraNette_got" }; assertNull(ArretNet.regle("got", 0)); assertNotNull(ArretNet.regle("got", 1)); assertNull(ArretNet.regle("fc24", 0)); ArretNet.lire { true }; assertNotNull(ArretNet.regle("fc24", 0))
@@ -1236,5 +1236,16 @@ class Version621Test {
         }
         for (r in reglagesTripleCourbe()) { val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p)) }
         try { TripleCourbe.lire { it != "tripleCourbe_w3" }; assertEquals(TripleCourbe.base("w3"), TripleCourbe.choisir(TripleCourbe.base("w3"), 0.5f)); assertTrue(TripleCourbe.actif("got")) } finally { TripleCourbe.lire { true } }
+    }
+}
+
+class Version622Test {
+    @Test
+    fun lArretRapideDeFc24CoupePlusTot() {
+        val r = reglageArretVif(); val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
+        assertTrue("$p", interpoler(p, 40) <= 8f); assertTrue("$p", interpoler(p, 52) < 50f); for (x in listOf(75, 85, 100)) assertTrue("$x : $p", interpoler(p, x) >= 97f)
+        assertEquals("fc24:${r.id}", ArretNet.regle("fc24", 0)); assertEquals("nba2k26:tq_arretnet", ArretNet.regle("nba2k26", 0))
+        try { ArretNet.lire { it != ArretNet.PREF_VIF }; assertEquals("fc24:tq_arretnet", ArretNet.regle("fc24", 0)) } finally { ArretNet.lire { true } }
+        assertTrue(cleReglageJeu(ArretNet.PREF_VIF, "fc24")); assertEquals(0.05f, Curve.ARRET_NET.apply(0.35f), 0.001f)
     }
 }

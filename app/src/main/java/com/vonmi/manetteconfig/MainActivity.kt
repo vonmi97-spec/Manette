@@ -738,7 +738,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     )
 
     /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
-    internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() + reglagesSticksCrees() + reglagesSticksCombines() + reglagesTirTechniques() + reglagesArretNet() + reglagesTripleCourbe() + reglagesVolantF1() + reglagesTechniques2K26() + reglagesTirsFc24() + reglagesGestesFc24() + reglagesSticksTechniques() + reglagesSticksTechniquesPacks() }
+    internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() + reglagesSticksCrees() + reglagesSticksCombines() + reglagesTirTechniques() + reglagesArretNet() + reglageArretVif() + reglagesTripleCourbe() + reglagesVolantF1() + reglagesTechniques2K26() + reglagesTirsFc24() + reglagesGestesFc24() + reglagesSticksTechniques() + reglagesSticksTechniquesPacks() }
 
     internal var dernierChangementStick = "aucun pour l'instant"
 
