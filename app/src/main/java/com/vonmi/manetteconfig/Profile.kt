@@ -142,7 +142,7 @@ enum class Curve(val label: String) {
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
         TIR_RETARDEMENT_NET -> tirRetardement(x)
-        TIR_RETARDEMENT -> if (Retardement.doux) tirRetardementDoux(x) else tirRetardement(x)   // 3.604
+        TIR_RETARDEMENT -> if (Retardement.ultra) tirUltraRapide(x) else if (Retardement.doux) tirRetardementDoux(x) else tirRetardement(x)   // 3.604
         HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)
         HYB_ARC -> hybride(x, QUARTIQUE, CODA, 0.55f, 0.12f)
         HYB_CAMERA -> hybride(x, CODA, GAUSS_CUMULEE, 0.55f, 0.35f)
@@ -187,6 +187,12 @@ enum class Curve(val label: String) {
          */
         /** 3.583 : presque rien jusqu'à 55 %, montée franche jusqu'à 80 %, puis 100 % tenu jusqu'au bord. */
         /** 3.604 : Retardement doux : même dessin, étalé de 30 à 90 % de course (montée vue par le jeu 41 ms au lieu de 17 sur 419 tirs enregistrés). */
+        /** 3.608 : rien avant 12 % (pouce au repos : sous 8 % dans 99 % des mesures), à fond dès 32 % de course. */
+        fun tirUltraRapide(x: Float): Float = when {
+            x <= 0.12f -> 0.03f * (x / 0.12f).pow(3f)
+            x >= 0.32f -> 1f
+            else -> { val t = (x - 0.12f) / 0.20f; 0.03f + 0.97f * t * t * (3f - 2f * t) }
+        }
         fun tirRetardementDoux(x: Float): Float = when {
             x <= 0.30f -> 0.05f * (x / 0.30f).pow(3f)
             x >= 0.9f -> 1f

@@ -1086,3 +1086,21 @@ class Version607Test {
         assertEquals("x", regleSurCache(r.take(2), 1, "x")); assertNull(regleSurCache(emptyList(), 1, null))
     }
 }
+
+class Version608Test {
+    @Test
+    fun tirUltraRapideEstAFondAUnTiersSansBougerAuRepos() {
+        val c = Curve.TIR_RETARDEMENT
+        try {
+            Retardement.doux = false; Retardement.ultra = false; val net = (0..100).map { c.apply(it / 100f) }; val pNet = pointsPlaces(listOf(c), 0)
+            Retardement.ultra = true; val u = (0..100).map { c.apply(it / 100f) }
+            assertTrue(u.zipWithNext().all { (a, b) -> b >= a - 1e-6f }); assertEquals(1f, u[32], 1e-4f); assertEquals(1f, u[100], 1e-4f)
+            assertTrue("pouce au repos", u[8] < 0.02f); assertTrue((13..79).all { u[it] >= net[it] })
+            val p = pointsPlaces(listOf(c), 0); assertFalse(p == pNet); assertTrue(p.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }); assertEquals(100, p.last().second)
+            assertTrue("points fidèles : $p", p.all { (x, y) -> kotlin.math.abs(y - u[x] * 100) <= 5f })
+            assertTrue("jamais de départ au repos : $p", p.filter { it.first <= 10 }.all { it.second <= 5 })
+            assertTrue("à fond avant la mi-course : $p", p.any { it.first <= 45 && it.second >= 98 })
+        } finally { Retardement.ultra = false }
+        assertTrue(cleReglageJeu("tirUltraRapide", "nba2k26")); assertFalse(cleReglageJeu("tirUltraRapide", "fc24"))
+    }
+}

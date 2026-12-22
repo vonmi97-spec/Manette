@@ -41,7 +41,7 @@ internal fun MainActivity.convertirAppris(on: Boolean) {
 }
 
 /** 3.604 : Retardement doux. Même courbe pour tous les tirs, mais qui monte moins vite ; copie de la préférence « retardementDoux », lue au démarrage. */
-internal object Retardement { @Volatile var doux = false; @Volatile var melange = true }
+internal object Retardement { @Volatile var doux = false; @Volatile var ultra = false; @Volatile var melange = true }
 
 /*
  * 3.605 : les deux courbes dans le même match : Retardement doux pour tirer (profil 1, et cache de L2), Retardement net pour les finitions avec R2 tenue
@@ -85,11 +85,32 @@ internal fun MainActivity.changerRetardementDoux(on: Boolean) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
     val actif = (0..2).any { jeuReglageActif(g, it) } && retardementActif()
     if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
-    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("retardementDoux", on).apply()
-    Retardement.doux = on
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("retardementDoux", on).putBoolean("tirUltraRapide", false).apply()
+    Retardement.doux = on; Retardement.ultra = false
     oublierTramesPretes()
     noterJournal("Stick droit", "courbe des tirs", if (on) "Retardement doux" else "Retardement", false)
     if (actif) jeuSurTousProfils(g, true) else { toast(if (on) "Retardement doux : prêt" else "Retardement normal : prêt"); rebuildKeepScroll() }
+}
+
+/**
+ * 3.608 : tir ultra rapide. Prend la place de la courbe Retardement pour tous les tirs (mêmes règles, mêmes caches).
+ * Coupé, l'appli revient à ce qu'il y avait avant : Retardement allumé ou non.
+ */
+internal fun MainActivity.changerUltraRapide(on: Boolean) {
+    val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return
+    if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
+    val actif = (0..2).any { jeuReglageActif(g, it) }
+    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val avant = retardementActif()
+    val apres = if (on) true else p.getBoolean("ultraAvant", true)
+    val ed = p.edit().putBoolean("tirUltraRapide", on).putBoolean("retardementDoux", false).putBoolean("retardement", apres)
+    if (on) ed.putBoolean("ultraAvant", avant)
+    ed.apply()
+    Retardement.ultra = on; Retardement.doux = false
+    if (apres != avant) convertirAppris(apres)
+    oublierTramesPretes()
+    noterJournal("Stick droit", "courbe des tirs", if (on) "Tir ultra rapide" else if (apres) "Retardement" else "chaque tir reprend sa courbe d'avant", false)
+    if (actif) jeuSurTousProfils(g, true) else { toast(if (on) "Tir ultra rapide : prêt" else "Tir ultra rapide coupé"); rebuildKeepScroll() }
 }
 
 internal fun MainActivity.changerRetardement(on: Boolean) {
