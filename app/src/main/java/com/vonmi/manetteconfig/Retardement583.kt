@@ -64,3 +64,15 @@ internal fun MainActivity.retardementUneFois(essai: Int = 0) {
     toast("NBA 2K26 : règles de tir remises sur les 3 profils…")
     jeuSurTousProfils(g, true)
 }
+
+/** 3.597 : le filtre de la 3.596 est supprimé. Si elle a été installée, le jeu actif est refait une fois sans le « bord stable », puis ses préférences sont effacées. */
+internal fun MainActivity.effacerFiltreUneFois(essai: Int = 0) {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    if (!p.contains("filtre596") && !p.contains("filtreBord") && !p.contains("filtreEnvois")) return
+    val g = JEUX_REGLAGE.firstOrNull { j -> (0..2).any { jeuReglageActif(j, it) } }
+    if (g != null && (jeuTousEnCours || !layersReady(avertir = false))) { if (essai < 60) main.postDelayed({ effacerFiltreUneFois(essai + 1) }, 3000L); return }
+    p.edit().remove("filtre596").remove("filtreBord").remove("filtreEnvois").apply()
+    if (g == null) return
+    toast("${g.nom} : filtre retiré des 3 profils…")
+    jeuSurTousProfils(g, true)
+}

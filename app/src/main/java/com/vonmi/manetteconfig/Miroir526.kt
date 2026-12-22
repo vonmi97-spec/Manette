@@ -353,4 +353,4 @@ internal fun MainActivity.miroirAuDemarrage() {
 
 internal fun MainActivity.texteMiroir(): String =
     "Miroir « à fond » : ${if (!miroirFondAutorise()) "coupé" else MiroirFond.etat} · ${MiroirFond.bascules} bascules, ${MiroirFond.retours} retours, ${MiroirFond.pasAJour} tirs avec un miroir pas tout à fait à jour, $demandesApresTir demandes mises en attente jusqu'à la fin du tir" +
-    "\n" + texteOracle() + "\n" + texteCacheGachettes() + "\n" + texteFiltre()
+    "\n" + texteOracle() + "\n" + texteCacheGachettes()
