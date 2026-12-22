@@ -51,7 +51,7 @@ private fun MainActivity.chargerHistoriqueOracle() {
 }
 
 /** Règles que l'Oracle peut préparer : celles du tir dans ce profil, sans celle que porte déjà le miroir « à fond ». */
-internal fun MainActivity.candidatsOracle(src: Int): Set<String> = reglesFondPossibles(src) - setOfNotNull(MiroirFond.coup?.substringBefore("|"))
+internal fun MainActivity.candidatsOracle(src: Int): Set<String> = MiroirFond.coup?.substringBefore("|").let { f -> reglesFondPossibles(src).filterNot { memeCourbeTir(it, f) }.toSet() }   // 3.610 : une autre courbe, pas seulement un autre tir
 
 /** À chaque tir maintenu : règle voulue et chemin pris (miroir « à fond », Oracle ou autre). */
 internal fun MainActivity.noterTirOracle(regle: String?, via: String) {
@@ -60,7 +60,7 @@ internal fun MainActivity.noterTirOracle(regle: String?, via: String) {
     Oracle.tirs++
     when (via) { "fond" -> Oracle.parFond++; "oracle" -> Oracle.parOracle++ }
     val preparee = MiroirOracle.coup?.substringBefore("|")
-    if (via != "fond" && MiroirOracle.pret && preparee != null && regle in candidatsOracle(scufProfile)) { Oracle.prevus++; if (regle == preparee) Oracle.justes++ }
+    if (via != "fond" && MiroirOracle.pret && preparee != null && regle in candidatsOracle(scufProfile)) { Oracle.prevus++; if (memeCourbeTir(regle, preparee)) Oracle.justes++ }
     Oracle.historique.add(regle); while (Oracle.historique.size > ORACLE_HISTORIQUE) Oracle.historique.removeAt(0)
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("oracleHist_${jeuAnticipation()}", Oracle.historique.joinToString(";")).apply()
     if (MiroirOracle.slot == null) main.postDelayed({ construireMiroirOracle() }, 2500L)
@@ -93,7 +93,7 @@ internal fun MainActivity.reciblerOracle(src: Int): Boolean {
     val actuelle = m.coup?.substringBefore("|")
     val voulue = choisirOracle(Oracle.historique, candidatsOracle(src), actuelle) ?: return false
     val now = System.currentTimeMillis()
-    if (voulue == actuelle || now - Oracle.derniereCible < 15_000L) return false
+    if (memeCourbeTir(voulue, actuelle) || now - Oracle.derniereCible < 15_000L) return false
     val sig = signatureFond(src, voulue) ?: return false
     val l = tramesListe(cleTrames(true, 1, voulue + suffixeBord(voulue), src)) ?: run { planifierPrechauffe(3000L); return false }
     val nouveaux = HashMap<Int, ByteArray>()

@@ -478,6 +478,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     // 3.511 : pendant la règle du premier coup, seul un second coup dans l'écart du double coup peut être anticipé
     val doubleEnVue = coupActif[st] && maintenant - coupFinA[st] < coupDoubleMs() && getSharedPreferences("etat", Context.MODE_PRIVATE).contains("sCoup2_${scufProfile}_$st")
     if ((coupActif[st] && !doubleEnVue) || !anticipationActive() || prudenceVisee(st)) return
+    if (st == 1 && gardeTir()) return   // 3.610 : après une feinte, aucun coup n'est annoncé (il écrirait sur la courbe du tir)
     if (!doubleEnVue && armementSuffitIci()) return   // 3.525 : l'armement suffit dans ce pack
     // 3.502 : seuil par direction : on regarde d'abord si le départ est assez rapide pour le plus bas des seuils possibles
     // 3.506 : ou si le stick part si vite qu'il passera ce seuil dans la moitié du délai (annoncé dès 25 %)
@@ -651,6 +652,7 @@ private fun MainActivity.coupDeStick(st: Int, precision: String = "") {
     val double = !coupDouble[st] && tDepart - coupFinA[st] < coupDoubleMs() && prefs.contains("sCoup2_${pr}_$st")
     coupFinA[st] = maintenant
     coupDouble[st] = double
+    if (!double && feinteDeTir()) return   // 3.610
     val regle = regleCoup(prefs, pr, st) ?: prefs.getString("sCoupAutre_${pr}_${1 - st}", null)?.let { r -> coupActif[st] = false
         coupCroise[1 - st] = true; demanderStick(1 - st, r, "coup rapide sur le stick droit (autre stick)")
         val jeton = ++coupJetonPublic[st]; finCoupIntelligente(st, jeton, maintenant, "droit"); return } ?: return
@@ -775,10 +777,10 @@ internal fun android.content.SharedPreferences.Editor.sansReglesPlusGachette(pr:
 /** Ce que reprend un stick quand un déclencheur se relâche : une source encore active, sinon son entrée d'origine. */
 internal fun MainActivity.retourStick(st: Int): String? {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    val r = regleEncoreTenue(st) ?: (if (st == 1) regleArmement() else null) ?: p.getString("sRetour_${pr}_$st", null) ?: p.getString("sRepos_${pr}_$st", null)
+    val r = regleEncoreTenue(st) ?: (if (st == 1) regleApresFeinte() ?: regleArmement() else null) ?: p.getString("sRetour_${pr}_$st", null) ?: p.getString("sRepos_${pr}_$st", null)
         ?: p.getString("sRelache_${pr}_0_$st", null) ?: p.getString("sRelache_${pr}_1_$st", null)
     // 3.510 : stick droit au repos : le coup armé plutôt que la règle du stick gauche (même objectif), après un coup, deux sticks relâchés, une annulation
-    return if (st == 1 && r != null) armementSur(r) ?: r else r
+    return if (st == 1 && r != null && !gardeTir()) armementSur(r) ?: r else r
 }
 
 /** Ce que reprend une gâchette quand un déclencheur de stick se relâche. */
@@ -1057,6 +1059,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 /** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
 internal fun MainActivity.demanderStick(side: Int, id: String, raison: String) {
     if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id)) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
+    if (side == 1 && gardeTir() && prevision(raison) && !tirEnPlace(id)) { ApresFeinte.retenues++; return }   // 3.610
     if (!compterRegle(raison)) return
     fileAuto.ajouter(DemandeAuto(true, side, id, raison))
     appliquerVoulues()
@@ -1210,7 +1213,7 @@ internal fun MainActivity.appliquerVoulues() {
         val d = fileAuto.prendre() ?: return
         if (miroirActif()) {
             // 3.547 : pendant un tir sur le miroir « à fond », une demande que le miroir porte déjà n'a rien à écrire (et ne force plus le retour)
-            if (d.stick && miroirFondActif()?.let { it.reglesSticks[d.side] == d.id } == true) { noterJournal(nomCible(d), d.raison, "déjà dans le ${nomMiroir(miroirFondActif()!!)} : rien écrit", false); continue }
+            if (d.stick && miroirFondActif()?.let { memeCourbeTir(it.reglesSticks[d.side], d.id) } == true) { noterJournal(nomCible(d), d.raison, "déjà dans le ${nomMiroir(miroirFondActif()!!)} : rien écrit", false); continue }
             // 3.552 : pendant un tir sur le miroir « à fond », une demande ordinaire (L2 relâchée, stick gauche…) attend la fin du tir au lieu de forcer le retour
             if (miroirFondActif() != null && !estPrioritaire(d.raison)) { fileAuto.remettreDevant(d); demandesApresTir++; return }
             // 3.587 : sur le cache d'une gâchette, les réglages s'écrivent sur le profil joué sans revenir ; seul un vrai geste y met fin
@@ -1228,6 +1231,8 @@ internal fun MainActivity.appliquerVoulues() {
             val rg = regleStickDe(d.id, d.side)
             val derniere = prefs.getString("valeurStick_${pr}_${d.side}", null)
             if (!scuf.ready || rg == null || (prefs.getString("actionStick_${pr}_${d.side}", null) == rg.action && (derniere == null || derniere == d.id))) continue
+            // 3.610 : tir de même courbe que celle en place : rien ne change en plein geste (avant, le haut de la courbe était réécrit), ni pendant la garde après une feinte
+            if (d.side == 1 && derniere != null && tirEnPlace(d.id) && gardeCourbeEnPlace(d.raison, gardeTir())) { noterJournal("Stick droit", d.raison, "courbe ${TirInfiniPrecis.nomDebut(derniere.removePrefix("nba2k26:").removeSuffix("__fin"))} déjà en place : rien écrit", false); continue }
             // 3.455 : même courbe, même forme, même place que ce qui est déjà dans la manette (ex. deux tirs de 2K26) : rien n'est écrit, seul le nom change
             if (prefs.getString("sigStick_${pr}_${d.side}", null) == signatureStick(d.side, rg.action, rg.jeu?.id, rg.reglage?.id) + (if (d.side == 1 && rg.jeu != null) suffixeBord(d.id) else "")) {
                 prefs.edit().putString("valeurStick_${pr}_${d.side}", d.id).apply()

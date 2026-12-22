@@ -128,7 +128,9 @@ internal fun MainActivity.reglesFondPossibles(src: Int): Set<String> {
 
 /** Choix de la règle portée par le miroir (fonction pure, testée) : une seule règle possible → elle ; sinon la plus écrite, au moins 3 fois. */
 internal fun choisirRegleFond(possibles: Set<String>, comptes: Map<String, Int>): String? =
-    if (possibles.size == 1) possibles.first() else possibles.filter { (comptes[it] ?: 0) >= 3 }.maxByOrNull { comptes[it] ?: 0 }
+    if (possibles.size == 1) possibles.first()
+    // 3.610 : les tirs de même courbe comptent ensemble
+    else possibles.groupBy { courbeDuTir(it)?.name ?: it }.values.map { l -> l to l.map { comptes[it] ?: 0 }.sum() }.filter { it.second >= 3 }.maxByOrNull { it.second }?.first?.maxByOrNull { comptes[it] ?: 0 }
 
 internal fun MainActivity.signatureFond(src: Int, regle: String?): String? {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
@@ -278,7 +280,8 @@ internal fun MainActivity.miroirPourFond(): Boolean = miroirFondAutorise() && mi
 
 internal fun MainActivity.miroirPourFondDe(m: EtatMiroir): Boolean =
     m.pret && !miroirActif() && m.source == scufProfile && scufActive == m.source &&
-        m.coup?.substringBefore("|").let { r -> r != null && memeCourbeTir(directionPendantFond(1) ?: regleFondTir(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1), r) && signatureFond(scufProfile, r) == m.coup }
+        m.coup?.substringBefore("|").let { r -> val voulue = directionPendantFond(1) ?: regleFondTir(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)
+            r != null && voulue != null && memeCourbeTir(voulue, r) && suffixeTir(voulue) == suffixeTir(r) && signatureFond(scufProfile, r) == m.coup && !tirEnPlace(voulue) }
 
 internal fun MainActivity.basculerMiroir(m: EtatMiroir = Miroir): Boolean {
     val slot = m.slot ?: return false

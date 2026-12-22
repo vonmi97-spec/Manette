@@ -726,7 +726,7 @@ private var dernierArme: String? = null
 internal fun MainActivity.planifierArmement() {
     val jeton = ++jetonArmement
     main.postDelayed({
-        if (jeton != jetonArmement || stickAmplitude[1] >= 0.2f || coupActif[1] || anticipe[1]) return@postDelayed
+        if (jeton != jetonArmement || gardeTir() || stickAmplitude[1] >= 0.2f || coupActif[1] || anticipe[1]) return@postDelayed
         val r = regleArmement() ?: return@postDelayed
         val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
         val v = p.getString("valeurStick_${pr}_1", null)

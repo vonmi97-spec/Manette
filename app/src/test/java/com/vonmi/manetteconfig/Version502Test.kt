@@ -969,9 +969,9 @@ class Version595Test {
 
 class Version598Test {
     @Test
-    fun memeCourbeSeulementPourLeMemeTir() {
+    fun memeCourbeSeulementDansUneFamille() {
         assertTrue(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:tir_fadeaway__fin"))
-        assertFalse(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:tir_hopshot__fin")); assertFalse(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:nba_renverse")); assertFalse(memeCourbeTir(null, null))
+        assertFalse(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:tir_dunk__fin")); assertFalse(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:nba_renverse")); assertFalse(memeCourbeTir(null, null))
         assertTrue(regleDribble("nba2k26:nba_combobreakdown")); assertFalse(regleDribble("nba2k26:tir_suspension__fin")); assertFalse(regleDribble("fc24:geste_roulette")); assertFalse(regleDribble(null))
     }
 }
@@ -1048,5 +1048,35 @@ class Version609Test {
         val nb = COURBES.size + 2
         for (stick in listOf(true, false)) { val d = if (stick) 0 else TRIG_MODES.size
             assertEquals(d + 3, positionApresAjout(stick, d + 3, nb)); assertEquals(d + COURBES.size, positionApresAjout(stick, d + nb - 1, nb)); assertEquals(d + COURBES.size + 1, positionApresAjout(stick, d + nb + 1, nb)) }
+    }
+}
+
+class Version610Test {
+    private fun t(x: String) = "nba2k26:${x}__fin"
+
+    @Test
+    fun deuxFamillesCouvrentTousLesTirsDuPack() {
+        assertTrue(memeCourbeTir(t("tir_fadeaway"), t("tir_stepback"))); assertTrue(memeCourbeTir(t("tir_dunk"), t("tir_layup"))); assertFalse(memeCourbeTir(t("tir_suspension"), t("tir_ultraprecis")))
+        assertNull(courbeDuTir("nba2k26:nba_renverse")); assertNull(courbeDuTir("nba2k26:tir_dunk")); assertFalse(memeCourbeTir("fc24:a", "fc24:b")); assertTrue(memeCourbeTir("fc24:a", "fc24:a"))
+        val s = TIRS_PAR_DECLENCHEUR_PACK.getValue(PACK_COMPLET); val cles = TIRS_PAR_DECLENCHEUR.map { it.first }
+        val tirs = ((0..3).map { s[cles.indexOf("sDir_PR_$it")] } + s[cles.indexOf("sFond_PR")] + TIRS_POSTES.values.flatten()).map { t(it) }.toSet()
+        val premier = cacheParDefaut(tirs)!!; val second = cacheParDefaut(tirs.filterNot { memeCourbeTir(it, premier) }.toSet())!!
+        assertFalse(memeCourbeTir(premier, second))
+        for (x in tirs) assertTrue(x, memeCourbeTir(x, premier) || memeCourbeTir(x, second))
+    }
+
+    @Test
+    fun lesTirsDeMemeCourbeComptentEnsemble() {
+        val c = mapOf(t("tir_fadeaway") to 2, t("tir_stepback") to 2, t("tir_dunk") to 3)
+        assertEquals(Curve.TIR_DEBUT_DOUX, courbeDuTir(choisirRegleFond(c.keys, c))); assertNull(choisirRegleFond(setOf(t("tir_dunk"), t("tir_logo")), mapOf(t("tir_logo") to 2)))
+    }
+
+    @Test
+    fun apresUneFeinteLaCourbeDuTirReste() {
+        assertTrue(directionFeinte(1, -1)); assertFalse(directionFeinte(1, 6)); assertFalse(directionFeinte(3, -1))
+        for (r in listOf("armement : coup rapide prêt", "coup prévu (habitude : L2 tenue)", "coup rapide anticipé vers le bas sur le stick droit")) assertTrue(r, prevision(r))
+        for (r in listOf("coup rapide vers la droite sur le stick droit", "tenue de R2", "stick droit à fond")) assertFalse(r, prevision(r))
+        assertTrue(gardeCourbeEnPlace("stick droit à fond", false)); assertFalse(gardeCourbeEnPlace("stick droit plus à fond", false)); assertTrue(gardeCourbeEnPlace("stick gauche poussé", true)); assertFalse(gardeCourbeEnPlace("feinte de tir : la courbe du tir est gardée", true))
+        assertTrue(estPrioritaire("feinte de tir : la courbe du tir est gardée")); assertTrue(estPrioritaire("coup rapide de nouveau prêt après une feinte de tir"))
     }
 }

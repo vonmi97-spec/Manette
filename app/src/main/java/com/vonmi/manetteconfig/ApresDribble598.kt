@@ -12,8 +12,15 @@ internal const val DRIBBLE_RETOUR_MS = 1000L
 
 internal fun regleDribble(regle: String?): Boolean = regle?.startsWith("nba2k26:nba_") == true
 
-/** Même courbe de tir : la même règle (fonction pure, testée). */
-internal fun memeCourbeTir(a: String?, b: String?): Boolean = a != null && a == b
+/** 3.610 : courbe d'un tir de 2K26 (Main Froide pour les tirs, Attaque du Cercle pour les finitions, Ficelle…), null pour toute autre règle (fonction pure, testée). */
+internal fun courbeDuTir(regle: String?): Curve? = regle?.takeIf { it.startsWith("nba2k26:tir_") && it.endsWith("__fin") }?.let { TirInfiniPrecis.courbeDebut(it.removePrefix("nba2k26:").removeSuffix("__fin")) }
+
+/** Même courbe de tir : la même règle, ou deux tirs de la même famille (fonction pure, testée). */
+internal fun memeCourbeTir(a: String?, b: String?): Boolean = a != null && b != null && (a == b || courbeDuTir(a).let { it != null && it == courbeDuTir(b) })
+
+/** Le stick droit porte déjà la courbe de ce tir (même timing) : ni écriture ni bascule. */
+internal fun MainActivity.tirEnPlace(regle: String): Boolean = courbeDuTir(regle) != null &&
+    getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null).let { memeCourbeTir(it, regle) && it != null && suffixeTir(it) == suffixeTir(regle) }
 
 internal object ApresDribble { var tirs = 0 }
 

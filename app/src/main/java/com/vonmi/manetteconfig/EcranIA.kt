@@ -49,6 +49,7 @@ internal fun MainActivity.buildIA() {
         switchRow("La direction du stick choisit le tir (Suspension, Step-back, Hop shot, Fadeaway)", directionDabord()) { c -> prefs.edit().putBoolean("tirDirectionDabord", c).apply() },
         option("Garder la direction de départ pendant le tir", "correctionSticks"),
         option("« Deux sticks poussés » attend la fin du tir", "tirPrioritaire"),
+        option("Après une feinte de tir (NBA 2K26), garder la courbe du tir 2,5 s", "gardeFeinte"),
         liveSlider("Timing du tir : − plus tôt, + plus tard (3 = neutre)", 0, 6, decalageTir() + 3, "") { x -> prefs.edit().putInt("decalageTir", (x - 3).coerceIn(-3, 3)).apply(); oublierTramesPretes() },
         bouton("Entrer mon pourcentage au tir du match") { demanderPourcentageMatch() },
         etatRepliable("etat_tir", texteMiroir(), texteCorrection(), texteTirPrioritaire())

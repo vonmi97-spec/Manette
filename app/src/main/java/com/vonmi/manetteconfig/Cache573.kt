@@ -7,8 +7,9 @@ import android.content.Context
  * les deux que vous ne jouez pas servent de cache : chacun porte d'avance un tir, et la manette bascule dessus au lieu d'écrire.
  * Sans historique, le cache part sur les deux tirs les plus écrits dans vos journaux (fadeaway, step-back) au lieu d'attendre plusieurs tirs ;
  * ensuite vos tirs réels décident, finitions avec R2 comprises.
+ * 3.610 : fadeaway et step-back ont la même courbe : un profil porte les tirs (Main Froide), l'autre les finitions (Attaque du Cercle).
  */
-internal val CACHE_DEPART = listOf("tir_fadeaway", "tir_stepback").map { "nba2k26:${it}__fin" } +
+internal val CACHE_DEPART = listOf("tir_fadeaway", "tir_dunk", "tir_stepback").map { "nba2k26:${it}__fin" } +
     listOf("fc24:act_coursedir", "fc24:act_changement", "kcd2:tq_feinte__complet", "kcd2:tq_estoc__complet")   // 3.582 : FC 24, courses et changement de joueur ; 3.584 : KCD2, feinte et estoc
 
 /** Premier tir de départ que ce pack peut porter, sinon null (fonction pure, testée). */
