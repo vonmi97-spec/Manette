@@ -390,7 +390,7 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
 )
 
 /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
-internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() + reglagesGachettesCrees() + reglagesGachettesCombines() + reglagesGachettesTechniques() + reglagesGachettesTechniquesPacks() }
+internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() + reglagesGachettesCrees() + reglagesGachettesCombines() + reglagesGachettesTechniques() + reglagesGachettesTechniquesPacks() + reglagesFlecheNette() }
 
 /**
  * Réglages de gâchette créés à partir des données déjà là (actions nommées dans chaque jeu, préréglage et règles du jeu) : hypothèses à vérifier en jeu.
@@ -1402,6 +1402,8 @@ internal fun ecrireTechniquesGachette(ed: android.content.SharedPreferences.Edit
     val cles = listOf("tient_${pr}_$autre", "relache_${pr}_$autre", "gPousse_${pr}_0_$side", "gRepos_${pr}_0_$side", "gPousse_${pr}_1_$side", "gRepos_${pr}_1_$side",
         "gFond_${pr}_0_$side", "gFond_${pr}_1_$side", "gDeuxSticks_${pr}_$side")
     for (i in cles.indices) ed.putString(cles[i], cleTechnique(jeuId, "tq_${t[i]}", pack))
+    // 3.613 : arc : R2 garde la flèche nette tant que L2 vise (ni appui long ni double appui ne la remplacent)
+    if (side == 1 && FlecheNette.active(jeuId)) ed.putString("tient_${pr}_0", FlecheNette.cle(jeuId)).remove("gLong_${pr}_1").remove("gDouble_${pr}_1")
 }
 
 
@@ -1669,7 +1671,7 @@ internal fun vivaciteCourbe(c: Curve): Double = (1..9).map { c.apply(it / 10f).t
 /** Courbes utilisables par classe, avec une marge entre les classes : précis (≤ 0,38, de la plus fine), équilibré (0,40 à 0,58), vif (≥ 0,62, de la plus vive). */
 internal val COURBES_PAR_CLASSE: Map<String, List<Curve>> by lazy {
     // 3.462 : jamais les courbes de base de la manette (Linéaire à Par paliers), seulement les courbes créées pour l'appli
-    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 && it !in COURBES_HYBRIDES && it != Curve.TIR_ULTRA_PRECIS }
+    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 && it !in COURBES_HYBRIDES && it != Curve.TIR_ULTRA_PRECIS && it != Curve.FLECHE_NETTE }
     mapOf(
         "precis" to utiles.filter { vivaciteCourbe(it) <= 0.38 }.sortedBy { vivaciteCourbe(it) },
         "equilibre" to utiles.filter { vivaciteCourbe(it) in 0.40..0.58 }.sortedBy { kotlin.math.abs(vivaciteCourbe(it) - 0.5) },

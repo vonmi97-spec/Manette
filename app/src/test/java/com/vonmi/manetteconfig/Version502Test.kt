@@ -1106,3 +1106,14 @@ class Version612Test {
         assertNull(courbeDuTir("nba2k26:nba_combobreakdown"))
     }
 }
+
+class Version613Test {
+    @Test
+    fun laFlecheNettePartVersUnQuartDeCourse() {
+        val p = pointsPlaces(listOf(Curve.FLECHE_NETTE), placeObjectif("precis")); assertEquals(p, CurvePoints.clean(p))
+        assertTrue("$p", interpoler(p, 15) < 8f); assertTrue("$p", interpoler(p, 21) < 50f); assertTrue("$p", interpoler(p, 31) > 60f); assertTrue("$p", interpoler(p, 40) >= 88f)
+        val r = reglagesFlecheNette().single(); assertEquals("horizon", r.jeu); assertEquals(1, r.side); assertEquals(100, r.profil!!.course); assertEquals(FlecheNette.cle("horizon"), "${r.jeu}:${r.id}")
+        assertTrue(cleReglageJeu("flecheNette_horizon", "horizon")); assertFalse(cleReglageJeu("flecheNette_horizon", "got"))
+        FlecheNette.lire { false }; assertFalse(FlecheNette.active("horizon")); FlecheNette.lire { true }; assertTrue(FlecheNette.active("horizon")); assertFalse(FlecheNette.active("nba2k26"))
+    }
+}
