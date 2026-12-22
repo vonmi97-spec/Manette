@@ -696,7 +696,7 @@ private fun MainActivity.finCoupIntelligente(st: Int, jeton: Int, debut: Long, n
         val calme = calmeDepuis[st] != 0L && maintenant - calmeDepuis[st] >= FIN_CALME_MS
         // 3.514 : si le retour porte déjà le bord de ce coup (courbe mixte), la durée minimale tombe à 0,5 s (le stick reste prêt pour un autre coup)
         val mixte = st == 1 && retourPorteLeCoup()
-        val minimum = if (mixte) minOf(tempoCoup(4).toLong(), retourMixteMs()) else tempoCoup(4).toLong()
+        val minimum = if (mixte) minOf(tempoCoup(4).toLong(), retourMixteMs()) else if (st == 1 && dribbleEnPlace()) minOf(tempoCoup(4).toLong(), DRIBBLE_RETOUR_MS) else tempoCoup(4).toLong()   // 3.598
         if (maintenant - debut < minimum || (!calme && maintenant - debut < coupDureeMs())) { finCoupIntelligente(st, jeton, debut, nom); return@postDelayed }
         val avait = coupActif[st]
         coupActif[st] = false; coupDouble[st] = false; rotationCourante[st] = -1; val parBord = coupParBord[st]; coupParBord[st] = false
@@ -943,6 +943,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         val parReseau = s == 1 && fondDepuis[s] != 0L && maintenant - fondDepuis[s] < delaiFond() && tirTotDecide()
         val tenuAssez = if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()) || parReseau)
             else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
+        if (s == 1 && !stickAFond[1] && a > 0.95f && tenuAssez && dribbleEnPlace()) finirDribblePourTir()   // 3.598
         if (!stickAFond[s] && a > 0.95f && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true

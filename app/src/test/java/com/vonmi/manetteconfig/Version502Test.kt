@@ -1027,3 +1027,12 @@ class Version595Test {
         assertEquals("3,1,2,1", lireBilanCoupIA("3,1,2,1").texte()); assertEquals("0,0,0,0", lireBilanCoupIA("x").texte())
     }
 }
+
+class Version598Test {
+    @Test
+    fun tousLesTirsRetardementOntLaMemeCourbe() {
+        assertTrue(memeCourbeTir("nba2k26:tir_fadeaway__ret", "nba2k26:tir_hopshot__ret")); assertTrue(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:tir_fadeaway__fin"))
+        assertFalse(memeCourbeTir("nba2k26:tir_fadeaway__fin", "nba2k26:tir_hopshot__fin")); assertFalse(memeCourbeTir("nba2k26:tir_fadeaway__ret", "nba2k26:nba_renverse")); assertFalse(memeCourbeTir(null, null))
+        assertTrue(regleDribble("nba2k26:nba_combobreakdown")); assertFalse(regleDribble("nba2k26:tir_suspension__ret")); assertFalse(regleDribble("fc24:geste_roulette")); assertFalse(regleDribble(null))
+    }
+}
