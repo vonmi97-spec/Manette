@@ -13,7 +13,7 @@ import android.widget.LinearLayout
 internal const val ONGLET_IA = 7
 internal const val ONGLET_JOURNAL = 8
 
-private fun MainActivity.bouton(t: String, action: () -> Unit): View = Button(this).apply { text = t; isAllCaps = false; setOnClickListener { action() } }
+internal fun MainActivity.bouton(t: String, action: () -> Unit): View = Button(this).apply { text = t; isAllCaps = false; setOnClickListener { action() } }
 
 /** Interrupteur relié à une préférence (allumé par défaut). */
 private fun MainActivity.option(nom: String, cle: String, apres: (Boolean) -> Unit = {}): View {
