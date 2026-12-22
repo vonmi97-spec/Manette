@@ -3,7 +3,7 @@ package com.vonmi.manetteconfig
 import android.content.Context
 
 /*
- * 3.587 : cache sur L2 et R2 (Cyberpunk, Outlaws, Horizon, Ghost of Tsushima). Dans ces jeux le stick droit est la caméra : les deux profils libres
+ * 3.587 : cache sur L2 et R2 (jeux d'aventure). Dans ces jeux le stick droit est la caméra : les deux profils libres
  * n'avaient rien à préparer. Le premier porte maintenant les réglages « L2 tenue », le second ceux de « R2 tenue ».
  * Mesuré sur la manette (22/12/2026) : bascule 18 ms, sans accroc, contre 31 ms d'écriture après 150 ms d'attente.
  *
@@ -11,7 +11,8 @@ import android.content.Context
  * pendant que vous jouez sur l'autre, puis la manette y revient : les deux profils ont alors le même contenu, rien ne change en main, et toutes les
  * autres règles (coup rapide, appui long, L2 + R2…) marchent comme avant. Un petit appui revient au profil joué sans rien écrire.
  */
-internal val JEUX_CACHE_GACHETTES = setOf("cp2077", "swo", "horizon", "got")
+/** 3.588 : tous les jeux d'aventure. KCD2 aussi : L2 / R2 y remplacent le cache des attaques (interrupteur coupé : il revient). */
+internal val JEUX_CACHE_GACHETTES = setOf("cp2077", "swo", "horizon", "got", "w3", "dav", "kcd2")
 
 internal val MiroirL2 = EtatMiroir("l2", "miroirSauve4")
 internal val MiroirR2 = EtatMiroir("r2", "miroirSauve5")
@@ -43,6 +44,8 @@ internal fun MainActivity.construireCacheGachettes() {
     if (IaFigee.active || !scuf.ready || bancActif || prechauffeEnCours) return
     val src = scufProfile
     if (scufActive != src || fondImpossiblePour == "$src:${jeuAnticipation()}" || oracleImpossiblePour == "$src:${jeuAnticipation()}") return
+    if (MiroirFond.slot != null) restaurerUn(MiroirFond, "place laissée à L2 et R2")
+    if (MiroirOracle.slot != null) restaurerUn(MiroirOracle, "place laissée à L2 et R2")
     if (miroirEnConstruction()) { main.postDelayed({ construireMiroirFond() }, 5000L); return }
     val m = cachesG.firstOrNull { it.slot == null && reglesCache(src, if (it === MiroirL2) 0 else 1).isNotEmpty() } ?: return
     val s = if (m === MiroirL2) 0 else 1

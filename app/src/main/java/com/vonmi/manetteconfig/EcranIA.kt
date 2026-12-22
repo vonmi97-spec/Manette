@@ -55,8 +55,8 @@ internal fun MainActivity.buildIA() {
     ))
     content.addView(card(
         title("🎯 Cache sur L2 et R2"),
-        body("Cyberpunk, Outlaws, Horizon et Ghost of Tsushima : les profils 2 et 3 portent déjà les réglages de L2 tenue et de R2 tenue. Coupe-le pour comparer."),
-        option("Basculer dès l'appui, sans attendre", "cacheGachettes") { c -> if (c) planifierMiroir(1000L) else { restaurerUn(MiroirL2, "cache L2 / R2 coupé"); restaurerUn(MiroirR2, "cache L2 / R2 coupé") } },
+        body("Jeux d'aventure (Cyberpunk, Outlaws, Horizon, Ghost of Tsushima, Witcher 3, Veilguard, KCD2) : les profils 2 et 3 portent déjà les réglages de L2 tenue et de R2 tenue. Coupe-le pour comparer."),
+        option("Basculer dès l'appui, sans attendre", "cacheGachettes") { c -> if (c) { restaurerMiroir("cache L2 / R2 allumé"); planifierMiroir(3000L) } else { restaurerUn(MiroirL2, "cache L2 / R2 coupé"); restaurerUn(MiroirR2, "cache L2 / R2 coupé"); planifierMiroir(3000L) } },
         etatRepliable("etat_cacheg", texteCacheGachettes())
     ))
     content.addView(card(
