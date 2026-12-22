@@ -283,6 +283,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 coachObserver(v(4), v(5))   // 3.547 : coach de tir
                 noterFlux()
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
+                suiviTripleCourbe()   // 3.619
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))
                 suiviRaccourciF1(v(4), v(5))
             }
@@ -737,7 +738,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     )
 
     /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
-    internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() + reglagesSticksCrees() + reglagesSticksCombines() + reglagesTirTechniques() + reglagesArretNet() + reglagesTechniques2K26() + reglagesTirsFc24() + reglagesGestesFc24() + reglagesSticksTechniques() + reglagesSticksTechniquesPacks() }
+    internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() + reglagesSticksCrees() + reglagesSticksCombines() + reglagesTirTechniques() + reglagesArretNet() + reglagesTripleCourbe() + reglagesTechniques2K26() + reglagesTirsFc24() + reglagesGestesFc24() + reglagesSticksTechniques() + reglagesSticksTechniquesPacks() }
 
     internal var dernierChangementStick = "aucun pour l'instant"
 

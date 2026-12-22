@@ -1069,7 +1069,8 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 }
 
 /** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
-internal fun MainActivity.demanderStick(side: Int, id: String, raison: String) {
+internal fun MainActivity.demanderStick(side: Int, voulu: String, raison: String) {
+    val id = if (side == 0) TripleCourbe.choisir(voulu, stickAmplitude[0]) else voulu   // 3.619
     if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id)) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
     if (stickAFond[side] && ArretNet.garde(jeuAnticipation().substringBefore("."), side, id, raison)) return   // 3.617
     if (side == 1 && gardeTir() && prevision(raison) && !tirEnPlace(id)) { ApresFeinte.retenues++; return }   // 3.610

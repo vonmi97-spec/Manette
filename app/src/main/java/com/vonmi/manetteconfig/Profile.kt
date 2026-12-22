@@ -101,7 +101,10 @@ enum class Curve(val label: String) {
     // 3.615
     ARRET_NET("Arrêt Net — stick gauche lancé à fond : le joueur s'arrête plus tôt quand le pouce revient"),
     // 3.616
-    CAMERA_NETTE("Caméra Nette — après un grand mouvement, la caméra se pose dès que le pouce revient");
+    CAMERA_NETTE("Caméra Nette — après un grand mouvement, la caméra se pose dès que le pouce revient"),
+    // 3.619
+    DEPART_NET("Départ Net — stick gauche au repos : la course part dès le début du geste"),
+    CONDUITE("Conduite — stick gauche incliné : vitesse facile à doser");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -144,6 +147,8 @@ enum class Curve(val label: String) {
         FLECHE_NETTE -> flecheNette(x)
         ARRET_NET -> arretNet(x)
         CAMERA_NETTE -> cameraNette(x)
+        DEPART_NET -> departNet(x)
+        CONDUITE -> conduite(x)
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
         HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)
@@ -188,6 +193,14 @@ enum class Curve(val label: String) {
          * Tir ultra-précis (3.472), trois morceaux raccordés sans saut : 0–40 % plus plat que la quartique, 40–80 % exactement la quartique,
          * 80–100 % une arrivée (Hermite cubique) qui part avec la pente de la quartique et finit avec une pente de 1,5 au lieu de 4 : plus de finesse au bout.
          */
+        /** 3.619 : 20 % de sortie dès 15 % de course, puis presque droite. */
+        fun departNet(x: Float): Float = when {
+            x <= 0.06f -> 0.5f * x
+            x <= 0.15f -> 0.03f + 0.17f * (x - 0.06f) / 0.09f
+            else -> 0.20f + 0.80f * ((x - 0.15f) / 0.85f).pow(1.1f)
+        }
+        /** 3.619 : plus douce que le départ au milieu (un tiers de sortie à mi-course), sans zone morte. */
+        fun conduite(x: Float): Float = if (x <= 0.1f) 0.3f * x else 0.03f + 0.97f * ((x - 0.1f) / 0.9f).pow(1.35f)
         /** 3.616 : fine jusqu'à la moitié de la course (18 % au plus), à fond dès 80 %. */
         fun cameraNette(x: Float): Float = when {
             x <= 0.5f -> 0.18f * (x / 0.5f).pow(1.5f)

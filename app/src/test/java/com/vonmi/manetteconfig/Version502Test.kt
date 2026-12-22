@@ -1181,3 +1181,21 @@ class Version618Test {
         assertFalse(cleReglageProfil1("reglesVersion_fc24")); assertFalse(cleReglageJeu("reglesVersion_fc24", "fc24"))
     }
 }
+
+class Version619Test {
+    @Test
+    fun laTripleCourbePartTotEtSeDose() {
+        val (d, c) = reglagesTripleCourbe().map { r -> pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste).also { assertEquals(it, CurvePoints.clean(it)) } }
+        assertTrue("$d", interpoler(d, 4) <= 6f); assertTrue("$d", interpoler(d, 16) >= 15f); assertTrue("$d", interpoler(d, 50) in 42f..58f)
+        assertTrue("$c", interpoler(c, 50) in 28f..43f); for (x in listOf(20, 35, 50, 70)) assertTrue("$x $c $d", interpoler(c, x) < interpoler(d, x))
+        assertTrue("ancienne base : presque rien à mi-course", Curve.HYB_VISEE_RETOURNEMENT.apply(0.5f) < 0.10f)
+    }
+
+    @Test
+    fun seulLeReglageDeBaseEstRemplace() {
+        assertEquals(TripleCourbe.DEPART, TripleCourbe.choisir(TripleCourbe.BASE, 0.05f)); assertEquals(TripleCourbe.CONDUITE, TripleCourbe.choisir(TripleCourbe.BASE, 0.5f))
+        for (x in listOf("fc24:c_fc24postes_r2", "fc24:c_fc24postes_l2", "nba2k26:c_nbapostes", ArretNet.regle("fc24", 0)!!)) assertEquals(x, TripleCourbe.choisir(x, 0.1f))
+        TripleCourbe.actif = false; assertEquals(TripleCourbe.BASE, TripleCourbe.choisir(TripleCourbe.BASE, 0.1f)); TripleCourbe.actif = true
+        assertTrue(cleReglageJeu("tripleCourbe_fc24", "fc24"))
+    }
+}
