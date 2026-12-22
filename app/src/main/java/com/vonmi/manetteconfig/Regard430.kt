@@ -21,7 +21,8 @@ internal class ModeleRegard(val m: Array<FloatArray>, val v: Array<FloatArray>) 
         fun lire(s: String?): ModeleRegard? { val l = s?.split("|")?.map { p -> p.split(",").mapNotNull { it.toFloatOrNull() }.toFloatArray() } ?: return null; return if (l.size == 4 && l.all { it.size == REGARD_N }) ModeleRegard(arrayOf(l[0], l[1]), arrayOf(l[2], l[3])) else null }
         /** Fiabilité en % : apprise sur une moitié des images, vérifiée sur l'autre (la pire des deux situations). */
         fun fiabilite(a: List<FloatArray>, b: List<FloatArray>): Int { if (a.size < 20 || b.size < 20) return 0
-            val m = apprendre(a.take(a.size / 2), b.take(b.size / 2)); fun ok(l: List<FloatArray>, c: Int) = l.drop(l.size / 2).let { z -> z.count { m.situation(it) == c } * 100 / z.size }; return minOf(ok(a, 0), ok(b, 1)) }
+            val m = apprendre(a.take(a.size / 2), b.take(b.size / 2)); fun ok(l: List<FloatArray>, c: Int) = l.drop(l.size / 2).let { z -> z.count { m.situation(it) == c } * 100 / z.size }
+            return minOf(ok(a, 0), ok(b, 1)) }
     }
 }
 

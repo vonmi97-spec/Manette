@@ -49,7 +49,8 @@ internal object Oeil {
 
     fun recoit(payload: ByteArray): Boolean {
         if (mode == 0 || mode == 4) return false
-        if (mode == 3) { if (payload[0].toInt() == 8 && payload.size >= 18) { fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f; val t = SystemClock.elapsedRealtimeNanos() / 1e9; synchronized(SuiviTirs.arbitre) { SuiviTirs.arbitre.stick(t, v(4), v(5)) } }; return false }
+        if (mode == 3) { if (payload[0].toInt() == 8 && payload.size >= 18) { fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f
+            val t = SystemClock.elapsedRealtimeNanos() / 1e9; synchronized(SuiviTirs.arbitre) { SuiviTirs.arbitre.stick(t, v(4), v(5)) } }; return false }
         if (payload[0].toInt() == 8 && payload.size >= 18) {
             fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768.0
             val t = SystemClock.elapsedRealtimeNanos() / 1e9

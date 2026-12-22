@@ -47,7 +47,8 @@ internal class EtudeF1 {
             2 -> { val o = ENTETE + voiture * 57; if (n >= o + 57) noterTour(u8(o + 33), d.getInt(o).toLong() and 0xFFFFFFFFL, d.getInt(o + 4).toLong() and 0xFFFFFFFFL, d.getFloat(o + 20), u8(o + 37) != 0 || u8(o + 34) != 0) }
             6 -> { val o = ENTETE + voiture * 60; if (n >= o + 60) { vitesse = d.getShort(o).toInt() and 0xFFFF; accel = d.getFloat(o + 2); frein = d.getFloat(o + 10) } }
             7 -> { val o = ENTETE + voiture * 55; if (n >= o + 55) { antipatinage = u8(o); abs = u8(o + 1); pneus = u8(o + 26) } }
-            13 -> if (n >= ENTETE + 80) { fun g(i: Int) = Math.abs(d.getFloat(ENTETE + 64 + i * 4)); noterRoues(maxOf(g(2), g(3)), maxOf(g(0), g(1)), doigtFrein, doigtAccel) }
+            13 -> if (n >= ENTETE + 80) { fun g(i: Int) = Math.abs(d.getFloat(ENTETE + 64 + i * 4))
+                noterRoues(maxOf(g(2), g(3)), maxOf(g(0), g(1)), doigtFrein, doigtAccel) }
         }
     }
 

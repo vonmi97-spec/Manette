@@ -73,7 +73,8 @@ internal object SuiviTirs { var arbitre = ArbitreTirs(); var numero = 0; private
 
 internal fun enCouleur(g: FloatArray, u: FloatArray, v: FloatArray): Bitmap {
     val c = IntArray(OEIL_L * OEIL_H) { k -> val x = k % OEIL_L * COUL_L / OEIL_L; val yy = k / OEIL_L * COUL_H / OEIL_H; val uu = u[yy * COUL_L + x]; val vv = v[yy * COUL_L + x]; val l = g[k]
-        fun o(f: Float) = f.toInt().coerceIn(0, 255); (0xFF shl 24) or (o(l + 1.402f * vv) shl 16) or (o(l - 0.344f * uu - 0.714f * vv) shl 8) or o(l + 1.772f * uu) }
+        fun o(f: Float) = f.toInt().coerceIn(0, 255)
+        (0xFF shl 24) or (o(l + 1.402f * vv) shl 16) or (o(l - 0.344f * uu - 0.714f * vv) shl 8) or o(l + 1.772f * uu) }
     return Bitmap.createBitmap(c, OEIL_L, OEIL_H, Bitmap.Config.ARGB_8888)
 }
 
