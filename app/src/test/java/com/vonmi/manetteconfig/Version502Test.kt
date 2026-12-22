@@ -1359,7 +1359,7 @@ class Version626Test {
     @Test
     fun cyberpunkViseEtTireSansGlissadeEtLaF1EstLue() {
         val t = TECHNIQUES_AUTO_STICK_PACK.getValue(Triple("cp2077", 0, "complet")); assertEquals("L2 + R2", "furtif", t[4])
-        assertTrue(lectureToujours("f1")); assertTrue(lectureToujours("w3")); assertFalse(lectureToujours("nba2k26"))
+        assertTrue(lectureToujours("f1")); assertTrue(lectureToujours("w3")); assertTrue("3.628 : double courbe élargie", lectureToujours("nba2k26")); assertFalse(lectureToujours("aucun"))
     }
 }
 
