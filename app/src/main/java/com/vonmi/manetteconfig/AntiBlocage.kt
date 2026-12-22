@@ -93,6 +93,11 @@ internal fun MainActivity.freinDeF1(pr: Int, side: Int, curve: List<Pair<Int, In
 
 /** Renvoie la courbe de L2 à la manette après un changement du plafond ou de la linéarité ; sinon le réglage attend l'activation du jeu. */
 internal fun MainActivity.appliquerFreinF1(g: JeuReglage) {
+    // 3.589 : les réglages déjà calculés et le cache de L2 / R2 portaient l'ancienne courbe du frein
+    if (jeuReglageActif(g, scufProfile)) {
+        oublierTramesPretes(); restaurerUn(MiroirL2, "courbe du frein changée"); restaurerUn(MiroirR2, "courbe du frein changée")
+        planifierPrechauffe(6000L); planifierMiroir(12_000L)
+    }
     if (jeuReglageActif(g, scufProfile) && layersReady(false)) {
         applyLayers()
         toast("${g.nom} : courbe du frein renvoyée à la manette")

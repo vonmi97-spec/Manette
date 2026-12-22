@@ -938,8 +938,8 @@ class Version586Test {
 class Version587Test {
     @Test
     fun leCacheDesGachettesPorteLesReglesTenues() {
-        for (j in listOf("cp2077", "swo", "horizon", "got", "w3", "dav", "kcd2")) assertTrue(j, jeuACacheGachettes("$j.complet"))
-        for (j in listOf("nba2k26", "fc24", "f1")) assertFalse(j, jeuACacheGachettes("$j.complet"))
+        for (j in listOf("cp2077", "swo", "horizon", "got", "w3", "dav", "kcd2", "f1")) assertTrue(j, jeuACacheGachettes("$j.complet"))
+        for (j in listOf("nba2k26", "fc24")) assertFalse(j, jeuACacheGachettes("$j.complet"))
         val p = mapOf("sTient_0_0_0" to "g", "sTient_0_0_1" to "d", "tient_0_0" to "r2", "sTient_0_1_1" to "d2", "tient_0_1" to "l2")
         assertEquals(listOf(Triple(true, 0, "g"), Triple(true, 1, "d"), Triple(false, 1, "r2")), reglesTenueDe({ p[it] }, 0, 0))
         assertEquals(listOf(Triple(true, 1, "d2"), Triple(false, 0, "l2")), reglesTenueDe({ p[it] }, 0, 1))
