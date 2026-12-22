@@ -1,0 +1,106 @@
+package com.vonmi.manetteconfig
+
+import android.content.Context
+
+/*
+ * 3.587 : cache sur L2 et R2 (Cyberpunk, Outlaws, Horizon, Ghost of Tsushima). Dans ces jeux le stick droit est la caméra : les deux profils libres
+ * n'avaient rien à préparer. Le premier porte maintenant les réglages « L2 tenue », le second ceux de « R2 tenue ».
+ * Mesuré sur la manette (22/12/2026) : bascule 18 ms, sans accroc, contre 31 ms d'écriture après 150 ms d'attente.
+ *
+ * À l'appui, la manette bascule tout de suite. Si la gâchette est encore tenue 150 ms plus tard, les mêmes réglages sont écrits sur le profil joué
+ * pendant que vous jouez sur l'autre, puis la manette y revient : les deux profils ont alors le même contenu, rien ne change en main, et toutes les
+ * autres règles (coup rapide, appui long, L2 + R2…) marchent comme avant. Un petit appui revient au profil joué sans rien écrire.
+ */
+internal val JEUX_CACHE_GACHETTES = setOf("cp2077", "swo", "horizon", "got")
+
+internal val MiroirL2 = EtatMiroir("l2", "miroirSauve4")
+internal val MiroirR2 = EtatMiroir("r2", "miroirSauve5")
+private val cachesG = listOf(MiroirL2, MiroirR2)
+
+internal object StatsCacheG { var retours = 0; var courts = 0; var coupes = 0; var ecritMs = 0L; val refus = LinkedHashMap<String, Int>() }
+
+internal fun cacheGachetteActif(): EtatMiroir? = cachesG.firstOrNull { it.actif }
+
+internal fun MainActivity.cacheGachettesActive(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("cacheGachettes", true)
+
+internal fun jeuACacheGachettes(jeuPack: String): Boolean = jeuPack.substringBefore(".") in JEUX_CACHE_GACHETTES
+
+/** Vrai si le jeu en cours met L2 et R2 en cache (interrupteur allumé, pas de mode prudent). */
+internal fun MainActivity.cacheGachettesJeu(): Boolean = cacheGachettesActive() && miroirAutorise() && jeuACacheGachettes(jeuAnticipation())
+
+/** Les réglages que cette gâchette tenue demande : (stick ou gâchette, côté, règle) (fonction pure, testée). */
+internal fun reglesTenueDe(lire: (String) -> String?, pr: Int, s: Int): List<Triple<Boolean, Int, String>> =
+    (0..1).mapNotNull { st -> lire("sTient_${pr}_${s}_$st")?.let { Triple(true, st, it) } } + listOfNotNull(lire("tient_${pr}_$s")?.let { Triple(false, 1 - s, it) })
+
+private fun MainActivity.reglesCache(src: Int, s: Int) = getSharedPreferences("etat", Context.MODE_PRIVATE).let { p -> reglesTenueDe({ k -> p.getString(k, null) }, src, s) }
+
+private fun MainActivity.suffixeRegle(stick: Boolean, side: Int, v: String): String = if (stick) (if (side == 1) suffixeBord(v) else "") else suffixeGachette(side, v)
+
+internal fun MainActivity.signatureCacheG(m: EtatMiroir, src: Int): String =
+    (if (m === MiroirL2) "L2 tenue|" else "R2 tenue|") + reglesCache(src, if (m === MiroirL2) 0 else 1).joinToString("|") { (st, side, v) -> v + suffixeRegle(st, side, v) }
+
+internal fun MainActivity.construireCacheGachettes() {
+    if (IaFigee.active || !scuf.ready || bancActif || prechauffeEnCours) return
+    val src = scufProfile
+    if (scufActive != src || fondImpossiblePour == "$src:${jeuAnticipation()}" || oracleImpossiblePour == "$src:${jeuAnticipation()}") return
+    if (miroirEnConstruction()) { main.postDelayed({ construireMiroirFond() }, 5000L); return }
+    val m = cachesG.firstOrNull { it.slot == null && reglesCache(src, if (it === MiroirL2) 0 else 1).isNotEmpty() } ?: return
+    val s = if (m === MiroirL2) 0 else 1
+    if (!auReposMiroir() || coupEnCours()) { m.etat = "en attente : manette pas au repos"; main.postDelayed({ construireMiroirFond() }, 5000L); return }
+    val blocs = HashMap<String, ByteArray>(); val figes = HashSet<String>()
+    for ((st, side, v) in reglesCache(src, s)) {
+        val l = tramesListe(cleTrames(st, side, v + suffixeRegle(st, side, v), src))
+            ?: run { m.etat = "en attente : réglages pas encore préparés"; planifierPrechauffe(3000L); main.postDelayed({ construireMiroirFond() }, 30_000L); return }
+        for (t in l) { val code = t.cle.substringBefore(":").toIntOrNull() ?: continue; blocs["$code:$side"] = t.attendu; figes.add("$code:$side") }
+    }
+    lancerConstruction(m, src, signatureCacheG(m, src), blocs, figes)
+    main.postDelayed({ construireMiroirFond() }, 6000L)   // l'autre gâchette ensuite
+}
+
+/** À l'appui : bascule sur le profil prêt. Faux = les réglages s'écrivent comme avant. */
+internal fun MainActivity.basculerGachette(s: Int): Boolean {
+    if (!cacheGachettesJeu()) return false
+    val m = cachesG[s]
+    val refus = when {
+        !m.pret || m.source != scufProfile || scufActive != m.source -> "cache pas prêt"
+        miroirActif() -> "déjà sur un autre profil"
+        gachetteTenue[1 - s] -> "autre gâchette tenue"
+        coupEnCours() || coupActif[1] -> "coup rapide en cours"
+        signatureCacheG(m, scufProfile) != m.coup -> "règles changées"
+        !miroirAJour(m) -> "profil pas à jour"
+        else -> null
+    }
+    if (refus != null) { StatsCacheG.refus[refus] = (StatsCacheG.refus[refus] ?: 0) + 1; return false }
+    return basculerMiroir(m)
+}
+
+/** Petit appui, ou relâchement : retour tout de suite sur le profil joué. */
+internal fun MainActivity.gachetteCacheLachee(s: Int) {
+    val m = cachesG[s]
+    if (!m.actif) return
+    if (!reglesTenueEnvoyees[s]) StatsCacheG.courts++
+    retourMiroir("gâchette lâchée", m)
+}
+
+/** Encore tenue après 150 ms : les réglages s'écrivent sur le profil joué ; quand tout est parti, retour (même contenu, rien ne change en main). */
+internal fun MainActivity.retourApresEcriture(s: Int, depuis: Long = cachesG[s].depuis) {
+    val m = cachesG[s]
+    if (!m.actif || m.depuis != depuis) return
+    if (fileAuto.estVide() && !calculEnAttente && scuf.inactif()) {
+        StatsCacheG.retours++; StatsCacheG.ecritMs += System.currentTimeMillis() - depuis
+        retourMiroir("gâchette : réglages écrits", m); return
+    }
+    main.postDelayed({ retourApresEcriture(s, depuis) }, 15L)
+}
+
+/** Une demande arrive pendant qu'on joue sur le cache d'une gâchette : seul un vrai geste du stick doit y mettre fin (fonction pure, testée). */
+internal fun gesteCoupeCacheG(raison: String): Boolean = estPrioritaire(raison) && !raison.startsWith("armement")
+
+internal fun MainActivity.texteCacheGachettes(): String {
+    if (!cacheGachettesActive()) return "Cache L2 / R2 : coupé"
+    if (!cacheGachettesJeu()) return "Cache L2 / R2 : pas utilisé dans ce jeu"
+    val st = StatsCacheG
+    return "Cache L2 / R2 · L2 : ${MiroirL2.etat}, ${MiroirL2.bascules} bascules · R2 : ${MiroirR2.etat}, ${MiroirR2.bascules} bascules · ${st.courts} petits appuis, ${st.coupes} coupés par un geste" +
+        (if (st.retours > 0) " · retour après écriture : ${st.ecritMs / st.retours} ms en moyenne (${st.retours} fois)" else "") +
+        (if (st.refus.isEmpty()) "" else " · pas utilisé : " + st.refus.entries.joinToString(", ") { "${it.key} ${it.value} fois" })
+}

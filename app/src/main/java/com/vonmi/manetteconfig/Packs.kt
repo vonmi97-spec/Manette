@@ -60,7 +60,7 @@ internal fun MainActivity.jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReg
 /** Réglage du jeu avec son pack, comme à l'activation : base du jeu ajustée au pack, puis le pack lui-même une fois les écritures de base finies. */
 internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
     val pr = scufProfile
-    if (getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).let { it.contains("miroirSauve") || it.contains("miroirSauve2") }) restaurerMiroir("nouveau pack")   // 3.526
+    if (getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).all.keys.any { it.startsWith("miroirSauve") }) restaurerMiroir("nouveau pack")   // 3.526
     fondImpossiblePour = null; oracleImpossiblePour = null   // 3.527
     oublierTramesPretes()
     noterJournal("Pack", "pack appliqué", "${g.nom} — ${pk?.nom ?: "préréglage du jeu"}", true)

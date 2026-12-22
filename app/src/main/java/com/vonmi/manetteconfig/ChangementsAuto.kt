@@ -841,14 +841,16 @@ private fun MainActivity.suiviGachettesSeules() {
         if (!gachetteTenue[s]) {
             if (!tenue) continue
             gachetteTenue[s] = true
+            basculerGachette(s)   // 3.587 : tout de suite, sans attendre 150 ms
             gachetteAppuyee(s)
             if (s == 1) apresTir()
             // 3.498 : les règles « tenue » partent seulement si la gâchette est encore tenue 0,15 s plus tard (un petit appui ne change rien)
             reglesTenueEnvoyees[s] = false
             val jeton = ++jetonTenue[s]
-            main.postDelayed({ if (gachetteTenue[s] && jetonTenue[s] == jeton) envoyerReglesTenue(s) }, TENUE_MIN_MS)
+            main.postDelayed({ if (gachetteTenue[s] && jetonTenue[s] == jeton) { envoyerReglesTenue(s); retourApresEcriture(s) } }, TENUE_MIN_MS)
         } else if (lachee) {
             gachetteTenue[s] = false
+            gachetteCacheLachee(s)   // 3.587
             gachetteLachee(s)
             if (reglesTenueEnvoyees[s]) {
                 prefs.getString("relache_${pr}_$s", null)?.let { demanderAction(1 - s, gachetteGardee(1 - s) ?: it, "relâchement de ${if (s == 0) "L2" else "R2"}") }
@@ -1101,7 +1103,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     ed.putString("sigStick_${pr}_$side", signatureStick(side, a.id, jeuId, reglageId) + (if (side == 1 && jeu != null) suffixeBord(cleStick(jeu.id, reglage)) else ""))
     ed.putInt("formeStick_${pr}_$side", forme).putBoolean("formeExplicite_${pr}_$side", reglage?.forme != null).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
         .putString("presetNom_${pr}_s$side", nom).putInt("presetForme_$nom", forme).apply()
-    if (raison == null && jeu != null && jeu.id !in JEUX_MENUS_COMPLETS) sansReglesIdentiquesStick(pr, side)
+    if (raison == null && jeu != null && !garderReglesStick(jeu.id, side)) sansReglesIdentiquesStick(pr, side)
     saveStickPreset(side, if (side == 1 && jeu != null) avecTimingTir(cleStick(jeu.id, reglage), avecBordDuCoup(cleStick(jeu.id, reglage), pts)) else pts)
     val liste = savedPresets(true); liste.removeAll { it.first == nom }
     liste.add(nom to pts); storePresets(true, liste)
@@ -1206,7 +1208,9 @@ internal fun MainActivity.appliquerVoulues() {
             if (d.stick && miroirFondActif()?.let { it.reglesSticks[d.side] == d.id } == true) { noterJournal(nomCible(d), d.raison, "déjà dans le ${nomMiroir(miroirFondActif()!!)} : rien écrit", false); continue }
             // 3.552 : pendant un tir sur le miroir « à fond », une demande ordinaire (L2 relâchée, stick gauche…) attend la fin du tir au lieu de forcer le retour
             if (miroirFondActif() != null && !estPrioritaire(d.raison)) { fileAuto.remettreDevant(d); demandesApresTir++; return }
-            retourMiroirActif("changement pendant le coup")   // 3.526
+            // 3.587 : sur le cache d'une gâchette, les réglages s'écrivent sur le profil joué sans revenir ; seul un vrai geste y met fin
+            if (cacheGachetteActif() == null) retourMiroirActif("changement pendant le coup")   // 3.526
+            else if (gesteCoupeCacheG(d.raison)) { StatsCacheG.coupes++; retourMiroirActif("gâchette : geste du stick") }
         }   // toute écriture se fait sur le profil joué
         val directAvant = d.stick && d.side == 1 && stickDroitDirect != null
         if (d.stick && d.side == 1) stickDroitDirect = null
@@ -2003,6 +2007,9 @@ private fun MainActivity.apprendreCoup(duree: Long, pic: Float) {
 internal val JEUX_GACHETTE_SUIT_STICKS = setOf("f1", "fc24")   // 3.505 : FC 24 garde ses techniques de gâchette selon les sticks (dribble, gestes)
 /** 3.505 : jeux dont tous les menus restent remplis, même quand une règle vise le réglage de base (l'écriture identique n'est plus renvoyée à la manette). */
 internal val JEUX_MENUS_COMPLETS = setOf("fc24")
+
+/** 3.587 : stick droit de 2K26 aussi. Avec Retardement, tous les tirs ont la courbe de base : retirées, leurs règles ne ramenaient plus cette courbe au tir qui suit un dribble. */
+internal fun garderReglesStick(jeuId: String, side: Int): Boolean = jeuId in JEUX_MENUS_COMPLETS || (jeuId == "nba2k26" && side == 1)
 
 internal fun sansReglesSticksPourGachette(prefs: android.content.SharedPreferences, ed: android.content.SharedPreferences.Editor, pr: Int, side: Int, jeuId: String) {
     if (jeuId in JEUX_GACHETTE_SUIT_STICKS) {

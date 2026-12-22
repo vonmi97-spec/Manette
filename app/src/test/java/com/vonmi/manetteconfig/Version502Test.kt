@@ -934,3 +934,25 @@ class Version586Test {
         val x = texteEssaiGachettes(listOf(m("r", null), m("c", 16), m("e", 50)), emptyList(), 1, null, "pas d'appui"); assertTrue(x.contains("arrêté") && x.contains("réapplique") && !x.contains("✔"))
     }
 }
+
+class Version587Test {
+    @Test
+    fun leCacheDesGachettesPorteLesReglesTenues() {
+        for (j in listOf("cp2077", "swo", "horizon", "got")) assertTrue(j, jeuACacheGachettes("$j.complet"))
+        for (j in listOf("nba2k26", "fc24", "kcd2", "f1", "w3", "dav")) assertFalse(j, jeuACacheGachettes("$j.complet"))
+        val p = mapOf("sTient_0_0_0" to "g", "sTient_0_0_1" to "d", "tient_0_0" to "r2", "sTient_0_1_1" to "d2", "tient_0_1" to "l2")
+        assertEquals(listOf(Triple(true, 0, "g"), Triple(true, 1, "d"), Triple(false, 1, "r2")), reglesTenueDe({ p[it] }, 0, 0))
+        assertEquals(listOf(Triple(true, 1, "d2"), Triple(false, 0, "l2")), reglesTenueDe({ p[it] }, 0, 1))
+        assertTrue(reglesTenueDe({ p[it] }, 1, 0).isEmpty())
+    }
+
+    @Test
+    fun seulUnVraiGesteCoupeLeCache() {
+        assertTrue(gesteCoupeCacheG("coup rapide anticipé")); assertFalse(gesteCoupeCacheG("armement avec L2 : coup rapide prêt")); assertFalse(gesteCoupeCacheG("tenue de L2"))
+    }
+
+    @Test
+    fun lesReglesDeTirDe2K26Restent() {
+        assertTrue(garderReglesStick("nba2k26", 1)); assertFalse(garderReglesStick("nba2k26", 0)); assertTrue(garderReglesStick("fc24", 0)); assertFalse(garderReglesStick("got", 1))
+    }
+}

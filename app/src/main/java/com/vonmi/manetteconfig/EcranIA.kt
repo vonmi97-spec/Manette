@@ -54,6 +54,12 @@ internal fun MainActivity.buildIA() {
         etatRepliable("etat_tir", texteMiroir(), texteCorrection(), texteTirPrioritaire())
     ))
     content.addView(card(
+        title("🎯 Cache sur L2 et R2"),
+        body("Cyberpunk, Outlaws, Horizon et Ghost of Tsushima : les profils 2 et 3 portent déjà les réglages de L2 tenue et de R2 tenue. Coupe-le pour comparer."),
+        option("Basculer dès l'appui, sans attendre", "cacheGachettes") { c -> if (c) planifierMiroir(1000L) else { restaurerUn(MiroirL2, "cache L2 / R2 coupé"); restaurerUn(MiroirR2, "cache L2 / R2 coupé") } },
+        etatRepliable("etat_cacheg", texteCacheGachettes())
+    ))
+    content.addView(card(
         title("🌱 Évolution du pack"),
         switchRow("Le pack évolue tout seul : un essai à la fois, gardé seulement s'il fait mieux", prefs.getBoolean("evoActive_${jeuAnticipation()}", false)) { c -> prefs.edit().putBoolean("evoActive_${jeuAnticipation()}", c).apply() },
         bouton("↩ Revenir à la version précédente") { revenirVersionPrecedente() },

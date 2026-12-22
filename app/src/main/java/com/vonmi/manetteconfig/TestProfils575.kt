@@ -41,14 +41,14 @@ internal fun texteTestProfils(r: ResultatProfils): String {
 internal fun MainActivity.lancerTestProfils() {
     fun touchee() = stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1]
     if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-    if (bancActif || prechauffeEnCours || jeuTousEnCours || miroirActif() || MiroirFond.construction || MiroirOracle.construction) { toast("L'appli prépare les profils : réessaie dans quelques secondes"); return }
+    if (bancActif || prechauffeEnCours || jeuTousEnCours || miroirActif() || miroirEnConstruction()) { toast("L'appli prépare les profils : réessaie dans quelques secondes"); return }
     val pr = scufProfile
     if (scufActive != pr) { toast("Affiche d'abord le profil actif de la manette (profil ${(scufActive ?: 0) + 1})"); return }
     if (touchee()) { toast("Pose la manette (sticks et gâchettes lâchés), puis recommence"); return }
     val r = ResultatProfils(pr)
-    val prets = listOf(MiroirFond, MiroirOracle).filter { it.pret && it.slot != null && it.source == pr }
+    val prets = (if (cacheGachettesJeu()) listOf(MiroirL2, MiroirR2) else listOf(MiroirFond, MiroirOracle)).filter { it.pret && it.slot != null && it.source == pr }
     for (m in prets) r.caches.add(m.slot!! to nomCourt(m.coup?.substringBefore("|") ?: "?"))
-    for ((m, nom) in listOf(MiroirFond to "premier cache", MiroirOracle to "second cache")) if (m !in prets) r.raisons.add("$nom : ${m.etat}")
+    for ((m, nom) in (if (cacheGachettesJeu()) listOf(MiroirL2 to "cache L2", MiroirR2 to "cache R2") else listOf(MiroirFond to "premier cache", MiroirOracle to "second cache"))) if (m !in prets) r.raisons.add("$nom : ${m.etat}")
     bancActif = true; testProfilsActif = true
     scuf.garderLienRapide(30_000L)
     lectureBoutonsJusqua = System.currentTimeMillis() + 5000L

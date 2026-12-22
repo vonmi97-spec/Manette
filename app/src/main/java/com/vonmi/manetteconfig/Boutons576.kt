@@ -24,13 +24,13 @@ private fun identiqueA(src: Int, p: Int): Boolean? {
 internal fun MainActivity.boutonsRelus() {
     if (!scuf.ready || bancActif || miroirActif()) return
     val src = scufProfile
-    val differents = listOf(MiroirFond, MiroirOracle).filter { m -> m.pret && m.source == src && m.slot?.let { identiqueA(src, it) } == false }
+    val differents = listOf(MiroirFond, MiroirOracle, MiroirL2, MiroirR2).filter { m -> m.pret && m.source == src && m.slot?.let { identiqueA(src, it) } == false }
     when (effetBoutons((0..2).filter { it != src }.map { identiqueA(src, it) }, differents.isNotEmpty(), fondImpossiblePour != null || oracleImpossiblePour != null)) {
         EffetBoutons.RETIRER -> for (m in differents) {
             restaurerUn(m, "boutons changés : ils ne sont plus les mêmes que sur le profil ${src + 1}")
             m.etat = "retiré : boutons différents de ceux du profil ${src + 1} ; copie-les sur les autres profils"
             // refus noté : la copie des boutons l'effacera et relancera le cache
-            val cle = "$src:${jeuAnticipation()}"; if (m === MiroirFond) fondImpossiblePour = cle else oracleImpossiblePour = cle
+            val cle = "$src:${jeuAnticipation()}"; if (m === MiroirFond || m === MiroirL2) fondImpossiblePour = cle else oracleImpossiblePour = cle
         }
         EffetBoutons.RELANCER -> {
             fondImpossiblePour = null; oracleImpossiblePour = null

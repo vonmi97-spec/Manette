@@ -73,7 +73,7 @@ internal fun texteEssaiGachettes(modes: List<ModeG>, montee: List<Long>, slot: I
 internal fun MainActivity.lancerEssaiGachettes() {
     if (EssaiGachettes.observateur != null) { EssaiGachettes.arreter?.invoke(); return }
     if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-    if (bancActif || prechauffeEnCours || jeuTousEnCours || miroirActif() || MiroirFond.construction || MiroirOracle.construction) { toast("L'appli prépare les profils : réessaie dans quelques secondes"); return }
+    if (bancActif || prechauffeEnCours || jeuTousEnCours || miroirActif() || miroirEnConstruction()) { toast("L'appli prépare les profils : réessaie dans quelques secondes"); return }
     if (scufActive != scufProfile) { toast("Affiche d'abord le profil actif de la manette"); return }
     if (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche les sticks et les gâchettes, puis recommence"); return }
     val pr = scufProfile

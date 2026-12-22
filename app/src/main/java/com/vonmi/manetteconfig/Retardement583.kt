@@ -54,13 +54,13 @@ internal fun MainActivity.changerRetardement(on: Boolean) {
 /** Une fois : si NBA 2K26 est actif, ses 3 profils sont refaits avec la courbe. Attend la fin d'un réglage en cours. */
 internal fun MainActivity.retardementUneFois(essai: Int = 0) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (p.getBoolean("retardement583", false)) return
+    if (p.getBoolean("regles587", false)) return
     val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return
     val actif = (0..2).any { jeuReglageActif(g, it) }
     if (actif && (jeuTousEnCours || !layersReady(avertir = false))) { if (essai < 60) main.postDelayed({ retardementUneFois(essai + 1) }, 3000L); return }
-    p.edit().putBoolean("retardement583", true).apply()
-    convertirAppris(true)
+    p.edit().putBoolean("regles587", true).apply()
+    convertirAppris(retardementActif())
     if (!actif) return
-    toast("NBA 2K26 : courbe Retardement sur les 3 profils…")
+    toast("NBA 2K26 : règles de tir remises sur les 3 profils…")
     jeuSurTousProfils(g, true)
 }

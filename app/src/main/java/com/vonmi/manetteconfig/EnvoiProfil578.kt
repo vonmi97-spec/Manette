@@ -40,7 +40,7 @@ internal fun nomBlocEnvoi(code: Int, side: Int): String = when (code) {
 internal fun MainActivity.lancerEssaiEnvoiProfil() {
     fun touchee() = stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1]
     if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-    if (bancActif || prechauffeEnCours || jeuTousEnCours || miroirActif() || MiroirFond.construction || MiroirOracle.construction) { toast("L'appli prépare les profils : réessaie dans quelques secondes"); return }
+    if (bancActif || prechauffeEnCours || jeuTousEnCours || miroirActif() || miroirEnConstruction()) { toast("L'appli prépare les profils : réessaie dans quelques secondes"); return }
     if (scufActive != scufProfile) { toast("Affiche d'abord le profil actif de la manette"); return }
     if (!scuf.sansReponsePossible()) { toast("Cette manette n'accepte pas l'envoi sans réponse"); return }
     if (touchee()) { toast("Pose la manette (sticks et gâchettes lâchés), puis recommence"); return }
