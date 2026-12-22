@@ -147,6 +147,7 @@ private fun MainActivity.regleDirection(d: Int): String? {
 internal fun MainActivity.cerveauBascule() {
     if (!cerveauActif() || miroirActif() || Cerveau.direction !in 0..3) return
     val r = regleDirection(Cerveau.direction) ?: return
+    if (dejaRetardement(r)) return   // 3.583 : la courbe du tir est déjà en place
     val m = listOf(MiroirFond, MiroirOracle).firstOrNull { m ->
         (if (m === MiroirFond) miroirFondAutorise() else oracleAutorise()) && m.pret && m.source == scufProfile && scufActive == m.source &&
             m.coup?.substringBefore("|") == r && signatureFond(scufProfile, r) == m.coup

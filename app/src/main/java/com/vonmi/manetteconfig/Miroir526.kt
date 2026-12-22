@@ -104,7 +104,7 @@ private fun MainActivity.auRepos(): Boolean = stickAmplitude[0] < 0.2f && stickA
  * 3.545 : miroir « à fond » par direction. Avec « direction d'abord », la règle « à fond » change selon la direction : le miroir porte
  * la règle la plus souvent écrite (au moins 3 fois) et ne bascule que pour elle ; les autres directions s'écrivent comme avant.
  */
-private val reglesFondEcrites = HashMap<String, HashMap<String, Int>>()
+internal val reglesFondEcrites = HashMap<String, HashMap<String, Int>>()
 
 private fun MainActivity.comptesFond(): HashMap<String, Int> = reglesFondEcrites.getOrPut(jeuAnticipation()) {
     HashMap<String, Int>().also { m -> (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("fondRegles_${jeuAnticipation()}", "") ?: "").split(";").forEach { e -> val r = e.substringBeforeLast("=", ""); val n = e.substringAfterLast("=", "").toIntOrNull(); if (r.isNotEmpty() && n != null) m[r] = n } }
@@ -261,7 +261,7 @@ internal fun MainActivity.miroirPourFond(): Boolean = miroirFondAutorise() && mi
 
 internal fun MainActivity.miroirPourFondDe(m: EtatMiroir): Boolean =
     m.pret && !miroirActif() && m.source == scufProfile && scufActive == m.source &&
-        m.coup?.substringBefore("|").let { r -> r != null && (directionPendantFond(1) ?: regleFondTir(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)) == r && signatureFond(scufProfile, r) == m.coup }
+        m.coup?.substringBefore("|").let { r -> r != null && (directionPendantFond(1) ?: regleFondTir(getSharedPreferences("etat", Context.MODE_PRIVATE), scufProfile, 1)) == r && signatureFond(scufProfile, r) == m.coup && !dejaRetardement(r) }
 
 internal fun MainActivity.basculerMiroir(m: EtatMiroir = Miroir): Boolean {
     val slot = m.slot ?: return false

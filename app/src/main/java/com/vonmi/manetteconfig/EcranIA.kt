@@ -43,6 +43,7 @@ internal fun MainActivity.buildIA() {
     ))
     content.addView(card(
         title("🏀 Tir maintenu"),
+        switchRow("💣 Retardement (NBA 2K26) : une seule courbe pour tous les tirs, relâchement vu un peu plus tard", retardementActif()) { c -> changerRetardement(c) },
         option("Miroir « à fond » : un profil libre porte déjà le tir le plus écrit", "miroirFond") { c -> if (c) planifierMiroir(1000L) else restaurerUn(MiroirFond, "miroir « à fond » coupé") },
         option("Oracle : l'autre profil libre prépare le tir suivant le plus probable", "oracle") { c -> if (c) planifierMiroir(1000L) else restaurerUn(MiroirOracle, "Oracle coupé") },
         switchRow("La direction du stick choisit le tir (Suspension, Step-back, Hop shot, Fadeaway)", directionDabord()) { c -> prefs.edit().putBoolean("tirDirectionDabord", c).apply() },

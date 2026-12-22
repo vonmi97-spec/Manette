@@ -95,7 +95,9 @@ enum class Curve(val label: String) {
     HYB_G_FREIN("Appui Frein — frein F1 (Enhanced → coda)"),
     HYB_G_TIR("Détente Sèche — gâchette vive (coda → racine cubique)"),
     HYB_G_FOND("Plein Gaz — gâchette à fond (Xbox instant → racine cubique)"),
-    HYB_G_PLUIE("Piste Mouillée — accélérateur sous la pluie (quartique → Enhanced +)");
+    HYB_G_PLUIE("Piste Mouillée — accélérateur sous la pluie (quartique → Enhanced +)"),
+    // 3.583 : ajoutée à la fin (les numéros enregistrés ne bougent pas)
+    TIR_RETARDEMENT("Retardement — tir 2K26 : départ net, 100 % dès 80 % de course, relâchement vu plus tard");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -137,6 +139,7 @@ enum class Curve(val label: String) {
         TIR_ARC_EN_CIEL_PLUS -> tirHybride(x, 14f)
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
+        TIR_RETARDEMENT -> tirRetardement(x)
         HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)
         HYB_ARC -> hybride(x, QUARTIQUE, CODA, 0.55f, 0.12f)
         HYB_CAMERA -> hybride(x, CODA, GAUSS_CUMULEE, 0.55f, 0.35f)
@@ -179,6 +182,12 @@ enum class Curve(val label: String) {
          * Tir ultra-précis (3.472), trois morceaux raccordés sans saut : 0–40 % plus plat que la quartique, 40–80 % exactement la quartique,
          * 80–100 % une arrivée (Hermite cubique) qui part avec la pente de la quartique et finit avec une pente de 1,5 au lieu de 4 : plus de finesse au bout.
          */
+        /** 3.583 : presque rien jusqu'à 55 %, montée franche jusqu'à 80 %, puis 100 % tenu jusqu'au bord. */
+        fun tirRetardement(x: Float): Float = when {
+            x <= 0.55f -> 0.05f * (x / 0.55f).pow(3f)
+            x >= 0.8f -> 1f
+            else -> { val t = (x - 0.55f) / 0.25f; 0.05f + 0.95f * t * t * (3f - 2f * t) }
+        }
         fun tirUltraPrecis(x: Float): Float {
             val a = 0.4f; val b = 0.8f
             return when {

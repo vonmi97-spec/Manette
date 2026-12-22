@@ -8,7 +8,7 @@ import android.content.Context
  * Sans historique, le cache part sur les deux tirs les plus écrits dans vos journaux (fadeaway, step-back) au lieu d'attendre plusieurs tirs ;
  * ensuite vos tirs réels décident, finitions avec R2 comprises.
  */
-internal val CACHE_DEPART = listOf("tir_fadeaway", "tir_stepback").map { "nba2k26:${it}__fin" } +
+internal val CACHE_DEPART = listOf("tir_fadeaway", "tir_stepback").flatMap { listOf("nba2k26:${it}__fin", "nba2k26:${it}$SUFFIXE_RETARDEMENT") } +
     listOf("fc24:act_coursedir", "fc24:act_changement")   // 3.582 : FC 24, courses et changement de joueur : deux courbes vraiment différentes
 
 /** Premier tir de départ que ce pack peut porter, sinon null (fonction pure, testée). */

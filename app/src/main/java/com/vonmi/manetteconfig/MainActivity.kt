@@ -103,7 +103,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { doubleCoupRemisUneFois() } catch (_: Throwable) { }
         try { seuilShooteurRemisUneFois() } catch (_: Throwable) { }
         try { apprisVersPostesUneFois() } catch (_: Throwable) { }   // 3.574
-        main.postDelayed({ try { packsAssociesUneFois() } catch (_: Throwable) { } }, 4000)
+        main.postDelayed({ try { packsAssociesUneFois() } catch (_: Throwable) { }; try { retardementUneFois() } catch (_: Throwable) { } }, 4000)
         if (outNames.isEmpty()) { outNames[0x08] = "Croix"; saveNames() }
         inputManager = getSystemService(Context.INPUT_SERVICE) as InputManager
         window.decorView.setBackgroundColor(BG)
@@ -735,7 +735,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     )
 
     /** Tous les réglages de stick : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesSticksPlus), calculés au premier usage. */
-    internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() + reglagesSticksCrees() + reglagesSticksCombines() + reglagesTirTechniques() + reglagesTechniques2K26() + reglagesTirsFc24() + reglagesGestesFc24() + reglagesSticksTechniques() + reglagesSticksTechniquesPacks() }
+    internal val REGLAGES_STICKS: List<ReglageStick> by lazy { REGLAGES_STICKS_BASE + reglagesSticksPlus() + reglagesTournoi() + reglagesSticksCrees() + reglagesSticksCombines() + reglagesTirTechniques() + reglagesRetardement() + reglagesTechniques2K26() + reglagesTirsFc24() + reglagesGestesFc24() + reglagesSticksTechniques() + reglagesSticksTechniquesPacks() }
 
     internal var dernierChangementStick = "aucun pour l'instant"
 

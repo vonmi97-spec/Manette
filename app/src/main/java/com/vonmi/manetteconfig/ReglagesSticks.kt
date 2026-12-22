@@ -193,11 +193,12 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
             // Pack Shooteur ou Finisseur : ses propres types de tir dans les menus ; sinon les techniques de base
             val pk = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }?.let { packChoisi(it)?.id }
             val techs = TIRS_PAR_DECLENCHEUR_PACK[pk] ?: TIRS_PAR_DECLENCHEUR.map { it.second }
-            val suffixe = if (pk in TirInfiniPrecis.PACKS_HYBRIDES) "__fin" else ""
+            val suffixe = if (retardementActif()) SUFFIXE_RETARDEMENT else if (pk in TirInfiniPrecis.PACKS_HYBRIDES) "__fin" else ""
             // 3.488 : les techniques de dribble, de triple menace et de poste (nba_…) n'ont pas de variante « __fin » : seuls les tirs la prennent
             for (i in TIRS_PAR_DECLENCHEUR.indices) { val t = techs.getOrNull(i) ?: TIRS_PAR_DECLENCHEUR[i].second
                 ed.putString("${TIRS_PAR_DECLENCHEUR[i].first.replace("PR", pr.toString())}_$side", "nba2k26:$t${if (t.startsWith("tir_")) suffixe else ""}") }
             if (pk == PACK_COMPLET) for ((cle, t) in REGLES_POSTES) ed.putString("${cle.replace("PR", pr.toString())}_$side", "nba2k26:$t${if (t.startsWith("tir_")) suffixe else ""}")   // 3.572
+            if (retardementActif()) ed.putString("sRetour_${pr}_$side", "nba2k26:tir_suspension$SUFFIXE_RETARDEMENT")   // 3.583 : la base aussi
         }
     // NBA 2K26, stick gauche (3.488) : les techniques du pack quand L2 (poste / intensité défensive) ou R2 (sprint) est tenue, et L2 + R2
     if (jeuId == "nba2k26" && side == 0 && reglage?.id?.startsWith("c_") == true)

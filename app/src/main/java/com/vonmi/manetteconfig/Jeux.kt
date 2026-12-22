@@ -1695,7 +1695,7 @@ internal val TECHNIQUES_MI_GACHETTE: Map<Pair<String, Int>, String> = mapOf(
 /* ------------------------------------------------------------------ 3.461 : une courbe par technique ------------------------------------------------------------------ */
 
 /** Courbes de base de la manette (celles de l'appli officielle) : jamais attribuées aux techniques. */
-internal val COURBES_TIR_2K26 = setOf(Curve.TIR_DEBUT_VIF, Curve.TIR_DEBUT_MOYEN, Curve.TIR_DEBUT_DOUX, Curve.TIR_ARC_EN_CIEL, Curve.TIR_ARC_EN_CIEL_PLUS, Curve.TIR_LOB)
+internal val COURBES_TIR_2K26 = setOf(Curve.TIR_DEBUT_VIF, Curve.TIR_DEBUT_MOYEN, Curve.TIR_DEBUT_DOUX, Curve.TIR_ARC_EN_CIEL, Curve.TIR_ARC_EN_CIEL_PLUS, Curve.TIR_LOB, Curve.TIR_RETARDEMENT)
 /** Courbes hybrides (3.467) : attribuées seulement aux techniques de base prévues pour elles (HYBRIDES_TECHNIQUES). */
 internal val COURBES_HYBRIDES = setOf(Curve.HYB_VISEE_RETOURNEMENT, Curve.HYB_ARC, Curve.HYB_CAMERA, Curve.HYB_CAMERA_VIVE, Curve.HYB_DIRECTION,
     Curve.HYB_DEPLACEMENT, Curve.HYB_DRIBBLE, Curve.HYB_FREIN, Curve.HYB_ACCEL,

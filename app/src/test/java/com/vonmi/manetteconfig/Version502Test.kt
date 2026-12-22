@@ -863,3 +863,22 @@ class Version581Test {
         assertNull(varianteCourbe(o(2, 0, 0, 100, 100))); assertNull(varianteCourbe(o(3, 0, 50, 10, 50, 20, 50)))
     }
 }
+
+class Version583Test {
+    @Test
+    fun courbeRetardement() {
+        val c = Curve.TIR_RETARDEMENT
+        assertEquals(0f, c.apply(0f), 0f); assertEquals(1f, c.apply(1f), 0f); assertEquals(1f, c.apply(0.8f), 0f); assertTrue(c.apply(0.5f) < 0.05f)
+        var avant = -1f; for (i in 0..1000) { val y = c.apply(i / 1000f); assertTrue(y >= avant); avant = y }
+        val l = reglagesRetardement(); assertEquals(TirInfiniPrecis.TECHNIQUES.size, l.size)
+        // ce qui part vraiment dans la manette : place annulée, 100 % tenu dès 82 % au plus tard, jamais redescendue
+        val pts = pointsPlaces(l[0].formes!!, placeObjectif("precis") + l[0].ajuste)
+        assertEquals(11, pts.size); assertEquals(100 to 100, pts.last())
+        for ((a, b) in pts.zipWithNext()) assertTrue(b.first > a.first && b.second >= a.second)
+        for ((x, y) in pts) { if (x >= 82) assertEquals("$pts", 100, y); assertTrue("$pts", kotlin.math.abs(y - c.apply(x / 100f) * 100) <= 2f) }
+        // Main Froide, comparée au même endroit : le relâchement est vu plus tard
+        val froide = pointsPlaces(listOf(Curve.TIR_DEBUT_DOUX), -20); assertTrue(froide.filter { it.first <= 80 }.all { it.second < 40 })
+        for (t in TIRS_PAR_DECLENCHEUR_PACK.getValue(PACK_COMPLET).filter { it.startsWith("tir_") } + REGLES_POSTES.map { it.second }.filter { it.startsWith("tir_") }) assertTrue(t, l.any { it.id == "$t$SUFFIXE_RETARDEMENT" })
+        assertEquals("chaine_nba2k26.nbapostes_nba2k26:tir_x__ret", convertirSuffixe("chaine_nba2k26.nbapostes_nba2k26:tir_x__fin", true)); assertEquals("a__fin=3", convertirSuffixe("a__ret=3", false))
+    }
+}

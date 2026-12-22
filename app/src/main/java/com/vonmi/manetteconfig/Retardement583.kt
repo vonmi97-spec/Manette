@@ -1,0 +1,66 @@
+package com.vonmi.manetteconfig
+
+import android.content.Context
+
+/*
+ * 3.583 : NBA 2K26, courbe « Retardement » pour tous les tirs du stick droit.
+ * Une courbe ne peut pas attendre : elle relie une position du pouce à ce que le jeu reçoit. Le retard vient donc de la forme : 100 % est tenu dès 80 % de course,
+ * et quand le pouce relâche, le jeu continue de voir le tir tenu jusque vers 70 %. Mesuré sur 385 tirs enregistrés, par rapport à Main Froide (seuil du jeu supposé à 50 %) :
+ * relâchement vu 14 ms plus tard (1 tir sur 10 : 35 ms ou plus), début du tir vu 20 ms plus tôt. Un pouce qui mollit un instant ne coupe plus le tir.
+ * Tous les tirs ont la même courbe : rien à écrire ni à basculer entre deux tirs, avec ou sans gâchette. Les dribbles (nba_…) gardent les leurs.
+ */
+internal const val SUFFIXE_RETARDEMENT = "__ret"
+
+internal fun MainActivity.retardementActif(): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("retardement", true)
+
+/** Un préréglage par technique de tir. La place +10 annule celle de l'objectif « précis » (−10) : la courbe est appliquée telle quelle. */
+internal fun reglagesRetardement(): List<ReglageStick> = TirInfiniPrecis.TECHNIQUES.map { (id, nom) ->
+    ReglageStick("nba2k26", 1, "$id$SUFFIXE_RETARDEMENT", "$nom : courbe Retardement", "precis", ajuste = 10,
+        regles = List(3) { "nba2k26:$id$SUFFIXE_RETARDEMENT" }, formes = listOf(Curve.TIR_RETARDEMENT), explicite = true, forme = TirInfiniPrecis.FORME)
+}
+
+/** Le stick droit porte déjà la courbe Retardement et ce tir la demande aussi : changer de profil ne servirait à rien. */
+internal fun MainActivity.dejaRetardement(regle: String): Boolean = regle.endsWith(SUFFIXE_RETARDEMENT) &&
+    getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null)?.endsWith(SUFFIXE_RETARDEMENT) == true
+
+/** Ce que l'appli a appris parle de règles « __fin » ou « __ret » : même tir, autre courbe (fonction pure, testée). */
+internal fun convertirSuffixe(s: String, versRetardement: Boolean): String =
+    if (versRetardement) s.replace("__fin", SUFFIXE_RETARDEMENT) else s.replace(SUFFIXE_RETARDEMENT, "__fin")
+
+private fun MainActivity.convertirAppris(on: Boolean) {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val ed = p.edit()
+    for ((k, v) in p.all) {
+        if (v !is String || !k.contains("nba2k26.$PACK_COMPLET")) continue
+        val nk = convertirSuffixe(k, on); val nv = convertirSuffixe(v, on)
+        if (nk == k && nv == v) continue
+        if (nk != k) ed.remove(k)
+        ed.putString(nk, nv)
+    }
+    ed.apply()
+    reglesFondEcrites.clear(); Oracle.jeuCharge = null
+}
+
+internal fun MainActivity.changerRetardement(on: Boolean) {
+    val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return
+    if (jeuTousEnCours) { toast("Patiente : un jeu se règle sur les 3 profils"); rebuildKeepScroll(); return }
+    val actif = (0..2).any { jeuReglageActif(g, it) }
+    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("retardement", on).apply()
+    convertirAppris(on)
+    noterJournal("Stick droit", "courbe Retardement", if (on) "allumée pour tous les tirs" else "coupée : chaque tir reprend sa courbe d'avant", false)
+    if (actif) jeuSurTousProfils(g, true) else toast(if (on) "Retardement : prêt pour NBA 2K26" else "Retardement coupé")
+}
+
+/** Une fois : si NBA 2K26 est actif, ses 3 profils sont refaits avec la courbe. Attend la fin d'un réglage en cours. */
+internal fun MainActivity.retardementUneFois(essai: Int = 0) {
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    if (p.getBoolean("retardement583", false)) return
+    val g = JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" } ?: return
+    val actif = (0..2).any { jeuReglageActif(g, it) }
+    if (actif && (jeuTousEnCours || !layersReady(avertir = false))) { if (essai < 60) main.postDelayed({ retardementUneFois(essai + 1) }, 3000L); return }
+    p.edit().putBoolean("retardement583", true).apply()
+    convertirAppris(true)
+    if (!actif) return
+    toast("NBA 2K26 : courbe Retardement sur les 3 profils…")
+    jeuSurTousProfils(g, true)
+}
