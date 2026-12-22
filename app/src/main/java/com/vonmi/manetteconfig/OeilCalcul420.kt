@@ -82,16 +82,18 @@ internal class ReponseJeu {
 }
 
 internal object CalculOeil {
+    /** Sous 0,6 % de la vitesse maximale, la caméra est considérée immobile. */
+    private const val IMMOBILE = 0.006f
     /** Zone morte du jeu en % : null si aucune position immobile n'a été vue (fonction pure, testée). */
     fun zone(p: List<Pair<Int, Float>>): Int? {
-        val i = p.indexOfFirst { it.second > 0.02f }; if (i <= 0 || i + 1 >= p.size) return null
+        val i = p.indexOfFirst { it.second > IMMOBILE }; if (i <= 0 || i + 1 >= p.size) return null
         if (p[i - 1].first == 0) return 0   // rien d'immobile à part le centre
         val (x0, s0) = p[i]; val (x1, s1) = p[i + 1]
         val z = if (s1 > s0) x0 - s0 * (x1 - x0) / (s1 - s0) else x0.toFloat()
         return Math.round(z.coerceIn(p[i - 1].first.toFloat(), x0.toFloat()))
     }
     /** Réponse après la zone : part de la vitesse pour une part u de la course restante. */
-    private fun apres(p: List<Pair<Int, Float>>, z: Int): List<Pair<Float, Float>> = listOf(0f to 0f) + p.filter { it.first > z && it.second > 0.02f }.map { (it.first - z) / (100f - z) to it.second } + (1f to 1f)
+    private fun apres(p: List<Pair<Int, Float>>, z: Int): List<Pair<Float, Float>> = listOf(0f to 0f) + p.filter { it.first > z && it.second > IMMOBILE }.map { (it.first - z) / (100f - z) to it.second } + (1f to 1f)
     fun inverse(p: List<Pair<Int, Float>>, z: Int, vitesse: Float): Float {
         val r = apres(p, z); if (vitesse <= 0f) return 0f; if (vitesse >= 1f) return 1f
         val i = r.indexOfFirst { it.second >= vitesse }; if (i <= 0) return vitesse

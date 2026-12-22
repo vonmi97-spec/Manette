@@ -234,7 +234,7 @@ internal fun MainActivity.buildOeil() {
     val v = arrayListOf<android.view.View>(title("Résultat pour ${g.nom}"))
     v.add(label("Réponse du jeu (vitesse de la caméra selon le stick)"))
     v.add(CourbeApercu(this).apply { pts = (listOf(0 to 0) + m.filter { it.first in 1..99 }.map { it.first to Math.round(it.second * 100) } + (100 to 100)); couleur = ACCENT; lisse = false })
-    v.add(body(if (z == null) "Zone morte du jeu : pas vue. L'appli l'annule peut-être déjà (${zoneJeu(g.id, 1)} %)." else if (z == 0) "Zone morte du jeu : aucune, ou moins de 5 %." else "Zone morte du jeu : environ $z % (à 3 points près). L'appli en annule ${zoneJeu(g.id, 1)} %."))
+    v.add(body(if (z == null) "Zone morte du jeu : pas vue. L'appli l'annule peut-être déjà (${zoneJeu(g.id, 1)} %)." else if (z == 0) "Zone morte du jeu : aucune, ou moins de 5 %." else "Zone morte du jeu : environ $z % (à 4 points près). L'appli en annule ${zoneJeu(g.id, 1)} %."))
     val zoneUtile = z != null && z in 1..NeutreJeu.ZONE_MAX && Math.abs(z - zoneJeu(g.id, 1)) >= 3
     val ecart = CalculOeil.ecart(m, zr); var courbe: List<Pair<Int, Int>>? = null
     if (!haut) v.add(body("Le bord du stick n'a pas pu être mesuré : seule la zone morte est proposée."))
