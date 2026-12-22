@@ -949,7 +949,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         }
         val dbl = s == 0 && jeuDouble != null
         if (dbl) {
-            if (a > DoubleLarge.SEUIL) { if (DoubleLarge.depuis == 0L) DoubleLarge.depuis = maintenant } else DoubleLarge.depuis = 0L
+            if (a > DoubleLarge.seuil(jeuDouble!!)) { if (DoubleLarge.depuis == 0L) DoubleLarge.depuis = maintenant } else DoubleLarge.depuis = 0L
             if (a >= DoubleLarge.CENTRE && a < TripleCourbe.INCLINE_MAX) { if (DoubleLarge.incline == 0L) DoubleLarge.incline = maintenant } else DoubleLarge.incline = 0L
         }
         noterPosition(s, a)   // 3.537 : carte de vos positions
@@ -958,7 +958,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         val tenuAssez = if (imm) GesteImmediat.poser(GesteImmediat.depuis, maintenant) else if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()))
             else if (dbl) DoubleLarge.poser(jeuDouble!!, DoubleLarge.depuis, maintenant) else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
         if (s == 1 && !stickAFond[1] && a > 0.95f && tenuAssez && dribbleEnPlace()) finirDribblePourTir()   // 3.598
-        if (!stickAFond[s] && a > (if (dbl) DoubleLarge.SEUIL else if (imm) GesteImmediat.SEUIL else 0.95f) && tenuAssez && !(s == 1 && coupEnCours())) {
+        if (!stickAFond[s] && a > (if (dbl) DoubleLarge.seuil(jeuDouble!!) else if (imm) GesteImmediat.SEUIL else 0.95f) && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic

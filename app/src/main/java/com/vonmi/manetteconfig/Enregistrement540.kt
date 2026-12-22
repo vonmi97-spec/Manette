@@ -130,3 +130,16 @@ internal fun MainActivity.rejeuEnregistreDans(uri: android.net.Uri) {
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "application/zip"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }, "Envoyer l'enregistrement"))
     } catch (_: Throwable) { toast("Export impossible") }
 }
+
+/** 4.3 : la partie enregistrée, si elle est de ce jeu : amplitude du stick gauche et du stick droit. */
+internal fun MainActivity.partieEnregistree(jeu: String): Partie? {
+    chargerRejeu(); if (rejeuPack.substringBefore(".") != jeu) return null
+    return synchronized(rejeu) { rejeu.toByteArray() }.let { lirePartie(it) }
+}
+/** Lecture du format décrit en tête de fichier (fonction pure, testée). */
+internal fun lirePartie(b: ByteArray): Partie {
+    val t = ArrayList<Long>(); val g = ArrayList<Float>(); val d = ArrayList<Float>(); var i = 0; var x = 0L
+    while (i + 3 < b.size) { x += (b[i + 1].toInt() and 0xFF) or ((b[i + 2].toInt() and 0xFF) shl 8)
+        if (b[i].toInt() == 0) { if (i + 9 > b.size) break; t.add(x); g.add(kotlin.math.hypot(b[i + 3] / 127f, b[i + 4] / 127f)); d.add(kotlin.math.hypot(b[i + 5] / 127f, b[i + 6] / 127f)); i += 9 } else i += 4 + (b[i + 3].toInt() and 0xFF) }
+    return Partie(t.toLongArray(), g.toFloatArray(), d.toFloatArray())
+}

@@ -26,6 +26,7 @@ internal fun MainActivity.lireEtatF1() {
     TripleCourbe.lire { p.getBoolean(it, true) }   // 3.619
     GesteImmediat.lire { p.getBoolean(it, true) }   // 3.629
     DoubleLarge.lire { p.getBoolean(it, true) }   // 3.628
+    DoubleLarge.perso = DoubleLarge.JEUX.mapNotNull { j -> DoubleLarge.lirePerso(p.getString("doublePerso_$j", null))?.let { j to it } }.toMap()   // 4.3
     PackSimple.lire { p.getBoolean(it, true) }   // 3.626
     TripleCamera.lire { p.getBoolean(it, true) }   // 3.623
     PedalesF1.actif = p.getBoolean(PedalesF1.PREF, true)   // 3.624
@@ -47,7 +48,7 @@ internal fun MainActivity.reglagesF1Vues(g: JeuReglage): List<View> {
     val aides = sansAidesF1()
     return listOf<View>(
         switchRow("🌧️ Piste mouillée", EtatF1.pluie) { c -> changerPluieF1(g, c); rebuildKeepScroll() },
-        body("Direction, frein et accélérateur prennent les techniques de pluie, plus douces. L'appli ne voit pas la météo du jeu : c'est à toi de l'allumer."),
+        body("Direction, frein et accélérateur prennent les techniques de pluie, plus douces. Avancé, Labo, « Le jeu vous parle » le fait seul d'après tes pneus."),
         switchRow("Pluie ou sec au stick droit (gauche = pluie, droite = sec)", prefs.getBoolean("raccourciF1", false)) { c ->
             prefs.edit().putBoolean("raccourciF1", c).apply(); setStreams(modeFor(currentTab))
         },

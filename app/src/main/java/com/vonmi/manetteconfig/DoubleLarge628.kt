@@ -25,7 +25,11 @@ internal object DoubleLarge {
     fun large(jeu: String): Boolean = actif(jeu) && jeu !in ARRET_SEUL
     fun base(jeu: String): String = "$jeu:tq_large"
     fun arret(jeu: String): String = "$jeu:tq_arretlarge"
-    fun delai(jeu: String): Long = if (jeu == "nba2k26") 300L else 200L
+    /** 4.3 : hauteur et délai trouvés par « Votre double », par jeu. */
+    @Volatile var perso: Map<String, Pair<Float, Long>> = emptyMap()
+    fun lirePerso(s: String?): Pair<Float, Long>? = s?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 && it[0] in 84..96 && it[1] in 60..400 }?.let { it[0] / 100f to it[1].toLong() }
+    fun seuil(jeu: String): Float = perso[jeu]?.first ?: SEUIL
+    fun delai(jeu: String): Long = perso[jeu]?.second ?: if (jeu == "nba2k26") 300L else 200L
 
     /** À fond assez longtemps pour poser l'arrêt net ? (fonction pure, testée) */
     fun poser(jeu: String, depuis: Long, maintenant: Long): Boolean = depuis != 0L && maintenant - depuis >= delai(jeu)

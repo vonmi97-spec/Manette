@@ -72,6 +72,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("\n--- IA ---\n").append(TempsBascule.texte()).append("\nTirs reconnus juste après un dribble : ${ApresDribble.tirs}\n").append(texteFeinte()).append('\n').append(texteIaFigee())   // 3.631
         .append('\n')
     sb.append(texteCorrection()).append('\n').append(texteTirPrioritaire()).append('\n').append(texteGachettes572()).append('\n')
+    getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).getString("bilanF1", null)?.let { sb.append("\n--- F1, données du jeu ---\n").append(it).append("\nGlissement maximal vu : avant ${EcouteF1.etude.glisseAvant}, arrière ${EcouteF1.etude.glisseArriere}\n") }   // 4.3
     sb.append("\n--- Coach de tir ---\n").append(texteCoach()).append('\n')
     sb.append("\n--- Évolution du pack ---\n").append(texteEvolution()).append('\n').append(texteMatchs()).append('\n')   // 3.547
     sb.append("\n--- Bilan de session (propositions : rien n'est appliqué) ---\n").append(texteBilans()).append('\n')   // 3.539

@@ -169,6 +169,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (requestCode == DEMANDE_SAUVEGARDE && resultCode == RESULT_OK) data?.data?.let { sauvegardeVers(it) }
         if (requestCode == DEMANDE_IMPORT && resultCode == RESULT_OK) data?.data?.let { importDepuis(it) }
         if (requestCode == DEMANDE_PARTAGE && resultCode == RESULT_OK) data?.data?.let { partageVers(it) }   // 4.1
+        if (requestCode == DEMANDE_IMAGES_TIRS && resultCode == RESULT_OK) data?.data?.let { imagesTirsVers(it) }   // 4.3
         if (requestCode == DEMANDE_RECEVOIR && resultCode == RESULT_OK) data?.data?.let { partageDepuis(it) }
     }
 
@@ -185,6 +186,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onDestroy() {
         super.onDestroy()
         BoutonsRapides.recevoir = null   // 4.1
+        EcouteF1.prise?.let { EcouteF1.prise = null; it.close() }; try { EcouteF1.verrou?.release() } catch (_: Throwable) { }; EcouteF1.verrou = null   // 4.3
         arreterSondeJeu()
         try { stopService(android.content.Intent(this, SuiviService::class.java)) } catch (_: Throwable) { }
         retirerNotifProfil()
@@ -211,6 +213,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     internal fun refreshHeader() {
         majWidget()
+        try { majEcouteF1() } catch (_: Throwable) { }   // 4.3
         try { majBoutonsRapides(BoutonsRapides.texte.takeIf { BoutonsRapides.titre != null && it.startsWith("Lâche") }) } catch (_: Throwable) { }   // 4.1
         if (!::headerState.isInitialized) return
         if (scuf.ready) {

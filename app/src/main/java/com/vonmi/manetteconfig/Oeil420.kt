@@ -30,9 +30,12 @@ import android.widget.TextView
 internal const val ONGLET_OEIL = 14
 internal const val ONGLET_CHRONO = 15
 internal const val DEMANDE_CAMERA = 45
+internal const val COUL_L = 80   // 4.3 : couleurs, une case sur quatre
+internal const val COUL_H = 60
 
 internal object Oeil {
-    @Volatile var mode = 0   // 0 rien, 1 L'œil, 2 Chrono télé
+    @Volatile var mode = 0   // 0 rien, 1 L'œil, 2 Chrono télé, 3 arbitre des tirs, 4 il regarde (3 et 4 : pendant le jeu, la manette vit normalement)
+    val reserve: Boolean get() = mode == 1 || mode == 2
     var debut = 0L
     var vitesse = VitesseImage(); var reponse = ReponseJeu(); var chrono = ChronoTele()
     var vue: TextView? = null; var image: ImageView? = null
@@ -45,7 +48,8 @@ internal object Oeil {
     fun vider() = synchronized(passe) { passe.clear(); lache = true }
 
     fun recoit(payload: ByteArray): Boolean {
-        if (mode == 0) return false
+        if (mode == 0 || mode == 4) return false
+        if (mode == 3) { if (payload[0].toInt() == 8 && payload.size >= 18) { fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f; val t = SystemClock.elapsedRealtimeNanos() / 1e9; synchronized(SuiviTirs.arbitre) { SuiviTirs.arbitre.stick(t, v(4), v(5)) } }; return false }
         if (payload[0].toInt() == 8 && payload.size >= 18) {
             fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768.0
             val t = SystemClock.elapsedRealtimeNanos() / 1e9
@@ -80,10 +84,10 @@ private class Grille(l: Int, h: Int, rot: Int, pasLigne: Int) {
 
 internal fun MainActivity.lancerOeil(mode: Int) {
     if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-    if (jeuTousEnCours || bancActif || prechauffeEnCours || etapesEcriture > 0 || miroirActif() || miroirEnConstruction()) { toast("L'appli prépare le jeu : réessaie dans quelques secondes"); return }
+    if (mode <= 2 && (jeuTousEnCours || bancActif || prechauffeEnCours || etapesEcriture > 0 || miroirActif() || miroirEnConstruction())) { toast("L'appli prépare le jeu : réessaie dans quelques secondes"); return }
     if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { requestPermissions(arrayOf(Manifest.permission.CAMERA), DEMANDE_CAMERA); toast("Autorise la caméra, puis relance"); return }
     val o = Oeil; o.vider(); o.vitesse = VitesseImage(); o.reponse = ReponseJeu(); o.chrono = ChronoTele(); o.ips = 0; o.vuesOk = 0; o.vuesTotal = 0; o.numero = 0
-    o.debut = System.currentTimeMillis(); o.mode = mode; bancActif = true
+    o.debut = System.currentTimeMillis(); o.mode = mode; if (o.reserve) bancActif = true; if (mode == 3) SuiviTirs.repartir()
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     setStreams(3); rebuildKeepScroll()
     try { ouvrirCamera() } catch (e: Throwable) { arreterOeil(); toast("Caméra impossible à ouvrir : ${e.message ?: e.javaClass.simpleName}"); return }
@@ -105,6 +109,7 @@ private fun MainActivity.ouvrirCamera() {
     val fil = HandlerThread("oeil").apply { start() }; o.fil = fil; val h = Handler(fil.looper)
     val lecteur = ImageReader.newInstance(taille.width, taille.height, ImageFormat.YUV_420_888, 3); o.lecteur = lecteur
     var grille: Grille? = null; val g = FloatArray(OEIL_L * OEIL_H)
+    var cases: IntArray? = null; val cy = FloatArray(COUL_L * COUL_H); val cu = FloatArray(COUL_L * COUL_H); val cv = FloatArray(COUL_L * COUL_H)
     lecteur.setOnImageAvailableListener({ r ->
         val im: Image = try { r.acquireLatestImage() } catch (_: Throwable) { null } ?: return@setOnImageAvailableListener
         try {
@@ -113,6 +118,13 @@ private fun MainActivity.ouvrirCamera() {
             for (k in g.indices) g[k] = ((tampon.get(f.a[k]).toInt() and 0xFF) + (tampon.get(f.b[k]).toInt() and 0xFF)) / 2f
             // Heure de l'image dans l'horloge des positions du stick
             val t = (if (horlogeReelle) im.timestamp else SystemClock.elapsedRealtimeNanos() - (System.nanoTime() - im.timestamp)) / 1e9
+            if (o.mode >= 3) {
+                val pu = im.planes[1]; val pv = im.planes[2]; val l2 = taille.width / 2; val h2 = taille.height / 2
+                val c = cases ?: IntArray(COUL_L * COUL_H) { k -> pointCapteur((k % COUL_L + 0.5f) / COUL_L, (k / COUL_L + 0.5f) / COUL_H, l2, h2, rot).let { (x, y) -> y * pu.rowStride + x * pu.pixelStride } }.also { cases = it }
+                for (k in c.indices) { cu[k] = ((pu.buffer.get(c[k]).toInt() and 0xFF) - 128).toFloat(); cv[k] = ((pv.buffer.get(c[k]).toInt() and 0xFF) - 128).toFloat()
+                    var m = 0f; val y0 = k / COUL_L * 4; val x0 = k % COUL_L * 4; for (j in 0..3) for (i in 0..3) m += g[(y0 + j) * OEIL_L + x0 + i]; cy[k] = m / 16f }
+                if (o.mode == 3) SuiviTirs.image(this, t, g, cy, cu, cv) else Regard.image(this, t, cy, cu, cv)
+            }
             imageOeil(t, g)
         } catch (_: Throwable) { } finally { im.close() }
     }, h)
@@ -147,8 +159,8 @@ private fun MainActivity.imageOeil(t: Double, g: FloatArray) {
     if (o.mode == 1) {
         val v = o.vitesse.ajouter(t, g)
         if (v != null) { o.vuesOk++; o.tenue(t)?.let { s -> synchronized(o.reponse) { o.reponse.noter(s, v) } } }
-    } else synchronized(o.chrono) { o.chrono.image(t, g) }
-    if (o.numero % 4 != 0) return
+    } else if (o.mode == 2) synchronized(o.chrono) { o.chrono.image(t, g) }
+    if (o.numero % (if (o.mode >= 3) 15 else 4) != 0) return
     // Aperçu : exactement ce qui est mesuré, une case sur deux, avec le cadre à remplir
     val l = OEIL_L / 2; val h = OEIL_H / 2; val c = IntArray(l * h)
     val cg = (l * CADRE_G).toInt(); val cd = (l * CADRE_D).toInt(); val ch = (h * 0.15f).toInt(); val cb = (h * 0.85f).toInt()
@@ -168,6 +180,11 @@ private fun MainActivity.suivreOeil(session: Int) {
             "Positions mesurées : $n sur 15 au moins" + (if (haut) ", bord compris" else ", bord pas encore vu") + " · images lisibles : ${if (o.vuesTotal == 0) 0 else o.vuesOk * 100 / o.vuesTotal} % · $s s" +
             (if (s > 25 && !haut) "\nLe bord va trop vite pour la caméra ? Baisse la sensibilité de la caméra dans le jeu, le temps de la mesure." else "")
         if (fini || s > 150) { finirOeil(); return }
+    } else if (o.mode == 3) {
+        val l = synchronized(SuiviTirs.arbitre) { SuiviTirs.arbitre.tirs.toList() }; o.vue?.text = "Joue normalement. Tirs vus : ${l.size}, verts : ${l.count { it.vert }}" + (l.lastOrNull()?.let { "\nDernier : ${NOMS_TIR[it.direction]}, ${it.duree} ms, ${if (it.vert) "vert" else "pas de vert"}" } ?: "")
+    } else if (o.mode == 4) {
+        if (Regard.phase in 1..2) { val n = synchronized(Regard.vus) { Regard.vus[Regard.phase - 1].size }; o.vue?.text = "Joue normalement dans cette situation : ${100 - n} images encore"; if (n >= 100) { finirApprentissage(); return } }
+        else o.vue?.text = "Je vois : ${nomsSituations(Regard.jeu).getOrNull(Regard.lisseur.retenue) ?: "je ne sais pas encore"}"
     } else {
         val t = SystemClock.elapsedRealtimeNanos() / 1e9
         val (n, pret, agite) = synchronized(o.chrono) { Triple(o.chrono.mesures.size, o.chrono.pret(t), o.chrono.agite) }
@@ -179,11 +196,12 @@ private fun MainActivity.suivreOeil(session: Int) {
 
 internal fun MainActivity.arreterOeil() {
     val o = Oeil; if (o.mode == 0) return
-    o.mode = 0; o.session++; o.vue = null; o.image = null
+    val reserve = o.reserve; o.mode = 0; o.session++; o.vue = null; o.image = null
     try { o.camera?.close() } catch (_: Throwable) { }; try { o.lecteur?.close() } catch (_: Throwable) { }; o.fil?.quitSafely()
     o.camera = null; o.lecteur = null; o.fil = null
     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    bancActif = false; setStreams(modeFor(currentTab)); appliquerVoulues(); rebuildKeepScroll()
+    if (reserve) bancActif = false
+    setStreams(modeFor(currentTab)); if (reserve) appliquerVoulues(); rebuildKeepScroll()
 }
 
 /** Points mesurés gardés pour un jeu : « 0:0.00,5:0.00,… » (fonction pure, testée). */
@@ -216,7 +234,7 @@ private fun MainActivity.apercu(): ImageView = ImageView(this).apply {
     val large = paysage(); val h = dp(if (large) 170 else 320)
     layoutParams = LinearLayout.LayoutParams(if (large) h * 4 / 3 else h * 3 / 4, h).apply { gravity = Gravity.CENTER_HORIZONTAL }
 }
-private fun MainActivity.carteEnCours(nom: String) {
+internal fun MainActivity.carteEnCours(nom: String) {
     val t = texte("La caméra s'ouvre…", 15f, TEXT); Oeil.vue = t
     content.addView(card(title(nom), t, apercu(), button("Arrêter") { arreterOeil() }))
 }
