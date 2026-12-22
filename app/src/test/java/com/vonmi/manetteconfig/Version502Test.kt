@@ -1077,3 +1077,12 @@ class Version606Test {
         try { for (d in listOf(false, true)) { Retardement.doux = d; val p = pointsPlaces(listOf(Curve.TIR_RETARDEMENT), 0); for (x in listOf(75, 80, 92)) assertEquals("même courbe : le bord ne change aucun point", p, bordDuCoup(p, p, x)) } } finally { Retardement.doux = false }
     }
 }
+
+class Version607Test {
+    @Test
+    fun leCachePorteLaRegleDeLaGachetteSinonCelleDuProfilJoue() {
+        val r = listOf(Triple(true, 0, "a"), Triple(false, 1, "gachette"), Triple(true, 1, "b"))
+        assertEquals("a", regleSurCache(r, 0, "x")); assertEquals("b", regleSurCache(r, 1, "x"))
+        assertEquals("x", regleSurCache(r.take(2), 1, "x")); assertNull(regleSurCache(emptyList(), 1, null))
+    }
+}

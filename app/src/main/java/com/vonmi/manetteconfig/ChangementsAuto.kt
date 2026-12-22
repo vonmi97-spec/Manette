@@ -1215,7 +1215,7 @@ internal fun MainActivity.appliquerVoulues() {
             if (miroirFondActif() != null && !estPrioritaire(d.raison)) { fileAuto.remettreDevant(d); demandesApresTir++; return }
             // 3.587 : sur le cache d'une gâchette, les réglages s'écrivent sur le profil joué sans revenir ; seul un vrai geste y met fin
             if (cacheGachetteActif() == null) retourMiroirActif("changement pendant le coup")   // 3.526
-            else if (gesteCoupeCacheG(d.raison)) { StatsCacheG.coupes++; retourMiroirActif("gâchette : geste du stick") }
+            else if (gesteCoupeCacheG(d.raison) && !(d.stick && cachePorteDeja(d.side, d.id))) { StatsCacheG.coupes++; retourMiroirActif("gâchette : geste du stick") }
         }   // toute écriture se fait sur le profil joué
         val directAvant = d.stick && d.side == 1 && stickDroitDirect != null
         if (d.stick && d.side == 1) stickDroitDirect = null

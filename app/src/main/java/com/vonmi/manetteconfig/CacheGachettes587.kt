@@ -18,7 +18,7 @@ internal val MiroirL2 = EtatMiroir("l2", "miroirSauve4")
 internal val MiroirR2 = EtatMiroir("r2", "miroirSauve5")
 private val cachesG = listOf(MiroirL2, MiroirR2)
 
-internal object StatsCacheG { var retours = 0; var courts = 0; var coupes = 0; var ecritMs = 0L; val refus = LinkedHashMap<String, Int>() }
+internal object StatsCacheG { var retours = 0; var courts = 0; var coupes = 0; var gardes = 0; var ecritMs = 0L; val refus = LinkedHashMap<String, Int>() }
 
 internal fun cacheGachetteActif(): EtatMiroir? = cachesG.firstOrNull { it.actif }
 
@@ -58,6 +58,22 @@ internal fun MainActivity.construireCacheGachettes() {
     }
     lancerConstruction(m, src, signatureCacheG(m, src), blocs, figes)
     main.postDelayed({ construireMiroirFond() }, 6000L)   // l'autre gâchette ensuite
+}
+
+private fun MainActivity.signatureRegle(side: Int, id: String): String? =
+    regleStickDe(id, side)?.let { signatureStick(side, it.action, it.jeu?.id, it.reglage?.id) + (if (side == 1 && it.jeu != null) suffixeBord(id) else "") }
+
+/** Règle qu'un stick a sur le cache : celle de la gâchette tenue si elle en a une, sinon celle du profil joué (fonction pure, testée). */
+internal fun regleSurCache(regles: List<Triple<Boolean, Int, String>>, side: Int, joue: String?): String? = regles.firstOrNull { it.first && it.second == side }?.third ?: joue
+
+/** 3.607 : le cache où l'on joue porte déjà la courbe demandée : aucune raison de le quitter (ex. coup prévu avec L2, même courbe que le tir). */
+internal fun MainActivity.cachePorteDeja(side: Int, id: String): Boolean {
+    val m = cacheGachetteActif() ?: return false; val src = m.source ?: return false
+    val ici = regleSurCache(reglesCache(src, if (m === MiroirL2) 0 else 1), side, getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${src}_$side", null)) ?: return false
+    val a = signatureRegle(side, id) ?: return false
+    if (a != signatureRegle(side, ici)) return false
+    StatsCacheG.gardes++
+    return true
 }
 
 /** À l'appui : bascule sur le profil prêt. Faux = les réglages s'écrivent comme avant. */
@@ -106,7 +122,7 @@ internal fun MainActivity.texteCacheGachettes(): String {
     if (!cacheGachettesActive()) return "Cache L2 / R2 : coupé"
     if (!cacheGachettesJeu()) return "Cache L2 / R2 : pas utilisé dans ce jeu"
     val st = StatsCacheG
-    return "Cache L2 / R2 · L2 : ${MiroirL2.etat}, ${MiroirL2.bascules} bascules · R2 : ${MiroirR2.etat}, ${MiroirR2.bascules} bascules · ${st.courts} petits appuis, ${st.coupes} coupés par un geste" +
+    return "Cache L2 / R2 · L2 : ${MiroirL2.etat}, ${MiroirL2.bascules} bascules · R2 : ${MiroirR2.etat}, ${MiroirR2.bascules} bascules · ${st.courts} petits appuis, ${st.coupes} coupés par un geste, ${st.gardes} gestes déjà couverts par le cache" +
         (if (st.retours > 0) " · retour après écriture : ${st.ecritMs / st.retours} ms en moyenne (${st.retours} fois)" else "") +
         (if (st.refus.isEmpty()) "" else " · pas utilisé : " + st.refus.entries.joinToString(", ") { "${it.key} ${it.value} fois" })
 }
