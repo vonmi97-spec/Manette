@@ -1056,7 +1056,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 
 /** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
 internal fun MainActivity.demanderStick(side: Int, id: String, raison: String) {
-    if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id)) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
+    if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id) && regleSelonR2(id) == id) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
     if (!compterRegle(raison)) return
     fileAuto.ajouter(DemandeAuto(true, side, if (side == 1) regleSelonR2(id) else id, raison))   // 3.605
     appliquerVoulues()
@@ -1231,6 +1231,7 @@ internal fun MainActivity.appliquerVoulues() {
             // 3.455 : même courbe, même forme, même place que ce qui est déjà dans la manette (ex. deux tirs de 2K26) : rien n'est écrit, seul le nom change
             if (prefs.getString("sigStick_${pr}_${d.side}", null) == signatureStick(d.side, rg.action, rg.jeu?.id, rg.reglage?.id) + (if (d.side == 1 && rg.jeu != null) suffixeBord(d.id) else "")) {
                 prefs.edit().putString("valeurStick_${pr}_${d.side}", d.id).apply()
+                if (d.side == 1) bordActuel = coupPourBord(d.id)?.takeIf { pointsDeRegle(it) != null }   // 3.606 : le coup que porte la règle en place
                 dernierChangementStick = "${if (d.side == 0) "stick gauche" else "stick droit"} → ${rg.reglage?.nom ?: rg.action} à ${heure()} (${d.raison}, réglage identique : rien écrit)"
                 noterJournal(if (d.side == 0) "Stick gauche" else "Stick droit", d.raison, rg.reglage?.nom ?: rg.action, false)
                 continue

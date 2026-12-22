@@ -243,7 +243,9 @@ internal fun MainActivity.coupPourBord(valeur: String): String? {
 }
 
 /** Ajout à la signature du stick droit quand sa courbe porte le bord d'un coup (une même règle, avec ou sans bord, n'est pas la même écriture). */
-internal fun MainActivity.suffixeBord(valeur: String): String = (coupPourBord(valeur)?.let { "|bord:$it@${debutBord()}" } ?: "") + suffixeTir(valeur)
+/** 3.606 : le bord d'un coup qui a la même courbe que la règle ne change rien : il ne compte pas (fonction pure, testée). */
+internal fun bordUtile(valeur: String, coup: String?): String? = coup?.takeIf { !memeCourbeTir(valeur, it) }
+internal fun MainActivity.suffixeBord(valeur: String): String = (bordUtile(valeur, coupPourBord(valeur))?.let { "|bord:$it@${debutBord()}" } ?: "") + suffixeTir(valeur)
 /** 3.531 : timing du tir sur la règle « à fond » du stick droit. */
 internal fun MainActivity.suffixeTir(valeur: String): String = if (decalageTir() != 0 && valeur == getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_1", null)) "|tir:${decalageTir()}" else ""
 internal fun MainActivity.avecTimingTir(valeur: String, pts: List<Pair<Int, Int>>): List<Pair<Int, Int>> = if (suffixeTir(valeur).isEmpty()) pts else hautDecale(pts, decalageTir())

@@ -1067,3 +1067,13 @@ class Version605Test {
         } finally { Retardement.doux = false }
     }
 }
+
+class Version606Test {
+    @Test
+    fun unBordDeMemeCourbeNeComptePas() {
+        val r = "nba2k26:tir_suspension__ret"; val c = "nba2k26:tir_ultraprecis__ret"
+        assertNull(bordUtile(r, c)); assertNull(bordUtile(r, null))
+        assertEquals("nba2k26:nba_crossover", bordUtile(r, "nba2k26:nba_crossover")); assertEquals("fc24:geste_pivot", bordUtile("fc24:geste_roulette", "fc24:geste_pivot"))
+        try { for (d in listOf(false, true)) { Retardement.doux = d; val p = pointsPlaces(listOf(Curve.TIR_RETARDEMENT), 0); for (x in listOf(75, 80, 92)) assertEquals("même courbe : le bord ne change aucun point", p, bordDuCoup(p, p, x)) } } finally { Retardement.doux = false }
+    }
+}

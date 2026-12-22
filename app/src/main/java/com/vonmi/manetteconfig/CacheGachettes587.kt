@@ -27,7 +27,7 @@ internal fun MainActivity.cacheGachettesActive(): Boolean = getSharedPreferences
 internal fun jeuACacheGachettes(jeuPack: String): Boolean = jeuPack.substringBefore(".") in JEUX_CACHE_GACHETTES
 
 /** Vrai si le jeu en cours met L2 et R2 en cache (interrupteur allumé, pas de mode prudent). */
-internal fun MainActivity.cacheGachettesJeu(): Boolean = cacheGachettesActive() && miroirAutorise() && jeuAnticipation().let { jeuACacheGachettes(it) || (it.startsWith("nba2k26") && melangeTirs()) }   // 3.605 : NBA 2K26 avec les deux courbes
+internal fun MainActivity.cacheGachettesJeu(): Boolean = cacheGachettesActive() && miroirAutorise() && jeuAnticipation().let { jeuACacheGachettes(it) || (it.startsWith("nba2k26") && retardementActif()) }   // 3.606 : NBA 2K26 avec Retardement (une seule courbe pour tous les tirs : les caches vont à L2 et R2)
 
 /** Les réglages que cette gâchette tenue demande : (stick ou gâchette, côté, règle) (fonction pure, testée). */
 internal fun reglesTenueDe(lire: (String) -> String?, pr: Int, s: Int): List<Triple<Boolean, Int, String>> =
