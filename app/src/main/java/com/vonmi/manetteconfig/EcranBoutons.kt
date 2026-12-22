@@ -56,18 +56,17 @@ internal fun MainActivity.assignationsCard(): View {
     if (lue.isEmpty()) {
         v.add(body("Table pas encore lue : connecte la manette puis touche « Relire »."))
     } else {
-        v.add(body("Touche une ligne pour changer l'action de cette touche (une seule action). Pour deux touches ensemble, utilise la carte plus bas."))
+        v.add(body("Touche une ligne pour changer l'action de cette touche (une seule action par touche : la manette n'en accepte pas deux)."))
         for ((code, sortie) in lue) {
             val nom = inNames[code] ?: outNames[code] ?: physMap().entries.firstOrNull { it.value == code }?.let { "Palette ${it.key}" } ?: "Touche supplémentaire ${hex2(code)}"
             val actuel = actionTexte(code, sortie)
             v.add(button("$nom → $actuel") {
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
                 dialogue().setTitle("$nom envoie…")
-                    .setItems((sorties.map { it.first } + "➕ Deux touches ensemble…").toTypedArray()) { _, i ->
+                    .setItems(sorties.map { it.first }.toTypedArray()) { _, i ->
                         val cle = "palOrig_${pr}_$code"
                         val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
                         if (code !in stdCodes && !prefs.contains(cle) && sortie != null) prefs.edit().putInt(cle, sortie).apply()
-                        if (i >= sorties.size) { deuxTouches(code, sortie); return@setItems }
                         run {
                             prefs.edit().remove("comboOut_${pr}_$code").apply()
                             scuf.send(ScufProtocol.writeRemap(pr, code, sorties[i].second))
@@ -121,33 +120,6 @@ internal fun MainActivity.actionTexte(code: Int, sortie: Int?): String {
     val nomFusion = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("comboOut_${scufProfile}_$code", null)
     return ScufProtocol.clavier[code]?.let { if (nomFusion != null) "$nomFusion (combinaison)" else clavierTexte(it) }
         ?: sortie?.let { outName(it) } ?: "désactivée"
-}
-
-/** Choix de deux boutons de manette, puis envoi d'une seule entrée « deux touches » pour la touche [code]. */
-internal fun MainActivity.deuxTouches(code: Int, sortieAvant: Int?) {
-    val noms = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
-    val coches = BooleanArray(noms.size)
-    val dlg = dialogue().setTitle("Choisis deux touches")
-        .setMultiChoiceItems(noms.map { it.first }.toTypedArray(), coches) { d, i, on ->
-            coches[i] = on
-            if (coches.count { it } > 2) { coches[i] = false; (d as AlertDialog).listView.setItemChecked(i, false) }
-            (d as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = coches.count { c -> c } == 2
-        }
-        .setPositiveButton("Assigner") { _, _ ->
-            val choisis = noms.filterIndexed { k, _ -> coches[k] }
-            if (choisis.size != 2) return@setPositiveButton
-            val pr = scufProfile
-            if (!scuf.ready) { toast("Connecte d'abord la manette"); return@setPositiveButton }
-            val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
-            val cle = "palOrig_${pr}_$code"
-            if (!prefs.contains(cle) && sortieAvant != null) prefs.edit().putInt(cle, sortieAvant).apply()
-            prefs.edit().putString("comboOut_${pr}_$code", choisis[0].first + " + " + choisis[1].first).apply()
-            scuf.send(ScufProtocol.writeRemapBrut(pr, code, 2, choisis[0].second, choisis[1].second, 0, 0))
-            scuf.send(ScufProtocol.readRemap(pr))
-            verifierEcriture(code, null, clavier = true)
-        }
-        .setNegativeButton("Annuler", null).show()
-    dlg.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
 }
 
 internal fun MainActivity.physMap(): MutableMap<String, Int> {
@@ -306,11 +278,6 @@ internal fun MainActivity.chooseAction(slot: Slot, input: Int) {
         addGroup(name, codes, true)
     }
     addGroup("Autres codes", remaining, false)
-    list.addView(label("Deux touches en même temps"))
-    list.addView(button("➕ Choisir deux touches de manette…") {
-        dialog?.dismiss()
-        deuxTouches(input, current)
-    })
 
     dialog = dialogue().setTitle("${slot.label} — profil ${profile + 1}")
         .setView(ScrollView(this).apply { addView(list) })

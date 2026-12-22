@@ -981,13 +981,14 @@ class Version591Test {
     }
 }
 
-class Version592Test {
+class Version593Test {
     @Test
-    fun laConclusionDeDeuxTouchesEnUneEstHonnete() {
-        assertTrue(conclusionDouble(listOf(0, 0, 0)).startsWith("✔")); assertTrue(conclusionDouble(listOf(0, 0, 1)).startsWith("⚠"))
-        assertTrue(conclusionDouble(listOf(0, 3)).contains("clavier")); assertTrue(conclusionDouble(listOf(0, 4)).startsWith("Rien n'arrive"))
-        assertTrue(conclusionDouble(listOf(0, 1)).startsWith("Une seule")); assertTrue(conclusionDouble(listOf(0)).contains("pas terminé")); assertTrue(conclusionDouble(listOf(0, 0)).contains("pas terminé"))
-        for (e in ETAPES_DOUBLE) assertTrue(e.nom, e.bonne in e.choix.indices && e.bloque < e.choix.size && e.bonne != e.bloque)
-        val x = texteEssaiTouches(80L, listOf(30L), 0, emptyList(), listOf(0, 3), true, null, "Palette P1"); assertTrue(x.contains("Palette P1 = Croix + Triangle") && x.contains("clavier") && !x.contains("✔"))
+    fun laConclusionDesDeuxPalettesEstHonnete() {
+        assertTrue(conclusionPaire(listOf(0, 0, 0, 0)).startsWith("✔"))
+        assertTrue(conclusionPaire(listOf(0, 0, 1, 0)).startsWith("⚠")); assertTrue(conclusionPaire(listOf(0, 1, 0, 1)).startsWith("⚠"))
+        assertTrue(conclusionPaire(listOf(0, 3)).contains("ne changent pas")); assertTrue(conclusionPaire(listOf(0, 2, 0, 0)).startsWith("Une seule"))
+        assertTrue(conclusionPaire(listOf(0, 1, 0, 0)).contains("pas à chaque fois")); assertTrue(conclusionPaire(listOf(0, 0)).contains("pas terminé"))
+        for (e in ETAPES_PAIRE) assertTrue(e.nom, e.bonne in e.choix.indices && e.bloque < e.choix.size && e.bonne != e.bloque)
+        val x = texteEssaiTouches(80L, listOf(30L), 0, emptyList(), listOf(0, 0, 0, 0), true, null, "Palette P1 = Croix, Palette P2 = Triangle"); assertTrue(x.contains("Palette P1 = Croix") && x.contains("✔"))
     }
 }

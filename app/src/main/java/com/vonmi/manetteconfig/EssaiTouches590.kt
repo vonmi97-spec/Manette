@@ -27,25 +27,30 @@ internal val ETAPES_T = listOf(
         listOf("Aucun problème", "Des appuis se perdent", "Des appuis comptent double", "Ça continue après avoir tout relâché"), 0, 3)
 )
 
-/** 3.592 : une seule touche qui en fait deux (Croix + Triangle), seulement avec L2 tenue. */
-internal val ETAPES_DOUBLE = listOf(
-    EtapeT("sans L2", "Sans toucher L2 : appuie 3 fois sur la touche choisie.", listOf("Elle fait son action normale", "Autre chose"), 0),
-    EtapeT("deux touches en une", "Tiens L2. Appuie 3 fois sur la touche choisie, puis relâche L2.\nAttendu : Croix écrit la lettre sélectionnée et Triangle ajoute un espace (sur PC : les deux cases s'allument).",
-        listOf("Les deux touches partent ensemble", "Seulement Croix", "Seulement Triangle", "Une autre lettre s'écrit (touche de clavier)", "Rien ne se passe"), 0),
-    EtapeT("tenue, L2 relâchée", "Tiens L2, puis la touche choisie. En la gardant, relâche L2 et attends 1 seconde. Relâche tout. Fais-le 3 fois.",
+/** 3.593 : deux palettes voisines, pressées avec le même doigt, prennent chacune une action choisie tant que L2 est tenue. */
+internal val ETAPES_PAIRE = listOf(
+    EtapeT("sans L2", "Sans toucher L2 : presse les deux palettes ensemble, 3 fois.", listOf("Leurs actions normales", "Autre chose"), 0),
+    EtapeT("ensemble, L2 tenue", "Tiens L2. Presse les deux palettes ensemble avec le même doigt, 10 fois, puis relâche L2.",
+        listOf("Les deux actions partent à chaque fois", "Parfois une seule part", "Toujours une seule", "Les actions n'ont pas changé, ou rien"), 0),
+    EtapeT("palettes tenues, L2 appuyée", "Tiens les deux palettes. En les gardant, appuie sur L2 et attends 1 seconde. Relâche tout. Fais-le 3 fois.",
+        listOf("Rien ne reste appuyé", "Ça continue après avoir tout relâché", "Autre chose"), 0, 1),
+    EtapeT("palettes tenues, L2 relâchée", "Tiens L2, puis les deux palettes. En les gardant, relâche L2 et attends 1 seconde. Relâche tout. Fais-le 3 fois.",
         listOf("Rien ne reste appuyé", "Ça continue après avoir tout relâché", "Autre chose"), 0, 1)
 )
 
-/** Conclusion de « deux touches en une » (fonction pure, testée). */
-internal fun conclusionDouble(r: List<Int>): String = when {
-    r.size >= 2 && r[1] == 3 -> "La manette envoie une touche de clavier, pas deux boutons : une touche ne peut pas en faire deux de cette façon"
-    r.size >= 2 && r[1] == 4 -> "Rien n'arrive au jeu : une touche ne peut pas en faire deux de cette façon"
-    r.size >= 2 && r[1] != 0 -> "Une seule des deux touches part : une touche ne peut pas en faire deux de cette façon"
-    r.size < ETAPES_DOUBLE.size -> "Essai pas terminé : on ne sait pas encore si les deux touches partent"
-    r[2] == 1 -> "⚠ Les deux touches partent, mais elles peuvent rester enfoncées : à ne pas utiliser en jeu"
-    r[0] == 0 && r[2] == 0 -> "✔ Une touche peut en faire deux avec L2 tenue"
-    else -> "Les deux touches partent bien ensemble, mais un des gestes a donné un résultat inattendu"
+/** Conclusion des deux palettes (fonction pure, testée). */
+internal fun conclusionPaire(r: List<Int>): String = when {
+    r.size >= 2 && r[1] == 3 -> "Les palettes ne changent pas avec L2 : cette solution ne marche pas"
+    r.size < ETAPES_PAIRE.size -> "Essai pas terminé : pas de conclusion"
+    r[2] == 1 || r[3] == 1 -> "⚠ Une touche peut rester enfoncée : à ne pas utiliser en jeu"
+    r[1] == 2 -> "Une seule des deux actions part : cette solution ne marche pas avec ces palettes"
+    r.all { it == 0 } -> "✔ Les deux palettes font bien les deux actions ensemble avec L2 tenue"
+    r[1] == 1 -> "Les deux actions partent, mais pas à chaque fois : question de doigt ou de palettes, essaie deux palettes plus proches"
+    else -> "Les deux actions partent, mais un des gestes a donné un résultat inattendu"
 }
+
+/** Deux palettes et leurs actions pendant L2 : (touche, action). */
+internal class PaireT(val nom: String, val ecritures: List<Pair<Int, Int>>)
 
 /** Conclusion (fonction pure, testée). */
 internal fun conclusionTouches(reponses: List<Int>): String = when {
@@ -57,15 +62,15 @@ internal fun conclusionTouches(reponses: List<Int>): String = when {
     else -> "La touche change bien avec L2, mais le changement a un défaut quand elle est enfoncée : utilisable seulement pour des touches appuyées après L2"
 }
 
-internal fun texteEssaiTouches(ecriture: Long?, bascules: List<Long>, rates: Int, enL2: List<Long>, reponses: List<Int>, remis: Boolean?, arret: String?, double: String? = null): String {
-    val etapes = if (double != null) ETAPES_DOUBLE else ETAPES_T
+internal fun texteEssaiTouches(ecriture: Long?, bascules: List<Long>, rates: Int, enL2: List<Long>, reponses: List<Int>, remis: Boolean?, arret: String?, paire: String? = null): String {
+    val etapes = if (paire != null) ETAPES_PAIRE else ETAPES_T
     val l = ArrayList<String>()
     if (arret != null) l.add("arrêté : $arret")
-    ecriture?.let { l.add(if (double != null) "$double = Croix + Triangle : accepté par la manette et relu en $it ms" else "2 touches échangées et relues en $it ms") }
+    ecriture?.let { l.add(if (paire != null) "$paire : écrit et relu en $it ms" else "2 touches échangées et relues en $it ms") }
     mediane(bascules)?.let { l.add("changement vers un profil aux touches différentes : $it ms (au pire ${bascules.max()} ms), ${bascules.size} réussis sur ${bascules.size + rates}") }
     mediane(enL2)?.let { l.add("avec L2 : $it ms (au pire ${enL2.max()} ms), ${enL2.size} changements") }
     for ((i, r) in reponses.withIndex()) l.add("${etapes[i].nom} : ${etapes[i].choix[r]}")
-    l.add(if (double != null) conclusionDouble(reponses) else conclusionTouches(reponses))
+    l.add(if (paire != null) conclusionPaire(reponses) else conclusionTouches(reponses))
     l.add(when (remis) { true -> "touches remises comme avant et vérifiées"; false -> "⚠ touches pas remises : écran Boutons, copie celles de ton profil sur les autres"; null -> "⚠ touches pas relues : elles seront remises à la prochaine connexion" })
     return l.joinToString("\n")
 }
@@ -115,20 +120,30 @@ internal fun MainActivity.remettreTouchesEssai(essai: Int = 0, suite: (Boolean) 
     }, 500L)
 }
 
-/** 3.592 : choix de la touche qui en fera deux : une palette ou touche supplémentaire qui a déjà une action (pour pouvoir la remettre). */
-internal fun MainActivity.choisirToucheDouble() {
+/** Choix des deux palettes (parmi celles qui ont déjà une action, pour pouvoir la remettre), puis de l'action de chacune pendant L2. */
+internal fun MainActivity.choisirPaire() {
     if (EssaiTouches.actif) { EssaiTouches.arreter?.invoke(); return }
     val t = entreesBoutons(Miroir.remapLu[scufProfile])
     if (t == null) { toast("Boutons pas encore lus : attends 15 s après la connexion"); lireBoutonsDesProfils(); return }
     val phys = physMap()
-    val l = t.filter { it.entree >= 0x11 && it.etat == 1 }.map { e -> e.entree to ((phys.entries.firstOrNull { it.value == e.entree }?.let { "Palette ${it.key}" } ?: inName(e.entree)) + " (fait ${outName(e.sortie!!)})") }
-    if (l.isEmpty()) { toast("Aucune palette n'a d'action sur ce profil"); return }
-    dialogue().setTitle("Quelle touche fera Croix + Triangle avec L2 ?").setItems(l.map { it.second }.toTypedArray()) { _, i ->
-        lancerEssaiTouches(l[i].first, l[i].second.substringBefore(" (fait")); rebuildKeepScroll()
-    }.setNegativeButton("Annuler", null).show()
+    val palettes = t.filter { it.entree >= 0x11 && it.etat == 1 }.map { e -> Triple(e.entree, phys.entries.firstOrNull { it.value == e.entree }?.let { "Palette ${it.key}" } ?: inName(e.entree), e.sortie!!) }
+    val actions = BOUTONS_STANDARD.filter { it != "L2" }.mapNotNull { n -> stdCode(n)?.let { n to it } }
+    if (palettes.size < 2 || actions.size < 2) { toast("Il faut au moins deux palettes avec une action et deux touches nommées (écran Boutons)"); return }
+    fun demanderPalette(titre: String, sauf: Int?, suite: (Triple<Int, String, Int>) -> Unit) {
+        val l = palettes.filter { it.first != sauf }
+        dialogue().setTitle(titre).setItems(l.map { "${it.second} (fait ${outName(it.third)})" }.toTypedArray()) { _, i -> suite(l[i]) }.setNegativeButton("Annuler", null).show()
+    }
+    fun demanderAction(titre: String, sauf: Int?, suite: (Pair<String, Int>) -> Unit) {
+        val l = actions.filter { it.second != sauf }
+        dialogue().setTitle(titre).setItems(l.map { it.first }.toTypedArray()) { _, i -> suite(l[i]) }.setNegativeButton("Annuler", null).show()
+    }
+    demanderPalette("Première palette", null) { p1 -> demanderAction("${p1.second} avec L2 tenue", null) { a1 ->
+        demanderPalette("Seconde palette, juste à côté", p1.first) { p2 -> demanderAction("${p2.second} avec L2 tenue", a1.second) { a2 ->
+            lancerEssaiTouches(PaireT("${p1.second} = ${a1.first}, ${p2.second} = ${a2.first}", listOf(p1.first to a1.second, p2.first to a2.second))); rebuildKeepScroll()
+        } } } }
 }
 
-internal fun MainActivity.lancerEssaiTouches(double: Int? = null, nomDouble: String? = null) {
+internal fun MainActivity.lancerEssaiTouches(paire: PaireT? = null) {
     if (EssaiTouches.actif) { EssaiTouches.arreter?.invoke(); return }
     if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     if (bancActif || prechauffeEnCours || jeuTousEnCours || miroirActif() || miroirEnConstruction()) { toast("L'appli prépare les profils : réessaie dans quelques secondes"); return }
@@ -137,12 +152,14 @@ internal fun MainActivity.lancerEssaiTouches(double: Int? = null, nomDouble: Str
     // 3.591 : un essai précédent a été coupé : ses touches sont réparées et vérifiées d'abord
     if (getSharedPreferences("etat", Context.MODE_PRIVATE).contains(CLE_REMISE_T)) {
         toast("Réparation des touches de l'essai précédent…")
-        remettreTouchesEssai { ok -> if (ok) lancerEssaiTouches(double, nomDouble) else toast("Touches pas encore réparées : réessaie dans quelques secondes") }
+        remettreTouchesEssai { ok -> if (ok) lancerEssaiTouches(paire) else toast("Touches pas encore réparées : réessaie dans quelques secondes") }
         return
     }
-    val carre = double ?: stdCode("Carré"); val croix = stdCode("Croix"); val triangle = stdCode("Triangle")
-    if (carre == null || triangle == null || (double != null && croix == null)) { toast("Croix, Carré ou Triangle inconnus de l'appli : nomme-les dans l'écran Boutons"); return }
-    val etapes = if (double != null) ETAPES_DOUBLE else ETAPES_T
+    val carre = stdCode("Carré"); val triangle = stdCode("Triangle")
+    if (paire == null && (carre == null || triangle == null)) { toast("Carré ou Triangle inconnus de l'appli : nomme-les dans l'écran Boutons"); return }
+    val etapes = if (paire != null) ETAPES_PAIRE else ETAPES_T
+    /** Touches à changer sur le profil libre ; sans paire choisie, Carré et Triangle échangent leurs sorties. */
+    var ecritures: List<Pair<Int, Int>> = paire?.ecritures ?: emptyList()
     val pr = scufProfile; var slot = -1
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val origine = ArrayList<Pair<Int, Int>>()
@@ -163,7 +180,7 @@ internal fun MainActivity.lancerEssaiTouches(double: Int? = null, nomDouble: Str
         bancAttente = null; EssaiGachettes.observateur = null
         EssaiTouches.actif = false; EssaiTouches.etape = -1; EssaiTouches.repondre = null; EssaiTouches.arreter = null; EssaiTouches.etat = ""
         if (remis == true) prefs.edit().remove(CLE_REMISE_T).apply()
-        val t = "Essai des touches en cache du ${heure()}\n" + texteEssaiTouches(ecriture, bascules, rates, enL2, reponses, remis, arret, if (double != null) (nomDouble ?: "Touche") else null)
+        val t = "Essai des touches en cache du ${heure()}\n" + texteEssaiTouches(ecriture, bascules, rates, enL2, reponses, remis, arret, paire?.nom)
         prefs.edit().putString("essaiTouchesTexte", t).apply()
         noterJournal("Profils", "essai des touches en cache", t.replace("\n", " · "), false)
         main.postDelayed({ testProfilsActif = false; bancActif = false; appliquerVoulues(); setStreams(modeFor(currentTab)); toast("Essai des touches terminé"); rebuildKeepScroll(); planifierMiroir(2000L) }, 700L)
@@ -212,22 +229,10 @@ internal fun MainActivity.lancerEssaiTouches(double: Int? = null, nomDouble: Str
     fun echanger() {
         prefs.edit().putString(CLE_REMISE_T, "$slot|$pr|" + origine.joinToString(",") { "${it.first}:${it.second}" }).commit()
         ecrit = true; val t0 = SystemClock.uptimeMillis()
-        if (double != null) {
-            // même format que « Deux touches ensemble » de l'écran Boutons (relevé dans l'appli SCUF pour le clavier)
-            scuf.send(ScufProtocol.writeRemapBrut(slot, carre, 2, croix!!, triangle, 0, 0))
-            demander(ScufProtocol.READ_REMAP, ScufProtocol.readRemap(slot)) { pl ->
-                if (fini) return@demander
-                val e = entreesBoutons(pl)?.firstOrNull { it.entree == carre }
-                noterJournal("Boutons", "essai : une touche qui en fait deux", "table du profil ${slot + 1} : ${pl?.let { ScufProtocol.hex(it) } ?: "pas lue"}", false)
-                if (e?.etat != 2) terminer("la manette n'a pas gardé les deux touches")
-                else { ecriture = SystemClock.uptimeMillis() - t0; basculer(0) }
-            }
-            return
-        }
-        scuf.send(ScufProtocol.writeRemap(slot, carre, origine[1].second)); scuf.send(ScufProtocol.writeRemap(slot, triangle, origine[0].second))
+        for ((e, a) in ecritures) scuf.send(ScufProtocol.writeRemap(slot, e, a))
         touches(slot) { t ->
             if (fini) return@touches
-            if (t == null || t[carre] != origine[1].second || t[triangle] != origine[0].second) terminer("les touches n'ont pas pu être échangées")
+            if (t == null || ecritures.any { (e, a) -> t[e] != a }) terminer("les touches n'ont pas pu être changées")
             else { ecriture = SystemClock.uptimeMillis() - t0; basculer(0) }
         }
     }
@@ -236,7 +241,7 @@ internal fun MainActivity.lancerEssaiTouches(double: Int? = null, nomDouble: Str
     scuf.garderLienRapide(600_000L)
     EssaiTouches.actif = true; EssaiTouches.etapes = etapes; EssaiTouches.etat = "Préparation… ne touche pas la manette"
     EssaiTouches.arreter = { terminer("arrêté à la main") }
-    EssaiTouches.repondre = { r -> if (!fini && EssaiTouches.etape == reponses.size) { reponses.add(r); if (reponses.size >= etapes.size || (double != null && reponses.size == 2 && r != 0)) terminer(null) else montrer(reponses.size) } }
+    EssaiTouches.repondre = { r -> if (!fini && EssaiTouches.etape == reponses.size) { reponses.add(r); if (reponses.size >= etapes.size || (paire != null && reponses.size == 2 && r == 3)) terminer(null) else montrer(reponses.size) } }
     EssaiGachettes.observateur = { observer(it) }   // aucun changement automatique pendant l'essai
     setStreams(3)
     // 3.591 : seulement sur un profil libre qui a exactement les touches du profil joué
@@ -247,13 +252,9 @@ internal fun MainActivity.lancerEssaiTouches(double: Int? = null, nomDouble: Str
         slot = (0..2).firstOrNull { it != pr && assignationsIdentiques(tables[pr], tables[it]) } ?: -1
         if (slot < 0) { terminer("aucun autre profil n'a les mêmes touches que le profil ${pr + 1} : écran Boutons, copie-les, puis recommence"); return }
         val t = entreesBoutons(tables[slot])?.filter { it.etat == 1 }?.associate { it.entree to it.sortie }
-        val c = t?.get(carre); val g = t?.get(triangle)
-        if (double != null) {
-            if (c == null) { terminer("${nomDouble ?: "cette touche"} n'a pas d'action sur le profil ${slot + 1}"); return }
-            origine.add(carre to c); echanger(); return
-        }
-        if (c == null || g == null || c == g) { terminer("Carré ou Triangle absents de la table du profil ${slot + 1}"); return }
-        origine.add(carre to c); origine.add(triangle to g)
+        val entrees = paire?.ecritures?.map { it.first } ?: listOf(carre!!, triangle!!)
+        for (e in entrees) { val o = t?.get(e); if (o == null) { terminer("une des touches n'a pas d'action sur le profil ${slot + 1}"); return }; origine.add(e to o) }
+        if (paire == null) ecritures = listOf(origine[0].first to origine[1].second, origine[1].first to origine[0].second)
         echanger()
     }
     lireTables(0)
@@ -269,8 +270,8 @@ internal fun MainActivity.essaiTouchesVues(): List<View> {
     } else if (EssaiTouches.actif) v.add(body(EssaiTouches.etat))
     v.add(bouton(if (EssaiTouches.actif) "Arrêter l'essai des touches" else "🔘 Tester les touches en cache") { lancerEssaiTouches(); rebuildKeepScroll() })
     if (!EssaiTouches.actif) {
-        v.add(body("Une touche qui en fait deux : une palette fait Croix + Triangle tant que tu tiens L2. La manette n'a peut-être qu'un format clavier pour ça : l'essai le dira."))
-        v.add(bouton("🔗 Tester une touche qui en fait deux") { choisirToucheDouble(); rebuildKeepScroll() })
+        v.add(body("Deux palettes voisines : tant que tu tiens L2, chacune prend l'action que tu choisis, et tu les presses avec le même doigt. Sur le clavier de la PS5, Croix et Triangle sont faciles à voir : une lettre et un espace."))
+        v.add(bouton("🖐️ Tester deux palettes ensemble") { choisirPaire(); rebuildKeepScroll() })
     }
     if (!EssaiTouches.actif) getSharedPreferences("etat", Context.MODE_PRIVATE).getString("essaiTouchesTexte", null)?.let { v.add(body(it)) }
     return v
