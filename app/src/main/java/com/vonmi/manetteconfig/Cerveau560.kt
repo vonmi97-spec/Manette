@@ -188,5 +188,5 @@ internal fun MainActivity.texteCerveau(): String {
         else "en observation dans ce pack (${o[0]} gestes appris sur $CERVEAU_MIN_GESTES, ${o[1]} tirs qu'elle aurait reconnus tôt, ${o[2]} erreurs ; elle prend la main à moins de $CERVEAU_ERREURS_MAX_PCT % d'erreurs)"
     return "IA réunie (niveau 19) : $etat · direction juste pour ${c.directionsJustes} tirs sur ${c.directionsVues} · " +
         "${c.bascules} bascules dès la décision (${c.basculesJustes} gardées pour le tir, ${c.retoursIA} retours) · ${c.appris} gestes appris sur le téléphone cette session" +
-        "\nDécisions dès $CERVEAU_TOT_MS ms : ${c.decisionsTot} · petits gestes pris pour des tirs : ${TirTot.petits}\n" + TempsBascule.texte()
+        "\nDécisions dès $CERVEAU_TOT_MS ms : ${c.decisionsTot} · petits gestes pris pour des tirs : ${TirTot.petits}\n" + TempsBascule.texte() + "\n" + texteCoupIA()
 }

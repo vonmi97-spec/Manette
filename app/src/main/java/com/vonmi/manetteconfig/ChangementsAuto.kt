@@ -462,6 +462,8 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     if (passe40[st] == 0L && a >= seuilAnticipation()) passe40[st] = maintenant   // 3.494 : temps mesuré jusqu'au seuil réel
     if (anticipe[st]) {
         if (a > anticipeMax[st] + 0.01f) { anticipeMax[st] = a; anticipeCroit[st] = maintenant }
+        // 3.595 : l'IA a reconnu un tir : le coup annoncé s'arrête tout de suite, le tir n'attend plus
+        if (st == 1 && tirTotDecide() && fusionCoupActive()) { CoupIA.coupesParTir++; anticipe[st] = false; noterBilan(false); annulerAnticipation(st, "coup anticipé annulé : l'IA a reconnu un tir"); return }
         // Le stick reste loin du centre : c'était un mouvement de caméra, pas un coup rapide
         if (maintenant - anticipeA[st] > coupGesteMs()) { anticipe[st] = false; noterBilan(false); annulerAnticipation(st, "coup anticipé annulé : simple mouvement") }
         // 3.502 : le stick s'arrête avant le seuil du coup rapide (hors rotation) : annulé tout de suite
@@ -507,7 +509,9 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
     val dirA = diagA.takeIf { it >= 4 } ?: secteurA
     val parVitesse = !departRapide(a, departRepos[st], maintenant, seuilDirection(dirA), delaiAnticipation())
     if (parVitesse && !(reglageAppris("antVif", 6) && dansDelai && departParVitesse(a, vitesse, seuilDirection(dirA), delaiAnticipation(), facteurVif))) return
-    if (dirA >= 0 && (directionEvitee(dirA, ctxA) || directionEviteePartout(dirA))) return   // 3.523 : aussi toutes situations confondues
+    // 3.595 : l'IA confirme ou refuse l'annonce ; quand elle décide, elle connaît déjà la direction et L2 : les directions écartées ne comptent plus
+    if (st == 1 && coupIARetient()) return
+    if (!(st == 1 && TirTot.enGeste && coupIADecide()) && dirA >= 0 && (directionEvitee(dirA, ctxA) || directionEviteePartout(dirA))) return   // 3.523 : aussi toutes situations confondues
     val secteurAvant = coupSecteur[st]; val diagAvant = coupDiagonale[st]
     coupSecteur[st] = secteurA; coupDiagonale[st] = diagA
     // 3.501 : un second coup qui part dans l'écart du double coup est anticipé comme double coup

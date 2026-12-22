@@ -90,10 +90,11 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
     val now = System.currentTimeMillis(); val a = kotlin.math.hypot(rxv, ryv); val T = TirTot
     if (!T.enGeste) {
         if (a > 0.2f && tirTotActif()) {
-            T.traits = null; T.traits64 = null; T.evalue64 = false; T.enGeste = true; T.evalue = false; T.decide = false; T.n = 0; T.hautDebut = 0L; T.hautFin = 0L; Cerveau.direction = -1; Cerveau.secteurSommet = -1 } else return
+            T.traits = null; T.traits64 = null; T.evalue64 = false; T.enGeste = true; T.evalue = false; T.decide = false; T.n = 0; T.hautDebut = 0L; T.hautFin = 0L; Cerveau.direction = -1; Cerveau.secteurSommet = -1; coupIADebut() } else return
     }
     if (T.n < T.t.size) { val i = T.n++; T.t[i] = now; T.rx[i] = rxv; T.ry[i] = ryv; T.lx[i] = lxv; T.ly[i] = lyv; T.l2[i] = l2v; T.r2[i] = r2v }
     if (a >= 0.95f) { if (T.hautDebut == 0L) { T.hautDebut = now; Cerveau.secteurSommet = secteurStick(rxv, ryv) } } else if (T.hautDebut != 0L && T.hautFin == 0L) T.hautFin = now
+    coupIAObserver(now)   // 3.595
     // 3.570 : premier temps à 64 ms, seulement si l'IA est très sûre
     if (!T.evalue64 && now - T.t[0] >= CERVEAU_TOT_MS && cerveauActif() && jeuAnticipation() == PACK_TIR_TOT) {
         T.evalue64 = true; T.evalues++; T.modeActif = reseauActif()
@@ -126,6 +127,7 @@ internal fun MainActivity.tirTotObserver(lxv: Float, lyv: Float, rxv: Float, ryv
         val tirFin = T.hautDebut != 0L && ((if (T.hautFin != 0L) T.hautFin else now) - T.hautDebut) >= SOMMET_TIR_MS
         val classe = if (tirFin && Cerveau.secteurSommet in 0..3) 1 + Cerveau.secteurSommet else 0
         cerveauFinGeste(classe)   // 3.560
+        coupIAFin(T.hautDebut != 0L && !tirFin && now - T.t[0] < tempoCoup(0).toLong())   // 3.595
         if (T.hautDebut != 0L || Cerveau.prevuTir) cerveauObservation(tirFin, T.hautDebut != 0L && ((if (T.hautFin != 0L) T.hautFin else now) - T.hautDebut) < delaiFond())   // 3.562
         if (T.hautDebut != 0L) {
             val tir = tirFin

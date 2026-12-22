@@ -1009,3 +1009,21 @@ class Version594Test {
         val s = ByteArray(18); s[0] = 8; assertFalse(manetteBougee(s)); s[3] = 0x7F; assertTrue(manetteBougee(s)); assertFalse(manetteBougee(byteArrayOf(8, 0)))
     }
 }
+
+class Version595Test {
+    @Test
+    fun lIADuCoupDonneLesMemesProbabilitesQueLAnalyse() {
+        val a = floatArrayOf(0.3107f, 0.5808f, 0.9707f, 0.2404f, 0.8845f, 0.4666f, 0f, 0.8842f, 1f, 1f, 1f); val b = floatArrayOf(0.2617f, 0.396f, 0.942f, 0.3355f, 0.7749f, 0.6321f, 0f, 0.0157f, 1f, 0f, 1f)
+        assertEquals(0.7863f, probaTirTot(a, POIDS_COUP_IA), 0.002f); assertEquals(0.7281f, probaTirTot(b, POIDS_COUP_IA), 0.002f)
+        assertTrue("L2 tenue : presque jamais un coup", probaTirTot(a.copyOf().also { it[6] = 1f }, POIDS_COUP_IA) < COUP_IA_SEUIL)
+        val x = traits32(FloatArray(17) { it.toFloat() }); assertEquals(POIDS_COUP_IA.size, x.size); assertEquals(listOf(0f, 1f, 8f, 16f), listOf(x[0], x[1], x[2], x[10]))
+    }
+
+    @Test
+    fun lIANePrendLaMainQueSiElleFaitMieux() {
+        assertFalse(BilanCoupIA().meilleure()); assertFalse(BilanCoupIA(60, 30, 39, 39).meilleure())
+        assertTrue(BilanCoupIA(100, 50, 40, 30).meilleure()); assertFalse(BilanCoupIA(100, 50, 40, 22).meilleure())
+        val b = BilanCoupIA(); b.noter(true, true); b.noter(false, false); b.noter(false, true); assertEquals("3,1,2,1", b.texte())
+        assertEquals("3,1,2,1", lireBilanCoupIA("3,1,2,1").texte()); assertEquals("0,0,0,0", lireBilanCoupIA("x").texte())
+    }
+}

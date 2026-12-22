@@ -32,6 +32,7 @@ internal fun MainActivity.buildIA() {
     content.addView(card(
         title("🧠 IA"),
         option("IA réunie : reconnaît le tir et sa direction dès le début du geste", "cerveau"),
+        option("L'IA décide aussi des coups rapides anticipés", "coupParIA"),
         option("Mode actif : décide plus souvent (coupé : plus prudent)", "tirTotActif"),
         option("IA figée : écrit le réglage appris dans la manette après 2 min sans jouer", "iaFigee"),
         bouton("🧊 Figer l'IA dans la manette maintenant") {
