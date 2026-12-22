@@ -102,9 +102,7 @@ class ReglesPlusTest {
 
     @Test
     fun lEsquiveParfaiteEstAuStickDroitSeulement() {
-        assertEquals("esquivesd", TECHNIQUES_COUP_PACK[Triple("dav", 1, "esquive")])
-        assertEquals(List(4) { "esquivesd" }, TECHNIQUES_COUP_DIRECTION_PACK.getValue(Triple("dav", 1, "esquive")).take(4))
-        assertTrue(reglagesSticksTechniquesPacks().any { it.jeu == "dav" && it.side == 1 && it.id == "tq_esquivesd__esquive" })
+        assertTrue(reglagesSticksTechniquesPacks().any { it.jeu == "dav" && it.side == 1 && it.id == "tq_esquivesd__complet" })
         for (k in TECHNIQUES_COUP_PACK.keys + TECHNIQUES_COUP_DIRECTION_PACK.keys) assertEquals("stick droit seulement", 1, k.second)
     }
 
@@ -162,7 +160,7 @@ class ReglesPlusTest {
         for ((jeu, pack) in packs) techniqueDefaut(jeu, 0, pack)?.let { assertTrue("$jeu $pack : $it", !estEsquive(it)) }
         for ((k, v) in TECHNIQUES_AUTO_STICK) if (k.second == 0) for (t in v) assertTrue("${k.first} $t", !estEsquive(sansEsquiveGauche(k.first, t)))
         for ((k, v) in TECHNIQUES_AUTO_STICK_PACK) if (k.second == 0) for (t in v) assertTrue("$k $t", !estEsquive(sansEsquiveGauche(k.first, t)))
-        assertEquals("tq_combat", techniqueDefaut("dav", 0, "voleur"))
+        assertEquals("tq_combat", techniqueDefaut("dav", 0, "complet"))
         assertTrue(estEsquive("tq_esquivesd"))
     }
 

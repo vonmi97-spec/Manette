@@ -1470,79 +1470,27 @@ internal fun techniqueVisible(jeuId: String, rid: String, packEnCours: String?):
 /** Pack spécial : technique de base propre au pack (passe avant TECHNIQUE_DEFAUT), clé (jeu, élément, pack). */
 internal val TECHNIQUE_DEFAUT_PACK: Map<Triple<String, Int, String>, String> = mapOf(
     // FC 24 (3.505) : stick droit de base du Milieu (courses directionnelles) et du Défenseur (changement de joueur)
-    Triple("cp2077", 0, "piratage") to "tq_furtif", Triple("cp2077", 1, "piratage") to "tq_scan",
-    Triple("dav", 0, "voleur") to "tq_esquive", Triple("dav", 1, "voleur") to "tq_duel", Triple("dav", 3, "voleur") to "tq_hanche",
-    Triple("got", 1, "pierre") to "tq_pierre",
-    Triple("got", 1, "eau") to "tq_eau",
-    Triple("got", 1, "vent") to "tq_vent",
-    Triple("got", 1, "lune") to "tq_lune",
-    Triple("got", 1, "fantome") to "tq_fantome",
     // Packs par usage (3.433) : technique de base de chaque pack
     Triple("f1", 0, "pluie") to "tq_pluie",
     Triple("f1", 2, "pluie") to "tq_frein_pluie",
     Triple("f1", 3, "pluie") to "tq_accel_pluie",
     Triple("f1", 0, "attaque") to "tq_trail",
-    Triple("cp2077", 1, "fusillade") to "tq_pistolet",
-    Triple("cp2077", 0, "conduite") to "tq_voiture",
-    Triple("cp2077", 1, "conduite") to "tq_camconduite",
-    Triple("cp2077", 2, "conduite") to "tq_frein",
-    Triple("cp2077", 3, "conduite") to "tq_accel",
-    Triple("dav", 3, "guerrier") to "tq_visertirer", Triple("dav", 3, "mage") to "tq_tircharge",
-    Triple("dav", 1, "mage") to "tq_visee",
-    Triple("w3", 1, "signes") to "tq_cible",
-    Triple("w3", 0, "cheval") to "tq_ablette",
-    Triple("w3", 1, "cheval") to "tq_camcheval",
-    Triple("w3", 2, "cheval") to "tq_sens",
-    Triple("swo", 1, "blaster") to "tq_blaster",
-    Triple("swo", 0, "infiltration") to "tq_furtif",
-    Triple("swo", 1, "infiltration") to "tq_blaster",
-    Triple("swo", 0, "speeder") to "tq_speeder",
-    Triple("swo", 1, "speeder") to "tq_camspeeder",
-    Triple("swo", 2, "speeder") to "tq_freinspeeder",
-    Triple("swo", 3, "speeder") to "tq_accelspeeder",
-    Triple("horizon", 1, "archer") to "tq_arc",
-    Triple("horizon", 3, "melee") to "tq_lourde",
-    Triple("horizon", 0, "exploration") to "tq_escalade",
-    Triple("horizon", 1, "exploration") to "tq_focus",
-    Triple("kcd2", 1, "archer") to "tq_arc",
-    Triple("kcd2", 2, "archer") to "tq_bander",
-    Triple("kcd2", 3, "archer") to "tq_decocher",
-    Triple("kcd2", 0, "infiltration") to "tq_furtif",
-    Triple("kcd2", 1, "infiltration") to "tq_camera"
 )
 
 /** Pack spécial : techniques de ses menus de changement automatique (même ordre que TECHNIQUES_AUTO_STICK). */
 internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
-    Triple("cp2077", 0, "piratage") to "furtif furtif dash furtif glissade furtif furtif sprint dash".split(" "),
-    Triple("cp2077", 1, "piratage") to "scan scan pistolet scan sniper scan scan melee pistolet".split(" "),
-    Triple("dav", 0, "voleur") to "esquive esquive combat esquive pasvoile esquive esquive esquiveparfaite pasvoile".split(" "),
-    Triple("dav", 1, "voleur") to "roue duel arcvoleur duel arcvoleur duel duel cible duel".split(" "),
-    Triple("got", 1, "pierre") to "arc pierre pierre pierre arclong pierre duel pierre pierre".split(" "),
-    Triple("got", 1, "eau") to "arc eau eau eau arclong eau duel eau eau".split(" "),
-    Triple("got", 1, "vent") to "arc vent vent vent arclong vent duel vent vent".split(" "),
-    Triple("got", 1, "lune") to "arc lune lune lune arclong lune duel lune lune".split(" "),
-    Triple("got", 1, "fantome") to "arc fantome fantome fantome arclong fantome duel fantome fantome".split(" "),
+    // 3.584 : pack unique « Tout en un » : R2 seule = véhicule ou monture là où le jeu en a, L2 = visée ou infiltration ; les techniques des anciens packs y sont toutes
+    Triple("cp2077", 0, "complet") to "furtif sprint voiture sprint glissade sprint sprint glissade dash".split(" "),
+    Triple("cp2077", 1, "complet") to "pistolet melee camconduite melee sniper melee scan melee pistolet".split(" "),
+    Triple("swo", 0, "complet") to "furtif sprint speeder sprint roulade sprint sprint sprint roulade".split(" "),
+    Triple("swo", 1, "complet") to "blaster hanche camspeeder hanche adrenaline hanche blaster hanche hanche".split(" "),
+    Triple("w3", 0, "complet") to "tourner tourner ablette tourner roulade tourner tourner sprint esquive".split(" "),
+    Triple("horizon", 0, "complet") to "herbes sprint esquive sprint planeur sprint escalade monture esquive".split(" "),
+    Triple("horizon", 1, "complet") to "arc melee melee melee concentration melee focus melee outils".split(" "),
+    Triple("kcd2", 0, "complet") to "furtif deplacement deplacement deplacement esquive deplacement crochetage sprint esquive".split(" "),
     // Packs par usage (3.433)
     Triple("f1", 0, "pluie") to "pluie pluie pluie pluie pluie pluie pluie contre pluie".split(" "),
     Triple("f1", 0, "attaque") to "trail rapide chicane rapide depasse vibreurs rapide epingle chicane".split(" "),
-    Triple("cp2077", 1, "fusillade") to "pistolet pistolet sniper pistolet sniper pistolet pistolet melee pistolet".split(" "),
-    Triple("cp2077", 0, "conduite") to "voiture voiture voiture voiture voiture voiture voiture voiture voiture".split(" "),
-    Triple("cp2077", 1, "conduite") to "camconduite camconduite camconduite camconduite camconduite camconduite camconduite camconduite camconduite".split(" "),
-    Triple("dav", 1, "guerrier") to "roue camera camera camera cible camera camera cible cible".split(" "),
-    Triple("dav", 1, "mage") to "roue visee visee visee visee visee camera cible visee".split(" "),
-    Triple("w3", 1, "signes") to "cible camcombat camcombat camcombat sens camcombat camcombat cible camcombat".split(" "),
-    Triple("w3", 0, "cheval") to "ablette ablette ablette ablette ablette ablette ablette ablette ablette".split(" "),
-    Triple("w3", 1, "cheval") to "sens camcheval camcheval camcheval sens camcheval camcheval camcheval camcheval".split(" "),
-    Triple("swo", 0, "infiltration") to "furtif furtif roulade furtif roulade furtif furtif sprint roulade".split(" "),
-    Triple("swo", 1, "infiltration") to "blaster blaster blaster blaster adrenaline blaster blaster hanche blaster".split(" "),
-    Triple("swo", 0, "speeder") to "speeder speeder speeder speeder speeder speeder speeder speeder speeder".split(" "),
-    Triple("swo", 1, "speeder") to "camspeeder camspeeder camspeeder camspeeder camspeeder camspeeder camspeeder camspeeder camspeeder".split(" "),
-    Triple("horizon", 0, "archer") to "herbes herbes esquive herbes esquive herbes herbes sprint esquive".split(" "),
-    Triple("horizon", 1, "archer") to "arc arc focus arc concentration arc arc focus arc".split(" "),
-    Triple("horizon", 0, "exploration") to "herbes sprint escalade sprint planeur sprint sprint monture planeur".split(" "),
-    Triple("horizon", 1, "exploration") to "arc focus outils focus arc focus focus focus arc".split(" "),
-    Triple("kcd2", 1, "archer") to "arc arc arbalete arc arc arc camera arc arc".split(" "),
-    Triple("kcd2", 0, "infiltration") to "furtif furtif crochetage furtif esquive furtif furtif sprint esquive".split(" ")
 )
 
 /** Technique de base d'un élément pour un pack : celle du pack spécial s'il en a une, sinon celle du jeu. */
@@ -1563,22 +1511,13 @@ internal fun sansEsquiveGauche(jeuId: String, tech: String): String {
 
 /** Pack spécial : techniques des menus de changement automatique d'une gâchette (même ordre que TECHNIQUES_AUTO_GACHETTE). */
 internal val TECHNIQUES_AUTO_GACHETTE_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
+    Triple("w3", 0, "complet") to "parade parade parade parade contre parade sens contre parade".split(" "),   // 3.584
     // FC 24 par poste (3.504) : autre gâchette tenue, lâchée, stick gauche poussé, relâché, stick droit poussé, relâché, stick gauche à fond, stick droit à fond, deux sticks
     Triple("fc24", 1, "fc24postes") to "sprintdose sprint explosif feintepasse dribblesprint sprint explosif dribblesprint dribblesprint".split(" "),
     // Voleur de Veilguard : R2 garde le tir chargé à l'arc, tir à la hanche quand L2 est tenue, quand le stick gauche est poussé à fond ou avec les deux sticks (combat rapproché)
-    Triple("dav", 1, "voleur") to "hanche tircharge tircharge tircharge tircharge tircharge hanche tircharge hanche".split(" "),
     // Packs par usage (3.433)
     Triple("f1", 0, "pluie") to "frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie".split(" "),
     Triple("f1", 1, "pluie") to "accel_pluie accel_pluie accel_pluie accel_pluie accel_pluie accel_pluie accel_pluie accel_pluie accel_pluie".split(" "),
-    Triple("cp2077", 0, "conduite") to "frein frein frein frein frein frein frein frein frein".split(" "),
-    Triple("cp2077", 1, "conduite") to "accel accel accel accel accel accel accel accel accel".split(" "),
-    Triple("w3", 1, "signes") to "signealt signe signealt signe signealt signe signe signealt signealt".split(" "),
-    Triple("swo", 0, "speeder") to "freinspeeder freinspeeder freinspeeder freinspeeder freinspeeder freinspeeder freinspeeder freinspeeder freinspeeder".split(" "),
-    Triple("swo", 1, "speeder") to "accelspeeder accelspeeder accelspeeder accelspeeder accelspeeder accelspeeder accelspeeder accelspeeder accelspeeder".split(" "),
-    Triple("horizon", 1, "melee") to "lourde lourde lourde lourde lourde lourde lourde lourde lourde".split(" "),
-    Triple("kcd2", 0, "archer") to "bander bander bander bander bander bander bander bander bander".split(" "),
-    Triple("kcd2", 1, "archer") to "decocher decocher decocher decocher decocher decocher decocher decocher decocher".split(" "),
-    Triple("dav", 1, "guerrier") to "hanche hanche hanche hanche hanche hanche hanche hanche hanche".split(" ")
 )
 
 
@@ -1603,11 +1542,11 @@ internal val TECHNIQUES_COUP: Map<Pair<String, Int>, String> = mapOf(
 internal val TECHNIQUES_LONGUE_STICK: Map<Pair<String, Int>, List<String>> = mapOf(
     ("dav" to 1) to "visee arcvoleur".split(" "),           // R2 maintenue : tir chargé à l'arc
     ("horizon" to 1) to "concentration arc".split(" "),     // L2 longue : concentration (ralenti)
-    ("kcd2" to 1) to "arc direction".split(" "),
+    ("kcd2" to 1) to "arbalete direction".split(" "),
     ("got" to 1) to "arclong duel".split(" "),              // L2 longue : arc long, tir à la tête
-    ("cp2077" to 1) to "sniper pistolet".split(" "),
-    ("swo" to 1) to "blaster adrenaline".split(" "),
-    ("w3" to 1) to "arbalete camcombat".split(" ")
+    ("cp2077" to 1) to "sniper camconduite".split(" "),
+    ("swo" to 1) to "blaster camspeeder".split(" "),
+    ("w3" to 1) to "arbalete camcheval".split(" ")
 )
 
 /** Gâchette tenue longtemps : elle-même passe à. */
@@ -1657,10 +1596,8 @@ internal val TECHNIQUES_COUP_L2: Map<Pair<String, Int>, String> = mapOf(
  * le met en réglage Esquive parfaite ; le stick gauche n'a aucune esquive.
  */
 internal val TECHNIQUES_COUP_PACK: Map<Triple<String, Int, String>, String> = mapOf(
-    Triple("dav", 1, "esquive") to "esquivesd"
 )
 internal val TECHNIQUES_COUP_DIRECTION_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
-    Triple("dav", 1, "esquive") to "esquivesd esquivesd esquivesd esquivesd dirhautg dirhautd dirflancg dirflancd".split(" ")
 )
 
 /** Visée stabilisée, stick droit (3.456). */

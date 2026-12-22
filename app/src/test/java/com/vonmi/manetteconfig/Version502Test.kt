@@ -882,3 +882,18 @@ class Version583Test {
         assertEquals("chaine_nba2k26.nbapostes_nba2k26:tir_x__ret", convertirSuffixe("chaine_nba2k26.nbapostes_nba2k26:tir_x__fin", true)); assertEquals("a__fin=3", convertirSuffixe("a__ret=3", false))
     }
 }
+
+class Version584Test {
+    @Test
+    fun unSeulPackParJeuSaufF1() {
+        for (j in JEUX_REGLAGE) assertEquals(j.id, if (j.id == "f1") 4 else 1, PACKS_CREES.count { it.jeu == j.id })
+        assertEquals(JEUX_REGLAGE.map { it.id }.toSet() - "f1", JEUX_PACK_UNIQUE.keys)
+        // techniques qui n'existaient que dans les anciens packs : toujours là, et connues du jeu
+        val l = mapOf(("cp2077" to 0) to "voiture", ("cp2077" to 1) to "camconduite", ("swo" to 0) to "speeder", ("swo" to 1) to "camspeeder", ("w3" to 0) to "ablette", ("horizon" to 0) to "monture",
+            ("horizon" to 1) to "outils", ("kcd2" to 0) to "crochetage")
+        for ((k, t) in l) assertTrue("$k $t", t in TECHNIQUES_AUTO_STICK_PACK.getValue(Triple(k.first, k.second, "complet")))
+        assertTrue("arbalete" in TECHNIQUES_LONGUE_STICK.getValue("kcd2" to 1) && "camcheval" in TECHNIQUES_LONGUE_STICK.getValue("w3" to 1))
+        for ((k, v) in TECHNIQUES_AUTO_STICK_PACK) { assertEquals("$k", 9, v.size); for (t in v) assertTrue("$k $t", TECHNIQUES_JEUX.any { it.jeu == k.first && it.element == k.second && it.id == "tq_$t" }) }
+        for ((k, v) in TECHNIQUES_LONGUE_STICK) for (t in v) assertTrue("$k $t", TECHNIQUES_JEUX.any { it.jeu == k.first && it.element == k.second && it.id == "tq_$t" })
+    }
+}

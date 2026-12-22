@@ -9,13 +9,14 @@ import android.content.Context
  * ensuite vos tirs réels décident, finitions avec R2 comprises.
  */
 internal val CACHE_DEPART = listOf("tir_fadeaway", "tir_stepback").flatMap { listOf("nba2k26:${it}__fin", "nba2k26:${it}$SUFFIXE_RETARDEMENT") } +
-    listOf("fc24:act_coursedir", "fc24:act_changement")   // 3.582 : FC 24, courses et changement de joueur : deux courbes vraiment différentes
+    listOf("fc24:act_coursedir", "fc24:act_changement", "kcd2:tq_feinte__complet", "kcd2:tq_estoc__complet")   // 3.582 : FC 24, courses et changement de joueur ; 3.584 : KCD2, feinte et estoc
 
 /** Premier tir de départ que ce pack peut porter, sinon null (fonction pure, testée). */
 internal fun cacheParDefaut(possibles: Set<String>): String? = CACHE_DEPART.firstOrNull { it in possibles }
 
 /** Jeux à pack unique : même pack sur les 3 profils, joué sur le profil 1, les deux autres en cache. */
-internal val JEUX_PACK_UNIQUE = mapOf("nba2k26" to "postes574", "fc24" to "postes582")
+internal val JEUX_PACK_UNIQUE = mapOf("nba2k26" to "postes574", "fc24" to "postes582") +
+    listOf("dav", "w3", "swo", "horizon", "cp2077", "kcd2", "got").associateWith { "complet584" + it }   // 3.584 : tous les jeux sauf F1 (ses packs dépendent de la météo et des aides)
 
 /** Une fois par jeu : s'il est déjà actif, ses 3 profils sont refaits avec le pack « Tous les postes ». */
 internal fun MainActivity.cacheUneFois(essai: Int = 0) {
@@ -26,7 +27,7 @@ internal fun MainActivity.cacheUneFois(essai: Int = 0) {
         if ((0..2).none { jeuReglageActif(g, it) }) { oublierChoixPacks(g); prefs.edit().putBoolean(cle, true).apply(); continue }
         if (!layersReady(avertir = false) || jeuTousEnCours) { if (essai < 20) main.postDelayed({ cacheUneFois(essai + 1) }, 3000); return }
         prefs.edit().putBoolean(cle, true).apply()
-        toast("${g.nom} : pack Tous les postes sur les 3 profils…")
+        toast("${g.nom} : pack unique sur les 3 profils…")
         jeuSurTousProfils(g, true)
         return
     }
