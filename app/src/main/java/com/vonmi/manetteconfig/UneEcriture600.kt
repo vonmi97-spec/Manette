@@ -167,7 +167,7 @@ internal fun MainActivity.optionsJeuVues(g: JeuReglage): List<View> {
         (RESUMES_PACKS["${pk.jeu}|${pk.id}"] ?: RESUMES_PACKS[pk.id])?.let { v.add(body(it)) }
         v.add(body("Zones mortes : ${aj.zones[0]} / ${aj.zones[1]} % (sticks), ${aj.zones[2]} / ${aj.zones[3]} % (L2 / R2) ; sensibilité ${nomSens(aj.sens[0])} / ${nomSens(aj.sens[1])}."))
     }
-    if (g.id == "f1") v.addAll(reglagesF1Vues(g))
+    if (g.id == "f1") { v.addAll(volantF1Vues(g)); v.addAll(reglagesF1Vues(g)) }
     if (g.id in FlecheNette.JEUX) v.addAll(flecheNetteVues(g))   // 3.613
     if (g.id == "fc24") v.addAll(tripleCourbeVues(g))   // 3.619
     if (g.id in ArretNet.GAUCHE) v.addAll(arretNetVues(g))   // 3.615

@@ -26,7 +26,7 @@ internal object TripleCourbe {
 }
 
 /** Courbes faites pour une règle précise : elles ne remplacent jamais une courbe retirée. */
-internal val COURBES_DE_REGLE = setOf(Curve.FLECHE_NETTE, Curve.ARRET_NET, Curve.CAMERA_NETTE, Curve.DEPART_NET, Curve.CONDUITE)
+internal val COURBES_DE_REGLE = setOf(Curve.FLECHE_NETTE, Curve.ARRET_NET, Curve.CAMERA_NETTE, Curve.DEPART_NET, Curve.CONDUITE, Curve.VOLANT)
 
 internal fun reglagesTripleCourbe(): List<ReglageStick> = listOf(
     Triple(TripleCourbe.DEPART, "Départ net (stick gauche au repos)", Curve.DEPART_NET), Triple(TripleCourbe.CONDUITE, "Conduite (stick gauche incliné)", Curve.CONDUITE)

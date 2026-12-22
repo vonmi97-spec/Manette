@@ -7,7 +7,7 @@ import android.content.Context
  * l'arrêt net de FC 24 n'a pas servi le 22/12). Attend une manette posée. Les choix du jeu (options) sont gardés.
  * À augmenter à chaque version qui change ce que les packs écrivent.
  */
-internal const val REGLES_JEUX_VERSION = 618
+internal const val REGLES_JEUX_VERSION = 620
 
 /** Gâchettes en course courte : temps à 0 avant de croire qu'elles sont lâchées. */
 /** 3.619 : 250 ms (100 avant) : 50 rebonds sur 129 passaient encore ; en course longue, un vrai réappui revient presque toujours après 250 ms. */

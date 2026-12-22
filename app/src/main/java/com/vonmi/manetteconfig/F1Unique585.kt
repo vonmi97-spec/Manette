@@ -24,6 +24,7 @@ internal fun MainActivity.lireEtatF1() {
     EtatF1.pluie = p.getBoolean("f1Pluie", false)
     ArretNet.lire { p.getBoolean(it, true) }   // 3.615
     TripleCourbe.actif = p.getBoolean("tripleCourbe_fc24", true)   // 3.619
+    VolantF1.actif = p.getBoolean(VolantF1.PREF, true)   // 3.620
     FlecheNette.lire { p.getBoolean("flecheNette_$it", true) }   // 3.613
 }
 

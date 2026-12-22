@@ -889,7 +889,7 @@ class Version585Test {
             EtatF1.pluie = true
             assertEquals(listOf("tq_pluie", "tq_regard", "tq_frein_pluie", "tq_accel_pluie"), (0..3).map { techniqueDefaut("f1", it, "complet") })
             EtatF1.pluie = false
-            assertEquals(listOf("tq_rapide", "tq_regard", "tq_frein_degressif", "tq_accel_sortie"), (0..3).map { techniqueDefaut("f1", it, "complet") })
+            assertEquals(listOf("tq_volant", "tq_regard", "tq_frein_degressif", "tq_accel_sortie"), (0..3).map { techniqueDefaut("f1", it, "complet") })
         } finally { EtatF1.pluie = false }
         assertEquals(100, reglagesGachettesTechniquesPacks().first { it.jeu == "f1" && it.id == "tq_accel_pluie__complet" }.profil!!.course)
     }
@@ -1197,5 +1197,25 @@ class Version619Test {
         for (x in listOf("fc24:c_fc24postes_r2", "fc24:c_fc24postes_l2", "nba2k26:c_nbapostes", ArretNet.regle("fc24", 0)!!)) assertEquals(x, TripleCourbe.choisir(x, 0.1f))
         TripleCourbe.actif = false; assertEquals(TripleCourbe.BASE, TripleCourbe.choisir(TripleCourbe.BASE, 0.1f)); TripleCourbe.actif = true
         assertTrue(cleReglageJeu("tripleCourbe_fc24", "fc24"))
+    }
+}
+
+class Version620Test {
+    @Test
+    fun leVolantNeSautePas() {
+        val r = reglagesVolantF1().single(); val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste)
+        assertEquals(p, CurvePoints.clean(p))
+        for (x in 1..100) assertTrue("$x $p", interpoler(p, x) - interpoler(p, x - 1) in 0f..2.6f)
+        assertTrue("$p", interpoler(p, 25) in 6f..12f); assertTrue("$p", interpoler(p, 75) in 54f..62f)
+        assertTrue("l'ancienne sautait", Curve.HYB_DIRECTION.apply(0.62f) - Curve.HYB_DIRECTION.apply(0.60f) > 0.2f)
+    }
+
+    @Test
+    fun uneSeuleCourbeSaufSousLaPluieOuCoupee() {
+        assertEquals(VolantF1.REGLAGE, cleTechnique("f1", VolantF1.technique("f1", 0, false)!!, "complet").substringAfter(":"))
+        assertTrue("f1|0|${VolantF1.REGLAGE}" in REGLAGES_SANS_REGLES)
+        assertEquals(null, VolantF1.technique("f1", 0, true)); assertEquals(null, VolantF1.technique("f1", 1, false)); assertEquals(null, VolantF1.technique("fc24", 0, false))
+        try { VolantF1.actif = false; assertEquals("tq_rapide", techniqueDefaut("f1", 0, "complet")) } finally { VolantF1.actif = true }
+        assertTrue(cleReglageJeu(VolantF1.PREF, "f1"))
     }
 }
