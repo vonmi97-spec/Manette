@@ -1249,3 +1249,30 @@ class Version622Test {
         assertTrue(cleReglageJeu(ArretNet.PREF_VIF, "fc24")); assertEquals(0.05f, Curve.ARRET_NET.apply(0.35f), 0.001f)
     }
 }
+
+class Version623Test {
+    @Test
+    fun laCameraElargieBougeTotEtSansSaut() {
+        for (r in reglagesTripleCamera()) {
+            val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
+            for (x in 5..100) assertTrue("${r.id} $x $p", interpoler(p, x) - interpoler(p, x - 5) <= 18f)
+            assertTrue("${r.id} $p", interpoler(p, 10) >= 2f); assertTrue("${r.id} $p", interpoler(p, 55) <= 36f)
+        }
+        // les deux défauts d'avant
+        val visee = pointsPlaces(listOf(Curve.HYB_VISEE_RETOURNEMENT), placeObjectif("precis")); assertTrue("$visee", interpoler(visee, 50) <= 1f)
+        assertTrue(Curve.HYB_CAMERA_VIVE.apply(0.35f) - Curve.HYB_CAMERA_VIVE.apply(0.30f) > 0.25f)
+    }
+
+    @Test
+    fun chaqueMenuPrendLaBonneCourbe() {
+        val regles = reglagesTripleCamera().map { "${it.jeu}:${it.id}" }.toSet()
+        for (j in TripleCamera.JEUX) for (m in TripleCamera.MENUS) TripleCamera.regle(j, m)?.let { assertTrue("$j $m $it", it in regles) }
+        assertEquals("cp2077:tq_camvisee", TripleCamera.regle("cp2077", "sTient_0")); assertEquals("cp2077:tq_camexploration", TripleCamera.regle("cp2077", "sRetour"))
+        assertNull("la roue", TripleCamera.regle("dav", "sTient_0")); assertEquals("dav:tq_camvisee", TripleCamera.regle("dav", "sTient_1"))
+        assertNull(TripleCamera.regle("w3", "sTient_0")); assertNull("direction d'attaque", TripleCamera.regle("kcd2", "sRetour")); assertNull(TripleCamera.regle("kcd2", "sTient_1")); assertEquals("kcd2:tq_camvisee", TripleCamera.regle("kcd2", "sTient_0"))
+        assertNull(TripleCamera.regle("fc24", "sRetour"))
+        assertEquals("sTient_0_1_1", TripleCamera.cle("sTient_1", 0)); assertEquals("sRetour_2_1", TripleCamera.cle("sRetour", 2))
+        try { TripleCamera.lire { false }; assertNull(TripleCamera.regle("got", "sRetour")) } finally { TripleCamera.lire { true } }
+        assertTrue(cleReglageJeu("cameraLarge_got", "got"))
+    }
+}

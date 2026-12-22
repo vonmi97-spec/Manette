@@ -77,7 +77,7 @@ internal fun cleReglageProfil1(k: String): Boolean {
 }
 
 /** Réglages propres à un jeu, hors profil (fonction pure, testée). */
-internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k == "flecheNette_$jeu" || k == "arretNet_$jeu" || k == "arretVif_$jeu" || k == "tripleCourbe_$jeu" || k == "cameraNette_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && k == "relachementNet")
+internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k == "flecheNette_$jeu" || k == "arretNet_$jeu" || k == "arretVif_$jeu" || k == "cameraLarge_$jeu" || k == "tripleCourbe_$jeu" || k == "cameraNette_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && k == "relachementNet")
 
 internal class SauvegardeJeu(val date: String, val reglages: Map<String, Any>, val blocs: Map<String, ByteArray>)
 
@@ -170,6 +170,7 @@ internal fun MainActivity.optionsJeuVues(g: JeuReglage): List<View> {
     if (g.id == "f1") { v.addAll(volantF1Vues(g)); v.addAll(reglagesF1Vues(g)) }
     if (g.id in FlecheNette.JEUX) v.addAll(flecheNetteVues(g))   // 3.613
     if (g.id in TripleCourbe.JEUX) v.addAll(tripleCourbeVues(g))   // 3.619
+    if (g.id in TripleCamera.JEUX) v.addAll(tripleCameraVues(g))   // 3.623
     if (g.id in ArretNet.GAUCHE) v.addAll(arretNetVues(g))   // 3.615
     if (g.id == "nba2k26") {
         v.add(body(TirInfiniPrecis.RESUME))

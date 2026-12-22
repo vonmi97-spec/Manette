@@ -191,6 +191,7 @@ internal fun MainActivity.packAppliquer(g: JeuReglage, pack: PackJeu?, essai: In
         val r = REGLAGES_GACHETTES.firstOrNull { it.jeu == g.id && it.side == side && it.id == rid }
         actionGachetteAppliquer(side, r?.base ?: reglagesOrigine(g)["act$side"], jeuId = g.id, reglageId = r?.id, sansEcriture = true, completer = true)
     }
+    poserTripleCamera(g.id)   // 3.623
     // 3.602 : le stick droit part directement avec son réglage de repos (coup armé, ou base des règles). Avant, il gardait
     // la courbe de base du pack jusqu'au premier changement automatique ou à la vérification de la connexion suivante
     retourStick(1)?.let { v -> if (v != getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_1", null)) regleStickDe(v, 1)?.let {
