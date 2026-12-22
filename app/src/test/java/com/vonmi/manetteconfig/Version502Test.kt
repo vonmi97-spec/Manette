@@ -1080,3 +1080,16 @@ class Version610Test {
         assertTrue(estPrioritaire("feinte de tir : la courbe du tir est gardée")); assertTrue(estPrioritaire("coup rapide de nouveau prêt après une feinte de tir"))
     }
 }
+
+class Version611Test {
+    @Test
+    fun leRelachementNetNeChangeQueLeHautDeLaCourbe() {
+        val froide = pointsPlaces(listOf(Curve.TIR_DEBUT_DOUX), -20); val net = relachementNet(froide)
+        assertNotNull(CurvePoints.clean(net)); assertEquals(net, CurvePoints.clean(net))
+        for (x in 0..78) assertTrue("$x : $froide $net", kotlin.math.abs(interpoler(net, x).toFloat() - minOf(interpoler(froide, x).toFloat(), 38f)) <= 5f)
+        assertTrue(interpoler(net, 90).toFloat() < 40f); assertEquals(100f, interpoler(net, 95).toFloat(), 0f)
+        // un coup rapide couvert par le bord : le haut net l'emporte, la courbe reste croissante
+        val bord = relachementNet(bordDuCoup(froide, pointsPlaces(listOf(Curve.TIR_ULTRA_PRECIS), -20), 80)); assertNotNull(CurvePoints.clean(bord)); assertEquals(100, bord[9].second)
+        assertTrue(cleReglageJeu("relachementNet", "nba2k26")); assertFalse(cleReglageJeu("relachementNet", "fc24"))
+    }
+}

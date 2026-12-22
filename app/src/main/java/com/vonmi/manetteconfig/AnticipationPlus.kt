@@ -247,8 +247,8 @@ internal fun MainActivity.coupPourBord(valeur: String): String? {
 internal fun bordUtile(valeur: String, coup: String?): String? = coup?.takeIf { !memeCourbeTir(valeur, it) }
 internal fun MainActivity.suffixeBord(valeur: String): String = (bordUtile(valeur, coupPourBord(valeur))?.let { "|bord:$it@${debutBord()}" } ?: "") + suffixeTir(valeur)
 /** 3.531 : timing du tir sur la règle « à fond » du stick droit. */
-internal fun MainActivity.suffixeTir(valeur: String): String = if (decalageTir() != 0 && valeur == getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_1", null)) "|tir:${decalageTir()}" else ""
-internal fun MainActivity.avecTimingTir(valeur: String, pts: List<Pair<Int, Int>>): List<Pair<Int, Int>> = if (suffixeTir(valeur).isEmpty()) pts else hautDecale(pts, decalageTir())
+internal fun MainActivity.suffixeTir(valeur: String): String = if (relachementNetPour(valeur)) "|net" else if (decalageTir() != 0 && valeur == getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_1", null)) "|tir:${decalageTir()}" else ""
+internal fun MainActivity.avecTimingTir(valeur: String, pts: List<Pair<Int, Int>>): List<Pair<Int, Int>> = if (relachementNetPour(valeur)) relachementNet(pts) else if (suffixeTir(valeur).isEmpty()) pts else hautDecale(pts, decalageTir())   // 3.611
 
 /** Bilan : « J » juste, « C » corrigé, « A » annulé. */
 internal fun MainActivity.compterAnticipation(type: String, d: Int = -1) {
