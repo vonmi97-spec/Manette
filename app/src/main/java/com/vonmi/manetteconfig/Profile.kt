@@ -111,7 +111,10 @@ enum class Curve(val label: String) {
     ARRET_NET_VIF("Arrêt Net rapide — FC 24, stick gauche lancé à fond : arrêt encore plus tôt"),
     // 3.623
     CAMERA_LARGE("Caméra Large — jeux d'aventure : zone lente élargie pour regarder autour"),
-    VISEE_LARGE("Visée Large — jeux d'aventure : le viseur suit dès les petits gestes");
+    VISEE_LARGE("Visée Large — jeux d'aventure : le viseur suit dès les petits gestes"),
+    // 3.624
+    FREIN_LARGE("Frein Large — F1 : freinage moyen à fort étalé, sans saut"),
+    ACCEL_LARGE("Accélérateur Large — F1 : début étalé contre le patinage");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -160,6 +163,8 @@ enum class Curve(val label: String) {
         VOLANT -> volantTroisZones(x)
         CAMERA_LARGE -> CAMERA_EXPLORATION.y(x)
         VISEE_LARGE -> CAMERA_VISEE.y(x)
+        FREIN_LARGE -> PEDALE_FREIN.y(x)
+        ACCEL_LARGE -> PEDALE_ACCEL.y(x)
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
         HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)

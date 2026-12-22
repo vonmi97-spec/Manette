@@ -889,7 +889,7 @@ class Version585Test {
             EtatF1.pluie = true
             assertEquals(listOf("tq_pluie", "tq_regard", "tq_frein_pluie", "tq_accel_pluie"), (0..3).map { techniqueDefaut("f1", it, "complet") })
             EtatF1.pluie = false
-            assertEquals(listOf("tq_volant", "tq_regard", "tq_frein_degressif", "tq_accel_sortie"), (0..3).map { techniqueDefaut("f1", it, "complet") })
+            assertEquals(listOf("tq_volant", "tq_regard", "tq_freinlarge", "tq_accellarge"), (0..3).map { techniqueDefaut("f1", it, "complet") })
         } finally { EtatF1.pluie = false }
         assertEquals(100, reglagesGachettesTechniquesPacks().first { it.jeu == "f1" && it.id == "tq_accel_pluie__complet" }.profil!!.course)
     }
@@ -1274,5 +1274,27 @@ class Version623Test {
         assertEquals("sTient_0_1_1", TripleCamera.cle("sTient_1", 0)); assertEquals("sRetour_2_1", TripleCamera.cle("sRetour", 2))
         try { TripleCamera.lire { false }; assertNull(TripleCamera.regle("got", "sRetour")) } finally { TripleCamera.lire { true } }
         assertTrue(cleReglageJeu("cameraLarge_got", "got"))
+    }
+}
+
+class Version624Test {
+    @Test
+    fun lesPedalesReagissentTotEtSansSaut() {
+        val l = reglagesPedalesF1(); assertEquals(listOf(0, 1), l.map { it.side })
+        for (r in l) {
+            val a = ACTIONS_GACHETTE.first { it.id == r.base }; assertEquals("aucune place ajoutée", 0, placeObjectif(a.objectif))
+            val p = pointsPlaces(r.profil!!.formes, 0); assertEquals(p, CurvePoints.clean(p)); assertEquals(100, r.profil!!.course)
+            assertTrue("$p", interpoler(p, 10) >= 2f); for (x in 5..100) assertTrue("$x $p", interpoler(p, x) - interpoler(p, x - 5) <= 10f)
+        }
+        val frein = pointsPlaces(listOf(Curve.HYB_FREIN), placeObjectif("precis")); assertTrue("ancien frein : rien à 40 % $frein", interpoler(frein, 40) <= 1f)
+    }
+
+    @Test
+    fun uneSeuleCourbeParPedaleSaufSousLaPluieOuCoupees() {
+        for (s in 0..1) assertEquals("f1:${PedalesF1.reglage(s)}", cleTechnique("f1", techniqueDefaut("f1", s + 2, "complet")!!, "complet"))
+        for (e in 0..1) assertNull(PedalesF1.technique("f1", e, false)); assertNull(PedalesF1.technique("f1", 2, true)); assertNull(PedalesF1.technique("fc24", 3, false))
+        try { PedalesF1.actif = false; assertEquals("tq_frein_degressif", techniqueDefaut("f1", 2, "complet")); assertEquals("tq_accel_sortie", techniqueDefaut("f1", 3, "complet")) } finally { PedalesF1.actif = true }
+        val m = menusGachette(0, 0); for (k in listOf("gRepos_0_0_0", "gVite_0_0", "tient_0_1", "relache_0_1", "gFond_0_0_0", "gMi_0_0")) assertTrue(k, k in m)
+        assertTrue(cleReglageJeu(PedalesF1.PREF, "f1"))
     }
 }

@@ -390,7 +390,7 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
 )
 
 /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
-internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() + reglagesGachettesCrees() + reglagesGachettesCombines() + reglagesGachettesTechniques() + reglagesGachettesTechniquesPacks() + reglagesFlecheNette() }
+internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() + reglagesGachettesCrees() + reglagesGachettesCombines() + reglagesGachettesTechniques() + reglagesGachettesTechniquesPacks() + reglagesFlecheNette() + reglagesPedalesF1() }
 
 /**
  * Réglages de gâchette créés à partir des données déjà là (actions nommées dans chaque jeu, préréglage et règles du jeu) : hypothèses à vérifier en jeu.
@@ -1496,7 +1496,7 @@ internal val TECHNIQUES_AUTO_STICK_PACK: Map<Triple<String, Int, String>, List<S
 
 /** Technique de base d'un élément pour un pack : celle du pack spécial s'il en a une, sinon celle du jeu. */
 internal fun techniqueDefaut(jeuId: String, element: Int, pack: String?): String? =
-    pack?.let { VolantF1.technique(jeuId, element, EtatF1.pluie) } ?: (pack?.let { TECHNIQUE_DEFAUT_PACK[Triple(jeuId, element, variantePack(jeuId, it) ?: it)] } ?: TECHNIQUE_DEFAUT[jeuId to element])?.let { if (element == 0) sansEsquiveGauche(jeuId, it) else it }
+    pack?.let { VolantF1.technique(jeuId, element, EtatF1.pluie) ?: PedalesF1.technique(jeuId, element, EtatF1.pluie) } ?: (pack?.let { TECHNIQUE_DEFAUT_PACK[Triple(jeuId, element, variantePack(jeuId, it) ?: it)] } ?: TECHNIQUE_DEFAUT[jeuId to element])?.let { if (element == 0) sansEsquiveGauche(jeuId, it) else it }
 
 /** 3.459 : aucune esquive au stick gauche (il déplace le personnage) ; une technique d'esquive y est remplacée par le déplacement du jeu. */
 internal val FAMILLE_ESQUIVE = listOf("esquive", "roulade", "dash", "pasvoile")
