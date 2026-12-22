@@ -131,11 +131,10 @@ internal fun MainActivity.dualCurveCard(stick: Boolean): View {
     val kind = if (stick) "" else "trig"
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val pr = scufProfile
-    val ordre = COURBES
-    val labels = ordre.map { it.label }
     val v = mutableListOf<View>(
         title(if (stick) "Courbes par stick" else "Courbes par gâchette"),
         body("Chaque ${if (stick) "stick" else "gâchette"} peut avoir jusqu'à quatre couches. Interrupteur allumé = la couche s'applique. Les couches allumées s'associent en une seule courbe, envoyée à la manette. Aucune allumée = linéaire."),
+        body("Pack de courbes : ${PACK_COURBES.size} courbes créées pour tes jeux. Les anciennes ne sont plus proposées ; celle qui est en place reste tant que tu n'en choisis pas une autre."),
         body("Repères : stick gauche en bleu, stick droit en turquoise, L2 en violet, R2 en rose. Courbe 1 en orange, courbe 2 en vert, courbe 3 en jaune, courbe 4 en blanc.")
     )
     for (side in 0..1) {
@@ -202,7 +201,8 @@ internal fun MainActivity.dualCurveCard(stick: Boolean): View {
                 rebuildKeepScroll()
             })
             if (allumees[i]) {
-                bloc.add(spinner(labels, ordre.indexOf(Curve.values()[formes[i]])) { k ->
+                val ordre = choixCourbes(Curve.values()[formes[i]])   // 3.627
+                bloc.add(spinner(ordre.map { if (it in PACK_COURBES) it.label else "En place : ${it.label}" }, ordre.indexOf(Curve.values()[formes[i]])) { k ->
                     val ord = ordre[k].ordinal
                     if (ord == formes[i]) return@spinner
                     formes[i] = ord

@@ -1344,3 +1344,15 @@ class Version626Test {
         assertTrue(lectureToujours("f1")); assertTrue(lectureToujours("w3")); assertFalse(lectureToujours("nba2k26"))
     }
 }
+
+class Version627Test {
+    @Test
+    fun lePackDeCourbesRemplaceLaListe() {
+        assertEquals(PACK_COURBES.size, PACK_COURBES.toSet().size)
+        for (c in COURBES_DE_REGLE + COURBES_TIR_2K26) assertTrue("$c", c in PACK_COURBES)
+        for (c in COURBES_DE_BASE + COURBES_HYBRIDES) assertFalse("$c", c in PACK_COURBES)
+        for (c in PACK_COURBES) { val p = pointsDeFormes(listOf(c)); assertEquals("$c", p, CurvePoints.clean(p)) }
+        assertEquals(PACK_COURBES, choixCourbes(Curve.VOLANT))
+        assertEquals("la courbe en place reste visible", Curve.HYB_GESTE, choixCourbes(Curve.HYB_GESTE).first()); assertEquals(PACK_COURBES.size + 1, choixCourbes(Curve.HYB_GESTE).size)
+    }
+}
