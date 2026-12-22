@@ -1027,3 +1027,25 @@ class Version595Test {
         assertEquals("3,1,2,1", lireBilanCoupIA("3,1,2,1").texte()); assertEquals("0,0,0,0", lireBilanCoupIA("x").texte())
     }
 }
+
+class Version596Test {
+    private fun bloc(p: List<Pair<Int, Int>>) = byteArrayOf(p.size.toByte()) + p.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray()
+
+    @Test
+    fun leBordStableDonneCentDesQuatreVingtDix() {
+        val p = bordStable((0..10).map { it * 10 to it * it })
+        assertEquals(100, p.first { it.first == 90 }.second); assertEquals(100, p.last().second); assertEquals("le reste ne bouge pas", 64, p.first { it.first == 80 }.second)
+        assertTrue(p.zipWithNext().all { (a, b) -> b.second >= a.second })
+        assertTrue(bordStablePour(0, "nba2k26")); assertFalse(bordStablePour(0, "f1")); assertFalse(bordStablePour(1, "nba2k26")); assertFalse(bordStablePour(0, null))
+    }
+
+    @Test
+    fun seuleUneCourbePresqueIdentiqueEstFiltree() {
+        val a = (0..10).map { it * 10 to it * 10 }
+        assertEquals(0.0, ecartCourbes(bloc(a), bloc(a))!!, 1e-9)
+        assertEquals("autres points, même courbe", 0.0, ecartCourbes(bloc(a), bloc(listOf(0 to 0, 50 to 50, 100 to 100)))!!, 1e-6)
+        assertTrue(ecartCourbes(bloc(a), bloc(a.map { (x, y) -> x to if (x == 50) 52 else y }))!! <= FILTRE_ECART)
+        assertTrue(ecartCourbes(bloc(a), bloc(a.map { (x, y) -> x to if (x == 50) 55 else y }))!! > FILTRE_ECART)
+        assertNull(ecartCourbes(byteArrayOf(), bloc(a))); assertNull(ecartCourbes(byteArrayOf(11, 0), bloc(a)))
+    }
+}

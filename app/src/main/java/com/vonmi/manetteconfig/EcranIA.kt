@@ -32,7 +32,6 @@ internal fun MainActivity.buildIA() {
     content.addView(card(
         title("🧠 IA"),
         option("IA réunie : reconnaît le tir et sa direction dès le début du geste", "cerveau"),
-        option("L'IA décide aussi des coups rapides anticipés", "coupParIA"),
         option("Mode actif : décide plus souvent (coupé : plus prudent)", "tirTotActif"),
         option("IA figée : écrit le réglage appris dans la manette après 2 min sans jouer", "iaFigee"),
         bouton("🧊 Figer l'IA dans la manette maintenant") {
@@ -53,6 +52,13 @@ internal fun MainActivity.buildIA() {
         liveSlider("Timing du tir : − plus tôt, + plus tard (3 = neutre)", 0, 6, decalageTir() + 3, "") { x -> prefs.edit().putInt("decalageTir", (x - 3).coerceIn(-3, 3)).apply(); oublierTramesPretes() },
         bouton("Entrer mon pourcentage au tir du match") { demanderPourcentageMatch() },
         etatRepliable("etat_tir", texteMiroir(), texteCorrection(), texteTirPrioritaire())
+    ))
+    content.addView(card(
+        title("🧹 Filtre"),
+        option("Faux gestes : l'IA confirme un coup rapide avant de l'annoncer", "coupParIA"),
+        option("Envois inutiles : une courbe presque identique (2 % près) n'est pas envoyée", "filtreEnvois"),
+        switchRow("Tremblements : stick gauche à 100 % dès 90 % de course (sauf F1)", filtreBordActif()) { c -> changerFiltreBord(c) },
+        etatRepliable("etat_filtre", texteFiltre())
     ))
     content.addView(card(
         title("🎯 Cache sur L2 et R2"),

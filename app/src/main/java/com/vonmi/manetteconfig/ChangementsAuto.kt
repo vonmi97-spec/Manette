@@ -1104,11 +1104,11 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     val cote = if (side == 0) "Gauche" else "Droit"
     val nomA = if (jeu != null) (reglage?.nom ?: "préréglage ${jeu.nom} (${a.nom})") else a.nom
     val nom = if (jeu != null && raison == null) (if (reglage != null) "${jeu.nom} — ${reglage.nom} · $cote" else nomPresetJeu(jeu, side, true)) else "${a.nom} · $cote"
-    ed.putString("sigStick_${pr}_$side", signatureStick(side, a.id, jeuId, reglageId) + (if (side == 1 && jeu != null) suffixeBord(cleStick(jeu.id, reglage)) else ""))
+    ed.putString("sigStick_${pr}_$side", signatureStick(side, a.id, jeuId, reglageId) + (if (side == 1 && jeu != null) suffixeBord(cleStick(jeu.id, reglage)) else suffixeFiltre(side, jeu?.id)))
     ed.putInt("formeStick_${pr}_$side", forme).putBoolean("formeExplicite_${pr}_$side", reglage?.forme != null).putString("actionStick_${pr}_$side", a.id).putString("valeurStick_${pr}_$side", if (jeu != null) cleStick(jeu.id, reglage) else a.id)
         .putString("presetNom_${pr}_s$side", nom).putInt("presetForme_$nom", forme).apply()
     if (raison == null && jeu != null && !garderReglesStick(jeu.id, side)) sansReglesIdentiquesStick(pr, side)
-    saveStickPreset(side, if (side == 1 && jeu != null) avecTimingTir(cleStick(jeu.id, reglage), avecBordDuCoup(cleStick(jeu.id, reglage), pts)) else pts)
+    saveStickPreset(side, if (side == 1 && jeu != null) avecTimingTir(cleStick(jeu.id, reglage), avecBordDuCoup(cleStick(jeu.id, reglage), pts)) else if (bordStablePour(side, jeu?.id) && filtreBordActif()) bordStable(pts) else pts)   // 3.596
     val liste = savedPresets(true); liste.removeAll { it.first == nom }
     liste.add(nom to pts); storePresets(true, liste)
     presetSel.remove("s$side")
@@ -1228,10 +1228,16 @@ internal fun MainActivity.appliquerVoulues() {
             val derniere = prefs.getString("valeurStick_${pr}_${d.side}", null)
             if (!scuf.ready || rg == null || (prefs.getString("actionStick_${pr}_${d.side}", null) == rg.action && (derniere == null || derniere == d.id))) continue
             // 3.455 : même courbe, même forme, même place que ce qui est déjà dans la manette (ex. deux tirs de 2K26) : rien n'est écrit, seul le nom change
-            if (prefs.getString("sigStick_${pr}_${d.side}", null) == signatureStick(d.side, rg.action, rg.jeu?.id, rg.reglage?.id) + (if (d.side == 1 && rg.jeu != null) suffixeBord(d.id) else "")) {
+            if (prefs.getString("sigStick_${pr}_${d.side}", null) == signatureStick(d.side, rg.action, rg.jeu?.id, rg.reglage?.id) + (if (d.side == 1 && rg.jeu != null) suffixeBord(d.id) else suffixeFiltre(d.side, rg.jeu?.id))) {
                 prefs.edit().putString("valeurStick_${pr}_${d.side}", d.id).apply()
                 dernierChangementStick = "${if (d.side == 0) "stick gauche" else "stick droit"} → ${rg.reglage?.nom ?: rg.action} à ${heure()} (${d.raison}, réglage identique : rien écrit)"
                 noterJournal(if (d.side == 0) "Stick gauche" else "Stick droit", d.raison, rg.reglage?.nom ?: rg.action, false)
+                continue
+            }
+            // 3.596 : filtre : une courbe à 2 % près de celle en place ne part pas ; ce qui est vraiment dans la manette reste la référence
+            if (rg.jeu != null && ecartImperceptible(true, d.side, d.id)) {
+                prefs.edit().putString("valeurStick_${pr}_${d.side}", d.id).putString("actionStick_${pr}_${d.side}", rg.action).apply()
+                noterJournal(if (d.side == 0) "Stick gauche" else "Stick droit", d.raison, "${rg.reglage?.nom ?: rg.action} (différence imperceptible)", false)
                 continue
             }
             dernierAuto = now
@@ -1252,6 +1258,11 @@ internal fun MainActivity.appliquerVoulues() {
                 prefs.edit().putString("valeurGachette_${pr}_${d.side}", d.id).apply()
                 dernierChangementGachette = "${if (d.side == 0) "L2" else "R2"} → ${rg.reglage?.nom ?: rg.action} à ${heure()} (${d.raison}, réglage identique : rien écrit)"
                 noterJournal(if (d.side == 0) "L2" else "R2", d.raison, rg.reglage?.nom ?: rg.action, false)
+                continue
+            }
+            if (rg.jeu != null && ecartImperceptible(false, d.side, d.id)) {
+                prefs.edit().putString("valeurGachette_${pr}_${d.side}", d.id).putString("actionGachette_${pr}_${d.side}", rg.action).apply()
+                noterJournal(if (d.side == 0) "L2" else "R2", d.raison, "${rg.reglage?.nom ?: rg.action} (différence imperceptible)", false)
                 continue
             }
             dernierAuto = now
@@ -2118,6 +2129,7 @@ internal fun rotationEnCours(degres: Float): Int {
 }
 
 private fun MainActivity.anticiperRotation(s: Int, maintenant: Long) {
+    if (s == 1 && rotAnticipee[s] < 0 && tirTotDecide() && fusionCoupActive()) return   // 3.596 : un tir reconnu n'est pas une rotation
     if (!anticipationActive() || prudenceVisee(s) || maintenant - coupDepart[s] > ROTATION_MS) return
     val k0 = rotationEnCours(rotationAngle[s]); if (k0 < 0 || k0 <= rotAnticipee[s] && rotAnticipee[s] % 2 == k0 % 2) return
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
