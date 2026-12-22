@@ -1126,3 +1126,20 @@ class Version614Test {
         FlecheNette.lire { it == "dav" }; assertFalse(FlecheNette.active("horizon")); assertTrue(FlecheNette.active("dav")); FlecheNette.lire { true }; assertFalse(FlecheNette.active("nba2k26"))
     }
 }
+
+class Version615Test {
+    @Test
+    fun lArretNetTientLaCourseEtRetombeVersLaMoitie() {
+        val r = reglagesArretNet().single(); val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
+        assertTrue("$p", interpoler(p, 30) <= 8f); assertTrue("$p", interpoler(p, 42) < 50f); for (x in listOf(65, 80, 100)) assertTrue("$x : $p", interpoler(p, x) >= 97f)
+        // l'ancienne courbe « à fond » : encore la moitié de la sortie à 20 % de course
+        assertTrue(Curve.HYB_PREMIER_PAS.apply(0.2f) >= 0.49f)
+        assertEquals(ArretNet.CLE, "${r.jeu}:${r.id}"); assertTrue(cleReglageJeu("arretNet_fc24", "fc24"))
+    }
+
+    @Test
+    fun leStickGaucheNeChangePlusLesGachettesDeFc24() {
+        for (side in 0..1) { val t = TECHNIQUES_AUTO_GACHETTE_PACK.getValue(Triple("fc24", side, "fc24postes")); assertEquals(9, t.size); assertEquals("poussé, relâché, à fond", 1, setOf(t[2], t[3], t[6]).size)
+            for (x in t) assertTrue(x, TECHNIQUES_JEUX.any { it.jeu == "fc24" && it.element == side + 2 && it.id == "tq_$x" }) }
+    }
+}

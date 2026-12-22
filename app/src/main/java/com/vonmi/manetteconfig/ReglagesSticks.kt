@@ -186,7 +186,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
         return null
     }
     val fond = etatPour("reactif") ?: retour; val deuxS = etatPour("precis") ?: retour
-    if (fond != null) ed.putString("sFond_${pr}_$side", fond) else ed.remove("sFond_${pr}_$side")
+    if (fond != null) ed.putString("sFond_${pr}_$side", if (jeuId == "fc24" && side == 0 && ArretNet.actif) ArretNet.CLE else fond) else ed.remove("sFond_${pr}_$side")
     if (deuxS != null) ed.putString("sDeuxSticks_${pr}_$side", deuxS) else ed.remove("sDeuxSticks_${pr}_$side")
     // NBA 2K26, stick droit (tir infiniment précis) : une technique de tir dans chaque menu de changement automatique (toutes ont la même courbe)
     if (jeuId == "nba2k26" && side == 1 && (reglage?.id == TirInfiniPrecis.REGLAGE || reglage?.id?.startsWith("tir_") == true))

@@ -97,7 +97,9 @@ enum class Curve(val label: String) {
     HYB_G_FOND("Plein Gaz — gâchette à fond (Xbox instant → racine cubique)"),
     HYB_G_PLUIE("Piste Mouillée — accélérateur sous la pluie (quartique → Enhanced +)"),
     // 3.613 : ajoutée à la fin (les numéros enregistrés ne bougent pas)
-    FLECHE_NETTE("Flèche Nette — tir à l'arc avec R2 : la flèche part dès que le doigt remonte");
+    FLECHE_NETTE("Flèche Nette — tir à l'arc avec R2 : la flèche part dès que le doigt remonte"),
+    // 3.615
+    ARRET_NET("Arrêt Net — stick gauche lancé à fond : le joueur s'arrête plus tôt quand le pouce revient");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -138,6 +140,7 @@ enum class Curve(val label: String) {
         TIR_ARC_EN_CIEL -> tirHybride(x, 9f)
         TIR_ARC_EN_CIEL_PLUS -> tirHybride(x, 14f)
         FLECHE_NETTE -> flecheNette(x)
+        ARRET_NET -> arretNet(x)
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
         HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)
@@ -182,6 +185,12 @@ enum class Curve(val label: String) {
          * Tir ultra-précis (3.472), trois morceaux raccordés sans saut : 0–40 % plus plat que la quartique, 40–80 % exactement la quartique,
          * 80–100 % une arrivée (Hermite cubique) qui part avec la pente de la quartique et finit avec une pente de 1,5 au lieu de 4 : plus de finesse au bout.
          */
+        /** 3.615 : presque rien jusqu'à 35 % de course, à fond dès 60 %. */
+        fun arretNet(x: Float): Float = when {
+            x <= 0.35f -> 0.05f * (x / 0.35f).pow(2f)
+            x >= 0.60f -> 1f
+            else -> { val t = (x - 0.35f) / 0.25f; 0.05f + 0.95f * t * t * (3f - 2f * t) }
+        }
         /** 3.613 : presque rien jusqu'à 18 % de course, à fond dès 32 %. */
         fun flecheNette(x: Float): Float = when {
             x <= 0.18f -> 0.03f * (x / 0.18f).pow(3f)

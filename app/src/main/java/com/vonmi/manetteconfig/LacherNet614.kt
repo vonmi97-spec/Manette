@@ -29,7 +29,7 @@ internal object LacherNet {
     var poses = 0
     /** Réglages de R2 que la courbe nette remplace pendant la tenue. FC 24 : seulement le sprint et le sprint explosif ; les dribbles et le sprint dosé gardent les leurs (fonction pure, testée). */
     fun remplace(id: String): Boolean = when (id.substringBefore(":")) {
-        "fc24" -> id.substringAfter(":").substringBefore("__") in setOf("tq_sprint", "tq_explosif")
+        "fc24" -> id.substringAfter(":").substringBefore("__") in setOf("tq_sprint", "tq_explosif", "c_fc24postes")
         "horizon", "dav" -> !id.endsWith(FlecheNette.REGLAGE)
         else -> false
     }

@@ -1514,7 +1514,9 @@ internal fun sansEsquiveGauche(jeuId: String, tech: String): String {
 internal val TECHNIQUES_AUTO_GACHETTE_PACK: Map<Triple<String, Int, String>, List<String>> = mapOf(
     Triple("w3", 0, "complet") to "parade parade parade parade contre parade sens contre parade".split(" "),   // 3.584
     // FC 24 par poste (3.504) : autre gâchette tenue, lâchée, stick gauche poussé, relâché, stick droit poussé, relâché, stick gauche à fond, stick droit à fond, deux sticks
-    Triple("fc24", 1, "fc24postes") to "sprintdose sprint explosif feintepasse dribblesprint sprint explosif dribblesprint dribblesprint".split(" "),
+    // 3.615 : le stick gauche ne change plus L2 ni R2 (une écriture à chaque départ, arrêt et course à fond) : R2 garde le sprint explosif, L2 le jockey ; la protection reste sur L2 tenue longtemps
+    Triple("fc24", 1, "fc24postes") to "sprintdose explosif explosif explosif dribblesprint explosif explosif dribblesprint dribblesprint".split(" "),
+    Triple("fc24", 0, "fc24postes") to "annuler jockey jockey jockey gestesl2 jockey jockey gestesl2 gestesl2".split(" "),
     // Voleur de Veilguard : R2 garde le tir chargé à l'arc, tir à la hanche quand L2 est tenue, quand le stick gauche est poussé à fond ou avec les deux sticks (combat rapproché)
     // Packs par usage (3.433)
     Triple("f1", 0, "pluie") to "frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie frein_pluie".split(" "),
@@ -1671,7 +1673,7 @@ internal fun vivaciteCourbe(c: Curve): Double = (1..9).map { c.apply(it / 10f).t
 /** Courbes utilisables par classe, avec une marge entre les classes : précis (≤ 0,38, de la plus fine), équilibré (0,40 à 0,58), vif (≥ 0,62, de la plus vive). */
 internal val COURBES_PAR_CLASSE: Map<String, List<Curve>> by lazy {
     // 3.462 : jamais les courbes de base de la manette (Linéaire à Par paliers), seulement les courbes créées pour l'appli
-    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 && it !in COURBES_HYBRIDES && it != Curve.TIR_ULTRA_PRECIS && it != Curve.FLECHE_NETTE }
+    val utiles = Curve.values().filter { it.remplacante() == it && it !in COURBES_DE_BASE && it !in COURBES_TIR_2K26 && it !in COURBES_HYBRIDES && it != Curve.TIR_ULTRA_PRECIS && it != Curve.FLECHE_NETTE && it != Curve.ARRET_NET }
     mapOf(
         "precis" to utiles.filter { vivaciteCourbe(it) <= 0.38 }.sortedBy { vivaciteCourbe(it) },
         "equilibre" to utiles.filter { vivaciteCourbe(it) in 0.40..0.58 }.sortedBy { kotlin.math.abs(vivaciteCourbe(it) - 0.5) },
