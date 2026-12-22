@@ -22,7 +22,7 @@ internal fun MainActivity.lireEtatF1() {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     if (!p.contains("f1SansAides")) p.edit().putBoolean("f1SansAides", (0..2).any { p.getString("packJeu_${it}_f1", null) == "sansassist" }).apply()
     EtatF1.pluie = p.getBoolean("f1Pluie", false)
-    ArretNet.actif = p.getBoolean("arretNet_fc24", true)   // 3.615
+    ArretNet.lire { p.getBoolean(it, true) }   // 3.615
     FlecheNette.lire { p.getBoolean("flecheNette_$it", true) }   // 3.613
 }
 

@@ -1130,16 +1130,28 @@ class Version614Test {
 class Version615Test {
     @Test
     fun lArretNetTientLaCourseEtRetombeVersLaMoitie() {
-        val r = reglagesArretNet().single(); val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
+        val r = reglagesArretNet().first { it.jeu == "fc24" }; val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
         assertTrue("$p", interpoler(p, 30) <= 8f); assertTrue("$p", interpoler(p, 42) < 50f); for (x in listOf(65, 80, 100)) assertTrue("$x : $p", interpoler(p, x) >= 97f)
         // l'ancienne courbe « à fond » : encore la moitié de la sortie à 20 % de course
         assertTrue(Curve.HYB_PREMIER_PAS.apply(0.2f) >= 0.49f)
-        assertEquals(ArretNet.CLE, "${r.jeu}:${r.id}"); assertTrue(cleReglageJeu("arretNet_fc24", "fc24"))
+        assertEquals(ArretNet.regle("fc24", 0), "${r.jeu}:${r.id}"); assertTrue(cleReglageJeu("arretNet_fc24", "fc24"))
     }
 
     @Test
     fun leStickGaucheNeChangePlusLesGachettesDeFc24() {
         for (side in 0..1) { val t = TECHNIQUES_AUTO_GACHETTE_PACK.getValue(Triple("fc24", side, "fc24postes")); assertEquals(9, t.size); assertEquals("poussé, relâché, à fond", 1, setOf(t[2], t[3], t[6]).size)
             for (x in t) assertTrue(x, TECHNIQUES_JEUX.any { it.jeu == "fc24" && it.element == side + 2 && it.id == "tq_$x" }) }
+    }
+}
+
+class Version616Test {
+    @Test
+    fun doubleCourbeDesSticksDansLesJeuxDAventure() {
+        val l = reglagesArretNet(); assertEquals(l.size, l.map { "${it.jeu}|${it.side}" }.toSet().size)
+        for (r in l) { val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p)); assertEquals("${r.jeu}:${r.id}", ArretNet.regle(r.jeu, r.side))
+            assertTrue("${r.jeu} $p", interpoler(p, 85) >= 97f); if (r.side == 1) { assertTrue("$p", interpoler(p, 48) <= 22f); assertTrue("la fin du mouvement reste dosable : $p", interpoler(p, 30) >= 4f) } }
+        for (j in listOf("nba2k26", "f1")) for (s in 0..1) assertNull(ArretNet.regle(j, s)); assertNull(ArretNet.regle("kcd2", 1)); assertNull(ArretNet.regle("fc24", 1))
+        ArretNet.lire { it == "cameraNette_got" }; assertNull(ArretNet.regle("got", 0)); assertNotNull(ArretNet.regle("got", 1)); assertNull(ArretNet.regle("fc24", 0)); ArretNet.lire { true }; assertNotNull(ArretNet.regle("fc24", 0))
+        assertTrue(cleReglageJeu("cameraNette_got", "got"))
     }
 }

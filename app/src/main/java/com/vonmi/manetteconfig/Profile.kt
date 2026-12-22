@@ -99,7 +99,9 @@ enum class Curve(val label: String) {
     // 3.613 : ajoutée à la fin (les numéros enregistrés ne bougent pas)
     FLECHE_NETTE("Flèche Nette — tir à l'arc avec R2 : la flèche part dès que le doigt remonte"),
     // 3.615
-    ARRET_NET("Arrêt Net — stick gauche lancé à fond : le joueur s'arrête plus tôt quand le pouce revient");
+    ARRET_NET("Arrêt Net — stick gauche lancé à fond : le joueur s'arrête plus tôt quand le pouce revient"),
+    // 3.616
+    CAMERA_NETTE("Caméra Nette — après un grand mouvement, la caméra se pose dès que le pouce revient");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -141,6 +143,7 @@ enum class Curve(val label: String) {
         TIR_ARC_EN_CIEL_PLUS -> tirHybride(x, 14f)
         FLECHE_NETTE -> flecheNette(x)
         ARRET_NET -> arretNet(x)
+        CAMERA_NETTE -> cameraNette(x)
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
         HYB_VISEE_RETOURNEMENT -> hybride(x, QUARTIQUE, HYPERBOLE, 0.60f, 0.15f)
@@ -185,6 +188,12 @@ enum class Curve(val label: String) {
          * Tir ultra-précis (3.472), trois morceaux raccordés sans saut : 0–40 % plus plat que la quartique, 40–80 % exactement la quartique,
          * 80–100 % une arrivée (Hermite cubique) qui part avec la pente de la quartique et finit avec une pente de 1,5 au lieu de 4 : plus de finesse au bout.
          */
+        /** 3.616 : fine jusqu'à la moitié de la course (18 % au plus), à fond dès 80 %. */
+        fun cameraNette(x: Float): Float = when {
+            x <= 0.5f -> 0.18f * (x / 0.5f).pow(1.5f)
+            x >= 0.8f -> 1f
+            else -> { val t = (x - 0.5f) / 0.3f; 0.18f + 0.82f * t * t * (3f - 2f * t) }
+        }
         /** 3.615 : presque rien jusqu'à 35 % de course, à fond dès 60 %. */
         fun arretNet(x: Float): Float = when {
             x <= 0.35f -> 0.05f * (x / 0.35f).pow(2f)

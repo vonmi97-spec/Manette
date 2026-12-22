@@ -77,7 +77,7 @@ internal fun cleReglageProfil1(k: String): Boolean {
 }
 
 /** Réglages propres à un jeu, hors profil (fonction pure, testée). */
-internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k == "flecheNette_$jeu" || k == "arretNet_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && k == "relachementNet")
+internal fun cleReglageJeu(k: String, jeu: String): Boolean = k == "neutreJeu_$jeu" || k == "flecheNette_$jeu" || k == "arretNet_$jeu" || k == "cameraNette_$jeu" || k.startsWith("zoneJeu_${jeu}_") || (jeu == "f1" && (k == "f1Pluie" || k == "f1SansAides")) || (jeu == "nba2k26" && k == "relachementNet")
 
 internal class SauvegardeJeu(val date: String, val reglages: Map<String, Any>, val blocs: Map<String, ByteArray>)
 
@@ -169,7 +169,7 @@ internal fun MainActivity.optionsJeuVues(g: JeuReglage): List<View> {
     }
     if (g.id == "f1") v.addAll(reglagesF1Vues(g))
     if (g.id in FlecheNette.JEUX) v.addAll(flecheNetteVues(g))   // 3.613
-    if (g.id == "fc24") v.addAll(arretNetVues(g))   // 3.615
+    if (g.id in ArretNet.GAUCHE) v.addAll(arretNetVues(g))   // 3.615
     if (g.id == "nba2k26") {
         v.add(body(TirInfiniPrecis.RESUME))
         v.add(switchRow("🎯 Relâchement net : le jeu voit le tir lâché dès que le pouce quitte le bord", relachementNetActif()) { c -> changerRelachementNet(c) })   // 3.611

@@ -186,7 +186,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
         return null
     }
     val fond = etatPour("reactif") ?: retour; val deuxS = etatPour("precis") ?: retour
-    if (fond != null) ed.putString("sFond_${pr}_$side", if (jeuId == "fc24" && side == 0 && ArretNet.actif) ArretNet.CLE else fond) else ed.remove("sFond_${pr}_$side")
+    if (fond != null) ed.putString("sFond_${pr}_$side", ArretNet.regle(jeuId, side) ?: fond) else ed.remove("sFond_${pr}_$side")
     if (deuxS != null) ed.putString("sDeuxSticks_${pr}_$side", deuxS) else ed.remove("sDeuxSticks_${pr}_$side")
     // NBA 2K26, stick droit (tir infiniment précis) : une technique de tir dans chaque menu de changement automatique (toutes ont la même courbe)
     if (jeuId == "nba2k26" && side == 1 && (reglage?.id == TirInfiniPrecis.REGLAGE || reglage?.id?.startsWith("tir_") == true))
@@ -216,6 +216,7 @@ internal fun MainActivity.ecrireReglesStick(ed: android.content.SharedPreference
     // Autres jeux : leurs techniques dans chaque menu, pour un pack comme pour une technique choisie
     if (reglage?.id?.startsWith("c_") == true || reglage?.id?.startsWith("tq_") == true) ecrireTechniquesStick(ed, pr, side, jeuId, packDeReglage(jeuId, reglage?.id))
     if (side == 1 && jeuId !in JEUX_FOND_STICK_DROIT) ed.remove("sFond_${pr}_$side")
+    ArretNet.regle(jeuId, side)?.let { ed.putString("sFond_${pr}_$side", it) }   // 3.616 : double courbe
     if (jeuId == "f1") sansStickDroitF1(ed, pr, side)
 }
 
