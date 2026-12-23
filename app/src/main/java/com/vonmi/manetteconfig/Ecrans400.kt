@@ -27,7 +27,7 @@ internal class Principal(val onglet: Int, val icone: String, val nom: String)
 internal val PRINCIPAUX = listOf(Principal(0, "🎮", "Jouer"), Principal(ONGLET_JEUX, "🕹️", "Mes jeux"), Principal(ONGLET_COURBES, "📈", "Courbes"), Principal(ONGLET_BILAN, "📊", "Bilan"), Principal(ONGLET_AVANCE, "⚙️", "Avancé"))
 
 /** Écran principal auquel appartient un onglet : lui-même, ou Avancé (fonction pure, testée). */
-internal fun principalDe(onglet: Int): Int = if (PRINCIPAUX.any { it.onglet == onglet }) onglet else ONGLET_AVANCE
+internal fun principalDe(onglet: Int): Int = if (PRINCIPAUX.any { it.onglet == onglet }) onglet else if (onglet == ONGLET_LIVRE || onglet == ONGLET_TROPHEES) 0 else ONGLET_AVANCE   // 5.8
 
 /** Barre du bas : les écrans principaux. */
 internal fun MainActivity.remplirBarreBas(bar: LinearLayout) {

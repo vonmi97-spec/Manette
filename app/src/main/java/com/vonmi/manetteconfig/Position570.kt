@@ -40,13 +40,13 @@ internal fun Trophees.aViser(jeu: String, l: List<Trophee>, p: Position?): Troph
 
 private fun MainActivity.poP() = getSharedPreferences("trophees", Context.MODE_PRIVATE)
 internal fun MainActivity.positionDe(jeu: String, l: List<Trophee>) = Trophees.position(jeu, l, poP().getInt("p_$jeu", -1))
-private fun MainActivity.prochaineEtape(jeu: String, t: Trophee): String? { val e = Trophees.chemin(jeu, t)?.etapes ?: return Trophees.conseil(jeu, t)?.note; val f = etapesFaites(jeu, t); val i = e.indices.firstOrNull { it !in f } ?: return "Toutes les étapes sont cochées."; return if (e[i].startsWith("§")) "Étape ${i + 1} : elle raconte l'histoire, ouvre le trophée pour la lire." else "Étape ${i + 1} : ${e[i]}" }
+private fun MainActivity.prochaineEtape(jeu: String, t: Trophee): String? { val e = Trophees.chemin(jeu, t)?.etapes ?: return Trophees.conseil(jeu, t)?.note; val f = etapesFaites(jeu, t); val i = e.indices.firstOrNull { it !in f } ?: return "Toutes les étapes sont cochées."; return if (e[i].startsWith("§")) "Étape ${i + 1} : elle raconte l'histoire, ouvre le trophée pour la lire." else "Étape ${i + 1} : ${texteEtape(e[i])}" }
 
 /** 📍 Où j'en suis, et quoi faire. [court] : version de l'écran Jouer. */
 internal fun MainActivity.cartePosition(g: JeuReglage, l: List<Trophee>, court: Boolean): View? {
     val js = JALONS[g.id]; val p = positionDe(g.id, l); val v = ArrayList<View>(); val main = poP().getInt("p_${g.id}", -1); val vise = Trophees.aViser(g.id, l, p)
     if (js == null && vise == null) return null
-    v.add(title(if (court) "🏆 Que faire maintenant" else "📍 Où j'en suis"))
+    v.add(title(if (court) "🏆 Que faire maintenant" else "📍 Où j'en suis").apply { tag = "fixe" })
     if (js != null && p != null) { v.add(texte("Environ : ${js.getOrNull(p.pos)?.nom ?: "le début du jeu"}", 16f, ACCENT, true)); if (!court) v.add(body((if (main >= 0) "C'est toi qui me l'as dit." else "D'après ton dernier trophée d'histoire.") + " Entre deux trophées, je ne vois pas où tu en es : corrige-moi si besoin.")) }
     if (vise != null) { v.add(label("À viser maintenant")); v.add(texte(if (vise.cache) "Trophée caché" else vise.nom, 17f, TEXT, true)); prochaineEtape(g.id, vise)?.let { v.add(texte(it, 15f, TEXT)) }; v.add(button("Voir les étapes") { Trophees.jeu = g.id; ouvrirTrophee(vise) }) }
     if (p != null && p.avant.isNotEmpty()) { val prochain = p.avant.first().second; val m = p.avant.filter { it.second === prochain }

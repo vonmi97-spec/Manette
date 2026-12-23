@@ -135,9 +135,12 @@ private fun MainActivity.ligneTrophee(g: JeuReglage, t: Trophee): List<View> { v
 
 internal fun MainActivity.ouvrirTrophee(t: Trophee) { Trophees.defilement = (content.parent as? android.widget.ScrollView)?.scrollY ?: 0; Trophees.montrees.clear(); Trophees.ouvert = t.id; showTab(ONGLET_TROPHEES) }
 
+/** 5.8 : les cartes repliées d'un geste avant la mise à jour se rouvrent une fois ; ensuite, le choix du joueur est gardé. */
+private fun MainActivity.deplierUneFois() { if (troP().getBoolean("deplie580", false)) return; val e = getSharedPreferences("etat", Context.MODE_PRIVATE).edit(); for (n in listOf("▶️ Ensuite", "📋 La suite", "➕ Extensions", "⚠️ Ratables", "🌐 En ligne : à garder pour la fin", "🏆 Le platine", "✅ Gagnés")) e.remove("pli_$n"); val k = getSharedPreferences("etat", Context.MODE_PRIVATE).all.keys.filter { x -> x.startsWith("pli_") && listOf("La suite", "Extensions", "Ratables", "En ligne :", "Le platine", "Gagnés", "Où j'en suis").any { it in x } }; for (x in k) e.remove(x); e.apply(); troP().edit().putBoolean("deplie580", true).apply() }
 internal fun MainActivity.buildTrophees() {
     val x = Trophees; val g = jeuTrophees(); val guide = GUIDES_TROPHEES.getValue(g.id); val lu = lus(g.id); val l = lu ?: x.depuisGuide(g.id, faitsMain(g.id)); val relie = jetonsGardes() != null
     x.ouvert?.let { i -> l.firstOrNull { it.id == i } }?.let { t -> buildUnTrophee(g, t, lu == null) { oui -> val f = faitsMain(g.id); troP().edit().putStringSet("m_${g.id}", if (oui) f + t.nomEn else f - t.nomEn).apply(); rebuildKeepScroll() }; return }   // 5.5
+    deplierUneFois()
     val v = arrayListOf<View>(title("🏆 ${g.nom}"))
     if (lu != null) { val b = l.filter { it.base }; v.add(texte("${l.count { it.acquis }} sur ${l.size}", 26f, ACCENT, true)); if (b.size < l.size) v.add(body("Pour le platine, seul le jeu de base compte : ${b.count { it.acquis }} sur ${b.size}.")) }
     v.add(body(guide.resume + (guide.heures?.let { " Platine : $it en tout, d'après des guides." } ?: "")))
@@ -148,10 +151,10 @@ internal fun MainActivity.buildTrophees() {
     v.add(button("Un autre jeu") { dialogue().setTitle("Quel jeu ?").setItems(JEUX_REGLAGE.map { j -> "${j.emoji} ${j.nom}" + (lus(j.id)?.let { a -> " — ${a.count { it.acquis }} sur ${a.size}" } ?: "") }.toTypedArray()) { _, i -> x.jeu = JEUX_REGLAGE[i].id; showTab(ONGLET_TROPHEES) }.show() })
     content.addView(card(*v.toTypedArray()))
     cartePosition(g, l, false)?.let { content.addView(it) }   // 5.7
-    val reste = x.plan(g.id, l, x.rares); val rates = reste.filter { x.raison(g.id, it) == 'R' }
-    if (lu != null && reste.isNotEmpty()) content.addView(card(title("▶️ À faire maintenant"), *reste.take(3).flatMap { ligneTrophee(g, it) }.toTypedArray()))
+    val reste = x.plan(g.id, l, x.rares); val vise = x.aViser(g.id, l, positionDe(g.id, l)); val trois = reste.filter { it.id != vise?.id }.take(3); val rates = reste.filter { x.raison(g.id, it) == 'R' }
+    if (lu != null && reste.isNotEmpty()) content.addView(card(title("▶️ Ensuite").apply { tag = "fixe" }, *trois.flatMap { ligneTrophee(g, it) }.toTypedArray()))
     if (rates.isNotEmpty()) content.addView(card(title("⚠️ Ratables — ${rates.size}"), body("À prendre au bon moment. Garde une sauvegarde séparée avant chacun."), *rates.flatMap { ligneTrophee(g, it) }.toTypedArray()))
-    val suite = reste.filter { it !in rates }.let { if (lu != null) it - reste.take(3).toSet() else it }
+    val suite = reste.filter { it !in rates }.let { if (lu != null) it - trois.toSet() else it }
     if (lu != null) content.addView(chipRow(listOf("Du plus facile", "Du plus rare"), if (x.rares) 1 else 0, ACCENT2) { i -> x.rares = i == 1; rebuildKeepScroll() })
     for ((n, t) in listOf("📋 La suite" to suite.filter { x.raison(g.id, it) !in "LP" && it.base }, "➕ Extensions" to suite.filter { x.raison(g.id, it) !in "LP" && !it.base }, "🌐 En ligne : à garder pour la fin" to suite.filter { x.raison(g.id, it) == 'L' }, "🏆 Le platine" to suite.filter { x.raison(g.id, it) == 'P' }))
         if (t.isNotEmpty()) content.addView(card(title("$n — ${t.size}"), *t.flatMap { ligneTrophee(g, it) }.toTypedArray()))

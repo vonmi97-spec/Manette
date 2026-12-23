@@ -1907,3 +1907,19 @@ class Position570Test {
         for ((j, js) in JALONS) { assertTrue(j, js.size >= 6); assertEquals(js.size, js.map { it.trophee }.toSet().size); for (x in js) for (n in x.avant) assertNotNull("$j $n", GUIDES_TROPHEES.getValue(j).conseils[n]) }
     }
 }
+
+/** 5.8 : Ghost of Tsushima en entier. */
+class Tsushima580Test {
+    @Test
+    fun les77TropheesOntLeursEtapes() {
+        val g = ETAPES.getValue("got"); assertEquals(52, g.values.count { !it.ext }); assertEquals(25, g.values.count { it.ext }); assertEquals(77, Trophees.depuisGuide("got", emptySet()).size)
+        for (n in GUIDES_TROPHEES.getValue("got").conseils.keys + JALONS.getValue("got").map { it.trophee }) assertTrue(n, n in g.keys)
+        for ((n, c) in ETAPES.values.flatMap { it.entries }.map { it.key to it.value }) for (e in c.etapes) { assertFalse(n, "@" in texteEtape(e) || "§" in texteEtape(e)); if (e.startsWith("@")) assertTrue(n, ETAPES.values.any { m -> e.substring(1).substringBefore("@") in m.keys }) }
+    }
+
+    @Test
+    fun uneEtapeSeCocheAvecSonTrophee() {
+        val e = ETAPES.getValue("got").getValue("Haunting Precision").etapes; assertEquals(setOf(0), etapesProuvees(e, setOf("Leader of the People"))); assertTrue(etapesProuvees(e, emptySet()).isEmpty()); assertTrue(texteEtape(e[0]).startsWith("Obtiens")); assertEquals("abc", texteEtape("§ abc"))
+        assertEquals(0, principalDe(ONGLET_TROPHEES)); assertEquals(0, principalDe(ONGLET_LIVRE)); assertEquals(ONGLET_AVANCE, principalDe(ONGLET_LABO))
+    }
+}
