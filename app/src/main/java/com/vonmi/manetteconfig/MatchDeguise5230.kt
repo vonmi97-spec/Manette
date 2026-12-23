@@ -52,7 +52,7 @@ internal object Coffres {
 }
 
 internal fun lienCarte(u: String): android.content.Intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))
-private fun MainActivity.ouvrirCarte(region: String) { val u = Coffres.CARTES[region] ?: return; try { startActivity(lienCarte(u)) } catch (_: Throwable) { toast("Aucun navigateur ne s'ouvre") } }
+internal fun MainActivity.ouvrirCarte(region: String) { val u = Coffres.CARTES[region] ?: return; try { startActivity(lienCarte(u)) } catch (_: Throwable) { toast("Aucun navigateur ne s'ouvre") } }
 private fun MainActivity.mdP() = getSharedPreferences("trophees", Context.MODE_PRIVATE)
 internal fun MainActivity.matchActif() = mdP().getBoolean("mdActif", true)
 private fun MainActivity.passes(jeu: String): Set<Int> = mdP().getStringSet("mdPasse_$jeu", null).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
@@ -63,6 +63,7 @@ private fun quand(jeu: String) = if (jeu == "f1") "Pour cette course" else if (M
 
 /** Au début d'une partie ; null : rien à proposer, l'ancienne alerte sert. */
 internal fun MainActivity.alerteMatch(jeu: String, l: List<Trophee>, nouvelle: Boolean): AlerteTrophee? { if (!matchActif()) return null; if (nouvelle) mdP().edit().putInt("mdTour", mdP().getInt("mdTour", 0) + 1).apply()
+    alerteTournee(jeu, nouvelle)?.let { return it }   // 5.26
     val c = consigne(jeu, l) ?: return null; val co = coffresDuSoir(jeu, c.trophee); val alerte = positionDe(jeu, l)?.let { JALONS[jeu]?.getOrNull(it.pos + 1)?.alerte }
     return AlerteTrophee('M', "🎭 ${quand(jeu)}", listOfNotNull("${c.texte}\n🏆 ${SuiviDirect.nom(c.trophee).replaceFirstChar { it.uppercase() }}" + if (c.trophee.but > 1) " (${c.trophee.fait} sur ${c.trophee.but})" else "", if (co.isEmpty()) null else "${co[0].region} :\n" + co.joinToString("\n") { Coffres.ligne(it) }, alerte?.let { "🚧 $it" }).joinToString("\n\n"), c.trophee.id, listOfNotNull(co.firstOrNull()?.let { Coffres.CARTES[it.region] }?.let { "🗺️ La carte des coffres" to it })) }
 /** Un trophée vient de tomber : la consigne suivante, si c'était celui-là. */
@@ -72,7 +73,7 @@ internal fun MainActivity.suiteMatch(jeu: String, avant: List<Trophee>, apres: L
 internal fun MainActivity.carteMatch(jeu: String): View? { val l = lus(jeu) ?: return null; val v = arrayListOf<View>(title("🎭 Le match déguisé").apply { tag = "fixe" })
     if (matchActif()) { val c = consigne(jeu, l) ?: return null; v.add(label(quand(jeu))); v.add(texte(c.texte, 17f, TEXT, true)); v.add(texte("🏆 ${SuiviDirect.nom(c.trophee).replaceFirstChar { it.uppercase() }}" + if (c.trophee.but > 1) " — ${c.trophee.fait} sur ${c.trophee.but}" else "", 15f, ACCENT).apply { setPadding(0, dp(6), 0, dp(6)); setOnClickListener { Trophees.jeu = jeu; ouvrirTrophee(c.trophee) } })
         v.add(button("Une autre consigne") { val p = passes(jeu) + c.trophee.id; val tout = MatchDeguise.toutes(jeu, l, positionDe(jeu, l), emptySet()).all { it.trophee.id in p }; mdP().edit().putStringSet("mdPasse_$jeu", if (tout) emptySet() else p.map { it.toString() }.toSet()).apply(); rebuildKeepScroll() })
-        val co = coffresDuSoir(jeu, c.trophee); if (co.isNotEmpty()) { v.add(label("Coffres au passage — ${co[0].region}")); for (x in co) v.add(texte(Coffres.ligne(x), 15f, TEXT).apply { setPadding(0, dp(7), 0, dp(7)) }); v.add(button("🗺️ Voir la carte et les images") { ouvrirCarte(co[0].region) }); v.add(button("Trois autres coffres") { mdP().edit().putInt("mdTour", mdP().getInt("mdTour", 0) + 1).apply(); rebuildKeepScroll() }) }
+        val co = if (tourneeActive(jeu)) emptyList() else coffresDuSoir(jeu, c.trophee); if (co.isNotEmpty()) { v.add(label("Coffres au passage — ${co[0].region}")); for (x in co) v.add(texte(Coffres.ligne(x), 15f, TEXT).apply { setPadding(0, dp(7), 0, dp(7)) }); v.add(button("🗺️ Voir la carte et les images") { ouvrirCarte(co[0].region) }); v.add(button("Trois autres coffres") { mdP().edit().putInt("mdTour", mdP().getInt("mdTour", 0) + 1).apply(); rebuildKeepScroll() }) }
         if (Coffres.de(this, jeu).isNotEmpty()) v.add(button("🧰 Tous les coffres, par région") { choisirRegion(jeu) }) }
     v.add(switchRow("Une consigne quand je commence à jouer", matchActif()) { c -> mdP().edit().putBoolean("mdActif", c).apply(); rebuildKeepScroll() }); return card(*v.toTypedArray()) }
 private fun MainActivity.choisirRegion(jeu: String) { val l = Coffres.de(this, jeu); val r = l.map { it.region }.distinct(); val p = pris(); dialogue().setTitle("Quelle région ?").setItems(r.map { x -> "$x — ${l.count { it.region == x && it.cle !in p }}" }.toTypedArray()) { _, i -> montrerRegion(l.filter { it.region == r[i] }) }.show() }

@@ -62,6 +62,7 @@ internal fun MainActivity.buildQuetes() {
     if (chapitre > 6 && choixDe(jeu).isEmpty()) v.add(button("Chapitre 6 : qui as-tu aidé ?") { demanderChoix(jeu) })
     if (choixDe(jeu).isNotEmpty()) v.add(button("Mon choix du chapitre 6 : ${if (choixDe(jeu) == "M") "Minrathie" else "Trévise"}") { quP().edit().putString("choix6_$jeu", if (choixDe(jeu) == "M") "T" else "M").apply(); rebuildKeepScroll() })
     v.add(button("🎥 Cocher avec une vidéo ou des photos") { choisirPhotoJeu() }); v.add(body("Le plus sûr : filme la télé pendant que tu fais défiler tes quêtes finies, lentement.").apply { maxLines = 3 }); v.add(button("🏆 Ses trophées") { Trophees.jeu = jeu; Trophees.ouvert = null; showTab(ONGLET_TROPHEES) }); content.addView(card(*v.toTypedArray()))
+    carteTournee(jeu)?.let { content.addView(it) }   // 5.26
     carteSos(jeu)?.let { content.addView(it) }   // 5.25
     content.addView(carteScan())   // 5.21
     content.addView(carteSuiviDirect(jeu, true))   // 5.18

@@ -2263,3 +2263,33 @@ class Sos5250Test {
         assertTrue(Sos.aide("dav", "Dragon Age", lu("Bain de sang")) { null }!!.texte.contains("⚠️ Avant la suite")); val f = java.io.File("src/main/java/com/vonmi/manetteconfig/Sos5250.kt").readText(); assertFalse("openConnection" in f || "WebView" in f); assertEquals(setOf("www.google.com"), Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f).map { it.groupValues[1] }.toSet()); assertTrue(REGLES_CONFIDENTIALITE[0].second.contains("Google"))
     }
 }
+
+/** 5.26 : la tournée du facteur. */
+class Tournee5260Test {
+    private fun f(n: String) = java.io.File("src/main/assets/$n").readText()
+    private fun t(id: Int, n: String, acquis: Boolean = false) = Trophee(id, "bronze", n, "", n, "", false, acquis, 20f, true)
+    private val l = Quetes.lire(f("quetes/dav.txt")); private val co = Coffres.lire(f("coffres/dav.txt")); private val arrets = Tournee.ARRETS.getValue("dav")
+    private fun sacs(faites: Set<String>, tr: List<Trophee> = emptyList()): List<Sac> { return arrets.map { Tournee.sac("dav", it, l, faites, emptySet(), 11, tr, co, emptySet()) } }
+
+    @Test
+    fun lesRegionsExistent() {
+        for ((j, a) in Tournee.ARRETS) { val s = Quetes.lire(f("quetes/$j.txt")).map { it.section }.toSet(); for (x in a) for (n in x.sections) assertTrue("$j $n", n in s) }
+        assertEquals(co.map { it.region }.toSet(), arrets.map { it.nom }.toSet()); assertEquals(Coffres.CARTES.keys, arrets.map { it.nom }.toSet()); val c = l.map { it.section }.filter { it.startsWith("Compagnon : ") }.toSet(); assertEquals(c, arrets.map { "Compagnon : ${it.compagnon}" }.toSet())
+    }
+
+    @Test
+    fun leRatablePasseEnPremier() {
+        val s = sacs(emptySet()); assertEquals("Croisée des chemins", Tournee.suivante("dav", s, emptySet(), emptySet())!!.arret.nom); assertTrue(s[0].quetes[0].ratable)
+        val vues = HashSet<String>(); repeat(7) { vues.add(Tournee.suivante("dav", s, vues, emptySet())!!.arret.nom) }; assertEquals("sept soirées, sept régions", 7, vues.size); assertTrue(Tournee.suivante("dav", s, vues, emptySet()) != null); assertNull(Tournee.suivante("dav", s, emptySet(), vues))
+    }
+
+    @Test
+    fun leSac() {
+        val s = sacs(emptySet(), listOf(t(1, "The Talons of Vengeance"), t(2, "The Unbound", true))).first { it.arret.nom == "Trévise" }; assertEquals(listOf(1), s.trophees.map { it.id }); assertEquals(15, s.coffres.size); assertTrue(s.siennes.isNotEmpty()); assertTrue(Tournee.resume(s), Tournee.resume(s).contains("1 trophée, 15 coffres")); assertEquals("Lucanis", Tournee.emmener(s.coffres)[0].first)
+        val tot = Tournee.sac("dav", arrets[6], l, emptySet(), emptySet(), 8, emptyList(), co, emptySet()); assertEquals(4, tot.plusTard); assertEquals(5, tot.quetes.size)
+        val q = l.filter { it.section == "Trévise" }.map { it.cle }.toSet(); assertEquals(4, Tournee.sac("dav", arrets[2], l, q, q, 11, emptyList(), co, emptySet()).aVerifier.size)
+    }
+
+    @Test
+    fun leLotTourne() { val x = (1..12).toList(); assertEquals(listOf(1, 2, 3, 4, 5), Tournee.lot(x, 0)); assertEquals(listOf(6, 7, 8, 9, 10), Tournee.lot(x, 1)); assertEquals(listOf(11, 12, 1, 2, 3), Tournee.lot(x, 2)); assertEquals(listOf(1, 2), Tournee.lot(listOf(1, 2), 9)) }
+}
