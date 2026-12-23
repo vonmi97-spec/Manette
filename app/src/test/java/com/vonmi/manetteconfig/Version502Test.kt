@@ -2176,3 +2176,28 @@ class QuetesAvancees5200Test {
     @Test
     fun laVideoEstRegardeeSansExces() { assertEquals(listOf(0L, 600L, 1200L), PhotoJeu.instants(1500)); assertTrue(PhotoJeu.instants(60_000).size in 95..105); assertTrue(PhotoJeu.instants(600_000).size <= 120); assertTrue(PhotoJeu.instants(0).isEmpty()) }
 }
+
+/** 5.21 : le scan automatique des captures. */
+class ScanPsn5210Test {
+    @Test
+    fun lesCapturesDesJeuxDAventure() {
+        val (l, s) = ScanPsn.captures("""{"ugcDocument":[{"id":"a","ugcType":1,"sceTitleName":"Dragon Age™: The Veilguard","screenshotUrl":"https://d1.cloudfront.net/a/screenshotUrl.jpg?x=1","uploadDate":"2026-12-23T08:33:00Z"},
+            {"id":"b","ugcType":2,"sceTitleName":"Ghost of Tsushima DIRECTOR'S CUT","downloadUrl":"https://d1.cloudfront.net/b/m.mp4","transcodeStatus":"complete","uploadDate":"2026-12-22T08:00:00Z"},{"id":"c","ugcType":2,"sceTitleName":"Ghost of Tsushima","downloadUrl":"https://d1.cloudfront.net/c/m.mp4","transcodeStatus":"processing"},
+            {"id":"d","ugcType":1,"sceTitleName":"NBA 2K26","screenshotUrl":"https://d1.cloudfront.net/d.jpg"},{"id":"e","ugcType":1,"sceTitleName":"Cyberpunk 2077","screenshotUrl":"https://mechant.example/e.jpg"},{"id":"f","ugcType":1,"sceTitleName":"Autre jeu","screenshotUrl":"https://d1.cloudfront.net/f.jpg"}],"nextCursorMark":"-1"}""")!!
+        assertEquals(listOf("a", "b"), l.map { it.id }); assertEquals(listOf("dav", "got"), l.map { it.jeu }); assertTrue(l[1].video); assertTrue(l[0].date > l[1].date); assertNull(s); assertEquals("AoE", ScanPsn.captures("""{"ugcDocument":[],"nextCursorMark":"AoE"}""")!!.second); assertNull(ScanPsn.captures("{}"))
+    }
+
+    @Test
+    fun seulementDesAdressesSures() {
+        for (u in listOf("https://d1.cloudfront.net/a.jpg", "https://x.np.playstation.com/b")) assertTrue(u, ScanPsn.adresseSure(u)); for (u in listOf("http://d1.cloudfront.net/a.jpg", "https://cloudfront.net.mechant.com/a", "https://moi@d1.cloudfront.net/a", "https://fauxcloudfront.net/a", "file:///etc", "")) assertFalse(u, ScanPsn.adresseSure(u))
+        assertEquals(mapOf("CloudFront-Policy" to "abc=", "CloudFront-Signature" to "s"), ScanPsn.laissezPasser(listOf("CloudFront-Policy=abc=; Domain=x; Path=/", "session=1; Path=/", "CloudFront-Signature=s")))
+    }
+
+    @Test
+    fun laPositionNeFaitQuAvancer() { assertEquals(10, ScanPsn.avance(11, 9)!!); assertNull(ScanPsn.avance(11, 10)); assertNull(ScanPsn.avance(3, 10)); assertNull(ScanPsn.avance(null, 0)); assertTrue(vientDeSony("capVues")) }
+
+    @Test
+    fun leJeuConnuAideALire() {
+        val m = mapOf("got" to Quetes.lire("# A\nPaniers vides|Empty Baskets||")); fun l(vararg s: String) = s.map { LigneLue(it) }; assertNull(PhotoJeu.lire(l("Paniers vides"), m).jeu); assertEquals(1, PhotoJeu.lire(l("Paniers vides"), m, "got").secondaires.size); assertEquals(1, PhotoJeu.lire(l("Terminées", "Paniers vides"), m, "got").finies.size); assertNull("pas de quête d'un autre jeu", PhotoJeu.lire(l("Les conseils du Loup"), m, "got").quete)
+    }
+}

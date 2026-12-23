@@ -58,6 +58,7 @@ internal fun MainActivity.buildQuetes() {
     if (chapitre > 2) v.add(button("⏩ J'ai déjà bien avancé") { supposer(jeu, chapitre) })
     if (choixDe(jeu).isNotEmpty()) v.add(button("Mon choix du chapitre 6 : ${if (choixDe(jeu) == "M") "Minrathie" else "Trévise"}") { quP().edit().putString("choix6_$jeu", if (choixDe(jeu) == "M") "T" else "M").apply(); rebuildKeepScroll() })
     v.add(button("🎥 Cocher avec une vidéo ou des photos") { choisirPhotoJeu() }); v.add(body("Le plus sûr : filme la télé pendant que tu fais défiler tes quêtes finies, lentement.").apply { maxLines = 3 }); v.add(button("🏆 Ses trophées") { Trophees.jeu = jeu; Trophees.ouvert = null; showTab(ONGLET_TROPHEES) }); content.addView(card(*v.toTypedArray()))
+    content.addView(carteScan())   // 5.21
     content.addView(carteSuiviDirect(jeu, true))   // 5.18
     content.addView(chipRow(listOf("À faire", "Toutes", "À temps") + if (sup.isNotEmpty()) listOf("À vérifier (${sup.size})") else emptyList(), if (x.filtre == 3 && sup.isEmpty()) 0 else x.filtre, ACCENT2) { i -> x.filtre = i; rebuildKeepScroll() })
     if (x.filtre == 3 && sup.isEmpty()) x.filtre = 0

@@ -34,7 +34,7 @@ internal fun cleFicheAuto(f: Fiche) = "fiche_${f.jeu}_${f.id}"
 internal fun MainActivity.suiviCoche(gx: Float, gy: Float, x: Float, y: Float) {
     val c = CocheAuto; val t = System.currentTimeMillis()
     if (t - c.luA > 2000L) { c.luA = t; val j = jeuAnticipation().substringBefore("."); if (j != c.jeu) { sauverCoches(); c.jeu = j; c.vus.clear(); c.lecteur = LecteurMorceaux(); c.appui = Array(2) { LecteurAppui() }; c.fiches = LivreJeux.du(j).filter { CocheAuto.possible(it) } }
-        if (c.jeu.isNotEmpty() && t - c.trophA > SuiviDirect.PERIODE_MS) { c.trophA = t; suiviDebutPartie(c.jeu); relireGagnes(c.jeu) } }   // 5.15 : 2 min au lieu de 10
+        if (c.jeu.isNotEmpty() && t - c.trophA > SuiviDirect.PERIODE_MS) { c.trophA = t; suiviDebutPartie(c.jeu); relireGagnes(c.jeu); scannerCaptures(false) } }   // 5.15, 5.21 : 2 min au lieu de 10
     if (LivreJeux.exercice != null || Livre.exercice != null || c.fiches.isEmpty()) return
     for (m in c.lecteur.voir(t, x, y, gx, gy, gachetteVal[0] > 0.2f)) { c.vus.add(m); while (c.vus.size > 6) c.vus.removeAt(0); val r = CocheAuto.gestes(c.fiches, c.vus); for (f in r) compterCoche(f); if (r.any { Motif.morceaux(it.motif).size > 1 }) c.vus.clear() }
     if (c.enPlus.isNotEmpty() && t - c.sauveA > 20_000L) sauverCoches()

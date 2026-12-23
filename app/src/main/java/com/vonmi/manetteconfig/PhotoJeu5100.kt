@@ -13,6 +13,7 @@ import android.view.View
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
 
@@ -55,14 +56,14 @@ internal object PhotoJeu {
         for (x in l.sortedBy { it.y }) { val g = r.lastOrNull(); if (g != null && kotlin.math.abs(g.last().y - x.y) * 10 < maxOf(g.last().h, x.h, 1) * 6) g.add(x) else r.add(arrayListOf(x)) }
         return r.map { g -> g.sortedBy { it.x }.joinToString(" ") { it.texte } } }
     /** Où en est la partie, d'après les lignes lues (fonction pure, testée). Plusieurs quêtes principales : la plus avancée. */
-    fun lire(l: List<LigneLue>, listes: Map<String, List<Quete>> = emptyMap()): LecturePhoto {
+    fun lire(l: List<LigneLue>, listes: Map<String, List<Quete>> = emptyMap(), connu: String? = null): LecturePhoto {
         val t = l.map { it.texte }; val deux = t.zipWithNext { a, b -> "$a $b" }; val tout = t + deux; fun vu(vararg noms: String) = tout.any { x -> noms.any { estNom(x, it) } }
         val r = rangees(l).map { n(it) }; val niveau = r.firstNotNullOfOrNull { Regex("\\bniveau (\\d{1,2})\\b").find(it)?.groupValues?.get(1)?.toIntOrNull() }; val temps = r.firstNotNullOfOrNull { Regex("temps de jeu (\\d+) ?h (\\d+)").find(it)?.let { m -> "${m.groupValues[1]} h ${m.groupValues[2]}" } }
         val finie = pageFinie(t)
-        for ((j, g) in GUIDES) { val quete = g.quetes.lastOrNull { vu(it.fr, it.en) }; val acte = g.actes.lastOrNull { vu(it.first, it.second) }?.third; val annexes = g.annexes.filter { vu(it.fr, it.en) }
+        for ((j, g) in if (connu == null) GUIDES else GUIDES.filterKeys { it == connu }) { val quete = g.quetes.lastOrNull { vu(it.fr, it.en) }; val acte = g.actes.lastOrNull { vu(it.first, it.second) }?.third; val annexes = g.annexes.filter { vu(it.fr, it.en) }
             if (!finie && (quete != null || acte != null || annexes.isNotEmpty())) return LecturePhoto(j, quete, acte, annexes, niveau, temps, Quetes.surPhoto(listes[j].orEmpty(), t)) }
         // 5.16 : seulement des quêtes secondaires (onglet des quêtes finies). Deux noms au moins, pour ne pas confondre avec un menu.
-        listes.mapValues { Quetes.surPhoto(it.value, t) }.maxByOrNull { it.value.size }?.takeIf { it.value.size >= (if (finie) 1 else 2) }?.let { return LecturePhoto(it.key, null, null, emptyList(), niveau, temps, if (finie) emptyList() else it.value, if (finie) it.value else emptyList()) }
+        listes.mapValues { Quetes.surPhoto(it.value, t) }.maxByOrNull { it.value.size }?.takeIf { it.value.size >= (if (finie || connu != null) 1 else 2) }?.let { return LecturePhoto(it.key, null, null, emptyList(), niveau, temps, if (finie) emptyList() else it.value, if (finie) it.value else emptyList()) }
         return LecturePhoto(null, null, null, emptyList(), niveau, temps)
     }
     private val PAGE_FINIE = Regex("(quetes? |recits? |missions? |contrats? )?(terminee?s?|achevee?s?|accomplie?s?|finie?s?|completee?s?|completed|finished)( quests?| \\d+)*")
@@ -108,18 +109,19 @@ private fun MainActivity.lirePhotosJeu(nombre: Int) {
         if (g != null && r.finies.isNotEmpty()) cocherQuetes(g, r.finies, true)   // le titre de la page dit qu'elles sont finies
         if (g != null && r.quete != null) noterEnCours(g, r.secondaires)   // 5.20 : ce journal montre ce qui est encore ouvert
         noterJournal("Photo du jeu", "$nombre photo${if (nombre > 1) "s" else ""}, $lignesLues lignes lues", (r.quete?.let { "${r.jeu}, chapitre ${it.chapitre}" } ?: r.acte ?: "pas de quête principale") + ", ${r.finies.size} finies, ${r.secondaires.size} vues", false); PhotoJeu.message = ""; PhotoJeu.lecture = r; montrerPhoto() }
-    /** Une image, lue tout de suite (hors du fil de l'interface). */
-    fun lireImage(image: Bitmap, sens: Int) { val t = Tasks.await(lecteur.process(InputImage.fromBitmap(image, sens))); val lignes = t.textBlocks.flatMap { it.lines }.map { l -> val b = l.boundingBox; LigneLue(l.text, b?.left ?: 0, b?.centerY() ?: 0, b?.height() ?: 0) }; lignesLues += lignes.size; lues.add(PhotoJeu.lire(lignes, listes)) }
     Thread {
-        for (i in 0 until nombre) { val f = copiePhoto(i); try {
-            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o)
-            if (o.outWidth <= 0) lireVideo(f, { a, b -> main.post { PhotoJeu.message = "Je regarde la vidéo : $a sur $b…"; if (currentTab == ONGLET_TROPHEES) rebuildKeepScroll() } }) { lireImage(it, 0) }
-            else { var e = 1; while (maxOf(o.outWidth, o.outHeight) / (e * 2) >= 2000) e *= 2
-                val image = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = e }) ?: throw java.io.IOException("image illisible")
-                lireImage(image, try { when (ExifInterface(f.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) { 3 -> 180; 6 -> 90; 8 -> 270; else -> 0 } } catch (_: Throwable) { 0 }) }
-        } catch (_: Throwable) { } finally { f.delete() } }
+        for (i in 0 until nombre) { val f = copiePhoto(i); try { lireFichierJeu(f, lecteur, { a, b -> main.post { PhotoJeu.message = "Je regarde la vidéo : $a sur $b…"; if (currentTab == ONGLET_TROPHEES) rebuildKeepScroll() } }) { lignes -> lignesLues += lignes.size; lues.add(PhotoJeu.lire(lignes, listes)) } } catch (_: Throwable) { } finally { f.delete() } }
         main.post { fini() }
     }.start()
+}
+/** Lit une image ou une vidéo, tout de suite (hors du fil de l'interface). [lire] est appelé pour chaque image. */
+internal fun lireFichierJeu(f: File, lecteur: TextRecognizer, avance: (Int, Int) -> Unit, lire: (List<LigneLue>) -> Unit) {
+    fun image(b: Bitmap, sens: Int) { val t = Tasks.await(lecteur.process(InputImage.fromBitmap(b, sens))); lire(t.textBlocks.flatMap { it.lines }.map { l -> val r = l.boundingBox; LigneLue(l.text, r?.left ?: 0, r?.centerY() ?: 0, r?.height() ?: 0) }) }
+    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o)
+    if (o.outWidth <= 0) { lireVideo(f, avance) { image(it, 0) }; return }
+    var e = 1; while (maxOf(o.outWidth, o.outHeight) / (e * 2) >= 2000) e *= 2
+    val b = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = e }) ?: throw java.io.IOException("image illisible")
+    image(b, try { when (ExifInterface(f.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) { 3 -> 180; 6 -> 90; 8 -> 270; else -> 0 } } catch (_: Throwable) { 0 })
 }
 /** 5.20 : une vidéo où la liste défile. Une image toutes les 0,6 s environ, 120 au plus : une ligne floue est relue sur les images d'après. */
 private fun lireVideo(f: File, avance: (Int, Int) -> Unit, lire: (Bitmap) -> Unit) { val r = MediaMetadataRetriever(); try { r.setDataSource(f.path)

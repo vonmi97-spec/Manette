@@ -10,16 +10,16 @@ import android.view.View
 internal const val ONGLET_CONFIDENTIALITE = 27
 
 internal val REGLES_CONFIDENTIALITE: List<Pair<String, String>> = listOf(
-    "🌐 Internet ne sert qu'à Sony" to "L'appli ne contacte que ton compte PlayStation, et seulement si tu l'as relié. Pas de publicité, pas de statistiques, pas de serveur caché.",
+    "🌐 Internet ne sert qu'à Sony" to "L'appli ne contacte que ton compte PlayStation et le stockage où Sony range tes captures, et seulement si tu as relié ton compte. Pas de publicité, pas de statistiques, pas de serveur caché.",
     "🔑 Ton mot de passe n'est jamais demandé" to "Le jeton que tu copies sert une fois et n'est pas gardé. L'accès donné par Sony reste dans l'espace privé de l'appli. Il n'entre dans aucune sauvegarde.",
-    "👀 Ton compte est seulement lu" to "L'appli lit tes jeux, ton temps de jeu, tes trophées et le jeu lancé. Elle ne change rien sur ton compte.",
-    "📷 Tes photos restent ici" to "Une photo ou une vidéo du jeu est lue sur le téléphone, puis sa copie est effacée. Ta photo d'origine n'est pas touchée.",
+    "👀 Ton compte est seulement lu" to "L'appli lit tes jeux, ton temps de jeu, tes trophées, le jeu lancé et, si le scan est allumé, les captures de tes jeux d'aventure. Elle ne change rien sur ton compte.",
+    "📷 Tes photos restent ici" to "Une photo ou une vidéo du jeu est lue sur le téléphone, puis sa copie est effacée. Pareil pour une capture de la PS5. L'original n'est pas touché.",
     "🎥 La caméra, seulement quand tu la lances" to "Elle sert aux essais du Labo. Seul l'arbitre des tirs garde des images, et tu peux les effacer.",
     "📤 Rien ne part sans toi" to "Journal, enregistrement, sauvegarde ou réglage : c'est toi qui les partages, et tu choisis avec qui.",
     "☁️ La sauvegarde Google" to "Si elle est active sur ton téléphone, elle contient seulement tes réglages et ce que l'appli a appris de tes gestes. Pas tes parties enregistrées, ni tes images, ni ton compte PlayStation, ni tes trophées.")
 
 /** Ce que « Oublier le compte » efface dans le fichier des trophées : tout ce qui vient de Sony, pas ce que le joueur a coché (fonction pure, testée). */
-internal fun vientDeSony(cle: String): Boolean = cle.startsWith("l_") || cle.startsWith("t_") || cle.startsWith("pb_") || cle in setOf("lu", "psnJeux", "psnJeuxA")
+internal fun vientDeSony(cle: String): Boolean = cle.startsWith("l_") || cle.startsWith("t_") || cle.startsWith("pb_") || cle in setOf("lu", "psnJeux", "psnJeuxA", "capVues")
 
 internal fun MainActivity.oublierCompte() {
     getSharedPreferences("psn", Context.MODE_PRIVATE).edit().clear().commit()   // d'abord l'accès : une lecture en cours ne garde plus rien

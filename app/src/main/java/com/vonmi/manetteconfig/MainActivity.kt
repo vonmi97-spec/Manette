@@ -147,6 +147,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { publierRaccourcis() } catch (_: Throwable) { }
         try { demarrerSondeJeu() } catch (_: Throwable) { }
         if (savedInstanceState == null) { jeuDemandeDepuis(intent); photoDemandeeDepuis(intent); tropheeDemandeDepuis(intent) }
+        try { scanAuDemarrage() } catch (_: Throwable) { }   // 5.21
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
