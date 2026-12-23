@@ -49,7 +49,8 @@ internal class EtudeF1 {
         fun u8(i: Int) = b[i].toInt() and 0xFF
         when (u8(6)) {
             0 -> if (n >= ENTETE + 22 * 60) {
-                fun f(c: Int, o: Int) = d.getFloat(ENTETE + c * 60 + o); fun dir(o: Int) = d.getShort(ENTETE + voiture * 60 + o) / 32767f
+                fun f(c: Int, o: Int) = d.getFloat(ENTETE + c * 60 + o)
+                fun dir(o: Int) = d.getShort(ENTETE + voiture * 60 + o) / 32767f
                 val l = ArrayList<Pair<Float, Float>>(4); val x = f(voiture, 0); val y = f(voiture, 4); val z = f(voiture, 8)
                 for (c in 0..21) { if (c == voiture) continue; val ox = f(c, 0); val oz = f(c, 8); if (ox == 0f && oz == 0f) continue
                     val dx = ox - x; val dz = oz - z; if (dx * dx + dz * dz < 400f && Math.abs(f(c, 4) - y) < 3f) l.add(Guetteur.place(dx, dz, dir(24), dir(28), dir(30), dir(34))) }
