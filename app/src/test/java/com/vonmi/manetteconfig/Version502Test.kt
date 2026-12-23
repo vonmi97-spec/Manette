@@ -1804,3 +1804,35 @@ class Reve530Test {
         val x = t("ABBAAB", 2, 4); assertFalse(x.fini); assertEquals(x.texte(), TestAveugle.lire(x.texte())!!.texte()); assertEquals(3, x.plus(5).notes.size); assertTrue(TestAveugle.lire(t("AB").texte())!!.notes.isEmpty()); assertNull(TestAveugle.lire(null))
     }
 }
+
+/** 5.4 : le chasseur de trophées. */
+class Trophees540Test {
+    private fun tr(id: Int, g: String = "bronze", en: String = "x$id", d: String = "Win a match.", cache: Boolean = false, acquis: Boolean = false, taux: Float = 20f, base: Boolean = true) = Trophee(id, g, en, d, en, d, cache, acquis, taux, base)
+
+    @Test
+    fun laReponseDeSonyEstLue() {
+        val (l, suite) = Trophees.titres("""{"trophyTitles":[{"npServiceName":"trophy","npCommunicationId":"NPWR1_00","trophyTitleName":"Ghost of Tsushima","progress":40},{"npServiceName":"trophy2","npCommunicationId":"NPWR2_00","trophyTitleName":"Ghost of Tsushima DIRECTOR'S CUT","progress":40},{"npServiceName":"trophy2","npCommunicationId":"../x","trophyTitleName":"piège"}],"nextOffset":100}""")!!
+        assertEquals(2, l.size); assertEquals(100, suite); assertEquals("PS5 à égalité", "NPWR2_00", Trophees.choisir("got", l)!!.id); assertNull(Trophees.choisir("w3", l)); assertNull(Trophees.titres("erreur")); assertTrue(Trophees.urlListe(l[0]).endsWith("NPWR1_00/trophyGroups/all/trophies?npServiceName=trophy"))
+        val fr = """{"trophies":[{"trophyId":1,"trophyHidden":false,"trophyType":"bronze","trophyName":"Éclair","trophyDetail":"Contre-attaquez","trophyGroupId":"default","trophyProgressTargetValue":"20"},{"trophyId":0,"trophyHidden":false,"trophyType":"platinum","trophyName":"Légende","trophyDetail":"Tout"},{"trophyId":2,"trophyHidden":true,"trophyType":"silver","trophyName":"S","trophyDetail":"D","trophyGroupId":"001"}]}"""
+        val en = """{"trophies":[{"trophyId":1,"trophyName":"Flash of Steel","trophyDetail":"Kill 20"},{"trophyId":0,"trophyName":"Living Legend","trophyDetail":"All"}]}"""
+        val g = """{"trophies":[{"trophyId":0,"earned":false,"trophyEarnedRate":"8.1"},{"trophyId":1,"earned":true,"progress":"7","trophyEarnedRate":"30.5"},{"trophyId":2,"earned":false,"trophyEarnedRate":"0.4"}]}"""
+        val t = Trophees.reunir(fr, en, g)!!; assertEquals(listOf(0, 1, 2), t.map { it.id }); val e = t[1]; assertEquals("Éclair", e.nom); assertEquals("Flash of Steel", e.nomEn); assertTrue(e.acquis); assertEquals(30.5f, e.taux, 0.01f); assertEquals(7, e.fait); assertEquals(20, e.but); assertFalse(t[2].base)
+        assertEquals('T', Trophees.raison("got", e)); assertEquals('P', Trophees.raison("got", t[0])); assertEquals('H', Trophees.raison("got", t[2])); val r = Trophee.lire(org.json.JSONObject(e.json().toString())); assertEquals(e.nom, r.nom); assertEquals(e.taux, r.taux, 0.01f); assertTrue(r.acquis)
+        assertNull(Trophees.reunir("{}", en, g)); assertNull(Trophees.reunir(fr, en, "refus")); assertEquals("sans l'anglais", 3, Trophees.reunir(fr, "", g)!!.size)
+    }
+
+    @Test
+    fun lePlanVaDuPlusFacileAuPlatine() {
+        val l = listOf(tr(0, "platinum", taux = 1f), tr(1, taux = 60f), tr(2, taux = 0.5f), tr(3, taux = 90f, d = "Win a game in Play Now Online."), tr(4, taux = 95f, base = false), tr(5, taux = 99f, acquis = true), tr(6, taux = 30f, d = "Collect all 50 feathers"))
+        assertEquals(listOf(1, 6, 2, 4, 3, 0), Trophees.plan("nba2k26", l, false).map { it.id }); assertEquals(listOf(2, 6, 1, 4, 3, 0), Trophees.plan("nba2k26", l, true).map { it.id })
+        assertEquals('L', Trophees.raison("nba2k26", l[3])); assertEquals('D', Trophees.raison("nba2k26", l[6])); assertEquals('S', Trophees.raison("nba2k26", l[1])); assertTrue(Trophees.rarete(0.5f).startsWith("Ultra rare")); assertTrue(Trophees.rarete(12f).startsWith("Très rare")); assertEquals("", Trophees.rarete(-1f))
+        assertEquals('R', Trophees.raison("kcd2", tr(9, en = "DÉJÀ VU"))); assertEquals('L', Trophees.raison("fc24", tr(9, en = "We're Going Up")))
+    }
+
+    @Test
+    fun lesGuidesCouvrentTousLesJeux() {
+        assertEquals(JEUX_REGLAGE.map { it.id }.toSet(), GUIDES_TROPHEES.keys); assertEquals("Mes trophées", TITRES[ONGLET_TROPHEES])
+        for ((j, g) in GUIDES_TROPHEES) { assertTrue(j, g.conseils.isNotEmpty()); for ((n, c) in g.conseils) { assertTrue(n, c.note.isNotBlank()); c.fiche?.let { f -> assertTrue("$j $n $f", LivreJeux.du(j).any { it.id == f }) } }
+            val l = Trophees.depuisGuide(j, setOf(g.conseils.keys.first())); assertEquals(1, l.count { it.acquis }); assertEquals(l.size - 1, Trophees.plan(j, l, false).size) }
+    }
+}

@@ -160,7 +160,11 @@ object PsnPresence {
         echange(requete(URL_JETON, "POST", entetesJeton(), corpsRenouvellement(renouvellement)), maintenantMs)
 
     fun lirePresence(acces: String): ReponseHttp =
-        requete(URL_PRESENCE, "GET", mapOf("Authorization" to "Bearer $acces", "Accept" to "application/json"))
+        lire(URL_PRESENCE, acces, "fr-FR")
+
+    /** Lecture seule d'une adresse du compte (5.4 : trophées, dans la langue demandée). */
+    fun lire(url: String, acces: String, langue: String): ReponseHttp =
+        requete(url, "GET", mapOf("Authorization" to "Bearer $acces", "Accept" to "application/json", "Accept-Language" to langue))
 }
 
 // ---------- Carte de l'onglet Préréglages ----------
@@ -243,22 +247,28 @@ private fun MainActivity.renouvelerAcces(j: JetonsPsn): Pair<JetonsPsn?, String?
 internal class LecturePsn(val reponse: PsnPresence.ReponseHttp?, val erreur: String?, val expire: Boolean = false)
 
 /** Lit la présence du compte (bloquant, hors du fil de l'interface) : renouvelle l'accès quand il a expiré ou que Sony le refuse. */
-internal fun MainActivity.lirePresenceCompte(depart: JetonsPsn): LecturePsn {
-    var j = depart
+internal fun MainActivity.lirePresenceCompte(depart: JetonsPsn): LecturePsn = lireCompte(depart) { PsnPresence.lirePresence(it) }
+
+/** N'importe quelle lecture du compte, avec le même renouvellement ; une seule à la fois (5.4). */
+internal fun MainActivity.lireCompte(depart: JetonsPsn, lire: (String) -> PsnPresence.ReponseHttp): LecturePsn = synchronized(PsnPresence) {
+    var j = jetonsGardes() ?: depart
     if (System.currentTimeMillis() > j.accesFinMs - 60000) {
         val (n, e) = renouvelerAcces(j)
         if (n == null) return LecturePsn(null, e, true)
         j = n
     }
-    var rep = PsnPresence.lirePresence(j.acces)
+    var rep = lire(j.acces)
     // Accès refusé (révoqué avant son heure) : un renouvellement, puis un seul nouvel essai
     if (rep.code == 401) {
         val (n, e) = renouvelerAcces(j)
         if (n == null) return LecturePsn(null, e, true)
-        rep = PsnPresence.lirePresence(n.acces)
+        rep = lire(n.acces)
     }
     return LecturePsn(rep, null)
 }
+
+internal fun MainActivity.relierDepuisTrophees() = dialogue().setTitle("Relier le compte PlayStation").setMessage("1. Dans le navigateur du téléphone, connecte-toi sur playstation.com.\n2. Ouvre ca.account.sony.com/api/v1/ssocookie\n3. Copie la valeur de « npsso ».\n4. Reviens ici et colle-la.\n\nCe jeton ouvre ton compte : ne le montre à personne. Méthode non officielle, qui peut cesser de marcher.")
+    .setPositiveButton("Coller le jeton") { _, _ -> demanderNpsso() }.setNegativeButton("Annuler", null).show()
 
 private fun MainActivity.lireJeuPsn() {
     val depart = jetonsGardes()
