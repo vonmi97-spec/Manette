@@ -1691,7 +1691,7 @@ class Version510Test {
         jouer(3_000, true, 1f); assertEquals("pas en défendant", 0, dites.size); val fin = t
         jouer(4_000, false, 1f); assertEquals(1, dites.size); assertTrue(dites[0] - fin in 2_300L..2_700L)
         jouer(3_000, true, 1f); jouer(5_000, false, 1f); assertEquals("au moins 30 s entre deux", 1, dites.size)
-        jouer(16_000, false, 1f, 0.9f); assertEquals("pas pendant un geste", 1, dites.size); jouer(3_000, false, 1f); assertEquals(2, dites.size)
+        jouer(26_000, false, 1f, 0.9f); assertEquals("pas pendant un geste", 1, dites.size); jouer(3_000, false, 1f); assertEquals(2, dites.size)
         jouer(40_000, false, 1f); jouer(3_000, true, 0f); jouer(20_000, false, 0f); assertEquals("pause : rien", 2, dites.size)
     }
 
