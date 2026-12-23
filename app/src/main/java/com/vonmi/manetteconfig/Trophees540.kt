@@ -86,16 +86,17 @@ internal object Trophees {
     private val EN_LIGNE = Regex("\\bonline\\b|\\bmyteam\\b|ultimate team|\\bvolta\\b|\\bclubs\\b|with (a |\\d )?friends?\\b|\\bmultiplayer\\b", RegexOption.IGNORE_CASE)
     private val LONG = Regex("\\b(all|every|each)\\b|\\b\\d{2,}\\b|\\b\\d{1,3},\\d{3}\\b|collect", RegexOption.IGNORE_CASE)
     /** Pourquoi il est là : P platine, L en ligne, R ratable, T technique, H histoire cachée, D long, S simple (fonction pure, testée). */
-    fun raison(jeu: String, t: Trophee): Char { if (t.grade == "platinum") return 'P'; conseil(jeu, t)?.let { return it.type }
+    fun raison(jeu: String, t: Trophee): Char { if (t.grade == "platinum") return 'P'; conseil(jeu, t)?.let { return it.type }; chemin(jeu, t)?.let { return it.type }
         return if (EN_LIGNE.containsMatchIn(t.detailEn)) 'L' else if (t.cache) 'H' else if (LONG.containsMatchIn(t.detailEn)) 'D' else 'S' }
     fun dit(c: Char) = when (c) { 'P' -> "🏆 Tous les autres"; 'L' -> "🌐 En ligne"; 'R' -> "⚠️ Ratable"; 'T' -> "🎯 Technique"; 'H' -> "📖 Histoire"; 'D' -> "⏳ Long"; else -> "👍 Simple" }
     fun rarete(t: Float) = if (t < 0f) "" else (if (t < 5f) "Ultra rare" else if (t < 15f) "Très rare" else if (t < 50f) "Rare" else "Courant") + " (%.1f %%)".format(java.util.Locale.FRANCE, t)
     fun grade(g: String) = when (g) { "platinum" -> "🏆"; "gold" -> "🥇"; "silver" -> "🥈"; "bronze" -> "🥉"; else -> "▫️" }
     /** Ce qui reste, dans l'ordre : jeu de base, hors ligne, du plus courant au plus rare ([rares] : l'inverse) ; puis extensions, en ligne, et le platine (fonction pure, testée). */
     fun plan(jeu: String, l: List<Trophee>, rares: Boolean): List<Trophee> = l.filter { !it.acquis }.sortedWith(compareBy({ when (raison(jeu, it)) { 'P' -> 3; 'L' -> 2; else -> if (it.base) 0 else 1 } }, { if (rares) it.taux else -it.taux }, { it.id }))
-    fun depuisGuide(jeu: String, faits: Set<String>): List<Trophee> = GUIDES_TROPHEES.getValue(jeu).conseils.entries.mapIndexed { i, (n, c) -> Trophee(i, "", n, c.note, n, c.note, false, n in faits, -1f, true) }
+    fun depuisGuide(jeu: String, faits: Set<String>): List<Trophee> = GUIDES_TROPHEES.getValue(jeu).conseils.entries.mapIndexed { i, (n, c) -> Trophee(i, "", n, c.note, n, c.note, false, n in faits, -1f, ETAPES[jeu]?.entries?.firstOrNull { cle(it.key) == cle(n) }?.value?.ext != true) } +
+        ETAPES[jeu].orEmpty().entries.filter { (n, _) -> GUIDES_TROPHEES.getValue(jeu).conseils.keys.none { cle(it) == cle(n) } }.mapIndexed { i, (n, c) -> Trophee(1000 + i, "", n, "", n, "", false, n in faits, -1f, !c.ext) }
 
-    var jeu: String? = null; var rares = false; @Volatile var enCours = false; var message = ""
+    var jeu: String? = null; var rares = false; var ouvert: Int? = null; var defilement = 0; val montrees = HashSet<Int>(); @Volatile var enCours = false; var message = ""
 }
 
 private fun MainActivity.troP() = getSharedPreferences("trophees", Context.MODE_PRIVATE)
@@ -128,21 +129,15 @@ internal fun MainActivity.lireTrophees() {
 
 private fun MainActivity.jeuTrophees(): JeuReglage = JEUX_REGLAGE.firstOrNull { it.id == Trophees.jeu } ?: JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) } ?: JEUX_REGLAGE.first { it.id == "got" }
 private fun MainActivity.ligneTrophee(g: JeuReglage, t: Trophee): List<View> { val r = Trophees.raison(g.id, t); val secret = t.cache && !t.acquis
-    val h = texte("${Trophees.grade(t.grade)}  ${if (secret) "Trophée caché" else t.nom}", 15f, TEXT, true).apply { setPadding(0, dp(10), 0, 0); setOnClickListener { ouvrirTrophee(g, t) } }
-    val b = listOf(Trophees.dit(r), Trophees.rarete(t.taux), if (t.but > 1 && t.fait > 0) "${t.fait} sur ${t.but}" else "", if (t.base) "" else "Extension").filter { it.isNotEmpty() }.joinToString(" · ")
-    return listOf(h, body(b + if (secret) "" else "\n" + t.detail).apply { setOnClickListener { ouvrirTrophee(g, t) } }) }
+    val h = texte("${Trophees.grade(t.grade)}  ${if (secret) "Trophée caché" else t.nom}", 15f, TEXT, true).apply { setPadding(0, dp(10), 0, 0); setOnClickListener { ouvrirTrophee(t) } }
+    val b = listOf(Trophees.dit(r), Trophees.rarete(t.taux), if (t.but > 1 && t.fait > 0) "${t.fait} sur ${t.but}" else "", if (t.base) "" else "Extension", texteEtapes(g.id, t)).filter { it.isNotEmpty() }.joinToString(" · ")
+    return listOf(h, body(b + if (secret || t.detail.isEmpty()) "" else "\n" + t.detail).apply { setOnClickListener { ouvrirTrophee(t) } }) }
 
-private fun MainActivity.ouvrirTrophee(g: JeuReglage, t: Trophee) {
-    val c = Trophees.conseil(g.id, t); val r = Trophees.raison(g.id, t); val f = c?.fiche?.let { s -> LivreJeux.du(g.id).firstOrNull { it.id == s } }; val aLaMain = lus(g.id) == null
-    val m = listOf(Trophees.dit(r), Trophees.rarete(t.taux), if (t.detail != c?.note) t.detail else "", c?.note?.let { "👉 $it" } ?: when (r) { 'L' -> "👉 Demande de jouer en ligne, ou au moins une connexion."; 'D' -> "👉 Avance un peu à chaque partie, sans t'y mettre d'un coup."; 'H' -> "👉 Caché : il vient souvent avec l'histoire."; 'P' -> "👉 Il arrive tout seul quand tu as les autres."; else -> "" }).filter { it.isNotEmpty() }.joinToString("\n\n")
-    val d = dialogue().setTitle(t.nom).setMessage(m).setNegativeButton("Fermer", null)
-    if (f != null) d.setPositiveButton("S'entraîner") { _, _ -> LivreJeux.jeu = g.id; ouvrirFiche(f) } else if (r == 'T') d.setPositiveButton("Ouvrir le livre") { _, _ -> showTab(ONGLET_LIVRE); LivreJeux.jeu = g.id; showTab(ONGLET_LIVRE) }
-    if (aLaMain) d.setNeutralButton(if (t.acquis) "Pas encore" else "Je l'ai") { _, _ -> val s = faitsMain(g.id); troP().edit().putStringSet("m_${g.id}", if (t.acquis) s - t.nomEn else s + t.nomEn).apply(); rebuildKeepScroll() }
-    d.show()
-}
+private fun MainActivity.ouvrirTrophee(t: Trophee) { Trophees.defilement = (content.parent as? android.widget.ScrollView)?.scrollY ?: 0; Trophees.montrees.clear(); Trophees.ouvert = t.id; showTab(ONGLET_TROPHEES) }
 
 internal fun MainActivity.buildTrophees() {
     val x = Trophees; val g = jeuTrophees(); val guide = GUIDES_TROPHEES.getValue(g.id); val lu = lus(g.id); val l = lu ?: x.depuisGuide(g.id, faitsMain(g.id)); val relie = jetonsGardes() != null
+    x.ouvert?.let { i -> l.firstOrNull { it.id == i } }?.let { t -> buildUnTrophee(g, t, lu == null) { oui -> val f = faitsMain(g.id); troP().edit().putStringSet("m_${g.id}", if (oui) f + t.nomEn else f - t.nomEn).apply(); rebuildKeepScroll() }; return }   // 5.5
     val v = arrayListOf<View>(title("🏆 ${g.nom}"))
     if (lu != null) { val b = l.filter { it.base }; v.add(texte("${l.count { it.acquis }} sur ${l.size}", 26f, ACCENT, true)); if (b.size < l.size) v.add(body("Pour le platine, seul le jeu de base compte : ${b.count { it.acquis }} sur ${b.size}.")) }
     v.add(body(guide.resume + (guide.heures?.let { " Platine : $it en tout, d'après des guides." } ?: "")))

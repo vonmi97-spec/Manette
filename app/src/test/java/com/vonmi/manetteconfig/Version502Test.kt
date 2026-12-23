@@ -1841,4 +1841,13 @@ class Trophees540Test {
         for ((j, g) in GUIDES_TROPHEES) { assertTrue(j, g.conseils.isNotEmpty()); for ((n, c) in g.conseils) { assertTrue(n, c.note.isNotBlank()); c.fiche?.let { f -> assertTrue("$j $n $f", LivreJeux.du(j).any { it.id == f }) } }
             val l = Trophees.depuisGuide(j, setOf(g.conseils.keys.first())); assertEquals(1, l.count { it.acquis }); assertEquals(l.size - 1, Trophees.plan(j, l, false).size) }
     }
+
+    @Test
+    fun lesEtapesDeTheWitcher3() {
+        val w = ETAPES.getValue("w3"); assertEquals("53 du jeu de base", 53, w.values.count { !it.ext }); assertEquals("13 + 13 des extensions", 26, w.values.count { it.ext })
+        for ((j, m) in ETAPES) { for ((n, c) in m) { assertTrue(n, c.etapes.isNotEmpty() && c.etapes.all { it.removePrefix("§").trim().length > 10 }); c.fiche?.let { f -> assertTrue("$n $f", LivreJeux.du(j).any { it.id == f }) } }
+            assertEquals("deux fois le même", m.size, m.keys.map { CorrespondanceJeu.normaliser(it) }.toSet().size) }
+        for (n in GUIDES_TROPHEES.getValue("w3").conseils.keys) assertNotNull(n, Trophees.chemin("w3", tr(1, en = n)))
+        val l = Trophees.depuisGuide("w3", setOf("Walked the Path")); assertEquals(79, l.size); assertEquals(79, l.map { it.id }.toSet().size); assertEquals(26, l.count { !it.base }); assertEquals('H', Trophees.raison("w3", tr(1, en = "Something More"))); assertEquals('R', Trophees.raison("w3", tr(1, en = "FULL CREW"))); assertNull(Trophees.chemin("f1", tr(1, en = "Net Racer")))
+    }
 }
