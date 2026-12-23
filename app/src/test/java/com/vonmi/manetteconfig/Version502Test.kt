@@ -2210,3 +2210,28 @@ class CocherSeul5220Test {
         val l = Quetes.lire("# A\nUn|One|4|\nDeux|Two|10|!vite\nTrois|Three|11|\nQuatre|Four|8|\nCinq|Five|8|"); assertEquals(listOf("Un", "Quatre"), Quetes.supposees(l, emptySet(), setOf(l[4].cle), emptySet(), Quetes.chapitre("dav", 9), "").map { it.fr }); assertTrue(Quetes.supposees(l, emptySet(), emptySet(), emptySet(), Quetes.chapitre("got", 9), "").isEmpty())
     }
 }
+
+/** 5.23 : le match déguisé et les coffres. */
+class MatchDeguise5230Test {
+    private fun t(id: Int, n: String, d: String = "Win a match.", acquis: Boolean = false, cache: Boolean = false) = Trophee(id, "bronze", n, d, n, d, cache, acquis, 20f, true)
+
+    @Test
+    fun uneConsigneParMatch() {
+        val l = listOf(t(1, "Winning", acquis = true), t(2, "Spreading The Love"), t(3, "Keep Your Distance"), t(4, "Well-Traveled", "Win a game with every regular NBA team in Play Now Online."), t(5, "Trial Terror", "Complete a Teammate Trial in Street Kings."), t(6, "Hacks", "Use a Game Changer card in MyTEAM."), t(7, "Cashing In", "Earn All MP Merchandising Rewards in MyCAREER."))
+        fun ids(p: Set<Int>): List<Int> { return MatchDeguise.toutes("nba2k26", l, null, p).map { it.trophee.id } }
+        assertEquals(listOf(3, 2, 7), ids(emptySet())); assertEquals(listOf(2, 7), ids(setOf(3))); assertEquals("tout passé : on recommence", listOf(3, 2, 7), ids(setOf(2, 3, 7))); assertTrue(MatchDeguise.toutes("nba2k26", l, null, emptySet())[0].texte.contains("10 paniers"))
+        assertTrue(MatchDeguise.toutes("f1", listOf(t(1, "Frequent Flyer", acquis = true)), null, emptySet()).isEmpty())
+    }
+
+    @Test
+    fun aventureLeRatableDAbord() {
+        val l = (1..14).map { i -> t(i, JALONS.getValue("dav")[i - 1].trophee, cache = true, acquis = i <= 10) } + t(50, "Clear Minds and Open Hearts") + t(51, "Simple"); val c = MatchDeguise.toutes("dav", l, Trophees.position("dav", l, -1), emptySet()); assertEquals(50, c[0].trophee.id)
+    }
+
+    @Test
+    fun lesCoffres() {
+        val l = Coffres.lire(java.io.File("src/main/assets/coffres/dav.txt").readText()); assertTrue("${l.size}", l.size > 90); assertEquals(7, l.map { it.region }.distinct().size); assertEquals("clés uniques", l.size, l.map { it.cle }.toSet().size); assertTrue(l.all { it.lieu.isNotEmpty() && it.comment.isNotEmpty() })
+        assertTrue(Coffres.REGIONS.values.all { r -> l.any { it.region == r } }); val a = Coffres.duSoir(l, emptySet(), "Croisée des chemins", 0); val b = Coffres.duSoir(l, emptySet(), "Croisée des chemins", 1)
+        assertEquals(3, a.size); assertTrue(a.all { it.region == "Croisée des chemins" }); assertTrue(a.none { x -> b.any { it.cle == x.cle } }); assertTrue(Coffres.duSoir(l, l.map { it.cle }.toSet(), null, 4).isEmpty()); assertEquals(1, Coffres.duSoir(l, l.drop(1).map { it.cle }.toSet(), "Trévise", 5).size)
+    }
+}

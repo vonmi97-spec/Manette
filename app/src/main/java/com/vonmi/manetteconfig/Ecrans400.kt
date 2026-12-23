@@ -86,6 +86,7 @@ internal fun MainActivity.buildJouer() {
     else if (reves.isNotEmpty()) content.addView(card(title("🌙 Ta manette a rêvé"), body(reves.joinToString("\n") { (c, r) -> "${c.nom} : ${r.gain} % de tremblement en moins" }), button("Voir mes rêves") { showTab(ONGLET_COURBES) }))
     val (acquis, total) = avanceLivre(g.id)   // 5.2
     content.addView(card(title("📕 Le livre des techniques"), body("$acquis techniques sur $total. Choisis-en une, entraîne-toi, je te dis pourquoi un geste rate." + if (g.id == "nba2k26" && annoncesActives()) " En jouant, je t'annonce la prochaine à voix haute." else ""), button("Ouvrir le livre") { showTab(ONGLET_LIVRE) }))
+    carteMatch(g.id)?.let { content.addView(it) }   // 5.23
     cartePosition(g, tropheesDe(g.id), true)?.let { content.addView(it) } ?: content.addView(card(title("🏆 Mes trophées"), body(resumeTrophees(g.id)), button("Ouvrir la chasse") { Trophees.jeu = null; showTab(ONGLET_TROPHEES) }))   // 5.4, 5.7
     content.addView(ligne("🎮", "Mon compte PlayStation", "Tous mes jeux, mon temps de jeu, mes trophées") { ouvrirJeuxPsn() })   // 5.11
     if (g.id in Quetes.JEUX) content.addView(ligne("📜", "Quêtes secondaires", "${avanceQuetes(g.id)} cochées") { ouvrirQuetes(g.id) })   // 5.16

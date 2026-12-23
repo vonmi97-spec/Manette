@@ -158,6 +158,7 @@ internal fun MainActivity.buildTrophees() {
     if (x.message.isNotEmpty()) v.add(label(x.message)); if (g.id in Quetes.JEUX) v.add(button("📜 Quêtes secondaires — ${avanceQuetes(g.id)}") { ouvrirQuetes(g.id) })   // 5.16
     v.add(button("Un autre jeu") { dialogue().setTitle("Quel jeu ?").setItems(JEUX_REGLAGE.map { j -> "${j.emoji} ${j.nom}" + (lus(j.id)?.let { a -> " — ${a.count { it.acquis }} sur ${a.size}" } ?: "") }.toTypedArray()) { _, i -> x.jeu = JEUX_REGLAGE[i].id; showTab(ONGLET_TROPHEES) }.show() })
     content.addView(card(*v.toTypedArray()))
+    carteMatch(g.id)?.let { content.addView(it) }   // 5.23
     cartePosition(g, l, false)?.let { content.addView(it) }   // 5.7
     carteARattraper(g, l)?.let { content.addView(it) }   // 5.14
     if (relie && g.id in Quetes.JEUX) content.addView(carteScan())   // 5.21

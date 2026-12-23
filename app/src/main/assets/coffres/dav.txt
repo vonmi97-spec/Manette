@@ -1,0 +1,103 @@
+# Croisée des chemins
+Converged City, fin du labo||Au bout de la quête « Le laboratoire souterrain ».
+Converged City, sud-est||Va au sud-est jusqu'au bout : il est à gauche.
+Converged City, ouest (1)|Lucanis|À l'ouest, vise l'anomalie du Voile : des rochers flottants apparaissent.
+Converged City, ouest (2)|Lucanis|Toujours à l'ouest, une autre anomalie fait venir une plateforme.
+Près de la statuette de loup||Bats les deux mages en feu à côté de la statuette.
+Elvhenan's Haven||Tourne à droite juste après la statuette de loup.
+Le feu de camp||À gauche du feu, contre les rochers.
+En haut des marches||Monte l'escalier : il est au bout.
+L'autel des Évanuris||Dans la même zone que l'autel.
+Le balcon||Sur un balcon, à l'extérieur.
+Heights of Athim||À côté d'une statuette de loup, quand tu reviens au présent.
+# Les Docks
+Razikale Walk, la chambre||Depuis la balise, passe la porte, grimpe sur les débris puis l'échafaudage : coin de la pièce.
+Razikale Walk, les étals|Lucanis|Depuis la balise Urthemiel, va à l'ouest, puis au nord entre les étals. Franchis le vide et continue au nord-ouest.
+Temple Courtyard||Entre par la grille ouverte du toit, bats les Venatori : coin est.
+Central Market, les pots||Balise nord-ouest, va au sud dans la salle des pots : entre deux étagères, à droite.
+Central Market, le trou|Taash|Balise nord-ouest : monte l'échelle, va à l'est, descends sur la plateforme et tire sur le baril explosif.
+The Warrens||Échelle près de la balise nord-ouest, puis les toits vers l'est et le nord : bord nord du dernier toit.
+Vacant Path|Lucanis et Bellara|Redescends les échelles depuis le coffre des Warrens. Lucanis pour traverser, Bellara pour la barrière bleue.
+Smuggler's Docks, le grenier|Davrin|Au Garden Tavern, le griffon fait tomber les planches. Tire sur le cadenas de l'échelle et monte.
+Smuggler's Docks, le toit||Sors du Garden Tavern, prends la tyrolienne vers l'ouest : premier étage, en face.
+Smuggler's Docks, l'entrepôt|Quête « Les ombres de Minrathie »|Entre par le toit et bats tout le monde : coin sud-ouest.
+Glandivalis Square|Davrin|Depuis la planque des Dragons de l'Ombre, sud puis est. Le griffon fait tomber les planches, monte l'échelle : à gauche.
+Andraste's Watch|Quête « In memoriam »|Active l'autel de Fen'Harel, descends, bats les morts, puis prends l'ascenseur : au nord-est.
+Anvallenim|Quête « Les ombres de Minrathie »|Après les deux chefs, fouille la pièce de l'est : mur sud.
+Abandoned Meats Shop|Taash et Neve|Balise Wharf Crossing sud : ouest, puis sud jusqu'à l'escalier. Leurs pouvoirs ouvrent la boutique : mur de droite.
+Parthenius Main Docks|À partir du chapitre 9|Balise Wharf Crossing sud : arche de l'ouest, puis nord. Passe la grille, descends et traverse le bateau.
+Temple d'Andraste, salles basses|Taash et Lucanis|Taash casse les cristaux, Lucanis fait le pont. Monte l'échafaudage et saute dans le trou : coin nord-est.
+Catacombes, Back Alley|Quête « Piégées dans les catacombes »|Zone d'eau peu profonde : prends l'ascenseur, il est à droite en sortant.
+Catacombes, chambre de Linus|Quête « L'accord du Nid de Vipères »|Avec la clé de la réserve, trouve le levier secret, prends l'ascenseur et casse les planches.
+Catacombes, Cursed End (1)|Quête « L'accord du Nid de Vipères »|Résous le cristal chez Linus, passe le portail et le pont, tire sur les barils : à gauche.
+Catacombes, Cursed End (2)|Quête « L'accord du Nid de Vipères »|Juste après le précédent : descends les plateformes de gauche, un levier ouvre la cage.
+Catacombes, la porte de bronze|Quête « Un trésor caché »|Deux coffres derrière la porte. Ils sont piégés : roule en arrière dès que tu ouvres.
+Catacombes, Forgotten Sanctuary|Quête « Un trésor caché »|Prends la tyrolienne, puis le trou du mur sud-ouest : au bord. Gros combat juste après.
+Thread Market, la cache de Len|Quête « L'affaire du Cygne lardé », Neve et Taash|Résous les énigmes : coin de la pièce gardée.
+Thread Market (1)|Quête « L'affaire du Cygne lardé », Neve|Bâtiment juste au sud de la cache : gèle le mécanisme et tire vite le levier.
+Thread Market (2)|Quête « L'affaire du Cygne lardé »|Escalier au sud, suis le chemin jusqu'au dernier bâtiment : mur de gauche.
+# Trévise
+Heart and Central, derrière la grille||Depuis le Cantori Diamond : tyrolienne vers l'est, descends au sud, longe la corniche : coin sud-ouest.
+Heart and Central, la corniche||Grimpe au treillis derrière la balise, échelle au nord, saute au sud-ouest puis descends.
+Domaine Dellamorte|Lucanis|Est de la balise Heart and Central, après le camp Antaam. Leviers, puis tourne les statues pour ouvrir la grille.
+Streets of Coin, la porte||Balise Streets of Coin : un pas à l'est, puis la porte au sud.
+Streets of Coin, la bibliothèque||Balise Heart and Central : treillis, échelle, fenêtre. Une bibliothèque ouvre un passage secret.
+Streets of Coin, le manoir||À l'est : dissipe le faux mur, bats la sentinelle en feu, puis petite pièce à l'ouest.
+Streets of Coin, le nug doré|Harding|Trouve la statue de nug au bord du canal. Harding lève les plateformes : traverse et monte.
+Streets of Coin, sous le bar|Harding|Au bar du coin, descends au canal, lève les plateformes et saute au nord-est.
+Streets of Coin, bout de la rue|Lucanis|Depuis le bar, va à l'est jusqu'au bout. Atteins la corniche, descends et prends la porte au sud.
+Drowned District, le portique||Balise nord : est, puis sud par l'escalier. Il est dans le bâtiment après les colonnes.
+Drowned District, le grenier||Balise sud : échelle au nord, fenêtre, casse les planches, puis échelle intérieure.
+Drowned District, le trou du toit|Lucanis|Balise sud : rampes jusqu'à la maison sur l'eau, traverse les toits et tombe par le trou.
+Drowned District, les quatre braseros|Taash|Balise la plus au nord : est puis nord. Allume les quatre braseros, la grille s'ouvre.
+Chez Maîtresse Trella|Quête « Statues, œuvres d'art et Antaam »|Parle-lui, puis dissipe le faux mur du nord.
+Grande Market|Quête « Bain de sang »|Seulement pendant la quête. Après le combat du café, monte : portes au sud, puis à l'ouest.
+# Forêt d'Arlathann
+Shoreside Ruins, la maison|Quête « Un sentiment d'étrangeté »|Derrière la maison de la balise, calme les protections pour ouvrir. Il est piégé.
+Shoreside Ruins, les rochers|Harding|Un peu au nord : Harding déplace les rochers, monte sur la plateforme.
+Ancient Aqueduct, le hibou||Balise sud-est : ouest jusqu'à la statue de hibou, la faille fait sauter le mur.
+Ancient Aqueduct, par le haut||Balise sud-est : fais le tour par le haut et saute.
+Ancient Aqueduct, l'île||Prends le raccourci de la balise nord pour avoir un cristal, puis vise l'île avec le laser.
+Shadowy Grove, le coin||Balise Ruins Reach : nord-est, bats les ennemis : coin sud-est.
+Shadowy Grove, le dragon|Fin de l'acte 2|Lis le mot près de la statue de dragon, tourne les six statues vers elle, puis bats le démon niveau 45.
+Riverside Ruins||Balise nord de l'aqueduc : nord, fais sauter le mur ouest, répare l'appareil à l'est et pose un cristal.
+Tattered Bridge||Balise Nameless Building : ouest. Lasers et cristaux forment un pont.
+Jagged Ruins|Quête « La magie des anciens »|Depuis la balise, charge le laser du haut et vise l'appareil à l'est : un pont apparaît.
+Waterfront Glades, l'enclos|Quête « Comment entraîner un griffon »|Près de la dernière truffe, dans un coin.
+Waterfront Glades, l'île|Quêtes de Davrin|Vise les piliers avec trois lasers, puis bats le gardien niveau 26.
+Tainted Woods|Quêtes de Davrin|Balise : ruines au sud, crève les furoncles de l'enclin et monte tout en haut.
+# Terres marécageuses d'Hossberg
+Rocky Path||Prends l'échelle, puis grimpe les rochers jusqu'en haut.
+La vieille maison||Dans la maison en ruine.
+La protection magique|Bellara|Lève la protection.
+Le mur de pierre||Active le mur : une pièce cachée s'ouvre.
+Manoir Gaspin||À l'étage, saute les deux plateformes de bois.
+La petite pièce||Casse les planches pour entrer.
+Solitude's Edge||Au petit abri, casse les planches et va au bord de la falaise.
+Le trou de l'enclin||Nettoie l'enclin pour ouvrir un trou, puis reviens sur tes pas.
+Les trois statues||Nettoie l'enclin, résous les statues, monte l'échelle.
+Le feu follet||Libère-le, puis monte l'échelle.
+Castle Gates||Au bord des portes du château, traverse la poutre.
+Blighted Shallows||Sur le rebord, à côté de la cabane pleine d'enclin.
+# Côte du Riveïn
+L'énigme des statues||Résous-la et monte l'échelle.
+Le bâtiment abandonné||À l'intérieur, à droite.
+Clifftops, le bâtiment||Résous les statues, puis monte l'échelle.
+Après le combat Antaam||Prends la porte de droite.
+Clifftops, la grotte|Taash|Allume le brasero : la porte de bois s'ouvre.
+Clifftops, les rochers||Grimpe tout en haut des rochers.
+Château des Gardes, les cachots||L'interrupteur est sous les torches.
+Château des Gardes, l'échelle||Descends l'échelle, puis saute plus bas.
+Château des Gardes, au fond||Va tout au fond et ouvre la porte de bois.
+Chambre forte des Gardes|Quête « La chambre forte des Gardes »|Deux coffres dans la chambre forte.
+# Chambres de la Nécropole
+Hollow Belfry, en bas||Bats les ennemis, puis va à gauche.
+Hollow Belfry, en haut||Au bout du couloir.
+Vault of the Beloved, les feux follets||Trouve trois feux follets : les grandes portes s'ouvrent.
+Vault of the Beloved, le levier doré||Tire le levier et allume les braseros de la grande salle.
+Path of Sighs, les grilles||Ouvre-les et bats les ennemis.
+Path of Sighs, les cristaux rouges||Détruis les cristaux qui flottent.
+Path of Sighs, le combat||Bats tout le monde.
+Path of Sighs, les torches violettes||Deux coffres : résous l'énigme des torches.
+Les poutres|Lucanis|Active l'anomalie du Voile, monte l'échelle et traverse les poutres.
+The Spectral Court||Allume les braseros et mène l'orbe bleu jusqu'aux grilles.

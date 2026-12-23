@@ -23,7 +23,7 @@ import android.widget.LinearLayout
  * 5.15 : le suivi en direct. Pendant une partie (sticks en main), l'appli relit les trophées du jeu toutes les 2 minutes sur le compte PlayStation et prévient quand quelque chose change :
  * trophée gagné, compteur presque fini, trophée ratable à faire avant la suite de l'histoire. Sony ne donne ni la quête en cours ni la carte : entre deux signaux, l'appli ne voit rien.
  */
-/** [genre] : G gagné, R ratable qui presse, P presque fini, D début de partie, Q quêtes secondaires, S scan, E essai. [trophee] : numéro à ouvrir. */
+/** [genre] : G gagné, R ratable qui presse, P presque fini, D début de partie, Q quêtes secondaires, S scan, M match déguisé, E essai. [trophee] : numéro à ouvrir. */
 internal class AlerteTrophee(val genre: Char, val titre: String, val texte: String, val trophee: Int? = null)
 
 internal object SuiviDirect {
@@ -71,7 +71,7 @@ private fun MainActivity.ouvrirVers(jeu: String, id: Int?, code: Int): PendingIn
  * et montre sa propre bannière quand elle est à l'écran. Ce que le téléphone a fait est vérifié et affiché.
  */
 internal fun MainActivity.notifierTrophee(jeu: String, a: AlerteTrophee) { if (!suiviDirectActif()) return
-    val m = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager; val n = 570 + "GRPDEQS".indexOf(a.genre)
+    val m = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager; val n = 570 + "GRPDEQSM".indexOf(a.genre)
     try {
         for (vieux in listOf("trophees", "trophees_direct")) try { m.deleteNotificationChannel(vieux) } catch (_: Throwable) { }
         m.createNotificationChannel(NotificationChannel(CANAL_ALERTES, "Trophées et quêtes", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); enableVibration(false); lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
@@ -100,9 +100,10 @@ private fun MainActivity.ligneDirecte(jeu: String, l: List<Trophee>, p: Position
 
 /** Pendant le jeu (sticks en main), une fois par lecture : début de partie. */
 internal fun MainActivity.suiviDebutPartie(jeu: String) { val d = SuiviDirect; val t = System.currentTimeMillis(); val nouveau = jeu != d.jeuVu || t - d.joueA > SuiviDirect.PAUSE_MS; d.joueA = t; if (!nouveau) return; d.jeuVu = jeu
-    val l = lus(jeu) ?: return; val p = positionDe(jeu, l); SuiviDirect.debut(jeu, JEUX_REGLAGE.first { it.id == jeu }.nom, l, p)?.let { notifierTrophee(jeu, it) }; alerteQuetes(jeu)?.let { q -> main.postDelayed({ notifierTrophee(jeu, q) }, 12_000L) } }   // 5.18 : après la première, pour les laisser lire
+    val l = lus(jeu) ?: return; val p = positionDe(jeu, l); alerteMatch(jeu, l, true)?.let { notifierTrophee(jeu, it); return }   // 5.23 : une seule consigne
+    SuiviDirect.debut(jeu, JEUX_REGLAGE.first { it.id == jeu }.nom, l, p)?.let { notifierTrophee(jeu, it) }; alerteQuetes(jeu)?.let { q -> main.postDelayed({ notifierTrophee(jeu, q) }, 12_000L) } }   // 5.18 : après la première, pour les laisser lire
 /** Après chaque lecture réussie, sur le fil de l'interface. */
-internal fun MainActivity.suiviApresLecture(jeu: String, avant: List<Trophee>, apres: List<Trophee>) { SuiviDirect.luA = System.currentTimeMillis(); val p = positionDe(jeu, apres); for (a in SuiviDirect.alertes(jeu, avant, apres, positionDe(jeu, avant), p)) notifierTrophee(jeu, a); ligneDirecte(jeu, apres, p) }
+internal fun MainActivity.suiviApresLecture(jeu: String, avant: List<Trophee>, apres: List<Trophee>) { SuiviDirect.luA = System.currentTimeMillis(); val p = positionDe(jeu, apres); for (a in SuiviDirect.alertes(jeu, avant, apres, positionDe(jeu, avant), p)) notifierTrophee(jeu, a); try { suiteMatch(jeu, avant, apres) } catch (_: Throwable) { }; ligneDirecte(jeu, apres, p) }
 
 /** Quêtes secondaires : une alerte par partie, avec celles à faire à temps d'abord. */
 internal fun MainActivity.alerteQuetes(jeu: String): AlerteTrophee? { if (jeu !in Quetes.JEUX) return null; val chapitre = if (jeu == "dav") (positionDe(jeu, tropheesDe(jeu))?.pos ?: return null) + 2 else 0; return SuiviDirect.quetes(quetesUtiles(jeu), quetesFaites(jeu), chapitre) }
@@ -116,7 +117,7 @@ private fun MainActivity.reglagesNotification() { try { startActivity(Intent(and
 private fun MainActivity.essaiAlerte(jeu: String, quetes: Boolean) { if (quetes) alerteQuetes(jeu)?.let { notifierTrophee(jeu, AlerteTrophee('Q', it.titre, it.texte)); return } ; val l = tropheesDe(jeu); val t = Trophees.aViser(jeu, l, positionDe(jeu, l)); notifierTrophee(jeu, AlerteTrophee('E', "🔔 Essai : je te préviendrai comme ça", t?.let { "À viser : ${SuiviDirect.nom(it)}. Touche pour voir comment." } ?: "Touche pour ouvrir tes trophées.", t?.id)) }
 
 /** Réglages du suivi ; [quetes] : version de l'écran des quêtes. */
-internal fun MainActivity.carteSuiviDirect(jeu: String, quetes: Boolean = false): View { val ok = notificationsPermises(); val v = arrayListOf<View>(title("🔔 Suivi en direct").apply { tag = "fixe" }, switchRow("Me prévenir pendant que je joue", suiviDirectActif()) { c -> sdP().edit().putBoolean("direct", c).apply(); if (!c) try { (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).let { m -> for (n in (570..576) + 580) m.cancel(n) } } catch (_: Throwable) { }; rebuildKeepScroll() })
+internal fun MainActivity.carteSuiviDirect(jeu: String, quetes: Boolean = false): View { val ok = notificationsPermises(); val v = arrayListOf<View>(title("🔔 Suivi en direct").apply { tag = "fixe" }, switchRow("Me prévenir pendant que je joue", suiviDirectActif()) { c -> sdP().edit().putBoolean("direct", c).apply(); if (!c) try { (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).let { m -> for (n in (570..577) + 580) m.cancel(n) } } catch (_: Throwable) { }; rebuildKeepScroll() })
     if (suiviDirectActif()) { v.add(body("Manette connectée, je relis tes trophées toutes les 2 minutes : gagné, presque fini, ou à faire avant la suite de l'histoire." + if (SuiviDirect.luA > 0) " Dernière lecture à ${java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(SuiviDirect.luA))}." else "").apply { maxLines = 7 })
         if (!ok) { v.add(texte("Les notifications sont bloquées sur le téléphone.", 15f, CouleursSections.ALERTE, true)); v.add(button("Les autoriser") { try { startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)) } catch (_: Throwable) { toast("Ouvre les réglages du téléphone, puis Notifications") } }) }
         v.add(switchRow("Avec un son", sdP().getBoolean("directSon", true)) { c -> sdP().edit().putBoolean("directSon", c).apply() })
