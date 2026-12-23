@@ -17,3 +17,6 @@ fabricant : ils se programment sur la manette ou via l'appli officielle.
 
 ## Obtenir l'APK
 Onglet **Actions** → « Compiler l'APK » se lance à chaque envoi. Ouvre l'exécution terminée → **Artifacts** → `ManetteConfig-APK`.
+
+## Voix
+Les phrases enregistrées (`app/src/main/assets/voix`) sont une voix de synthèse : modèle Kokoro-82M (Apache 2.0), voix ff_siwis, corpus SIWIS (CC BY 4.0).

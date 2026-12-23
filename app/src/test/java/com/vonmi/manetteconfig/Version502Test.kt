@@ -1677,3 +1677,46 @@ class Version500Test {
         val c = mapOf("T|D|" to 5, "M|B|R" to 2); assertEquals(c, Livre.lire(Livre.ecrire(c))); assertTrue(Livre.lire("x;a=b;T|D|=0").isEmpty()); assertEquals("HD", miroirDir("HG")); assertEquals("Livre des techniques", TITRES[ONGLET_LIVRE])
     }
 }
+
+/** 5.1 : l'annonce avant l'attaque et la voix naturelle. */
+class Version510Test {
+    private fun k(id: String) = LIVRE_NBA.first { it.id == id }
+    private fun geste(t: Long, type: String, dir: String, g: String, gauche: Float = 1f, l2: Boolean = false, sortie: Float = 1f) = Geste(t, type, dir, g, 1f, sortie, if (type == "M") 400 else 60, 0, l2, gauche)
+
+    @Test
+    fun annonceApresLaDefenseSeulement() {
+        val a = Annonces(); var t = 100_000L; val dites = arrayListOf<Long>()
+        fun jouer(ms: Long, l2: Boolean, gauche: Float, droit: Float = 0f) { repeat((ms / 10).toInt()) { t += 10; if (a.voir(t, l2, gauche, droit, 30)) { dites.add(t); a.annoncer(t, listOf(k("step"), k("hop"))) } } }
+        jouer(20_000, false, 1f); assertEquals("sans défense, rien", 0, dites.size)
+        jouer(3_000, true, 1f); assertEquals("pas en défendant", 0, dites.size); val fin = t
+        jouer(4_000, false, 1f); assertEquals(1, dites.size); assertTrue(dites[0] - fin in 2_300L..2_700L)
+        jouer(3_000, true, 1f); jouer(5_000, false, 1f); assertEquals("au moins 30 s entre deux", 1, dites.size)
+        jouer(16_000, false, 1f, 0.9f); assertEquals("pas pendant un geste", 1, dites.size); jouer(3_000, false, 1f); assertEquals(2, dites.size)
+        jouer(40_000, false, 1f); jouer(3_000, true, 0f); jouer(20_000, false, 0f); assertEquals("pause : rien", 2, dites.size)
+    }
+
+    @Test
+    fun laMemeTechniqueJusquaLaReussite() {
+        val a = Annonces(); val l = listOf(k("step"), k("hop"), k("euro")); val vu = arrayListOf<String>(); var t = 0L
+        repeat(4) { t += 30_000; vu.add(a.annoncer(t, l)!!.id) }; assertEquals(listOf("step", "step", "step", "hop"), vu)
+        assertEquals(Annonces.REUSSI, a.geste(geste(t + 5000, "M", "BD", "R"), null, true)); assertNull("déjà jugée", a.geste(geste(t + 6000, "M", "BD", "R"), null, true)); assertEquals(1, a.reussies)
+        assertEquals("euro", a.annoncer(t + 30_000, l)!!.id); t += 30_000
+        assertNull("geste d'avant l'annonce", a.geste(geste(t - 10, "M", "BG", ""), null, true)); assertEquals(Annonces.R2_TENUE, a.geste(geste(t + 100, "M", "BG", "R"), null, true)); assertNull("une seule remarque", a.geste(geste(t + 900, "M", "BG", "R"), null, true)); assertEquals(Annonces.REUSSI, a.geste(geste(t + 1900, "M", "BD", ""), null, true))
+        assertEquals("step", a.annoncer(t + 30_000, l)!!.id); a.voir(t + 30_000 + Annonces.FENETRE + 100, false, 1f, 0f, 30); assertNull(a.attendue); assertNull(Annonces().annoncer(1, emptyList()))
+    }
+
+    @Test
+    fun lesAutresGestesDeLaPartieNeSontPasJuges() {
+        assertNull("dribble dans le dos pendant l'euro step", Annonces.verdict(k("euro"), geste(9, "T", "BG", ""), true, null)); assertNull(Annonces.verdict(k("euro"), geste(9, "M", "H", "R"), true, null)); assertNull("tir à l'arrêt", Annonces.verdict(k("hop"), geste(9, "M", "BD", "", gauche = 0.1f), true, null))
+        assertEquals(Annonces.IL_FAUT_R2, Annonces.verdict(k("hop"), geste(9, "M", "BD", ""), true, null)); assertNull(Annonces.verdict(k("hop"), geste(9, "T", "BD", ""), true, null)); assertEquals(Annonces.MANQUE_L2, Annonces.verdict(k("euroLent"), geste(9, "M", "BG", ""), true, null)); assertEquals(Annonces.AVANCE, Annonces.verdict(k("euro"), geste(9, "M", "BG", "", gauche = 0.1f), true, null)); assertEquals(Annonces.ETOUFFE, Annonces.verdict(k("euro"), geste(9, "M", "BG", "", sortie = 0.2f), true, null))
+        val feinte = geste(1000, "T", "B", ""); assertNull(Annonces.verdict(k("step"), feinte, true, null)); assertEquals(Annonces.REUSSI, Annonces.verdict(k("step"), geste(1500, "M", "HG", ""), true, feinte)); assertEquals(Annonces.TROP_TARD, Annonces.verdict(k("step"), geste(2200, "M", "HG", ""), true, feinte)); assertNull(Annonces.verdict(k("step"), geste(5000, "M", "HG", ""), true, feinte))
+    }
+
+    @Test
+    fun chaquePhraseAUnEnregistrement() {
+        assertEquals(LIVRE_NBA.map { it.id }.toSet(), Annonces.PHRASES.keys)
+        val d = listOf(java.io.File("src/main/assets/voix"), java.io.File("app/src/main/assets/voix")).first { it.exists() }
+        for (p in VoixNaturelle.PHRASES + listOf(0, 1, 2).map { De.dit(it, "nba2k26") }) { val f = java.io.File(d, VoixNaturelle.cle(p) + ".ogg"); assertTrue("$p : ${f.name}", f.length() > 2000) }
+        assertEquals(VoixNaturelle.PHRASES.size, VoixNaturelle.PHRASES.map { VoixNaturelle.cle(it) }.toSet().size); assertEquals("euro_step_lache_r2", VoixNaturelle.cle("Euro step. Lâche R2 !"))
+    }
+}

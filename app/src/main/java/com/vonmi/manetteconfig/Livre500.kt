@@ -130,6 +130,7 @@ internal fun MainActivity.suiviLivre(x: Float, y: Float, sortie: Float, gauche: 
     val l = Livre; val t = System.currentTimeMillis(); if (t - l.luA > 2000L) { l.luA = t; l.actif = jeuAnticipation().startsWith("nba2k26") }
     if (!l.actif) return
     if (sortie > 0.5f) l.sortieLue = true
+    suiviAnnonces(t, gauche, kotlin.math.hypot(x, y))   // 5.1
     val g = l.lecteur.voir(t, x, y, sortie, gachetteVal[0] > 0.2f, gachetteVal[1] > 0.2f, gauche) ?: return
     val avant = l.dernier; l.dernier = g
     val ex = l.exercice
@@ -138,6 +139,7 @@ internal fun MainActivity.suiviLivre(x: Float, y: Float, sortie: Float, gauche: 
         l.essais++; if (e == null) l.reussis++; l.message = e ?: if (l.reussis >= 5) "Acquis ! ${l.reussis} réussis." else "Réussi !"
         l.vue?.text = texteExercice(); if (getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("voixLivre", false)) crier(if (e == null) "Bon" else e.substringBefore(":").substringBefore(",").trim().removeSuffix("."), essai = true); return
     }
+    jugerAnnonce(g, avant)   // 5.1
     if (g.type == "C") return
     val c = comptesLivre(); c[g.cle] = (c[g.cle] ?: 0) + 1; if (l.sortieLue && g.sortie < 0.5f) l.etouffes++
     if (avant != null && avant.type == "T" && g.type == "T" && avant.dir == g.dir && avant.gachettes == g.gachettes && g.t - avant.t <= Livre.DOUBLE_MS) { val k = "2|${g.dir}|${g.gachettes}"; c[k] = (c[k] ?: 0) + 1 }
@@ -175,6 +177,7 @@ internal fun MainActivity.buildLivre() {
     content.addView(card(title("📕 Le livre des techniques — $acquis sur ${LIVRE_NBA.size}"), body("✅ geste fait au moins 3 fois en jouant · 🔸 essayé · ⬜ jamais. Touche une technique pour t'entraîner."),
         body("L'appli ne sait pas dans quelle main est le ballon : hésitation et « entre les jambes », ou crossover et aller-retour, comptent ensemble." + if (l.etouffes > 0) "\n⚠ ${l.etouffes} bons gestes étouffés par la courbe : envoie-moi le journal." else ""),
         button("Me proposer une technique à apprendre") { ouvrirExercice(LIVRE_NBA.filter { faits.getValue(it) < 3 }.ifEmpty { LIVRE_NBA }.random()) }))
+    content.addView(carteAnnonces())   // 5.1
     val but = LIVRE_NBA.filter { it.id in objectifsLivre() }
     for ((f, t) in (if (but.isEmpty()) emptyMap() else mapOf("🎯 Mes objectifs" to but)) + LIVRE_NBA.groupBy { it.famille }) { val v = arrayListOf<View>(title("$f — ${t.count { faits.getValue(it) >= 3 }} sur ${t.size}"))
         for (k in t) { val n = faits.getValue(k); v.add(texte("${if (n >= 3) "✅" else if (n > 0) "🔸" else "⬜"}  ${k.nom}${if (n > 0) " · $n fois" else ""}", 15f, TEXT).apply { setPadding(0, dp(9), 0, 0); setOnClickListener { ouvrirExercice(k) } }); v.add(body(Livre.gesteDit(k).replaceFirstChar { it.uppercase() } + (if (k.quand.isEmpty()) "." else ". ${k.quand}.")).apply { setOnClickListener { ouvrirExercice(k) } }) }

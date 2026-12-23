@@ -41,7 +41,7 @@ internal object SuiviDe { val de = De(); var actif = false; var luA = 0L; var de
 internal fun MainActivity.suiviDe(t: Long, gauche: Float, droit: Float) {
     val s = SuiviDe; val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     if (t - s.luA > 2000L) { s.luA = t; s.actif = p.getBoolean("deOreille", false); s.de.pas = p.getInt("dePas", 20).coerceIn(10, 60) }
-    if (!s.actif) return
+    if (!s.actif || Livre.actif && SuiviAnnonces.actif) return   // 5.1 : une seule voix à la fois
     val l = SuiviLisible.l; val g = l.cotes.sumOf { it[0] }; val d = l.cotes.sumOf { it[1] }
     s.de.voir(t, gachetteTenue[0], gauche, droit, g, d)?.let { c -> val m = De.dit(c, SuiviLisible.jeu); crier(m, essai = true); noterJournal("Dé", "soufflé", m, false) }
 }
@@ -54,8 +54,9 @@ internal fun MainActivity.carteDe(g: JeuReglage, l: Lisible): View {
     if (on) { v.add(liveSlider("Une consigne environ toutes les", 10, 60, p.getInt("dePas", 20), "s") { x -> p.edit().putInt("dePas", x).apply(); s.luA = 0L })
         if (s.de.dites > 0) { val a = l.cotes.sumOf { it[0] } - s.depart[0]; val b = l.cotes.sumOf { it[1] } - s.depart[1]
             v.add(label("Consignes : ${s.de.dites}, suivies : ${s.de.suivies}")); if (a >= 0 && b >= 0 && a + b >= 10) v.add(body("Depuis que le dé est allumé : à gauche ${a * 100 / (a + b)} fois sur 100 ($a contre $b).")) } }
+    if (g.id == "nba2k26" && annoncesActives()) v.add(body("Il se tait tant que l'annonce avant l'attaque est allumée, dans le livre des techniques."))   // 5.1
     v.add(body("Il se tait en défense, quand tu tiens L2, et pendant tes gestes. Suis-le quand c'est jouable : si la voie est bouchée, garde ton idée."))
     v.add(twoButtons("Essayer", { crier(De.dit((0..2).random(), g.id), essai = true) }, "Remettre le compte à zéro", { s.de.dites = 0; s.de.suivies = 0; s.depart = IntArray(2) { i -> l.cotes.sumOf { it[i] } }; rebuildKeepScroll() }))
     return card(*v.toTypedArray())
 }
-private fun MainActivity.preparerVoixDe() = direF1("Le dé est prêt.", essai = true)
+private fun MainActivity.preparerVoixDe() = crier("Le dé est prêt.", essai = true)

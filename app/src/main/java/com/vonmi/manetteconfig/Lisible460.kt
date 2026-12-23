@@ -82,7 +82,7 @@ internal fun MainActivity.suiviLisible(lx: Float, ly: Float, rx: Float, ry: Floa
     val a = s.l.voir(t, lx, ly, rx, ry)
     suiviDe(t, hypot(lx, ly), hypot(rx, ry))
     if (t - s.sauveA > 30_000L) { s.sauveA = t; p.edit().putString("lisible_${s.jeu}", s.l.texte()).apply() }
-    if (a != null) { val x = Lisible.alerteDite(a, s.jeu); noterJournal("Lisible", "alerte", x, false); if (p.getBoolean("voixLisible", false) && !SuiviDe.actif) direF1(x, essai = true) }
+    if (a != null) { val x = Lisible.alerteDite(a, s.jeu); noterJournal("Lisible", "alerte", x, false); if (p.getBoolean("voixLisible", false) && !SuiviDe.actif && !(Livre.actif && SuiviAnnonces.actif)) direF1(x, essai = true) }
 }
 
 internal fun MainActivity.buildLisible() {

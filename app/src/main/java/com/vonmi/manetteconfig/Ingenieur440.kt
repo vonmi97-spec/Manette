@@ -79,12 +79,14 @@ internal class Ingenieur {
 
 private var voix: TextToSpeech? = null
 private var voixPrete = false
-internal fun fermerVoix() { try { voix?.shutdown() } catch (_: Throwable) { }; voix = null; voixPrete = false }
+internal fun fermerVoix() { VoixNaturelle.taire(); try { voix?.shutdown() } catch (_: Throwable) { }; voix = null; voixPrete = false }
 internal fun MainActivity.voixF1Active() = getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("voixF1", true)
 
 /** Le guetteur : phrase courte, tout de suite, dans l'oreille du bon côté ; elle coupe l'ingénieur. */
 internal fun MainActivity.crier(t: String, essai: Boolean = false) {
     if (!essai && !EcouteF1.guette) return
+    if (jouerVoix(t, Guetteur.oreille(t))) { try { voix?.stop() } catch (_: Throwable) { }; return }   // 5.1
+    VoixNaturelle.taire()
     val v = voix; if (v == null || !voixPrete) { if (v == null) direF1(t, essai = true); return }
     v.speak(t, TextToSpeech.QUEUE_FLUSH, android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_PAN, Guetteur.oreille(t)) }, "guetteur")
 }
@@ -99,7 +101,7 @@ internal fun MainActivity.direF1(t: String, essai: Boolean = false) {
     if (v != null) { if (voixPrete) v.speak(t, TextToSpeech.QUEUE_ADD, null, "f1"); return }
     voix = TextToSpeech(applicationContext) { ok -> main.post {
         val x = voix ?: return@post
-        if (ok == TextToSpeech.SUCCESS && x.setLanguage(Locale.FRANCE) >= TextToSpeech.LANG_AVAILABLE) { voixPrete = true; x.setSpeechRate(1.1f); x.speak(t, TextToSpeech.QUEUE_ADD, null, "f1") }
+        if (ok == TextToSpeech.SUCCESS && x.setLanguage(Locale.FRANCE) >= TextToSpeech.LANG_AVAILABLE) { voixPrete = true; VoixNaturelle.meilleure(x)?.let { m -> x.voice = m }; x.setSpeechRate(1.05f); x.speak(t, TextToSpeech.QUEUE_ADD, null, "f1") }
         else { fermerVoix(); toast("Pas de voix française sur ce téléphone : installe-la dans Réglages, Synthèse vocale") } } }
 }
 
