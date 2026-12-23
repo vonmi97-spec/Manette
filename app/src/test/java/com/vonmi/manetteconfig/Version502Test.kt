@@ -2101,7 +2101,7 @@ class Quetes5160Test {
 
     @Test
     fun lesListesSontCompletes() {
-        assertEquals(listOf(109, 68, 92, 48, 54, 95, 208), Quetes.JEUX.map { liste(it).size }); for (j in Quetes.JEUX) { val l = liste(j); assertEquals(j, l.size, l.map { it.cle }.toSet().size); assertTrue(l.all { it.section.isNotEmpty() && it.nom.length > 2 }) }
+        assertEquals(listOf(109, 68, 92, 48, 54, 95, 212), Quetes.JEUX.map { liste(it).size }); for (j in Quetes.JEUX) { val l = liste(j); assertEquals(j, l.size, l.map { it.cle }.toSet().size); assertTrue(l.all { it.section.isNotEmpty() && it.nom.length > 2 }) }
         assertEquals("les 61 récits de Tsushima et les 7 mythiques", 7, liste("got").count { it.section == "Récits mythiques" }); assertTrue(liste("dav").first { it.en == "Coffee with the Crows" }.ratable); assertEquals("Quêtes secondaires", TITRES[ONGLET_QUETES]); assertFalse(vientDeSony("q_dav"))
     }
 
@@ -2111,5 +2111,31 @@ class Quetes5160Test {
         val r = PhotoJeu.lire(l("QUÊTES", "LES CONSEILS DU LOUP", "Le Phare", "LES REGRETS DU LOUP IMPLACABLE", "ESPRITS TOURMENTES"), m); assertEquals(11, r.quete!!.chapitre); assertEquals(listOf("Les regrets du loup implacable", "Esprits tourmentés"), r.secondaires.map { it.fr })
         val f = PhotoJeu.lire(l("Les bandits rieurs", "Paniers vides", "Options"), m); assertEquals("got", f.jeu); assertEquals(2, f.secondaires.size); assertNull("un seul nom ne suffit pas", PhotoJeu.lire(l("Paniers vides", "Options"), m).jeu); assertNull(PhotoJeu.lire(l("Paramètres", "Inventaire", "Carte", "Journal"), m).jeu)
         val d = liste("dav"); assertEquals(108, Quetes.filtrer(d, setOf(d[0].cle), 0).size); assertEquals(3, Quetes.filtrer(d, emptySet(), 2).size)
+    }
+}
+
+/** 5.17 : les quêtes se cochent toutes seules. */
+class QuetesProuvees5170Test {
+    private fun liste(j: String) = Quetes.lire(listOf(java.io.File("src/main/assets/quetes/$j.txt"), java.io.File("app/src/main/assets/quetes/$j.txt")).first { it.exists() }.readText())
+    private fun noms(j: String, faites: List<String>, trophees: List<String>): List<String> { val l = liste(j); val f = l.filter { it.en in faites }.map { it.cle }.toSet(); assertEquals(faites.size, f.size); val r = QuetesProuvees.deduire(j, l, f, trophees); return l.filter { it.cle in r }.map { it.en } }
+
+    @Test
+    fun chaquePreuveDesigneDeVraiesQuetes() {
+        for ((j, m) in QuetesProuvees.TROPHEES) { val l = liste(j); val noms = l.map { it.en }.toSet(); val s = l.map { it.section }.toSet(); for ((t, q) in m) for (x in q) assertTrue("$j $t $x", if (x.startsWith("# ")) x.substring(2) in s else x in noms) }
+        for ((j, c) in QuetesProuvees.SUITES) { val n = liste(j).map { it.en }.toSet(); for (s in c) { assertTrue(s.size >= 2); for (x in s) assertTrue("$j $x", x in n) } }
+    }
+
+    @Test
+    fun lesTropheesEtLesSeriesProuvent() {
+        assertEquals(4, noms("got", emptyList(), listOf("The Headstrong Thief")).size); assertEquals("le petit récit à part ne compte pas", 8, noms("got", emptyList(), listOf("The Vengeful Warrior")).size); assertEquals(listOf("The Headman", "The Husband", "The Traitor"), noms("got", listOf("The Fool"), emptyList()))
+        assertEquals(setOf("Riders on the Storm", "With a Little Help From My Friends", "Queen Of The Highway"), noms("cp2077", emptyList(), listOf("Life of the Road")).toSet()); assertTrue(noms("dav", listOf("Hauntings: From Beyond"), emptyList()).containsAll(listOf("Hauntings: Deathly Curiosity", "Hauntings: Restless Dreams"))); assertTrue(noms("dav", emptyList(), emptyList()).isEmpty())
+    }
+
+    @Test
+    fun laPageDesQuetesFinies() {
+        val m = Quetes.JEUX.associateWith { liste(it) }; fun l(vararg s: String) = s.map { LigneLue(it) }
+        for (s in listOf("TERMINÉES", "Quêtes terminées", "Accomplies 12", "Completed")) assertTrue(s, PhotoJeu.pageFinie(listOf("a", s))); for (s in listOf("Tout", "L'équipe a terminé sa route", "Quêtes")) assertFalse(s, PhotoJeu.pageFinie(listOf(s)))
+        val a = PhotoJeu.lire(l("QUÊTES", "TERMINÉES", "ESPRITS TOURMENTÉS", "LES CONSEILS DU LOUP"), m); assertEquals(1, a.finies.size); assertNull("une page finie ne situe pas", a.quete)
+        val b = PhotoJeu.lire(l("QUÊTES", "TOUT", "LES CONSEILS DU LOUP", "LES REGRETS DU LOUP IMPLACABLE"), m); val r = PhotoJeu.reunir(listOf(a, b, PhotoJeu.lire(l("rien"), m))); assertEquals("dav", r.jeu); assertEquals(11, r.quete!!.chapitre); assertEquals(1, r.finies.size); assertEquals(1, r.secondaires.size)
     }
 }

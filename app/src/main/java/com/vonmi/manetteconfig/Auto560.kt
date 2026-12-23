@@ -52,6 +52,7 @@ internal fun MainActivity.dernieresCoches(jeu: String): List<String> = pr().getS
 
 /** Un trophée gagné coche la technique qui lui est liée. */
 internal fun MainActivity.cocherParTrophees(jeu: String, l: List<Trophee>) {
+    main.post { try { completerQuetes(jeu) } catch (_: Throwable) { } }   // 5.17
     for (t in l.filter { it.acquis }) { val id = Trophees.chemin(jeu, t)?.fiche ?: Trophees.conseil(jeu, t)?.fiche ?: continue; val f = LivreJeux.du(jeu).firstOrNull { it.id == id } ?: continue
         if (pr().getInt(cleFicheAuto(f), 0) < LivreJeux.ACQUIS) { pr().edit().putInt(cleFicheAuto(f), LivreJeux.ACQUIS).apply(); noterNeuve(f) } }
 }

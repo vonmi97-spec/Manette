@@ -172,7 +172,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (requestCode == DEMANDE_IMPORT && resultCode == RESULT_OK) data?.data?.let { importDepuis(it) }
         if (requestCode == DEMANDE_PARTAGE && resultCode == RESULT_OK) data?.data?.let { partageVers(it) }   // 4.1
         if (requestCode == DEMANDE_IMAGES_TIRS && resultCode == RESULT_OK) data?.data?.let { imagesTirsVers(it) }   // 4.3
-        if (requestCode == DEMANDE_PHOTO_JEU && resultCode == RESULT_OK) data?.data?.let { photoJeuDepuis(it) }   // 5.10
+        if (requestCode == DEMANDE_PHOTO_JEU && resultCode == RESULT_OK) data?.let { photosJeuDepuis(it) }   // 5.10
         if (requestCode == DEMANDE_RECEVOIR && resultCode == RESULT_OK) data?.data?.let { partageDepuis(it) }
     }
 

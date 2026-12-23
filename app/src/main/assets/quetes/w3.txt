@@ -106,7 +106,11 @@
 |Gwent: Skellige Style||
 |Hard Times||Niveau 21.
 |In Wolf's Clothing||Niveau 15.
+|In the Heart of the Woods||!Niveau 22. N'accepte pas l'offre de Harald, sinon le combat disparaît.
 |Iron Maiden||Niveau 19.
+|Siren's Call||
+|The Four Faces of Hemdall||
+|Yustianna Disturbed||
 |King's Gambit||!À finir avant l'Île des brumes.
 |Master of the Arena||Niveau 14.
 |Peace Disturbed||Niveau 25.

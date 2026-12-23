@@ -30,7 +30,7 @@ internal fun MainActivity.oublierCompte() {
 /** Parties enregistrées, journal, statistiques et images : les réglages restent. */
 internal fun MainActivity.effacerParties() {
     scuf.effacerMesures(); journalAuto.clear(); journalExport.clear(); effacerEnregistrement(); effacerStatsAuto()
-    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().remove("tirsVus").apply(); java.io.File(filesDir, "tirs").deleteRecursively(); java.io.File(cacheDir, "photo_jeu").delete(); getSharedPreferences("crash", Context.MODE_PRIVATE).edit().clear().apply()
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().remove("tirsVus").apply(); java.io.File(filesDir, "tirs").deleteRecursively(); cacheDir.listFiles()?.filter { it.name.startsWith("photo_jeu") }?.forEach { it.delete() }; getSharedPreferences("crash", Context.MODE_PRIVATE).edit().clear().apply()
 }
 private fun MainActivity.demanderEffacerParties() { dialogue().setTitle("Effacer mes parties ?").setMessage("Les parties enregistrées, le journal, les statistiques et les images de l'arbitre des tirs seront effacés. Tes réglages, tes techniques cochées et tes trophées restent.\n\nC'est définitif.").setPositiveButton("Effacer") { _, _ -> effacerParties(); toast("Parties effacées"); rebuildKeepScroll() }.setNegativeButton("Annuler", null).show() }
 private fun MainActivity.demanderToutEffacer() {
