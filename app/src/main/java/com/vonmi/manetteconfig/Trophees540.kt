@@ -13,11 +13,11 @@ import org.json.JSONObject
 internal const val ONGLET_TROPHEES = 24
 
 /** [type] : R ratable, T technique, L en ligne ou connexion obligatoire. [fiche] : fin de l'identifiant d'une fiche du livre. */
-internal class Conseil(val type: Char, val note: String, val fiche: String? = null)
-internal class GuideJeu(val heures: String?, val resume: String, val conseils: Map<String, Conseil>)
-private fun r(n: String, note: String, fiche: String? = null) = n to Conseil('R', note, fiche)
-private fun t(n: String, note: String, fiche: String? = null) = n to Conseil('T', note, fiche)
-private fun l(vararg n: String) = n.map { it to Conseil('L', "Demande de jouer en ligne, ou au moins une connexion.") }.toTypedArray()
+internal class AstuceTrophee(val type: Char, val note: String, val fiche: String? = null)
+internal class GuideJeu(val heures: String?, val resume: String, val conseils: Map<String, AstuceTrophee>)
+private fun r(n: String, note: String, fiche: String? = null) = n to AstuceTrophee('R', note, fiche)
+private fun t(n: String, note: String, fiche: String? = null) = n to AstuceTrophee('T', note, fiche)
+private fun l(vararg n: String) = n.map { it to AstuceTrophee('L', "Demande de jouer en ligne, ou au moins une connexion.") }.toTypedArray()
 
 internal val GUIDES_TROPHEES: Map<String, GuideJeu> = mapOf(
     "got" to GuideJeu("40 à 60 h", "Rien n'est ratable, aucun trophée ne dépend de la difficulté : joue tranquillement.", mapOf(
@@ -82,7 +82,7 @@ internal object Trophees {
             Trophee(i, o.optString("trophyType"), o.optString("trophyName"), o.optString("trophyDetail"), x?.optString("trophyName") ?: "", x?.optString("trophyDetail") ?: "", o.optBoolean("trophyHidden"), y?.optBoolean("earned") ?: false, y?.optString("trophyEarnedRate")?.toFloatOrNull() ?: -1f, o.optString("trophyGroupId", "default") == "default", y?.optString("progress")?.toIntOrNull() ?: 0, o.optString("trophyProgressTargetValue").toIntOrNull() ?: 0) }
     }
     private fun cle(s: String) = CorrespondanceJeu.normaliser(s)
-    fun conseil(jeu: String, t: Trophee): Conseil? { val k = cle(t.nomEn.ifEmpty { t.nom }); return GUIDES_TROPHEES[jeu]?.conseils?.entries?.firstOrNull { cle(it.key) == k }?.value }
+    fun conseil(jeu: String, t: Trophee): AstuceTrophee? { val k = cle(t.nomEn.ifEmpty { t.nom }); return GUIDES_TROPHEES[jeu]?.conseils?.entries?.firstOrNull { cle(it.key) == k }?.value }
     private val EN_LIGNE = Regex("\\bonline\\b|\\bmyteam\\b|ultimate team|\\bvolta\\b|\\bclubs\\b|with (a |\\d )?friends?\\b|\\bmultiplayer\\b", RegexOption.IGNORE_CASE)
     private val LONG = Regex("\\b(all|every|each)\\b|\\b\\d{2,}\\b|\\b\\d{1,3},\\d{3}\\b|collect", RegexOption.IGNORE_CASE)
     /** Pourquoi il est là : P platine, L en ligne, R ratable, T technique, H histoire cachée, D long, S simple (fonction pure, testée). */
