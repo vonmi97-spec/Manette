@@ -45,8 +45,8 @@ internal fun MainActivity.remplirBarreBas(bar: LinearLayout) {
 
 /** 5.30 : seule la F1 a besoin de L2 en course longue ; ailleurs c'est R2 qui compte. Avant, L2 courte déclenchait l'alerte à tort (fonction pure, testée). */
 internal fun coursesGenantes(jeu: String, l2Courte: Boolean, r2Courte: Boolean): Boolean = r2Courte || jeu == "f1" && l2Courte
-/** 5.30 : hors F1, L2 se lâche plus vite en course courte : mesuré sur ses parties du 22/12/2026 (fonction pure, testée). */
-internal fun conseilL2(jeu: String, l2Longue: Boolean): Boolean = jeu != "f1" && l2Longue
+/** 5.31 : NBA 2K26 seulement. L2 s'y lâche en 74 ms en course courte, 105 en longue (parties du 21 et du 22/12/2026) ; dans Dragon Age, aucun écart (23/12) (fonction pure, testée). */
+internal fun conseilL2(jeu: String, l2Longue: Boolean): Boolean = jeu == "nba2k26" && l2Longue
 
 /** Une ligne d'état : ✔ ou ⚠, puis ce qu'il faut savoir. */
 private fun MainActivity.etat(ok: Boolean, t: String): TextView = texte((if (ok) "✔  " else "⚠  ") + t, 14f, if (ok) TEXT else CouleursSections.ALERTE).apply { setPadding(0, dp(4), 0, dp(4)) }

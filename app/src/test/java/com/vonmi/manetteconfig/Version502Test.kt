@@ -2343,7 +2343,7 @@ class ApercuCamera5290Test {
 /** 5.30 : L2 en course courte, sauf en F1. */
 class CourseL25300Test {
     @Test
-    fun l2CourteNeGeneQueLaF1() { assertFalse(coursesGenantes("fc24", true, false)); assertTrue(coursesGenantes("fc24", false, true)); assertTrue(coursesGenantes("f1", true, false)); assertTrue(conseilL2("nba2k26", true)); assertFalse(conseilL2("nba2k26", false)); assertFalse(conseilL2("f1", true)) }
+    fun l2CourteNeGeneQueLaF1() { assertFalse(coursesGenantes("fc24", true, false)); assertTrue(coursesGenantes("fc24", false, true)); assertTrue(coursesGenantes("f1", true, false)); assertTrue(conseilL2("nba2k26", true)); assertFalse(conseilL2("nba2k26", false)); assertFalse(conseilL2("f1", true)); assertFalse(conseilL2("dav", true)) }
 
     @Test
     fun courseLongueReconnue() { val e = EchelleGachette(); repeat(5) { e.valeur(200); e.valeur(0) }; assertTrue(e.longue); assertFalse(e.courte); repeat(5) { e.valeur(20); e.valeur(0) }; assertFalse(e.longue); assertTrue(e.courte) }
