@@ -41,7 +41,7 @@ internal fun MainActivity.buildButtons() {
         scufSection = zones[it]; showTab(1)
     })
     carteIdentifier()?.let { content.addView(it) }   // 5.33
-    content.addView(carteToucheL2())   // 5.32
+    content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32
     buildLayoutSection(scufSection)
     content.addView(memesBoutonsCard())   // 3.576
     content.addView(toutRemettreCard())

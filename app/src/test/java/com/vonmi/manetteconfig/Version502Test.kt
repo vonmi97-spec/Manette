@@ -2370,6 +2370,14 @@ class ToucheL25320Test {
     }
 
     @Test
+    fun l2EtR2Ensemble() {
+        val v = mapOf(0 to listOf(RegleL2(24, 3), RegleL2(8, 2)), 1 to listOf(RegleL2(24, 5)))
+        val l2 = ToucheL2.voulu(listOf(0), v); assertEquals(mapOf(24 to 3, 8 to 2), l2); val deux = ToucheL2.voulu(listOf(0, 1), v); assertEquals("la dernière décide", mapOf(24 to 5, 8 to 2), deux); assertEquals(3, ToucheL2.voulu(listOf(1, 0), v)[24])
+        assertEquals(mapOf(24 to 5) to emptyList<Int>(), ToucheL2.changements(l2, deux)); assertEquals("R2 lâchée : l'action de L2 revient", mapOf(24 to 3) to emptyList<Int>(), ToucheL2.changements(deux, l2))
+        assertEquals("L2 lâchée : Croix est rendue", emptyMap<Int, Int>() to listOf(8), ToucheL2.changements(deux, ToucheL2.voulu(listOf(1), v)))
+    }
+
+    @Test
     fun uneRemiseEnAttenteNeBloquePas() {
         val note = listOf(RemiseL2(24, listOf(0, 0, 0)), RemiseL2(26, listOf(5, 5, 5))); val f = ToucheL2.fusion(listOf(RemiseL2(24, listOf(3, 3, 3)), RemiseL2(8, listOf(8, 8, 8))), note)
         assertEquals("24:0,0,0;8:8,8,8;26:5,5,5", ToucheL2.ecrireRemises(f)); assertEquals("8:8,8,8", ToucheL2.ecrireRemises(ToucheL2.fusion(listOf(RemiseL2(8, listOf(8, 8, 8))), emptyList())))
