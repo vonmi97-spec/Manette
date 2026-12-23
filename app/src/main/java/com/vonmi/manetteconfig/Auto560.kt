@@ -12,7 +12,7 @@ import org.json.JSONObject
 /*
  * 5.6 : le livre se coche tout seul. En jouant, les gestes du stick droit et les appuis de gâchette reconnus comptent pour les fiches du jeu actif (5 fois : ✅), comme déjà les 36 techniques de NBA 2K26.
  * Les gestes qui ne se distinguent pas d'autre chose restent à l'entraînement : à FC 24, un simple coup du stick droit change aussi de joueur, et l'appli ne voit ni L1 ni R1.
- * Toutes les 10 minutes de jeu, les trophées gagnés sont relus sur le compte PlayStation : un trophée lié à une technique la coche aussi.
+ * Toutes les 2 minutes de jeu (5.15), les trophées gagnés sont relus sur le compte PlayStation : un trophée lié à une technique la coche aussi.
  */
 internal object CocheAuto {
     /** Cette fiche peut-elle se cocher en jouant ? (fonction pure, testée) */
@@ -34,7 +34,7 @@ internal fun cleFicheAuto(f: Fiche) = "fiche_${f.jeu}_${f.id}"
 internal fun MainActivity.suiviCoche(gx: Float, gy: Float, x: Float, y: Float) {
     val c = CocheAuto; val t = System.currentTimeMillis()
     if (t - c.luA > 2000L) { c.luA = t; val j = jeuAnticipation().substringBefore("."); if (j != c.jeu) { sauverCoches(); c.jeu = j; c.vus.clear(); c.lecteur = LecteurMorceaux(); c.appui = Array(2) { LecteurAppui() }; c.fiches = LivreJeux.du(j).filter { CocheAuto.possible(it) } }
-        if (c.jeu.isNotEmpty() && t - c.trophA > 600_000L) { c.trophA = t; relireGagnes(c.jeu) } }
+        if (c.jeu.isNotEmpty() && t - c.trophA > SuiviDirect.PERIODE_MS) { c.trophA = t; suiviDebutPartie(c.jeu); relireGagnes(c.jeu) } }   // 5.15 : 2 min au lieu de 10
     if (LivreJeux.exercice != null || Livre.exercice != null || c.fiches.isEmpty()) return
     for (m in c.lecteur.voir(t, x, y, gx, gy, gachetteVal[0] > 0.2f)) { c.vus.add(m); while (c.vus.size > 6) c.vus.removeAt(0); val r = CocheAuto.gestes(c.fiches, c.vus); for (f in r) compterCoche(f); if (r.any { Motif.morceaux(it.motif).size > 1 }) c.vus.clear() }
     if (c.enPlus.isNotEmpty() && t - c.sauveA > 20_000L) sauverCoches()
@@ -63,7 +63,8 @@ private fun MainActivity.relireGagnes(jeu: String) {
     Thread { try {
         val rep = lireCompte(j) { PsnPresence.lire(Trophees.urlGagnes(TitrePsn(ids[0], ids[1], "", 0)), it, "fr-FR") }.reponse
         if (rep != null && rep.code in 200..299) { val a = JSONArray(liste); val l = (0 until a.length()).map { Trophee.lire(a.getJSONObject(it)) }; val (n, neufs) = Trophees.majGagnes(l, rep.corps)
-            if (neufs.isNotEmpty() && jetonsGardes() != null) { p.edit().putString("l_$jeu", JSONArray(n.map { it.json() }).toString()).apply(); main.post { try { cocherParTrophees(jeu, neufs); for (t in neufs) noterJournal("Trophées", "gagné", t.nom, false); feliciter(neufs); if (currentTab == ONGLET_TROPHEES) rebuildKeepScroll() } catch (_: Throwable) { } } } }
+            if (jetonsGardes() != null) { val bouge = neufs.isNotEmpty() || n.zip(l).any { (a, b) -> a.fait != b.fait || a.taux != b.taux }; if (bouge) p.edit().putString("l_$jeu", JSONArray(n.map { it.json() }).toString()).apply()
+                main.post { try { if (neufs.isNotEmpty()) { cocherParTrophees(jeu, neufs); for (t in neufs) noterJournal("Trophées", "gagné", t.nom, false) }; suiviApresLecture(jeu, l, n); if (neufs.isNotEmpty() && currentTab == ONGLET_TROPHEES) rebuildKeepScroll() } catch (_: Throwable) { } } } }
     } catch (_: Throwable) { } finally { c.trophEnCours = false } }.start()
 }
 /** Met à jour gagné et progression ; rend la liste et les nouveaux (fonction pure, testée). */
@@ -72,7 +73,3 @@ internal fun Trophees.majGagnes(l: List<Trophee>, json: String): Pair<List<Troph
     val n = l.map { t -> val o = g[t.id] ?: return@map t; Trophee(t.id, t.grade, t.nom, t.detail, t.nomEn, t.detailEn, t.cache, t.acquis || o.optBoolean("earned"), o.optString("trophyEarnedRate").toFloatOrNull() ?: t.taux, t.base, o.optString("progress").toIntOrNull() ?: t.fait, t.but) }
     val avant = l.filter { it.acquis }.map { it.id }.toSet(); return n to n.filter { it.acquis && it.id !in avant }
 }
-private fun MainActivity.feliciter(l: List<Trophee>) { try {
-    val m = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager; m.createNotificationChannel(NotificationChannel("trophees", "Trophées gagnés", NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null) })
-    val i = PendingIntent.getActivity(this, 560, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    m.notify(560, Notification.Builder(this, "trophees").setSmallIcon(android.R.drawable.star_on).setContentTitle("🏆 Trophée gagné !").setContentText(l.joinToString(", ") { it.nom }).setContentIntent(i).setAutoCancel(true).build()) } catch (_: Throwable) { } }

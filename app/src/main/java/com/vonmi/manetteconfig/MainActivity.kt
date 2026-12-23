@@ -146,7 +146,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         BoutonsRapides.recevoir = { sens -> main.post { boutonRapide(sens) } }   // 4.1
         try { publierRaccourcis() } catch (_: Throwable) { }
         try { demarrerSondeJeu() } catch (_: Throwable) { }
-        if (savedInstanceState == null) { jeuDemandeDepuis(intent); photoDemandeeDepuis(intent) }
+        if (savedInstanceState == null) { jeuDemandeDepuis(intent); photoDemandeeDepuis(intent); tropheeDemandeDepuis(intent) }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -154,6 +154,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         setIntent(intent)
         jeuDemandeDepuis(intent)
         photoDemandeeDepuis(intent)   // 5.10
+        tropheeDemandeDepuis(intent)   // 5.15
     }
 
     // ----- Raccourcis d'accueil : appui long sur l'icône de l'appli = un raccourci par jeu ; un tap ouvre l'appli et applique le préréglage une fois la manette prête -----

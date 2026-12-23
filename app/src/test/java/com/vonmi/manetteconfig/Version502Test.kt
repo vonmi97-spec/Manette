@@ -2074,3 +2074,22 @@ class Rattraper5140Test {
         assertFalse(vientDeSony("rate_dav"))
     }
 }
+
+/** 5.15 : le suivi en direct. */
+class SuiviDirect5150Test {
+    private fun t(i: Int, n: String, acquis: Boolean = false, fait: Int = 0, but: Int = 0, cache: Boolean = false) = Trophee(i, "bronze", n, "", n, "", cache, acquis, 20f, true, fait, but)
+
+    @Test
+    fun unCompteurPrevientAuBonMoment() {
+        assertTrue(SuiviDirect.cap(24, 25, 50)); assertFalse(SuiviDirect.cap(25, 26, 50)); assertTrue(SuiviDirect.cap(39, 40, 50)); assertTrue(SuiviDirect.cap(47, 48, 50)); assertFalse("rien de neuf", SuiviDirect.cap(48, 48, 50)); assertFalse("fini : c'est le trophée qui prévient", SuiviDirect.cap(49, 50, 50)); assertFalse(SuiviDirect.cap(0, 1, 1))
+    }
+
+    @Test
+    fun onPrevientQuandCaChange() {
+        val js = JALONS.getValue("dav"); fun l(n: Int, fait: Int = 0) = js.mapIndexed { i, j -> t(i, j.trophee, i < n) } + t(50, "Clear Minds and Open Hearts") + t(51, "Kill 50", fait = fait, but = 50) + t(52, "Secret", cache = true)
+        fun p(x: List<Trophee>) = Trophees.position("dav", x, -1); val a = l(9); val b = l(10)
+        assertTrue("rien ne bouge", SuiviDirect.alertes("dav", a, a, p(a), p(a)).isEmpty()); val r = SuiviDirect.alertes("dav", a, b, p(a), p(b)); assertEquals("GR", r.map { it.genre }.joinToString("")); assertTrue(r[0].titre.contains("Part 10")); assertTrue(r[1].texte.contains("Clear Minds")); assertTrue(r[1].texte.contains("éclipse")); assertEquals(50, r[1].trophee)
+        val c = SuiviDirect.alertes("dav", l(9, 47), l(9, 48), p(a), p(a)); assertEquals("P", c.map { it.genre }.joinToString("")); assertTrue(c[0].titre.contains("48 sur 50")); assertEquals("Plus que 2.", c[0].texte)
+        assertEquals("un trophée caché", SuiviDirect.nom(t(1, "Fin du monde", cache = true))); val d = SuiviDirect.debut("dav", "Dragon Age", b, p(b))!!; assertTrue(d.texte, d.texte.contains("Chapitre 10 fini") && d.texte.contains("Clear Minds")); assertFalse(vientDeSony("direct"))
+    }
+}
