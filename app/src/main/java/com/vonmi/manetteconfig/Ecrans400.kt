@@ -73,7 +73,10 @@ internal fun MainActivity.buildJouer() {
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) })
     content.addView(card(*v.toTypedArray()))
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
-    if (prets.isNotEmpty()) content.addView(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
+    if (prets.isNotEmpty() && testAveugle() == null) content.addView(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
+    val test = testAveugle(); val reves = revesDe(g.id)   // 5.3
+    if (test != null) content.addView(card(title("🎰 Test à l'aveugle en cours"), body(if (test.fini) "Le résultat est prêt." else "Manche ${test.notes.size + 1} sur ${test.ordre.length}. Joue, puis note-la."), button(if (test.fini) "Voir le résultat" else "Noter la manche") { showTab(ONGLET_COURBES) }))
+    else if (reves.isNotEmpty()) content.addView(card(title("🌙 Ta manette a rêvé"), body(reves.joinToString("\n") { (c, r) -> "${c.nom} : ${r.gain} % de tremblement en moins" }), button("Voir mes rêves") { showTab(ONGLET_COURBES) }))
     val (acquis, total) = avanceLivre(g.id)   // 5.2
     content.addView(card(title("📕 Le livre des techniques"), body("$acquis techniques sur $total. Choisis-en une, entraîne-toi, je te dis pourquoi un geste rate." + if (g.id == "nba2k26" && annoncesActives()) " En jouant, je t'annonce la prochaine à voix haute." else ""), button("Ouvrir le livre") { showTab(ONGLET_LIVRE) }))
     content.addView(card(title("Après la partie"), body("Tes gestes sont enregistrés tout seuls. ${texteEnregistrementActuel()}"), button("Voir le bilan") { showTab(ONGLET_BILAN) }))
@@ -95,9 +98,11 @@ private fun MainActivity.grilleJeux(): View = LinearLayout(this).apply {
 internal fun MainActivity.buildCourbes() {
     val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }
     if (g == null) { content.addView(card(title("Aucun jeu actif"), body("Active un jeu pour voir ses courbes."), button("Mes jeux") { showTab(ONGLET_JEUX) })); return }
+    testAveugle()?.let { content.addView(carteAveugle(it)); return }   // 5.3 : rien d'autre, pour ne pas trahir la courbe
     val l = SurMesure.cibles(g.id)
     content.addView(card(title("${g.emoji} ${g.nom}"), body(if (l.isEmpty()) "Dans ce jeu, avec tes options actuelles, aucune courbe ne se règle sur mesure."
         else "L'appli regarde où ton pouce se pose quand tu doses, puis te propose une courbe plus calme à cet endroit. Rien ne change sans ton accord, et jamais pendant une partie. Les tirs, les gestes et l'arrêt net ne sont pas concernés.")))
+    if (l.isNotEmpty()) content.addView(carteReve(g)); carteProposerAveugle(g)?.let { content.addView(it) }   // 5.3
     carteOrVivant(g)?.let { content.addView(it) }   // 4.9
     carteBoutonsRapides(g)?.let { content.addView(it) }   // 4.1
     for (c in l) content.addView(carteSurMesure(c))

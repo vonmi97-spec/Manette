@@ -1767,3 +1767,40 @@ class Version520Test {
         assertTrue(Motif.gachette("tenir", bref).contains("longtemps")); assertTrue(Motif.gachette("ecraser", lent).contains("plus vite")); assertTrue(Motif.gachette("ecraser", dose).contains("bout")); assertTrue(Motif.gachette("doser", bref).contains("milieu")); assertTrue(Motif.gachette("degressif", tenu).contains("doucement")); assertTrue(Motif.gachette("appui", tenu).contains("vite"))
     }
 }
+
+/** 5.3 : la manette rêve et le test à l'aveugle. */
+class Version530Test {
+    private val base = pointsPlaces(listOf(Curve.LARGE), 0)
+    /** Une partie inventée : départs francs, puis dosage autour de [pose], stick gauche. */
+    private fun partie(pose: Double, n: Int, jeu2: Boolean = false): ByteArray { val o = java.io.ByteArrayOutputStream(); val r = java.util.Random(3)
+        fun ech(v: Double) { o.write(0); o.write(10); o.write(0); o.write((v.coerceIn(0.0, 1.0) * 127).toInt()); repeat(5) { o.write(0) } }
+        if (jeu2) { val s = "JEU:fc24.x".toByteArray(); o.write(1); o.write(0); o.write(0); o.write(s.size); o.write(s) }
+        repeat(n) { for (i in 0..20) ech(i / 20.0); repeat(8) { ech(1.0) }; val c = pose + r.nextGaussian() * 0.03; repeat(60) { ech(c + r.nextGaussian() * 0.012) }; repeat(10) { ech(0.0) } }
+        return o.toByteArray() }
+    private fun cible(p: List<Pair<Int, Int>> = base) = CibleReve("nba2k26:tq_large", "Stick", 0, -1, false, 20, p, base)
+
+    @Test
+    fun leReveCalmeLaMainSansRalentir() {
+        val s = Reve.serie(partie(0.7, 120), "nba2k26.nbapostes", "nba2k26", 0, -1, false); val r = Reve.chercher(cible(), s, 1L, 3, 2500)!!
+        assertTrue("gain ${r.gain}", r.gain >= 15); assertTrue("${r.msAvant} ${r.msApres}", r.msApres <= r.msAvant + 4); assertTrue(r.bon); assertEquals(r.points, CurvePoints.clean(r.points)); assertEquals(11, r.points.size)
+        assertEquals("le début ne bouge pas", interpoler(base, 15), interpoler(r.points, 15), 3f); assertEquals(r.texte(), ReveTrouve.lire(r.texte())!!.texte()); val c = cible(r.points); assertEquals(c.texte(), CibleReve.lire(c.texte())!!.texte())
+        assertNull("trop peu de mesures", Reve.chercher(cible(), Reve.serie(partie(0.7, 5), "nba2k26", "nba2k26", 0, -1, false), 1L, 1, 50)); assertNull("réveillée", Reve.chercher(cible(), s, 1L, 1, 50) { true })
+    }
+
+    @Test
+    fun chaqueJeuRevesDeSesParties() {
+        val b = partie(0.7, 10) + partie(0.4, 10, jeu2 = true)
+        val n = Reve.serie(b, "nba2k26.nbapostes", "nba2k26", 0, -1, false); val f = Reve.serie(b, "nba2k26.nbapostes", "fc24", 0, -1, false)
+        assertEquals(n.t.size, f.t.size); assertTrue(f.t.first() > n.t.last()); assertEquals(0.7f, Reve.fenetres(n).map { it[2] }.sorted().let { it[it.size / 2] }, 0.1f); assertEquals(0.4f, Reve.fenetres(f).map { it[2] }.sorted().let { it[it.size / 2] }, 0.1f)
+        assertEquals("L2 jamais tenue", 0, Reve.serie(b, "nba2k26", "nba2k26", 0, 0, true).t.size); assertEquals(n.t.size, Reve.serie(b, "nba2k26", "nba2k26", 0, 0, false).t.size)
+    }
+
+    @Test
+    fun leTestALAveugleNeTrancheQueSiCEstNet() {
+        fun t(o: String, vararg n: Int) = TestAveugle("nba2k26", "nba2k26:tq_large", "Stick", "a", "b", "", Reve.pts(base), o, n.toList())
+        for (g in 0L..30L) { val o = TestAveugle.ordre(4, java.util.Random(g)); assertEquals(8, o.length); for (i in 0..3) assertEquals(setOf('A', 'B'), o.substring(2 * i, 2 * i + 2).toSet()) }
+        assertEquals('B', t("ABBAAB", 2, 4, 5, 3, 3, 4).gagnante()); assertEquals('A', t("ABBAAB", 5, 3, 2, 3, 4, 1).gagnante()); assertEquals("2 paires sur 3", ' ', t("ABBAAB", 2, 4, 5, 3, 4, 3).gagnante()); assertEquals("égalités", ' ', t("ABBAAB", 3, 3, 4, 4, 2, 2).gagnante())
+        assertEquals(4, t("ABABAB", 1, 2, 1, 2, 1, 2).hasard()); assertEquals(16, t("ABABABABAB", 1, 2, 1, 2, 1, 2, 1, 2, 1, 2).hasard()); assertEquals(3.0, t("ABBA", 2, 5, 1, 4).moyenne('A'), 1e-9)
+        val x = t("ABBAAB", 2, 4); assertFalse(x.fini); assertEquals(x.texte(), TestAveugle.lire(x.texte())!!.texte()); assertEquals(3, x.plus(5).notes.size); assertTrue(TestAveugle.lire(t("AB").texte())!!.notes.isEmpty()); assertNull(TestAveugle.lire(null))
+    }
+}

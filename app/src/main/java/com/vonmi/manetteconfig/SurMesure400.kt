@@ -161,7 +161,8 @@ internal fun MainActivity.choisirSurMesure(c: CibleMesure, points: List<Pair<Int
     if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); return }
     val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
     if (points == null) ed.remove(SurMesure.cleCourbe(c.cle)) else ed.putString(SurMesure.cleCourbe(c.cle), ptsToStr(points))
-    ed.apply()
+    if (points == null) ed.remove("reveAvant_${c.cle}")   // 5.3
+    ed.apply(); oublierReves(c.cle)
     oublierTramesPretes()
     noterJournal("Courbes", "sur mesure", "${g.nom}, ${c.nom} : ${if (points == null) "courbe de l'appli remise" else "courbe sur mesure acceptée ${points.joinToString(" ") { "${it.first}→${it.second}" }}"}", false)
     if (actif) jeuReglageAvecPack(g, packChoisi(g))
@@ -176,7 +177,8 @@ internal fun MainActivity.carteSurMesure(c: CibleMesure): View {
     val v = ArrayList<View>()
     v.add(title(c.nom + if (enPlace != null) " — sur mesure" else ""))
     v.add(CourbeApercu(this).apply { pts = enPlace ?: defaut; couleur = if (enPlace != null) CouleursSections.JEUX else ACCENT; lisse = false })
-    if (n < SurMesure.MIN_MESURES) {
+    if (enPlace != null && courbeRevee(c.cle)) v.add(body("Courbe rêvée, faite à partir de tes parties."))   // 5.3
+    else if (n < SurMesure.MIN_MESURES) {
         v.add(body("Mesure de ton pouce : $n sur ${SurMesure.MIN_MESURES}. Joue normalement, l'appli te proposera une courbe quand elle en saura assez."))
     } else {
         val nouvelle = SurMesure.courbe(h, c.courbe, c.fixe); val gain = SurMesure.gain(h, c.courbe, c.fixe)

@@ -106,7 +106,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { seuilShooteurRemisUneFois() } catch (_: Throwable) { }
         try { menage400() } catch (_: Throwable) { }   // 4.0
         try { lireEtatF1(); apprisVersPostesUneFois() } catch (_: Throwable) { }   // 3.574
-        main.postDelayed({ try { packsAssociesUneFois() } catch (_: Throwable) { }; try { tirsSansCourbeUniqueUneFois() } catch (_: Throwable) { }; try { effacerFiltreUneFois() } catch (_: Throwable) { }; try { reserverProfilsUneFois() } catch (_: Throwable) { }; try { mettreJeuAJour() } catch (_: Throwable) { } }, 4000)
+        main.postDelayed({ try { packsAssociesUneFois() } catch (_: Throwable) { }; try { tirsSansCourbeUniqueUneFois() } catch (_: Throwable) { }; try { effacerFiltreUneFois() } catch (_: Throwable) { }; try { reserverProfilsUneFois() } catch (_: Throwable) { }; try { mettreJeuAJour() } catch (_: Throwable) { }; try { preparerReve() } catch (_: Throwable) { } }, 4000)
         if (outNames.isEmpty()) { outNames[0x08] = "Croix"; saveNames() }
         inputManager = getSystemService(Context.INPUT_SERVICE) as InputManager
         window.decorView.setBackgroundColor(BG)
@@ -197,7 +197,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     override fun onPause() {
-        try { sauverRejeu() } catch (_: Throwable) { }   // 3.543
+        try { sauverRejeu(); preparerReve() } catch (_: Throwable) { }   // 3.543, 5.3
         super.onPause()
         auPremierPlan = false
         arreterSante(); arreterOeil()   // 4.1, 4.2
@@ -300,6 +300,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 suiviLisible(v(0), v(1), v(4), v(5))   // 4.6
                 suiviLivre(v(4), v(5), kotlin.math.hypot(v(6), v(7)), kotlin.math.hypot(v(0), v(1)))   // 5.0
                 suiviFiche(v(0), v(1), v(4), v(5))   // 5.2
+                suiviReve(maxOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))   // 5.3
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))
                 suiviRaccourciF1(v(4), v(5))
             }
