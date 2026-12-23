@@ -1641,3 +1641,32 @@ class Version490Test {
         assertEquals(s, choixPartageable("orVivant_nba2k26", s, "nba2k26")); assertNull(choixPartageable("orVivant_got", s, "got")); assertNull(choixPartageable("orVivant_nba2k26", "x", "nba2k26"))
     }
 }
+
+class Version500Test {
+    private var t = 10_000L
+    private fun LecteurGestes.jouer(pts: List<Triple<Float, Float, Int>>, l2: Boolean = false, r2: Boolean = false, gain: Float = 1f): Geste { var g: Geste? = null; var x0 = 0f; var y0 = 0f
+        for ((x, y, ms) in pts + Triple(0f, 0f, 60)) { val n = maxOf(1, ms / 8); for (i in 1..n) { t += 8; val u = minOf(1f, i / 4f); val a = x0 + (x - x0) * u; val b = y0 + (y - y0) * u; voir(t, a, b, kotlin.math.hypot(a, b) * gain, l2, r2)?.let { g = it } }; x0 = x; y0 = y }; return g!! }
+    private fun cap(d: String): Pair<Float, Float> { val a = DIRS8.indexOf(d) * Math.PI / 4; return kotlin.math.cos(a).toFloat() to kotlin.math.sin(a).toFloat() }
+    private fun geste(k: Technique500, miroir: Boolean = false, gain: Float = 1f): Geste { val l = LecteurGestes(); val g = k.gachettes; val s = if (miroir) -1f else 1f
+        val pts = when { k.type.startsWith("R") || k.type.startsWith("Q") -> { val n = if (k.type.startsWith("R")) 28 else 9; (0..n).map { i -> val a = i * Math.PI / 18; Triple(s * kotlin.math.cos(a).toFloat(), kotlin.math.sin(a).toFloat(), 8) }.let { p -> if (k.type.endsWith("M")) p + Triple(p.last().first, p.last().second, 500) else p } }
+            else -> { val (x, y) = cap(k.dirs.split(",")[0]); listOf(Triple(s * x, y, if (k.type == "M") 500 else 80)) } }
+        return l.jouer(pts, "L" in g, "R" in g, gain) }
+
+    @Test
+    fun chaqueTechniqueDuLivreEstReconnueDansLesDeuxMains() {
+        assertEquals(33, LIVRE_NBA.size); assertEquals(33, LIVRE_NBA.map { it.id }.toSet().size)
+        for (k in LIVRE_NBA) for (m in listOf(false, true)) { val g = geste(k, m); val avant = if (k.type == "2") Geste(g.t - 300, "T", g.dir, "", 1f, 1f, 0, 0) else null
+            assertNull("${k.nom} miroir $m : ${g.cle}", Livre.erreur(k, g, true, avant)); if (k.type != "2") assertEquals(k.nom, 1, Livre.fait(k, mapOf(g.cle to 1))); assertTrue(Livre.gesteDit(k).isNotBlank()) }
+        for (k in LIVRE_NBA.filter { it.type != "2" }) for (z in LIVRE_NBA.filter { it.gachettes != k.gachettes }) assertEquals("${k.id} ${z.id}", 0, Livre.fait(z, mapOf(geste(k).cle to 1)))
+    }
+
+    @Test
+    fun leLivreDitPourquoiCaRate() {
+        fun k(id: String) = LIVRE_NBA.first { it.id == id }; val l = LecteurGestes()
+        assertTrue(Livre.erreur(k("hesi"), l.jouer(listOf(Triple(0.45f, 0f, 80))), true)!!.startsWith("Trop court")); assertTrue(Livre.erreur(k("hesiR"), geste(k("hesi")), true)!!.contains("R2")); assertTrue(Livre.erreur(k("hesi"), geste(k("hesiR")), true)!!.startsWith("Lâche R2"))
+        assertTrue(Livre.erreur(k("stepback"), geste(k("tir")), true)!!.startsWith("Relâche plus vite")); assertTrue(Livre.erreur(k("tir"), geste(k("stepback")), true)!!.startsWith("Garde")); assertTrue(Livre.erreur(k("goto"), geste(k("tir")), true)!!.startsWith("Parti vers bas"))
+        assertTrue(Livre.erreur(k("spin"), geste(k("demispin")), true)!!.startsWith("Tourne plus")); assertTrue(Livre.erreur(k("hesi"), geste(k("spin")), true)!!.startsWith("Va tout droit")); assertTrue(Livre.erreur(k("combo"), geste(k("sizeup")), true)!!.startsWith("Un de plus"))
+        val faible = geste(k("hesi"), gain = 0.3f); assertTrue(Livre.erreur(k("hesi"), faible, true)!!.contains("courbe")); assertNull("sortie jamais lue : on n'accuse pas la courbe", Livre.erreur(k("hesi"), faible, false))
+        val c = mapOf("T|D|" to 5, "M|B|R" to 2); assertEquals(c, Livre.lire(Livre.ecrire(c))); assertTrue(Livre.lire("x;a=b;T|D|=0").isEmpty()); assertEquals("HD", miroirDir("HG")); assertEquals("Livre des techniques", TITRES[ONGLET_LIVRE])
+    }
+}

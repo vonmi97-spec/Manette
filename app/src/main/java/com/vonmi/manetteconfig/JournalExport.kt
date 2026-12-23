@@ -74,6 +74,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append(texteCorrection()).append('\n').append(texteTirPrioritaire()).append('\n').append(texteGachettes572()).append('\n')
     getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).getString("bilanF1", null)?.let { sb.append("\n--- F1, données du jeu ---\n").append(it).append("\nGlissement maximal vu : avant ${EcouteF1.etude.glisseAvant}, arrière ${EcouteF1.etude.glisseArriere}\n") }   // 4.3
     if (SuiviLisible.jeu.isNotEmpty()) sb.append("\n--- Ce que l'adversaire sait ---\n").append(SuiviLisible.l.habitudes(SuiviLisible.jeu).joinToString("\n") { it.first }).append("\nDé : ${SuiviDe.de.dites} consignes, ${SuiviDe.de.suivies} suivies\n")   // 4.6, 4.7
+    if (Livre.actif) sb.append("\n--- Livre des techniques ---\n").append(Livre.ecrire(comptesLivre())).append("\nGestes étouffés par la courbe : ${Livre.etouffes}, sortie lue : ${Livre.sortieLue}\n")   // 5.0
     if (DepartOr.lances > 0) sb.append("\nCourbe d'or : ${DepartOr.lances} départs rapides lancés\n")   // 4.8
     sb.append("\n--- Coach de tir ---\n").append(texteCoach()).append('\n')
     sb.append("\n--- Évolution du pack ---\n").append(texteEvolution()).append('\n').append(texteMatchs()).append('\n')   // 3.547

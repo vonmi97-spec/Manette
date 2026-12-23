@@ -201,6 +201,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         super.onPause()
         auPremierPlan = false
         arreterSante(); arreterOeil()   // 4.1, 4.2
+        Livre.comptes?.let { getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("livre_nba2k26", Livre.ecrire(it)).apply() }   // 5.0
         setStreams((if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0))
         saveState()
         inputManager.unregisterInputDeviceListener(this)
@@ -297,6 +298,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 suiviDepartOr(kotlin.math.hypot(v(0), v(1)))   // 4.8
                 suiviSurMesure(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5)))   // 4.0
                 suiviLisible(v(0), v(1), v(4), v(5))   // 4.6
+                suiviLivre(v(4), v(5), kotlin.math.hypot(v(6), v(7)))   // 5.0
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))
                 suiviRaccourciF1(v(4), v(5))
             }
