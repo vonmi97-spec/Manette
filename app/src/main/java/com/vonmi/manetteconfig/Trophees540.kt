@@ -159,6 +159,7 @@ internal fun MainActivity.buildTrophees() {
     v.add(button("Un autre jeu") { dialogue().setTitle("Quel jeu ?").setItems(JEUX_REGLAGE.map { j -> "${j.emoji} ${j.nom}" + (lus(j.id)?.let { a -> " — ${a.count { it.acquis }} sur ${a.size}" } ?: "") }.toTypedArray()) { _, i -> x.jeu = JEUX_REGLAGE[i].id; showTab(ONGLET_TROPHEES) }.show() })
     content.addView(card(*v.toTypedArray()))
     cartePosition(g, l, false)?.let { content.addView(it) }   // 5.7
+    carteARattraper(g, l)?.let { content.addView(it) }   // 5.14
     val reste = x.plan(g.id, l, x.rares); val vise = x.aViser(g.id, l, positionDe(g.id, l)); val trois = reste.filter { it.id != vise?.id }.take(3); val rates = reste.filter { x.raison(g.id, it) == 'R' }
     if (lu != null && reste.isNotEmpty()) content.addView(card(title("▶️ Ensuite").apply { tag = "fixe" }, *trois.flatMap { ligneTrophee(g, it) }.toTypedArray()))
     if (rates.isNotEmpty()) content.addView(card(title("⚠️ Ratables — ${rates.size}"), body("À prendre au bon moment. Garde une sauvegarde séparée avant chacun."), *rates.flatMap { ligneTrophee(g, it) }.toTypedArray()))

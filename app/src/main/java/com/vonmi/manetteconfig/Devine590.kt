@@ -44,7 +44,7 @@ internal object Devine {
         val mien = js.indexOfFirst { CorrespondanceJeu.normaliser(it.trophee) == CorrespondanceJeu.normaliser(t.nomEn) }
         if (mien >= 0) return if (mien == p.pos + 1) "C'est le prochain trophée d'histoire : continue simplement l'histoire." else if (mien > p.pos) "Il vient avec l'histoire, encore ${mien - p.pos} trophées d'histoire avant." else null
         p.avant.firstOrNull { it.first.id == t.id }?.let { (_, x) -> return if (x === suivant) "⚠️ C'est maintenant : après, ce sera sans doute trop tard." else "À faire avant ce moment : ${x.nom}." }
-        if (p.tard.any { it.id == t.id }) return "Peut-être trop tard dans cette partie. Reprends une sauvegarde plus ancienne."
+        if (p.tard.any { it.id == t.id }) return "Peut-être trop tard dans cette partie. Regarde « Raté ? », juste en dessous."
         return when (Trophees.raison(jeu, t)) { 'H' -> if (fini) "L'histoire est finie : c'est sans doute une quête secondaire ou un secret." else "Caché : il vient souvent en avançant l'histoire."
             'L', 'P' -> null
             'D' -> if (fini) "L'histoire est finie : c'est le bon moment pour celui-là." else "Avance dessus au passage, et finis-le après l'histoire."

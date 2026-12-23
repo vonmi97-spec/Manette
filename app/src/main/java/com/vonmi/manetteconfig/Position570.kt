@@ -32,7 +32,7 @@ private fun cleNom(s: String) = CorrespondanceJeu.normaliser(s)
 internal fun Trophees.position(jeu: String, l: List<Trophee>, main: Int): Position? {
     val js = JALONS[jeu] ?: return null; val par = l.associateBy { cleNom(it.nomEn.ifEmpty { it.nom }) }; val gagne = js.indices.filter { par[cleNom(js[it].trophee)]?.acquis == true }.maxOrNull() ?: -1
     val pos = if (main >= 0) main - 1 else gagne; val reste = js.withIndex().flatMap { (i, x) -> x.avant.mapNotNull { n -> par[cleNom(n)]?.takeIf { !it.acquis }?.let { Triple(it, x, i) } } }
-    return Position(pos, reste.filter { it.third > pos }.map { it.first to it.second }, reste.filter { it.third <= pos }.map { it.first })
+    return Position(pos, reste.filter { it.third > pos }.map { it.first to it.second }, reste.filter { it.third <= pos && Rattraper.pour(jeu, it.first)?.type != 'A' }.map { it.first })   // 5.14 : ce qui se fait encore après la fin n'est pas trop tard
 }
 /** Le trophée à viser maintenant : un ratable dont l'échéance arrive, sinon le plus facile qui a des étapes, sinon le plus facile (fonction pure, testée). */
 internal fun Trophees.aViser(jeu: String, l: List<Trophee>, p: Position?): Trophee? { val js = JALONS[jeu].orEmpty(); val suivant = p?.let { js.getOrNull(it.pos + 1) }
@@ -58,7 +58,7 @@ internal fun MainActivity.cartePosition(g: JeuReglage, l: List<Trophee>, court: 
     if (p != null) js?.getOrNull(p.pos + 1)?.alerte?.let { v.add(texte("🚧 $it", 15f, ACCENT, true)) }
     if (p != null && p.avant.isNotEmpty()) { val prochain = p.avant.first().second; val m = p.avant.filter { it.second === prochain }
         v.add(label("⚠️ À finir avant : ${prochain.nom.lowercase().replaceFirstChar { it.uppercase() }}")); for ((t, _) in if (court) m.take(3) else m) v.add(texte("▫️ ${t.nom}", 15f, TEXT).apply { setPadding(0, dp(7), 0, dp(7)); setOnClickListener { Trophees.jeu = g.id; ouvrirTrophee(t) } }); if (court && m.size > 3) v.add(body("Et ${m.size - 3} de plus.")) }
-    if (!court && p != null && p.tard.isNotEmpty()) v.add(body("Peut-être trop tard dans cette partie : ${p.tard.joinToString(", ") { it.nom }}. Reprends une sauvegarde plus ancienne, ou garde-les pour une nouvelle partie."))
+    if (!court && p != null && p.tard.isNotEmpty()) v.add(body("Peut-être trop tard dans cette partie : ${p.tard.joinToString(", ") { it.nom }}. Regarde « À rattraper », juste en dessous."))
     if (js != null) { if (!court) v.add(button("Je suis ailleurs dans l'histoire") { choisirPosition(g) }) }
     if (g.id in PhotoJeu.GUIDES) v.add(button("📷 Lire une photo du jeu") { choisirPhotoJeu() })   // 5.10
     if (court) v.add(button("Tous mes trophées") { Trophees.jeu = null; Trophees.ouvert = null; showTab(ONGLET_TROPHEES) })

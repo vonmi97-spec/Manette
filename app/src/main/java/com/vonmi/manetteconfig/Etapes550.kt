@@ -178,6 +178,7 @@ internal fun MainActivity.buildUnTrophee(g: JeuReglage, t: Trophee, aLaMain: Boo
     if (t.acquis) v.add(texte("✅ Tu l'as déjà. Bravo !", 16f, CouleursSections.JEUX, true))
     content.addView(card(*v.toTypedArray()))
     Devine.selonPosition(g.id, t, positionDe(g.id, tropheesDe(g.id)))?.let { s -> content.addView(card(title("📍 Selon où tu en es").apply { tag = "fixe" }, texte(s, 16f, TEXT))) }   // 5.9
+    carteRate(g, t)?.let { content.addView(it) }   // 5.14
     val (e, devine) = x.etapesPour(g.id, t); val w = arrayListOf<View>()
     run { val faites = etapesFaites(g.id, t); val suivante = e.indices.firstOrNull { it !in faites }
         w.add(title("${if (g.id == "dav") "🗺️ L'itinéraire" else "👣 Les étapes"} — ${faites.count { it < e.size }} sur ${e.size}"))

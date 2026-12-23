@@ -2055,3 +2055,22 @@ class Verification5130Test {
         assertNull("remplacé depuis", verdictVerif(a, b, b, 20, 10)); assertNull("pas encore relu", verdictVerif(a, a, b, 5, 10)); assertNull("jamais lu", verdictVerif(a, a, null, 0, 10)); assertEquals("oublié après relecture", false, verdictVerif(a, null, b, 20, 10))
     }
 }
+
+/** 5.14 : rattraper un trophée raté. */
+class Rattraper5140Test {
+    private fun t(i: Int, n: String, acquis: Boolean = false) = Trophee(i, "bronze", n, "", n, "", false, acquis, 20f, true)
+
+    @Test
+    fun chaqueRatableAUneFaconDeSeRattraper() {
+        for ((j, g) in GUIDES_TROPHEES) for ((n, c) in g.conseils) if (c.type == 'R') { val r = Rattraper.pour(j, t(1, n)); assertNotNull("$j $n", r); assertTrue(r!!.texte.length > 30 && r.type in "ASN") }
+        for ((j, m) in Rattraper.PAR_TROPHEE) for (n in m.keys) assertTrue("$j $n", GUIDES_TROPHEES.getValue(j).conseils[n]?.type == 'R')
+        assertNull("rien de ratable", Rattraper.pour("got", t(1, "Flash of Steel"))); assertNull("déjà gagné", Rattraper.pour("w3", t(1, "Full Crew", true))); assertEquals('N', Rattraper.pour("kcd2", t(1, "Lent"))!!.type)
+    }
+
+    @Test
+    fun apresLaFinCeQuiResteFaisableNEstPasTropTard() {
+        val l = JALONS.getValue("cp2077").mapIndexed { i, j -> t(i, j.trophee, true) } + t(50, "The Star") + t(51, "The Devil"); val p = Trophees.position("cp2077", l, -1)!!
+        assertEquals(listOf("The Devil"), p.tard.map { it.nomEn }); val x = Rattraper.liste("cp2077", l, p, setOf(Rattraper.cleMarque(t(50, "The Star")))); assertEquals("le plus court d'abord", listOf("The Star", "The Devil"), x.map { it.first.nomEn }); assertTrue(Rattraper.liste("cp2077", l, null, emptySet()).isEmpty())
+        assertFalse(vientDeSony("rate_dav"))
+    }
+}
