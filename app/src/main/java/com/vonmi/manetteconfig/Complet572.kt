@@ -25,6 +25,9 @@ internal class EchelleGachette {
     /** 3.618 : course courte : les 5 derniers appuis ne dépassent pas 40 sur 255 (en course longue, un appui normal dépasse 100). */
     val courte: Boolean get() = pics.size >= 5 && pics.takeLast(5).all { it < COURSE_COURTE_MAX } && pic < COURSE_COURTE_MAX
 
+    /** 5.30 : course longue vue à coup sûr : les 5 derniers appuis dépassent 100 sur 255. */
+    val longue: Boolean get() = pics.size >= 5 && pics.takeLast(5).all { it > 100 }
+
     fun valeur(b: Int): Float {
         if (b > maximum) maximum = b
         if (b > pic) pic = b

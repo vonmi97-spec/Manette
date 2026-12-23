@@ -2339,3 +2339,12 @@ class ApercuCamera5290Test {
         val l = listOf(4000 to 3000, 1920 to 1080, 1440 to 1080, 1280 to 960, 1280 to 720, 640 to 480); assertEquals(1440 to 1080, ApercuDirect.taille(l, 640 to 480)); assertEquals(1280 to 720, ApercuDirect.taille(l, 1280 to 720)); assertEquals(640 to 480, ApercuDirect.taille(emptyList(), 640 to 480)); assertEquals(1280 to 960, ApercuDirect.taille(listOf(1280 to 960, 1600 to 1200), 640 to 480))
     }
 }
+
+/** 5.30 : L2 en course courte, sauf en F1. */
+class CourseL25300Test {
+    @Test
+    fun l2CourteNeGeneQueLaF1() { assertFalse(coursesGenantes("fc24", true, false)); assertTrue(coursesGenantes("fc24", false, true)); assertTrue(coursesGenantes("f1", true, false)); assertTrue(conseilL2("nba2k26", true)); assertFalse(conseilL2("nba2k26", false)); assertFalse(conseilL2("f1", true)) }
+
+    @Test
+    fun courseLongueReconnue() { val e = EchelleGachette(); repeat(5) { e.valeur(200); e.valeur(0) }; assertTrue(e.longue); assertFalse(e.courte); repeat(5) { e.valeur(20); e.valeur(0) }; assertFalse(e.longue); assertTrue(e.courte) }
+}

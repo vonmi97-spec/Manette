@@ -43,6 +43,11 @@ internal fun MainActivity.remplirBarreBas(bar: LinearLayout) {
     }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 }
 
+/** 5.30 : seule la F1 a besoin de L2 en course longue ; ailleurs c'est R2 qui compte. Avant, L2 courte déclenchait l'alerte à tort (fonction pure, testée). */
+internal fun coursesGenantes(jeu: String, l2Courte: Boolean, r2Courte: Boolean): Boolean = r2Courte || jeu == "f1" && l2Courte
+/** 5.30 : hors F1, L2 se lâche plus vite en course courte : mesuré sur ses parties du 22/12/2026 (fonction pure, testée). */
+internal fun conseilL2(jeu: String, l2Longue: Boolean): Boolean = jeu != "f1" && l2Longue
+
 /** Une ligne d'état : ✔ ou ⚠, puis ce qu'il faut savoir. */
 private fun MainActivity.etat(ok: Boolean, t: String): TextView = texte((if (ok) "✔  " else "⚠  ") + t, 14f, if (ok) TEXT else CouleursSections.ALERTE).apply { setPadding(0, dp(4), 0, dp(4)) }
 
@@ -74,9 +79,10 @@ internal fun MainActivity.buildJouer() {
     if (!scuf.ready) soucis.add(etat(false, "Manette non connectée : touche le bandeau")) else {
         if (!(scufActive == null || scufActive == 0 || miroirActif())) soucis.add(etat(false, "La manette est sur le profil ${(scufActive ?: 0) + 1} : passe sur le profil 1"))
         if (jeuTousEnCours) soucis.add(etat(false, "Réglage en cours, laisse la manette posée"))
-        courseLongueUtile(g.id)?.let { perte -> if ((0..1).any { echellesGachettes[it].courte }) soucis.add(etat(false, "Gâchette en course courte : $perte")) }
+        courseLongueUtile(g.id)?.let { perte -> if (coursesGenantes(g.id, echellesGachettes[0].courte, echellesGachettes[1].courte)) soucis.add(etat(false, "Gâchette en course courte : $perte")) }
     }
     if (soucis.isEmpty()) v.add(etat(true, "Tout est prêt, tu peux jouer")) else v.addAll(soucis)
+    if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
     content.addView(carteCeSoir(g.id))
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
