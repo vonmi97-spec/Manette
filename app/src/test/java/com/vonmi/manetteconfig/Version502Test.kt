@@ -2377,6 +2377,12 @@ class Identifier5330Test {
     }
 
     @Test
+    fun unSeulEssaiPourLesDernieres() {
+        val t = entreesBoutons(table)!!; val connues = listOf(0x12, 0x13, 0x15, 0x18, 0x19, 0x1b, 0x14, 0x16)   // 4 palettes, 2 SAX, G1 et Volume − (deux éteintes)
+        assertEquals(listOf(0x17 to null, 0x1a to 0x0f, 0x1c to null, 0x1d to 0x0f), Identifier.essai(t, connues)); assertNull("trop de codes", Identifier.essai(t, connues.drop(1))); assertNull(Identifier.essai(t, (0x12..0x1d).toList()))
+    }
+
+    @Test
     fun lesAnciensNomsServent() {
         assertEquals(mapOf("P1" to 0x12, "G5" to 0x1b), Identifier.completer(mapOf("P1" to 0x12), mapOf(0x1b to "Touche G5", 0x12 to "Touche G1", 0x13 to "Autre"))); for (id in Identifier.IDS) assertFalse(id, nomSlot(id) == id)
         assertEquals(1 to listOf(26 to 15, 29 to 15), Identifier.lireNote("1|26:15,29:15")); assertNull(Identifier.lireNote(null)); assertNull(Identifier.lireNote("5|1:2"))

@@ -470,7 +470,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             ScufProtocol.WRITE_ACTIVE_PROFILE -> profilActifEcrit(ok, request?.getOrNull(2)?.toInt())
             ScufProtocol.WRITE_LIGHTING -> eclairageEcrit(ok)
             ScufProtocol.READ_LIGHTING -> eclairageLu(payload, request?.getOrNull(2)?.toInt())
-            ScufProtocol.WRITE_REMAP -> if (!toucheL2Reponse(ok)) toast(if (ok) "Assignation enregistrée ✔" else "La manette a refusé l'écriture")
+            ScufProtocol.WRITE_REMAP -> if (!toucheL2Reponse(ok) && (!ok || !getSharedPreferences("etat", Context.MODE_PRIVATE).contains("identTouches"))) toast(if (ok) "Assignation enregistrée ✔" else "La manette a refusé l'écriture")
             0x64 -> toast(if (ok) "Courbe du stick enregistrée ✔" else "La manette a refusé la courbe")
             ScufProtocol.READ_SOCD -> if (payload.size > 3 && payload[2].toInt() == 0) {
                 socdMode = payload[3].toInt() and 0xFF

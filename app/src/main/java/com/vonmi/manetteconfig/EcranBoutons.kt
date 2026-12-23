@@ -213,7 +213,7 @@ internal fun MainActivity.onSlotTap(s: Slot) {
     if (input == null) {
         dialogue().setTitle(s.label)
             .setMessage("Je ne sais pas encore quel code elle a dans la manette. Une question suffit.")
-            .setPositiveButton("Identifier") { _, _ -> identifier(s.id) }.setNegativeButton("Plus tard", null).show()   // 5.33
+            .setPositiveButton("Identifier") { _, _ -> identifierDepuis(s.id) }.setNegativeButton("Plus tard", null).show()   // 5.33
         return
     }
     if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
