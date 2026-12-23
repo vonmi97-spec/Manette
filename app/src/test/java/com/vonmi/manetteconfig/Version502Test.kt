@@ -2373,10 +2373,11 @@ class Identifier5330Test {
     private val table = "19 00 00 51 00 01 51 00 1c 01 01 01 02 01 02 03 01 03 04 01 04 05 01 05 06 01 06 07 01 07 08 01 08 09 01 09 0a 01 0a 0b 01 0b 0c 01 0c 0d 01 0d 0e 01 0e 0f 01 0f 10 01 10 12 01 08 13 01 07 14 00 15 01 06 16 00 17 00 18 01 06 19 01 0b 1a 01 0f 1b 01 0e 1c 00 1d 01 0f".split(" ").map { it.toInt(16).toByte() }.toByteArray()
 
     @Test
-    fun parGroupesDeQuatre() {
-        val t = entreesBoutons(table)!!; val a = Identifier.groupe(t, listOf(0x12), emptyList()); assertEquals(listOf(0x13 to 7, 0x14 to -1, 0x15 to 6, 0x16 to -1), a); val vus = a.map { it.first }.toMutableList()
-        val b = Identifier.groupe(t, listOf(0x12), vus); assertEquals(listOf(0x17, 0x18, 0x19, 0x1a), b.map { it.first }); vus.addAll(b.map { it.first }); assertEquals(listOf(0x1b, 0x1c, 0x1d), Identifier.groupe(t, listOf(0x12), vus).map { it.first })
-        assertTrue(Identifier.pasRemis(t, a + b).isEmpty()); assertEquals(listOf(0x14, 0x15), Identifier.pasRemis(t.map { if (it.entree == 0x14) EntreeBouton(0x14, 1, 2) else if (it.entree == 0x15) EntreeBouton(0x15, 1, 2) else it }, a))
+    fun lActionDitLeCode() {
+        val t = entreesBoutons(table)!!; val l = Identifier.libres(t, listOf(0x12)); assertEquals(listOf(0x13), l[7]); assertEquals(listOf(0x15, 0x18), l[6]); assertEquals(listOf(0x14, 0x16, 0x17, 0x1c), l[Identifier.ETEINTE])
+        assertEquals(mapOf("G5" to 0x13, "MUTE" to 0x19), Identifier.deduire(l, mapOf("G5" to 7, "MUTE" to 0x0b, "VOLP" to 6)))
+        assertTrue("deux touches ne partagent pas un code", Identifier.deduire(l, mapOf("G5" to 7, "MUTE" to 7)).isEmpty()); assertTrue(Identifier.deduire(l, mapOf("G5" to Identifier.ETEINTE, "MUTE" to 3)).isEmpty())
+        assertEquals(listOf(0x14), Identifier.pasRemis(t.map { if (it.entree == 0x14) EntreeBouton(0x14, 1, 2) else it }, listOf(0x13 to 7, 0x14 to -1)))
     }
 
     @Test
