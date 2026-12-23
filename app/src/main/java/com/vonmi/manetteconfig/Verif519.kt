@@ -57,6 +57,7 @@ private fun MainActivity.verificationDemarrage(essai: Int) {
         if (essai < 10) main.postDelayed({ verificationDemarrage(essai + 1) }, 3000L); return
     }
     remettreTouchesEssai()   // 3.590
+    toucheL2Connexion()   // 5.32
     miroirAuDemarrage()   // 3.526
     val avant = HashMap(envoiMs)
     val n = reecrireRepos("vérification au démarrage")

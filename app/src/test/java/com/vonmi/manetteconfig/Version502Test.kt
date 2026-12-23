@@ -2348,3 +2348,21 @@ class CourseL25300Test {
     @Test
     fun courseLongueReconnue() { val e = EchelleGachette(); repeat(5) { e.valeur(200); e.valeur(0) }; assertTrue(e.longue); assertFalse(e.courte); repeat(5) { e.valeur(20); e.valeur(0) }; assertFalse(e.longue); assertTrue(e.courte) }
 }
+
+/** 5.32 : L2 tenue change une palette. */
+class ToucheL25320Test {
+    private fun table(p: Int, sortie: Int?): ByteArray { val l = arrayListOf(ScufProtocol.READ_REMAP, p, 0, 0, 0, 0, 0, 0, 2, 0x01, 1, 0x01, 0x18); if (sortie == null) l.add(0) else { l.add(1); l.add(sortie) }; return ByteArray(l.size) { l[it].toByte() } }
+
+    @Test
+    fun reglageEtRemise() {
+        val r = ToucheL2.lire("24:3")!!; assertEquals(24, r.palette); assertEquals(3, r.action); for (s in listOf(null, "", "24", "a:b", "5:3", "24:0")) assertNull(ToucheL2.lire(s))
+        val m = ToucheL2.lireRemise(ToucheL2.ecrire(RemiseL2(24, listOf(7, null, 7))))!!; assertEquals(listOf(7, null, 7), m.origines); assertNull(ToucheL2.lireRemise("24:-1,-1,-1")); assertNull(ToucheL2.lireRemise("x"))
+    }
+
+    @Test
+    fun lOrigineNEstJamaisLaNouvelleAction() {
+        val r = RegleL2(0x18, 3); assertEquals(listOf(7, 7, null), ToucheL2.origines(listOf(table(0, 7), table(1, 7), table(2, null)), r, emptyList()))
+        assertEquals("table lue pendant L2", listOf(7, 7, null), ToucheL2.origines(listOf(table(0, 3), table(1, 7), null), r, listOf(7, 7, null))); assertEquals(listOf<Int?>(null, null, null), ToucheL2.origines(listOf(table(0, 3), null, null), r, listOf(3, 3, 3)))
+        assertEquals(listOf(1 to 7, 0 to 7), ToucheL2.ordre(1, listOf(7, 7, null)))
+    }
+}

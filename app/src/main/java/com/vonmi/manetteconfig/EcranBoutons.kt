@@ -40,6 +40,7 @@ internal fun MainActivity.buildButtons() {
     content.addView(subTabs(listOf("Avant", "Arrière", "Dessus", "Touches G"), zones.indexOf(scufSection)) {
         scufSection = zones[it]; showTab(1)
     })
+    content.addView(carteToucheL2())   // 5.32
     buildLayoutSection(scufSection)
     content.addView(assignationsCard())
     content.addView(memesBoutonsCard())   // 3.576

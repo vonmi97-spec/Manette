@@ -707,6 +707,7 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
     val nom = if (s == 0) "L2" else "R2"
     gachetteAppui[s] = maintenant
     if (s == 1) planifierLacherNet(maintenant)   // 3.614
+    if (s == 0) toucheL2Appui()   // 5.32
     noterEvenement(if (s == 0) "L2t" else "R2t")   // 3.535
     // 3.516 : une habitude prévoit un coup avec cette gâchette : le lien rapide se met en place dès l'appui, avant le geste
     if (anticipationActive() && !modePrudent() && lienRapideUtile() && regleHabitudeGachette(s) != null) { preparerLienRapide(); if (scuf.ready) scuf.garderLienRapide(3000L) }
@@ -745,6 +746,7 @@ private fun MainActivity.gachetteLachee(s: Int) {
     gachetteLacheeA[s] = maintenant
     gachetteLongue[s] = false; gachetteDouble[s] = false
     if (s == 1) finLacherNet()   // 3.614
+    if (s == 0) toucheL2Lachee()   // 5.32
     if ((longue && prefs.contains("gLong_${pr}_$s")) || (double && prefs.contains("gDouble_${pr}_$s")))
         retourGachette(s)?.let { demanderAction(s, it, "$nom lâchée") }
     if (longue) for (st in 0..1) if (!reporterR2(st) && prefs.contains("sLong_${pr}_${s}_$st") && !prefs.contains("sRelache_${pr}_${s}_$st"))
