@@ -27,6 +27,7 @@ internal fun MainActivity.lireEtatF1() {
     GesteImmediat.lire { p.getBoolean(it, true) }   // 3.629
     DoubleLarge.lire { p.getBoolean(it, true) }   // 3.628
     DoubleLarge.perso = DoubleLarge.JEUX.mapNotNull { j -> DoubleLarge.lirePerso(p.getString("doublePerso_$j", null))?.let { j to it } }.toMap()   // 4.3
+    DepartOr.lire { p.getInt(it, DepartOr.RAPIDE) }   // 4.8
     PackSimple.lire { p.getBoolean(it, true) }   // 3.626
     TripleCamera.lire { p.getBoolean(it, true) }   // 3.623
     PedalesF1.actif = p.getBoolean(PedalesF1.PREF, true)   // 3.624

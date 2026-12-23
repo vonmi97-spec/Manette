@@ -124,7 +124,10 @@ enum class Curve(val label: String) {
     LARGE("Large — stick gauche : départ immédiat, vitesse facile à doser, pleine vitesse au bord"),
     ARRET_LARGE("Arrêt Large — stick gauche lancé à fond : coupe entre 50 et 70 % de course"),
     // 3.629
-    LACHER_IMMEDIAT("Lâcher Immédiat — stick droit tenu à fond : vu lâché dès que le pouce quitte le bord");
+    LACHER_IMMEDIAT("Lâcher Immédiat — stick droit tenu à fond : vu lâché dès que le pouce quitte le bord"),
+    // 4.8
+    DEPART_OR_NBA("Courbe d'or — NBA 2K26, stick gauche : tes départs les plus rapides"),
+    DEPART_OR_FC24("Courbe d'or — FC 24, stick gauche : tes départs les plus rapides");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -180,6 +183,8 @@ enum class Curve(val label: String) {
         FREIN_PLUIE -> PLUIE_FREIN.y(x)
         ACCEL_PLUIE -> PLUIE_ACCEL.y(x)
         LARGE -> COURBE_LARGE.y(x)
+        DEPART_OR_NBA -> COURBE_OR_NBA.y(x)
+        DEPART_OR_FC24 -> COURBE_OR_FC24.y(x)
         LACHER_IMMEDIAT -> lacherImmediat(x)
         ARRET_LARGE -> arretNet(x, 0.50f, 0.70f)
         TIR_LOB -> tirHybride(x, 20f)

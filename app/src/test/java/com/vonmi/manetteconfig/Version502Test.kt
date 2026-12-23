@@ -1598,3 +1598,26 @@ class Version470Test {
         assertEquals("Tire", De.dit(2, "nba2k26")); assertEquals("Passe", De.dit(2, "fc24")); assertEquals(-1f, Guetteur.oreille("Gauche"), 0f)
     }
 }
+
+class Version480Test {
+    /** Pousse de 0 à [cible] en [ms] ; rend les ordres reçus, la courbe étant posée 54 ms après l'ordre. */
+    private fun pousser(cible: Float, ms: Int, tenue: Int = 600): List<Pair<Int, Long>> { DepartOr.oublier(); val r = ArrayList<Pair<Int, Long>>(); var pose = false; var poseA = 0L; var t = 1000L
+        fun p(a: Float) { t += 8; if (poseA != 0L && t >= poseA) { pose = true; poseA = 0L }; val s = DepartOr.voir(a, t, pose); if (s == 1) { r.add(1 to t); poseA = t + 54 }; if (s == -1) { r.add(-1 to t); pose = false } }
+        repeat(10) { p(0.02f) }; val d = t; for (i in 1..ms / 8) p(cible * i * 8 / ms); repeat(tenue / 8) { p(cible) }; repeat(10) { p(0.02f) }; DepartOr.oublier(); return r.map { it.first to it.second - d } }
+
+    @Test
+    fun seulUnDepartFrancMetLaCourbeDOr() {
+        val vite = pousser(1f, 160); assertEquals("$vite", listOf(1, -1), vite.map { it.first }); assertTrue("pendant la poussée : $vite", vite[0].second in 40..100); assertTrue("gardée tant qu'on court", vite[1].second > 700)
+        assertEquals("poussée douce", emptyList<Pair<Int, Long>>(), pousser(1f, 500)); assertEquals("marche", emptyList<Pair<Int, Long>>(), pousser(0.35f, 40))
+        val faux = pousser(0.55f, 100); assertEquals("$faux", listOf(1, -1), faux.map { it.first }); assertTrue("rendue vite si ce n'était pas un départ : $faux", faux[1].second in 250..450)
+    }
+
+    @Test
+    fun laCourbeDOrPartPlusVite() {
+        val large = pointsPlaces(listOf(Curve.LARGE), 0)
+        for (r in reglagesDepartOr()) { val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p)); assertEquals(DepartOr.cle(r.jeu), "${r.jeu}:${r.id}")
+            for (x in 20..100 step 5) assertTrue("${r.jeu} $x", interpoler(p, x) >= interpoler(large, x) - 1.5f); assertTrue("$p", interpoler(p, 80) >= 97f && interpoler(large, 80) <= 65f) }
+        assertEquals(DepartOr.RAPIDE, DepartOr.mode("nba2k26")); assertEquals(DepartOr.ETEINT, DepartOr.mode("got")); assertTrue(cleReglageJeu("departOr_fc24", "fc24")); assertEquals(2, choixPartageable("departOr_fc24", 2, "fc24")); assertNull(choixPartageable("departOr_fc24", 9, "fc24"))
+        try { DepartOr.lire { 0 }; assertEquals(DepartOr.ETEINT, DepartOr.mode("nba2k26")); DoubleLarge.lire { false }; DepartOr.lire { 1 }; assertEquals("sans courbe large, pas d'or", DepartOr.ETEINT, DepartOr.mode("fc24")) } finally { DoubleLarge.lire { true }; DepartOr.lire { 1 } }
+    }
+}
