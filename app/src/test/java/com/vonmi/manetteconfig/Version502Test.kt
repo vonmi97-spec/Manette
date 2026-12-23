@@ -1933,3 +1933,37 @@ class Vitesse581Test {
         val ms = (System.nanoTime() - t) / 1_000_000; assertTrue("$ms ms pour 40 écrans", ms < 1500)
     }
 }
+
+/** 5.9 : session du soir, route des platines, étapes devinées. */
+class Session590Test {
+    private fun tr(id: Int, d: String, en: String = "x$id", acquis: Boolean = false, fait: Int = 0, but: Int = 0, base: Boolean = true, taux: Float = 50f, grade: String = "bronze", cache: Boolean = false) = Trophee(id, grade, en, d, en, d, cache, acquis, taux, base, fait, but)
+    private fun jeu(j: String, vararg a: String) = JALONS.getValue(j).mapIndexed { i, x -> tr(i, "Finish it", x.trophee, x.trophee in a, cache = true) }
+
+    @Test
+    fun lesEtapesSeDevinent() {
+        for ((d, g) in listOf("Kill 50 enemies with headshots" to "tuer", "Collect all 15 Nix Treasures" to "ramasser", "Fully upgrade a weapon" to "fabriquer", "Reach level 35" to "parcours", "Win your first race" to "course", "Make 10 three-point shots in any one game" to "match", "Complete all side quests" to "quetes", "Place a decal on your suit" to "tenue", "Do it" to "autre")) assertEquals(d, g, Devine.genre(tr(1, d)))
+        assertEquals(50, Devine.combien(tr(1, "Kill 50 enemies"))); assertTrue(Devine.etapes(tr(1, "Kill 50 enemies", fait = 20, but = 50)).last().contains("il en reste 30")); assertEquals(Devine.etapes(tr(1, "Kill 50 enemies")).size, Devine.etapes(tr(1, "Kill 50 enemies", fait = 20, but = 50)).size)
+        val (e, devine) = Trophees.etapesPour("swo", tr(1, "Collect all 15 Nix Treasures")); assertTrue(devine); assertEquals(3, e.size); assertFalse(Trophees.etapesPour("w3", tr(1, "", "Full Crew")).second); assertTrue(Trophees.etapesPour("kcd2", tr(1, "", "Lent")).first[0].contains("viande"))
+    }
+
+    @Test
+    fun lesConseilsSuiventLaPosition() {
+        val l = jeu("kcd2", "A Bird in the Hand") + tr(50, "x", "Silence is Golden") + tr(51, "x", "True Cardinal") + tr(52, "Collect 100 herbs", taux = 10f); val p = Trophees.position("kcd2", l, -1)
+        assertTrue(Devine.selonPosition("kcd2", l.first { it.id == 50 }, p)!!.contains("maintenant")); assertTrue(Devine.selonPosition("kcd2", l.first { it.id == 51 }, p)!!.startsWith("À faire avant")); assertTrue(Devine.selonPosition("kcd2", l.first { it.id == 52 }, p)!!.contains("après l'histoire")); assertTrue(Devine.selonPosition("kcd2", l[2], p)!!.contains("prochain")); assertNull(Devine.selonPosition("f1", l[0], null))
+    }
+
+    @Test
+    fun laSessionTientDansLeTemps() {
+        val l = jeu("swo", "Tip the scales") + tr(50, "Collect 20 things", fait = 15, but = 20, taux = 5f) + tr(51, "Buy a hat", taux = 80f); val p = Trophees.position("swo", l, -1)
+        val s = Soiree.preparer("swo", 60, l, p, "3_tq_tirer" to 2); assertEquals("TPH", s.map { it.genre }.joinToString("")); assertEquals(60, s.sumOf { it.minutes }); assertEquals("le plus avancé d'abord", "50", s[1].cle); assertEquals("2", s[2].cle)
+        assertEquals("TP", Soiree.preparer("swo", 30, l, p, "a" to 0).map { it.genre }.joinToString("")); val long = Soiree.preparer("swo", 120, l, p, "a" to 0); assertEquals("TPPH", long.map { it.genre }.joinToString("")); assertEquals(120, long.sumOf { it.minutes })
+        val k = jeu("kcd2", "A Bird in the Hand") + tr(50, "x", "Silence is Golden"); val q = Soiree.preparer("kcd2", 60, k, Trophees.position("kcd2", k, -1), null); assertEquals("un ratable presse : pas d'histoire", "P", q.map { it.genre }.joinToString("")); assertEquals("50", q[0].cle); assertTrue(Soiree.preparer("f1", 60, emptyList(), null, null).isEmpty())
+        val x = Session("swo", 60, 5L, s, setOf(1, 2)); val y = Session.lire(x.json())!!; assertEquals(x.json(), y.json()); assertNull(Session.lire(null)); assertNull(Session.lire("?"))
+    }
+
+    @Test
+    fun laRouteVaDuPlusProcheAuPlusLoin() {
+        fun l(a: Int, n: Int) = (0 until n).map { tr(it, "x", acquis = it < a) }
+        val r = Soiree.route(mapOf("kcd2" to l(0, 49), "got" to l(19, 52), "nba2k26" to l(45, 49), "swo" to l(0, 50), "horizon" to l(59, 59))); assertEquals(listOf("got", "swo", "kcd2", "nba2k26", "horizon"), r.map { it.jeu }); assertEquals(31, r[0].heures); assertEquals("La session du soir", TITRES[ONGLET_SESSION])
+    }
+}

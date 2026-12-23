@@ -153,14 +153,15 @@ internal fun MainActivity.buildUnTrophee(g: JeuReglage, t: Trophee, aLaMain: Boo
     if (t.detail.isNotEmpty() && t.detail != c?.note) v.add(texte(t.detail, 16f, TEXT)); if (t.but > 1) v.add(label("Dans le jeu : ${t.fait} sur ${t.but}"))
     if (t.acquis) v.add(texte("✅ Tu l'as déjà. Bravo !", 16f, CouleursSections.JEUX, true))
     content.addView(card(*v.toTypedArray()))
-    val e = ch?.etapes; val w = arrayListOf<View>()
-    if (e != null) { val faites = etapesFaites(g.id, t); val suivante = e.indices.firstOrNull { it !in faites }
+    Devine.selonPosition(g.id, t, positionDe(g.id, tropheesDe(g.id)))?.let { s -> content.addView(card(title("📍 Selon où tu en es").apply { tag = "fixe" }, texte(s, 16f, TEXT))) }   // 5.9
+    val (e, devine) = x.etapesPour(g.id, t); val w = arrayListOf<View>()
+    run { val faites = etapesFaites(g.id, t); val suivante = e.indices.firstOrNull { it !in faites }
         w.add(title("👣 Les étapes — ${faites.count { it < e.size }} sur ${e.size}"))
         for ((i, s) in e.withIndex()) { val fait = i in faites; val cache = s.startsWith("§") && !fait && i !in x.montrees
             w.add(texte((if (fait) "☑  " else "☐  ") + "${i + 1}. " + if (cache) "Étape cachée : elle raconte l'histoire. Touche pour la lire." else texteEtape(s), 16f, if (fait) MUTED else if (i == suivante) ACCENT else TEXT, i == suivante).apply { setPadding(0, dp(11), 0, dp(11)); setOnClickListener {
                 if (cache) x.montrees.add(i) else etP().edit().putStringSet(cleEtapes(g.id, t), (if (fait) faites - i else faites + i).map { it.toString() }.toSet()).apply(); rebuildKeepScroll() } }) }
-        w.add(body("Touche une étape pour la cocher. Les noms de quêtes sont en anglais, comme dans les guides."))
-    } else { w.add(title("👣 Les étapes")); w.add(texte(c?.note ?: when (r) { 'L' -> "Demande de jouer en ligne, ou au moins une connexion."; 'P' -> "Il arrive tout seul quand tu as les autres."; 'H' -> "Caché : il vient souvent avec l'histoire."; 'D' -> "Avance un peu à chaque partie, sans t'y mettre d'un coup."; else -> "Suis la description du jeu, juste au-dessus." }, 16f, TEXT)); if (r != 'P') w.add(body("Les étapes détaillées de ${g.nom} ne sont pas encore écrites.")) }
+        w.add(body(if (devine) "🔮 Étapes devinées à partir de la description du trophée et de ta partie : je ne les ai pas vérifiées dans un guide. Touche une étape pour la cocher." else "Touche une étape pour la cocher. Les noms de quêtes sont en anglais, comme dans les guides.").apply { maxLines = 6 })
+    }
     if (f != null) w.add(button("🎯 S'entraîner : ${f.nom}") { LivreJeux.jeu = g.id; ouvrirFiche(f) }) else if (r == 'T') w.add(button("Ouvrir le livre") { showTab(ONGLET_LIVRE); LivreJeux.jeu = g.id; showTab(ONGLET_LIVRE) })
     if (aLaMain) w.add(button(if (t.acquis) "Je ne l'ai pas encore" else "🏆 Je l'ai !") { main(!t.acquis) })
     w.add(button("Retour à la liste") { fermerTrophee() }); content.addView(card(*w.toTypedArray()))

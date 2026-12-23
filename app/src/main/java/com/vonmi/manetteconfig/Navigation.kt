@@ -48,6 +48,7 @@ internal fun MainActivity.ouvrirAvance(oui: Boolean) {
 internal fun MainActivity.reculer(): Boolean {
     if (enAvance()) ouvrirAvance(false)
     else if (currentTab == ONGLET_LIVRE) { if (Livre.exercice != null || LivreJeux.exercice != null) { Livre.exercice = null; LivreJeux.fermer(); showTab(ONGLET_LIVRE) } else showTab(0) }   // 5.0
+    else if (currentTab == ONGLET_SESSION) showTab(0)   // 5.9
     else if (currentTab == ONGLET_TROPHEES) { if (Trophees.ouvert != null) fermerTrophee() else showTab(0) }   // 5.4
     else if (currentTab in listOf(ONGLET_OEIL, ONGLET_CHRONO) || currentTab > ONGLET_LABO) showTab(ONGLET_LABO)
     else if (principalDe(currentTab) != currentTab) showTab(ONGLET_AVANCE)
@@ -160,6 +161,7 @@ internal fun MainActivity.showTab(i: Int) {
             ONGLET_DUEL -> buildDuel()
             ONGLET_LISIBLE -> buildLisible()
             ONGLET_LIVRE -> buildLivre()
+            ONGLET_SESSION -> buildSession()   // 5.9
             ONGLET_TROPHEES -> buildTrophees()   // 5.4
             ONGLET_IA -> buildIA()
             else -> buildSettings()

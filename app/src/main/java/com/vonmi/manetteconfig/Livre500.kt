@@ -186,6 +186,7 @@ internal fun MainActivity.buildLivre() {
     famillesFiches(g.id)   // 5.2 : le reste de la liste, à cocher
     content.addView(button("Remettre les comptes à zéro") { dialogue().setTitle("Effacer les comptes du livre ?").setPositiveButton("Effacer") { _, _ -> c.clear(); l.etouffes = 0; p.edit().remove("livre_nba2k26").apply(); rebuildKeepScroll() }.setNegativeButton("Annuler", null).show() })
 }
+internal fun MainActivity.ouvrirTechnique(id: String) { LIVRE_NBA.firstOrNull { it.id == id }?.let { ouvrirExercice(it) } }
 private fun MainActivity.ouvrirExercice(k: Technique500) { if (!scuf.ready) toast("Connecte la manette pour que je voie ton geste"); Livre.exercice = k; Livre.reussis = 0; Livre.essais = 0; Livre.message = ""; Livre.luA = 0L; showTab(ONGLET_LIVRE) }
 /** Techniques que le joueur veut apprendre ; au départ, celles qu'il a demandées. */
 internal fun MainActivity.objectifsLivre(): Set<String> = (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("livreObjectifs", null) ?: "step,hop,euro").split(",").filter { it.isNotEmpty() }.toSet()

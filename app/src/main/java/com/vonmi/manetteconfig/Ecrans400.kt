@@ -27,7 +27,7 @@ internal class Principal(val onglet: Int, val icone: String, val nom: String)
 internal val PRINCIPAUX = listOf(Principal(0, "🎮", "Jouer"), Principal(ONGLET_JEUX, "🕹️", "Mes jeux"), Principal(ONGLET_COURBES, "📈", "Courbes"), Principal(ONGLET_BILAN, "📊", "Bilan"), Principal(ONGLET_AVANCE, "⚙️", "Avancé"))
 
 /** Écran principal auquel appartient un onglet : lui-même, ou Avancé (fonction pure, testée). */
-internal fun principalDe(onglet: Int): Int = if (PRINCIPAUX.any { it.onglet == onglet }) onglet else if (onglet == ONGLET_LIVRE || onglet == ONGLET_TROPHEES) 0 else ONGLET_AVANCE   // 5.8
+internal fun principalDe(onglet: Int): Int = if (PRINCIPAUX.any { it.onglet == onglet }) onglet else if (onglet == ONGLET_LIVRE || onglet == ONGLET_TROPHEES || onglet == ONGLET_SESSION) 0 else ONGLET_AVANCE   // 5.8
 
 /** Barre du bas : les écrans principaux. */
 internal fun MainActivity.remplirBarreBas(bar: LinearLayout) {
@@ -60,6 +60,7 @@ internal fun MainActivity.buildJouer() {
     if (g == null) {
         content.addView(card(title("À quoi joues-tu ?"), body("Touche ton jeu : l'appli règle toute la manette sur le profil 1.")))
         // 5.4.2 : sans jeu actif ni manette, les trophées et le livre restent accessibles
+        content.addView(ligne("🗓️", "La session du soir", "Dis ton temps, je prépare quoi faire") { showTab(ONGLET_SESSION) })
         content.addView(ligne("🏆", "Mes trophées", if (jetonsGardes() == null) "Relie ton compte PlayStation, puis choisis ton jeu" else "Le prochain à faire, dans chaque jeu") { Trophees.jeu = null; showTab(ONGLET_TROPHEES) })
         content.addView(ligne("📕", "Livre des techniques", "Les gestes de tes 10 jeux") { showTab(ONGLET_LIVRE) })
         content.addView(grilleJeux())
@@ -75,6 +76,7 @@ internal fun MainActivity.buildJouer() {
     }
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) })
     content.addView(card(*v.toTypedArray()))
+    content.addView(carteSession())   // 5.9
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
     if (prets.isNotEmpty() && testAveugle() == null) content.addView(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
     val test = testAveugle(); val reves = revesDe(g.id)   // 5.3

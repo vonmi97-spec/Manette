@@ -40,7 +40,7 @@ internal fun Trophees.aViser(jeu: String, l: List<Trophee>, p: Position?): Troph
 
 private fun MainActivity.poP() = getSharedPreferences("trophees", Context.MODE_PRIVATE)
 internal fun MainActivity.positionDe(jeu: String, l: List<Trophee>) = Trophees.position(jeu, l, poP().getInt("p_$jeu", -1))
-private fun MainActivity.prochaineEtape(jeu: String, t: Trophee): String? { val e = Trophees.chemin(jeu, t)?.etapes ?: return Trophees.conseil(jeu, t)?.note; val f = etapesFaites(jeu, t); val i = e.indices.firstOrNull { it !in f } ?: return "Toutes les étapes sont cochées."; return if (e[i].startsWith("§")) "Étape ${i + 1} : elle raconte l'histoire, ouvre le trophée pour la lire." else "Étape ${i + 1} : ${texteEtape(e[i])}" }
+internal fun MainActivity.prochaineEtape(jeu: String, t: Trophee): String? { val e = Trophees.etapesPour(jeu, t).first; val f = etapesFaites(jeu, t); val i = e.indices.firstOrNull { it !in f } ?: return "Toutes les étapes sont cochées."; return if (e[i].startsWith("§")) "Étape ${i + 1} : elle raconte l'histoire, ouvre le trophée pour la lire." else "Étape ${i + 1} : ${texteEtape(e[i])}" }
 
 /** 📍 Où j'en suis, et quoi faire. [court] : version de l'écran Jouer. */
 internal fun MainActivity.cartePosition(g: JeuReglage, l: List<Trophee>, court: Boolean): View? {
