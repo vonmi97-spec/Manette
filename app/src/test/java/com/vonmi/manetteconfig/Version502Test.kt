@@ -2160,3 +2160,19 @@ class CouleursJeux5190Test {
         for ((j, c) in COULEURS_JEUX) { val a = luminance(c); val b = luminance(texteSur(c)); val r = (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05); assertTrue("$j : $r", r >= 4.5) }
     }
 }
+
+/** 5.20 : rattraper une partie déjà bien avancée. */
+class QuetesAvancees5200Test {
+    private fun dav() = Quetes.lire(listOf(java.io.File("src/main/assets/quetes/dav.txt"), java.io.File("app/src/main/assets/quetes/dav.txt")).first { it.exists() }.readText())
+
+    @Test
+    fun onSupposeSeulementLesChapitresFinis() {
+        val l = dav(); val r = Quetes.supposees(l, setOf("in memoriam"), setOf("loyal friends"), setOf("only an echo"), 11, ""); assertTrue(r.size > 40); assertTrue(r.all { it.chapitre in 1..10 && !it.ratable && !it.note.startsWith("Si tu as aidé") })
+        for (n in listOf("in memoriam", "loyal friends", "only an echo", "coffee with the crows", "regrets of the dread wolf", "the soul of a city")) assertTrue(n, r.none { it.cle == n })
+        val t = Quetes.supposees(l, emptySet(), emptySet(), emptySet(), 11, "T"); assertTrue(t.any { it.en == "A Shroud Over the Light" }); assertTrue(t.none { it.en == "A City Blighted" }); assertTrue(Quetes.supposees(l, emptySet(), emptySet(), emptySet(), 0, "T").isEmpty())
+        assertTrue(l.none { !Quetes.concernee(it, "") }); assertFalse(Quetes.concernee(l.first { it.en == "The Soul of a City" }, "T")); assertTrue(Quetes.concernee(l.first { it.en == "The Soul of a City" }, "M"))
+    }
+
+    @Test
+    fun laVideoEstRegardeeSansExces() { assertEquals(listOf(0L, 600L, 1200L), PhotoJeu.instants(1500)); assertTrue(PhotoJeu.instants(60_000).size in 95..105); assertTrue(PhotoJeu.instants(600_000).size <= 120); assertTrue(PhotoJeu.instants(0).isEmpty()) }
+}

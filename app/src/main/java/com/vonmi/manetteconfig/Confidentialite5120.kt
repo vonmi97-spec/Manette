@@ -13,7 +13,7 @@ internal val REGLES_CONFIDENTIALITE: List<Pair<String, String>> = listOf(
     "🌐 Internet ne sert qu'à Sony" to "L'appli ne contacte que ton compte PlayStation, et seulement si tu l'as relié. Pas de publicité, pas de statistiques, pas de serveur caché.",
     "🔑 Ton mot de passe n'est jamais demandé" to "Le jeton que tu copies sert une fois et n'est pas gardé. L'accès donné par Sony reste dans l'espace privé de l'appli. Il n'entre dans aucune sauvegarde.",
     "👀 Ton compte est seulement lu" to "L'appli lit tes jeux, ton temps de jeu, tes trophées et le jeu lancé. Elle ne change rien sur ton compte.",
-    "📷 Tes photos restent ici" to "Une photo du jeu est lue sur le téléphone, puis sa copie est effacée. Ta photo d'origine n'est pas touchée.",
+    "📷 Tes photos restent ici" to "Une photo ou une vidéo du jeu est lue sur le téléphone, puis sa copie est effacée. Ta photo d'origine n'est pas touchée.",
     "🎥 La caméra, seulement quand tu la lances" to "Elle sert aux essais du Labo. Seul l'arbitre des tirs garde des images, et tu peux les effacer.",
     "📤 Rien ne part sans toi" to "Journal, enregistrement, sauvegarde ou réglage : c'est toi qui les partages, et tu choisis avec qui.",
     "☁️ La sauvegarde Google" to "Si elle est active sur ton téléphone, elle contient seulement tes réglages et ce que l'appli a appris de tes gestes. Pas tes parties enregistrées, ni tes images, ni ton compte PlayStation, ni tes trophées.")

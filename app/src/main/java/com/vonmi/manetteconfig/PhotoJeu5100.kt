@@ -3,11 +3,14 @@ package com.vonmi.manetteconfig
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.ExifInterface
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -68,13 +71,15 @@ internal object PhotoJeu {
     /** Plusieurs photos : une seule réponse (fonction pure, testée). Une quête vue « en cours » sur une photo n'est pas comptée finie. */
     fun reunir(l: List<LecturePhoto>): LecturePhoto { val jeu = l.mapNotNull { it.jeu }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key; val m = l.filter { it.jeu == jeu }; val finies = m.flatMap { it.finies }.distinctBy { it.cle }
         return LecturePhoto(jeu, m.mapNotNull { it.quete }.maxByOrNull { it.chapitre }, m.firstNotNullOfOrNull { it.acte }, m.flatMap { it.annexes }.distinctBy { it.fr }.filter { a -> finies.none { it.en == a.en } }, l.firstNotNullOfOrNull { it.niveau }, l.firstNotNullOfOrNull { it.temps }, m.flatMap { it.secondaires }.distinctBy { it.cle }.filter { q -> finies.none { it.cle == q.cle } }, finies) }
+    /** Instants à regarder dans une vidéo de [duree] ms (fonction pure, testée). */
+    fun instants(duree: Long): List<Long> { val pas = maxOf(600L, duree / 120 + 1); return (0 until duree step pas).toList() }
     /** Dernière lecture, montrée en haut des trophées jusqu'à la réponse. */
     var lecture: LecturePhoto? = null; var message = ""
 }
 
 internal const val DEMANDE_PHOTO_JEU = 4818
 private const val EXTRA_PHOTO = "photoJeu"
-private const val TAILLE_MAX = 40_000_000L
+private const val TAILLE_MAX = 600_000_000L   // une vidéo de quelques minutes
 private const val PHOTOS_MAX = 20
 private fun Context.copiePhoto(i: Int) = File(cacheDir, "photo_jeu$i")
 /** Copie les images choisies ; rend combien ont pu l'être. */
@@ -92,30 +97,35 @@ class RecevoirImage : Activity() {
 }
 
 internal fun MainActivity.photoDemandeeDepuis(i: Intent?) { if (i == null || !i.hasExtra(EXTRA_PHOTO)) return; val n = i.getIntExtra(EXTRA_PHOTO, 0); i.removeExtra(EXTRA_PHOTO); if (n > 0) lirePhotosJeu(n) else direPhoto("Je n'ai pas pu ouvrir cette image. Enregistre-la dans la galerie, puis choisis-la ici.") }
-internal fun MainActivity.choisirPhotoJeu() { try { @Suppress("DEPRECATION") startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*"; putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true) }, DEMANDE_PHOTO_JEU) } catch (_: Throwable) { toast("Impossible d'ouvrir les images") } }
+internal fun MainActivity.choisirPhotoJeu() { try { @Suppress("DEPRECATION") startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*")); putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true) }, DEMANDE_PHOTO_JEU) } catch (_: Throwable) { toast("Impossible d'ouvrir les images") } }
 internal fun MainActivity.photosJeuDepuis(d: Intent) { val c = d.clipData; val l = if (c != null && c.itemCount > 0) (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri } else listOfNotNull(d.data); if (l.isEmpty()) return; Thread { val n = copierPhotos(l); main.post { if (n > 0) lirePhotosJeu(n) else direPhoto("Je n'ai pas pu ouvrir cette image.") } }.start() }
 private fun MainActivity.direPhoto(s: String) { PhotoJeu.lecture = null; PhotoJeu.message = s; montrerPhoto() }
 private fun MainActivity.montrerPhoto() { Trophees.ouvert = null; PhotoJeu.lecture?.jeu?.let { Trophees.jeu = it }; showTab(ONGLET_TROPHEES) }
 
 private fun MainActivity.lirePhotosJeu(nombre: Int) {
-    direPhoto(if (nombre == 1) "Je lis la photo…" else "Je lis tes $nombre photos…"); val listes = Quetes.JEUX.associateWith { Quetes.de(this, it) }; val lecteur = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS); val lues = ArrayList<LecturePhoto>(); var lignesLues = 0
-    fun fini() { lecteur.close(); if (lues.isEmpty()) { direPhoto("Je n'ai pas pu lire. Réessaie avec une photo plus nette."); return }; val r = PhotoJeu.reunir(lues); val g = r.jeu
+    direPhoto(if (nombre == 1) "Je lis…" else "Je lis tes $nombre fichiers…"); val listes = Quetes.JEUX.associateWith { Quetes.de(this, it) }; val lecteur = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS); val lues = ArrayList<LecturePhoto>(); var lignesLues = 0
+    fun fini() { lecteur.close(); if (lues.isEmpty()) { direPhoto("Je n'ai pas pu lire. Réessaie avec une photo ou une vidéo plus nette."); return }; val r = PhotoJeu.reunir(lues); val g = r.jeu
         if (g != null && r.finies.isNotEmpty()) cocherQuetes(g, r.finies, true)   // le titre de la page dit qu'elles sont finies
+        if (g != null && r.quete != null) noterEnCours(g, r.secondaires)   // 5.20 : ce journal montre ce qui est encore ouvert
         noterJournal("Photo du jeu", "$nombre photo${if (nombre > 1) "s" else ""}, $lignesLues lignes lues", (r.quete?.let { "${r.jeu}, chapitre ${it.chapitre}" } ?: r.acte ?: "pas de quête principale") + ", ${r.finies.size} finies, ${r.secondaires.size} vues", false); PhotoJeu.message = ""; PhotoJeu.lecture = r; montrerPhoto() }
-    fun une(i: Int) { if (i >= nombre) { main.post { fini() }; return }
-        Thread {
-            try {
-                val f = copiePhoto(i); val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o); var e = 1; while (maxOf(o.outWidth, o.outHeight) / (e * 2) >= 2000) e *= 2
+    /** Une image, lue tout de suite (hors du fil de l'interface). */
+    fun lireImage(image: Bitmap, sens: Int) { val t = Tasks.await(lecteur.process(InputImage.fromBitmap(image, sens))); val lignes = t.textBlocks.flatMap { it.lines }.map { l -> val b = l.boundingBox; LigneLue(l.text, b?.left ?: 0, b?.centerY() ?: 0, b?.height() ?: 0) }; lignesLues += lignes.size; lues.add(PhotoJeu.lire(lignes, listes)) }
+    Thread {
+        for (i in 0 until nombre) { val f = copiePhoto(i); try {
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o)
+            if (o.outWidth <= 0) lireVideo(f, { a, b -> main.post { PhotoJeu.message = "Je regarde la vidéo : $a sur $b…"; if (currentTab == ONGLET_TROPHEES) rebuildKeepScroll() } }) { lireImage(it, 0) }
+            else { var e = 1; while (maxOf(o.outWidth, o.outHeight) / (e * 2) >= 2000) e *= 2
                 val image = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = e }) ?: throw java.io.IOException("image illisible")
-                val sens = try { when (ExifInterface(f.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) { 3 -> 180; 6 -> 90; 8 -> 270; else -> 0 } } catch (_: Throwable) { 0 }
-                f.delete(); lecteur.process(InputImage.fromBitmap(image, sens)).addOnSuccessListener { t ->
-                    val lignes = t.textBlocks.flatMap { it.lines }.map { l -> val b = l.boundingBox; LigneLue(l.text, b?.left ?: 0, b?.centerY() ?: 0, b?.height() ?: 0) }
-                    Thread { val r = PhotoJeu.lire(lignes, listes); main.post { lignesLues += lignes.size; lues.add(r); une(i + 1) } }.start()
-                }.addOnFailureListener { une(i + 1) }
-            } catch (_: Throwable) { copiePhoto(i).delete(); main.post { une(i + 1) } }
-        }.start() }
-    une(0)
+                lireImage(image, try { when (ExifInterface(f.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) { 3 -> 180; 6 -> 90; 8 -> 270; else -> 0 } } catch (_: Throwable) { 0 }) }
+        } catch (_: Throwable) { } finally { f.delete() } }
+        main.post { fini() }
+    }.start()
 }
+/** 5.20 : une vidéo où la liste défile. Une image toutes les 0,6 s environ, 120 au plus : une ligne floue est relue sur les images d'après. */
+private fun lireVideo(f: File, avance: (Int, Int) -> Unit, lire: (Bitmap) -> Unit) { val r = MediaMetadataRetriever(); try { r.setDataSource(f.path)
+    val d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: throw java.io.IOException("vidéo illisible"); val l = PhotoJeu.instants(d)
+    for ((k, t) in l.withIndex()) { if (k % 10 == 0) avance(k + 1, l.size); val b = r.getFrameAtTime(t * 1000, MediaMetadataRetriever.OPTION_CLOSEST) ?: continue; val m = maxOf(b.width, b.height); val p = if (m > 1920) Bitmap.createScaledBitmap(b, b.width * 1920 / m, b.height * 1920 / m, true) else b; try { lire(p) } catch (_: Throwable) { }; if (p !== b) p.recycle(); b.recycle() }
+} finally { try { r.release() } catch (_: Throwable) { } } }
 
 /** Le résultat, en haut des trophées. Rien ne change avant la réponse du joueur. */
 internal fun MainActivity.cartePhoto(): View? {

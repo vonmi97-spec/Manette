@@ -21,6 +21,10 @@ internal object Quetes {
     fun surPhoto(l: List<Quete>, lignes: List<String>): List<Quete> { val t = lignes + lignes.zipWithNext { a, b -> "$a $b" }; return l.filter { q -> listOf(q.fr, q.en).any { n -> CorrespondanceJeu.normaliser(n).length >= 8 && t.any { PhotoJeu.estNom(it, n) } } } }
     /** 0 à faire, 1 toutes, 2 ratables (fonction pure, testée). */
     fun filtrer(l: List<Quete>, faites: Set<String>, f: Int): List<Quete> = when (f) { 0 -> l.filter { it.cle !in faites }; 2 -> l.filter { it.ratable }; else -> l }
+    /** Quête réservée à l'autre choix du chapitre 6 de Dragon Age ([choix] : M Minrathie, T Trévise, vide si inconnu) (fonction pure, testée). */
+    fun concernee(q: Quete, choix: String): Boolean = choix.isEmpty() || !q.note.startsWith("Si tu as aidé ") || q.note.startsWith(if (choix == "M") "Si tu as aidé Minrathie" else "Si tu as aidé Trévise")
+    /** « J'ai déjà bien avancé » : quêtes des chapitres finis, sauf celles encore ouvertes, ratables, ou qui dépendent d'un choix inconnu (fonction pure, testée). C'est une supposition, à vérifier. */
+    fun supposees(l: List<Quete>, faites: Set<String>, decochees: Set<String>, enCours: Set<String>, chapitre: Int, choix: String): List<Quete> = l.filter { q -> q.chapitre in 1 until chapitre && q.cle !in faites && q.cle !in decochees && q.cle !in enCours && !q.ratable && !q.note.startsWith("L'une ou l'autre") && (!q.note.startsWith("Si tu as aidé ") || choix.isNotEmpty() && concernee(q, choix)) }
     var jeu: String? = null; var filtre = 0
 }
 private fun MainActivity.quP() = getSharedPreferences("trophees", Context.MODE_PRIVATE)
@@ -31,25 +35,39 @@ internal fun MainActivity.cocherQuetes(jeu: String, l: List<Quete>, oui: Boolean
 internal fun MainActivity.completerQuetes(jeu: String): List<Quete> { if (jeu !in Quetes.JEUX) return emptyList(); val l = Quetes.de(this, jeu); val f = quetesFaites(jeu); val non = quP().getStringSet("qn_$jeu", null).orEmpty()
     val n = QuetesProuvees.deduire(jeu, l, f, lus(jeu).orEmpty().filter { it.acquis }.map { it.nomEn }).filter { it !in non }.toSet(); if (n.isEmpty()) return emptyList()
     quP().edit().putStringSet("q_$jeu", f + n).putStringSet("qa_$jeu", quP().getStringSet("qa_$jeu", null).orEmpty() + n).apply(); val r = l.filter { it.cle in n }; noterJournal("Quêtes", "cochées toutes seules", "$jeu : ${r.joinToString(", ") { it.nom }.take(200)}", false); return r }
+/** Quêtes vues ouvertes dans le journal du jeu : jamais supposées finies. */
+internal fun MainActivity.noterEnCours(jeu: String, l: List<Quete>) = quP().edit().putStringSet("qe_$jeu", l.map { it.cle }.toSet()).apply()
+private fun MainActivity.choixDe(jeu: String) = quP().getString("choix6_$jeu", "").orEmpty()
+/** La liste sans les quêtes de l'autre choix. */
+internal fun MainActivity.quetesUtiles(jeu: String): List<Quete> { val c = choixDe(jeu); return Quetes.de(this, jeu).filter { Quetes.concernee(it, c) } }
+private fun MainActivity.supposer(jeu: String, chapitre: Int) {
+    if (choixDe(jeu).isEmpty()) { dialogue().setTitle("Au chapitre 6, qui as-tu aidé ?").setItems(arrayOf("Minrathie (les Docks)", "Trévise", "Je ne sais plus")) { _, i -> if (i < 2) quP().edit().putString("choix6_$jeu", if (i == 0) "M" else "T").apply(); proposer(jeu, chapitre) }.show() } else proposer(jeu, chapitre) }
+private fun MainActivity.proposer(jeu: String, chapitre: Int) { val l = Quetes.supposees(quetesUtiles(jeu), quetesFaites(jeu), quP().getStringSet("qn_$jeu", null).orEmpty(), quP().getStringSet("qe_$jeu", null).orEmpty(), chapitre, choixDe(jeu)); if (l.isEmpty()) { toast("Rien de plus à cocher"); rebuildKeepScroll(); return }
+    dialogue().setTitle("Cocher ${l.size} quêtes ?").setMessage("Tu es au chapitre $chapitre : je suppose finies les quêtes des chapitres d'avant, sauf celles que j'ai vues ouvertes sur ta photo et celles qui se ratent.\n\nJe peux me tromper : elles iront dans « À vérifier ». Touche celles que tu n'as pas faites pour les décocher.").setPositiveButton("Cocher") { _, _ -> quP().edit().putStringSet("qs_$jeu", quP().getStringSet("qs_$jeu", null).orEmpty() + l.map { it.cle }).apply(); cocherQuetes(jeu, l, true); Quetes.filtre = 3; noterJournal("Quêtes", "supposées finies", "$jeu : ${l.size}", false); rebuildKeepScroll() }.setNegativeButton("Annuler", null).show() }
 internal fun MainActivity.ouvrirQuetes(jeu: String) { Quetes.jeu = jeu; showTab(ONGLET_QUETES) }
-internal fun MainActivity.avanceQuetes(jeu: String): String { val l = Quetes.de(this, jeu); val f = quetesFaites(jeu); return "${l.count { it.cle in f }} sur ${l.size}" }
+internal fun MainActivity.avanceQuetes(jeu: String): String { val l = quetesUtiles(jeu); val f = quetesFaites(jeu); return "${l.count { it.cle in f }} sur ${l.size}" }
 
 internal fun MainActivity.buildQuetes() {
     for (j in Quetes.JEUX) if (j == (Quetes.jeu ?: j)) completerQuetes(j)   // 5.17
-    val x = Quetes; val jeu = x.jeu?.takeIf { it in x.JEUX } ?: JEUX_REGLAGE.firstOrNull { it.id in x.JEUX && jeuReglageActif(it, 0) }?.id ?: "dav"; val g = JEUX_REGLAGE.first { it.id == jeu }; val l = x.de(this, jeu); val f = quetesFaites(jeu)
+    val x = Quetes; val jeu = x.jeu?.takeIf { it in x.JEUX } ?: JEUX_REGLAGE.firstOrNull { it.id in x.JEUX && jeuReglageActif(it, 0) }?.id ?: "dav"; val g = JEUX_REGLAGE.first { it.id == jeu }; val l = quetesUtiles(jeu); val f = quetesFaites(jeu); val sup = quP().getStringSet("qs_$jeu", null).orEmpty().filter { it in f }.toSet()
     val pos = positionDe(jeu, tropheesDe(jeu))?.pos ?: -1; val chapitre = if (jeu == "dav") pos + 2 else 0
     val compte = texte("${l.count { it.cle in f }} sur ${l.size}", 26f, ACCENT, true); val v = arrayListOf<View>(title("📜 ${g.emoji} ${g.nom}").apply { tag = "fixe" }, compte, body("Touche une quête quand elle est finie. Ton compte PlayStation ne me dit pas lesquelles le sont." + (if (jeu == "got") " L'île d'Iki n'y est pas encore." else "") + if (l.any { it.fr.isEmpty() }) " Les noms que je n'ai pas en français sont en anglais." else "").apply { maxLines = 7 })
     val presse = l.filter { it.ratable && it.cle !in f }; if (presse.isNotEmpty() && x.filtre != 2) v.add(texte("⚠️ ${presse.size} à faire à temps", 15f, CouleursSections.ALERTE, true).apply { setPadding(0, dp(6), 0, dp(6)); setOnClickListener { x.filtre = 2; rebuildKeepScroll() } })
     val seules = quP().getStringSet("qa_$jeu", null).orEmpty().filter { it in f }.toSet(); if (seules.isNotEmpty()) v.add(texte("✨ ${seules.size} cochée${if (seules.size > 1) "s" else ""} toute${if (seules.size > 1) "s" else ""} seule${if (seules.size > 1) "s" else ""}, grâce à tes trophées et aux séries. Décoche si je me trompe.", 15f, ACCENT))
     v.add(button("Un autre jeu") { dialogue().setTitle("Quel jeu ?").setItems(x.JEUX.map { j -> JEUX_REGLAGE.first { it.id == j }.let { "${it.emoji} ${it.nom} — ${avanceQuetes(j)}" } }.toTypedArray()) { _, i -> x.jeu = x.JEUX[i]; showTab(ONGLET_QUETES) }.show() })
-    v.add(button("📷 Cocher avec mes photos") { choisirPhotoJeu() }); v.add(button("🏆 Ses trophées") { Trophees.jeu = jeu; Trophees.ouvert = null; showTab(ONGLET_TROPHEES) }); content.addView(card(*v.toTypedArray()))
+    if (chapitre > 2) v.add(button("⏩ J'ai déjà bien avancé") { supposer(jeu, chapitre) })
+    if (choixDe(jeu).isNotEmpty()) v.add(button("Mon choix du chapitre 6 : ${if (choixDe(jeu) == "M") "Minrathie" else "Trévise"}") { quP().edit().putString("choix6_$jeu", if (choixDe(jeu) == "M") "T" else "M").apply(); rebuildKeepScroll() })
+    v.add(button("🎥 Cocher avec une vidéo ou des photos") { choisirPhotoJeu() }); v.add(body("Le plus sûr : filme la télé pendant que tu fais défiler tes quêtes finies, lentement.").apply { maxLines = 3 }); v.add(button("🏆 Ses trophées") { Trophees.jeu = jeu; Trophees.ouvert = null; showTab(ONGLET_TROPHEES) }); content.addView(card(*v.toTypedArray()))
     content.addView(carteSuiviDirect(jeu, true))   // 5.18
-    content.addView(chipRow(listOf("À faire", "Toutes", "À temps"), x.filtre, ACCENT2) { i -> x.filtre = i; rebuildKeepScroll() })
-    val m = x.filtrer(l, f, x.filtre); if (m.isEmpty()) content.addView(card(body(if (x.filtre == 2) "Aucune quête à faire à temps connue dans ce jeu." else "Tout est coché, bravo !")))
+    content.addView(chipRow(listOf("À faire", "Toutes", "À temps") + if (sup.isNotEmpty()) listOf("À vérifier (${sup.size})") else emptyList(), if (x.filtre == 3 && sup.isEmpty()) 0 else x.filtre, ACCENT2) { i -> x.filtre = i; rebuildKeepScroll() })
+    if (x.filtre == 3 && sup.isEmpty()) x.filtre = 0
+    if (x.filtre == 3) content.addView(card(body("Je suppose que tu as fait ces quêtes. Touche celles que tu n'as pas faites, puis valide."), button("Tout est juste maintenant") { quP().edit().remove("qs_$jeu").apply(); x.filtre = 0; rebuildKeepScroll() }))
+    val m = if (x.filtre == 3) l.filter { it.cle in sup } else x.filtrer(l, f, x.filtre); if (m.isEmpty()) content.addView(card(body(if (x.filtre == 2) "Aucune quête à faire à temps connue dans ce jeu." else "Tout est coché, bravo !")))
     for ((s, qs) in m.groupBy { it.section }) { val w = arrayListOf<View>(title(s))
         for (q in qs) { fun ligne(fait: Boolean) = (if (fait) "☑  " else "☐  ") + (if (q.ratable && !fait) "⚠️ " else "") + q.nom
             val d = listOf(if (chapitre > 0 && q.chapitre > chapitre) "S'ouvre au chapitre ${q.chapitre}." else "", q.note, if (q.fr.isNotEmpty() && q.en.isNotEmpty()) "En anglais : ${q.en}." else "").filter { it.isNotEmpty() }.joinToString(" ")
             w.add(texte(ligne(q.cle in f), 16f, if (q.cle in f) MUTED else TEXT, true).apply { setPadding(0, dp(12), 0, if (d.isEmpty()) dp(12) else 0); setOnClickListener { val fait = q.cle !in quetesFaites(jeu); cocherQuetes(jeu, listOf(q), fait); text = ligne(fait); setTextColor(if (fait) MUTED else TEXT); compte.text = avanceQuetes(jeu) } })   // sur place : l'écran ne saute pas
             if (d.isNotEmpty()) w.add(texte(d, 13f, MUTED).apply { setPadding(dp(28), 0, 0, dp(8)) }) }
+        if (x.filtre < 2 && qs.count { it.cle !in f } > 1) w.add(button("Tout cocher dans cette partie") { dialogue().setTitle(s).setMessage("Cocher les ${qs.count { it.cle !in quetesFaites(jeu) }} quêtes de cette partie ?").setPositiveButton("Cocher") { _, _ -> cocherQuetes(jeu, qs, true); rebuildKeepScroll() }.setNegativeButton("Annuler", null).show() })
         content.addView(card(*w.toTypedArray())) }
 }

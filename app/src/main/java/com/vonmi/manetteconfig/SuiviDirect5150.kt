@@ -105,7 +105,7 @@ internal fun MainActivity.suiviDebutPartie(jeu: String) { val d = SuiviDirect; v
 internal fun MainActivity.suiviApresLecture(jeu: String, avant: List<Trophee>, apres: List<Trophee>) { SuiviDirect.luA = System.currentTimeMillis(); val p = positionDe(jeu, apres); for (a in SuiviDirect.alertes(jeu, avant, apres, positionDe(jeu, avant), p)) notifierTrophee(jeu, a); ligneDirecte(jeu, apres, p) }
 
 /** Quêtes secondaires : une alerte par partie, avec celles à faire à temps d'abord. */
-internal fun MainActivity.alerteQuetes(jeu: String): AlerteTrophee? { if (jeu !in Quetes.JEUX) return null; val chapitre = if (jeu == "dav") (positionDe(jeu, tropheesDe(jeu))?.pos ?: return null) + 2 else 0; return SuiviDirect.quetes(Quetes.de(this, jeu), quetesFaites(jeu), chapitre) }
+internal fun MainActivity.alerteQuetes(jeu: String): AlerteTrophee? { if (jeu !in Quetes.JEUX) return null; val chapitre = if (jeu == "dav") (positionDe(jeu, tropheesDe(jeu))?.pos ?: return null) + 2 else 0; return SuiviDirect.quetes(quetesUtiles(jeu), quetesFaites(jeu), chapitre) }
 
 private fun MainActivity.ouvrirAlerte(jeu: String, id: Int) { if (JEUX_REGLAGE.none { it.id == jeu }) return; if (id == OUVRIR_QUETES) { ouvrirQuetes(jeu); return }; Trophees.jeu = jeu; Trophees.ouvert = null; val t = tropheesDe(jeu).firstOrNull { it.id == id }; if (t != null) ouvrirTrophee(t) else showTab(ONGLET_TROPHEES) }
 /** Ouvre ce qui est touché dans la notification. */
