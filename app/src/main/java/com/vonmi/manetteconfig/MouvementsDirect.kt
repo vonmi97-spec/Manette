@@ -53,7 +53,7 @@ internal fun MainActivity.sticksSuiviActif(): Boolean {
 
 /** Flux demandé : 0 aucun, 1 sticks, 2 gâchettes, 3 les deux (les gâchettes sont ajoutées tant qu'un réglage tenue / lâchée existe, les sticks tant qu'un réglage « autre stick » existe). */
 internal fun MainActivity.modeFor(tab: Int): Int {
-    if (SanteSticks.actif || Oeil.mode != 0) return 3   // 4.1
+    if (SanteSticks.actif || Oeil.mode != 0 || tab == ONGLET_LIVRE && (Livre.exercice != null || LivreJeux.exercice != null)) return 3   // 4.1
     if (jeuAnticipation().let { it.isNotEmpty() && lectureToujours(it.substringBefore(".")) }) return 3   // 3.626 : sans règle, plus rien n'était lu ni enregistré
     val base = when (tab) { 2 -> if (stickSub == 0) 1 else 0; 3 -> if (trigSub == 0) 2 else 0; ONGLET_IA -> 2; else -> 0 }
     return base or (if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0)

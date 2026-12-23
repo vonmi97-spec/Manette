@@ -127,7 +127,7 @@ internal fun MainActivity.comptesLivre(): MutableMap<String, Int> = Livre.compte
 
 /** À chaque trame des sticks. */
 internal fun MainActivity.suiviLivre(x: Float, y: Float, sortie: Float, gauche: Float) {
-    val l = Livre; val t = System.currentTimeMillis(); if (t - l.luA > 2000L) { l.luA = t; l.actif = jeuAnticipation().startsWith("nba2k26") }
+    val l = Livre; val t = System.currentTimeMillis(); if (t - l.luA > 2000L) { l.luA = t; l.actif = l.exercice != null || jeuAnticipation().startsWith("nba2k26") }
     if (!l.actif) return
     if (sortie > 0.5f) l.sortieLue = true
     suiviAnnonces(t, gauche, kotlin.math.hypot(x, y))   // 5.1
@@ -163,7 +163,8 @@ internal class DessinGeste(c: Context, private val k: Technique500) : View(c) {
 
 internal fun MainActivity.buildLivre() {
     val g = JEUX_REGLAGE.first { it.id == "nba2k26" }; val l = Livre; val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (!jeuReglageActif(g, 0)) { content.addView(card(title("📕 Le livre des techniques"), body("Il commence par NBA 2K26. Active ce jeu pour l'ouvrir."), button("Mes jeux") { showTab(ONGLET_JEUX) })); return }
+    LivreJeux.exercice?.let { buildFiche(it); return }   // 5.2
+    val jeu = jeuDuLivre(); if (l.exercice == null && jeu.id != g.id) { buildLivreJeu(jeu); return }
     val ex = l.exercice; val c = comptesLivre()
     if (ex != null) {
         val t = texte(texteExercice(), 16f, TEXT); l.vue = t
@@ -176,14 +177,15 @@ internal fun MainActivity.buildLivre() {
     val faits = LIVRE_NBA.associateWith { Livre.fait(it, c) }; val acquis = faits.count { it.value >= 3 }
     content.addView(card(title("📕 Le livre des techniques — $acquis sur ${LIVRE_NBA.size}"), body("✅ geste fait au moins 3 fois en jouant · 🔸 essayé · ⬜ jamais. Touche une technique pour t'entraîner."),
         body("L'appli ne sait pas dans quelle main est le ballon : hésitation et « entre les jambes », ou crossover et aller-retour, comptent ensemble." + if (l.etouffes > 0) "\n⚠ ${l.etouffes} bons gestes étouffés par la courbe : envoie-moi le journal." else ""),
-        button("Me proposer une technique à apprendre") { ouvrirExercice(LIVRE_NBA.filter { faits.getValue(it) < 3 }.ifEmpty { LIVRE_NBA }.random()) }))
+        button("Me proposer une technique à apprendre") { ouvrirExercice(LIVRE_NBA.filter { faits.getValue(it) < 3 }.ifEmpty { LIVRE_NBA }.random()) }, boutonAutreLivre()))
     content.addView(carteAnnonces())   // 5.1
     val but = LIVRE_NBA.filter { it.id in objectifsLivre() }
     for ((f, t) in (if (but.isEmpty()) emptyMap() else mapOf("🎯 Mes objectifs" to but)) + LIVRE_NBA.groupBy { it.famille }) { val v = arrayListOf<View>(title("$f — ${t.count { faits.getValue(it) >= 3 }} sur ${t.size}"))
         for (k in t) { val n = faits.getValue(k); v.add(texte("${if (n >= 3) "✅" else if (n > 0) "🔸" else "⬜"}  ${k.nom}${if (n > 0) " · $n fois" else ""}", 15f, TEXT).apply { setPadding(0, dp(9), 0, 0); setOnClickListener { ouvrirExercice(k) } }); v.add(body(Livre.gesteDit(k).replaceFirstChar { it.uppercase() } + (if (k.quand.isEmpty()) "." else ". ${k.quand}.")).apply { setOnClickListener { ouvrirExercice(k) } }) }
         content.addView(card(*v.toTypedArray())) }
+    famillesFiches(g.id)   // 5.2 : le reste de la liste, à cocher
     content.addView(button("Remettre les comptes à zéro") { dialogue().setTitle("Effacer les comptes du livre ?").setPositiveButton("Effacer") { _, _ -> c.clear(); l.etouffes = 0; p.edit().remove("livre_nba2k26").apply(); rebuildKeepScroll() }.setNegativeButton("Annuler", null).show() })
 }
-private fun MainActivity.ouvrirExercice(k: Technique500) { if (!scuf.ready) toast("Connecte la manette pour que je voie ton geste"); Livre.exercice = k; Livre.reussis = 0; Livre.essais = 0; Livre.message = ""; showTab(ONGLET_LIVRE) }
+private fun MainActivity.ouvrirExercice(k: Technique500) { if (!scuf.ready) toast("Connecte la manette pour que je voie ton geste"); Livre.exercice = k; Livre.reussis = 0; Livre.essais = 0; Livre.message = ""; Livre.luA = 0L; showTab(ONGLET_LIVRE) }
 /** Techniques que le joueur veut apprendre ; au départ, celles qu'il a demandées. */
 internal fun MainActivity.objectifsLivre(): Set<String> = (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("livreObjectifs", null) ?: "step,hop,euro").split(",").filter { it.isNotEmpty() }.toSet()

@@ -74,7 +74,8 @@ internal fun MainActivity.buildJouer() {
     content.addView(card(*v.toTypedArray()))
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
     if (prets.isNotEmpty()) content.addView(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
-    if (g.id == "nba2k26") content.addView(card(title("📕 Le livre des techniques"), body("${LIVRE_NBA.count { Livre.fait(it, comptesLivre()) >= 3 }} techniques sur ${LIVRE_NBA.size} déjà faites. Entraîne-toi aux autres, je te dis pourquoi un geste rate."), button("Ouvrir le livre") { showTab(ONGLET_LIVRE) }))   // 5.0
+    val (acquis, total) = avanceLivre(g.id)   // 5.2
+    content.addView(card(title("📕 Le livre des techniques"), body("$acquis techniques sur $total. Choisis-en une, entraîne-toi, je te dis pourquoi un geste rate." + if (g.id == "nba2k26" && annoncesActives()) " En jouant, je t'annonce la prochaine à voix haute." else ""), button("Ouvrir le livre") { showTab(ONGLET_LIVRE) }))
     content.addView(card(title("Après la partie"), body("Tes gestes sont enregistrés tout seuls. ${texteEnregistrementActuel()}"), button("Voir le bilan") { showTab(ONGLET_BILAN) }))
 }
 

@@ -93,7 +93,7 @@ internal fun MainActivity.techniquesAnnoncees(): List<Technique500> { val o = ob
 /** À chaque trame des sticks, dans NBA 2K26. */
 internal fun MainActivity.suiviAnnonces(t: Long, gauche: Float, droit: Float) {
     val s = SuiviAnnonces; val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (t - s.luA > 2000L) { s.luA = t; s.actif = annoncesActives() && Livre.exercice == null; s.pas = p.getInt("annoncesPas", 30).coerceIn(20, 120); if (s.actif) s.liste = techniquesAnnoncees() }
+    if (t - s.luA > 2000L) { s.luA = t; s.actif = annoncesActives() && Livre.exercice == null && LivreJeux.exercice == null; s.pas = p.getInt("annoncesPas", 30).coerceIn(20, 120); if (s.actif) s.liste = techniquesAnnoncees() }
     if (!s.actif) return
     if (s.a.voir(t, gachetteVal[0] > 0.2f, gauche, droit, s.pas)) s.a.annoncer(t, s.liste)?.let { k -> val m = Annonces.PHRASES.getValue(k.id); crier(m, essai = true); s.ecran?.invoke(k, ""); noterJournal("Annonce", "avant l'attaque", k.nom, false) }
 }

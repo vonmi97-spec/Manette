@@ -47,7 +47,7 @@ internal fun MainActivity.ouvrirAvance(oui: Boolean) {
 /** Un cran en arrière : Avancé → écran simple → accueil. Faux si on est déjà à l'accueil. */
 internal fun MainActivity.reculer(): Boolean {
     if (enAvance()) ouvrirAvance(false)
-    else if (currentTab == ONGLET_LIVRE) { if (Livre.exercice != null) { Livre.exercice = null; showTab(ONGLET_LIVRE) } else showTab(0) }   // 5.0
+    else if (currentTab == ONGLET_LIVRE) { if (Livre.exercice != null || LivreJeux.exercice != null) { Livre.exercice = null; LivreJeux.fermer(); showTab(ONGLET_LIVRE) } else showTab(0) }   // 5.0
     else if (currentTab in listOf(ONGLET_OEIL, ONGLET_CHRONO) || currentTab > ONGLET_LABO) showTab(ONGLET_LABO)
     else if (principalDe(currentTab) != currentTab) showTab(ONGLET_AVANCE)
     else if (currentTab != 0) showTab(0)
@@ -125,7 +125,7 @@ internal fun MainActivity.profilDemandeVerifier(lu: Int) {
 
 internal fun MainActivity.showTab(i: Int) {
     if (Oeil.mode != 0 && i != listOf(ONGLET_OEIL, ONGLET_CHRONO, ONGLET_ARBITRE, ONGLET_REGARD)[Oeil.mode - 1]) { currentTab = i; arreterOeil(); return }   // 4.2
-    if (i != ONGLET_LIVRE) { Livre.exercice = null; Livre.vue = null }   // 5.0
+    if (i != ONGLET_LIVRE) { Livre.exercice = null; Livre.vue = null; LivreJeux.fermer(); LivreJeux.jeu = null }   // 5.0
     if (SanteSticks.actif && i != ONGLET_SANTE) { currentTab = i; arreterSante(); return }   // 4.1 : elle redessine l'écran choisi
     currentTab = i
     barreBas?.let { remplirBarreBas(it) }   // 4.0

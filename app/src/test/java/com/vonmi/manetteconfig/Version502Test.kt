@@ -1720,3 +1720,50 @@ class Version510Test {
         assertEquals(VoixNaturelle.PHRASES.size, VoixNaturelle.PHRASES.map { VoixNaturelle.cle(it) }.toSet().size); assertEquals("euro_step_lache_r2", VoixNaturelle.cle("Euro step. Lâche R2 !"))
     }
 }
+
+/** 5.2 : le livre des 10 jeux. */
+class Version520Test {
+    private var t = 50_000L
+    /** Joue un motif comme un pouce, joueur tourné vers [face] degrés ; [connu] : le stick gauche est poussé dans cette direction. */
+    private fun jouer(m: String, face: Double, connu: Boolean, l2: Boolean = false): List<Morceau> {
+        val l = LecteurMorceaux(); val s = ArrayList<Morceau>(); val r = Math.toRadians(face); val gx = if (connu) Math.cos(r).toFloat() else 0f; val gy = if (connu) Math.sin(r).toFloat() else 0f
+        fun pas(a: Double, deg: Double) { t += 8; val z = Math.toRadians(deg); s.addAll(l.voir(t, (a * Math.cos(z)).toFloat(), (a * Math.sin(z)).toFloat(), gx, gy, l2)) }
+        var avant = 0.0
+        for (x in Motif.morceaux(m)) { val d = x.removeSuffix("+"); val base = if (m.startsWith("!")) 0.0 else face - 90.0
+            val tour = when (d) { "q" -> 90; "d" -> 180; "t" -> 330; "r" -> 120; else -> 0 }
+            val deg = if (d == "O") avant + 180 else base + when (d) { "S", "D" -> 0; "X", "H" -> 90; "B" -> 270; "G" -> 180; else -> DIRS8.indexOf(d).coerceAtLeast(0) * 45 }
+            avant = deg; for (i in 1..4) pas(i / 4.0, deg); for (i in 1..(if (x.endsWith("+")) 45 else 4)) pas(1.0, deg); for (i in 1..tour / 10) pas(1.0, deg + i * 10); for (i in 3 downTo 0) pas(i / 4.0, deg + tour); repeat(6) { pas(0.0, 0.0) } }
+        return s
+    }
+    private fun f(jeu: String, id: String) = LivreJeux.du(jeu).first { it.id.endsWith(id) }
+
+    @Test
+    fun toutesLesTechniquesDesJeuxSontDansLeLivre() {
+        assertEquals(JEUX_REGLAGE.map { it.id }.toSet(), LivreJeux.FICHES.map { it.jeu }.toSet()); assertEquals(LivreJeux.FICHES.size, LivreJeux.FICHES.map { it.jeu + it.id }.toSet().size)
+        assertEquals(GestesFc24.GESTES.map { it.first }.toSet(), LivreJeux.GESTES.keys.map { "geste_$it" }.toSet()); for (x in TECHNIQUES_JEUX) assertTrue(x.nom, LivreJeux.du(x.jeu).any { it.id == "${x.element}_${x.id}" })
+        for (x in LivreJeux.FICHES) { assertTrue(x.id, x.nom.isNotBlank() && !x.nom.contains("(") || x.comment.isNotEmpty() || x.nom.isNotBlank()); if (x.element >= 2 && x.vue) assertTrue(x.motif, x.motif.substringAfter("g:") in listOf("tenir", "appui", "ecraser", "fort", "doser", "degressif")) }
+        println("LIVRE " + JEUX_REGLAGE.joinToString { g -> "${g.id} ${LivreJeux.du(g.id).size} dont ${LivreJeux.du(g.id).count { it.vue }} vues" })
+    }
+
+    @Test
+    fun chaqueGesteDuStickEstReconnuDansTousLesSens() {
+        for (x in LivreJeux.FICHES.filter { it.vue && it.element == 1 }) for (face in listOf(0.0, 45.0, 90.0, 200.0, 315.0)) for (connu in listOf(true, false)) {
+            val l = jouer(x.motif, face, connu, x.l2); assertEquals("${x.jeu} ${x.id} ${x.motif} $face $connu ${l.map { "${it.angle.toInt()}/${it.rot.toInt()}/${it.tenu}" }}", "", Motif.juger(x, l)) }
+    }
+
+    @Test
+    fun leLivreDitCeQuIlAVu() {
+        assertTrue("à l'envers", Motif.juger(f("fc24", "geste_talonnade"), jouer("B H", 0.0, true)) != ""); assertTrue(Motif.juger(f("fc24", "geste_talonnade"), jouer("H", 0.0, true)).startsWith(Livre.ETAPE)); assertTrue(Motif.juger(f("fc24", "geste_stopgo"), jouer("B H", 0.0, true)).contains("L2"))
+        assertTrue(Motif.juger(f("fc24", "geste_elastico"), jouer("q", 0.0, true)).contains("arc")); assertTrue(Motif.juger(f("fc24", "geste_pichenette"), jouer("H", 0.0, true)).contains("petit coup")); assertTrue(Motif.juger(f("kcd2", "tq_hautegauche"), jouer("!BD", 0.0, false)).contains("bas-droite")); assertTrue(Motif.juger(f("fc24", "geste_rateau"), jouer("q", 0.0, true)).contains("centre"))
+        // Aller-retour le long du bord, sans repasser par le centre : deux demi-tours
+        val l = LecteurMorceaux(); val s = ArrayList<Morceau>(); for (d in (0..180 step 10) + (170 downTo 0 step 10)) { t += 8; val z = Math.toRadians(d.toDouble()); s.addAll(l.voir(t, Math.cos(z).toFloat(), Math.sin(z).toFloat(), 0f, 0f, false)) }; t += 8; s.addAll(l.voir(t, 0f, 0f, 0f, 0f, false)); assertEquals("", Motif.juger(f("fc24", "geste_hocuspocus"), s))
+    }
+
+    @Test
+    fun lesAppuisDeGachetteSontJuges() {
+        fun appui(vararg p: Pair<Float, Int>): Appui { val l = LecteurAppui(); var a: Appui? = null; var v0 = 0f; for ((v, ms) in p.toList() + (0f to 8)) { val n = maxOf(1, ms / 8); for (i in 1..n) { t += 8; l.voir(t, v0 + (v - v0) * i / n)?.let { a = it } }; v0 = v }; return a!! }
+        val bref = appui(1f to 40, 1f to 80, 0f to 40); val tenu = appui(1f to 100, 1f to 800, 0f to 60); val dose = appui(0.5f to 150, 0.55f to 700, 0f to 100); val degressif = appui(1f to 100, 1f to 300, 0f to 700); val lent = appui(1f to 600, 0f to 60)
+        assertEquals("", Motif.gachette("appui", bref)); assertEquals("", Motif.gachette("ecraser", bref)); assertEquals("", Motif.gachette("tenir", tenu)); assertEquals("", Motif.gachette("doser", dose)); assertEquals("", Motif.gachette("degressif", degressif)); assertEquals("", Motif.gachette("fort", tenu))
+        assertTrue(Motif.gachette("tenir", bref).contains("longtemps")); assertTrue(Motif.gachette("ecraser", lent).contains("plus vite")); assertTrue(Motif.gachette("ecraser", dose).contains("bout")); assertTrue(Motif.gachette("doser", bref).contains("milieu")); assertTrue(Motif.gachette("degressif", tenu).contains("doucement")); assertTrue(Motif.gachette("appui", tenu).contains("vite"))
+    }
+}

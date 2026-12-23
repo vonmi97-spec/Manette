@@ -299,6 +299,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 suiviSurMesure(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5)))   // 4.0
                 suiviLisible(v(0), v(1), v(4), v(5))   // 4.6
                 suiviLivre(v(4), v(5), kotlin.math.hypot(v(6), v(7)), kotlin.math.hypot(v(0), v(1)))   // 5.0
+                suiviFiche(v(0), v(1), v(4), v(5))   // 5.2
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))
                 suiviRaccourciF1(v(4), v(5))
             }
@@ -309,7 +310,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 gachetteVal[0] = echellesGachettes[0].valeur(b[0])   // 3.572 : course courte
                 gachetteVal[1] = echellesGachettes[1].valeur(b[2]); LacherNet.course = b[2] * 100 / 255   // 3.614
                 dernierSignal = System.currentTimeMillis()
-                suiviGachettes(); suiviSousPack(); majInfoSuivi()
+                suiviGachettes(); suiviFicheGachette(); suiviSousPack(); majInfoSuivi()
                 if (liveT.size != 2) return
                 // Échelle ajustée à l'amplitude reçue (format des gâchettes pas encore confirmé)
                 fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1)
