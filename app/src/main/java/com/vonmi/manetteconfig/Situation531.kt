@@ -34,37 +34,38 @@ internal fun entreesBoutons(p: ByteArray?): List<EntreeBouton>? {
     return l
 }
 
-/** Écritures nécessaires pour donner à « cible » les boutons de « source » : paires (entrée, sortie), ou null si impossible sans la commande de désactivation (fonction pure, testée). */
-internal fun copieBoutons(source: List<EntreeBouton>, cible: List<EntreeBouton>): List<Pair<Int, Int>>? {
-    val c = cible.associateBy { it.entree }
-    val l = ArrayList<Pair<Int, Int>>()
-    for (e in source) {
-        val t = c[e.entree]
+/** Ce qu'il faut écrire sur un profil : actions à poser (entrée, sortie) et touches à éteindre. */
+internal class PlanCopie(val poser: List<Pair<Int, Int>>, val eteindre: List<Int>) { val nombre: Int get() = poser.size + eteindre.size }
+/** Écritures nécessaires pour donner à « cible » les boutons de « source » ; null si une touche de clavier est en jeu (fonction pure, testée). 5.36 : une touche éteinte se copie aussi, avec la même commande que « Ne rien mettre » sur le dessin, puis la table est relue. */
+internal fun copieBoutons(source: List<EntreeBouton>, cible: List<EntreeBouton>): PlanCopie? {
+    val c = cible.associateBy { it.entree }; val l = ArrayList<Pair<Int, Int>>(); val off = ArrayList<Int>()
+    for (e in source) { val t = c[e.entree]
         if (e.etat == 2 || t?.etat == 2) return null
-        if (e.etat == 0) { if (t != null && t.etat != 0) return null; continue }
-        if (t == null || t.etat != 1 || t.sortie != e.sortie) l.add(e.entree to e.sortie!!)
-    }
-    return l
+        if (e.etat == 0) { if (t != null && t.etat != 0) off.add(e.entree) } else if (t == null || t.etat != 1 || t.sortie != e.sortie) l.add(e.entree to e.sortie!!) }
+    return PlanCopie(l, off)
 }
 
 internal fun MainActivity.alignerBoutons(source: Int) {
-    val s = entreesBoutons(Miroir.remapLu[source])
-    if (s == null) { toast("Boutons pas encore lus : reconnecte la manette et attends 15 s"); lireBoutonsDesProfils(); return }
-    val cibles = (0..2).filter { it != source }
-    val plan = cibles.associateWith { c -> entreesBoutons(Miroir.remapLu[c])?.let { copieBoutons(s, it) } }
-    val texte = cibles.joinToString("\n") { c ->
-        val w = plan[c]
-        "Profil ${c + 1} : " + when { Miroir.remapLu[c] == null -> "pas lu"; w == null -> "impossible ici (il faudrait désactiver un bouton) : à faire dans l'appli officielle"; w.isEmpty() -> "déjà identique"; else -> "${w.size} boutons changés" }
-    }
-    AlertDialog.Builder(this).setTitle("Mêmes boutons que le profil ${source + 1}")
-        .setMessage("$texte\n\nLes palettes et boutons des autres profils prendront ceux du profil ${source + 1}. L'appli ne peut pas revenir en arrière toute seule (il faudrait désactiver des boutons) : notez vos réglages actuels si vous voulez les remettre plus tard dans l'appli officielle.")
-        .setPositiveButton("Aligner") { _, _ ->
-            var n = 0
-            for ((c, w) in plan) for ((e, o) in w ?: emptyList()) { scuf.send(ScufProtocol.writeRemap(c, e, o)); n++ }
-            noterJournal("Boutons", "boutons alignés sur le profil ${source + 1}", "$n assignations écrites", n > 0)
-            toast("$n assignations écrites : relecture…")
-            main.postDelayed({ lireBoutonsDesProfils() }, 1500L)
+    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); if (ToucheL2.enPlace || p.contains("toucheL2Sale") || p.contains("identTouches")) { toast("Lâche L2, attends 3 secondes et recommence"); return }
+    val s = entreesBoutons(Miroir.remapLu[source]); val cibles = (0..2).filter { it != source }
+    if (s == null || cibles.any { entreesBoutons(Miroir.remapLu[it]) == null }) { toast("Je lis les touches : réessaie dans 3 secondes"); lireBoutonsDesProfils(); return }
+    val plan = cibles.associateWith { c -> copieBoutons(s, entreesBoutons(Miroir.remapLu[c])!!) }
+    fun nom(code: Int) = physMap().entries.firstOrNull { it.value == code }?.let { nomSlot(it.key) } ?: inName(code).removePrefix("Bouton ")
+    val texte = cibles.joinToString("\n") { c -> val w = plan[c]; "Profil ${c + 1} : " + when { w == null -> "une touche de clavier bloque la copie, retire-la dans l'appli SCUF"; w.nombre == 0 -> "déjà identique"; else -> "${w.nombre} touche${if (w.nombre > 1) "s" else ""} à changer" + if (w.eteindre.isEmpty()) "" else ", dont ${w.eteindre.joinToString(", ") { nom(it) }} à désactiver" } }
+    if (plan.values.all { it == null || it.nombre == 0 }) { AlertDialog.Builder(this).setTitle("Rien à copier").setMessage(texte).setPositiveButton("OK", null).show(); return }
+    AlertDialog.Builder(this).setTitle("Copier les touches du profil ${source + 1}").setMessage("$texte\n\nLes touches des autres profils seront remplacées.")
+        .setPositiveButton("Copier") { _, _ ->
+            for ((c, w) in plan) { for ((e, o) in w?.poser.orEmpty()) scuf.send(ScufProtocol.writeRemap(c, e, o)); for (e in w?.eteindre.orEmpty()) scuf.send(ScufProtocol.writeRemapOff(c, e)) }
+            toast("Copie en cours…"); for (c in cibles) Miroir.remapLu.remove(c); main.postDelayed({ lireBoutonsDesProfils() }, 1500L); main.postDelayed({ verifierCopie(source) }, 4000L)
         }.setNegativeButton("Annuler", null).show()
+}
+/** Relecture : ce qui est vraiment dans la manette. */
+private fun MainActivity.verifierCopie(source: Int) {
+    val s = entreesBoutons(Miroir.remapLu[source]); val rates = (0..2).filter { it != source }.filter { c -> val t = entreesBoutons(Miroir.remapLu[c]); s == null || t == null || copieBoutons(s, t)?.nombre != 0 }
+    noterJournal("Boutons", "touches du profil ${source + 1} copiées", if (rates.isEmpty()) "vérifié : les 3 profils sont identiques" else "pas confirmé sur : ${rates.joinToString(", ") { "profil ${it + 1}" }}\n${texteBoutonsBruts()}", rates.isEmpty())
+    if (rates.isEmpty()) toast("Les 3 profils ont les mêmes touches ✔") else AlertDialog.Builder(this).setTitle("Copie incomplète").setMessage("${rates.joinToString(", ") { "Profil ${it + 1}" }} : la manette n'a pas tout pris. Réessaie ; si ça recommence, envoie-moi le journal.").setPositiveButton("OK", null).show()
+    rebuildKeepScroll()
 }
 
 /* 3.563 : « le pack qui suit votre jeu » est retiré (coupé par vous, aucune bascule dans vos journaux). */

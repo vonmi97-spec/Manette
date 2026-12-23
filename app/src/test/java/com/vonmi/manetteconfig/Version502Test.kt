@@ -439,10 +439,11 @@ class Version531Test {
     @Test
     fun lesBoutonsDuProfil2SeCopientSansDesactiver() {
         assertEquals(28, p1.size)
-        assertEquals(listOf(5 to 5, 6 to 6, 0x0b to 0x0b, 0x0e to 0x0e, 0x18 to 6, 0x1a to 0x0f), copieBoutons(p2, p1))
-        assertEquals(6, copieBoutons(p2, p3)!!.size)
-        assertNull(copieBoutons(p3, p2))
-        assertEquals(emptyList<Pair<Int, Int>>(), copieBoutons(p2, p2))
+        assertEquals(listOf(5 to 5, 6 to 6, 0x0b to 0x0b, 0x0e to 0x0e, 0x18 to 6, 0x1a to 0x0f), copieBoutons(p2, p1)!!.poser)
+        assertEquals(6, copieBoutons(p2, p3)!!.nombre)
+        copieBoutons(p3, p2)!!.let { assertTrue("5.36 : les touches éteintes se copient", 0x0b in it.eteindre && 0x0e in it.eteindre); assertTrue(it.poser.none { x -> x.first in it.eteindre }) }
+        assertNull("clavier", copieBoutons(listOf(EntreeBouton(0x18, 2, null)), p2))
+        assertEquals(0, copieBoutons(p2, p2)!!.nombre)
     }
 
     @Test
