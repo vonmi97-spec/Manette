@@ -295,6 +295,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
                 suiviTripleCourbe()   // 3.619
                 suiviSurMesure(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5)))   // 4.0
+                suiviLisible(v(0), v(1), v(4), v(5))   // 4.6
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))
                 suiviRaccourciF1(v(4), v(5))
             }

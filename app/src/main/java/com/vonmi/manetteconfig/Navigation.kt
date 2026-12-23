@@ -154,6 +154,7 @@ internal fun MainActivity.showTab(i: Int) {
             ONGLET_REGARD -> buildRegard()
             ONGLET_DOUBLE -> buildDouble()
             ONGLET_DUEL -> buildDuel()
+            ONGLET_LISIBLE -> buildLisible()
             ONGLET_IA -> buildIA()
             else -> buildSettings()
         }

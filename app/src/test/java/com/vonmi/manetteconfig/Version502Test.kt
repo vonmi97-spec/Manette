@@ -1447,7 +1447,7 @@ class Version430Test {
     fun larbitreMesureLeGesteEtVoitLeVert() {
         for (vert in listOf(true, false)) { val a = ArbitreTirs(); var r: TirVu? = null
             for (i in 0..400) { val t = 1.0 + i * 0.01; val y = if (t in 2.0..2.56) 1f else if (t in 2.56..2.58) 0.5f else 0f; a.stick(t, 0f, y); if (i % 3 == 0) a.image(t, 0.010f + (i % 4) * 0.0003f + if (vert && t in 2.8..3.2) 0.02f else 0f)?.let { r = it } }
-            assertEquals(1, r!!.direction); assertTrue("${r!!.duree}", r!!.duree in 545..580); assertEquals(vert, r!!.vert) }
+            assertEquals("y positif : vers le haut", 0, r!!.direction); assertTrue("${r!!.duree}", r!!.duree in 545..580); assertEquals(vert, r!!.vert) }
         val court = ArbitreTirs(); court.stick(1.0, 0f, 1f); court.stick(1.1, 0f, 0f); assertNull("coup rapide", court.attente)
         val l = List(8) { TirVu(1, 550 + it, true, 0.02f) } + List(8) { TirVu(1, 580 + it, false, 0f) } + TirVu(0, 500, true, 0.01f); val c = conseilsTirs(l)
         assertTrue("$c", c[0].contains("pas encore assez") && c[1].contains("lâche plus tôt")); assertEquals(l.map { it.texte() }, lireTirs(l.joinToString(";") { it.texte() }).map { it.texte() })
@@ -1548,5 +1548,28 @@ class Version450Test {
         val e = EtudeF1(); e.recu(b.array(), 1349, 0f, 0f); assertEquals("sous un pont et au loin : ignorées", 2, e.voisines.size)
         assertEquals(2f, e.voisines[0].first, 0.01f); assertEquals(3f, e.voisines[0].second, 0.01f); assertEquals(-2f, e.voisines[1].first, 0.01f); assertEquals(-3f, e.voisines[1].second, 0.01f)
         val s = java.nio.ByteBuffer.allocate(753).order(java.nio.ByteOrder.LITTLE_ENDIAN); s.putShort(0, 2025); s.put(6, 1); s.put(29 + 6, 18); e.recu(s.array(), 753, 0f, 0f); assertTrue(e.contreLaMontre)
+    }
+}
+
+class Version460Test {
+    private var t = 1000L
+    private fun Lisible.tenir(ms: Int, lx: Float, ly: Float, rx: Float, ry: Float): Pair<Int, Int>? { var r: Pair<Int, Int>? = null; repeat(ms / 10) { t += 10; voir(t, lx, ly, rx, ry)?.let { r = it } }; return r }
+    /** Court vers le haut, geste rapide, puis part dans la direction donnée. */
+    private fun Lisible.action(cote: Float, dx: Float, dy: Float): Pair<Int, Int>? { tenir(300, 0f, 1f, 0f, 0f); tenir(80, 0f, 1f, cote, 0f); val a = tenir(60, 0f, 0.3f, 0f, 0f); return tenir(300, dx, dy, 0f, 0f) ?: a }
+
+    @Test
+    fun lesHabitudesSontVuesDuBonCote() {
+        val l = Lisible(); repeat(18) { l.action(0.9f, 1f, 0f) }; repeat(6) { l.action(-0.9f, -1f, 0f) }; repeat(4) { l.action(0.9f, 0f, 1f) }; repeat(2) { l.action(0.9f, 0f, -1f) }
+        assertEquals(listOf(6, 24), l.cotes[0].toList()); assertEquals(listOf(6, 18), l.cotes[2].toList()); assertEquals(4, l.toutDroit); assertEquals(2, l.demiTour); assertEquals(30, l.suites[0])
+        val h = l.habitudes("nba2k26"); assertTrue("$h", "à droite" in h[0].first && h[0].second == 80 && h[1].second == -1 && h[2].second == 75 && "tu pars 10 fois sur 10" in h[3].first)
+        assertTrue(l.conseil("nba2k26")!!.contains("geste rapide à gauche")); assertNull(Lisible().conseil("fc24")); val c = Lisible(); c.charger(l.texte()); assertEquals(l.texte(), c.texte()); c.charger("1,2"); assertEquals(l.texte(), c.texte())
+    }
+
+    @Test
+    fun laVoixNePrevientQueDUneVraieHabitude() {
+        val l = Lisible(); var n = 0; repeat(30) { if (l.action(0.9f, if (it % 2 == 0) 1f else -1f, 0f) != null) n++ }; assertEquals("une seule fois en 3 minutes", 1, n)
+        val m = Lisible(); repeat(40) { assertNull(m.action(if (it % 2 == 0) 0.9f else -0.9f, if (it % 2 == 0) 1f else -1f, 0f)) }
+        val tir = Lisible(); repeat(9) { tir.tenir(400, 0f, 0f, 1f, 0f); assertNull(tir.tenir(100, 0f, 0f, 0f, 0f)) }; tir.tenir(400, 0f, 0f, 1f, 0f); assertEquals(1 to 1, tir.tenir(100, 0f, 0f, 0f, 0f)); assertEquals(listOf(0, 10), tir.cotes[1].toList())
+        assertTrue(Lisible.alerteDite(1 to 1, "nba2k26").contains("tires toujours à droite")); assertEquals("Ce que l'adversaire sait", TITRES[ONGLET_LISIBLE])
     }
 }

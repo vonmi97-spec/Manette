@@ -35,7 +35,8 @@ internal class ArbitreTirs {
     companion object { const val SEUIL_VERT = 0.004f }
 }
 /** 0 haut, 1 bas, 2 gauche, 3 droite. */
-internal fun directionTir(x: Float, y: Float): Int = if (Math.abs(y) >= Math.abs(x)) (if (y < 0) 0 else 1) else if (x < 0) 2 else 3
+internal fun directionTir(x: Float, y: Float): Int = if (Math.abs(y) >= Math.abs(x)) (if (y > 0) 0 else 1)   // 4.6 : y positif vers le haut, comme secteurStick
+    else if (x < 0) 2 else 3
 internal val NOMS_TIR = listOf("Stick en haut", "Stick en bas", "Stick à gauche", "Stick à droite")
 
 /** Vert vif dans une image réduite : part des cases du cadre (fonction pure, testée). u et v centrés sur 0. */
