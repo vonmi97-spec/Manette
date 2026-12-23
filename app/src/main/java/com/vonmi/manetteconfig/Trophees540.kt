@@ -46,10 +46,10 @@ internal val GUIDES_TROPHEES: Map<String, GuideJeu> = mapOf(
         t("Fancy Fighting", "Tue un ennemi avec le dernier coup d'un combo.", "3_tq_combo"), t("Lights Out", "Assomme ou tue par derrière un garde qui te cherche.", "0_tq_furtif"), t("Without Protection", "Casse le bouclier d'un ennemi, plutôt à la hache."), t("Under Pressure", "Gagne trois combats en saignant, sans te bander."), t("Canny Shooter", "Gagne un concours de tir à l'arc.", "1_tq_arc"), t("Bohemian Sniper", "Tir à la tête à l'arbalète, de loin.", "1_tq_arbalete"),
         t("High Noon", "Tire au canon à main sur un ennemi qui en a un."), t("Weapon of Choice", "Tue avec chaque type d'arme."), t("Henry the Bruiser", "Bats le meilleur bagarreur du moulin."))),
     "dav" to GuideJeu("50 à 80 h", "Il faut presque tout finir. Fais toutes les quêtes de compagnons avant le point de non-retour.", mapOf(
-        r("Clear Minds and Open Hearts", "Quête « Regrets of the Dread Wolf » : c'est à faire en priorité."), r("Enhancements!", "À faire avant le point de non-retour de l'histoire."), r("The Ones That Last", "La meilleure fin : finis à fond les quêtes de compagnons et de factions."), r("The Soul of a City", "Dépend d'un choix de l'histoire : garde une sauvegarde."))),
+        r("Clear Minds and Open Hearts", "À la fin de « Regrets of the Dread Wolf », choisis les réponses pacifiques : si tu te bats, c'est perdu."), r("Enhancements!", "Ramasse plus de 140 souvenirs avant le chapitre 11 : plusieurs lieux se ferment ensuite."), r("The Ones That Last", "La meilleure fin : finis à fond les quêtes de compagnons et de factions."), r("The Soul of a City", "Au chapitre 6, choisis de défendre le quartier des docks. Un guide dit qu'il ne compte pas pour le platine."))),
     "swo" to GuideJeu("30 à 40 h", "Le platine le plus court de tes jeux d'aventure. Rien n'est ratable et la difficulté ne compte pas.", mapOf(
         t("Shoot first", "6 ennemis d'un coup avec la montée d'adrénaline : améliore-la d'abord.", "1_tq_adrenaline"), t("Punching up", "Le plus technique du jeu : entraîne-toi au corps à corps."))),
-    "horizon" to GuideJeu("40 à 50 h", "Aucun trophée ne dépend de la difficulté dans la liste de base.", mapOf(r("All Machine Types Scanned", "Scanne chaque nouvelle machine dès que tu la vois, même en pleine mission.", "1_tq_focus"))),
+    "horizon" to GuideJeu("40 à 50 h", "Aucun trophée ne dépend de la difficulté dans la liste de base.", mapOf(r("All Machine Types Scanned", "Scanne chaque nouvelle machine dès que tu la vois, même en pleine mission. Les Spectres de la dernière quête ne reviennent pas.", "1_tq_focus"))),
     "f1" to GuideJeu(null, "Surtout du temps en carrière. Quelques trophées demandent des courses en ligne.", mapOf(*l("Net Racer", "Online Ovation"))),
     "fc24" to GuideJeu(null, "Le platine demande Clubs, Volta et Ultimate Team : impossible seulement contre l'IA. Les trophées de gestes et de carrière se font hors ligne.", mapOf(
         *l("Top of the Pyramid", "First of Many", "Make the Grade", "Walk the Walk", "Record Breaker", "Campeones", "Defensive Masterclass", "End of the Line", "Graduation Day", "Seasoned Veteran", "Welcome to the Big Leagues!", "Level Up!", "One Moment Please!", "Squad Building Completionist", "The Alchemist", "Trust me, I'm a Manager", "We're Going Up", "We're in the Game!", "On the Way Up", "Teamwork Works", "Volta's Best", "Full Wardrobe", "Shop Till You Drop"),
@@ -100,8 +100,8 @@ internal object Trophees {
 }
 
 private fun MainActivity.troP() = getSharedPreferences("trophees", Context.MODE_PRIVATE)
-private fun MainActivity.lus(jeu: String): List<Trophee>? = try { troP().getString("l_$jeu", null)?.let { s -> val a = JSONArray(s); (0 until a.length()).map { Trophee.lire(a.getJSONObject(it)) } } } catch (_: Exception) { null }
-private fun MainActivity.faitsMain(jeu: String) = troP().getStringSet("m_$jeu", null).orEmpty()
+internal fun MainActivity.lus(jeu: String): List<Trophee>? = try { troP().getString("l_$jeu", null)?.let { s -> val a = JSONArray(s); (0 until a.length()).map { Trophee.lire(a.getJSONObject(it)) } } } catch (_: Exception) { null }
+internal fun MainActivity.faitsMain(jeu: String) = troP().getStringSet("m_$jeu", null).orEmpty()
 internal fun MainActivity.resumeTrophees(jeu: String): String { val l = lus(jeu) ?: return "Relie ton compte PlayStation : je lis tes trophées et je te dis lequel faire ensuite."
     val n = Trophees.plan(jeu, l, false).firstOrNull(); return "${l.count { it.acquis }} trophées sur ${l.size}." + if (n == null) " Tout est gagné, bravo !" else if (n.cache) "" else " Prochain : ${n.nom}." }
 
@@ -133,7 +133,7 @@ private fun MainActivity.ligneTrophee(g: JeuReglage, t: Trophee): List<View> { v
     val b = listOf(Trophees.dit(r), Trophees.rarete(t.taux), if (t.but > 1 && t.fait > 0) "${t.fait} sur ${t.but}" else "", if (t.base) "" else "Extension", texteEtapes(g.id, t)).filter { it.isNotEmpty() }.joinToString(" · ")
     return listOf(h, body(b + if (secret || t.detail.isEmpty()) "" else "\n" + t.detail).apply { setOnClickListener { ouvrirTrophee(t) } }) }
 
-private fun MainActivity.ouvrirTrophee(t: Trophee) { Trophees.defilement = (content.parent as? android.widget.ScrollView)?.scrollY ?: 0; Trophees.montrees.clear(); Trophees.ouvert = t.id; showTab(ONGLET_TROPHEES) }
+internal fun MainActivity.ouvrirTrophee(t: Trophee) { Trophees.defilement = (content.parent as? android.widget.ScrollView)?.scrollY ?: 0; Trophees.montrees.clear(); Trophees.ouvert = t.id; showTab(ONGLET_TROPHEES) }
 
 internal fun MainActivity.buildTrophees() {
     val x = Trophees; val g = jeuTrophees(); val guide = GUIDES_TROPHEES.getValue(g.id); val lu = lus(g.id); val l = lu ?: x.depuisGuide(g.id, faitsMain(g.id)); val relie = jetonsGardes() != null
@@ -147,6 +147,7 @@ internal fun MainActivity.buildTrophees() {
     if (x.message.isNotEmpty()) v.add(label(x.message))
     v.add(button("Un autre jeu") { dialogue().setTitle("Quel jeu ?").setItems(JEUX_REGLAGE.map { j -> "${j.emoji} ${j.nom}" + (lus(j.id)?.let { a -> " — ${a.count { it.acquis }} sur ${a.size}" } ?: "") }.toTypedArray()) { _, i -> x.jeu = JEUX_REGLAGE[i].id; showTab(ONGLET_TROPHEES) }.show() })
     content.addView(card(*v.toTypedArray()))
+    cartePosition(g, l, false)?.let { content.addView(it) }   // 5.7
     val reste = x.plan(g.id, l, x.rares); val rates = reste.filter { x.raison(g.id, it) == 'R' }
     if (lu != null && reste.isNotEmpty()) content.addView(card(title("▶️ À faire maintenant"), *reste.take(3).flatMap { ligneTrophee(g, it) }.toTypedArray()))
     if (rates.isNotEmpty()) content.addView(card(title("⚠️ Ratables — ${rates.size}"), body("À prendre au bon moment. Garde une sauvegarde séparée avant chacun."), *rates.flatMap { ligneTrophee(g, it) }.toTypedArray()))

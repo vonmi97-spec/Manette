@@ -1882,3 +1882,28 @@ class Coches560Test {
         assertTrue(Trophees.majGagnes(t, "erreur").second.isEmpty())
     }
 }
+
+/** 5.7 : où j'en suis dans le jeu. */
+class Position570Test {
+    private fun l(jeu: String, vararg acquis: String): List<Trophee> { val n = (JALONS.getValue(jeu).map { it.trophee } + Trophees.depuisGuide(jeu, emptySet()).map { it.nomEn }).distinctBy { CorrespondanceJeu.normaliser(it) }
+        return n.mapIndexed { i, s -> Trophee(i, "bronze", s, "", s, "", false, s in acquis, 50f, true) } }
+
+    @Test
+    fun laPositionVientDuDernierTrophee() {
+        assertEquals(-1, Trophees.position("w3", l("w3"), -1)!!.pos); val p = Trophees.position("w3", l("w3", "Lilac and Gooseberries", "A Friend in Need"), -1)!!; assertEquals(2, p.pos)
+        assertTrue(p.avant.any { it.first.nomEn == "Full Crew" }); assertTrue(p.tard.isEmpty()); val apres = Trophees.position("w3", l("w3", "Something More", "Kingmaker"), -1)!!; assertTrue(apres.tard.any { it.nomEn == "Full Crew" }); assertTrue(apres.tard.none { it.nomEn == "Kingmaker" })
+        assertEquals("le joueur corrige", 1, Trophees.position("w3", l("w3", "Something More"), 2)!!.pos); assertEquals("nouvelle partie", -1, Trophees.position("w3", l("w3", "The King is Dead"), 0)!!.pos); assertNull(Trophees.position("f1", emptyList(), -1))
+    }
+
+    @Test
+    fun onViseLeRatableQuiPresse() {
+        val a = l("w3", "Necromancer"); assertEquals("Friends With Benefits", Trophees.aViser("w3", a, Trophees.position("w3", a, -1))!!.nomEn)
+        val b = l("w3", "Lilac and Gooseberries"); val v = Trophees.aViser("w3", b, Trophees.position("w3", b, -1))!!; assertTrue(v.nomEn, Trophees.raison("w3", v) !in "RPLH"); assertNotNull(Trophees.chemin("w3", v))
+        val c = l("kcd2", "A Bird in the Hand"); assertEquals("Silence is Golden", Trophees.aViser("kcd2", c, Trophees.position("kcd2", c, -1))!!.nomEn); val f = Trophees.depuisGuide("f1", emptySet()); assertNull("que de l'en ligne", Trophees.aViser("f1", f, null))
+    }
+
+    @Test
+    fun lesJalonsParlentDeVraisTrophees() {
+        for ((j, js) in JALONS) { assertTrue(j, js.size >= 6); assertEquals(js.size, js.map { it.trophee }.toSet().size); for (x in js) for (n in x.avant) assertNotNull("$j $n", GUIDES_TROPHEES.getValue(j).conseils[n]) }
+    }
+}
