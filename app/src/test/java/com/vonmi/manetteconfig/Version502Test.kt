@@ -2356,13 +2356,15 @@ class ToucheL25320Test {
 
     @Test
     fun reglageEtRemise() {
-        val r = ToucheL2.lire("24:3")!!; assertEquals(24, r.palette); assertEquals(3, r.action); for (s in listOf(null, "", "24", "a:b", "5:3", "24:0")) assertNull(ToucheL2.lire(s))
+        val r = ToucheL2.lire("24:3")!!; assertEquals(24, r.palette); assertEquals(3, r.action); for (s in listOf(null, "", "24", "a:b", "10:3", "13:3", "24:0")) assertNull(ToucheL2.lire(s))
         val m = ToucheL2.lireRemise(ToucheL2.ecrire(RemiseL2(24, listOf(7, null, 7))))!!; assertEquals(listOf(7, null, 7), m.origines); assertNull(ToucheL2.lireRemise("24:-1,-1,-1")); assertNull(ToucheL2.lireRemise("x"))
+        assertEquals("5.39 : bouton normal", 5, ToucheL2.lire("5:3")!!.palette); assertEquals("5.39 : éteinte gardée", listOf(0, 7, null), ToucheL2.lireRemise(ToucheL2.ecrire(RemiseL2(24, listOf(0, 7, null))))!!.origines)
     }
 
     @Test
     fun lOrigineNEstJamaisLaNouvelleAction() {
-        val r = RegleL2(0x18, 3); assertEquals(listOf(7, 7, null), ToucheL2.origines(listOf(table(0, 7), table(1, 7), table(2, null)), r, emptyList()))
+        val r = RegleL2(0x18, 3); assertEquals(listOf(7, 7, 0), ToucheL2.origines(listOf(table(0, 7), table(1, 7), table(2, null)), r, emptyList()))
+        assertEquals("éteinte, relue pendant L2", listOf(0, 0, 0), ToucheL2.origines(listOf(table(0, 3), table(1, 3), table(2, null)), r, listOf(0, 0, 0)))
         assertEquals("table lue pendant L2", listOf(7, 7, null), ToucheL2.origines(listOf(table(0, 3), table(1, 7), null), r, listOf(7, 7, null))); assertEquals(listOf<Int?>(null, null, null), ToucheL2.origines(listOf(table(0, 3), null, null), r, listOf(3, 3, 3)))
         assertEquals(listOf(1 to 7, 0 to 7), ToucheL2.ordre(1, listOf(7, 7, null)))
     }
