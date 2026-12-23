@@ -2370,6 +2370,12 @@ class ToucheL25320Test {
     }
 
     @Test
+    fun uneRemiseEnAttenteNeBloquePas() {
+        val note = listOf(RemiseL2(24, listOf(0, 0, 0)), RemiseL2(26, listOf(5, 5, 5))); val f = ToucheL2.fusion(listOf(RemiseL2(24, listOf(3, 3, 3)), RemiseL2(8, listOf(8, 8, 8))), note)
+        assertEquals("24:0,0,0;8:8,8,8;26:5,5,5", ToucheL2.ecrireRemises(f)); assertEquals("8:8,8,8", ToucheL2.ecrireRemises(ToucheL2.fusion(listOf(RemiseL2(8, listOf(8, 8, 8))), emptyList())))
+    }
+
+    @Test
     fun plusieursTouches() {
         assertEquals("ancien réglage relu", listOf(24), ToucheL2.lireTout("24:3").map { it.palette }); assertTrue(ToucheL2.lireTout(null).isEmpty()); assertTrue(ToucheL2.lireRemises("").isEmpty())
         var l = ToucheL2.lireTout("24:3"); l = ToucheL2.ajouter(l, RegleL2(25, 5)); assertEquals("24:3;25:5", ToucheL2.ecrireTout(l)); l = ToucheL2.ajouter(l, RegleL2(24, 6)); assertEquals("24:6;25:5", ToucheL2.ecrireTout(l))
