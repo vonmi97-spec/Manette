@@ -2366,7 +2366,16 @@ class ToucheL25320Test {
         val r = RegleL2(0x18, 3); assertEquals(listOf(7, 7, 0), ToucheL2.origines(listOf(table(0, 7), table(1, 7), table(2, null)), r, emptyList()))
         assertEquals("éteinte, relue pendant L2", listOf(0, 0, 0), ToucheL2.origines(listOf(table(0, 3), table(1, 3), table(2, null)), r, listOf(0, 0, 0)))
         assertEquals("table lue pendant L2", listOf(7, 7, null), ToucheL2.origines(listOf(table(0, 3), table(1, 7), null), r, listOf(7, 7, null))); assertEquals(listOf<Int?>(null, null, null), ToucheL2.origines(listOf(table(0, 3), null, null), r, listOf(3, 3, 3)))
-        assertEquals(listOf(1 to 7, 0 to 7), ToucheL2.ordre(1, listOf(7, 7, null)))
+        assertEquals(listOf(Triple(1, 24, 7), Triple(0, 24, 7)), ToucheL2.ecritures(1, listOf(RemiseL2(24, listOf(7, 7, null)))))
+    }
+
+    @Test
+    fun plusieursTouches() {
+        assertEquals("ancien réglage relu", listOf(24), ToucheL2.lireTout("24:3").map { it.palette }); assertTrue(ToucheL2.lireTout(null).isEmpty()); assertTrue(ToucheL2.lireRemises("").isEmpty())
+        var l = ToucheL2.lireTout("24:3"); l = ToucheL2.ajouter(l, RegleL2(25, 5)); assertEquals("24:3;25:5", ToucheL2.ecrireTout(l)); l = ToucheL2.ajouter(l, RegleL2(24, 6)); assertEquals("24:6;25:5", ToucheL2.ecrireTout(l))
+        l = ToucheL2.ajouter(ToucheL2.ajouter(l, RegleL2(26, 1)), RegleL2(27, 1)); assertEquals(4, l.size); assertEquals("pas plus de 4", 4, ToucheL2.ajouter(l, RegleL2(5, 1)).size); assertEquals(4, ToucheL2.lireTout(ToucheL2.ecrireTout(l)).size)
+        val r = listOf(RemiseL2(24, listOf(7, 7, 7)), RemiseL2(25, listOf(0, null, 8))); assertEquals(ToucheL2.ecrireRemises(r), ToucheL2.ecrireRemises(ToucheL2.lireRemises(ToucheL2.ecrireRemises(r))))
+        assertEquals("le profil joué d'abord, toutes ses touches", listOf(Triple(2, 24, 7), Triple(2, 25, 8), Triple(0, 24, 7), Triple(0, 25, 0), Triple(1, 24, 7)), ToucheL2.ecritures(2, r))
     }
 }
 
