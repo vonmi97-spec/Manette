@@ -2198,6 +2198,6 @@ class ScanPsn5210Test {
 
     @Test
     fun leJeuConnuAideALire() {
-        val m = mapOf("got" to Quetes.lire("# A\nPaniers vides|Empty Baskets||")); fun l(vararg s: String) = s.map { LigneLue(it) }; assertNull(PhotoJeu.lire(l("Paniers vides"), m).jeu); assertEquals(1, PhotoJeu.lire(l("Paniers vides"), m, "got").secondaires.size); assertEquals(1, PhotoJeu.lire(l("Terminées", "Paniers vides"), m, "got").finies.size); assertNull("pas de quête d'un autre jeu", PhotoJeu.lire(l("Les conseils du Loup"), m, "got").quete)
+        val m = mapOf("got" to Quetes.lire("# A\nPaniers vides|Empty Baskets||")); fun l(vararg s: String): List<LigneLue> { return s.map { LigneLue(it) } }; assertNull(PhotoJeu.lire(l("Paniers vides"), m).jeu); assertEquals(1, PhotoJeu.lire(l("Paniers vides"), m, "got").secondaires.size); assertEquals(1, PhotoJeu.lire(l("Terminées", "Paniers vides"), m, "got").finies.size); assertNull("pas de quête d'un autre jeu", PhotoJeu.lire(l("Les conseils du Loup"), m, "got").quete)
     }
 }
