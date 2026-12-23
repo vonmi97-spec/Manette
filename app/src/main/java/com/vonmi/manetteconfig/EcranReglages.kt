@@ -58,7 +58,7 @@ internal fun MainActivity.buildSettings() {
         title("Noms des boutons et actions"),
         body("Corrige ou complète le nom d'un code de la manette (mémorisé sur le téléphone)."),
         button("Nommer une action") { nameDialog(true) },
-        button("Nommer un bouton physique") { nameDialog(false) }
+        button("Identifier les palettes et les touches G") { identifierDepuis(null) }
     ))
     content.addView(card(
         title("Orientation de l'écran"),

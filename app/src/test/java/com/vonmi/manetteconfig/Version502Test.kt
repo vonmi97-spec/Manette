@@ -2373,19 +2373,15 @@ class Identifier5330Test {
     private val table = "19 00 00 51 00 01 51 00 1c 01 01 01 02 01 02 03 01 03 04 01 04 05 01 05 06 01 06 07 01 07 08 01 08 09 01 09 0a 01 0a 0b 01 0b 0c 01 0c 0d 01 0d 0e 01 0e 0f 01 0f 10 01 10 12 01 08 13 01 07 14 00 15 01 06 16 00 17 00 18 01 06 19 01 0b 1a 01 0f 1b 01 0e 1c 00 1d 01 0f".split(" ").map { it.toInt(16).toByte() }.toByteArray()
 
     @Test
-    fun lActionDitLeCode() {
-        val (a, e) = Identifier.libres(entreesBoutons(table)!!, listOf(0x12)); assertEquals(listOf(0x1b), a[0x0e]); assertEquals(listOf(0x1a, 0x1d), a[0x0f]); assertEquals(listOf(0x15, 0x18), a[0x06]); assertNull(a[0x08]); assertEquals(listOf(0x14, 0x16, 0x17, 0x1c), e)
-    }
-
-    @Test
-    fun unSeulEssaiPourLesDernieres() {
-        val t = entreesBoutons(table)!!; val connues = listOf(0x12, 0x13, 0x15, 0x18, 0x19, 0x1b, 0x14, 0x16)   // 4 palettes, 2 SAX, G1 et Volume − (deux éteintes)
-        assertEquals(listOf(0x17 to null, 0x1a to 0x0f, 0x1c to null, 0x1d to 0x0f), Identifier.essai(t, connues)); assertNull("trop de codes", Identifier.essai(t, connues.drop(1))); assertNull(Identifier.essai(t, (0x12..0x1d).toList()))
+    fun parGroupesDeQuatre() {
+        val t = entreesBoutons(table)!!; val a = Identifier.groupe(t, listOf(0x12), emptyList()); assertEquals(listOf(0x13 to 7, 0x14 to -1, 0x15 to 6, 0x16 to -1), a); val vus = a.map { it.first }.toMutableList()
+        val b = Identifier.groupe(t, listOf(0x12), vus); assertEquals(listOf(0x17, 0x18, 0x19, 0x1a), b.map { it.first }); vus.addAll(b.map { it.first }); assertEquals(listOf(0x1b, 0x1c, 0x1d), Identifier.groupe(t, listOf(0x12), vus).map { it.first })
+        assertTrue(Identifier.pasRemis(t, a + b).isEmpty()); assertEquals(listOf(0x14, 0x15), Identifier.pasRemis(t.map { if (it.entree == 0x14) EntreeBouton(0x14, 1, 2) else if (it.entree == 0x15) EntreeBouton(0x15, 1, 2) else it }, a))
     }
 
     @Test
     fun lesAnciensNomsServent() {
         assertEquals(mapOf("P1" to 0x12, "G5" to 0x1b), Identifier.completer(mapOf("P1" to 0x12), mapOf(0x1b to "Touche G5", 0x12 to "Touche G1", 0x13 to "Autre"))); for (id in Identifier.IDS) assertFalse(id, nomSlot(id) == id)
-        assertEquals(1 to listOf(26 to 15, 29 to 15), Identifier.lireNote("1|26:15,29:15")); assertNull(Identifier.lireNote(null)); assertNull(Identifier.lireNote("5|1:2"))
+        assertEquals(1 to listOf(26 to 15, 29 to 15), Identifier.lireNote("1|26:15,29:15")); assertNull(Identifier.lireNote(null)); assertNull(Identifier.lireNote("5|1:2")); assertEquals(0 to listOf(20 to -1), Identifier.lireNote("0|20:-1"))
     }
 }
