@@ -2007,7 +2007,8 @@ class JeuxPsn5110Test {
         assertEquals(243 * 60 + 18, JeuxPsn.minutes("PT243H18M48S")); assertEquals(21, JeuxPsn.minutes("PT21M18S")); assertEquals(0, JeuxPsn.minutes("PT5S")); assertEquals(-1, JeuxPsn.minutes("")); assertEquals("243 h", JeuxPsn.duree(14598)); assertEquals("2 h 05", JeuxPsn.duree(125)); assertEquals("", JeuxPsn.duree(-1))
         val (l, s) = JeuxPsn.temps("""{"titles":[{"titleId":"PPSA1","name":"Astro Bot","category":"ps5_native_game","playCount":4,"lastPlayedDateTime":"2026-12-20T09:34:35.120000Z","playDuration":"PT3H2M1S"}],"nextOffset":200,"totalItemCount":225}""")!!
         assertEquals(200, s); assertEquals(182, l[0].minutes); assertEquals(java.time.Instant.parse("2026-12-20T09:34:35.120Z").toEpochMilli(), l[0].dernier); assertEquals(0, JeuxPsn.temps("""{"titles":[],"nextOffset":null}""")!!.second); assertNull(JeuxPsn.temps("{}")); assertNull(JeuxPsn.temps("x"))
-        val z = java.time.ZoneId.of("Europe/Paris"); fun t(x: String) = java.time.Instant.parse(x).toEpochMilli(); assertEquals("hier", JeuxPsn.quand(t("2026-12-22T22:30:00Z"), t("2026-12-23T08:00:00Z"), z)); assertEquals("aujourd'hui", JeuxPsn.quand(t("2026-12-22T23:30:00Z"), t("2026-12-23T08:00:00Z"), z)); assertEquals("il y a 3 jours", JeuxPsn.quand(t("2026-12-20T09:34:00Z"), t("2026-12-23T08:00:00Z"), z))
+        val z = java.time.ZoneId.of("Europe/Paris"); fun t(x: String): Long { return java.time.Instant.parse(x).toEpochMilli() }
+        assertEquals("hier", JeuxPsn.quand(t("2026-12-22T22:30:00Z"), t("2026-12-23T08:00:00Z"), z)); assertEquals("aujourd'hui", JeuxPsn.quand(t("2026-12-22T23:30:00Z"), t("2026-12-23T08:00:00Z"), z)); assertEquals("il y a 3 jours", JeuxPsn.quand(t("2026-12-20T09:34:00Z"), t("2026-12-23T08:00:00Z"), z))
     }
 
     @Test

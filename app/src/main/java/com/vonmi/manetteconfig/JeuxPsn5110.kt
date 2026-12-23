@@ -46,7 +46,8 @@ internal object JeuxPsn {
     fun trier(l: List<JeuPsn>, tri: Int): List<JeuPsn> = when (tri) { 1 -> l.filter { it.minutes > 0 }.sortedByDescending { it.minutes }; 2 -> l.filter { it.total > 0 && !it.platine && it.progres in 1..99 }.sortedByDescending { it.progres }; else -> l.sortedByDescending { it.dernier } }
     fun duree(m: Int): String = if (m < 0) "" else if (m < 60) "$m min" else "${m / 60} h" + if (m < 600 && m % 60 > 0) " %02d".format(m % 60) else ""
     /** « aujourd'hui », « hier », « il y a 12 jours »… selon les jours du calendrier (fonction pure, testée). */
-    fun quand(ms: Long, maintenant: Long, zone: java.time.ZoneId): String { if (ms <= 0) return ""; fun j(x: Long) = Instant.ofEpochMilli(x).atZone(zone).toLocalDate().toEpochDay(); val d = j(maintenant) - j(ms)
+    fun quand(ms: Long, maintenant: Long, zone: java.time.ZoneId): String { if (ms <= 0) return ""; fun j(x: Long): Long { return Instant.ofEpochMilli(x).atZone(zone).toLocalDate().toEpochDay() }
+        val d = j(maintenant) - j(ms)
         return if (d <= 0) "aujourd'hui" else if (d == 1L) "hier" else if (d < 60) "il y a $d jours" else if (d < 730) "il y a ${d / 30} mois" else "il y a ${d / 365} ans" }
 
     var tri = 0; var combien = 20; var ouvert: JeuPsn? = null; var liste: List<Trophee>? = null; @Volatile var enCours = false; var message = ""; var defilement = 0; var memoire: Pair<String, List<JeuPsn>>? = null
