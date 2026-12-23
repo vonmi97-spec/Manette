@@ -2029,7 +2029,7 @@ class Confidentialite5120Test {
 
     @Test
     fun internetNeSertQuASony() {
-        val vus = racine().resolve("java").walkTopDown().filter { it.extension == "kt" }.flatMap { f -> Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f.readText()).map { it.groupValues[1] } }.toSet()
+        val vus = racine().resolve("java").walkTopDown().filter { it.extension == "kt" && it.name != "MatchDeguise5230.kt" }.flatMap { f -> Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f.readText()).map { it.groupValues[1] } }.toSet()
         assertTrue(vus.isNotEmpty()); for (h in vus) assertTrue(h, h.endsWith("playstation.com") || h.endsWith("sony.com")); assertTrue(racine().resolve("AndroidManifest.xml").readText().let { "TransportBackendDiscovery" in it && "tools:node=\"remove\"" in it })
     }
 
@@ -2233,5 +2233,15 @@ class MatchDeguise5230Test {
         val l = Coffres.lire(java.io.File("src/main/assets/coffres/dav.txt").readText()); assertTrue("${l.size}", l.size > 90); assertEquals(7, l.map { it.region }.distinct().size); assertEquals("clés uniques", l.size, l.map { it.cle }.toSet().size); assertTrue(l.all { it.lieu.isNotEmpty() && it.comment.isNotEmpty() })
         assertTrue(Coffres.REGIONS.values.all { r -> l.any { it.region == r } }); val a = Coffres.duSoir(l, emptySet(), "Croisée des chemins", 0); val b = Coffres.duSoir(l, emptySet(), "Croisée des chemins", 1)
         assertEquals(3, a.size); assertTrue(a.all { it.region == "Croisée des chemins" }); assertTrue(a.none { x -> b.any { it.cle == x.cle } }); assertTrue(Coffres.duSoir(l, l.map { it.cle }.toSet(), null, 4).isEmpty()); assertEquals(1, Coffres.duSoir(l, l.drop(1).map { it.cle }.toSet(), "Trévise", 5).size)
+    }
+}
+
+/** 5.24 : la carte des coffres s'ouvre dans le navigateur ; ce fichier-là ne se connecte à rien. */
+class CarteCoffres5240Test {
+    @Test
+    fun uneCarteParRegion() {
+        val f = java.io.File("src/main/java/com/vonmi/manetteconfig/MatchDeguise5230.kt").readText(); assertFalse("openConnection" in f || "URL(" in f || "WebView" in f); assertEquals(setOf("gamesolce.fr", "www.gamerguides.com"), Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f).map { it.groupValues[1] }.toSet())
+        val l = Coffres.lire(java.io.File("src/main/assets/coffres/dav.txt").readText()); assertEquals(l.map { it.region }.toSet(), Coffres.CARTES.keys); assertTrue(Coffres.CARTES.values.all { it.startsWith("https://") }); assertTrue(REGLES_CONFIDENTIALITE[0].second.contains("navigateur"))
+        for ((r, x) in l.filter { it.region in listOf("Les Docks", "Trévise", "Forêt d'Arlathann") }.groupBy { it.region }) { assertTrue(r, x.all { it.numero.isNotEmpty() }); assertEquals(r, x.size, x.map { it.numero }.toSet().size) }; assertTrue(Coffres.ligne(l.first { it.lieu == "Anvallenim" }).endsWith("Coffre 16 sur la carte."))
     }
 }

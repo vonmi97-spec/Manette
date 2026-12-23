@@ -6,9 +6,9 @@ import android.view.View
 /*
  * 5.23 : le match déguisé. Quand une partie commence, une seule consigne, prise dans les trophées qui manquent : quel mode lancer ou quoi tenter pendant ce match. Elle reste la même jusqu'à ce que le trophée tombe.
  * Conditions des trophées relevées le 23/12/2026 : hoopsgamers.com (NBA 2K26), sirusgaming.com (FC 24), racinggames.gg et la boutique Epic (F1 25) ; les autres consignes reprennent le texte de Sony. Jamais de trophée en ligne.
- * Coffres de Dragon Age (assets/coffres/dav.txt : lieu|besoin|comment) : résumés d'après gamerguides.com (Docks, Trévise, Arlathann) et deltiasgaming.com (les autres régions). Les noms de lieux restent en anglais quand le nom français n'est pas connu.
+ * Coffres de Dragon Age (assets/coffres/dav.txt : lieu|besoin|comment|numéro sur la page de cartes) : résumés d'après gamerguides.com (Docks, Trévise, Arlathann) et deltiasgaming.com (les autres régions). Les noms de lieux restent en anglais quand le nom français n'est pas connu.
  */
-internal class Coffre(val region: String, val lieu: String, val besoin: String, val comment: String) { val cle: String get() = CorrespondanceJeu.normaliser("$region $lieu") }
+internal class Coffre(val region: String, val lieu: String, val besoin: String, val comment: String, val numero: String = "") { val cle: String get() = CorrespondanceJeu.normaliser("$region $lieu") }
 internal class Consigne(val trophee: Trophee, val texte: String)
 
 internal object MatchDeguise {
@@ -36,7 +36,7 @@ internal object MatchDeguise {
 
 internal object Coffres {
     /** Lit une liste (fonction pure, testée). */
-    fun lire(texte: String): List<Coffre> { var r = ""; return texte.lineSequence().mapNotNull { l -> if (l.startsWith("# ")) { r = l.substring(2).trim(); null } else { val p = l.split("|"); if (p.size != 3) null else Coffre(r, p[0].trim(), p[1].trim(), p[2].trim()) } }.toList() }
+    fun lire(texte: String): List<Coffre> { var r = ""; return texte.lineSequence().mapNotNull { l -> if (l.startsWith("# ")) { r = l.substring(2).trim(); null } else { val p = l.split("|"); if (p.size !in 3..4) null else Coffre(r, p[0].trim(), p[1].trim(), p[2].trim(), p.getOrElse(3) { "" }.trim()) } }.toList() }
     private var liste: List<Coffre>? = null
     fun de(c: Context, jeu: String): List<Coffre> = if (jeu != "dav") emptyList() else liste ?: (try { lire(c.assets.open("coffres/dav.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }) } catch (_: Throwable) { emptyList() }).also { liste = it }
     /** Où mène ce trophée : autant prendre les coffres du même coin. */
@@ -44,9 +44,15 @@ internal object Coffres {
     /** Trois coffres d'une même région, différents à chaque partie ([tour]) (fonction pure, testée). */
     fun duSoir(l: List<Coffre>, pris: Set<String>, region: String?, tour: Int): List<Coffre> { val reste = l.filter { it.cle !in pris }; if (reste.isEmpty()) return emptyList(); val r = reste.filter { it.region == region }.ifEmpty { val x = reste.map { it.region }.distinct(); reste.filter { it.region == x[Math.floorMod(tour, x.size)] } }
         val d = Math.floorMod(tour * 3, r.size); return (0 until minOf(3, r.size)).map { r[(d + it) % r.size] } }
-    fun ligne(c: Coffre) = "🧰 ${c.lieu}" + (if (c.besoin.isEmpty()) "" else " (${c.besoin})") + " : ${c.comment}"
+    /** 5.24 : cartes et photos de chaque coffre, sur des sites de guides. L'appli ne les lit pas et ne les copie pas : elle ouvre la page dans le navigateur, quand le joueur touche le bouton. */
+    val CARTES = mapOf("Croisée des chemins" to "https://gamesolce.fr/tous-les-coffres-et-autels-croisee-des-chemins-dragon-age-the-veilguard/", "Côte du Riveïn" to "https://gamesolce.fr/tous-les-coffres-et-autels-cote-du-rivein-dragon-age-the-veilguard/",
+        "Terres marécageuses d'Hossberg" to "https://gamesolce.fr/tous-les-coffres-et-autels-terres-marecageuses-dhossberg-dragon-age-the-veilguard/", "Chambres de la Nécropole" to "https://gamesolce.fr/tous-les-coffres-et-autels-chambres-de-la-necropole-dragon-age-the-veilguard/",
+        "Les Docks" to "https://www.gamerguides.com/dragon-age-the-veilguard/guide/dock-town/exploration/all-chests-and-puzzles-in-dock-town", "Trévise" to "https://www.gamerguides.com/dragon-age-the-veilguard/guide/treviso/exploration/all-chests-and-statues-in-treviso", "Forêt d'Arlathann" to "https://www.gamerguides.com/dragon-age-the-veilguard/guide/arlathan-forest/exploration/all-chests-and-puzzles-in-arlathan-forest")
+    fun ligne(c: Coffre) = "🧰 ${c.lieu}" + (if (c.besoin.isEmpty()) "" else " (${c.besoin})") + " : ${c.comment}" + (if (c.numero.isEmpty()) "" else " 🗺️ Coffre ${c.numero} sur la carte.")
 }
 
+internal fun lienCarte(u: String): android.content.Intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))
+private fun MainActivity.ouvrirCarte(region: String) { val u = Coffres.CARTES[region] ?: return; try { startActivity(lienCarte(u)) } catch (_: Throwable) { toast("Aucun navigateur ne s'ouvre") } }
 private fun MainActivity.mdP() = getSharedPreferences("trophees", Context.MODE_PRIVATE)
 internal fun MainActivity.matchActif() = mdP().getBoolean("mdActif", true)
 private fun MainActivity.passes(jeu: String): Set<Int> = mdP().getStringSet("mdPasse_$jeu", null).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
@@ -58,7 +64,7 @@ private fun quand(jeu: String) = if (jeu == "f1") "Pour cette course" else if (M
 /** Au début d'une partie ; null : rien à proposer, l'ancienne alerte sert. */
 internal fun MainActivity.alerteMatch(jeu: String, l: List<Trophee>, nouvelle: Boolean): AlerteTrophee? { if (!matchActif()) return null; if (nouvelle) mdP().edit().putInt("mdTour", mdP().getInt("mdTour", 0) + 1).apply()
     val c = consigne(jeu, l) ?: return null; val co = coffresDuSoir(jeu, c.trophee); val alerte = positionDe(jeu, l)?.let { JALONS[jeu]?.getOrNull(it.pos + 1)?.alerte }
-    return AlerteTrophee('M', "🎭 ${quand(jeu)}", listOfNotNull("${c.texte}\n🏆 ${SuiviDirect.nom(c.trophee).replaceFirstChar { it.uppercase() }}" + if (c.trophee.but > 1) " (${c.trophee.fait} sur ${c.trophee.but})" else "", if (co.isEmpty()) null else "${co[0].region} :\n" + co.joinToString("\n") { Coffres.ligne(it) }, alerte?.let { "🚧 $it" }).joinToString("\n\n"), c.trophee.id) }
+    return AlerteTrophee('M', "🎭 ${quand(jeu)}", listOfNotNull("${c.texte}\n🏆 ${SuiviDirect.nom(c.trophee).replaceFirstChar { it.uppercase() }}" + if (c.trophee.but > 1) " (${c.trophee.fait} sur ${c.trophee.but})" else "", if (co.isEmpty()) null else "${co[0].region} :\n" + co.joinToString("\n") { Coffres.ligne(it) }, alerte?.let { "🚧 $it" }).joinToString("\n\n"), c.trophee.id, co.firstOrNull()?.let { Coffres.CARTES[it.region] }) }
 /** Un trophée vient de tomber : la consigne suivante, si c'était celui-là. */
 internal fun MainActivity.suiteMatch(jeu: String, avant: List<Trophee>, apres: List<Trophee>) { val c = consigne(jeu, avant) ?: return; if (apres.none { it.id == c.trophee.id && it.acquis }) return; alerteMatch(jeu, apres, false)?.let { a -> main.postDelayed({ notifierTrophee(jeu, a) }, 12_000L) } }
 
@@ -66,9 +72,9 @@ internal fun MainActivity.suiteMatch(jeu: String, avant: List<Trophee>, apres: L
 internal fun MainActivity.carteMatch(jeu: String): View? { val l = lus(jeu) ?: return null; val v = arrayListOf<View>(title("🎭 Le match déguisé").apply { tag = "fixe" })
     if (matchActif()) { val c = consigne(jeu, l) ?: return null; v.add(label(quand(jeu))); v.add(texte(c.texte, 17f, TEXT, true)); v.add(texte("🏆 ${SuiviDirect.nom(c.trophee).replaceFirstChar { it.uppercase() }}" + if (c.trophee.but > 1) " — ${c.trophee.fait} sur ${c.trophee.but}" else "", 15f, ACCENT).apply { setPadding(0, dp(6), 0, dp(6)); setOnClickListener { Trophees.jeu = jeu; ouvrirTrophee(c.trophee) } })
         v.add(button("Une autre consigne") { val p = passes(jeu) + c.trophee.id; val tout = MatchDeguise.toutes(jeu, l, positionDe(jeu, l), emptySet()).all { it.trophee.id in p }; mdP().edit().putStringSet("mdPasse_$jeu", if (tout) emptySet() else p.map { it.toString() }.toSet()).apply(); rebuildKeepScroll() })
-        val co = coffresDuSoir(jeu, c.trophee); if (co.isNotEmpty()) { v.add(label("Coffres au passage — ${co[0].region}")); for (x in co) v.add(texte(Coffres.ligne(x), 15f, TEXT).apply { setPadding(0, dp(7), 0, dp(7)) }); v.add(button("Trois autres coffres") { mdP().edit().putInt("mdTour", mdP().getInt("mdTour", 0) + 1).apply(); rebuildKeepScroll() }) }
+        val co = coffresDuSoir(jeu, c.trophee); if (co.isNotEmpty()) { v.add(label("Coffres au passage — ${co[0].region}")); for (x in co) v.add(texte(Coffres.ligne(x), 15f, TEXT).apply { setPadding(0, dp(7), 0, dp(7)) }); v.add(button("🗺️ Voir la carte et les images") { ouvrirCarte(co[0].region) }); v.add(button("Trois autres coffres") { mdP().edit().putInt("mdTour", mdP().getInt("mdTour", 0) + 1).apply(); rebuildKeepScroll() }) }
         if (Coffres.de(this, jeu).isNotEmpty()) v.add(button("🧰 Tous les coffres, par région") { choisirRegion(jeu) }) }
     v.add(switchRow("Une consigne quand je commence à jouer", matchActif()) { c -> mdP().edit().putBoolean("mdActif", c).apply(); rebuildKeepScroll() }); return card(*v.toTypedArray()) }
 private fun MainActivity.choisirRegion(jeu: String) { val l = Coffres.de(this, jeu); val r = l.map { it.region }.distinct(); val p = pris(); dialogue().setTitle("Quelle région ?").setItems(r.map { x -> "$x — ${l.count { it.region == x && it.cle !in p }}" }.toTypedArray()) { _, i -> montrerRegion(l.filter { it.region == r[i] }) }.show() }
 /** Cocher est facultatif : un coffre coché n'est plus proposé. */
-private fun MainActivity.montrerRegion(l: List<Coffre>) { val p = pris(); dialogue().setTitle(l[0].region).setMultiChoiceItems(l.map { Coffres.ligne(it).removePrefix("🧰 ") }.toTypedArray(), BooleanArray(l.size) { l[it].cle in p }) { _, i, oui -> mdP().edit().putStringSet("mdCoffres", if (oui) pris() + l[i].cle else pris() - l[i].cle).apply() }.setPositiveButton("Fermer") { _, _ -> rebuildKeepScroll() }.show() }
+private fun MainActivity.montrerRegion(l: List<Coffre>) { val p = pris(); dialogue().setTitle(l[0].region).setMultiChoiceItems(l.map { Coffres.ligne(it).removePrefix("🧰 ") }.toTypedArray(), BooleanArray(l.size) { l[it].cle in p }) { _, i, oui -> mdP().edit().putStringSet("mdCoffres", if (oui) pris() + l[i].cle else pris() - l[i].cle).apply() }.setNeutralButton("🗺️ La carte") { _, _ -> ouvrirCarte(l[0].region) }.setPositiveButton("Fermer") { _, _ -> rebuildKeepScroll() }.show() }

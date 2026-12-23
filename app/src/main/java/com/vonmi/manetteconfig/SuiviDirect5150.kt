@@ -24,7 +24,7 @@ import android.widget.LinearLayout
  * trophée gagné, compteur presque fini, trophée ratable à faire avant la suite de l'histoire. Sony ne donne ni la quête en cours ni la carte : entre deux signaux, l'appli ne voit rien.
  */
 /** [genre] : G gagné, R ratable qui presse, P presque fini, D début de partie, Q quêtes secondaires, S scan, M match déguisé, E essai. [trophee] : numéro à ouvrir. */
-internal class AlerteTrophee(val genre: Char, val titre: String, val texte: String, val trophee: Int? = null)
+internal class AlerteTrophee(val genre: Char, val titre: String, val texte: String, val trophee: Int? = null, val lien: String? = null)
 
 internal object SuiviDirect {
     const val PERIODE_MS = 120_000L
@@ -75,7 +75,8 @@ internal fun MainActivity.notifierTrophee(jeu: String, a: AlerteTrophee) { if (!
     try {
         for (vieux in listOf("trophees", "trophees_direct")) try { m.deleteNotificationChannel(vieux) } catch (_: Throwable) { }
         m.createNotificationChannel(NotificationChannel(CANAL_ALERTES, "Trophées et quêtes", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null); enableVibration(false); lockscreenVisibility = Notification.VISIBILITY_PUBLIC })
-        m.notify(n, Notification.Builder(this, CANAL_ALERTES).setSmallIcon(android.R.drawable.star_on).setColor(couleurDuJeu(jeu)).setColorized(true).setLargeIcon(pastilleJeu(jeu)).setContentTitle(a.titre).setContentText(a.texte).setStyle(Notification.BigTextStyle().bigText(a.texte)).setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_REMINDER).setContentIntent(ouvrirVers(jeu, if (a.genre in "QS") OUVRIR_QUETES else a.trophee, n)).setAutoCancel(true).build())
+        m.notify(n, Notification.Builder(this, CANAL_ALERTES).setSmallIcon(android.R.drawable.star_on).setColor(couleurDuJeu(jeu)).setColorized(true).setLargeIcon(pastilleJeu(jeu)).setContentTitle(a.titre).setContentText(a.texte).setStyle(Notification.BigTextStyle().bigText(a.texte)).setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_REMINDER).setContentIntent(ouvrirVers(jeu, if (a.genre in "QS") OUVRIR_QUETES else a.trophee, n)).setAutoCancel(true)
+            .apply { a.lien?.let { u -> addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "🗺️ La carte des coffres", PendingIntent.getActivity(this@notifierTrophee, 590, lienCarte(u), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()) } }.build())
         SuiviDirect.etat = ""; main.postDelayed({ SuiviDirect.etat = try { SuiviDirect.verdict(notificationsPermises(), m.getNotificationChannel(CANAL_ALERTES)?.importance ?: -1, m.activeNotifications.any { it.id == n }) } catch (e: Throwable) { "Je n'ai pas pu vérifier (${e.javaClass.simpleName})." }; noterJournal("Suivi en direct", "téléphone", SuiviDirect.etat.take(160), false); if (a.genre == 'E' && (currentTab == ONGLET_TROPHEES || currentTab == ONGLET_QUETES)) rebuildKeepScroll() }, 1200L)
     } catch (e: Throwable) { SuiviDirect.etat = "❌ Le téléphone a refusé la notification (${e.javaClass.simpleName})." }
     try { signaler() } catch (_: Throwable) { }; try { if (auPremierPlan) banniere(jeu, a) } catch (_: Throwable) { }
