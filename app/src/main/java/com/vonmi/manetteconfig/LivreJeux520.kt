@@ -9,7 +9,7 @@ import kotlin.math.hypot
 /*
  * 5.2 : le livre des techniques pour les 10 jeux, à partir des listes de l'appli. Trois sortes de fiches :
  * geste du stick droit et appui de gâchette, que l'appli vérifie à l'entraînement ; le reste (boutons, stick gauche, visée) se coche à la main, car l'appli ne le voit pas.
- * Hors NBA 2K26, les gestes ne sont pas comptés en jouant : le même mouvement sert aussi à la caméra ou au changement de joueur.
+ * 5.6 : les gestes assez sûrs comptent aussi en jouant, voir Auto560.kt.
  */
 
 /** Un morceau de geste du stick droit : coup dans une direction (rot = 0) ou arc le long du bord. Angles en degrés, 90 = haut, positifs vers la gauche. [face] : direction du stick gauche, s'il est poussé. */
@@ -183,6 +183,7 @@ internal fun MainActivity.buildFiche(f: Fiche) {
         if (listOf("L1", "R1").any { it in f.comment }) notes.add("Pense à ${listOf("L1", "R1").filter { it in f.comment }.joinToString(" et ")} : je ne vois pas ces boutons.")
         if ("inverse" in f.nom.lowercase() || f.motif == "q" || f.motif == "d") notes.add("Je mesure la longueur de l'arc, pas son sens.")
         notes.add("Je juge ton geste, pas ce que fait le jeu ni si c'était le bon moment."); v.add(body(notes.joinToString("\n")).apply { maxLines = 12; setOnClickListener(null) })
+        v.add(body(if (CocheAuto.possible(f)) "Elle se coche aussi toute seule quand tu joues." else "Elle ne se coche qu'ici : en jouant, ce geste ressemble trop à autre chose."))   // 5.6
         v.add(switchRow("Me dire « bon » à voix haute", etatP().getBoolean("voixLivre", false)) { c -> etatP().edit().putBoolean("voixLivre", c).apply() })
     }
     v.add(button("Terminer") { l.fermer(); rebuildKeepScroll() }); content.addView(card(*v.toTypedArray()))
@@ -201,8 +202,9 @@ internal fun MainActivity.famillesFiches(jeu: String) {
         content.addView(card(*v.toTypedArray())) }
 }
 internal fun MainActivity.buildLivreJeu(g: JeuReglage) {
+    sauverCoches()
     val l = LivreJeux.du(g.id); val (a, n) = avanceLivre(g.id); val vues = l.filter { it.vue }
-    content.addView(card(title("📕 ${g.nom} — $a sur $n"), body("🎯 ${vues.size} techniques que je vérifie : 5 gestes réussis à l'entraînement et c'est ✅. Les autres, tu les coches toi-même."),
+    content.addView(card(title("📕 ${g.nom} — $a sur $n"), body("🎯 ${vues.size} techniques que je vérifie : 5 réussites, à l'entraînement ou en jouant, et c'est ✅ tout seul. Les autres se cochent avec un trophée lié, ou par toi-même." + (dernieresCoches(g.id).takeIf { it.isNotEmpty() }?.let { "\n\nCochées toutes seules : ${it.joinToString(", ")}." } ?: "")),
         button("Me proposer une technique à apprendre") { ouvrirFiche(l.filter { ficheFaite(it) < LivreJeux.ACQUIS }.let { r -> r.filter { it.vue }.ifEmpty { r } }.ifEmpty { l }.random()) }, boutonAutreLivre()))
     famillesFiches(g.id)
 }

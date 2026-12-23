@@ -1851,3 +1851,34 @@ class Trophees540Test {
         val l = Trophees.depuisGuide("w3", setOf("Walked the Path")); assertEquals(79, l.size); assertEquals(79, l.map { it.id }.toSet().size); assertEquals(26, l.count { !it.base }); assertEquals('H', Trophees.raison("w3", tr(1, en = "Something More"))); assertEquals('R', Trophees.raison("w3", tr(1, en = "FULL CREW"))); assertNull(Trophees.chemin("f1", tr(1, en = "Net Racer")))
     }
 }
+
+/** 5.6 : le livre se coche tout seul. */
+class Coches560Test {
+    private fun f(j: String, id: String) = LivreJeux.du(j).first { it.id.endsWith(id) }
+    private fun m(t: Long, angle: Double, rot: Double = 0.0, face: Double? = 0.0, l2: Boolean = false) = Morceau(t, t + 80, angle, rot, 1f, 40, face, l2)
+
+    @Test
+    fun seulsLesGestesSursSeCochent() {
+        for (id in listOf("geste_talonnade", "geste_roulette", "geste_stopgo", "geste_elastico")) assertTrue(id, CocheAuto.possible(f("fc24", id)))
+        for (id in listOf("geste_feintecorps", "geste_rateau", "geste_petitpont", "geste_elasticoinv", "geste_pichenette", "geste_tourdumonde", "tir_normal")) assertFalse(id, CocheAuto.possible(f("fc24", id)))
+        assertTrue(CocheAuto.possible(f("kcd2", "tq_hautegauche"))); assertTrue(CocheAuto.possible(f("f1", "tq_frein_degressif"))); assertFalse(CocheAuto.possible(f("w3", "0_tq_esquive")))
+    }
+
+    @Test
+    fun leGesteLePlusLongGagne() {
+        val l = LivreJeux.du("fc24").filter { CocheAuto.possible(it) }
+        val talon = listOf(m(1000, 0.0), m(1300, 180.0)); assertTrue(CocheAuto.gestes(l, talon).any { it.id == "geste_talonnade" }); assertTrue("à l'arrêt, sens inconnu", CocheAuto.gestes(l, talon.map { m(it.t0, it.angle, face = null) }).isEmpty())
+        val double = talon + listOf(m(1600, 0.0), m(1900, 180.0)); assertEquals(listOf("geste_doubletalonnade"), CocheAuto.gestes(l, double).map { it.id })
+        val stop = listOf(m(1000, 180.0, l2 = true), m(1300, 0.0, l2 = true)); assertEquals(listOf("geste_stopgo"), CocheAuto.gestes(l, stop).map { it.id }); assertTrue(CocheAuto.gestes(l, emptyList()).isEmpty())
+        val k = LivreJeux.du("kcd2").filter { CocheAuto.possible(it) }; assertEquals(listOf("1_tq_hautegauche"), CocheAuto.gestes(k, listOf(m(1000, 135.0))).map { it.id })
+    }
+
+    @Test
+    fun lesAppuisEtLesTropheesCochent() {
+        val l = LivreJeux.du("f1").filter { CocheAuto.possible(it) }; val degressif = Appui(1f, 1200, 100, 500, 450)
+        assertTrue(CocheAuto.appuis(l, 0, degressif).any { it.id == "2_tq_frein_degressif" }); assertTrue(CocheAuto.appuis(l, 0, degressif).none { it.element == 3 }); assertTrue(CocheAuto.appuis(l, 0, Appui(0.2f, 90, -1, -1, 0)).isEmpty())
+        val t = listOf(Trophee(1, "bronze", "A", "", "A", "", false, false, 10f, true, 3, 20), Trophee(2, "bronze", "B", "", "B", "", false, true, 10f, true))
+        val (n, neufs) = Trophees.majGagnes(t, """{"trophies":[{"trophyId":1,"earned":true,"progress":"20","trophyEarnedRate":"9.5"},{"trophyId":2,"earned":true}]}"""); assertEquals(listOf(1), neufs.map { it.id }); assertEquals(20, n[0].fait); assertEquals(9.5f, n[0].taux, 0.01f); assertEquals("A", n[0].nom)
+        assertTrue(Trophees.majGagnes(t, "erreur").second.isEmpty())
+    }
+}

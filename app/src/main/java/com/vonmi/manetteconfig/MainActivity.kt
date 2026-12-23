@@ -197,7 +197,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     }
 
     override fun onPause() {
-        try { sauverRejeu(); preparerReve() } catch (_: Throwable) { }   // 3.543, 5.3
+        try { sauverRejeu(); sauverCoches(); preparerReve() } catch (_: Throwable) { }   // 3.543, 5.3
         super.onPause()
         auPremierPlan = false
         arreterSante(); arreterOeil()   // 4.1, 4.2
@@ -300,6 +300,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 suiviLisible(v(0), v(1), v(4), v(5))   // 4.6
                 suiviLivre(v(4), v(5), kotlin.math.hypot(v(6), v(7)), kotlin.math.hypot(v(0), v(1)))   // 5.0
                 suiviFiche(v(0), v(1), v(4), v(5))   // 5.2
+                suiviCoche(v(0), v(1), v(4), v(5))   // 5.6
                 suiviReve(maxOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))   // 5.3
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))
                 suiviRaccourciF1(v(4), v(5))
@@ -311,7 +312,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 gachetteVal[0] = echellesGachettes[0].valeur(b[0])   // 3.572 : course courte
                 gachetteVal[1] = echellesGachettes[1].valeur(b[2]); LacherNet.course = b[2] * 100 / 255   // 3.614
                 dernierSignal = System.currentTimeMillis()
-                suiviGachettes(); suiviFicheGachette(); suiviSousPack(); majInfoSuivi()
+                suiviGachettes(); suiviFicheGachette(); suiviCocheGachettes(); suiviSousPack(); majInfoSuivi()
                 if (liveT.size != 2) return
                 // Échelle ajustée à l'amplitude reçue (format des gâchettes pas encore confirmé)
                 fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1)
