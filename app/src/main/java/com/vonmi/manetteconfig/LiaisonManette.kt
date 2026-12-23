@@ -94,9 +94,9 @@ internal fun MainActivity.verifierQuandFini() {
 }
 
 internal fun MainActivity.verifyNow() {
-    val silence = verifSilencieuse
     verifSilencieuse = false
     if (verifyExpect.isEmpty()) return
+    val rates = ArrayList<String>()
     val pr = scufProfile
     val noms = mapOf(0x63 to "courbe stick", 0x65 to "courbe gâchette", 0x11 to "zones mortes stick", 0x15 to "zones mortes gâchette", 0x13 to "réglages avancés stick")
     val ko = mutableListOf<String>()
@@ -105,29 +105,17 @@ internal fun MainActivity.verifyNow() {
         val lu = cfg[k]?.let { if (it.size > 3) it.copyOfRange(3, it.size) else null }
         if (lu == null || !lu.copyOf(minOf(lu.size, attendu.size)).contentEquals(attendu.copyOf(minOf(lu.size, attendu.size))) || lu.size < attendu.size) {
             val code = parts[0].toIntOrNull() ?: 0; val side = parts.getOrNull(2)?.toIntOrNull() ?: 0
-            ko.add("${noms[code] ?: hex2(code)} ${if (side == 0) "gauche" else "droit(e)"}")
+            rates.add(k); ko.add("${noms[code] ?: hex2(code)} ${if (side == 0) "gauche" else "droit(e)"}")
         }
     }
     val total = verifyExpect.size
-    val avecCourbes = verifyExpect.keys.any { it.startsWith("${0x63}:") || it.startsWith("${0x65}:") }
     verifyExpect.clear()
     val heure = java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date())
     val res = if (ko.isEmpty()) "✔ Vérifié à $heure : $total/$total réglages confirmés dans la manette"
               else "⚠ Vérifié à $heure : ${total - ko.size}/$total confirmés. Non confirmés : ${ko.joinToString()}"
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("verif_$pr", res).apply()
-    if (silence && ko.isEmpty()) { rebuildKeepScroll(); return }
-    dialogue().setTitle(if (ko.isEmpty()) "Réglages appliqués ✔" else "Vérification")
-        .setMessage(res + if (ko.isEmpty()) "" else "\n\nRéessaie avec la manette bien connectée (Relire, puis réactive l'interrupteur).")
-        .setPositiveButton("OK", null)
-        .apply {
-            if (!avecCourbes) return@apply
-            val box = LinearLayout(this@verifyNow).apply {
-                orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, dp(16), 0)
-                addView(curvesRow(0x63, "Joystick gauche", "Joystick droit"))
-                addView(curvesRow(0x65, "Gâchette L2", "Gâchette R2"))
-            }
-            setView(ScrollView(this@verifyNow).apply { addView(box) })
-        }.show()
+    // 5.9.1 : plus aucune fenêtre. Le résultat reste dans le journal ; un bloc non confirmé est oublié, pour être réécrit à la prochaine occasion.
+    if (ko.isNotEmpty()) { for (k in rates) { dernierEnvoi.remove(k); lectureMs.remove(k) }; noterJournal("Vérification", "non confirmé", ko.joinToString(), false) }
     rebuildKeepScroll()
 }
 
