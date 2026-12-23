@@ -59,6 +59,9 @@ internal fun MainActivity.buildJouer() {
     val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }
     if (g == null) {
         content.addView(card(title("À quoi joues-tu ?"), body("Touche ton jeu : l'appli règle toute la manette sur le profil 1.")))
+        // 5.4.2 : sans jeu actif ni manette, les trophées et le livre restent accessibles
+        content.addView(ligne("🏆", "Mes trophées", if (jetonsGardes() == null) "Relie ton compte PlayStation, puis choisis ton jeu" else "Le prochain à faire, dans chaque jeu") { Trophees.jeu = null; showTab(ONGLET_TROPHEES) })
+        content.addView(ligne("📕", "Livre des techniques", "Les gestes de tes 10 jeux") { showTab(ONGLET_LIVRE) })
         content.addView(grilleJeux())
         return
     }
