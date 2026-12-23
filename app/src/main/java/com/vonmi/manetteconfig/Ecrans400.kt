@@ -27,7 +27,7 @@ internal class Principal(val onglet: Int, val icone: String, val nom: String)
 internal val PRINCIPAUX = listOf(Principal(0, "🎮", "Jouer"), Principal(ONGLET_JEUX, "🕹️", "Mes jeux"), Principal(ONGLET_COURBES, "📈", "Courbes"), Principal(ONGLET_BILAN, "📊", "Bilan"), Principal(ONGLET_AVANCE, "⚙️", "Avancé"))
 
 /** Écran principal auquel appartient un onglet : lui-même, ou Avancé (fonction pure, testée). */
-internal fun principalDe(onglet: Int): Int = if (PRINCIPAUX.any { it.onglet == onglet }) onglet else if (onglet == ONGLET_LIVRE || onglet == ONGLET_TROPHEES || onglet == ONGLET_SESSION || onglet == ONGLET_JEUX_PSN || onglet == ONGLET_QUETES) 0 else ONGLET_AVANCE   // 5.8
+internal fun principalDe(onglet: Int): Int = if (PRINCIPAUX.any { it.onglet == onglet }) onglet else if (onglet == ONGLET_SOIR || onglet == ONGLET_LIVRE || onglet == ONGLET_TROPHEES || onglet == ONGLET_SESSION || onglet == ONGLET_JEUX_PSN || onglet == ONGLET_QUETES) 0 else ONGLET_AVANCE   // 5.8
 
 /** Barre du bas : les écrans principaux. */
 internal fun MainActivity.remplirBarreBas(bar: LinearLayout) {
@@ -58,6 +58,7 @@ internal fun MainActivity.buildJouer() {
     content.addView(carteManette(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(if (paysage()) 74 else 96)).apply { topMargin = dp(if (paysage()) 6 else 34); bottomMargin = dp(10) })
     val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }
     if (g == null) {
+        banniereMaj()?.let { content.addView(it) }   // 5.28
         content.addView(card(title("À quoi joues-tu ?"), body("Touche ton jeu : l'appli règle toute la manette sur le profil 1.")))
         // 5.4.2 : sans jeu actif ni manette, les trophées et le livre restent accessibles
         content.addView(ligne("🗓️", "La session du soir", "Dis ton temps, je prépare quoi faire") { showTab(ONGLET_SESSION) })
@@ -68,31 +69,27 @@ internal fun MainActivity.buildJouer() {
         content.addView(grilleJeux())
         return
     }
-    val v = ArrayList<View>()
-    v.add(title("${g.emoji} ${g.nom}"))
-    v.add(etat(scuf.ready, if (scuf.ready) "Manette connectée" else "Manette non connectée : touche le bandeau"))
-    if (scuf.ready) {
-        v.add(etat(scufActive == null || scufActive == 0 || miroirActif(), if (scufActive == null || scufActive == 0 || miroirActif()) "Profil 1 actif" else "La manette est sur le profil ${(scufActive ?: 0) + 1} : passe sur le profil 1"))
-        v.add(etat(!jeuTousEnCours, if (jeuTousEnCours) "Réglage en cours, laisse la manette posée" else "Réglages du jeu envoyés"))
-        courseLongueUtile(g.id)?.let { perte -> val courte = (0..1).any { echellesGachettes[it].courte }; v.add(etat(!courte, if (courte) "Gâchette en course courte : $perte" else "Gâchettes en course longue, ou pas encore vues")) }
+    banniereMaj()?.let { content.addView(it) }   // 5.28
+    val v = arrayListOf<View>(title("${g.emoji} ${g.nom}")); val soucis = ArrayList<View>()   // 5.28 : une ligne si tout va bien, le détail seulement s'il y a un souci
+    if (!scuf.ready) soucis.add(etat(false, "Manette non connectée : touche le bandeau")) else {
+        if (!(scufActive == null || scufActive == 0 || miroirActif())) soucis.add(etat(false, "La manette est sur le profil ${(scufActive ?: 0) + 1} : passe sur le profil 1"))
+        if (jeuTousEnCours) soucis.add(etat(false, "Réglage en cours, laisse la manette posée"))
+        courseLongueUtile(g.id)?.let { perte -> if ((0..1).any { echellesGachettes[it].courte }) soucis.add(etat(false, "Gâchette en course courte : $perte")) }
     }
-    v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) })
-    content.addView(card(*v.toTypedArray()))
-    content.addView(carteSession())   // 5.9
+    if (soucis.isEmpty()) v.add(etat(true, "Tout est prêt, tu peux jouer")) else v.addAll(soucis)
+    v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
+    content.addView(carteCeSoir(g.id))
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
     if (prets.isNotEmpty() && testAveugle() == null) content.addView(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
     val test = testAveugle(); val reves = revesDe(g.id)   // 5.3
     if (test != null) content.addView(card(title("🎰 Test à l'aveugle en cours"), body(if (test.fini) "Le résultat est prêt." else "Manche ${test.notes.size + 1} sur ${test.ordre.length}. Joue, puis note-la."), button(if (test.fini) "Voir le résultat" else "Noter la manche") { showTab(ONGLET_COURBES) }))
     else if (reves.isNotEmpty()) content.addView(card(title("🌙 Ta manette a rêvé"), body(reves.joinToString("\n") { (c, r) -> "${c.nom} : ${r.gain} % de tremblement en moins" }), button("Voir mes rêves") { showTab(ONGLET_COURBES) }))
     val (acquis, total) = avanceLivre(g.id)   // 5.2
-    content.addView(card(title("📕 Le livre des techniques"), body("$acquis techniques sur $total. Choisis-en une, entraîne-toi, je te dis pourquoi un geste rate." + if (g.id == "nba2k26" && annoncesActives()) " En jouant, je t'annonce la prochaine à voix haute." else ""), button("Ouvrir le livre") { showTab(ONGLET_LIVRE) }))
-    carteMatch(g.id)?.let { content.addView(it) }   // 5.23
-    carteTournee(g.id)?.let { content.addView(it) }   // 5.26
-    carteSos(g.id)?.let { content.addView(it) }   // 5.25
-    cartePosition(g, tropheesDe(g.id), true)?.let { content.addView(it) } ?: content.addView(card(title("🏆 Mes trophées"), body(resumeTrophees(g.id)), button("Ouvrir la chasse") { Trophees.jeu = null; showTab(ONGLET_TROPHEES) }))   // 5.4, 5.7
-    content.addView(ligne("🎮", "Mon compte PlayStation", "Tous mes jeux, mon temps de jeu, mes trophées") { ouvrirJeuxPsn() })   // 5.11
-    if (g.id in Quetes.JEUX) content.addView(ligne("📜", "Quêtes secondaires", "${avanceQuetes(g.id)} cochées") { ouvrirQuetes(g.id) })   // 5.16
-    content.addView(card(title("Après la partie"), body("Tes gestes sont enregistrés tout seuls. ${texteEnregistrementActuel()}"), button("Voir le bilan") { showTab(ONGLET_BILAN) }))
+    content.addView(ligne("🏆", "Mes trophées", resumeTrophees(g.id)) { Trophees.jeu = null; showTab(ONGLET_TROPHEES) })
+    if (g.id in Quetes.JEUX) content.addView(ligne("📜", "Quêtes secondaires", "${avanceQuetes(g.id)} cochées") { ouvrirQuetes(g.id) })
+    content.addView(ligne("📕", "Livre des techniques", "$acquis sur $total") { showTab(ONGLET_LIVRE) })
+    content.addView(ligne("📊", "Bilan de la partie", "Tes gestes, enregistrés tout seuls") { showTab(ONGLET_BILAN) })
+    content.addView(ligne("🎮", "Mon compte PlayStation", "Tous mes jeux et mon temps de jeu") { ouvrirJeuxPsn() })
 }
 
 private fun MainActivity.grilleJeux(): View = LinearLayout(this).apply {
@@ -138,6 +135,7 @@ internal fun MainActivity.buildAvance() {
     content.addView(ligne("🎮", "Touches", "Assignation des boutons et des palettes") { showTab(1) })
     content.addView(ligne("🎚️", "Modes et zones du jeu", "Modes du profil, zone morte du jeu") { showTab(ONGLET_ZONES) })
     content.addView(ligne("⚡", "Automatismes", "Caches, évolution du pack, coup rapide, vitesse") { showTab(ONGLET_IA) })
+    content.addView(carteMaj())   // 5.28
     content.addView(ligne("🔒", "Confidentialité", "Les règles, et effacer mes données") { showTab(ONGLET_CONFIDENTIALITE) })   // 5.12
     content.addView(ligne("📘", "Guide", "Les premiers pas") { montrerGuide() })
 }

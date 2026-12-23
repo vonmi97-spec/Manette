@@ -55,6 +55,7 @@ jobs:
           git commit -m "Journal de compilation ${{ github.run_number }}"
           git push -f origin journal-compilation
       - run: cp app/build/outputs/apk/release/app-release.apk ManetteConfig.apk
+      - run: echo "VERSION_APPLI=$(sed -n 's/.*versionName = "\([0-9.]*\)".*/\1/p' app/build.gradle.kts)" >> "$GITHUB_ENV"
       - name: Déposer l'APK sur la branche apk (accessible même en dépôt privé)
         if: github.ref == 'refs/heads/fix-compilation-apk'
         run: |
@@ -74,6 +75,8 @@ jobs:
         if: startsWith(github.ref, 'refs/heads/claude/version-')
         with:
           tag_name: apk-${{ github.run_number }}
-          name: Manette Config ${{ github.ref_name }}
+          name: Manette Config ${{ env.VERSION_APPLI }}
+          body: ${{ github.event.head_commit.message }}
+          target_commitish: ${{ github.sha }}
           files: ManetteConfig.apk
           make_latest: false

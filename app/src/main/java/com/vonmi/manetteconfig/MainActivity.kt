@@ -147,6 +147,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { publierRaccourcis() } catch (_: Throwable) { }
         try { demarrerSondeJeu() } catch (_: Throwable) { }
         if (savedInstanceState == null) { jeuDemandeDepuis(intent); photoDemandeeDepuis(intent); tropheeDemandeDepuis(intent) }
+        try { majAuDemarrage() } catch (_: Throwable) { }   // 5.28
         try { scanAuDemarrage() } catch (_: Throwable) { }   // 5.21
     }
 

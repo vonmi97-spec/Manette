@@ -69,6 +69,8 @@ internal fun MainActivity.alerteMatch(jeu: String, l: List<Trophee>, nouvelle: B
 /** Un trophée vient de tomber : la consigne suivante, si c'était celui-là. */
 internal fun MainActivity.suiteMatch(jeu: String, avant: List<Trophee>, apres: List<Trophee>) { val c = consigne(jeu, avant) ?: return; if (apres.none { it.id == c.trophee.id && it.acquis }) return; alerteMatch(jeu, apres, false)?.let { a -> main.postDelayed({ notifierTrophee(jeu, a) }, 12_000L) } }
 
+/** 5.28 : pour la carte « Ce soir ». */
+internal fun MainActivity.resumeMatch(jeu: String): ResumeSoir? { if (!matchActif()) return null; val c = consigne(jeu, lus(jeu) ?: return null) ?: return null; return ResumeSoir("🎭 ${quand(jeu)}", listOf(c.texte, "🏆 ${SuiviDirect.nom(c.trophee).replaceFirstChar { it.uppercase() }}")) }
 /** La consigne, sur l'écran Jouer et celui des trophées ; null sans liste lue ou s'il ne reste rien. */
 internal fun MainActivity.carteMatch(jeu: String): View? { val l = lus(jeu) ?: return null; val v = arrayListOf<View>(title("🎭 Le match déguisé").apply { tag = "fixe" })
     if (matchActif()) { val c = consigne(jeu, l) ?: return null; v.add(label(quand(jeu))); v.add(texte(c.texte, 17f, TEXT, true)); v.add(texte("🏆 ${SuiviDirect.nom(c.trophee).replaceFirstChar { it.uppercase() }}" + if (c.trophee.but > 1) " — ${c.trophee.fait} sur ${c.trophee.but}" else "", 15f, ACCENT).apply { setPadding(0, dp(6), 0, dp(6)); setOnClickListener { Trophees.jeu = jeu; ouvrirTrophee(c.trophee) } })

@@ -69,7 +69,7 @@ internal fun MainActivity.scannerCaptures(demande: Boolean) {
             if (demande || finies.isNotEmpty() || erreur != null) noterJournal("Scan", if (demande) "demandé" else "automatique", x.message.take(200), false); if (demande || t.isNotEmpty()) redessinerScan() } }
     }.start()
 }
-private fun MainActivity.redessinerScan() { if (currentTab in listOf(ONGLET_QUETES, ONGLET_TROPHEES)) rebuildKeepScroll() }
+private fun MainActivity.redessinerScan() { if (currentTab in listOf(ONGLET_QUETES, ONGLET_TROPHEES, ONGLET_SOIR)) rebuildKeepScroll() }
 /** Coche et situe, jeu par jeu ; rend ce qui a changé. */
 private fun MainActivity.appliquerScan(lues: List<Pair<String, LecturePhoto>>): List<String> { val r = ArrayList<String>()
     for ((jeu, l) in lues.groupBy({ it.first }, { it.second })) { val u = PhotoJeu.reunir(l.filter { it.jeu != null }); if (u.jeu != jeu) continue; val g = JEUX_REGLAGE.first { it.id == jeu }; val dit = ArrayList<String>(); val avant = quetesFaites(jeu); val non = scP().getStringSet("qn_$jeu", null).orEmpty()

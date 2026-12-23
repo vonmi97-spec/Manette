@@ -2029,7 +2029,7 @@ class Confidentialite5120Test {
 
     @Test
     fun internetNeSertQuASony() {
-        val vus = racine().resolve("java").walkTopDown().filter { it.extension == "kt" && it.name !in listOf("MatchDeguise5230.kt", "Sos5250.kt") }.flatMap { f -> Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f.readText()).map { it.groupValues[1] } }.toSet()
+        val vus = racine().resolve("java").walkTopDown().filter { it.extension == "kt" && it.name !in listOf("MatchDeguise5230.kt", "Sos5250.kt", "MiseAJour5280.kt") }.flatMap { f -> Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f.readText()).map { it.groupValues[1] } }.toSet()
         assertTrue(vus.isNotEmpty()); for (h in vus) assertTrue(h, h.endsWith("playstation.com") || h.endsWith("sony.com")); assertTrue(racine().resolve("AndroidManifest.xml").readText().let { "TransportBackendDiscovery" in it && "tools:node=\"remove\"" in it })
     }
 
@@ -2310,5 +2310,24 @@ class Autels5270Test {
         val a = Tournee.ARRETS.getValue("dav").first { it.nom == "Trévise" }; val s = Tournee.sac("dav", a, emptyList(), emptySet(), emptySet(), 11, t(false), emptyList(), emptySet(), l); assertEquals(1, s.autels.size); assertEquals(listOf(9), s.trophees.map { it.id }); assertFalse(s.vide); assertEquals("1 trophée, 1 autel", Tournee.resume(s))
         assertEquals(29, Autels.restants(l, emptySet(), t(false)).size); assertEquals(28, Autels.restants(l, setOf(l[3].cle), t(false)).size); assertTrue("trophée gagné : tous faits", Autels.restants(l, emptySet(), t(true)).isEmpty())
         assertEquals(listOf("Harding" to 1), Tournee.emmener(emptyList(), l.filter { it.region.startsWith("Terres") }))
+    }
+}
+
+/** 5.28 : la mise à jour depuis l'appli, et l'écran « Ce soir ». */
+class MiseAJour5280Test {
+    private val e = "a".repeat(64)
+    private fun r(tag: String, nom: String = "Manette Config 5.28", url: String = "https://github.com/vonmi97-spec/Manette/releases/download/$tag/ManetteConfig.apk", d: String = "sha256:$e", corps: String = "\"5.28 : la mise à jour\\n\\nsuite\"", brouillon: Boolean = false) = """{"tag_name":"$tag","name":"$nom","body":$corps,"draft":$brouillon,"prerelease":false,"assets":[{"name":"ManetteConfig.apk","size":100,"digest":"$d","browser_download_url":"$url"}]}"""
+
+    @Test
+    fun laPlusRecente() {
+        val v = MiseAJour.plusRecente("[${r("apk-761")},${r("apk-763")},${r("apk-762")}]", 761)!!; assertEquals(763, v.numero); assertEquals("5.28", v.nom); assertEquals("la mise à jour", v.quoi); assertEquals(e, v.empreinte); assertEquals("La version 5.28", MiseAJour.nom(v))
+        assertNull(MiseAJour.plusRecente("[${r("apk-761")}]", 761)); assertNull("compilée hors de GitHub", MiseAJour.plusRecente("[${r("apk-761")}]", 0)); assertNull(MiseAJour.plusRecente("oups", 1)); assertEquals("", MiseAJour.plusRecente("[${r("apk-9", "Manette Config claude/version-3.404", corps = "null")}]", 1)!!.nom)
+        for (x in listOf(r("apk-9", url = "https://github.com/autre/Manette/releases/download/apk-9/ManetteConfig.apk"), r("apk-9", d = ""), r("v9"), r("apk-9", brouillon = true))) assertNull(MiseAJour.plusRecente("[$x]", 1))
+    }
+
+    @Test
+    fun seulementGithub() {
+        for (u in listOf("https://api.github.com/x", "https://github.com/x", "https://release-assets.githubusercontent.com/x")) assertTrue(u, MiseAJour.adresseSure(u)); for (u in listOf("http://github.com/x", "https://github.com.mechant.com/x", "https://fauxgithubusercontent.com/x", "https://a@github.com/x", "")) assertFalse(u, MiseAJour.adresseSure(u))
+        val f = java.io.File("src/main/java/com/vonmi/manetteconfig/MiseAJour5280.kt").readText(); assertEquals(setOf("api.github.com", "github.com"), Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f).map { it.groupValues[1] }.toSet()); assertTrue(REGLES_CONFIDENTIALITE[0].second.contains("GitHub")); assertEquals("Ce soir", TITRES[ONGLET_SOIR]); assertEquals(0, principalDe(ONGLET_SOIR))
     }
 }

@@ -60,6 +60,8 @@ internal fun MainActivity.alerteTournee(jeu: String, nouvelle: Boolean): AlerteT
         Tournee.emmener(co.take(3), au).takeIf { it.isNotEmpty() }?.let { "🧭 Emmène ${it.joinToString(" et ") { p -> p.first }}." }, au.takeIf { it.isNotEmpty() }?.joinToString("\n") { "${Autels.titre(it)} : ${Autels.suite(it)}" }, co.take(3).takeIf { it.isNotEmpty() }?.joinToString("\n") { Coffres.ligne(it) }, positionDe(jeu, tropheesDe(jeu))?.let { JALONS[jeu]?.getOrNull(it.pos + 1)?.alerte }?.let { "🚧 $it" })
     return AlerteTrophee('M', "📮 Ce soir : ${s.arret.nom}", x.joinToString("\n\n"), null, listOfNotNull(Coffres.CARTES[s.arret.nom]?.takeIf { jeu == "dav" && (s.coffres.isNotEmpty() || au.isNotEmpty()) }?.let { "🗺️ La carte" to it })) }
 
+/** 5.28 : pour la carte « Ce soir ». */
+internal fun MainActivity.resumeTournee(jeu: String): ResumeSoir? { if (!tourneeActive(jeu)) return null; val s = sacDuSoir(jeu) ?: return null; return ResumeSoir("📮 ${s.arret.nom}", listOfNotNull(Tournee.resume(s).replaceFirstChar { it.uppercase() }, s.quetes.firstOrNull()?.let { (if (it.ratable) "⚠️ " else "📜 ") + it.nom }, s.trophees.firstOrNull()?.let { "🏆 ${SuiviDirect.nom(it).replaceFirstChar { c -> c.uppercase() }}" })) }
 internal fun MainActivity.carteTournee(jeu: String): View? { if (jeu !in Tournee.ARRETS) return null; val v = arrayListOf<View>(title("📮 La tournée du facteur").apply { tag = "fixe" }); val p = tfP(); val finies = tfSet("tfFinies_$jeu")
     if (tourneeActive(jeu)) { val s = sacDuSoir(jeu)
         if (s == null) v.add(body("Toutes les régions sont finies, bravo !")) else { val n = p.getInt("tfN_$jeu", 0); val co = Tournee.lot(s.coffres, n); val qs = Tournee.lot(s.quetes, n)
