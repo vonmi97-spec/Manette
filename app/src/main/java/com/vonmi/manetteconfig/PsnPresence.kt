@@ -206,7 +206,7 @@ internal fun MainActivity.comptePsnCard(): View = card(
     button("Exclure l'appli de l'optimisation de batterie") { demanderExclusionBatterie() },
     button("Relier le compte") { demanderNpsso() },
     button("Lire le jeu en cours") { lireJeuPsn() },
-    button("Oublier le compte") { prefsPsn().edit().clear().apply(); majMaintien(); toast("Compte oublié"); rebuildKeepScroll() }
+    button("Oublier le compte") { demanderOublier() }
 )
 
 private fun MainActivity.demanderNpsso() {
@@ -248,6 +248,7 @@ private fun MainActivity.renouvelerAcces(j: JetonsPsn): Pair<JetonsPsn?, String?
     if (r == null || j.renouvellementFinMs in 1..maintenant) return null to "L'accès a expiré : relie de nouveau le compte avec un nouveau jeton NPSSO."
     val e = PsnPresence.renouveler(r, maintenant)
     val n = e.jetons ?: return null to ((e.erreur ?: "Renouvellement refusé.") + " Relie de nouveau le compte avec un nouveau jeton NPSSO.")
+    if (jetonsGardes() == null) return null to "Le compte n'est plus relié."   // 5.12
     val f = PsnPresence.fusionner(j, n)
     garderJetons(f)
     return f to null
@@ -261,7 +262,7 @@ internal fun MainActivity.lirePresenceCompte(depart: JetonsPsn): LecturePsn = li
 
 /** N'importe quelle lecture du compte, avec le même renouvellement ; une seule à la fois (5.4). */
 internal fun MainActivity.lireCompte(depart: JetonsPsn, lire: (String) -> PsnPresence.ReponseHttp): LecturePsn = synchronized(PsnPresence) {
-    var j = jetonsGardes() ?: depart
+    var j = jetonsGardes() ?: return LecturePsn(null, "Le compte n'est plus relié.")   // 5.12 : oublié pendant une lecture
     if (System.currentTimeMillis() > j.accesFinMs - 60000) {
         val (n, e) = renouvelerAcces(j)
         if (n == null) return LecturePsn(null, e, true)

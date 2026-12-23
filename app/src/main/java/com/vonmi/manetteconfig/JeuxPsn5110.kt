@@ -69,7 +69,7 @@ private fun MainActivity.lireJeuxPsn() {
         try {
             val t = pages { d -> x.trophees(getPsn(j, Trophees.urlTitres(d))) }; var sansTemps = false
             val h = try { pages { d -> x.temps(getPsn(j, x.urlJeux(d))) } } catch (e: IllegalStateException) { sansTemps = true; emptyList() }
-            val l = x.reunir(h, t); jP().edit().putString("psnJeux", JSONArray(l.map { it.json() }).toString()).putLong("psnJeuxA", System.currentTimeMillis()).apply()
+            val l = x.reunir(h, t); if (jetonsGardes() == null) throw IllegalStateException("le compte n'est plus relié"); jP().edit().putString("psnJeux", JSONArray(l.map { it.json() }).toString()).putLong("psnJeuxA", System.currentTimeMillis()).apply()
             m = if (sansTemps) "Trophées lus, mais Sony n'a pas donné le temps de jeu." else ""
             main.post { noterJournal("Compte PlayStation", "jeux lus", "${l.size} jeux, ${h.size} avec un temps de jeu, ${t.size} avec des trophées", false) }
         } catch (e: java.io.IOException) { m = "❌ Pas de connexion à Sony. Réessaie plus tard." } catch (e: Throwable) { m = "❌ Lecture impossible : ${e.message}" }

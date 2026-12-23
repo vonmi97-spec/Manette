@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sauvegarde Android (avant la version 12) : tout est sauvegardé sauf les jetons du compte PlayStation -->
+<!-- Avant Android 12 (5.12) : seulement les réglages et les apprentissages ; jamais le compte PlayStation, les trophées, les parties ni les images -->
 <full-backup-content>
-    <exclude domain="sharedpref" path="psn.xml" />
+    <include domain="sharedpref" path="etat.xml" />
+    <include domain="sharedpref" path="profiles.xml" />
+    <include domain="sharedpref" path="scuf.xml" />
 </full-backup-content>

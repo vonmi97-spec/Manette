@@ -2022,3 +2022,26 @@ class JeuxPsn5110Test {
         assertEquals(listOf(95, 27), JeuxPsn.trier(l, 2).map { it.progres }); assertEquals(660, JeuxPsn.trier(l, 1)[0].minutes); val r = JeuPsn.lire(g.json()); assertEquals(g.json().toString(), r.json().toString()); assertEquals("Mon compte PlayStation", TITRES[ONGLET_JEUX_PSN]); assertEquals(0, principalDe(ONGLET_JEUX_PSN))
     }
 }
+
+/** 5.12 : les règles de confidentialité disent vrai. */
+class Confidentialite5120Test {
+    private fun racine() = listOf(java.io.File("src/main"), java.io.File("app/src/main")).first { it.exists() }
+
+    @Test
+    fun internetNeSertQuASony() {
+        val vus = racine().resolve("java").walkTopDown().filter { it.extension == "kt" }.flatMap { f -> Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f.readText()).map { it.groupValues[1] } }.toSet()
+        assertTrue(vus.isNotEmpty()); for (h in vus) assertTrue(h, h.endsWith("playstation.com") || h.endsWith("sony.com")); assertTrue(racine().resolve("AndroidManifest.xml").readText().let { "TransportBackendDiscovery" in it && "tools:node=\"remove\"" in it })
+    }
+
+    @Test
+    fun laSauvegardeGoogleNeContientQueLesReglages() {
+        val a = racine().resolve("res/xml/regles_extraction.xml").readText(); val nuage = a.substringAfter("<cloud-backup>").substringBefore("</cloud-backup>"); val b = racine().resolve("res/xml/regles_sauvegarde.xml").readText()
+        for (t in listOf(nuage, b)) assertEquals(setOf("etat.xml", "profiles.xml", "scuf.xml"), Regex("<include domain=\"sharedpref\" path=\"([^\"]+)\"").findAll(t).map { it.groupValues[1] }.toSet()); assertTrue("psn.xml" in a.substringAfter("<device-transfer>"))
+        assertFalse(cleSauvegardee("iaCle")); assertEquals("Confidentialité", TITRES[ONGLET_CONFIDENTIALITE]); assertTrue(REGLES_CONFIDENTIALITE.size >= 7)
+    }
+
+    @Test
+    fun oublierLeCompteGardeCeQueLeJoueurACoche() {
+        for (k in listOf("l_got", "t_got", "pb_dav", "lu", "psnJeux", "psnJeuxA")) assertTrue(k, vientDeSony(k)); for (k in listOf("m_got", "e_w3_full crew", "p_dav", "session", "deplie580")) assertFalse(k, vientDeSony(k))
+    }
+}

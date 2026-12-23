@@ -125,9 +125,10 @@ internal fun MainActivity.lireTrophees() {
                 Thread.sleep(400)
                 val l = try { x.reunir(get(x.urlListe(t), "fr-FR"), get(x.urlListe(t), "en-US"), get(x.urlGagnes(t), "fr-FR")) } catch (e: IllegalStateException) { null }
                 if (l == null) { bilan.add("${g.nom} : illisible"); continue }
+                if (jetonsGardes() == null) throw IllegalStateException("le compte n'est plus relié")   // 5.12
                 val avant = lus(g.id)?.filter { it.acquis }?.map { it.id }?.toSet(); val neufs = if (avant == null) emptyList() else l.filter { it.acquis && it.id !in avant }
                 troP().edit().putString("l_${g.id}", JSONArray(l.map { it.json() }).toString()).putString("t_${g.id}", "${t.id}|${t.service}").apply(); main.post { cocherParTrophees(g.id, l) }; if (neufs.isNotEmpty()) bilan.add("${g.nom} : ${neufs.joinToString(", ") { it.nom }} 🎉") }
-            troP().edit().putLong("lu", System.currentTimeMillis()).apply()
+            if (jetonsGardes() != null) troP().edit().putLong("lu", System.currentTimeMillis()).apply()
         } catch (e: java.io.IOException) { erreur = "Pas de connexion à Sony. Réessaie plus tard." } catch (e: Throwable) { erreur = "Lecture impossible : ${e.message}" }
         x.enCours = false; x.message = erreur?.let { "❌ $it" } ?: ("✅ Lecture finie. " + bilan.joinToString("\n"))
         main.post { noterJournal("Trophées", "lecture", x.message.take(200), false); if (currentTab == ONGLET_TROPHEES) rebuildKeepScroll() } }.start()

@@ -63,7 +63,7 @@ private fun MainActivity.relireGagnes(jeu: String) {
     Thread { try {
         val rep = lireCompte(j) { PsnPresence.lire(Trophees.urlGagnes(TitrePsn(ids[0], ids[1], "", 0)), it, "fr-FR") }.reponse
         if (rep != null && rep.code in 200..299) { val a = JSONArray(liste); val l = (0 until a.length()).map { Trophee.lire(a.getJSONObject(it)) }; val (n, neufs) = Trophees.majGagnes(l, rep.corps)
-            if (neufs.isNotEmpty()) { p.edit().putString("l_$jeu", JSONArray(n.map { it.json() }).toString()).apply(); main.post { try { cocherParTrophees(jeu, neufs); for (t in neufs) noterJournal("Trophées", "gagné", t.nom, false); feliciter(neufs); if (currentTab == ONGLET_TROPHEES) rebuildKeepScroll() } catch (_: Throwable) { } } } }
+            if (neufs.isNotEmpty() && jetonsGardes() != null) { p.edit().putString("l_$jeu", JSONArray(n.map { it.json() }).toString()).apply(); main.post { try { cocherParTrophees(jeu, neufs); for (t in neufs) noterJournal("Trophées", "gagné", t.nom, false); feliciter(neufs); if (currentTab == ONGLET_TROPHEES) rebuildKeepScroll() } catch (_: Throwable) { } } } }
     } catch (_: Throwable) { } finally { c.trophEnCours = false } }.start()
 }
 /** Met à jour gagné et progression ; rend la liste et les nouveaux (fonction pure, testée). */

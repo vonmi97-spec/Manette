@@ -1872,6 +1872,7 @@ internal fun MainActivity.noterJournal(element: String, raison: String, cible: S
 
 /** Statistiques par règle (raison du changement) : total et déclenchements de la dernière minute. Une règle qui s'emballe est coupée 30 s. */
 internal val statsTotal = HashMap<String, Int>()
+internal fun effacerStatsAuto() { statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear() }   // 5.12
 private val statsMinute = HashMap<String, ArrayDeque<Long>>()
 private val coupeesJusqua = HashMap<String, Long>()
 internal const val EMBALLEMENT_PAR_MINUTE = 40
@@ -1922,7 +1923,7 @@ internal fun MainActivity.journalViews(): List<View> {
         b("📤 Envoyer le journal en texte") { partagerJournal() },
         b("📋 Copier le journal complet") { copierJournal() },
         body("Le journal garde les $JOURNAL_EXPORT_MAX derniers changements. Le texte copié est coupé vers 200 lignes : préfère le fichier."),
-        b("Effacer le journal et les statistiques") { scuf.effacerMesures(); journalAuto.clear(); journalExport.clear(); effacerEnregistrement(); statsTotal.clear(); statsMinute.clear(); coupeesJusqua.clear(); rebuildKeepScroll() },
+        b("Effacer le journal et les statistiques") { scuf.effacerMesures(); journalAuto.clear(); journalExport.clear(); effacerEnregistrement(); effacerStatsAuto(); rebuildKeepScroll() },
         b("Oublier ce que le coup anticipé a appris") { effacerApprentissageAnticipation(); rebuildKeepScroll() }
     )))
     v.add(rep("Derniers changements automatiques (${journalAuto.size})", listOf(b("Actualiser") { rebuildKeepScroll() }, body(lignes))))

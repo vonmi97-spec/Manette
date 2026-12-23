@@ -51,6 +51,7 @@ internal fun MainActivity.reculer(): Boolean {
     else if (currentTab == ONGLET_SESSION) showTab(0)   // 5.9
     else if (currentTab == ONGLET_JEUX_PSN) { if (JeuxPsn.ouvert != null) fermerJeuPsn() else showTab(0) }   // 5.11
     else if (currentTab == ONGLET_TROPHEES) { if (Trophees.ouvert != null) fermerTrophee() else showTab(0) }   // 5.4
+    else if (currentTab == ONGLET_CONFIDENTIALITE) showTab(ONGLET_AVANCE)   // 5.12
     else if (currentTab in listOf(ONGLET_OEIL, ONGLET_CHRONO) || currentTab > ONGLET_LABO) showTab(ONGLET_LABO)
     else if (principalDe(currentTab) != currentTab) showTab(ONGLET_AVANCE)
     else if (currentTab != 0) showTab(0)
@@ -164,6 +165,7 @@ internal fun MainActivity.showTab(i: Int) {
             ONGLET_LIVRE -> buildLivre()
             ONGLET_SESSION -> buildSession()   // 5.9
             ONGLET_JEUX_PSN -> buildJeuxPsn()   // 5.11
+            ONGLET_CONFIDENTIALITE -> buildConfidentialite()   // 5.12
             ONGLET_TROPHEES -> buildTrophees()   // 5.4
             ONGLET_IA -> buildIA()
             else -> buildSettings()
