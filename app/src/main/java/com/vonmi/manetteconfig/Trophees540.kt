@@ -149,6 +149,7 @@ internal fun MainActivity.buildTrophees() {
     deplierUneFois(); cartePhoto()?.let { content.addView(it) }   // 5.10
     val v = arrayListOf<View>(title("🏆 ${g.nom}"))
     if (lu != null) { val b = l.filter { it.base }; v.add(texte("${l.count { it.acquis }} sur ${l.size}", 26f, ACCENT, true)); if (b.size < l.size) v.add(body("Pour le platine, seul le jeu de base compte : ${b.count { it.acquis }} sur ${b.size}.")) }
+    tempsPsn(g.id).let { if (it.isNotEmpty()) v.add(label(it)) }   // 5.11
     v.add(body(guide.resume + (guide.heures?.let { " Platine : $it en tout, d'après des guides." } ?: "")))
     if (!relie) { v.add(body("Compte PlayStation non relié : je ne montre que les trophées à surveiller, que tu coches toi-même. Relié, j'ai la liste complète, en français, avec la rareté.")); if (PsnPresence.etatLien.isNotEmpty()) v.add(texte(PsnPresence.etatLien, 15f, ACCENT, true)); v.addAll(vuesLiaison()) }
     else { if (SondeJeu.expire) { v.add(texte("L'accès au compte a expiré : relie-le de nouveau.", 15f, ACCENT, true)); v.addAll(vuesLiaison()) }

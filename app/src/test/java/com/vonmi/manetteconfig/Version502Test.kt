@@ -1999,3 +1999,25 @@ class Photo5100Test {
         val p = Trophees.position("dav", t, 10)!!; assertEquals(9, p.pos); assertEquals("Clear Minds and Open Hearts", Trophees.aViser("dav", t, p)!!.nomEn); assertTrue(js[p.pos + 1].alerte!!.contains("éclipse"))
     }
 }
+
+/** 5.11 : tous les jeux du compte. */
+class JeuxPsn5110Test {
+    @Test
+    fun leTempsDeJeuSeLit() {
+        assertEquals(243 * 60 + 18, JeuxPsn.minutes("PT243H18M48S")); assertEquals(21, JeuxPsn.minutes("PT21M18S")); assertEquals(0, JeuxPsn.minutes("PT5S")); assertEquals(-1, JeuxPsn.minutes("")); assertEquals("243 h", JeuxPsn.duree(14598)); assertEquals("2 h 05", JeuxPsn.duree(125)); assertEquals("", JeuxPsn.duree(-1))
+        val (l, s) = JeuxPsn.temps("""{"titles":[{"titleId":"PPSA1","name":"Astro Bot","category":"ps5_native_game","playCount":4,"lastPlayedDateTime":"2026-12-20T09:34:35.120000Z","playDuration":"PT3H2M1S"}],"nextOffset":200,"totalItemCount":225}""")!!
+        assertEquals(200, s); assertEquals(182, l[0].minutes); assertEquals(java.time.Instant.parse("2026-12-20T09:34:35.120Z").toEpochMilli(), l[0].dernier); assertEquals(0, JeuxPsn.temps("""{"titles":[],"nextOffset":null}""")!!.second); assertNull(JeuxPsn.temps("{}")); assertNull(JeuxPsn.temps("x"))
+        val z = java.time.ZoneId.of("Europe/Paris"); fun t(x: String) = java.time.Instant.parse(x).toEpochMilli(); assertEquals("hier", JeuxPsn.quand(t("2026-12-22T22:30:00Z"), t("2026-12-23T08:00:00Z"), z)); assertEquals("aujourd'hui", JeuxPsn.quand(t("2026-12-22T23:30:00Z"), t("2026-12-23T08:00:00Z"), z)); assertEquals("il y a 3 jours", JeuxPsn.quand(t("2026-12-20T09:34:00Z"), t("2026-12-23T08:00:00Z"), z))
+    }
+
+    @Test
+    fun lesTropheesEtLeTempsSeReunissent() {
+        val (t, _) = JeuxPsn.trophees("""{"trophyTitles":[{"npServiceName":"trophy2","npCommunicationId":"NPWR1_00","trophyTitleName":"Astro Bot","progress":95,"earnedTrophies":{"bronze":10,"silver":2,"gold":1,"platinum":0},"definedTrophies":{"bronze":12,"silver":2,"gold":1,"platinum":1},"lastUpdatedDateTime":"2026-12-01T10:00:00Z"},
+            {"npServiceName":"trophy","npCommunicationId":"NPWR2_00","trophyTitleName":"Ghost of Tsushima","progress":5,"earnedTrophies":{},"definedTrophies":{"bronze":70}},{"npServiceName":"trophy2","npCommunicationId":"NPWR3_00","trophyTitleName":"Ghost of Tsushima","progress":27,"earnedTrophies":{"bronze":21},"definedTrophies":{"bronze":76,"platinum":1}},
+            {"npServiceName":"trophy","npCommunicationId":"NPWR4_00","trophyTitleName":"Vieux jeu PS3","progress":100,"earnedTrophies":{"platinum":1},"definedTrophies":{"platinum":1}}]}""")!!
+        fun h(n: String, m: Int, d: Long) = JeuPsn(n, m, d, 1, "", "", 0, 0, 0, false)
+        val l = JeuxPsn.reunir(listOf(h("ASTRO BOT™", 182, 9_000_000_000_000), h("Ghost of Tsushima DIRECTOR'S CUT", 600, 5), h("Ghost of Tsushima", 60, 4), h("Netflix Quiz", 3, 2)), t); assertEquals(4, l.size)
+        assertEquals("ASTRO BOT™", l[0].nom); assertEquals(16, l[0].total); assertEquals(13, l[0].gagnes); val g = l.first { "Ghost" in it.nom }; assertEquals(660, g.minutes); assertEquals("NPWR3_00", g.id); assertEquals(-1, l.first { "PS3" in it.nom }.minutes); assertTrue(l.first { "PS3" in it.nom }.platine)
+        assertEquals(listOf(95, 27), JeuxPsn.trier(l, 2).map { it.progres }); assertEquals(660, JeuxPsn.trier(l, 1)[0].minutes); val r = JeuPsn.lire(g.json()); assertEquals(g.json().toString(), r.json().toString()); assertEquals("Mon compte PlayStation", TITRES[ONGLET_JEUX_PSN]); assertEquals(0, principalDe(ONGLET_JEUX_PSN))
+    }
+}

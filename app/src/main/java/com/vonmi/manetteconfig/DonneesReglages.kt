@@ -34,7 +34,7 @@ import org.json.JSONObject
 
 // Tables de réglages (sticks, packs, sensibilités, courses…).
 
-internal val TITRES = listOf("Jouer", "Touches", "Joysticks", "Gâchettes", "Mes jeux", "Connexion et sauvegardes", "Avancé", "Automatismes", "Bilan", "Courbes", "Bilan", "Avancé", "Modes et zones du jeu", "Santé des sticks", "L'œil", "Chrono télé", "Labo", "Le jeu vous parle", "Arbitre des tirs", "Il regarde le jeu", "Votre double", "Duel d'amis", "Ce que l'adversaire sait", "Livre des techniques", "Mes trophées", "La session du soir")
+internal val TITRES = listOf("Jouer", "Touches", "Joysticks", "Gâchettes", "Mes jeux", "Connexion et sauvegardes", "Avancé", "Automatismes", "Bilan", "Courbes", "Bilan", "Avancé", "Modes et zones du jeu", "Santé des sticks", "L'œil", "Chrono télé", "Labo", "Le jeu vous parle", "Arbitre des tirs", "Il regarde le jeu", "Votre double", "Duel d'amis", "Ce que l'adversaire sait", "Livre des techniques", "Mes trophées", "La session du soir", "Mon compte PlayStation")
 
 internal val LAYER_CODES = listOf(0x63, 0x65, 0x11, 0x13, 0x15)
 

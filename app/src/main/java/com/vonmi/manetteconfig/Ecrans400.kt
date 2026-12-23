@@ -27,7 +27,7 @@ internal class Principal(val onglet: Int, val icone: String, val nom: String)
 internal val PRINCIPAUX = listOf(Principal(0, "🎮", "Jouer"), Principal(ONGLET_JEUX, "🕹️", "Mes jeux"), Principal(ONGLET_COURBES, "📈", "Courbes"), Principal(ONGLET_BILAN, "📊", "Bilan"), Principal(ONGLET_AVANCE, "⚙️", "Avancé"))
 
 /** Écran principal auquel appartient un onglet : lui-même, ou Avancé (fonction pure, testée). */
-internal fun principalDe(onglet: Int): Int = if (PRINCIPAUX.any { it.onglet == onglet }) onglet else if (onglet == ONGLET_LIVRE || onglet == ONGLET_TROPHEES || onglet == ONGLET_SESSION) 0 else ONGLET_AVANCE   // 5.8
+internal fun principalDe(onglet: Int): Int = if (PRINCIPAUX.any { it.onglet == onglet }) onglet else if (onglet == ONGLET_LIVRE || onglet == ONGLET_TROPHEES || onglet == ONGLET_SESSION || onglet == ONGLET_JEUX_PSN) 0 else ONGLET_AVANCE   // 5.8
 
 /** Barre du bas : les écrans principaux. */
 internal fun MainActivity.remplirBarreBas(bar: LinearLayout) {
@@ -62,6 +62,7 @@ internal fun MainActivity.buildJouer() {
         // 5.4.2 : sans jeu actif ni manette, les trophées et le livre restent accessibles
         content.addView(ligne("🗓️", "La session du soir", "Dis ton temps, je prépare quoi faire") { showTab(ONGLET_SESSION) })
         content.addView(ligne("🏆", "Mes trophées", if (jetonsGardes() == null) "Relie ton compte PlayStation, puis choisis ton jeu" else "Le prochain à faire, dans chaque jeu") { Trophees.jeu = null; showTab(ONGLET_TROPHEES) })
+        content.addView(ligne("🎮", "Mon compte PlayStation", "Tous mes jeux, mon temps de jeu, mes trophées") { ouvrirJeuxPsn() })   // 5.11
         content.addView(ligne("📕", "Livre des techniques", "Les gestes de tes 10 jeux") { showTab(ONGLET_LIVRE) })
         content.addView(grilleJeux())
         return
@@ -85,6 +86,7 @@ internal fun MainActivity.buildJouer() {
     val (acquis, total) = avanceLivre(g.id)   // 5.2
     content.addView(card(title("📕 Le livre des techniques"), body("$acquis techniques sur $total. Choisis-en une, entraîne-toi, je te dis pourquoi un geste rate." + if (g.id == "nba2k26" && annoncesActives()) " En jouant, je t'annonce la prochaine à voix haute." else ""), button("Ouvrir le livre") { showTab(ONGLET_LIVRE) }))
     cartePosition(g, tropheesDe(g.id), true)?.let { content.addView(it) } ?: content.addView(card(title("🏆 Mes trophées"), body(resumeTrophees(g.id)), button("Ouvrir la chasse") { Trophees.jeu = null; showTab(ONGLET_TROPHEES) }))   // 5.4, 5.7
+    content.addView(ligne("🎮", "Mon compte PlayStation", "Tous mes jeux, mon temps de jeu, mes trophées") { ouvrirJeuxPsn() })   // 5.11
     content.addView(card(title("Après la partie"), body("Tes gestes sont enregistrés tout seuls. ${texteEnregistrementActuel()}"), button("Voir le bilan") { showTab(ONGLET_BILAN) }))
 }
 
