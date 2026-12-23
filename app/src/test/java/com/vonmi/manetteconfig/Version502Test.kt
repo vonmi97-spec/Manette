@@ -2293,3 +2293,22 @@ class Tournee5260Test {
     @Test
     fun leLotTourne() { val x = (1..12).toList(); assertEquals(listOf(1, 2, 3, 4, 5), Tournee.lot(x, 0)); assertEquals(listOf(6, 7, 8, 9, 10), Tournee.lot(x, 1)); assertEquals(listOf(11, 12, 1, 2, 3), Tournee.lot(x, 2)); assertEquals(listOf(1, 2), Tournee.lot(listOf(1, 2), 9)) }
 }
+
+/** 5.27 : la tournée des loups. */
+class Autels5270Test {
+    private val l = Autels.lire(java.io.File("src/main/assets/autels/dav.txt").readText())
+    private fun t(acquis: Boolean) = listOf(Trophee(9, "silver", "Pas de vrais dieux", "", "No Real Gods", "", false, acquis, 20f, true))
+
+    @Test
+    fun vingtNeufAutels() {
+        assertEquals(15, l.count { it.loup }); assertEquals(14, l.count { !it.loup }); assertEquals(29, l.map { it.cle }.toSet().size); assertTrue(l.all { it.ou.isNotEmpty() && it.solution.isNotEmpty() }); val r = Tournee.ARRETS.getValue("dav").map { it.nom }; assertTrue(l.all { it.region in r })
+        assertTrue(Autels.suite(l[0]).contains("La statuette : plein nord"))
+    }
+
+    @Test
+    fun ilsEntrentDansLaTournee() {
+        val a = Tournee.ARRETS.getValue("dav").first { it.nom == "Trévise" }; val s = Tournee.sac("dav", a, emptyList(), emptySet(), emptySet(), 11, t(false), emptyList(), emptySet(), l); assertEquals(1, s.autels.size); assertEquals(listOf(9), s.trophees.map { it.id }); assertFalse(s.vide); assertEquals("1 trophée, 1 autel", Tournee.resume(s))
+        assertEquals(29, Autels.restants(l, emptySet(), t(false)).size); assertEquals(28, Autels.restants(l, setOf(l[3].cle), t(false)).size); assertTrue("trophée gagné : tous faits", Autels.restants(l, emptySet(), t(true)).isEmpty())
+        assertEquals(listOf("Harding" to 1), Tournee.emmener(emptyList(), l.filter { it.region.startsWith("Terres") }))
+    }
+}

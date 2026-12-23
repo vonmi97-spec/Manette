@@ -1,0 +1,35 @@
+# Croisée des chemins
+L|Converged City, le sentier||À l'est : après le combat du champion, prends le chemin qui monte.|Plein nord, sur une corniche. Saute, c'est juste à côté.
+L|Converged City, la grille|Porte des Ères perdues, Lucanis|Bats les Venatori, casse les cristaux et monte l'échelle : sous la tête de serpent la plus à droite.|Monte la deuxième échelle, puis fais apparaître les plateformes avec Lucanis, vers l'est.
+L|Heights of Athim, le griffon||Monte par le bâtiment en ruine jusqu'au pied de la falaise, puis à droite : derrière la statue de griffon.|En haut de la falaise, à droite de l'arrivée de la tyrolienne.
+L|Heights of Athim, l'arbre d'enclin||À côté du grand arbre, contre le mur de gauche.|Redescends au village et monte dans le bâtiment en ruine : à l'étage, vers la tyrolienne.
+L|Elvhenan's Haven|Porte des Gloires passées|Descends la rampe nord, passe l'arche, va à droite et descends les plateformes.|Sur l'île du nord, sur la corniche entre la deuxième et la troisième statue de hibou.
+E|Heights of Athim, l'escalier cassé||Au sud-ouest de la balise, à gauche de l'escalier.|Deux glyphes près de l'autel. Le troisième : escalier de droite, puis à gauche.
+E|Ouest d'Elvhenan's Haven||Sous terre : passe sous les branches, descends et prends l'escalier de droite.|Tous sous terre, près de l'autel.
+E|Nord d'Elvhenan's Haven||Chemin de droite, traverse trois plateformes : coin droit de la dernière.|Ils flottent au bord de la même plateforme.
+E|Converged City, l'ouest||Au sud-ouest de la balise centrale.|Un de chaque côté de l'autel, le troisième en haut de l'escalier, coin droit.
+# Les Docks
+L|Andraste's Watch|Quête « In memoriam »|Tout au nord, au bord de la passerelle au-dessus de la vieille mine.|Au fond de la mine, bien gardée. Remets l'ascenseur en marche pour remonter.
+L|The Seclusion||Tout au sud, là où tu as combattu Bataris : ouvre la grande porte avec la dague.|Escalier derrière l'autel, prends le cristal, pose-le dehors sur le socle et traverse le pont.
+E|Aula's Lookout||Au nord de la balise du sud, passe la porte de droite.|Tous dans la petite salle de l'autel.
+# Trévise
+L|Près du domaine Dellamorte||Va à l'est par le marché, traverse le canal et tourne à droite au jardin.|Au nord, dans l'alcôve à colonnes : casse les caisses.
+# Forêt d'Arlathann
+L|Mystical Tower||Tout en haut des ruines, au nord-ouest, après avoir fait apparaître le pont.|En bas, vers les Jagged Ruins : derrière la tête de la grande statue, sur une plateforme.
+L|Nameless Building|Quête « Des amitiés fidèles »|Derrière la porte scellée, dans le passage entre Shadowy Grove et la cour de Shoreside.|Au nord : suis le couloir, sors, puis grimpe sur les plateformes.
+L|Tainted Woods, la salle cachée|Quête « Comment entraîner un griffon »|Grimpe le long du bord est et tire sur les barils : l'autel est derrière le mur.|Au sud en sortant : longe le mur de pierre jusqu'au bout du chemin.
+E|Tainted Woods, les deux statues|Quête « Comment entraîner un griffon »|Au nord-ouest, sous deux statues géantes.|Fais le tour par la droite, puis par la gauche.
+E|Shadowy Grove||Au nord-est de la balise du sud-ouest, sur la pente à droite, près d'un coffre.|Tous à côté.
+E|Riverside Ruins||À l'est de la balise, contre l'escalier cassé.|En terrain ouvert, faciles à voir.
+E|Ancient Aqueduct||Au nord-est de la balise du sud : une échelle, puis quelques marches.|Proches : suis le rayon de lumière.
+# Terres marécageuses d'Hossberg
+L|Flooded Farmlands|Harding|À l'est de Lavendel, derrière le bâtiment du sud-est, côté eau.|Sur le toit de la cabane : Harding lève une plateforme par derrière.
+L|Lost Village||Entre par le nord et longe le mur de droite.|Dans le bâtiment en ruine juste au sud : perce le furoncle pour ouvrir.
+E|Inner Courtyard||Au sud-ouest de la balise du sud-ouest, près d'un coffre.|En terrain ouvert, faciles à voir.
+E|Manoir Gaspin||Depuis la balise de l'est : l'escalier, puis tout droit dans le bâtiment.|Dans la pièce derrière toi quand tu actives l'autel.
+# Côte du Riveïn
+L|Winding Shores||Dans le grand bâtiment en ruine à l'est de la balise : fais sauter le mur nord et monte.|En bas sur la plage, coin sud-ouest.
+L|Clifftops, le sommet||En haut des corniches, au centre de la zone.|Au nord-ouest, dans l'eau, à mi-hauteur des cascades.
+E|Clifftops, la grotte||Au nord de la balise de l'ouest : passe à gauche de la cascade.|Regarde par-dessus le bord de la falaise : ils sont en dessous.
+E|Tide Flats||Petite zone à droite, près de la balise du nord.|Regarde au-dessus de la porte, sur les corniches à droite et vers la mer.
+E|Cave Floor||Au nord-ouest de la balise du sud, par l'escalier.|Près de l'autel, un au-dessus de la lave.
