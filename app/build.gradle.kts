@@ -11,8 +11,9 @@ android {
         applicationId = "com.vonmi.manetteconfig"
         minSdk = 26
         targetSdk = 34
-        versionCode = 891
-        versionName = "5.9.1"
+        versionCode = 892
+        versionName = "5.10"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // 5.10 : lecture du texte des photos
     }
 
     // Clé fixe : chaque nouvelle version s'installe par-dessus la précédente
@@ -49,6 +50,8 @@ android {
 }
 
 dependencies {
+    // 5.10 : lecture du texte d'une photo du jeu, faite sur le téléphone (modèle inclus dans l'APK)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     // Seulement pour les tests de Jeux.kt (jamais dans l'APK)
     testImplementation("junit:junit:4.13.2")
     // Vraie lecture du JSON dans les tests (celle d'Android n'existe pas hors du téléphone) ; jamais dans l'APK

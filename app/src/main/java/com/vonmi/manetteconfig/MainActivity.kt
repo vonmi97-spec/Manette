@@ -146,13 +146,14 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         BoutonsRapides.recevoir = { sens -> main.post { boutonRapide(sens) } }   // 4.1
         try { publierRaccourcis() } catch (_: Throwable) { }
         try { demarrerSondeJeu() } catch (_: Throwable) { }
-        if (savedInstanceState == null) jeuDemandeDepuis(intent)
+        if (savedInstanceState == null) { jeuDemandeDepuis(intent); photoDemandeeDepuis(intent) }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         jeuDemandeDepuis(intent)
+        photoDemandeeDepuis(intent)   // 5.10
     }
 
     // ----- Raccourcis d'accueil : appui long sur l'icône de l'appli = un raccourci par jeu ; un tap ouvre l'appli et applique le préréglage une fois la manette prête -----
@@ -170,6 +171,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (requestCode == DEMANDE_IMPORT && resultCode == RESULT_OK) data?.data?.let { importDepuis(it) }
         if (requestCode == DEMANDE_PARTAGE && resultCode == RESULT_OK) data?.data?.let { partageVers(it) }   // 4.1
         if (requestCode == DEMANDE_IMAGES_TIRS && resultCode == RESULT_OK) data?.data?.let { imagesTirsVers(it) }   // 4.3
+        if (requestCode == DEMANDE_PHOTO_JEU && resultCode == RESULT_OK) data?.data?.let { photoJeuDepuis(it) }   // 5.10
         if (requestCode == DEMANDE_RECEVOIR && resultCode == RESULT_OK) data?.data?.let { partageDepuis(it) }
     }
 

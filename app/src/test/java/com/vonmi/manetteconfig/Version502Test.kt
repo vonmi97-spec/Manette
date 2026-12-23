@@ -1967,3 +1967,35 @@ class Session590Test {
         val r = Soiree.route(mapOf("kcd2" to l(0, 49), "got" to l(19, 52), "nba2k26" to l(45, 49), "swo" to l(0, 50), "horizon" to l(59, 59))); assertEquals(listOf("got", "swo", "kcd2", "nba2k26", "horizon"), r.map { it.jeu }); assertEquals(31, r[0].heures); assertEquals("La session du soir", TITRES[ONGLET_SESSION])
     }
 }
+
+/** 5.10 : la photo du jeu. */
+class Photo5100Test {
+    private fun l(vararg s: String) = s.map { LigneLue(it) }
+
+    @Test
+    fun laPageDesQuetesDonneLeChapitre() {
+        val r = PhotoJeu.lire(l("QUÊTES", "TOUT", "SCÉNARIO", "LE PRIX DU PASSÉ", "LES CONSEILS DU LOUP", "FACTIONS ET RÉGIONS", "Le Phare", "LES REGRETS DU LOUP IMPLACABLE", "Après la destruction de Weisshaupt,", "La chute de Weisshaupt a été un coup"))
+        assertEquals("dav", r.jeu); assertEquals(11, r.quete!!.chapitre); assertEquals("Les conseils du Loup", r.quete!!.fr); assertEquals("Clear Minds and Open Hearts", r.annexes.single().trophee); assertTrue(r.acte!!.contains("acte 2"))
+        assertEquals("lettres mal lues", 11, PhotoJeu.lire(l("LES CONSEILS OU L0UP")).quete!!.chapitre); assertEquals("nom sur deux lignes", 4, PhotoJeu.lire(l("Enquête sur une relique", "de contrebande")).quete!!.chapitre); assertEquals(12, PhotoJeu.lire(l("Isle of the Gods")).quete!!.chapitre)
+        val s = PhotoJeu.lire(l("LE PRIX DU PASSÉ", "bla")); assertNull(s.quete); assertEquals("dav", s.jeu); assertNull(PhotoJeu.lire(l("LES REGRETS DU LOUP IMPLACABLE")).quete); assertNull(PhotoJeu.lire(l("Mongol camp", "")).jeu); assertNull("une phrase ne compte pas", PhotoJeu.lire(l("ils parlent encore du siège de Weisshaupt depuis des semaines entières")).quete)
+    }
+
+    @Test
+    fun lEcranDeSauvegardeDonneNiveauEtTemps() {
+        val r = PhotoJeu.lire(listOf(LigneLue("Niveau", 1690, 898, 40), LigneLue("43", 2350, 900, 34), LigneLue("Temps de jeu", 1690, 955, 40), LigneLue("33 h 55 min 14 s", 2120, 956, 38), LigneLue("Le Phare", 920, 435, 40)))
+        assertEquals(43, r.niveau); assertEquals("33 h 55", r.temps); assertNull(r.jeu)
+    }
+
+    @Test
+    fun lesNomsNeSeConfondentPas() {
+        val g = PhotoJeu.GUIDES.getValue("dav"); for (a in g.quetes) for (n in listOf(a.fr, a.en)) assertEquals(n, a.chapitre, PhotoJeu.lire(l(n)).quete!!.chapitre)
+        assertEquals((1..14).toList(), g.quetes.map { it.chapitre }.distinct()); assertEquals(14, JALONS.getValue("dav").size); for (a in g.annexes) assertTrue(a.trophee in ETAPES.getValue("dav"))
+    }
+
+    @Test
+    fun laPositionDonneeCedeAuxTropheesGagnesEnsuite() {
+        assertEquals("rien de neuf", 10, positionTenue(10, 9, 9)); assertEquals("chapitre 11 fini depuis", -1, positionTenue(10, 9, 10)); assertEquals("nouvelle partie", 2, positionTenue(2, 13, 13)); assertEquals("ancienne correction", 2, positionTenue(2, 99, 5)); assertEquals(-1, positionTenue(-1, 0, 5))
+        val js = JALONS.getValue("dav"); val t = js.mapIndexed { i, j -> Trophee(i, "bronze", j.trophee, "", j.trophee, "", false, i < 10, 50f, true) } + Trophee(50, "bronze", "x", "", "Clear Minds and Open Hearts", "", false, false, 20f, true)
+        val p = Trophees.position("dav", t, 10)!!; assertEquals(9, p.pos); assertEquals("Clear Minds and Open Hearts", Trophees.aViser("dav", t, p)!!.nomEn); assertTrue(js[p.pos + 1].alerte!!.contains("éclipse"))
+    }
+}

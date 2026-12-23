@@ -146,7 +146,7 @@ private fun MainActivity.deplierUneFois() { if (troP().getBoolean("deplie580", f
 internal fun MainActivity.buildTrophees() {
     val x = Trophees; val g = jeuTrophees(); val guide = GUIDES_TROPHEES.getValue(g.id); val lu = lus(g.id); val l = lu ?: x.depuisGuide(g.id, faitsMain(g.id)); val relie = jetonsGardes() != null
     x.ouvert?.let { i -> l.firstOrNull { it.id == i } }?.let { t -> buildUnTrophee(g, t, lu == null) { oui -> val f = faitsMain(g.id); troP().edit().putStringSet("m_${g.id}", if (oui) f + t.nomEn else f - t.nomEn).apply(); rebuildKeepScroll() }; return }   // 5.5
-    deplierUneFois()
+    deplierUneFois(); cartePhoto()?.let { content.addView(it) }   // 5.10
     val v = arrayListOf<View>(title("🏆 ${g.nom}"))
     if (lu != null) { val b = l.filter { it.base }; v.add(texte("${l.count { it.acquis }} sur ${l.size}", 26f, ACCENT, true)); if (b.size < l.size) v.add(body("Pour le platine, seul le jeu de base compte : ${b.count { it.acquis }} sur ${b.size}.")) }
     v.add(body(guide.resume + (guide.heures?.let { " Platine : $it en tout, d'après des guides." } ?: "")))

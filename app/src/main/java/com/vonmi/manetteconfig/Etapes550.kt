@@ -132,7 +132,31 @@ private val ETAPES_GOT = mapOf(
     p("Promising Start", "Mode Legends : finis une histoire. Il se joue avec une connexion.", type = 'L', ext = true), p("Self-Actualized", "Mode Legends : monte un rôle au rang 20.", type = 'L', ext = true), p("Ultimate Warrior", "Mode Legends : monte tous les rôles au rang 20.", type = 'L', ext = true), p("True Understanding", "Mode Legends : finis toutes les histoires dans une même difficulté.", type = 'L', ext = true), p("Ultimate Truth", "Mode Legends : bats la dernière vague d'une survie or.", type = 'L', ext = true), p("Transcendence", "Mode Legends : finis les trois chapitres du raid, à quatre joueurs.", type = 'L', ext = true),
     p("Honor Bound", "Mode Legends : lie un équipement à une classe.", type = 'L', ext = true), p("Champion of the Kami", "Mode Legends : gagne un match de Rivaux.", type = 'L', ext = true), p("Cursed No More", "Mode Legends : purifie un équipement maudit.", type = 'L', ext = true), p("A Painful Blockage", "Mode Legends : invoque cinq ombres dans un seul match de Rivaux.", type = 'L', ext = true)
 )
-internal val ETAPES: Map<String, Map<String, Chemin>> = mapOf("w3" to ETAPES_W3, "got" to ETAPES_GOT)
+/** Dragon Age: The Veilguard (5.10) : l'itinéraire des trophées à préparer avant le point de non-retour. Recoupé le 23/12/2026 sur PowerPyx, TheGamer, GameSpot, Epic Dope et game-maps.com ; noms français d'après dragonageunivers.fr. */
+private val ETAPES_DAV = mapOf(
+    p("Clear Minds and Open Hearts", "Suis le repère de « Les regrets du loup implacable ». S'il est au Phare, monte à la bibliothèque et regarde les souvenirs déjà ouverts.",
+        "Il faut 6 souvenirs. Une partie vient de l'histoire ; les autres demandent des statuettes de loup, à la Croisée des chemins. Saute les lieux que tu as déjà faits.",
+        "Porte des ères perdues, 1 : va aux Docks, à Andraste's Watch, au nord. L'autel de Fen'Harel fait apparaître une rampe : descends, détruis le kyste d'Enclin et bats le champion. Niveau 20 conseillé.",
+        "Porte des ères perdues, 2 : à la Croisée des chemins, prends la barque tout à droite, tourne à droite après les trois esprits près du feu et monte l'escalier. Ouvre la porte, détruis les cristaux rouges, puis monte aux échelles : la statuette est en face d'une statue de Fen'Harel.",
+        "Porte des Gloires passées, 1 : finis d'abord « Comment entraîner un griffon » avec Davrin. En forêt d'Arlathann, va à Forest Mire puis Tainted Woods. Près des veines d'Enclin, réveille la pierre résonnante et grimpe. Détruis le kyste et bats le champion, niveau 25 environ.",
+        "Porte des Gloires passées, 2 : à la Croisée des chemins, prends la barque du milieu. Derrière la porte, la statuette près des cerfs est un piège. Tourne les statues vers l'est pour faire apparaître les ponts, prends celui du nord et monte l'escalier : la vraie est en haut.",
+        "Porte des Chagrins profonds : bats le champion que le journal t'indique, puis fouille derrière la porte. Les guides ne placent pas cette statuette au même endroit : fie-toi au repère.",
+        "Encore un souvenir en moins ? Cherche aussi sur l'île au nord-est, Heights of Athim : suis le chemin enneigé jusqu'au centre, puis va au sud.",
+        "@A Memory of an Old Friend@Rapporte chaque statuette au Phare et regarde les 6 souvenirs.",
+        "§ Retourne à la Croisée des chemins et parle à Morrigan : elle ouvre un passage enneigé.",
+        "Fais une sauvegarde à la main ici, juste avant la dernière discussion.",
+        "§ Convaincs Mythal. Réponses, traduites de l'anglais, dans l'ordre : je veux ton aide · il faut arrêter l'Enclin · tu l'as combattu · il faut arrêter les dieux · ils t'ont fait du tort · nous en sommes dignes · bâtir un lieu sûr.",
+        "Si un combat se lance, le trophée est perdu : recharge ta sauvegarde.", type = 'R'),
+    p("Enhancements!", "Ramasse les souvenirs à chaque sortie et rends-les à l'Intendant : il en faut plus de 140 sur 182.", "Monte la boutique de l'Intendant au rang 10.", "Monte les marchands de factions au rang 4 : ils vendent des souvenirs qui valent beaucoup.",
+        "Ouvre tous les coffres : trouver un objet en double monte sa rareté, jusqu'à légendaire.", "Choisis une arme, une armure et une ceinture, et garde tes matériaux pour elles.", "Monte les trois en légendaire et au niveau +10, avant « L'éclipse ».", type = 'R'),
+    p("The Ones That Last", "Finis toutes les quêtes personnelles de tes sept compagnons, jusqu'à ce que chacun soit Héros de la Garde du Voile.", "Monte toutes les factions à 3 étoiles.", "Finis « Les regrets du loup implacable ».",
+        "Fais une sauvegarde à la main avant « L'éclipse », et garde-la.", "Au point de non-retour, l'écran des forces doit montrer que tout le monde te soutient. Sinon, recharge et complète.",
+        "§ Chapitre 12 : confie la diversion à Davrin et les protections magiques à Bellara. Emmène Harding et Neve.", "§ Chapitre 13 : Taash protège les Mandataires du Voile, Lucanis les Corbeaux, Harding les Gardes.", "§ Chapitre 14 : Taash défend le manoir, emmène Harding et Neve. À la fin, propose de faire à sa façon.", type = 'R'),
+    p("The Storm Quelled", "Finis « Les regrets du loup implacable » : sa récompense est obligatoire.", "Cercle 1, forêt d'Arlathann : sur une petite île. Dirige les rayons vers les cristaux pour lever un pont.", "§ Cercle 2, Chambres de la Nécropole : finis « Esprits tourmentés » et « Perfection incarnée », bats le dragon, puis regarde à gauche dans la salle du combat.",
+        "Cercle 3, Croisée des chemins : finis « Le Cœur de la Corruption ». Dans la salle du dragon, grimpe à gauche.", "Trouve les trois avant « L'éclipse ».", "Finis le jeu et regarde le générique jusqu'au bout.", type = 'R'),
+    p("A Memory of an Old Friend", "C'est le dernier des 6 souvenirs de « Les regrets du loup implacable ».", "Suis l'itinéraire du trophée « Clear Minds and Open Hearts » : il passe par toutes les statuettes.")
+)
+internal val ETAPES: Map<String, Map<String, Chemin>> = mapOf("w3" to ETAPES_W3, "got" to ETAPES_GOT, "dav" to ETAPES_DAV)
 
 private val etapesParNom: Map<String, Map<String, Chemin>> by lazy { ETAPES.mapValues { (_, m) -> m.entries.associate { CorrespondanceJeu.normaliser(it.key) to it.value } } }
 internal fun Trophees.chemin(jeu: String, t: Trophee): Chemin? = etapesParNom[jeu]?.get(CorrespondanceJeu.normaliser(t.nomEn.ifEmpty { t.nom }))
@@ -156,11 +180,11 @@ internal fun MainActivity.buildUnTrophee(g: JeuReglage, t: Trophee, aLaMain: Boo
     Devine.selonPosition(g.id, t, positionDe(g.id, tropheesDe(g.id)))?.let { s -> content.addView(card(title("📍 Selon où tu en es").apply { tag = "fixe" }, texte(s, 16f, TEXT))) }   // 5.9
     val (e, devine) = x.etapesPour(g.id, t); val w = arrayListOf<View>()
     run { val faites = etapesFaites(g.id, t); val suivante = e.indices.firstOrNull { it !in faites }
-        w.add(title("👣 Les étapes — ${faites.count { it < e.size }} sur ${e.size}"))
+        w.add(title("${if (g.id == "dav") "🗺️ L'itinéraire" else "👣 Les étapes"} — ${faites.count { it < e.size }} sur ${e.size}"))
         for ((i, s) in e.withIndex()) { val fait = i in faites; val cache = s.startsWith("§") && !fait && i !in x.montrees
             w.add(texte((if (fait) "☑  " else "☐  ") + "${i + 1}. " + if (cache) "Étape cachée : elle raconte l'histoire. Touche pour la lire." else texteEtape(s), 16f, if (fait) MUTED else if (i == suivante) ACCENT else TEXT, i == suivante).apply { setPadding(0, dp(11), 0, dp(11)); setOnClickListener {
                 if (cache) x.montrees.add(i) else etP().edit().putStringSet(cleEtapes(g.id, t), (if (fait) faites - i else faites + i).map { it.toString() }.toSet()).apply(); rebuildKeepScroll() } }) }
-        w.add(body(if (devine) "🔮 Étapes devinées à partir de la description du trophée et de ta partie : je ne les ai pas vérifiées dans un guide. Touche une étape pour la cocher." else "Touche une étape pour la cocher. Les noms de quêtes sont en anglais, comme dans les guides.").apply { maxLines = 6 })
+        w.add(body(if (devine) "🔮 Étapes devinées à partir de la description du trophée et de ta partie : je ne les ai pas vérifiées dans un guide. Touche une étape pour la cocher." else "Touche une étape pour la cocher. ${if (g.id == "dav") "Les noms de lieux que je n'ai pas trouvés en français sont restés en anglais." else "Les noms de quêtes sont en anglais, comme dans les guides."}").apply { maxLines = 6 })
     }
     if (f != null) w.add(button("🎯 S'entraîner : ${f.nom}") { LivreJeux.jeu = g.id; ouvrirFiche(f) }) else if (r == 'T') w.add(button("Ouvrir le livre") { showTab(ONGLET_LIVRE); LivreJeux.jeu = g.id; showTab(ONGLET_LIVRE) })
     if (aLaMain) w.add(button(if (t.acquis) "Je ne l'ai pas encore" else "🏆 Je l'ai !") { main(!t.acquis) })
