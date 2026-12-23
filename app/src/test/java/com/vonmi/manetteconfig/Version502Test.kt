@@ -1769,7 +1769,7 @@ class Version520Test {
 }
 
 /** 5.3 : la manette rêve et le test à l'aveugle. */
-class Version530Test {
+class Reve530Test {
     private val base = pointsPlaces(listOf(Curve.LARGE), 0)
     /** Une partie inventée : départs francs, puis dosage autour de [pose], stick gauche. */
     private fun partie(pose: Double, n: Int, jeu2: Boolean = false): ByteArray { val o = java.io.ByteArrayOutputStream(); val r = java.util.Random(3)
