@@ -34,7 +34,7 @@ private fun MainActivity.jeuT2(): JeuReglage? = JEUX_REGLAGE.firstOrNull { jeuRe
 private fun MainActivity.regleT2(): RegleL2? = jeuT2()?.let { ToucheL2.lire(t2P().getString("toucheL2_${it.id}", null)) }
 
 /** L2 vient d'être appuyée. */
-internal fun MainActivity.toucheL2Appui() { val x = ToucheL2; if (x.enPlace) return; val r = regleT2() ?: return
+internal fun MainActivity.toucheL2Appui() { val x = ToucheL2; if (x.enPlace) return; val r = regleT2() ?: return; if (t2P().contains("identTouches")) return
     if (!scuf.ready || modePrudent() || bancActif || jeuTousEnCours || prechauffeEnCours) return
     if (t2P().contains(SALE)) { toucheL2Remettre(); return }   // la remise d'avant n'est pas confirmée : elle passe d'abord
     if (x.connuesPour != r.palette) { x.connues = emptyList(); x.connuesPour = r.palette }

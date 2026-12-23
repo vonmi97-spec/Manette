@@ -40,6 +40,7 @@ internal fun MainActivity.buildButtons() {
     content.addView(subTabs(listOf("Avant", "Arrière", "Dessus", "Touches G"), zones.indexOf(scufSection)) {
         scufSection = zones[it]; showTab(1)
     })
+    carteIdentifier()?.let { content.addView(it) }   // 5.33
     content.addView(carteToucheL2())   // 5.32
     buildLayoutSection(scufSection)
     content.addView(assignationsCard())
@@ -59,7 +60,7 @@ internal fun MainActivity.assignationsCard(): View {
     } else {
         v.add(body("Touche une ligne pour changer l'action de cette touche (une seule action par touche : la manette n'en accepte pas deux)."))
         for ((code, sortie) in lue) {
-            val nom = inNames[code] ?: outNames[code] ?: physMap().entries.firstOrNull { it.value == code }?.let { "Palette ${it.key}" } ?: "Touche supplémentaire ${hex2(code)}"
+            val nom = physMap().entries.firstOrNull { it.value == code }?.let { nomSlot(it.key) } ?: inNames[code] ?: outNames[code] ?: "Touche supplémentaire ${hex2(code)}"
             val actuel = actionTexte(code, sortie)
             v.add(button("$nom → $actuel") {
                 if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
@@ -129,7 +130,7 @@ internal fun MainActivity.physMap(): MutableMap<String, Int> {
         val p = kv.split("=", limit = 2)
         if (p.size == 2) p[1].toIntOrNull()?.let { m[p[0]] = it }
     }
-    return m
+    return Identifier.completer(m, inNames).toMutableMap()   // 5.33
 }
 
 internal fun MainActivity.stdCode(name: String): Int? = outNames.entries.firstOrNull { it.value == name }?.key
@@ -211,8 +212,8 @@ internal fun MainActivity.onSlotTap(s: Slot) {
     val input = slotInput(s)
     if (input == null) {
         dialogue().setTitle(s.label)
-            .setMessage("Ce bouton n'est pas encore identifié : l'appli ne connaît pas encore son code.")
-            .setPositiveButton("OK", null).show()
+            .setMessage("Je ne sais pas encore quel code elle a dans la manette. Une question suffit.")
+            .setPositiveButton("Identifier") { _, _ -> identifier(s.id) }.setNegativeButton("Plus tard", null).show()   // 5.33
         return
     }
     if (!scuf.ready) { toast("Connecte d'abord la manette"); return }

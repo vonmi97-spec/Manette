@@ -58,6 +58,7 @@ private fun MainActivity.verificationDemarrage(essai: Int) {
     }
     remettreTouchesEssai()   // 3.590
     toucheL2Connexion()   // 5.32
+    identRemettre()   // 5.33
     miroirAuDemarrage()   // 3.526
     val avant = HashMap(envoiMs)
     val n = reecrireRepos("vérification au démarrage")
