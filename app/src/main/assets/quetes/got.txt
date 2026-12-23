@@ -1,0 +1,77 @@
+# Izuhara
+À la dérive|Lost at Sea||
+Incident au col d'Hiyoshi|Incident at Hiyoshi Pass||
+La valeur du saké|The Value of Sake||
+La voie du guérisseur|A Healer's Touch||
+Le prix du fer|The Cost of Iron||
+Les bandits rieurs|The Laughing Bandits||
+L'honneur enfoui|Honor Buried Deep||
+Murmures dans les bois|Whispers in the Woods||
+Paniers vides|Empty Baskets||
+Par-delà l'honneur|The Other Side of Honor||
+Pour Tsushima|For Tsushima||
+Une affaire à régler|Unfinished Business||
+Un endroit à soi|A Place to Call Home||
+# Toyotama
+De chair et de pierre|Flesh and Stone||
+Dernière volonté|A Final Request||
+Dette honorée|A Debt Repaid||
+La générosité de Dame Sanjo|The Generosity of Lady Sanjo||
+Le poids de la culpabilité|The Burden of Theft||
+Les enfants de la rivière|The River Children||
+Paix divine|Peace for the Divine||
+Un homme riche ne manque de rien|A Wealthy Man Has All He Needs||
+Un vol innocent|A Thief of Innocence||
+# Kamiagata
+Digne du Khan|Fit for the Khan||
+Caché dans la neige|Hidden in Snow||
+Le choix d'un père|A Father's Choice||
+Le prix de la peur|The Cost of Fear||
+# Récits de Masako
+|The Headman||Récit 2 sur 9 de Masako.
+|The Husband||Récit 3 sur 9 de Masako.
+|The Traitor||Récit 4 sur 9 de Masako.
+L'imbécile|The Fool||Récit 5 sur 9 de Masako.
+L'homme de famille|The Family Man||Récit 6 sur 9 de Masako.
+La voleuse|The Thief||Récit 7 sur 9 de Masako.
+Le conspirateur|The Conspirator||Récit 8 sur 9 de Masako.
+|The Sister Betrayed||Récit 9 sur 9 de Masako.
+|A Mother's Peace||Petit récit à part : il ne compte pas pour le trophée de Masako.
+# Récits de Sensei Ishikawa
+|The Sensei and the Student||Récit 2 sur 9 de Sensei Ishikawa.
+|The Past Never Passes||Récit 3 sur 9 de Sensei Ishikawa.
+|The Way of the Bow||Récit 4 sur 9 de Sensei Ishikawa.
+Rêves de conquête|Dreams of Conquest||Récit 5 sur 9 de Sensei Ishikawa.
+Le fantôme et le démon sensei|The Ghost and the Demon Sensei||Récit 6 sur 9 de Sensei Ishikawa.
+La terreur d'Otsuna|The Terror of Otsuna||Récit 7 sur 9 de Sensei Ishikawa.
+|Friends in Passing||Récit 8 sur 9 de Sensei Ishikawa.
+|Laid to Rest||Récit 9 sur 9 de Sensei Ishikawa.
+# Récits de Norio
+|The Last Warrior Monk||Récit 1 sur 9 de Norio.
+|Three Actions, Three Illusions||Récit 2 sur 9 de Norio.
+|Ghosts in the Fog||Récit 3 sur 9 de Norio.
+|The Birth of Suffering||Récit 4 sur 9 de Norio.
+|The Blood Sutra||Récit 5 sur 9 de Norio.
+|The Cause of Suffering||Récit 6 sur 9 de Norio.
+|The End of Suffering||Récit 7 sur 9 de Norio.
+|The Guardian of Tsushima||Récit 8 sur 9 de Norio.
+|This Threefold World||Récit 9 sur 9 de Norio.
+# Récits de Yuna
+|The Tale of Yuna||Récit 1 sur 4 de Yuna.
+|Silent Death||Récit 2 sur 4 de Yuna.
+|The Black Wolf||Récit 3 sur 4 de Yuna.
+|Message in Blood||Récit 4 sur 4 de Yuna.
+# Récits de Kenji et de Yuriko
+|Servant of the People||Récit 1 sur 3 de Kenji.
+Nattou et le vendeur de saké|Nattou and the Sake Seller||Récit 2 sur 3 de Kenji.
+L'art délicat de la négociation|The Delicate Art of Negotiation||Récit 3 sur 3 de Kenji.
+|The Proud Do Not Endure||Récit 1 sur 2 de Yuriko.
+|The Art of Seeing||Récit 2 sur 2 de Yuriko.
+# Récits mythiques
+La frappe céleste|The Heavenly Strike||Demande au musicien.
+La malédiction d'Ushitsune|The Curse of Uchitsune||
+La légende de Tadayori|The Legend of Tadayori||
+Les six lames de Kojiro|The Six Blades of Kojiro||
+Gosaku l'invincible|The Unbreakable Gosaku||
+L'esprit vengeur de Yarikawa|The Spirit of Yarikawa's Vengeance||
+La flamme éternelle|The Undying Flame||

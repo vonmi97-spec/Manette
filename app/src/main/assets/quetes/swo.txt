@@ -1,0 +1,59 @@
+# Quêtes secondaires
+|Jet Kordo's Legacy||
+|Shadows of Deceit||
+|High-Stakes Showdown||Après « Shadows of Deceit ».
+|Jabba's Gambit||Seulement avec le Season Pass, après « Jabba's Favor ».
+# Quêtes des experts
+|The Mercenary||
+|The Scavenger||
+|The Slicer||
+|The Speeder Mechanic||
+# Quêtes des syndicats
+|The Traitor||Syndicat Pyke.
+|Defector||Aube écarlate.
+|Passenger||Aube écarlate.
+|The Broker||Clan Ashiga.
+|Gunrunner||Clan Ashiga.
+|Hidden Archive||Clan Ashiga.
+|Sabotage||Cartel Hutt.
+|Convoy||Cartel Hutt.
+|Money Drop||Cartel Hutt.
+# Pièces importantes
+|Code Breaker Chip||
+|HD05-G Circuit||
+|Smoke Bomb Compressor||
+# Renseignements
+|Advanced Slicing Practice||
+|Anaxes Ruffian Jacket||
+|Ashiga Clan Vault||
+|Ashiga Scouts||
+|Begamor Ruffian Pants||
+|Black Market Trader||
+|Counterfeit Credits||
+|Crashed Speeder||
+|Crimson Dawn Vault||
+|Crooked Merchant||
+|Eavesdropping||
+|Government Business||
+|Imperial Comm Station||
+|Imperial Forward Base||
+|Impressing Gorak||
+|Keeping Watch||
+|Kijimi Smuggler's Cache||
+|Locked Gate||
+|Mehdo's Table||
+|Missing Astromech||
+|Motivation Actuator||
+|Mysterious Charm||
+|Nix Treasure Trader||
+|Pyke Syndicate Vault||
+|Rejected||
+|Smuggler's Hideout||
+|Stolen Imperial Goods||
+|Spare Keycard||
+|Special Tailoring Supplies||
+|Speeder Upgrade||
+|Tosharan Treasure||
+|Vendor Extortion||
+|Weak Walls||
+|Worthless Ship||

@@ -1,0 +1,125 @@
+# Le Phare et la Croisée des chemins
+Les regrets du loup implacable|Regrets of the Dread Wolf|4|!À finir avant « L'éclipse » : sept trophées en dépendent.
+Le Cœur de la Corruption|The Heart of Corruption|4|Il ouvre le troisième cercle mystérieux.
+Porte des Ères perdues|Gate of Lost Ages|4|Champion aux Docks. Une statuette de loup derrière.
+Porte des Chagrins profonds|Gate of Deep Sorrows|4|
+Porte des Espoirs altérés|Gate of Parched Hopes|8|
+Porte des Gloires passées|Gate of Faded Glories|8|Champion en forêt d'Arlathann. Une statuette de loup derrière.
+Porte des Pâles reflets|Gate of Pale Reflections|8|
+# Forêt d'Arlathann
+Esprits des dalatiens|Spirits of the Dalish|6|
+La magie des anciens|The Magic of the Ancients|6|
+Des amitiés fidèles|Loyal Friends|8|
+La détresse des Mandataires du Voile|The Plight of the Veil Jumpers|8|
+# Les Docks
+In memoriam|In Memoriam|6|
+Piégées dans les catacombes|Cornered in the Catacombs|8|
+L'accord du Nid de Vipères|The Snake Nest Deal|8|
+Un trésor caché|A Hidden Hoard|9|
+Le palais des perles noires|The Black Emporium|9|Un trophée au bout : « A Most Esteemed Purveyor ».
+Désespérance dans les Docks|Desperate in Dock Town|9|
+Fausse note|Out of Tune|9|
+Intention des mercenaires|Mercenary Intent|10|
+# Les Docks, selon ton choix du chapitre 6
+L'âme de la ville|The Soul of a City|11|Si tu as aidé Minrathie.
+Un voile sur la lumière|A Shroud Over the Light|8|Si tu as aidé Trévise. À faire avant les suivantes.
+Rituel pour les dieux affranchis|Rituals for the Risen|8|Si tu as aidé Trévise.
+Derniers rites||8|Si tu as aidé Trévise.
+L'âme apaisée et éternelle||8|Si tu as aidé Trévise.
+# Trévise
+Un lent poison|A Slow Poison|4|Compte pour le trophée « The Talons of Vengeance ».
+Statues, œuvres d'art et Antaam (I)|Statuary, Fine Art, and Antaam pt.1|8|
+Statues, œuvres d'art et Antaam (II)|Statuary, Fine Art, and Antaam pt.2|10|
+L'heure du sang|A Time to Kill|8|Compte pour le trophée « The Talons of Vengeance ».
+# Trévise, selon ton choix du chapitre 6
+Une ville viciée|A City Blighted|8|Si tu as aidé Minrathie.
+Disparu-e au combat|Missing in Action|8|Si tu as aidé Minrathie.
+Un corbeau et un gentilhomme|A Crow and a Gentleman|8|Si tu as aidé Minrathie.
+À la mémoire des personnes disparues|Recalling the Lost|8|Si tu as aidé Minrathie.
+Des espions parmi nous||8|Si tu as aidé Trévise.
+À la vie à l'amour||8|Si tu as aidé Trévise.
+Dévouement fatal||8|Si tu as aidé Trévise.
+# Terres marécageuses d'Hossberg
+Un simple écho|Only an Echo|8|
+Un intérêt académique|An Academic Interest|8|
+La cabane au milieu de l'enclin|The Cabin in the Blight|9|Compte pour le trophée « The Light in the Dark ».
+Des vies sauvées|Lives Spared|9|
+De l'argent sur le dos des Gardes|Spinning Gold From Grey|10|
+Danger mortel|Something Wicked|10|Nom français pas certain.
+|Something's Coming|11|Compte pour le trophée « The Light in the Dark ».
+# Côte du Riveïn
+Pour l'or et la gloire|For Gold and Glory|8|
+Le Hall de bravoure|The Hall of Valor|8|
+La chambre forte des Gardes|The Warden Vault|8|
+Dernier repos du Garde ombre|Warden Grey's Final Repose|8|
+Les morts parlent|Dead Men Tell Some Tales|8|
+Les torts de l'oblitération|The Wrongs of Annulment|8|
+Le trésor de la gueule du requin|The Treasure of Sharksmouth Mountain|8|
+Kataranda l'orageur|Kataranda the Stormrider|10|Un des quatre grands dragons.
+# Chambres de la Nécropole
+Esprits tourmentés|Restless Spirits|8|
+Perfection incarnée|Pinnacle of its Kind|8|Il ouvre le combat du trophée « The Unbound ».
+Une visite indésirable|Unwelcome Guests|8|
+Apparitions : curiosité morbide|Hauntings: Deathly Curiosity|8|Chaque Apparition ouvre la suivante.
+Apparitions : des rêves troublés|Hauntings: Restless Dreams|8|
+Apparitions : retour de l'au-delà|Hauntings: From Beyond|10|
+Apparitions : ombres de la fortune|Hauntings: Shadows of Fortune|10|
+Apparitions : l'épouvante au rendez-vous ?|Hauntings: Feeling Scared?|11|
+Apparitions : jeu mortel|Hauntings: Deadly Playtime|11|
+# Compagnon : Bellara
+Échos du passé|Echoes of the Past|5|
+Cadeau pour Mandataire du Voile|Fit for a Veil Jumper|6|
+Le marché du démon|The Demon's Bargain|9|
+La complainte du colibri|Hummingbird's Lament|10|
+À travers les ombres|Through the Shadows|11|
+La forêt des esprits|The Forest of Spirits|11|
+# Compagnon : Davrin
+Comment entraîner un griffon|How to Train a Griffon|8|
+Cadeau pour Garde|Fit for a Warden|8|
+Les cris du passé|Cries from the Past|10|
+Un ami dans le besoin|A Friend in Need|10|
+Le palais d'un griffon|The Palate of a Griffon|10|
+Les ailes de l'espoir|Hope on the Wing|10|
+Profanation et perdition|The Profane and the Lost|11|
+Perchoir domestique|Home Roost|11|
+# Compagnon : Emmrich
+Cadeau pour Nécromancien|Fit for a Necromancer|8|
+Marche funèbre|Walking the Graves|8|
+La maison des morts|House of the Dead|9|
+Dispositions|Arrangements|10|
+Le sacrifice des âmes|The Sacrifice of Souls|11|Ta réponse décide laquelle des deux suivantes tu auras.
+Volonté et testament|Will and Testament|11|L'une ou l'autre.
+Héritier des morts|Heir to the Dead|11|L'une ou l'autre.
+# Compagnon : Harding
+Un sentiment d'étrangeté|An Unfamiliar Sense|5|
+La pierre d'espérance|The Waiting Stone|8|
+Des liens retissés|The Bond Rekindled|9|
+Cadeau pour Éclaireuse|Fit for a Scout|9|
+Le cœur du Titan|The Heart of the Titan|10|
+L'hymne éternel|The Eternal Hymn|11|
+# Compagnon : Lucanis
+Café avec les corbeaux|Coffee with the Crows|5|!Ratable : à faire avant « Le meilleur ami des Gardes », au chapitre 6.
+Faire ses adieux|Bidding Farewell|5|
+Cadeau pour Corbeau|Fit for a Crow|5|
+Bain de sang|Bloodbath|9|Si tu as aidé Trévise.
+Démons intérieurs|Inner Demons|10|Si tu as aidé Trévise.
+Une volée de corbeaux|A Murder of Crows|10|
+# Compagnon : Neve
+Des nouvelles des Docks|A Study of Dock Town|5|!Ratable : à faire avant « Le meilleur ami des Gardes », au chapitre 6.
+Cadeau pour détective|Fit for a Detective|6|
+L'affaire du Cygne lardé|The Cobbled Swan Case|9|
+En quête de réponses|Chasing Leads|10|
+S'éclaircir les idées|A Clear Mind|10|
+N'éteins pas la lumière|Keep a Light On|10|
+L'affaire de la cultiste réapparue|The Returned Cultist Case|11|
+L'héroïne locale|The Local Hero|11|Si tu as aidé Minrathie.
+# Compagnon : Taash
+Feu dans les dunes|Fire on the Sands|8|
+Leçon draconique|Dragon Class|8|
+Cadeau pour draconiste|Fit for a Dragon Hunter|8|
+Un petit dragon sort de son œuf|A Little Dragon Hatches|9|
+Secrets de Qunari|Secrets of the Qunari|9|
+Traque au crochefeu|Slaying the Fangscorcher|10|Un des quatre grands dragons.
+L'antre du Roi-dragon|Lair of the Dragon King|11|
+Mots de feu|Words of Fire|11|
+Cornes et hahls au Repaire|Horns and Halla at the Hilt|11|

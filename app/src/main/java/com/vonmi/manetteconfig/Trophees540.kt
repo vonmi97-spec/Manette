@@ -155,7 +155,7 @@ internal fun MainActivity.buildTrophees() {
     if (!relie) { v.add(body("Compte PlayStation non relié : je ne montre que les trophées à surveiller, que tu coches toi-même. Relié, j'ai la liste complète, en français, avec la rareté.")); if (PsnPresence.etatLien.isNotEmpty()) v.add(texte(PsnPresence.etatLien, 15f, ACCENT, true)); v.addAll(vuesLiaison()) }
     else { if (SondeJeu.expire) { v.add(texte("L'accès au compte a expiré : relie-le de nouveau.", 15f, ACCENT, true)); v.addAll(vuesLiaison()) }
         if (lu == null && troP().contains("lu")) v.add(body("Ce jeu n'est pas dans ta liste PlayStation. Il y apparaît après ton premier lancement.")); v.add(button(if (x.enCours) "Lecture en cours…" else if (lu == null) "Lire mes trophées" else "Relire mes trophées") { lireTrophees() }) }
-    if (x.message.isNotEmpty()) v.add(label(x.message))
+    if (x.message.isNotEmpty()) v.add(label(x.message)); if (g.id in Quetes.JEUX) v.add(button("📜 Quêtes secondaires — ${avanceQuetes(g.id)}") { ouvrirQuetes(g.id) })   // 5.16
     v.add(button("Un autre jeu") { dialogue().setTitle("Quel jeu ?").setItems(JEUX_REGLAGE.map { j -> "${j.emoji} ${j.nom}" + (lus(j.id)?.let { a -> " — ${a.count { it.acquis }} sur ${a.size}" } ?: "") }.toTypedArray()) { _, i -> x.jeu = JEUX_REGLAGE[i].id; showTab(ONGLET_TROPHEES) }.show() })
     content.addView(card(*v.toTypedArray()))
     cartePosition(g, l, false)?.let { content.addView(it) }   // 5.7

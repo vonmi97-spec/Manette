@@ -2094,3 +2094,22 @@ class SuiviDirect5150Test {
         assertEquals("un trophée caché", SuiviDirect.nom(t(1, "Fin du monde", cache = true))); val d = SuiviDirect.debut("dav", "Dragon Age", b, p(b))!!; assertTrue(d.texte, d.texte.contains("Chapitre 10 fini") && d.texte.contains("Clear Minds")); assertFalse(vientDeSony("direct"))
     }
 }
+
+/** 5.16 : les quêtes secondaires. */
+class Quetes5160Test {
+    private fun liste(j: String) = Quetes.lire(listOf(java.io.File("src/main/assets/quetes/$j.txt"), java.io.File("app/src/main/assets/quetes/$j.txt")).first { it.exists() }.readText())
+
+    @Test
+    fun lesListesSontCompletes() {
+        assertEquals(listOf(109, 68, 92, 48, 54, 95, 208), Quetes.JEUX.map { liste(it).size }); for (j in Quetes.JEUX) { val l = liste(j); assertEquals(j, l.size, l.map { it.cle }.toSet().size); assertTrue(l.all { it.section.isNotEmpty() && it.nom.length > 2 }) }
+        assertEquals("les 61 récits de Tsushima et les 7 mythiques", 7, liste("got").count { it.section == "Récits mythiques" }); assertTrue(liste("dav").first { it.en == "Coffee with the Crows" }.ratable); assertEquals("Quêtes secondaires", TITRES[ONGLET_QUETES]); assertFalse(vientDeSony("q_dav"))
+    }
+
+    @Test
+    fun laPhotoReconnaitLesQuetes() {
+        val m = Quetes.JEUX.associateWith { liste(it) }; fun l(vararg s: String) = s.map { LigneLue(it) }
+        val r = PhotoJeu.lire(l("QUÊTES", "LES CONSEILS DU LOUP", "Le Phare", "LES REGRETS DU LOUP IMPLACABLE", "ESPRITS TOURMENTES"), m); assertEquals(11, r.quete!!.chapitre); assertEquals(listOf("Les regrets du loup implacable", "Esprits tourmentés"), r.secondaires.map { it.fr })
+        val f = PhotoJeu.lire(l("Les bandits rieurs", "Paniers vides", "Options"), m); assertEquals("got", f.jeu); assertEquals(2, f.secondaires.size); assertNull("un seul nom ne suffit pas", PhotoJeu.lire(l("Paniers vides", "Options"), m).jeu); assertNull(PhotoJeu.lire(l("Paramètres", "Inventaire", "Carte", "Journal"), m).jeu)
+        val d = liste("dav"); assertEquals(108, Quetes.filtrer(d, setOf(d[0].cle), 0).size); assertEquals(3, Quetes.filtrer(d, emptySet(), 2).size)
+    }
+}

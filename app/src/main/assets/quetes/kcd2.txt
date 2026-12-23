@@ -1,0 +1,99 @@
+# Trosky : quêtes secondaires
+|The Blacksmith's Son||Tachov.
+|The Jaunt||!Ratable. Tachov.
+|The Hermit||Tachov.
+|Materia Prima||Moulin de Semine.
+|Forbidden Fruit||Moulin de Semine.
+|Opus Magnum||Moulin de Semine.
+|Frogs||Zhelejov.
+|Mice||Tachov.
+|Battle of the Frogs and Mice||Tachov et Zhelejov.
+|Troubadours||Auberge de Zhelejov.
+|Mutt||En pleine nature.
+|Lackey||En pleine nature.
+|Combat Training 1||Camp des nomades.
+|Combat Training 2||Camp des nomades.
+|Miri Fajta||Camp des nomades.
+|Bad Blood||Cabane de Bozhena.
+|Invaders||Troskowitz.
+# Trosky : petites tâches
+|A Sinful Soul||!Très facile à rater : fais-la dès que tu la trouves. Apollonia.
+|Canker||!Ratable. Semine.
+|Handsome Charlie||!Ratable. Semine.
+|Johnny the Gob||!Ratable. Semine.
+|Casper||!Ratable. Semine.
+|Melee at the Mill||Moulin de Semine.
+|More Melee at the Mill||Moulin de Semine.
+|Wine, Women and Blood||Auberge de Zhelejov.
+|The Best for Last||Auberge de Zhelejov.
+|The Voivode's Curse||Camp des nomades.
+|The Axe from the Lake||Tachov.
+|Bird of Prey||En pleine nature.
+|Sheep among Wolves||Troskowitz.
+|The Lost Sheep||En pleine nature.
+|Carrot on a Stick||Apollonia.
+|Hunting the Werewolf||Semine.
+|Demons of Trosky||!Très facile à rater : fais-la dès que tu la trouves. Château de Trosky.
+|Pilgrimage||Château de Trosky.
+|The Lion's Crest||Bonus de précommande.
+# Kuttenberg : quêtes secondaires
+|Yackers 'n' Fash||Kuttenberg.
+|Striped Tonies||Kuttenberg.
+|A Good Scrub||Kuttenberg.
+|Ill Repute||Kuttenberg.
+|Feast for the Poor||Kuttenberg.
+|The Spark||
+|In Vino Veritas||Kuttenberg.
+|Ars Dimicatoria||Kuttenberg.
+|Kuttenberg Tournament||Kuttenberg.
+|Lost Honour||En pleine nature.
+|The Mouth of Hell||Old Kutna.
+|Thou art but dust…||Monastère de Sedletz.
+|Spoils of War||Camp de Sigismond.
+|Hush, My Darling…||Miskowitz.
+|All's fair…||Wysoka.
+|Bellatores||Bylany.
+|Dragon's Lair||Bylany.
+|The Thunderstone||Grund.
+|The Magic Arrow||Devil's Den.
+|The Heirloom||En pleine nature.
+|Ransom||Dänemark.
+|Post Scriptum||Kuttenberg.
+|The Fifth Commandment||Kuttenberg.
+# Kuttenberg : petites tâches
+|Arrow-head||!Très facile à rater : fais-la dès que tu la trouves. En pleine nature.
+|Popinjay Shoot||Kuttenberg.
+|The Thieves' Code||Kuttenberg.
+|Beyond the Grave||Kuttenberg.
+|The German's Treasure||Kuttenberg.
+|Teeth in the Bag||Kuttenberg.
+|More Teeth in a Bag||Kuttenberg.
+|High Toll||Kuttenberg.
+|Warding Off Evil||Kuttenberg.
+|Under the Straw Hat||!Très facile à rater : fais-la dès que tu la trouves. Kuttenberg.
+|Mark of the Brotherhood||Kuttenberg.
+|Last Will||Kuttenberg.
+|Master Schindel's Toys||!Très facile à rater : fais-la dès que tu la trouves. Kuttenberg.
+|Rosa's Book||!Très facile à rater : fais-la dès que tu la trouves. Kuttenberg.
+|The Collector||!Ratable. Miskowitz.
+|Enough!||Miskowitz.
+|Fight Dirty||Hroschan.
+|A Moment of Fame||Hroschan.
+|X Marks the Spot||Pschitoky.
+|Tragedy in Danemark||!Très facile à rater : fais-la dès que tu la trouves. Dänemark.
+|Hammer and Tongs||Grund.
+|The White Roebuck||Suchdol.
+|Primum Nil Nocere||Suchdol.
+|The Reliquary||En pleine nature.
+|The Stalker||!Très facile à rater : fais-la dès que tu la trouves. Camp de Sigismond.
+|Absolver||Camp de Sigismond.
+|Nail in the Coffin||Région de Kuttenberg.
+|Skeleton in the Closet||Ruines de Zimburg.
+|Like Old Times||!Très facile à rater : fais-la dès que tu la trouves. Devil's Den.
+|Civic Duty||Kuttenberg.
+|Damsel in Distress||En pleine nature.
+|The Peasants' Revolt||En pleine nature.
+|Something rotten…||Grund.
+|Seeking Justice||!Très facile à rater : fais-la dès que tu la trouves. Suchdol.
+|Attila||!Ratable. Maleshov.
+|Victimised||Pschitoky.

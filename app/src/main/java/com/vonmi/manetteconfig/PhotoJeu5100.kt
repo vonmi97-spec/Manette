@@ -25,7 +25,7 @@ internal class QuetePhoto(val chapitre: Int, val fr: String, val en: String)
 internal class AnnexePhoto(val fr: String, val en: String, val trophee: String)
 internal class GuidePhoto(val quetes: List<QuetePhoto>, val actes: List<Triple<String, String, String>>, val annexes: List<AnnexePhoto>)
 /** Ce que la photo a donné. [quete] null : pas de quête principale reconnue. */
-internal class LecturePhoto(val jeu: String?, val quete: QuetePhoto?, val acte: String?, val annexes: List<AnnexePhoto>, val niveau: Int?, val temps: String?)
+internal class LecturePhoto(val jeu: String?, val quete: QuetePhoto?, val acte: String?, val annexes: List<AnnexePhoto>, val niveau: Int?, val temps: String?, val secondaires: List<Quete> = emptyList())
 
 private fun q(c: Int, vararg n: Pair<String, String>) = n.map { QuetePhoto(c, it.first, it.second) }
 
@@ -52,11 +52,13 @@ internal object PhotoJeu {
         for (x in l.sortedBy { it.y }) { val g = r.lastOrNull(); if (g != null && kotlin.math.abs(g.last().y - x.y) * 10 < maxOf(g.last().h, x.h, 1) * 6) g.add(x) else r.add(arrayListOf(x)) }
         return r.map { g -> g.sortedBy { it.x }.joinToString(" ") { it.texte } } }
     /** Où en est la partie, d'après les lignes lues (fonction pure, testée). Plusieurs quêtes principales : la plus avancée. */
-    fun lire(l: List<LigneLue>): LecturePhoto {
+    fun lire(l: List<LigneLue>, listes: Map<String, List<Quete>> = emptyMap()): LecturePhoto {
         val t = l.map { it.texte }; val deux = t.zipWithNext { a, b -> "$a $b" }; val tout = t + deux; fun vu(vararg noms: String) = tout.any { x -> noms.any { estNom(x, it) } }
         val r = rangees(l).map { n(it) }; val niveau = r.firstNotNullOfOrNull { Regex("\\bniveau (\\d{1,2})\\b").find(it)?.groupValues?.get(1)?.toIntOrNull() }; val temps = r.firstNotNullOfOrNull { Regex("temps de jeu (\\d+) ?h (\\d+)").find(it)?.let { m -> "${m.groupValues[1]} h ${m.groupValues[2]}" } }
         for ((j, g) in GUIDES) { val quete = g.quetes.lastOrNull { vu(it.fr, it.en) }; val acte = g.actes.lastOrNull { vu(it.first, it.second) }?.third; val annexes = g.annexes.filter { vu(it.fr, it.en) }
-            if (quete != null || acte != null || annexes.isNotEmpty()) return LecturePhoto(j, quete, acte, annexes, niveau, temps) }
+            if (quete != null || acte != null || annexes.isNotEmpty()) return LecturePhoto(j, quete, acte, annexes, niveau, temps, Quetes.surPhoto(listes[j].orEmpty(), t)) }
+        // 5.16 : seulement des quêtes secondaires (onglet des quêtes finies). Deux noms au moins, pour ne pas confondre avec un menu.
+        listes.mapValues { Quetes.surPhoto(it.value, t) }.maxByOrNull { it.value.size }?.takeIf { it.value.size >= 2 }?.let { return LecturePhoto(it.key, null, null, emptyList(), niveau, temps, it.value) }
         return LecturePhoto(null, null, null, emptyList(), niveau, temps)
     }
     /** Dernière lecture, montrée en haut des trophées jusqu'à la réponse. */
@@ -94,7 +96,7 @@ private fun MainActivity.lirePhotoJeu() {
             val sens = try { when (ExifInterface(f.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) { 3 -> 180; 6 -> 90; 8 -> 270; else -> 0 } } catch (_: Throwable) { 0 }
             f.delete(); val lecteur = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             lecteur.process(InputImage.fromBitmap(image, sens)).addOnSuccessListener { t ->
-                val lignes = t.textBlocks.flatMap { it.lines }.map { l -> val b = l.boundingBox; LigneLue(l.text, b?.left ?: 0, b?.centerY() ?: 0, b?.height() ?: 0) }; val r = PhotoJeu.lire(lignes)
+                val lignes = t.textBlocks.flatMap { it.lines }.map { l -> val b = l.boundingBox; LigneLue(l.text, b?.left ?: 0, b?.centerY() ?: 0, b?.height() ?: 0) }; val r = PhotoJeu.lire(lignes, Quetes.JEUX.associateWith { Quetes.de(this, it) })
                 noterJournal("Photo du jeu", "${lignes.size} lignes lues", r.quete?.let { "${r.jeu}, chapitre ${it.chapitre}" } ?: r.acte ?: "aucune quête reconnue", false)
                 PhotoJeu.message = ""; PhotoJeu.lecture = r; montrerPhoto()
             }.addOnFailureListener { direPhoto("La lecture a échoué. Réessaie avec une photo plus nette.") }.addOnCompleteListener { lecteur.close() }
@@ -108,8 +110,10 @@ internal fun MainActivity.cartePhoto(): View? {
     val v = arrayListOf<View>(title("📷 Ce que j'ai lu").apply { tag = "fixe" }); val g = JEUX_REGLAGE.firstOrNull { it.id == r.jeu }; fun fermer() { PhotoJeu.lecture = null; rebuildKeepScroll() }
     if (g != null) v.add(texte("${g.emoji} ${g.nom}", 16f, TEXT, true)); listOfNotNull(r.niveau?.let { "Niveau $it" }, r.temps?.let { "$it de jeu" }).takeIf { it.isNotEmpty() }?.let { v.add(label(it.joinToString(" · "))) }
     if (g != null && r.quete != null) { v.add(texte("Chapitre ${r.quete.chapitre} : « ${r.quete.fr} »", 19f, ACCENT, true)); v.add(body("C'est bien la quête principale où tu en es ?")); v.add(button("Oui, c'est ici") { garderPosition(g.id, tropheesDe(g.id), r.quete.chapitre - 1); fermer(); toast("C'est noté") }) }
-    else v.add(body(if (g != null && r.acte != null) "Tu es dans l'${r.acte}, mais je ne vois pas la quête. Ouvre le journal des quêtes pour que son nom soit visible." else if (g != null) "Je ne vois pas la quête principale. Ouvre le journal des quêtes pour que son nom soit visible." else "Je ne reconnais aucune quête. Pour l'instant, je sais lire Dragon Age: The Veilguard, sur la page des quêtes. Une photo de face et sans reflet aide beaucoup.").apply { maxLines = 8 })
+    else v.add(body(if (g != null && r.acte != null) "Tu es dans l'${r.acte}, mais je ne vois pas la quête. Ouvre le journal des quêtes pour que son nom soit visible." else if (g != null) if (r.secondaires.isNotEmpty()) "Pas de quête principale sur cette photo." else "Je ne vois pas la quête principale. Ouvre le journal des quêtes pour que son nom soit visible." else "Je ne reconnais aucune quête. Je situe l'histoire dans Dragon Age: The Veilguard, et je reconnais les quêtes secondaires dont j'ai le nom français. Une photo de face et sans reflet aide beaucoup.").apply { maxLines = 8 })
     if (g != null) for (a in r.annexes) tropheesDe(g.id).firstOrNull { CorrespondanceJeu.normaliser(it.nomEn.ifEmpty { it.nom }) == CorrespondanceJeu.normaliser(a.trophee) }?.let { t -> v.add(label("Quête en cours : « ${a.fr} »")); if (t.acquis) v.add(body("Tu as déjà son trophée.")) else v.add(button("🗺️ Voir l'itinéraire du trophée") { ouvrirTrophee(t) }) }
-    if (g != null) v.add(button("Non, je suis ailleurs") { PhotoJeu.lecture = null; choisirPosition(g) }); v.add(button("Une autre photo") { choisirPhotoJeu() }); v.add(button("Fermer") { fermer() })
+    if (g != null && r.secondaires.isNotEmpty()) { val s = r.secondaires; val f = quetesFaites(g.id); v.add(label("${s.size} quête${if (s.size > 1) "s" else ""} secondaire${if (s.size > 1) "s" else ""} sur la photo")); v.add(texte(s.joinToString("\n") { (if (it.cle in f) "☑  " else "☐  ") + it.nom }, 15f, TEXT))
+        if (s.any { it.cle !in f }) v.add(button("Elles sont finies : les cocher") { cocherQuetes(g.id, s, true); toast("Cochées"); rebuildKeepScroll() }); v.add(button("📜 Toutes les quêtes") { fermer(); ouvrirQuetes(g.id) }) }
+    if (g != null && r.quete != null) v.add(button("Non, je suis ailleurs") { PhotoJeu.lecture = null; choisirPosition(g) }); v.add(button("Une autre photo") { choisirPhotoJeu() }); v.add(button("Fermer") { fermer() })
     return card(*v.toTypedArray())
 }
