@@ -33,7 +33,7 @@ internal class Guetteur {
     companion object {
         const val GAUCHE = "À gauche"; const val DROITE = "À droite"; const val DEUX = "Des deux côtés"; const val LIBRE = "Libre"
         /** Oreille où parler : −1 gauche, 1 droite, 0 les deux. */
-        fun oreille(p: String): Float = when { p.endsWith("gauche") -> -1f; p.endsWith("droite") -> 1f; else -> 0f }
+        fun oreille(p: String): Float = when { p.endsWith("gauche", ignoreCase = true) -> -1f; p.endsWith("droite", ignoreCase = true) -> 1f; else -> 0f }
         /** Place d'une voiture vue de la mienne (fonction pure, testée). */
         fun place(dx: Float, dz: Float, avantX: Float, avantZ: Float, droiteX: Float, droiteZ: Float): Pair<Float, Float> = dx * avantX + dz * avantZ to dx * droiteX + dz * droiteZ
     }

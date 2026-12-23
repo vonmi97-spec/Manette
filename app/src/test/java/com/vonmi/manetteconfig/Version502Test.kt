@@ -1573,3 +1573,28 @@ class Version460Test {
         assertTrue(Lisible.alerteDite(1 to 1, "nba2k26").contains("tires toujours à droite")); assertEquals("Ce que l'adversaire sait", TITRES[ONGLET_LISIBLE])
     }
 }
+
+class Version470Test {
+    @Test
+    fun leDePencheVersLeCoteOublieSansEnFaireTrop() {
+        assertEquals(0.5f, De.partGauche(2, 9), 0f); assertEquals(0.75f, De.partGauche(5, 95), 0f); assertEquals(0.25f, De.partGauche(95, 5), 0f); assertEquals(0.6f, De.partGauche(40, 60), 1e-4f)
+        val d = De(java.util.Random(5)); val n = IntArray(3); var t = 0L; val quand = ArrayList<Long>()
+        while (n.sum() < 1500) { t += 50; d.voir(t, false, 0.9f, 0f, 38, 117)?.let { n[it]++; quand.add(t) } }
+        val part = n[0] * 100 / (n[0] + n[1]); assertTrue("$part", part in 70..80); assertTrue("${n[2]}", n[2] in 240..360)
+        val e = quand.zipWithNext { a, b -> b - a }; assertTrue("${e.min()} ${e.max()}", e.min() >= 14_000L && e.max() <= 26_100L && e.max() - e.min() > 8_000L)
+    }
+
+    @Test
+    fun leDeSeTaitQuandIlGenerait() {
+        fun compte(f: (De, Long) -> Int?): Int { val d = De(java.util.Random(1)); var n = 0; var t = 0L; repeat(6000) { t += 20; if (f(d, t) != null) n++ }; return n }
+        assertTrue(compte { d, t -> d.voir(t, false, 0.9f, 0f, 0, 0) } in 4..9); assertEquals("défense", 0, compte { d, t -> d.voir(t, true, 0.9f, 0f, 0, 0) }); assertEquals("menu", 0, compte { d, t -> d.voir(t, false, 0f, 0f, 0, 0) }); assertEquals("en plein geste", 0, compte { d, t -> d.voir(t, false, 0.9f, 0.8f, 0, 0) })
+    }
+
+    @Test
+    fun onSaitSiLaConsigneEstSuivie() {
+        val d = De(java.util.Random(2)); var t = 0L; fun attendre(): Int { while (true) { t += 50; d.voir(t, false, 0.9f, 0f, 0, 0)?.let { return it } } }
+        var n = 0; repeat(30) { val c = attendre(); if (c == 2) { d.geste(0, 1, t + 500); assertEquals(2, d.consigne); d.geste(1, -1, t + 900) } else d.geste(2, c, t + 900); n++; assertEquals(n, d.suivies); assertEquals(-1, d.consigne) }
+        var c = attendre(); while (c == 2) c = attendre(); d.geste(0, 1 - c, t + 500); assertEquals("mauvais côté", n, d.suivies); d.geste(0, c, t + 900); assertEquals("trop tard : le premier geste décide", n, d.suivies)
+        assertEquals("Tire", De.dit(2, "nba2k26")); assertEquals("Passe", De.dit(2, "fc24")); assertEquals(-1f, Guetteur.oreille("Gauche"), 0f)
+    }
+}

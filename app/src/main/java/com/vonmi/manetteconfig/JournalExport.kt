@@ -73,7 +73,7 @@ internal fun MainActivity.texteExportJournal(): String {
         .append('\n')
     sb.append(texteCorrection()).append('\n').append(texteTirPrioritaire()).append('\n').append(texteGachettes572()).append('\n')
     getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).getString("bilanF1", null)?.let { sb.append("\n--- F1, données du jeu ---\n").append(it).append("\nGlissement maximal vu : avant ${EcouteF1.etude.glisseAvant}, arrière ${EcouteF1.etude.glisseArriere}\n") }   // 4.3
-    if (SuiviLisible.jeu.isNotEmpty()) sb.append("\n--- Ce que l'adversaire sait ---\n").append(SuiviLisible.l.habitudes(SuiviLisible.jeu).joinToString("\n") { it.first }).append('\n')   // 4.6
+    if (SuiviLisible.jeu.isNotEmpty()) sb.append("\n--- Ce que l'adversaire sait ---\n").append(SuiviLisible.l.habitudes(SuiviLisible.jeu).joinToString("\n") { it.first }).append("\nDé : ${SuiviDe.de.dites} consignes, ${SuiviDe.de.suivies} suivies\n")   // 4.6, 4.7
     sb.append("\n--- Coach de tir ---\n").append(texteCoach()).append('\n')
     sb.append("\n--- Évolution du pack ---\n").append(texteEvolution()).append('\n').append(texteMatchs()).append('\n')   // 3.547
     sb.append("\n--- Bilan de session (propositions : rien n'est appliqué) ---\n").append(texteBilans()).append('\n')   // 3.539

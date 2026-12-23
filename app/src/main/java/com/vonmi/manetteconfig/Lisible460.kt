@@ -15,6 +15,8 @@ internal class Lisible {
     /** Ce qui suit un geste rapide : départ, geste tenu, autre geste rapide. */
     val suites = IntArray(3)
     private val recents = Array(3) { ArrayDeque<Int>() }; private var alerteA = Long.MIN_VALUE / 2
+    /** Prévenu de chaque geste reconnu : type, côté (−1 sans côté), heure. */
+    var surGeste: ((Int, Int, Long) -> Unit)? = null
     private var debut = 0L; private var haut = 0L; private var bas = 0L; private var mx = 0f; private var my = 0f; private var ma = 0f; private var capAvant: Double? = null
     private var cap = 0.0; private var capA = Long.MIN_VALUE / 2; private var attente = 0L; private var capGeste: Double? = null; private var dernierGeste = false; private var dernierT = 0L
 
@@ -30,7 +32,7 @@ internal class Lisible {
             if (haut != 0L && a < 0.85f && bas == 0L) bas = t
             if (a < 0.25f) { val tenu = haut != 0L && (if (bas != 0L) bas else t) - haut >= 230L; debut = 0L
                 if (dernierGeste) suites[if (tenu) 1 else 2]++
-                if (Math.abs(mx) > Math.abs(my)) alerte = compter(if (tenu) 1 else 0, if (mx < 0f) 0 else 1, t)
+                if (Math.abs(mx) > Math.abs(my)) alerte = compter(if (tenu) 1 else 0, if (mx < 0f) 0 else 1, t) else surGeste?.invoke(if (tenu) 1 else 0, -1, t)
                 dernierGeste = !tenu; attente = if (tenu) 0L else t; capGeste = capAvant }
         }
         if (attente != 0L && t - attente > 1200L) { attente = 0L }
@@ -42,7 +44,7 @@ internal class Lisible {
         return alerte
     }
     private fun compter(type: Int, cote: Int, t: Long): Pair<Int, Int>? {
-        cotes[type][cote]++; val r = recents[type]; r.addLast(cote); if (r.size > 10) r.removeFirst()
+        surGeste?.invoke(type, cote, t); cotes[type][cote]++; val r = recents[type]; r.addLast(cote); if (r.size > 10) r.removeFirst()
         if (r.size < 10 || r.count { it == cote } < 9 || t - alerteA < 180_000L) return null
         alerteA = t; r.clear(); return type to cote
     }
@@ -76,9 +78,11 @@ internal fun MainActivity.suiviLisible(lx: Float, ly: Float, rx: Float, ry: Floa
     if (t - s.regardeA > 2000L) { s.regardeA = t; val j = jeuAnticipation().substringBefore("."); s.actif = j in s.JEUX
         if (s.actif && j != s.jeu) { if (s.jeu.isNotEmpty()) p.edit().putString("lisible_${s.jeu}", s.l.texte()).apply(); s.jeu = j; s.l = Lisible().also { it.charger(p.getString("lisible_$j", null)) } } }
     if (!s.actif || bancActif) return
+    if (s.l.surGeste == null) s.l.surGeste = SuiviDe.de::geste   // 4.7
     val a = s.l.voir(t, lx, ly, rx, ry)
+    suiviDe(t, hypot(lx, ly), hypot(rx, ry))
     if (t - s.sauveA > 30_000L) { s.sauveA = t; p.edit().putString("lisible_${s.jeu}", s.l.texte()).apply() }
-    if (a != null) { val x = Lisible.alerteDite(a, s.jeu); noterJournal("Lisible", "alerte", x, false); if (p.getBoolean("voixLisible", false)) direF1(x, essai = true) }
+    if (a != null) { val x = Lisible.alerteDite(a, s.jeu); noterJournal("Lisible", "alerte", x, false); if (p.getBoolean("voixLisible", false) && !SuiviDe.actif) direF1(x, essai = true) }
 }
 
 internal fun MainActivity.buildLisible() {
@@ -90,6 +94,7 @@ internal fun MainActivity.buildLisible() {
     v.add(body(l.conseil(g.id) ?: "Pas d'habitude assez forte pour te trahir, pour l'instant."))
     v.add(body("Gauche et droite sont ceux du stick. L'appli voit ton pouce, pas le jeu : elle ne sait pas si l'action a réussi."))
     content.addView(card(*v.toTypedArray()))
+    content.addView(carteDe(g, l))   // 4.7
     content.addView(card(title("Pendant le match"), switchRow("Me prévenir à voix haute quand je deviens lisible", p.getBoolean("voixLisible", false)) { c -> p.edit().putBoolean("voixLisible", c).apply() },
         body("Quand 9 gestes sur 10 vont du même côté. Au plus une fois toutes les 3 minutes."), button("Essayer la voix") { direF1(Lisible.alerteDite(2 to 1, g.id), essai = true) },
         button("Repartir de zéro") { p.edit().remove("lisible_${g.id}").apply(); SuiviLisible.jeu = ""; SuiviLisible.regardeA = 0L; SuiviLisible.l = Lisible(); rebuildKeepScroll() }))

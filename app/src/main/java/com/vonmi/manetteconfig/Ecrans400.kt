@@ -133,7 +133,7 @@ private fun MainActivity.ligne(icone: String, nom: String, resume: String, actio
 
 /** Labo : les essais les plus fous, chacun dans son écran. */
 internal fun MainActivity.buildLabo() {
-    content.addView(ligne("🔮", "Ce que l'adversaire sait de toi", "NBA et FC 24 : tes habitudes, et une voix qui prévient") { showTab(ONGLET_LISIBLE) })
+    content.addView(ligne("🔮", "Ce que l'adversaire sait de toi", "NBA et FC 24 : tes habitudes, et le dé dans l'oreille") { showTab(ONGLET_LISIBLE) })
     content.addView(ligne("🏎️", "F1 : ingénieur, guetteur, tableau de bord", "Le jeu vous parle : voix, voitures autour, temps perdu") { showTab(ONGLET_TELEMETRIE) })
     content.addView(ligne("🏀", "Arbitre des tirs (essai)", "NBA 2K26 : tes tirs verts et la durée de ton geste") { showTab(ONGLET_ARBITRE) })
     content.addView(ligne("🧠", "Il regarde le jeu (essai)", "Aventure : reconnaît à pied, en voiture, à cheval") { showTab(ONGLET_REGARD) })
