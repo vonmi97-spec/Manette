@@ -2151,3 +2151,12 @@ class Notifications5180Test {
         assertTrue(SuiviDirect.quetes(l, setOf("two"), 0)!!.texte.contains("Par exemple : Une, Trois")); assertNull(SuiviDirect.quetes(l, setOf("one", "two"), 11))
     }
 }
+
+/** 5.19 : la couleur du jeu. */
+class CouleursJeux5190Test {
+    @Test
+    fun chaqueJeuASaCouleurLisible() {
+        assertEquals(JEUX_REGLAGE.map { it.id }.toSet(), COULEURS_JEUX.keys); assertEquals("toutes différentes", COULEURS_JEUX.size, COULEURS_JEUX.values.toSet().size)
+        for ((j, c) in COULEURS_JEUX) { val a = luminance(c); val b = luminance(texteSur(c)); val r = (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05); assertTrue("$j : $r", r >= 4.5) }
+    }
+}
