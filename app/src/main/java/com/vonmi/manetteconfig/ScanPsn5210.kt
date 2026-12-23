@@ -80,7 +80,7 @@ private fun MainActivity.appliquerScan(lues: List<Pair<String, LecturePhoto>>): 
     return r }
 
 /** Tout vérifier : trophées de tous les jeux, puis séries, puis captures. */
-private fun MainActivity.toutScanner() { if (System.currentTimeMillis() - scP().getLong("lu", 0L) > 300_000L) lireTrophees(); for (j in Quetes.JEUX) completerQuetes(j); scannerCaptures(true) }
+private fun MainActivity.toutScanner() { if (System.currentTimeMillis() - scP().getLong("lu", 0L) > 300_000L) lireTrophees(); for (j in Quetes.JEUX) cocherSeul(j); scannerCaptures(true) }
 /** À l'ouverture de l'appli : au plus toutes les 10 minutes. */
 internal fun MainActivity.scanAuDemarrage() { main.postDelayed({ try { if (System.currentTimeMillis() - ScanPsn.vuA > 600_000L) scannerCaptures(false) } catch (_: Throwable) { } }, 9000L) }
 

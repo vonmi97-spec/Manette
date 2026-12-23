@@ -2201,3 +2201,12 @@ class ScanPsn5210Test {
         val m = mapOf("got" to Quetes.lire("# A\nPaniers vides|Empty Baskets||")); fun l(vararg s: String): List<LigneLue> { return s.map { LigneLue(it) } }; assertNull(PhotoJeu.lire(l("Paniers vides"), m).jeu); assertEquals(1, PhotoJeu.lire(l("Paniers vides"), m, "got").secondaires.size); assertEquals(1, PhotoJeu.lire(l("Terminées", "Paniers vides"), m, "got").finies.size); assertNull("pas de quête d'un autre jeu", PhotoJeu.lire(l("Les conseils du Loup"), m, "got").quete)
     }
 }
+
+/** 5.22 : le chapitre vient des trophées, et les quêtes d'avant se cochent seules. */
+class CocherSeul5220Test {
+    @Test
+    fun leChapitreVientDesTrophees() {
+        assertEquals(1, Quetes.chapitre("dav", null)); assertEquals(1, Quetes.chapitre("dav", -1)); assertEquals(11, Quetes.chapitre("dav", 9)); assertEquals(0, Quetes.chapitre("got", 9))
+        val l = Quetes.lire("# A\nUn|One|4|\nDeux|Two|10|!vite\nTrois|Three|11|\nQuatre|Four|8|\nCinq|Five|8|"); assertEquals(listOf("Un", "Quatre"), Quetes.supposees(l, emptySet(), setOf(l[4].cle), emptySet(), Quetes.chapitre("dav", 9), "").map { it.fr }); assertTrue(Quetes.supposees(l, emptySet(), emptySet(), emptySet(), Quetes.chapitre("got", 9), "").isEmpty())
+    }
+}
