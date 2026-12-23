@@ -11,8 +11,8 @@ android {
         applicationId = "com.vonmi.manetteconfig"
         minSdk = 26
         targetSdk = 34
-        versionCode = 906
-        versionName = "5.24"
+        versionCode = 907
+        versionName = "5.25"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // 5.10 : lecture du texte des photos
     }
 

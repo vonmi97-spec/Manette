@@ -2029,7 +2029,7 @@ class Confidentialite5120Test {
 
     @Test
     fun internetNeSertQuASony() {
-        val vus = racine().resolve("java").walkTopDown().filter { it.extension == "kt" && it.name != "MatchDeguise5230.kt" }.flatMap { f -> Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f.readText()).map { it.groupValues[1] } }.toSet()
+        val vus = racine().resolve("java").walkTopDown().filter { it.extension == "kt" && it.name !in listOf("MatchDeguise5230.kt", "Sos5250.kt") }.flatMap { f -> Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f.readText()).map { it.groupValues[1] } }.toSet()
         assertTrue(vus.isNotEmpty()); for (h in vus) assertTrue(h, h.endsWith("playstation.com") || h.endsWith("sony.com")); assertTrue(racine().resolve("AndroidManifest.xml").readText().let { "TransportBackendDiscovery" in it && "tools:node=\"remove\"" in it })
     }
 
@@ -2243,5 +2243,23 @@ class CarteCoffres5240Test {
         val f = java.io.File("src/main/java/com/vonmi/manetteconfig/MatchDeguise5230.kt").readText(); assertFalse("openConnection" in f || "URL(" in f || "WebView" in f); assertEquals(setOf("gamesolce.fr", "www.gamerguides.com"), Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f).map { it.groupValues[1] }.toSet())
         val l = Coffres.lire(java.io.File("src/main/assets/coffres/dav.txt").readText()); assertEquals(l.map { it.region }.toSet(), Coffres.CARTES.keys); assertTrue(Coffres.CARTES.values.all { it.startsWith("https://") }); assertTrue(REGLES_CONFIDENTIALITE[0].second.contains("navigateur"))
         for ((r, x) in l.filter { it.region in listOf("Les Docks", "Trévise", "Forêt d'Arlathann") }.groupBy { it.region }) { assertTrue(r, x.all { it.numero.isNotEmpty() }); assertEquals(r, x.size, x.map { it.numero }.toSet().size) }; assertTrue(Coffres.ligne(l.first { it.lieu == "Anvallenim" }).endsWith("Coffre 16 sur la carte."))
+    }
+}
+
+/** 5.25 : le bouton SOS. */
+class Sos5250Test {
+    private val l = Quetes.lire("# Trévise\nL'heure du sang|A Time to Kill|8|Compte pour un trophée.\nUn lent poison|A Slow Poison|4|\nBain de sang|Bloodbath|9|!Avant la suite.")
+    private fun lu(vararg s: String): LecturePhoto { return PhotoJeu.lire(s.map { LigneLue(it) }, mapOf("dav" to l), "dav") }
+
+    @Test
+    fun laQueteAideeEstCelleQuiEstSuivie() {
+        assertEquals("L'heure du sang", Sos.quelle(lu("L'heure du sang", "Parle au contact"))!!.first); assertNull("une belle photo", Sos.quelle(lu("Lucanis"))); assertNull("quêtes finies", Sos.quelle(lu("Terminées", "L'heure du sang")))
+        assertEquals("L'éclipse", Sos.quelle(lu("L'éclipse"))!!.first)
+    }
+
+    @Test
+    fun leMessage() {
+        val a = Sos.aide("dav", "Dragon Age", lu("L'heure du sang")) { n -> "Trophée : $n" }!!; assertTrue(a.titre.contains("L'heure du sang")); assertTrue(a.texte, a.texte.contains("Trévise") && a.texte.contains("The Talons of Vengeance")); assertEquals(2, a.liens.size); assertTrue(a.liens.all { it.second.startsWith("https://www.google.com/search?q=Dragon+Age+L%27heure") })
+        assertTrue(Sos.aide("dav", "Dragon Age", lu("Bain de sang")) { null }!!.texte.contains("⚠️ Avant la suite")); val f = java.io.File("src/main/java/com/vonmi/manetteconfig/Sos5250.kt").readText(); assertFalse("openConnection" in f || "WebView" in f); assertEquals(setOf("www.google.com"), Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f).map { it.groupValues[1] }.toSet()); assertTrue(REGLES_CONFIDENTIALITE[0].second.contains("Google"))
     }
 }

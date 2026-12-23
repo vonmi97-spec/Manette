@@ -50,7 +50,7 @@ internal fun MainActivity.scannerCaptures(demande: Boolean) {
     x.enCours = true; x.vuA = System.currentTimeMillis(); if (demande) { x.message = "Je regarde tes captures…"; redessinerScan() }
     val listes = Quetes.JEUX.associateWith { Quetes.de(this, it) }; val vues = scP().getStringSet("capVues", null).orEmpty(); val avecVideos = wifi()
     Thread {
-        val passe = HashMap<String, String>(); val nouvelles = ArrayList<CapturePsn>(); val lues = ArrayList<Pair<String, LecturePhoto>>(); val finies = LinkedHashSet<String>(); var erreur: String? = null; var videosSautees = 0; val f = File(cacheDir, "photo_jeu_capture")
+        val passe = HashMap<String, String>(); val nouvelles = ArrayList<CapturePsn>(); val lues = ArrayList<Pair<String, LecturePhoto>>(); val sos = ArrayList<Triple<String, LecturePhoto, Long>>(); val finies = LinkedHashSet<String>(); var erreur: String? = null; var videosSautees = 0; val f = File(cacheDir, "photo_jeu_capture")
         try {
             var suite: String? = null; var page = 0
             do { val l = lireCompte(j) { acces -> val c = URL(x.urlCaptures(suite)).openConnection() as HttpURLConnection; try { c.connectTimeout = 10000; c.readTimeout = 15000; c.setRequestProperty("Authorization", "Bearer $acces"); c.setRequestProperty("Accept", "application/json"); val code = c.responseCode; val t = (if (code >= 400) c.errorStream else c.inputStream)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
@@ -60,11 +60,11 @@ internal fun MainActivity.scannerCaptures(demande: Boolean) {
                 try { for ((i, c) in nouvelles.distinctBy { it.id }.sortedBy { it.date }.withIndex()) {
                     if (c.video && !avecVideos) { videosSautees++; continue }   // sans Wi-Fi, une vidéo attend le prochain passage
                     if (demande) main.post { x.message = "Capture ${i + 1} sur ${nouvelles.size}…"; redessinerScan() }
-                    if (telecharger(c.url, passe, f, if (c.video) ScanPsn.VIDEO_MAX else ScanPsn.IMAGE_MAX)) { val m = mapOf(c.jeu to listes[c.jeu].orEmpty()); lireFichierJeu(f, lecteur, { _, _ -> }) { lignes -> lues.add(c.jeu to PhotoJeu.lire(lignes, m, c.jeu)) }; finies.add(c.id) }
+                    if (telecharger(c.url, passe, f, if (c.video) ScanPsn.VIDEO_MAX else ScanPsn.IMAGE_MAX)) { val m = mapOf(c.jeu to listes[c.jeu].orEmpty()); lireFichierJeu(f, lecteur, { _, _ -> }) { lignes -> val lu = PhotoJeu.lire(lignes, m, c.jeu); lues.add(c.jeu to lu); if (!c.video) sos.add(Triple(c.jeu, lu, c.date)) }; finies.add(c.id) }
                     f.delete() } } finally { lecteur.close() } }
         } catch (_: java.io.IOException) { erreur = "Pas de connexion à Sony." } catch (e: Throwable) { erreur = "Lecture impossible : ${e.message}" } finally { f.delete(); x.enCours = false }
         main.post { if (jetonsGardes() != null) { if (finies.isNotEmpty()) scP().edit().putStringSet("capVues", (vues.toList() + finies).takeLast(600).toSet()).apply()
-            val t = try { appliquerScan(lues) } catch (_: Throwable) { emptyList() }
+            val t = try { appliquerScan(lues) } catch (_: Throwable) { emptyList() }; try { repondreSos(sos) } catch (_: Throwable) { }   // 5.25
             x.message = if (erreur != null) "❌ $erreur" else "✅ ${if (finies.isEmpty()) "Aucune nouvelle capture" else "${finies.size} capture${if (finies.size > 1) "s lues" else " lue"}"}${if (t.isEmpty()) "." else " : " + t.joinToString(" ")}" + if (videosSautees > 0) " $videosSautees vidéo${if (videosSautees > 1) "s" else ""} en attente du Wi-Fi." else ""
             if (demande || finies.isNotEmpty() || erreur != null) noterJournal("Scan", if (demande) "demandé" else "automatique", x.message.take(200), false); if (demande || t.isNotEmpty()) redessinerScan() } }
     }.start()
