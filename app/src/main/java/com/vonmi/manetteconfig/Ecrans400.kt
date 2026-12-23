@@ -96,6 +96,7 @@ internal fun MainActivity.buildCourbes() {
     val l = SurMesure.cibles(g.id)
     content.addView(card(title("${g.emoji} ${g.nom}"), body(if (l.isEmpty()) "Dans ce jeu, avec tes options actuelles, aucune courbe ne se règle sur mesure."
         else "L'appli regarde où ton pouce se pose quand tu doses, puis te propose une courbe plus calme à cet endroit. Rien ne change sans ton accord, et jamais pendant une partie. Les tirs, les gestes et l'arrêt net ne sont pas concernés.")))
+    carteOrVivant(g)?.let { content.addView(it) }   // 4.9
     carteBoutonsRapides(g)?.let { content.addView(it) }   // 4.1
     for (c in l) content.addView(carteSurMesure(c))
 }

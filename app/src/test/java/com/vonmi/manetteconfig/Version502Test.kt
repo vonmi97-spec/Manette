@@ -1621,3 +1621,23 @@ class Version480Test {
         try { DepartOr.lire { 0 }; assertEquals(DepartOr.ETEINT, DepartOr.mode("nba2k26")); DoubleLarge.lire { false }; DepartOr.lire { 1 }; assertEquals("sans courbe large, pas d'or", DepartOr.ETEINT, DepartOr.mode("fc24")) } finally { DoubleLarge.lire { true }; DepartOr.lire { 1 } }
     }
 }
+
+class Version490Test {
+    /** Joueur simulé : [n] départs de durée moyenne [ms] (0 à 100 %), certains bien plus rapides. */
+    private fun joueur(n: Int, ms: Int, graine: Long = 4): Partie { val h = java.util.Random(graine); val t = ArrayList<Long>(); val a = ArrayList<Float>(); var x = 0L; fun p(v: Float) { x += 8; t.add(x); a.add(v) }
+        repeat(n) { val d = ms * (0.55 + 0.7 * h.nextFloat()); repeat(20) { p(0.02f) }; var k = 0; while (k * 8 < d) { p((k * 8 / d).toFloat().coerceAtMost(1f)); k++ }; repeat(40) { p(1f) } }; return Partie(t.toLongArray(), a.toFloatArray(), a.toFloatArray()) }
+
+    @Test
+    fun unRecordNEstAnnonceQueSIlEstVrai() {
+        val or = pointsPlaces(listOf(Curve.DEPART_OR_NBA), 0); val large = pointsPlaces(listOf(Curve.LARGE), 0); val p = joueur(200, 200)
+        val r = OrVivant.chercher(p, large); assertTrue("${r.departs} ${r.avant} ${r.apres}", r.record && r.departs in 180..200); assertEquals(r.points, CurvePoints.clean(r.points!!)); for (x in 0..100 step 5) assertTrue("$x", interpoler(r.points!!, x) >= interpoler(large, x) - 2f)
+        val encore = OrVivant.chercher(joueur(200, 200, 9), r.points!!); assertFalse("même niveau, pas de record : ${encore.avant} ${encore.apres}", encore.record)
+        val peu = OrVivant.chercher(joueur(30, 200), large); assertFalse(peu.record); assertEquals(30, peu.departs); assertEquals("trop lents pour être des départs", 0, OrVivant.departs(joueur(50, 900)).size); assertTrue(or.size == 11)
+    }
+
+    @Test
+    fun lesPointsRecusSontVerifies() {
+        val s = pointsPlaces(listOf(Curve.DEPART_OR_NBA), 0).joinToString(",") { "${it.first}:${it.second}" }; assertNotNull(OrVivant.valides(s)); for (f in listOf(null, "", "0:0,100:100", s.replace("0:0", "0:9"), s + ",5:5")) assertNull(OrVivant.valides(f))
+        assertEquals(s, choixPartageable("orVivant_nba2k26", s, "nba2k26")); assertNull(choixPartageable("orVivant_got", s, "got")); assertNull(choixPartageable("orVivant_nba2k26", "x", "nba2k26"))
+    }
+}

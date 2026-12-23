@@ -143,7 +143,8 @@ internal fun MainActivity.pointsAcceptes(jeuId: String?, reglageId: String?): Li
 }
 /** Points à envoyer à la place de ceux de l'appli : courbe acceptée, puis plus vive ou plus douce (4.1) ; null si rien n'a été choisi. */
 internal fun MainActivity.pointsSurMesure(jeuId: String?, reglageId: String?): List<Pair<Int, Int>>? {
-    if (jeuId != null && reglageId == "tq_large" && DepartOr.mode(jeuId) == DepartOr.TOUJOURS) return pointsPlaces(listOf(DepartOr.courbe(jeuId)), 0)   // 4.8
+    if (jeuId != null && reglageId == "tq_large" && DepartOr.mode(jeuId) == DepartOr.TOUJOURS) return pointsOr(jeuId)   // 4.8
+    if (jeuId in DepartOr.JEUX && reglageId == "tq_or") return pointsOr(jeuId!!)   // 4.9
     val base = pointsAcceptes(jeuId, reglageId)
     if (jeuId == null || reglageId == null) return null
     val c = BoutonsRapides.toutes(jeuId).firstOrNull { it.cle == "$jeuId:$reglageId" } ?: return base

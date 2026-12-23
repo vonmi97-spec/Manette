@@ -143,3 +143,4 @@ internal fun lirePartie(b: ByteArray): Partie {
         if (b[i].toInt() == 0) { if (i + 9 > b.size) break; t.add(x); g.add(kotlin.math.hypot(b[i + 3] / 127f, b[i + 4] / 127f)); d.add(kotlin.math.hypot(b[i + 5] / 127f, b[i + 6] / 127f)); i += 9 } else i += 4 + (b[i + 3].toInt() and 0xFF) }
     return Partie(t.toLongArray(), g.toFloatArray(), d.toFloatArray())
 }
+internal fun tailleEnregistrement(): Int = rejeu.size()   // 4.9

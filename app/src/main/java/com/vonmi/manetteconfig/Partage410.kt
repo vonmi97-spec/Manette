@@ -24,6 +24,7 @@ internal fun choixPartageable(k: String, v: Any?, jeu: String): Any? {
             } }
         k.startsWith("vif_") -> (v as? Int)?.takeIf { it in -BoutonsRapides.MAX..BoutonsRapides.MAX && k.substringAfter(":") in listOf("0", "1") }
         k.startsWith("vifStick_") -> (v as? Int)?.takeIf { it in 0..1 }
+        k.startsWith("orVivant_") -> (v as? String)?.takeIf { jeu in DepartOr.JEUX && OrVivant.valides(it) != null }
         k.startsWith("departOr_") -> (v as? Int)?.takeIf { it in 0..2 }
         k.startsWith("zoneJeu_") -> (v as? Int)?.takeIf { it in 0..100 }
         else -> v as? Boolean
