@@ -1822,6 +1822,12 @@ class Trophees540Test {
     }
 
     @Test
+    fun leCollageDitCeQuiNeVaPas() {
+        val j = "a1B2".repeat(16); assertEquals(j, PsnPresence.npsso("{\"npsso\":\"$j\"}")); assertEquals(j, PsnPresence.npsso(" $j\n"))
+        for ((s, m) in listOf("" to "Rien", "{\"error\":\"invalid_grant\"}" to "pas connecté", "https://ca.account.sony.com/api/v1/ssocookie" to "adresse", "{\"npsso\":\"a1B2" to "manque", "bonjour toi" to "11 caractères")) { assertNull(s, PsnPresence.npsso(s)); assertTrue(s, m in PsnPresence.pourquoiPas(s)) }
+    }
+
+    @Test
     fun lePlanVaDuPlusFacileAuPlatine() {
         val l = listOf(tr(0, "platinum", taux = 1f), tr(1, taux = 60f), tr(2, taux = 0.5f), tr(3, taux = 90f, d = "Win a game in Play Now Online."), tr(4, taux = 95f, base = false), tr(5, taux = 99f, acquis = true), tr(6, taux = 30f, d = "Collect all 50 feathers"))
         assertEquals(listOf(1, 6, 2, 4, 3, 0), Trophees.plan("nba2k26", l, false).map { it.id }); assertEquals(listOf(2, 6, 1, 4, 3, 0), Trophees.plan("nba2k26", l, true).map { it.id })

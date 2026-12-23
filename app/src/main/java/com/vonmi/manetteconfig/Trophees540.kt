@@ -113,14 +113,16 @@ internal fun MainActivity.lireTrophees() {
             fun get(u: String, langue: String): String { val r = lireCompte(j) { PsnPresence.lire(u, it, langue) }; val p = r.reponse ?: throw IllegalStateException(r.erreur ?: "lecture impossible"); if (p.code !in 200..299) throw IllegalStateException("Sony a répondu ${p.code}"); return p.corps }
             val titres = ArrayList<TitrePsn>(); var d = 0; var tours = 0
             do { val (l, suite) = x.titres(get(x.urlTitres(d), "fr-FR")) ?: throw IllegalStateException("réponse illisible"); titres.addAll(l); d = suite; tours++ } while (d > 0 && tours < 20)
+            bilan.add("${titres.size} jeux sur ton compte, ${JEUX_REGLAGE.count { x.choisir(it.id, titres) != null }} connus de l'appli.")
             for (g in JEUX_REGLAGE) { val t = x.choisir(g.id, titres) ?: continue
+                Thread.sleep(400)
                 val l = try { x.reunir(get(x.urlListe(t), "fr-FR"), get(x.urlListe(t), "en-US"), get(x.urlGagnes(t), "fr-FR")) } catch (e: IllegalStateException) { null }
                 if (l == null) { bilan.add("${g.nom} : illisible"); continue }
                 val avant = lus(g.id)?.filter { it.acquis }?.map { it.id }?.toSet(); val neufs = if (avant == null) emptyList() else l.filter { it.acquis && it.id !in avant }
                 troP().edit().putString("l_${g.id}", JSONArray(l.map { it.json() }).toString()).apply(); if (neufs.isNotEmpty()) bilan.add("${g.nom} : ${neufs.joinToString(", ") { it.nom }} 🎉") }
             troP().edit().putLong("lu", System.currentTimeMillis()).apply()
         } catch (e: java.io.IOException) { erreur = "Pas de connexion à Sony. Réessaie plus tard." } catch (e: Throwable) { erreur = "Lecture impossible : ${e.message}" }
-        x.enCours = false; x.message = erreur ?: if (bilan.isEmpty()) "Lecture finie." else "Lecture finie.\n" + bilan.joinToString("\n")
+        x.enCours = false; x.message = erreur?.let { "❌ $it" } ?: ("✅ Lecture finie. " + bilan.joinToString("\n"))
         main.post { noterJournal("Trophées", "lecture", x.message.take(200), false); if (currentTab == ONGLET_TROPHEES) rebuildKeepScroll() } }.start()
 }
 
@@ -144,8 +146,9 @@ internal fun MainActivity.buildTrophees() {
     val v = arrayListOf<View>(title("🏆 ${g.nom}"))
     if (lu != null) { val b = l.filter { it.base }; v.add(texte("${l.count { it.acquis }} sur ${l.size}", 26f, ACCENT, true)); if (b.size < l.size) v.add(body("Pour le platine, seul le jeu de base compte : ${b.count { it.acquis }} sur ${b.size}.")) }
     v.add(body(guide.resume + (guide.heures?.let { " Platine : $it en tout, d'après des guides." } ?: "")))
-    if (!relie) { v.add(body("Compte PlayStation non relié : je ne montre que les trophées à surveiller, que tu coches toi-même. Relié, j'ai la liste complète, en français, avec la rareté.")); v.add(button("Relier mon compte") { relierDepuisTrophees() }) }
-    else { if (lu == null && troP().contains("lu")) v.add(body("Ce jeu n'est pas dans ta liste PlayStation. Il y apparaît après ton premier lancement.")); v.add(button(if (x.enCours) "Lecture en cours…" else if (lu == null) "Lire mes trophées" else "Relire mes trophées") { lireTrophees() }) }
+    if (!relie) { v.add(body("Compte PlayStation non relié : je ne montre que les trophées à surveiller, que tu coches toi-même. Relié, j'ai la liste complète, en français, avec la rareté.")); if (PsnPresence.etatLien.isNotEmpty()) v.add(texte(PsnPresence.etatLien, 15f, ACCENT, true)); v.addAll(vuesLiaison()) }
+    else { if (SondeJeu.expire) { v.add(texte("L'accès au compte a expiré : relie-le de nouveau.", 15f, ACCENT, true)); v.addAll(vuesLiaison()) }
+        if (lu == null && troP().contains("lu")) v.add(body("Ce jeu n'est pas dans ta liste PlayStation. Il y apparaît après ton premier lancement.")); v.add(button(if (x.enCours) "Lecture en cours…" else if (lu == null) "Lire mes trophées" else "Relire mes trophées") { lireTrophees() }) }
     if (x.message.isNotEmpty()) v.add(label(x.message))
     v.add(button("Un autre jeu") { dialogue().setTitle("Quel jeu ?").setItems(JEUX_REGLAGE.map { j -> "${j.emoji} ${j.nom}" + (lus(j.id)?.let { a -> " — ${a.count { it.acquis }} sur ${a.size}" } ?: "") }.toTypedArray()) { _, i -> x.jeu = JEUX_REGLAGE[i].id; showTab(ONGLET_TROPHEES) }.show() })
     content.addView(card(*v.toTypedArray()))

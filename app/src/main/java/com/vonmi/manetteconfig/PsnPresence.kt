@@ -62,6 +62,16 @@ object PsnPresence {
     fun corpsRenouvellement(renouvellement: String): String =
         "refresh_token=" + enc(renouvellement) + "&grant_type=refresh_token&token_format=jwt&scope=" + enc(PORTEE)
 
+    /** Dernière étape de la liaison, affichée sur l'écran (5.4.1). */
+    @Volatile var etatLien = ""
+    /** Pourquoi ce texte n'est pas un jeton, sans jamais le recopier (testée). */
+    fun pourquoiPas(s: String): String { val t = s.trim(); return "❌ " + when {
+        t.isEmpty() -> "Rien n'est copié. Copie d'abord le texte de la page de Sony."
+        "error" in t || "invalid" in t.lowercase() -> "La page de Sony dit que tu n'es pas connecté. Connecte-toi sur playstation.com dans ce même navigateur, puis rouvre la page."
+        "http" in t || "ssocookie" in t -> "Tu as copié l'adresse de la page. Il faut copier le texte affiché dans la page."
+        "npsso" in t -> "Il manque une partie du texte. Copie-le en entier, jusqu'à la dernière accolade."
+        else -> "Ce texte de ${t.length} caractères n'est pas le jeton : il fait 64 lettres et chiffres, sans espace." } }
+
     /** Code d'accès dans l'adresse de redirection (« …redirect/?code=v3.XXXX&cid=… »), null s'il n'y est pas. */
     fun codeRedirection(location: String?): String? {
         val q = (location ?: return null).substringAfter('?', "")
@@ -186,7 +196,7 @@ internal fun MainActivity.comptePsnCard(): View = card(
     title("🎮 Compte PlayStation"),
     body("L'appli lit le jeu lancé sur ta PS5 dans l'activité de ton compte PlayStation et applique son préréglage. Méthode non officielle, qui peut cesser de marcher. Lecture seule, rien n'est écrit dans la manette."),
     body("Pour relier : connecte-toi sur playstation.com dans le navigateur du téléphone, ouvre ca.account.sony.com/api/v1/ssocookie et copie la valeur de « npsso ». Ce jeton ouvre ton compte : ne le partage jamais. L'appli ne le garde pas."),
-    body(PsnPresence.statut(jetonsGardes(), System.currentTimeMillis())),
+    body(PsnPresence.statut(jetonsGardes(), System.currentTimeMillis()) + if (PsnPresence.etatLien.isEmpty()) "" else "\n" + PsnPresence.etatLien),
     switchRow("Appliquer tout seul le jeu détecté", detectionJeuAutoVoulue()) { c ->
         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("detectJeuAuto", c).apply()
         majMaintien(true)
@@ -211,7 +221,7 @@ private fun MainActivity.demanderNpsso() {
         .setView(champ)
         .setPositiveButton("Relier") { _, _ ->
             val n = PsnPresence.npsso(champ.text.toString())
-            if (n == null) toast("Jeton non reconnu : colle la valeur de « npsso »") else relierCompte(n)
+            if (n == null) etatLien(PsnPresence.pourquoiPas(champ.text.toString())) else relierCompte(n)
         }.setNegativeButton("Annuler", null).show()
 }
 
@@ -222,12 +232,12 @@ private fun MainActivity.message(titre: String, texte: String) {
 private fun erreurReseau(e: Exception): String = "Connexion impossible (${e.javaClass.simpleName}). Vérifie que le téléphone a internet."
 
 private fun MainActivity.relierCompte(npsso: String) {
-    toast("Connexion au compte PlayStation…")
+    etatLien("⏳ Jeton reconnu. Connexion à Sony…")
     Thread {
         val e = try { PsnPresence.echangerNpsso(npsso, System.currentTimeMillis()) } catch (ex: Exception) { PsnPresence.Echange(null, erreurReseau(ex)) }
         val j = e.jetons
-        if (j == null) message("Compte non relié", e.erreur ?: "Échec.")
-        else runOnUiThread { garderJetons(j); SondeJeu.expire = false; majMaintien(true); toast("Compte relié ✔"); rebuildKeepScroll() }
+        if (j == null) runOnUiThread { etatLien("❌ Compte non relié. " + (e.erreur ?: "Échec.")) }
+        else runOnUiThread { garderJetons(j); SondeJeu.expire = false; majMaintien(true); viderPressePapiers(); etatLien("✅ Compte relié."); if (currentTab == ONGLET_TROPHEES) lireTrophees() }
     }.start()
 }
 
@@ -267,8 +277,19 @@ internal fun MainActivity.lireCompte(depart: JetonsPsn, lire: (String) -> PsnPre
     return LecturePsn(rep, null)
 }
 
-internal fun MainActivity.relierDepuisTrophees() = dialogue().setTitle("Relier le compte PlayStation").setMessage("1. Dans le navigateur du téléphone, connecte-toi sur playstation.com.\n2. Ouvre ca.account.sony.com/api/v1/ssocookie\n3. Copie la valeur de « npsso ».\n4. Reviens ici et colle-la.\n\nCe jeton ouvre ton compte : ne le montre à personne. Méthode non officielle, qui peut cesser de marcher.")
-    .setPositiveButton("Coller le jeton") { _, _ -> demanderNpsso() }.setNegativeButton("Annuler", null).show()
+private fun MainActivity.etatLien(t: String) { PsnPresence.etatLien = t; if (currentTab == ONGLET_TROPHEES || currentTab == ONGLET_JEUX) rebuildKeepScroll() else toast(t) }
+/** Le jeton ne doit pas traîner dans le presse-papiers. */
+private fun MainActivity.viderPressePapiers() { try { val c = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager; if (android.os.Build.VERSION.SDK_INT >= 28) c.clearPrimaryClip() else c.setPrimaryClip(android.content.ClipData.newPlainText("", "")) } catch (_: Throwable) { } }
+private fun MainActivity.ouvrirPage(u: String) { try { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))) } catch (_: Throwable) { etatLien("❌ Aucun navigateur ne s'ouvre.") } }
+/** Étapes de la liaison, chacune avec son bouton ; le jeton est pris dans ce qui vient d'être copié. */
+internal fun MainActivity.vuesLiaison(): List<View> = listOf(
+    label("1. Connecte-toi à ton compte"), button("Ouvrir playstation.com") { ouvrirPage("https://www.playstation.com") },
+    label("2. Ouvre la page du jeton et copie tout son texte"), button("Ouvrir la page du jeton") { ouvrirPage("https://ca.account.sony.com/api/v1/ssocookie") },
+    label("3. Reviens ici"), button("J'ai copié le texte") {
+        val s = try { (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() } catch (_: Throwable) { null }.orEmpty()
+        val n = PsnPresence.npsso(s); if (n == null) etatLien(PsnPresence.pourquoiPas(s)) else relierCompte(n) },
+    body("Ce jeton ouvre ton compte : ne le montre à personne. L'appli l'efface de ce que tu as copié et ne le garde pas. Méthode non officielle, qui peut cesser de marcher.").apply { maxLines = 8 },
+    texte("Coller à la main", 13f, MUTED).apply { setPadding(0, dp(10), 0, dp(6)); setOnClickListener { demanderNpsso() } })
 
 private fun MainActivity.lireJeuPsn() {
     val depart = jetonsGardes()
