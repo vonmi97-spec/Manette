@@ -43,45 +43,8 @@ internal fun MainActivity.buildButtons() {
     carteIdentifier()?.let { content.addView(it) }   // 5.33
     content.addView(carteToucheL2())   // 5.32
     buildLayoutSection(scufSection)
-    content.addView(assignationsCard())
     content.addView(memesBoutonsCard())   // 3.576
     content.addView(toutRemettreCard())
-}
-
-/** Liste de toutes les assignations lues dans la manette ; touche une ligne pour la changer. */
-internal fun MainActivity.assignationsCard(): View {
-    val pr = scufProfile
-    val lue = if (remapProfile == pr) lastRemap else emptyList()
-    val sorties = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }
-    val stdCodes = sorties.map { it.second }
-    val v = mutableListOf<View>(title("🎮 Assignation des touches — profil ${pr + 1}"))
-    if (lue.isEmpty()) {
-        v.add(body("Table pas encore lue : connecte la manette puis touche « Relire »."))
-    } else {
-        v.add(body("Touche une ligne pour changer l'action de cette touche (une seule action par touche : la manette n'en accepte pas deux)."))
-        for ((code, sortie) in lue) {
-            val nom = physMap().entries.firstOrNull { it.value == code }?.let { nomSlot(it.key) } ?: inNames[code] ?: outNames[code] ?: "Touche supplémentaire ${hex2(code)}"
-            val actuel = actionTexte(code, sortie)
-            v.add(button("$nom → $actuel") {
-                if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
-                dialogue().setTitle("$nom envoie…")
-                    .setItems(sorties.map { it.first }.toTypedArray()) { _, i ->
-                        val cle = "palOrig_${pr}_$code"
-                        val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
-                        if (code !in stdCodes && !prefs.contains(cle) && sortie != null) prefs.edit().putInt(cle, sortie).apply()
-                        run {
-                            prefs.edit().remove("comboOut_${pr}_$code").apply()
-                            scuf.send(ScufProtocol.writeRemap(pr, code, sorties[i].second))
-                            scuf.send(ScufProtocol.readRemap(pr))
-                            verifierEcriture(code, sorties[i].second)
-                        }
-                    }.setNegativeButton("Annuler", null).show()
-            })
-        }
-    }
-    v.add(button("Relire") { relire() })
-    v.add(body(if (tableBrute.isEmpty()) "Aucune table reçue." else "Table brute (pour diagnostic) :\n$tableBrute"))
-    return card(*v.toTypedArray())
 }
 
 internal fun MainActivity.boutonsStandardCard(): View {

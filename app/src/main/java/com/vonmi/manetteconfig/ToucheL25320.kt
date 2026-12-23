@@ -58,7 +58,7 @@ internal fun MainActivity.toucheL2Reponse(ok: Boolean): Boolean { val x = Touche
 
 private fun MainActivity.nomTouche(code: Int): String { val id = physMap().entries.firstOrNull { it.value == code }?.key ?: return inName(code); return ScufLayout.SLOTS.values.flatten().firstOrNull { it.id == id }?.label ?: "Palette $id" }
 private fun MainActivity.choisirToucheL2(jeu: String) { val pr = scufProfile; val l = entreesBoutons(Miroir.remapLu[pr])?.filter { it.entree >= 0x11 && it.etat == 1 }
-    if (l == null) { toast("Je lis les touches : réessaie dans 3 secondes"); lireBoutonsDesProfils(); return }; if (l.isEmpty()) { toast("Donne d'abord une action à une palette, plus bas"); return }
+    if (l == null) { toast("Je lis les touches : réessaie dans 3 secondes"); lireBoutonsDesProfils(); return }; if (l.isEmpty()) { toast("Donne d'abord une action à une palette, sur le dessin"); return }
     dialogue().setTitle("Quelle palette ?").setItems(l.map { "${nomTouche(it.entree)} — fait ${outName(it.sortie!!)}" }.toTypedArray()) { _, i -> val e = l[i]; val a = BOUTONS_STANDARD.filter { it != "L2" }.mapNotNull { n -> stdCode(n)?.let { n to it } }.filter { it.second != e.sortie }
         dialogue().setTitle("Avec L2 tenue, elle fait…").setItems(a.map { it.first }.toTypedArray()) { _, j -> toucheL2Remettre(); t2P().edit().putString("toucheL2_$jeu", "${e.entree}:${a[j].second}").apply(); ToucheL2.poses = 0; ToucheL2.refus = 0; ToucheL2.temps.clear(); noterJournal("Boutons", "L2 et palette", "$jeu : ${nomTouche(e.entree)} = ${a[j].first} avec L2", false); rebuildKeepScroll() }.setNegativeButton("Annuler", null).show() }.setNegativeButton("Annuler", null).show() }
 
