@@ -82,7 +82,8 @@ internal object Trophees {
             Trophee(i, o.optString("trophyType"), o.optString("trophyName"), o.optString("trophyDetail"), x?.optString("trophyName") ?: "", x?.optString("trophyDetail") ?: "", o.optBoolean("trophyHidden"), y?.optBoolean("earned") ?: false, y?.optString("trophyEarnedRate")?.toFloatOrNull() ?: -1f, o.optString("trophyGroupId", "default") == "default", y?.optString("progress")?.toIntOrNull() ?: 0, o.optString("trophyProgressTargetValue").toIntOrNull() ?: 0) }
     }
     private fun cle(s: String) = CorrespondanceJeu.normaliser(s)
-    fun conseil(jeu: String, t: Trophee): AstuceTrophee? { val k = cle(t.nomEn.ifEmpty { t.nom }); return GUIDES_TROPHEES[jeu]?.conseils?.entries?.firstOrNull { cle(it.key) == k }?.value }
+    fun conseil(jeu: String, t: Trophee): AstuceTrophee? { return conseilsParNom[jeu]?.get(cle(t.nomEn.ifEmpty { t.nom })) }
+    private val conseilsParNom: Map<String, Map<String, AstuceTrophee>> by lazy { GUIDES_TROPHEES.mapValues { (_, g) -> g.conseils.entries.associate { cle(it.key) to it.value } } }
     private val EN_LIGNE = Regex("\\bonline\\b|\\bmyteam\\b|ultimate team|\\bvolta\\b|\\bclubs\\b|with (a |\\d )?friends?\\b|\\bmultiplayer\\b", RegexOption.IGNORE_CASE)
     private val LONG = Regex("\\b(all|every|each)\\b|\\b\\d{2,}\\b|\\b\\d{1,3},\\d{3}\\b|collect", RegexOption.IGNORE_CASE)
     /** Pourquoi il est là : P platine, L en ligne, R ratable, T technique, H histoire cachée, D long, S simple (fonction pure, testée). */
@@ -92,7 +93,7 @@ internal object Trophees {
     fun rarete(t: Float) = if (t < 0f) "" else (if (t < 5f) "Ultra rare" else if (t < 15f) "Très rare" else if (t < 50f) "Rare" else "Courant") + " (%.1f %%)".format(java.util.Locale.FRANCE, t)
     fun grade(g: String) = when (g) { "platinum" -> "🏆"; "gold" -> "🥇"; "silver" -> "🥈"; "bronze" -> "🥉"; else -> "▫️" }
     /** Ce qui reste, dans l'ordre : jeu de base, hors ligne, du plus courant au plus rare ([rares] : l'inverse) ; puis extensions, en ligne, et le platine (fonction pure, testée). */
-    fun plan(jeu: String, l: List<Trophee>, rares: Boolean): List<Trophee> = l.filter { !it.acquis }.sortedWith(compareBy({ when (raison(jeu, it)) { 'P' -> 3; 'L' -> 2; else -> if (it.base) 0 else 1 } }, { if (rares) it.taux else -it.taux }, { it.id }))
+    fun plan(jeu: String, l: List<Trophee>, rares: Boolean): List<Trophee> = l.filter { !it.acquis }.map { it to when (raison(jeu, it)) { 'P' -> 3; 'L' -> 2; else -> if (it.base) 0 else 1 } }.sortedWith(compareBy({ it.second }, { if (rares) it.first.taux else -it.first.taux }, { it.first.id })).map { it.first }
     fun depuisGuide(jeu: String, faits: Set<String>): List<Trophee> = GUIDES_TROPHEES.getValue(jeu).conseils.entries.mapIndexed { i, (n, c) -> Trophee(i, "", n, c.note, n, c.note, false, n in faits, -1f, ETAPES[jeu]?.entries?.firstOrNull { cle(it.key) == cle(n) }?.value?.ext != true) } +
         ETAPES[jeu].orEmpty().entries.filter { (n, _) -> GUIDES_TROPHEES.getValue(jeu).conseils.keys.none { cle(it) == cle(n) } }.mapIndexed { i, (n, c) -> Trophee(1000 + i, "", n, "", n, "", false, n in faits, -1f, !c.ext) }
 
@@ -100,7 +101,12 @@ internal object Trophees {
 }
 
 private fun MainActivity.troP() = getSharedPreferences("trophees", Context.MODE_PRIVATE)
-internal fun MainActivity.lus(jeu: String): List<Trophee>? = try { troP().getString("l_$jeu", null)?.let { s -> val a = JSONArray(s); (0 until a.length()).map { Trophee.lire(a.getJSONObject(it)) } } } catch (_: Exception) { null }
+private val listesLues = HashMap<String, Pair<String, List<Trophee>>>()
+/** Liste enregistrée d'un jeu, relue seulement quand elle a changé (5.8.1). */
+internal fun MainActivity.lus(jeu: String): List<Trophee>? { val s = troP().getString("l_$jeu", null) ?: return null
+    synchronized(listesLues) { listesLues[jeu]?.let { if (it.first === s || it.first == s) return it.second } }
+    val l = try { val a = JSONArray(s); (0 until a.length()).map { Trophee.lire(a.getJSONObject(it)) } } catch (_: Exception) { return null }
+    synchronized(listesLues) { listesLues[jeu] = s to l }; return l }
 internal fun MainActivity.faitsMain(jeu: String) = troP().getStringSet("m_$jeu", null).orEmpty()
 internal fun MainActivity.resumeTrophees(jeu: String): String { val l = lus(jeu) ?: return "Relie ton compte PlayStation : je lis tes trophées et je te dis lequel faire ensuite."
     val n = Trophees.plan(jeu, l, false).firstOrNull(); return "${l.count { it.acquis }} trophées sur ${l.size}." + if (n == null) " Tout est gagné, bravo !" else if (n.cache) "" else " Prochain : ${n.nom}." }

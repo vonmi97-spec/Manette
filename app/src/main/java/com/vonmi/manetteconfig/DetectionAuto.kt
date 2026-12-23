@@ -29,7 +29,10 @@ object CorrespondanceJeu {
     fun ids(): List<String> = REGLES.map { it.first }
 
     /** Titre simplifié : « EA SPORTS FC™ 24 » donne « ea sports fc 24 ». */
-    fun normaliser(titre: String): String =
+    fun normaliser(titre: String): String = simplifies.getOrPut(titre) { simplifier(titre) }
+    /** 5.8.1 : chaque nom n'est simplifié qu'une fois ; l'écran des trophées le refaisait des dizaines de milliers de fois et figeait l'appli. */
+    private val simplifies = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private fun simplifier(titre: String): String =
         Normalizer.normalize(titre, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
 
     /** Id du jeu de l'appli pour ce titre, null si aucun de tes jeux n'y correspond (ou pas de jeu). */

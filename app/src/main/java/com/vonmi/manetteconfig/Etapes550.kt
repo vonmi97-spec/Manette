@@ -134,14 +134,15 @@ private val ETAPES_GOT = mapOf(
 )
 internal val ETAPES: Map<String, Map<String, Chemin>> = mapOf("w3" to ETAPES_W3, "got" to ETAPES_GOT)
 
-internal fun Trophees.chemin(jeu: String, t: Trophee): Chemin? { val k = CorrespondanceJeu.normaliser(t.nomEn.ifEmpty { t.nom }); return ETAPES[jeu]?.entries?.firstOrNull { CorrespondanceJeu.normaliser(it.key) == k }?.value }
+private val etapesParNom: Map<String, Map<String, Chemin>> by lazy { ETAPES.mapValues { (_, m) -> m.entries.associate { CorrespondanceJeu.normaliser(it.key) to it.value } } }
+internal fun Trophees.chemin(jeu: String, t: Trophee): Chemin? = etapesParNom[jeu]?.get(CorrespondanceJeu.normaliser(t.nomEn.ifEmpty { t.nom }))
 
 private fun MainActivity.etP() = getSharedPreferences("trophees", Context.MODE_PRIVATE)
 private fun cleEtapes(jeu: String, t: Trophee) = "e_${jeu}_${CorrespondanceJeu.normaliser(t.nomEn.ifEmpty { t.nom })}"
 internal fun texteEtape(s: String) = (if (s.startsWith("@")) s.substringAfter("@").substringAfter("@") else s).removePrefix("§").trim()
 /** Étapes prouvées par un trophée déjà gagné (fonction pure, testée). */
 internal fun etapesProuvees(e: List<String>, gagnes: Set<String>): Set<Int> = e.indices.filter { e[it].startsWith("@") && e[it].substring(1).substringBefore("@") in gagnes }.toSet()
-internal fun MainActivity.etapesFaites(jeu: String, t: Trophee): Set<Int> = etapesProuvees(Trophees.chemin(jeu, t)?.etapes.orEmpty(), tropheesDe(jeu).filter { it.acquis }.map { it.nomEn }.toSet()) + etP().getStringSet(cleEtapes(jeu, t), null).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+internal fun MainActivity.etapesFaites(jeu: String, t: Trophee): Set<Int> = (Trophees.chemin(jeu, t)?.etapes.orEmpty().let { e -> if (e.none { it.startsWith("@") }) emptySet() else etapesProuvees(e, tropheesDe(jeu).filter { it.acquis }.map { it.nomEn }.toSet()) }) + etP().getStringSet(cleEtapes(jeu, t), null).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
 /** « 2 étapes sur 5 », ou rien. */
 internal fun MainActivity.texteEtapes(jeu: String, t: Trophee): String { val n = Trophees.chemin(jeu, t)?.etapes?.size ?: return ""; return if (t.acquis) "" else "${etapesFaites(jeu, t).count { it < n }} étape${if (n > 1) "s" else ""} sur $n" }
 

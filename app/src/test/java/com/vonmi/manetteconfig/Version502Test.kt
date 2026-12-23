@@ -1923,3 +1923,13 @@ class Tsushima580Test {
         assertEquals(0, principalDe(ONGLET_TROPHEES)); assertEquals(0, principalDe(ONGLET_LIVRE)); assertEquals(ONGLET_AVANCE, principalDe(ONGLET_LABO))
     }
 }
+
+/** 5.8.1 : l'écran des trophées ne fige plus. */
+class Vitesse581Test {
+    @Test
+    fun lEcranDesTropheesEstRapide() {
+        val l = listOf("got", "w3").associateWith { Trophees.depuisGuide(it, emptySet()) }; val t = System.nanoTime()
+        repeat(20) { for ((j, x) in l) { val p = Trophees.position(j, x, -1); Trophees.aViser(j, x, p); val r = Trophees.plan(j, x, false); for (y in r) { Trophees.raison(j, y); Trophees.chemin(j, y); Trophees.conseil(j, y) } } }
+        val ms = (System.nanoTime() - t) / 1_000_000; assertTrue("$ms ms pour 40 écrans", ms < 1500)
+    }
+}
