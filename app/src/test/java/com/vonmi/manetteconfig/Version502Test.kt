@@ -2331,3 +2331,11 @@ class MiseAJour5280Test {
         val f = java.io.File("src/main/java/com/vonmi/manetteconfig/MiseAJour5280.kt").readText(); assertEquals(setOf("api.github.com", "github.com"), Regex("\"https?://([a-zA-Z0-9.-]+)").findAll(f).map { it.groupValues[1] }.toSet()); assertTrue(REGLES_CONFIDENTIALITE[0].second.contains("GitHub")); assertEquals("Ce soir", TITRES[ONGLET_SOIR]); assertEquals(0, principalDe(ONGLET_SOIR))
     }
 }
+
+/** 5.29 : l'aperçu direct de la caméra. */
+class ApercuCamera5290Test {
+    @Test
+    fun memeFormeQueLesMesures() {
+        val l = listOf(4000 to 3000, 1920 to 1080, 1440 to 1080, 1280 to 960, 1280 to 720, 640 to 480); assertEquals(1440 to 1080, ApercuDirect.taille(l, 640 to 480)); assertEquals(1280 to 720, ApercuDirect.taille(l, 1280 to 720)); assertEquals(640 to 480, ApercuDirect.taille(emptyList(), 640 to 480)); assertEquals(1280 to 960, ApercuDirect.taille(listOf(1280 to 960, 1600 to 1200), 640 to 480))
+    }
+}

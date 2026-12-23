@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageFormat
+import android.graphics.SurfaceTexture
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
@@ -19,6 +20,7 @@ import android.os.HandlerThread
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -88,7 +90,7 @@ internal fun MainActivity.lancerOeil(mode: Int) {
     if (mode <= 2 && (jeuTousEnCours || bancActif || prechauffeEnCours || etapesEcriture > 0 || miroirActif() || miroirEnConstruction())) { toast("L'appli prépare le jeu : réessaie dans quelques secondes"); return }
     if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { requestPermissions(arrayOf(Manifest.permission.CAMERA), DEMANDE_CAMERA); toast("Autorise la caméra, puis relance"); return }
     val o = Oeil; o.vider(); o.vitesse = VitesseImage(); o.reponse = ReponseJeu(); o.chrono = ChronoTele(); o.ips = 0; o.vuesOk = 0; o.vuesTotal = 0; o.numero = 0
-    o.debut = System.currentTimeMillis(); o.mode = mode; if (o.reserve) bancActif = true; if (mode == 3) SuiviTirs.repartir()
+    o.debut = System.currentTimeMillis(); o.mode = mode; if (o.reserve) bancActif = true; if (mode == 3) SuiviTirs.repartir(); ApercuDirect.preparer()   // 5.29
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     setStreams(3); rebuildKeepScroll()
     try { ouvrirCamera() } catch (e: Throwable) { arreterOeil(); toast("Caméra impossible à ouvrir : ${e.message ?: e.javaClass.simpleName}"); return }
@@ -133,19 +135,22 @@ private fun MainActivity.ouvrirCamera() {
         override fun onOpened(c: CameraDevice) {
             if (moi != o.session) { c.close(); return }
             o.camera = c
-            try {
-                c.createCaptureSession(listOf(lecteur.surface), object : CameraCaptureSession.StateCallback() {
+            val ap = ApercuDirect.taille(car.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)!!.getOutputSizes(SurfaceTexture::class.java).orEmpty().map { it.width to it.height }, taille.width to taille.height)   // 5.29
+            val ecran = ApercuDirect.surface(ap.first, ap.second); main.post { ApercuDirect.retourner(this@ouvrirCamera) }
+            fun ouvrir(vers: android.view.Surface?) { try {
+                c.createCaptureSession(listOfNotNull(lecteur.surface, vers), object : CameraCaptureSession.StateCallback() {
                     override fun onConfigured(s: CameraCaptureSession) {
                         try {
-                            val d = c.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply { addTarget(lecteur.surface)
+                            val d = c.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply { addTarget(lecteur.surface); vers?.let { addTarget(it) }
                                 cadence?.let { set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
                                 set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO); set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF) }
-                            s.setRepeatingRequest(d.build(), null, h)
+                            s.setRepeatingRequest(d.build(), null, h); ApercuDirect.direct = vers != null
                         } catch (_: Throwable) { echec(moi) }
                     }
-                    override fun onConfigureFailed(s: CameraCaptureSession) = echec(moi)
+                    override fun onConfigureFailed(s: CameraCaptureSession) { if (vers != null) ouvrir(null) else echec(moi) }   // sans l'image directe, l'aperçu gris revient
                 }, h)
-            } catch (_: Throwable) { echec(moi) }
+            } catch (_: Throwable) { if (vers != null) ouvrir(null) else echec(moi) } }
+            ouvrir(ecran)
         }
         override fun onDisconnected(c: CameraDevice) { c.close(); echec(moi) }
         override fun onError(c: CameraDevice, e: Int) { c.close(); echec(moi) }
@@ -161,7 +166,7 @@ private fun MainActivity.imageOeil(t: Double, g: FloatArray) {
         val v = o.vitesse.ajouter(t, g)
         if (v != null) { o.vuesOk++; o.tenue(t)?.let { s -> synchronized(o.reponse) { o.reponse.noter(s, v) } } }
     } else if (o.mode == 2) synchronized(o.chrono) { o.chrono.image(t, g) }
-    if (o.numero % (if (o.mode >= 3) 15 else 4) != 0) return
+    if (ApercuDirect.direct || o.numero % (if (o.mode >= 3) 15 else 4) != 0) return   // 5.29 : aperçu gris seulement en secours
     // Aperçu : exactement ce qui est mesuré, une case sur deux, avec le cadre à remplir
     val l = OEIL_L / 2; val h = OEIL_H / 2; val c = IntArray(l * h)
     val cg = (l * CADRE_G).toInt(); val cd = (l * CADRE_D).toInt(); val ch = (h * 0.15f).toInt(); val cb = (h * 0.85f).toInt()
@@ -178,7 +183,7 @@ private fun MainActivity.suivreOeil(session: Int) {
     if (o.mode == 1) {
         val (n, haut, fini) = synchronized(o.reponse) { Triple(o.reponse.remplies(), o.reponse.haut(), o.reponse.complete()) }
         o.vue?.text = "Pousse le stick droit vers la droite TRÈS lentement jusqu'au bord, reviens lentement, et recommence.\n" +
-            "Positions mesurées : $n sur 15 au moins" + (if (haut) ", bord compris" else ", bord pas encore vu") + " · images lisibles : ${if (o.vuesTotal == 0) 0 else o.vuesOk * 100 / o.vuesTotal} % · $s s" +
+            "Positions mesurées : $n sur 15 au moins" + (if (haut) ", bord compris" else ", bord pas encore vu") + " · images lisibles : ${if (o.vuesTotal == 0) 0 else o.vuesOk * 100 / o.vuesTotal} % · ${if (s < 1) 0 else o.vuesTotal / s} images par seconde · $s s" +
             (if (s > 25 && !haut) "\nLe bord va trop vite pour la caméra ? Baisse la sensibilité de la caméra dans le jeu, le temps de la mesure." else "")
         if (fini || s > 150) { finirOeil(); return }
     } else if (o.mode == 3) {
@@ -230,8 +235,8 @@ private fun MainActivity.finirChrono() {
 }
 internal val MODES_TELE = listOf("Mode jeu", "Autre mode", "Autre écran")
 
-private fun MainActivity.apercu(): ImageView = ImageView(this).apply {
-    scaleType = ImageView.ScaleType.FIT_XY; Oeil.image = this
+private fun MainActivity.apercu(): FrameLayout = FrameLayout(this).apply {
+    addView(ApercuDirect.creer(this@apercu)); addView(ImageView(this@apercu).apply { scaleType = ImageView.ScaleType.FIT_XY; Oeil.image = this }); addView(CadreTele(this@apercu, dp(2).toFloat()))
     val large = paysage(); val h = dp(if (large) 170 else 320)
     layoutParams = LinearLayout.LayoutParams(if (large) h * 4 / 3 else h * 3 / 4, h).apply { gravity = Gravity.CENTER_HORIZONTAL }
 }
