@@ -22,7 +22,7 @@ internal fun memeCourbeTir(a: String?, b: String?): Boolean = a != null && b != 
 internal fun MainActivity.tirEnPlace(regle: String): Boolean {
     if (courbeDuTir(regle) == null) return false
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val v = p.getString("valeurStick_${scufProfile}_1", null) ?: return false
-    if ((p.getString("sigStick_${scufProfile}_1", null) ?: "").endsWith("|net") != relachementNetPour(regle)) return false   // 3.611 : écrit avant le changement de fin de courbe
+    if ((p.getString("sigStick_${scufProfile}_1", null) ?: "").endsWith(SUFFIXE_NET) != relachementNetPour(regle)) return false   // 3.611 : écrit avant le changement de fin de courbe
     return memeCourbeTir(v, regle) && suffixeTir(v) == suffixeTir(regle)
 }
 

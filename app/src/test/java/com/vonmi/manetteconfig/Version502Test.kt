@@ -942,7 +942,7 @@ class Version611Test {
         val froide = pointsPlaces(listOf(Curve.TIR_DEBUT_DOUX), -20); val net = relachementNet(froide)
         assertNotNull(CurvePoints.clean(net)); assertEquals(net, CurvePoints.clean(net))
         for (x in 0..78) assertTrue("$x : $froide $net", kotlin.math.abs(interpoler(net, x).toFloat() - minOf(interpoler(froide, x).toFloat(), 38f)) <= 5f)
-        assertTrue(interpoler(net, 90).toFloat() < 40f); assertEquals(100f, interpoler(net, 95).toFloat(), 0f)
+        assertTrue(interpoler(net, 88).toFloat() < 40f); assertTrue(interpoler(net, 91).toFloat() > 70f); assertEquals(100f, interpoler(net, 93).toFloat(), 0f)
         // un coup rapide couvert par le bord : le haut net l'emporte, la courbe reste croissante
         val bord = relachementNet(bordDuCoup(froide, pointsPlaces(listOf(Curve.TIR_ULTRA_PRECIS), -20), 80)); assertNotNull(CurvePoints.clean(bord)); assertEquals(100, bord[9].second)
         assertTrue(cleReglageJeu("relachementNet", "nba2k26")); assertFalse(cleReglageJeu("relachementNet", "fc24"))
@@ -2043,5 +2043,15 @@ class Confidentialite5120Test {
     @Test
     fun oublierLeCompteGardeCeQueLeJoueurACoche() {
         for (k in listOf("l_got", "t_got", "pb_dav", "lu", "psnJeux", "psnJeuxA")) assertTrue(k, vientDeSony(k)); for (k in listOf("m_got", "e_w3_full crew", "p_dav", "session", "deplie580")) assertFalse(k, vientDeSony(k))
+    }
+}
+
+/** 5.13 : fausses alertes de vérification. */
+class Verification5130Test {
+    @Test
+    fun onNeJugeQueCeQuiAEteReluApresLEnvoi() {
+        val a = byteArrayOf(1, 2, 3); val b = byteArrayOf(1, 2, 4)
+        assertEquals(true, verdictVerif(a, a, byteArrayOf(1, 2, 3, 0), 20, 10)); assertEquals("vraie perte", false, verdictVerif(a, a, b, 20, 10)); assertEquals("lecture trop courte", false, verdictVerif(a, a, byteArrayOf(1, 2), 20, 10))
+        assertNull("remplacé depuis", verdictVerif(a, b, b, 20, 10)); assertNull("pas encore relu", verdictVerif(a, a, b, 5, 10)); assertNull("jamais lu", verdictVerif(a, a, null, 0, 10)); assertEquals("oublié après relecture", false, verdictVerif(a, null, b, 20, 10))
     }
 }

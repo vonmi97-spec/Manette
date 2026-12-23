@@ -93,22 +93,30 @@ internal fun MainActivity.verifierQuandFini() {
     if (fileFinie() || System.currentTimeMillis() >= verifLimite) verifyNow() else main.postDelayed(verifyRun, 100)
 }
 
+/**
+ * 5.13 : ce bloc est-il bien dans la manette ? null : on ne peut pas le dire (remplacé depuis par un autre réglage, ou pas relu depuis l'envoi). Avant, ces cas comptaient comme des échecs :
+ * 63 fausses alertes en 31 minutes, qui faisaient aussi réécrire le bloc et redessiner l'écran en jeu (fonction pure, testée).
+ */
+internal fun verdictVerif(attendu: ByteArray, dernier: ByteArray?, lu: ByteArray?, luA: Long, envoyeA: Long): Boolean? =
+    if (dernier != null && !dernier.contentEquals(attendu)) null else if (lu == null || luA <= envoyeA) null else lu.size >= attendu.size && lu.copyOf(attendu.size).contentEquals(attendu)
+
 internal fun MainActivity.verifyNow() {
     verifSilencieuse = false
     if (verifyExpect.isEmpty()) return
     val rates = ArrayList<String>()
     val pr = scufProfile
     val noms = mapOf(0x63 to "courbe stick", 0x65 to "courbe gâchette", 0x11 to "zones mortes stick", 0x15 to "zones mortes gâchette", 0x13 to "réglages avancés stick")
-    val ko = mutableListOf<String>()
+    val ko = mutableListOf<String>(); var indecis = 0
     for ((k, attendu) in verifyExpect) {
         val parts = k.split(":")
         val lu = cfg[k]?.let { if (it.size > 3) it.copyOfRange(3, it.size) else null }
-        if (lu == null || !lu.copyOf(minOf(lu.size, attendu.size)).contentEquals(attendu.copyOf(minOf(lu.size, attendu.size))) || lu.size < attendu.size) {
+        val verdict = verdictVerif(attendu, dernierEnvoi[k], lu, lectureMs[k] ?: 0L, envoiMs[k] ?: 0L); if (verdict == null) { indecis++; continue }
+        if (!verdict) {
             val code = parts[0].toIntOrNull() ?: 0; val side = parts.getOrNull(2)?.toIntOrNull() ?: 0
             rates.add(k); ko.add("${noms[code] ?: hex2(code)} ${if (side == 0) "gauche" else "droit(e)"}")
         }
     }
-    val total = verifyExpect.size
+    val total = verifyExpect.size - indecis
     verifyExpect.clear()
     val heure = java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date())
     val res = if (ko.isEmpty()) "✔ Vérifié à $heure : $total/$total réglages confirmés dans la manette"
@@ -116,7 +124,7 @@ internal fun MainActivity.verifyNow() {
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("verif_$pr", res).apply()
     // 5.9.1 : plus aucune fenêtre. Le résultat reste dans le journal ; un bloc non confirmé est oublié, pour être réécrit à la prochaine occasion.
     if (ko.isNotEmpty()) { for (k in rates) { dernierEnvoi.remove(k); lectureMs.remove(k) }; noterJournal("Vérification", "non confirmé", ko.joinToString(), false) }
-    rebuildKeepScroll()
+    if (currentTab == 2 || currentTab == 3) rebuildKeepScroll()   // 5.13 : seulement là où ces réglages s'affichent
 }
 
 /** Vrai si le bloc [cle] contient déjà [attendu] d'après une lecture faite après notre dernière écriture : inutile de le réécrire. */
