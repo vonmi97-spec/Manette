@@ -2139,3 +2139,15 @@ class QuetesProuvees5170Test {
         val b = PhotoJeu.lire(l("QUÊTES", "TOUT", "LES CONSEILS DU LOUP", "LES REGRETS DU LOUP IMPLACABLE"), m); val r = PhotoJeu.reunir(listOf(a, b, PhotoJeu.lire(l("rien"), m))); assertEquals("dav", r.jeu); assertEquals(11, r.quete!!.chapitre); assertEquals(1, r.finies.size); assertEquals(1, r.secondaires.size)
     }
 }
+
+/** 5.18 : des notifications qui se voient, et celles des quêtes. */
+class Notifications5180Test {
+    @Test
+    fun onDitCeQueLeTelephoneAFait() { assertTrue(SuiviDirect.verdict(false, 4, false).startsWith("❌")); assertTrue(SuiviDirect.verdict(true, 0, false).contains("coupée")); assertTrue(SuiviDirect.verdict(true, 4, true).startsWith("✅")); assertTrue(SuiviDirect.verdict(true, 4, false).startsWith("⚠️")) }
+
+    @Test
+    fun lesQuetesOntLeurAlerte() {
+        val l = Quetes.lire("# A\nUne|One|4|\nDeux|Two|5|!Vite.\nTrois|Three|12|"); val a = SuiviDirect.quetes(l, emptySet(), 11)!!; assertEquals('Q', a.genre); assertTrue(a.titre.contains("2 quêtes secondaires")); assertTrue(a.texte, a.texte.contains("À temps : Deux.")); assertFalse(a.texte.contains("Trois"))
+        assertTrue(SuiviDirect.quetes(l, setOf("two"), 0)!!.texte.contains("Par exemple : Une, Trois")); assertNull(SuiviDirect.quetes(l, setOf("one", "two"), 11))
+    }
+}

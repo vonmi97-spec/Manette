@@ -43,6 +43,7 @@ internal fun MainActivity.buildQuetes() {
     val seules = quP().getStringSet("qa_$jeu", null).orEmpty().filter { it in f }.toSet(); if (seules.isNotEmpty()) v.add(texte("✨ ${seules.size} cochée${if (seules.size > 1) "s" else ""} toute${if (seules.size > 1) "s" else ""} seule${if (seules.size > 1) "s" else ""}, grâce à tes trophées et aux séries. Décoche si je me trompe.", 15f, ACCENT))
     v.add(button("Un autre jeu") { dialogue().setTitle("Quel jeu ?").setItems(x.JEUX.map { j -> JEUX_REGLAGE.first { it.id == j }.let { "${it.emoji} ${it.nom} — ${avanceQuetes(j)}" } }.toTypedArray()) { _, i -> x.jeu = x.JEUX[i]; showTab(ONGLET_QUETES) }.show() })
     v.add(button("📷 Cocher avec mes photos") { choisirPhotoJeu() }); v.add(button("🏆 Ses trophées") { Trophees.jeu = jeu; Trophees.ouvert = null; showTab(ONGLET_TROPHEES) }); content.addView(card(*v.toTypedArray()))
+    content.addView(carteSuiviDirect(jeu, true))   // 5.18
     content.addView(chipRow(listOf("À faire", "Toutes", "À temps"), x.filtre, ACCENT2) { i -> x.filtre = i; rebuildKeepScroll() })
     val m = x.filtrer(l, f, x.filtre); if (m.isEmpty()) content.addView(card(body(if (x.filtre == 2) "Aucune quête à faire à temps connue dans ce jeu." else "Tout est coché, bravo !")))
     for ((s, qs) in m.groupBy { it.section }) { val w = arrayListOf<View>(title(s))
