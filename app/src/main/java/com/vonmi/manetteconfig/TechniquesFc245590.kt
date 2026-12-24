@@ -70,7 +70,8 @@ internal object TechniquesFc24 {
 private fun MainActivity.tfP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 private const val FC = TechniquesFc24.JEU
 /** Le rôle actuel de L2 et R2 dans la carte [g]. */
-internal fun MainActivity.placeFc(g: Int): PlaceFc { fun n(k: String) = tfP().getInt(k, 0).takeIf { it > 0 }?.let { outName(it) }; return when (g) { 0 -> PlaceFc(0, l2 = n(cleTenu(0, FC))); 1 -> PlaceFc(1, r2 = n(cleTenu(1, FC))); else -> PlaceFc(2, n(cleTenu(2, FC)), n(cleTenu2(FC))) } }
+internal fun MainActivity.placeFc(g: Int): PlaceFc { val n = { k: String -> tfP().getInt(k, 0).takeIf { it > 0 }?.let { outName(it) } }
+    return when (g) { 0 -> PlaceFc(0, l2 = n(cleTenu(0, FC))); 1 -> PlaceFc(1, r2 = n(cleTenu(1, FC))); else -> PlaceFc(2, n(cleTenu(2, FC)), n(cleTenu2(FC))) } }
 /** La carte [p] tient déjà ce qu'il faut, avec les boutons de la technique. */
 private fun MainActivity.dejaPose(t: TechniqueFc, p: PlaceFc): Boolean = placeFc(p.g) == p && t.boutons.all { b -> reglesDuJeu(p.g, FC).any { it.action == stdCode(b) } }
 private fun MainActivity.posee(t: TechniqueFc) = t.aPoser && TechniquesFc24.places(t.tenir).any { dejaPose(t, it) }
