@@ -285,7 +285,7 @@ internal fun MainActivity.miroirPourFondDe(m: EtatMiroir): Boolean =
 
 internal fun MainActivity.basculerMiroir(m: EtatMiroir = Miroir): Boolean {
     val slot = m.slot ?: return false
-    if (!scuf.ready) return false
+    if (!scuf.ready || quartTenu() != null) return false   // 5.48 : le profil en cache n'a pas le réglage des quarts de cercle
     if (!miroirAJour(m)) m.pasAJour++
     m.actif = true; m.depuis = System.currentTimeMillis(); TempsBascule.depart(m.depuis); m.bascules++
     Miroir.ackAttendus++

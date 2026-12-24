@@ -2476,3 +2476,19 @@ class PalettesJeu5470Test {
         assertEquals(3, listOf(0, 1, 2).map { cleRegles(it, "dav") }.distinct().size); assertEquals("les réglages d'avant sont relus", "toucheL2_dav", cleRegles(0, "dav")); assertEquals("toucheR2_dav", cleRegles(1, "dav"))
     }
 }
+
+/** 5.48 : quarts de cercle. */
+class QuartCercle5480Test {
+    @Test
+    fun laCourbeEtLesFormes() {
+        val c = Curve.QUART_NET; assertTrue("un pouce qui coupe le virage reste au bord", c.apply(0.55f) >= 0.99f); assertTrue(c.apply(0.1f) <= 0.06f); var y = -1f; for (i in 0..100) { val v = c.apply(i / 100f); assertTrue(v >= y); y = v }
+        val l = reglagesQuartCercle(); assertEquals((JEUX_REGLAGE.size - 1) * 3, l.size); assertTrue(l.none { it.jeu == "f1" }); assertEquals(l.size, l.map { it.jeu + it.id }.distinct().size)
+        for (r in l) { assertEquals(1, r.side); assertTrue(r.forme in 0..2); val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p)); assertTrue("$p", p.any { it.first in 50..58 && it.second >= 95 }) }
+        assertEquals("dav:tq_quart2", QuartCercle.regle("dav", 7)); assertTrue(QuartCercle.est("dav:tq_quart0")); assertFalse(QuartCercle.est("dav:base")); assertFalse(QuartCercle.est(null))
+    }
+
+    @Test
+    fun seulementAvecLaBonneGachette() {
+        assertFalse(QuartCercle.actif(0, true, true)); assertTrue(QuartCercle.actif(1, true, false)); assertFalse(QuartCercle.actif(1, false, true)); assertTrue(QuartCercle.actif(2, false, true)); assertFalse(QuartCercle.actif(3, false, false)); assertTrue(QuartCercle.actif(3, true, true))
+    }
+}

@@ -9,7 +9,7 @@ internal val PACK_COURBES: List<Curve> = listOf(
     // Stick gauche
     Curve.LARGE, Curve.DEPART_OR_NBA, Curve.DEPART_OR_FC24, Curve.ARRET_LARGE, Curve.DEPART_NET, Curve.CONDUITE, Curve.DISCRETE_LARGE, Curve.ARRET_NET, Curve.ARRET_NET_VIF,
     // Stick droit : caméra et visée
-    Curve.CAMERA_LARGE, Curve.VISEE_LARGE, Curve.CAMERA_NETTE, Curve.LACHER_IMMEDIAT,
+    Curve.CAMERA_LARGE, Curve.VISEE_LARGE, Curve.CAMERA_NETTE, Curve.LACHER_IMMEDIAT, Curve.QUART_NET,
     // F1
     Curve.VOLANT, Curve.FREIN_LARGE, Curve.ACCEL_LARGE, Curve.VOLANT_PLUIE, Curve.FREIN_PLUIE, Curve.ACCEL_PLUIE,
     // Gâchette R2

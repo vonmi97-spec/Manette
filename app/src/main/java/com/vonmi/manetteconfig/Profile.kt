@@ -127,7 +127,9 @@ enum class Curve(val label: String) {
     LACHER_IMMEDIAT("Lâcher Immédiat — stick droit tenu à fond : vu lâché dès que le pouce quitte le bord"),
     // 4.8
     DEPART_OR_NBA("Courbe d'or — NBA 2K26, stick gauche : tes départs les plus rapides"),
-    DEPART_OR_FC24("Courbe d'or — FC 24, stick gauche : tes départs les plus rapides");
+    DEPART_OR_FC24("Courbe d'or — FC 24, stick gauche : tes départs les plus rapides"),
+    // 5.48
+    QUART_NET("Quart Net — stick droit : au bord dès 55 % de course, pour les gestes tournants");
 
     fun apply(x: Float): Float = when (this) {
         LINEAR -> x
@@ -186,6 +188,7 @@ enum class Curve(val label: String) {
         DEPART_OR_NBA -> COURBE_OR_NBA.y(x)
         DEPART_OR_FC24 -> COURBE_OR_FC24.y(x)
         LACHER_IMMEDIAT -> lacherImmediat(x)
+        QUART_NET -> COURBE_QUART.y(x)
         ARRET_LARGE -> arretNet(x, 0.50f, 0.70f)
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)

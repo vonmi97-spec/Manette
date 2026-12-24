@@ -708,6 +708,7 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
     gachetteAppui[s] = maintenant
     if (s == 1) planifierLacherNet(maintenant)   // 3.614
     toucheL2Appui(s)   // 5.32
+    quartAppui()   // 5.48
     noterEvenement(if (s == 0) "L2t" else "R2t")   // 3.535
     // 3.516 : une habitude prévoit un coup avec cette gâchette : le lien rapide se met en place dès l'appui, avant le geste
     if (anticipationActive() && !modePrudent() && lienRapideUtile() && regleHabitudeGachette(s) != null) { preparerLienRapide(); if (scuf.ready) scuf.garderLienRapide(3000L) }
@@ -747,6 +748,7 @@ private fun MainActivity.gachetteLachee(s: Int) {
     gachetteLongue[s] = false; gachetteDouble[s] = false
     if (s == 1) finLacherNet()   // 3.614
     toucheL2Lachee(s)   // 5.32
+    quartLache()   // 5.48
     if ((longue && prefs.contains("gLong_${pr}_$s")) || (double && prefs.contains("gDouble_${pr}_$s")))
         retourGachette(s)?.let { demanderAction(s, it, "$nom lâchée") }
     if (longue) for (st in 0..1) if (!reporterR2(st) && prefs.contains("sLong_${pr}_${s}_$st") && !prefs.contains("sRelache_${pr}_${s}_$st"))
@@ -1069,7 +1071,8 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 }
 
 /** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
-internal fun MainActivity.demanderStick(side: Int, voulu: String, raison: String) {
+internal fun MainActivity.demanderStick(side: Int, demande: String, raison: String) {
+    val voulu = if (side == 1) quartTenu() ?: demande else demande   // 5.48 : quarts de cercle, gâchette tenue
     val id = if (side == 0) TripleCourbe.choisir(voulu, stickAmplitude[0]) else voulu   // 3.619
     if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id)) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
     if (stickAFond[side] && ArretNet.garde(jeuAnticipation().substringBefore("."), side, id, raison)) return   // 3.617
