@@ -2411,3 +2411,19 @@ class Identifier5330Test {
         assertEquals(1 to listOf(26 to 15, 29 to 15), Identifier.lireNote("1|26:15,29:15")); assertNull(Identifier.lireNote(null)); assertNull(Identifier.lireNote("5|1:2")); assertEquals(0 to listOf(20 to -1), Identifier.lireNote("0|20:-1"))
     }
 }
+
+/** 5.43 : touches L2 / R2 toutes prêtes. */
+class TouchesPretes5430Test {
+    @Test
+    fun lesReglagesSontValables() {
+        for ((j, m) in TouchesPretes.JEUX) { assertTrue(j, JEUX_REGLAGE.any { it.id == j }); for ((g, l) in m) { assertTrue(g in 0..1); assertTrue(l.size <= ToucheL2.MAX); assertEquals(l.size, l.map { it.touche }.distinct().size); for (t in l) { assertTrue(t.touche, t.touche in Identifier.IDS); assertTrue(t.action, t.action in BOUTONS_STANDARD) } } }
+        assertEquals("compagnon 2, capacité 2", TouchesPretes.sens("dav", 0, "Droite")); assertNull(TouchesPretes.sens("dav", 0, "Croix")); assertTrue(TouchesPretes.de("nba2k26", 1).isEmpty())
+    }
+
+    @Test
+    fun laPreparation() {
+        val a = mapOf("Haut" to 2, "Gauche" to 1, "Bas" to 4, "Droite" to 3)
+        val p = TouchesPretes.preparer(TouchesPretes.de("dav", 0), mapOf("P1" to 0x18, "P2" to 0x19, "P3" to 0x1a), a, mapOf(0x18 to 6, 0x19 to null, 0x1a to 4))
+        assertEquals("éteinte acceptée", listOf(0x19 to 2, 0x18 to 1), p.regles.map { it.palette to it.action }); assertEquals(listOf("P4"), p.manque.map { it.touche }); assertEquals("fait déjà Bas", listOf("P3"), p.deja.map { it.touche })
+    }
+}
