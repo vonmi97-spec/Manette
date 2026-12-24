@@ -121,7 +121,7 @@ private fun MainActivity.texteL2(g: Int): String { val x = ToucheL2; val s = x.s
 private fun MainActivity.majLignesL2() { for (g in 0..3) ToucheL2.suivis[g].ligne?.get()?.text = texteL2(g) }
 /** 5.52 : dans le journal exporté : ce que chaque gâchette doit changer, et ce que la manette en a dit. */
 internal fun MainActivity.texteTouchesL2(): String { val g = jeuT2() ?: return "Aucun jeu"; return (0..3).joinToString("\n") { n -> val l = reglesT2(n)
-    "${nomG(n)} (${g.id}) : " + if (l.isEmpty()) "rien" else l.joinToString(", ") { "${nomTouche(it.palette)} = ${outName(it.action)}" } + (texteRoles(n).let { if (it.isEmpty()) "" else ", $it" }) + ". " + (if (ToucheL2.suivis[n].vues == 0) "Pas encore vu." else texteL2(n)) } + "\nÀ remettre : ${t2P().getString(SALE, null) ?: "rien"}" }
+    "${nomG(n)} (${g.id}) : " + if (l.isEmpty()) "rien" else l.joinToString(", ") { "${nomTouche(it.palette)} = ${outName(it.action)}" } + (texteRoles(n).let { if (it.isEmpty()) "" else ", $it" }) + ". " + (if (ToucheL2.suivis[n].vues == 0) "Pas encore vu." else texteL2(n)) } + "\n" + texteCodesTouches() + "\nÀ remettre : ${t2P().getString(SALE, null) ?: "rien"}" }
 /** Le dessin montre les actions du moment. */
 private fun MainActivity.dessinL2() { if (currentTab == 1 && controllerView != null) try { updateLayout() } catch (_: Throwable) { } }
 
@@ -147,7 +147,7 @@ private fun MainActivity.boutonTenu2(g: Int): Int = if (g != 2) 0 else jeuT2()?.
 private fun MainActivity.texteRoles(g: Int): String = listOfNotNull(boutonTenu(g).takeIf { it > 0 }?.let { "${if (g == 1) "R2" else "L2"} fait ${outName(it)}" }, boutonTenu2(g).takeIf { it > 0 }?.let { "R2 fait ${outName(it)}" }).joinToString(" et ")
 /** Le bouton que fait la gâchette tenue, 0 : aucun. */
 private fun MainActivity.boutonTenu(g: Int): Int = jeuT2()?.let { t2P().getInt(cleTenu(g, it.id), 0) } ?: 0
-private fun MainActivity.appuiL2(g: Int) { val palettes = physMap().filterKeys { it in PalettesJeu.TOUCHES }.values; val regles = PackTechniques.parImportance(RetrouverTouche.avecJumeaux(ToucheL2.avecTenus(reglesT2(g), boutonTenu(g), boutonTenu2(g), g), jumeaux()), palettes); if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
+private fun MainActivity.appuiL2(g: Int) { val palettes = physMap().filterKeys { it in PalettesJeu.TOUCHES }.values; val regles = PackTechniques.parImportance(ToucheL2.avecTenus(reglesT2(g), boutonTenu(g), boutonTenu2(g), g), palettes); if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
 private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = ToucheL2; val s = x.suivis[g]
     fun non(r: String) { s.raison = r }
     if (PalettesJeu.enCours) return non("J'écris les palettes du jeu : réessaie dans un instant."); if (t2P().contains("identTouches")) return non("Des touches de l'ancien essai PS5 restent à remettre : reconnecte la manette.")
@@ -186,7 +186,7 @@ internal fun MainActivity.suiviStickTouches() { val x = ToucheL2; val s = x.stic
         3 -> main.postDelayed({ suiviStickTouches() }, s.delai() + 5L)
         1 -> if (jeuT2()?.id != "f1") { appuiL2(x.STICK); if (x.STICK in x.tenues) dessinL2() }
         2 -> if (x.STICK in x.tenues) { x.tenues.removeAll { it == x.STICK }; x.valides.remove(x.STICK); x.t0 = 0L; changerL2(); dessinL2() } } }
-internal fun MainActivity.toucheL2Connexion() { val x = ToucheL2; x.enRoute.clear(); x.ecrit.clear(); if (t2P().contains(SALE)) toucheL2Remettre() else x.toutLacher() }
+internal fun MainActivity.toucheL2Connexion() { rangerCodes(); val x = ToucheL2; x.enRoute.clear(); x.ecrit.clear(); if (t2P().contains(SALE)) toucheL2Remettre() else x.toutLacher() }
 
 /** Réponse de la manette à une assignation ; vrai : elle était pour nous (pas de message à l'écran). */
 internal fun MainActivity.toucheL2Reponse(ok: Boolean, demande: ByteArray? = null): Boolean { val x = ToucheL2; val i = if (demande == null) 0 else x.enRoute.indexOfFirst { memeEcriture(demande, it.place.profil, it.place.touche) }

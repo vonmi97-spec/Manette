@@ -35,6 +35,7 @@ import org.json.JSONObject
 // Écran des boutons et de leurs assignations.
 
 internal fun MainActivity.buildButtons() {
+    rangerCodes()   // 6.7
     scufSection = scufSection.coerceIn(0, 3)
     val zones = listOf(3, 0, 1, 2)
     content.addView(subTabs(listOf("Avant", "Arrière", "Dessus", "Touches G"), zones.indexOf(scufSection)) {
@@ -43,7 +44,7 @@ internal fun MainActivity.buildButtons() {
     carteIdentifier()?.let { content.addView(it) }   // 5.33
     buildLayoutSection(scufSection)
     if (scufSection == 0) cartePalettesInversees()?.let { content.addView(it) }   // 6.1
-    content.addView(carteRetrouverTouche())   // 6.6
+    if (scufSection == 0) content.addView(carteRetrouverTouche())   // 6.7
     content.addView(cartePalettesJeu())   // 5.47
     carteTechniquesFc()?.let { content.addView(it) }   // 5.59
     content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32
@@ -100,7 +101,7 @@ internal fun MainActivity.physMap(): MutableMap<String, Int> {
         val p = kv.split("=", limit = 2)
         if (p.size == 2) p[1].toIntOrNull()?.let { m[p[0]] = it }
     }
-    return Identifier.completer(m, inNames).filterKeys { it !in RetrouverTouche.FIXES }.toMutableMap()   // 5.33, 6.5
+    return RetrouverTouche.ranger(Identifier.completer(m, inNames)).toMutableMap()   // 5.33, 6.7
 }
 
 internal fun MainActivity.stdCode(name: String): Int? = outNames.entries.firstOrNull { it.value == name }?.key
@@ -194,9 +195,9 @@ internal fun MainActivity.onSlotTap(s: Slot) {
     chooseAction(s, input)
 }
 
-/** 6.6 : une touche choisie sur le dessin, avec ses codes jumeaux ; les autres profils suivent s'ils avaient les mêmes touches (le jeu tourne souvent sur l'un d'eux). [code] 0 : désactivée. */
+/** 6.6 : une touche choisie sur le dessin ; les autres profils suivent s'ils avaient les mêmes touches (le jeu tourne souvent sur l'un d'eux). [code] 0 : désactivée. */
 private fun MainActivity.ecrireTouche(profile: Int, input: Int, code: Int) { val profils = listOf(profile) + (0..2).filter { it != profile && Miroir.remapLu[it] != null && Miroir.remapLu[profile] != null && assignationsIdentiques(Miroir.remapLu[profile], Miroir.remapLu[it]) }
-    for (p in profils) { for (c in listOf(input) + jumeaux()[input].orEmpty()) scuf.send(if (code == 0) ScufProtocol.writeRemapOff(p, c) else ScufProtocol.writeRemap(p, c, code)); scuf.send(ScufProtocol.readRemap(p)) } }
+    for (p in profils) { scuf.send(if (code == 0) ScufProtocol.writeRemapOff(p, input) else ScufProtocol.writeRemap(p, input, code)); scuf.send(ScufProtocol.readRemap(p)) } }
 
 /** Choix de l'action d'un bouton : groupes, couleurs de l'appli, action actuelle mise en évidence. */
 internal fun MainActivity.chooseAction(slot: Slot, input: Int) {

@@ -2754,25 +2754,25 @@ class PackTechniques640Test {
     }
 }
 
-/** 6.6 : réparer des touches. */
-class RetrouverTouche660Test {
-    private val x = RetrouverTouche; private val t = (0x01..0x10).map { EntreeBouton(it, 1, it) } + (0x12..0x1d).map { EntreeBouton(it, 0, null) }
+/** 6.7 : les vrais codes des touches. */
+class CodesTouches670Test {
+    private val x = RetrouverTouche; private val t = (0x01..0x10).map { EntreeBouton(it, 1, it) }
     @Test
-    fun uneSeuleToucheSansEssai() { val d = x.suspects(t, listOf(0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18)); assertEquals((0x19..0x1d).toList(), d)
-        val l = x.avecJumeaux(listOf(RegleL2(0x19, 6), RegleL2(0x12, 7)), mapOf(0x19 to listOf(0x1a, 0x1b))); assertEquals(mapOf(0x19 to 6, 0x12 to 7, 0x1a to 6, 0x1b to 6), l.associate { it.palette to it.action }) }
-    @Test
-    fun toutesLesTouchesSeRetrouvent() {
-        // Chaque touche a un vrai code ; le joueur répond ce qu'il voit : au plus deux appuis par touche suffisent, quel que soit le mélange
-        val codes = (0x12..0x1d).toList(); for (g in 0 until 200) { val vrais = x.TOUCHES.zip(codes.shuffled(java.util.Random(g.toLong()))).toMap(); var cand = x.TOUCHES.associateWith { codes }; val trouve = HashMap<String, List<Int>>(); var tours = 0
-            while (cand.isNotEmpty()) { tours++; assertTrue("tours : $tours", tours <= 2); val f = x.fleches(cand.values); val m = x.trier(f, cand.keys.associateWith { f[vrais.getValue(it)] ?: -1 }, cand); assertEquals(cand.size, m.size); val c = x.enConflit(m); trouve.putAll(m.filterKeys { it !in c }); cand = m.filterKeys { it in c } }
-            for ((id, l) in trouve) { assertTrue(vrais.getValue(id) in l); assertTrue("pas de code à deux touches", trouve.none { (b, k) -> b != id && k.any { it in l } }) } }
+    fun chaqueToucheASonCode() {
+        val avant = mapOf("P1" to 0x15, "P2" to 0x17, "P3" to 0x16, "P4" to 0x14, "SAXG" to 0x12, "SAXD" to 0x13, "G1" to 0x18, "G5" to 0x19); val r = x.ranger(avant)
+        assertEquals("G5 était sur G2", mapOf(0x19 to 0x1c), x.deplaces(avant, r)); assertEquals(avant - "G5" + ("G5" to 0x1c), r); assertEquals("stable", r, x.ranger(r)); assertEquals(8, r.values.toSet().size)
+        assertEquals("la dernière palette se déduit", 0x14, x.ranger(avant - "P4")["P4"]); val faux = x.ranger(mapOf("P1" to 0x1a, "P2" to 0x15, "P3" to 0x15)); assertEquals(0x15, faux["P2"]); assertFalse("P1" in faux || "P3" in faux); assertEquals(x.CONNUS, x.ranger(emptyMap()))
+        assertTrue(x.CONNUS.values.none { it in x.CODES_FIXES || it in x.PALETTES })
     }
     @Test
-    fun rienNeBouge() { assertTrue(x.changesNormaux(t).isEmpty()); assertEquals(listOf(2, 5), x.changesNormaux(t.map { if (it.entree == 2) EntreeBouton(2, 1, 0x1) else if (it.entree == 5) EntreeBouton(5, 0, null) else it }))
-        assertTrue(x.trier(x.fleches(listOf(listOf(1, 2, 3))), mapOf("G5" to -1, "G1" to null), mapOf("G5" to listOf(1, 2, 3), "G1" to listOf(1, 2, 3))).isEmpty()) }
+    fun lesPalettesDUnAppui() {
+        assertEquals(mapOf("P1" to 0x15, "P2" to 0x14, "P3" to 0x17, "P4" to 0x16), x.trier(mapOf("P1" to 1, "P2" to 0, "P3" to 3, "P4" to 2))); assertEquals("une sans réponse", 0x17, x.trier(mapOf("P1" to 1, "P2" to 0, "P3" to -1, "P4" to 2))["P3"])
+        assertTrue("deux pareilles : pas assez sûr", x.trier(mapOf("P1" to 1, "P2" to 1, "P3" to 3, "P4" to 2)).size == 2); assertTrue(x.trier(mapOf("P1" to null, "P2" to -1)).isEmpty())
+    }
     @Test
     fun lesReglagesSuivent() {
-        assertEquals("deux touches échangées", listOf(0x1d to 6, 0x1c to 7), x.deplacer(listOf(RegleL2(0x1c, 6), RegleL2(0x1d, 7)), mapOf(0x1c to 0x1d, 0x1d to 0x1c)).map { it.palette to it.action })
-        val j = mapOf(0x19 to listOf(0x1a, 0x1b)); assertEquals(j, x.lireJumeaux(x.ecrireJumeaux(j))); assertTrue(x.lireJumeaux(null).isEmpty()); assertTrue(x.lireJumeaux("a;b=;=").isEmpty()); assertTrue(Identifier.IDS.none { it in x.FIXES }); assertTrue("G5" in Identifier.IDS && "G5" in PackTechniques.TOUCHES)
+        assertEquals(listOf(0x1c to 6, 0x15 to 7), x.deplacer(listOf(RegleL2(0x19, 6), RegleL2(0x15, 7)), mapOf(0x19 to 0x1c)).map { it.palette to it.action }); assertTrue("rien sur une touche fixe", x.deplacer(listOf(RegleL2(0x1a, 6)), emptyMap()).isEmpty())
+        assertEquals("échange", listOf(0x15 to 6, 0x14 to 7), x.deplacer(listOf(RegleL2(0x14, 6), RegleL2(0x15, 7)), mapOf(0x14 to 0x15, 0x15 to 0x14)).map { it.palette to it.action })
+        assertTrue(x.changesNormaux(t).isEmpty()); assertEquals(listOf(2, 5), x.changesNormaux(t.map { if (it.entree == 2) EntreeBouton(2, 1, 1) else if (it.entree == 5) EntreeBouton(5, 0, null) else it })); assertTrue("G5" in PackTechniques.TOUCHES)
     }
 }

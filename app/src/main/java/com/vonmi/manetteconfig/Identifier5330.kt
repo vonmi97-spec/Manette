@@ -59,7 +59,7 @@ internal fun MainActivity.identifierDepuis(id: String?) { val ids = inconnues().
     if (ToucheL2.enPlace || idP().contains("toucheL2Sale")) { toast("Lâche L2, puis recommence"); return }
     if (idP().contains(NOTE_ID)) { identRemettre(); toast("Je remets les touches : réessaie dans 3 secondes"); return }
     val pr = scufActive ?: scufProfile; val t = entreesBoutons(Miroir.remapLu[pr]); if (t == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return }
-    val libres = Identifier.libres(t, physMap().values + jumeaux().values.flatten())
+    val libres = Identifier.libres(t.filter { it.entree in RetrouverTouche.PALETTES }, physMap().values)
     if (libres.values.none { it.size == 1 }) { dialogue().setTitle("Impossible de les distinguer").setMessage("Sur le profil ${pr + 1}, les touches qui restent font toutes la même chose qu'une autre, ou sont désactivées. Donne-leur des actions différentes dans l'appli SCUF, puis reviens ici.").setPositiveButton("OK", null).show(); return }
     val actions = libres.keys.sortedBy { if (it == Identifier.ETEINTE) 999 else it }; val rep = LinkedHashMap<String, Int>()
     fun fin() { val ok = Identifier.deduire(libres, rep); for ((k, c) in ok) garderTouche(k, c); val non = ids.filter { it !in ok }; rebuildKeepScroll()
