@@ -21,7 +21,7 @@ internal object TouchesPretes {
             TouchePrete("P2", "Croix", "changer de joueur, ou passe en attaque"), TouchePrete("P1", "Rond", "provoquer le passage en force, ou passe à terre en attaque"))),
         // 5.45 : mêmes places partout pour les 4 boutons d'action (P3 Carré, P4 Triangle, P2 Croix, P1 Rond). F1 (pouce droit déjà libre) et Kingdom Come 2 (rien de prévu avec L2 ou R2 tenue) : rien à préparer.
         // 5.55 : les mêmes combinaisons avec R1 sur L2 seule, R2 seule et les deux (demande de l'utilisateur). Les deux tenues : L2 fait R1 et R2 garde le sprint.
-        "fc24" to (0..2).associateWith { quatre("centre ou longue passe tendue", "passe en profondeur précise", "passe au sol appuyée", "tir enroulé") },
+        "fc24" to (0..2).associateWith { quatre("longue passe précise", "passe en profondeur précise", "passe au sol appuyée", "tir enroulé") },
         "cp2077" to mapOf(0 to quatre("recharger", "changer d'arme", "sauter", "s'accroupir, deux fois pour esquiver")),
         "swo" to mapOf(0 to listOf(TouchePrete("P4", "Triangle", "changer le tir du blaster"), TouchePrete("P1", "Rond", "s'accroupir"), TouchePrete("P2", "Bas", "se soigner"))),
         "horizon" to mapOf(0 to listOf(TouchePrete("P3", "R3", "concentration, le temps ralentit"), TouchePrete("P2", "R1", "technique d'arme"), TouchePrete("P4", "Triangle", "grappin"))),
