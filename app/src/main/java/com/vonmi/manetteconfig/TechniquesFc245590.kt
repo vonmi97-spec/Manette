@@ -58,7 +58,7 @@ internal abstract class CatalogueTechniques(val jeu: String, val titre: String) 
     fun poser(boutons: List<String>, deja: List<RegleL2>, base: Map<Int, Int?>, codes: Map<String, Int>, actions: Map<String, Int>): List<RegleL2>? { var l = deja; val miennes = HashSet<Int>()
         for (b in boutons) { val a = actions[b] ?: return null; val la = l.firstOrNull { it.action == a }; if (la != null) { miennes.add(la.palette); continue }
             val prises = l.map { it.palette }; val place = codes[PLACES[b]]; val libres = codes.values.filter { it !in prises }
-            val p = libres.firstOrNull { base[it] == a } ?: place?.takeIf { it in libres } ?: libres.firstOrNull() ?: (listOfNotNull(place) + codes.values).firstOrNull { it !in miennes } ?: return null
+            val g = TouchesG.TOUCHES.map { codes[it] }; val p = libres.firstOrNull { base[it] == a && it !in g } ?: place?.takeIf { it in libres } ?: libres.firstOrNull() ?: (listOfNotNull(place) + codes.values).firstOrNull { it !in miennes } ?: return null
             miennes.add(p); l = l.filter { it.palette != p } + RegleL2(p, a) }
         return l.takeIf { it.size <= ToucheL2.MAX } }
 }

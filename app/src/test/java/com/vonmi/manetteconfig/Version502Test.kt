@@ -2798,3 +2798,20 @@ class PalettesScuf690Test {
         assertEquals(mapOf(0x14 to 6, 0x16 to 5, 0x17 to 0), PalettesJeu.changees(t, voulu)); assertTrue(PalettesJeu.changees(t, voulu + PalettesJeu.changees(t, voulu)).isEmpty())
     }
 }
+
+/** 7.0 : G1 et G5 sans gâchette. */
+class TouchesG700Test {
+    private val x = TouchesG; private val a = BOUTONS_STANDARD.withIndex().associate { it.value to it.index + 1 }
+    private fun ch(j: String, vararg p: String) = x.choisir(j, p.map { a.getValue(it) }.toSet(), a).associate { it.touche to it.action }
+    @Test
+    fun chaqueJeuASesTouches() {
+        for (j in JEUX_REGLAGE) { val m = x.JEUX.getValue(j.id); assertTrue(m.keys.all { it in x.TOUCHES }); for ((k, l) in m) for ((b, s) in l) { assertTrue(b in BOUTONS_STANDARD); assertEquals(s, x.sens(j.id, k, b)) }
+            val pal = PalettesJeu.JEUX[j.id].orEmpty().map { it.action }; val r = ch(j.id, "R3", "L3", *pal.toTypedArray()); assertTrue(j.id, r.values.none { it in pal } && r.values.distinct().size == r.size); assertEquals(j.id, if (j.id == "f1") 1 else 2, r.size) }
+        assertFalse("volant libre", "G1" in x.JEUX.getValue("f1"))
+    }
+    @Test
+    fun rienNeSeRepete() {
+        assertEquals("palettes d'attaque", mapOf("G5" to "Droite", "G1" to "Bas"), ch("dav", "Rond", "Croix", "Carré", "Triangle")); assertEquals("potion et arme déjà sur les palettes", mapOf("G5" to "Gauche", "G1" to "Carré"), ch("dav", "Rond", "Croix", "Bas", "Droite"))
+        assertEquals("G5 réglée à la main", listOf("G1"), x.choisir("dav", emptySet(), a, listOf("G1")).map { it.touche }); assertTrue(x.choisir("inconnu", emptySet(), a).isEmpty())
+    }
+}
