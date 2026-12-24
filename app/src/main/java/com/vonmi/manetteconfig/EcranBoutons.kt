@@ -56,6 +56,7 @@ internal fun MainActivity.buildButtons() {
     content.addView(subTabs(listOf("Avant", "Arrière", "Dessus", "Touches G"), zones.indexOf(scufSection)) {
         scufSection = zones[it]; showTab(1)
     })
+    cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9
     carteIdentifier()?.let { content.addView(it) }   // 5.33
     buildLayoutSection(scufSection)
     if (scufSection == 0) cartePalettesInversees()?.let { content.addView(it) }   // 6.1

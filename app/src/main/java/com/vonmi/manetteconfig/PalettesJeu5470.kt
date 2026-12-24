@@ -26,6 +26,8 @@ internal object PalettesJeu {
     fun pour(jeu: String, miennes: Map<Int, Int>, codes: Map<String, Int>, actions: Map<String, Int>): Map<Int, Int> { val m = LinkedHashMap(miennes); for (t in JEUX[jeu].orEmpty()) { val c = codes[t.touche] ?: continue; val a = actions[t.action] ?: continue; if (c in m) m[c] = a }; return m }
     /** Écritures pour qu'une table fasse ce qu'on veut : code → action (fonction pure, testée). */
     fun aEcrire(t: List<EntreeBouton>, voulu: Map<Int, Int>): Map<Int, Int> { val m = t.associateBy { it.entree }; return voulu.filter { (c, a) -> val e = m[c]; e != null && e.etat != 2 && (if (e.etat == 0) 0 else e.sortie) != a } }
+    /** 6.9 : palettes que la manette ne fait pas comme prévu (changées dans l'appli SCUF) : code → ce qu'elle fait, 0 désactivée (fonction pure, testée). */
+    fun changees(t: List<EntreeBouton>, voulu: Map<Int, Int>): Map<Int, Int> { val m = t.associateBy { it.entree }; return aEcrire(t, voulu).keys.associateWith { c -> m[c]!!.let { if (it.etat == 0) 0 else it.sortie ?: 0 } } }
     fun memes(a: List<RegleL2>, b: List<RegleL2>) = a.map { it.palette to it.action }.toSet() == b.map { it.palette to it.action }.toSet()
     @Volatile var enCours = false; var attente = 0; var rate = 0
 }
@@ -85,3 +87,12 @@ internal fun MainActivity.cartePalettesJeu(): View { val p = pjP(); val t = titl
     val m = PalettesJeu.lire(p.getString(clePal(g.id), null)) ?: miennes; val codes = codesPalettes()
     val lignes = PalettesJeu.TOUCHES.mapNotNull { k -> val c = codes[k] ?: return@mapNotNull null; val a = m[c] ?: return@mapNotNull null; val n = if (a == 0) "rien" else outName(a); "${nomSlot(k)} : $n" + (PalettesJeu.JEUX[g.id]?.firstOrNull { it.touche == k && it.action == n }?.let { " (${it.sens})" } ?: "") }.joinToString("\n")
     return card(t, texte("${g.emoji} ${g.nom}" + if (p.getString(POUR, null) == g.id) " ✔" else " : pas encore en place", 15f, ACCENT, true), body(lignes).apply { maxLines = 6 }, body("Pour changer une palette, touche-la sur le dessin : c'est retenu pour ce jeu.").apply { maxLines = 3 }, button("Remettre mes palettes d'avant") { toutRemettrePalettes() }) }
+
+/** 6.9 : les palettes ont changé hors de l'appli (appli SCUF) : le joueur choisit lesquelles garder pour ce jeu. */
+internal fun MainActivity.cartePalettesAilleurs(): View? { val x = PalettesJeu; val p = pjP(); val g = jeuT2() ?: return null; val miennes = x.lire(p.getString(MIENNES, null)) ?: return null
+    if (p.contains(FIN) || p.getString(POUR, null) != g.id || x.enCours || touchesOccupees()) return null
+    val t = entreesBoutons(Miroir.remapLu[0]) ?: return null; val voulu = x.lire(p.getString(clePal(g.id), null)) ?: miennes; val c = x.changees(t, voulu); if (c.isEmpty()) return null
+    val noms = codesPalettes().entries.associate { it.value to nomSlot(it.key) }; fun n(a: Int?) = if (a == null || a == 0) "rien" else outName(a)
+    fun refaire(m: Map<Int, Int>?) { if (!scuf.ready) { toast("Connecte d'abord la manette"); return }; val e = p.edit().remove(POUR); if (m != null) e.putString(clePal(g.id), x.ecrire(m)); e.apply(); suivrePalettes(); toast("J'écris les palettes…"); main.postDelayed({ rebuildKeepScroll() }, 5000L) }
+    return card(title("🎮 Palettes changées dans l'appli SCUF").apply { tag = "fixe" }, body(c.entries.joinToString("\n") { (k, a) -> "${noms[k] ?: "Palette"} : ${n(a)} (prévu : ${n(voulu[k])})" }).apply { maxLines = 6 },
+        button("Garder celles-ci pour ${g.nom}") { refaire(voulu + c) }, button("Remettre celles du jeu") { refaire(null) }) }

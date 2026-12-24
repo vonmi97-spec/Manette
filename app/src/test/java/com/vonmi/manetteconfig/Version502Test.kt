@@ -2784,3 +2784,17 @@ class TouchesEnTete680Test {
         assertEquals("Rien de réglé pour ce jeu", resumeTouches(0, 0, 0, 0)); assertEquals("L2 : 8 touches · Stick droit : 1 touche", resumeTouches(8, 0, 0, 1))
     }
 }
+
+/** 6.9 : le dessin comme l'appli SCUF, et les palettes changées ailleurs. */
+class PalettesScuf690Test {
+    @Test
+    fun leDessinSuitScuf() {
+        val s = ScufLayout.SLOTS.getValue(0).associateBy { it.id }; val o = RetrouverTouche.ORDRE; assertEquals(RetrouverTouche.PALETTES.toSet(), o.values.toSet()); assertEquals(o + RetrouverTouche.CONNUS, RetrouverTouche.ranger(o))
+        assertTrue("intérieures en haut", s.getValue("P2").ay < s.getValue("P1").ay && s.getValue("P3").ay < s.getValue("P4").ay); assertEquals("Palette gauche haute", s.getValue("P2").label)
+    }
+    @Test
+    fun lesPalettesChangeesAilleursSeVoient() {
+        val t = listOf(EntreeBouton(0x14, 1, 6), EntreeBouton(0x15, 1, 7), EntreeBouton(0x16, 1, 5), EntreeBouton(0x17, 0, null)); val voulu = mapOf(0x14 to 3, 0x15 to 7, 0x16 to 4, 0x17 to 8)
+        assertEquals(mapOf(0x14 to 6, 0x16 to 5, 0x17 to 0), PalettesJeu.changees(t, voulu)); assertTrue(PalettesJeu.changees(t, voulu + PalettesJeu.changees(t, voulu)).isEmpty())
+    }
+}

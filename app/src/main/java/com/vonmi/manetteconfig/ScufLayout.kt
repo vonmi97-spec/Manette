@@ -15,8 +15,9 @@ object ScufLayout {
 
     val SLOTS: Map<Int, List<Slot>> = mapOf(
         0 to listOf(
-            Slot("P1", "Palette gauche haute", null, true, 0.43f, 0.42f),
-            Slot("P2", "Palette gauche basse", null, true, 0.39f, 0.60f),
+            // 6.9 : comme dans l'appli SCUF, P2 (intérieure) est en haut et P1 (extérieure) en bas, à l'image de P3 et P4
+            Slot("P2", "Palette gauche haute", null, true, 0.43f, 0.42f),
+            Slot("P1", "Palette gauche basse", null, true, 0.39f, 0.60f),
             Slot("P3", "Palette droite haute", null, false, 0.57f, 0.42f),
             Slot("P4", "Palette droite basse", null, false, 0.61f, 0.60f)
         ),
