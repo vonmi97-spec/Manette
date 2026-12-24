@@ -2618,3 +2618,12 @@ class StickDroitTouches5560Test {
         assertTrue(TouchesPretes.de("f1", 3).isEmpty()); assertEquals(setOf("Carré", "Triangle", "Croix", "Rond"), TouchesPretes.de("fc24", 3).map { it.action }.toSet()); assertNull(TouchesPretes.sens("fc24", 3, "Rond")); assertNull("un stick ne devient pas un bouton", TouchesPretes.TENUS["fc24" to 3])
     }
 }
+
+/** 5.57 : R2 tenue légèrement. */
+class LacherTouches5570Test {
+    @Test
+    fun plusLongSeulementAvecDesTouches() {
+        assertEquals(ANTI_REBOND_MS, delaiLacher(false)); val d = delaiLacher(true); assertTrue(d > ANTI_REBOND_MS)
+        assertFalse("creux de 450 ms sous le doigt", lacherConfirme(true, 1000L, 1450L, d)); assertTrue(lacherConfirme(true, 1000L, 1500L, d)); assertTrue("course longue : tout de suite", lacherConfirme(false, 0L, 1L, d))
+    }
+}

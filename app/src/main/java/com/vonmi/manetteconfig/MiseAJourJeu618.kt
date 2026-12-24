@@ -17,7 +17,13 @@ internal val lacheeDepuis = LongArray(2)
 internal var rebondsEvites = 0
 
 /** Lâcher confirmé : tout de suite en course longue, après ANTI_REBOND_MS en course courte (fonction pure, testée). */
-internal fun lacherConfirme(courte: Boolean, depuis: Long, maintenant: Long): Boolean = !courte || (depuis != 0L && maintenant - depuis >= ANTI_REBOND_MS)
+internal fun lacherConfirme(courte: Boolean, depuis: Long, maintenant: Long, delai: Long = ANTI_REBOND_MS): Boolean = !courte || (depuis != 0L && maintenant - depuis >= delai)
+/**
+ * 5.57 : R2 en course très courte, tenue légèrement : la manette ne donne que 3 à 9 sur 255 et retombe souvent à 0 sous le doigt. Mesuré dans FC 24 (24/12, 07:00) : 7 lâchers sur 50 étaient faux, 2 avec 500 ms.
+ * Seulement quand cette gâchette change des touches : ailleurs, rien n'est retardé.
+ */
+internal const val ANTI_REBOND_TOUCHES_MS = 500L
+internal fun delaiLacher(changeDesTouches: Boolean) = if (changeDesTouches) ANTI_REBOND_TOUCHES_MS else ANTI_REBOND_MS
 
 internal fun MainActivity.marquerReglesAJour(jeu: String) = getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("reglesVersion_$jeu", REGLES_JEUX_VERSION).apply()
 
