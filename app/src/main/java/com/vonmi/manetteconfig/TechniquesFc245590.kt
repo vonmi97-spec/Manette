@@ -27,10 +27,14 @@ internal abstract class CatalogueTechniques(val jeu: String, val titre: String) 
     /** Groupe nommé en second quand un bouton sert en attaque et en défense. */
     abstract val defense: String
     abstract val perteL2: String
-    open val conseil = ""
+    /** 6.3 : ce que R2 perd ou garde ; dans les jeux de sport, c'est le sprint. */
+    open val perteR2 = "R2 seule ne sprinte plus"; open val gardeR2 = "tu gardes le sprint"; open val perteDeux = "pas de sprint pendant ce temps"
+    /** Ce qu'il faut savoir avant de faire la technique. */
+    open fun conseilDe(t: TechniqueFc): String = ""
     /** Groupe laissé de côté pour nommer une touche. */
     open val aPart = ""
-    val PLACES = mapOf("Rond" to "P1", "Croix" to "P2", "Carré" to "P3", "Triangle" to "P4")
+    protected val PLACES_BASE get() = mapOf("Rond" to "P1", "Croix" to "P2", "Carré" to "P3", "Triangle" to "P4")
+    open val PLACES: Map<String, String> get() = PLACES_BASE
     protected fun t(g: String, n: String, s: String, tenir: Set<String> = emptySet(), vararg b: String, doute: Boolean = false) = TechniqueFc(g, n, s, tenir, b.toList(), doute)
     /** Les façons de tenir ça avec L2 et R2 (fonction pure, testée). */
     fun places(tenir: Set<String>): List<PlaceFc> = when (tenir) {
@@ -38,7 +42,7 @@ internal abstract class CatalogueTechniques(val jeu: String, val titre: String) 
         setOf("L1", "R1") -> listOf(PlaceFc(2, "L1", "R1")); setOf("L2") -> listOf(PlaceFc(0)); setOf("R2") -> listOf(PlaceFc(1)); setOf("L2", "R2") -> listOf(PlaceFc(2))
         else -> if ("L2" in tenir) listOf(PlaceFc(2, r2 = (tenir - "L2").first())) else emptyList() }
     /** Ce que la place coûte pendant qu'on tient. */
-    fun prix(p: PlaceFc): String = when (p.g) { 0 -> if (p.l2 != null) perteL2 else ""; 1 -> if (p.r2 != null) "R2 seule ne sprinte plus" else ""; else -> if (p.r2 != null) "pas de sprint pendant ce temps" else if (p.l2 != null) "tu gardes le sprint" else "" }
+    fun prix(p: PlaceFc): String = when (p.g) { 0 -> if (p.l2 != null) perteL2 else ""; 1 -> if (p.r2 != null) perteR2 else ""; else -> if (p.r2 != null) perteDeux else if (p.l2 != null) gardeR2 else "" }
     /** Ce que fait un bouton avec ça tenu ; R2 tenue en plus, c'est le sprint. Attaque puis défense (fonction pure, testée). */
     fun sens(tenir: Set<String>, bouton: String): String? { for (s in listOf(tenir, tenir - "R2")) { val l = TOUTES.filter { it.tenir == s && it.boutons.firstOrNull() == bouton && it.groupe != aPart }; if (l.isEmpty()) continue
         return listOfNotNull(l.firstOrNull { it.groupe != defense }, l.firstOrNull { it.groupe == defense }).joinToString(", ou ") { it.nom.replaceFirstChar { c -> c.lowercase() } } }; return null }
@@ -84,7 +88,7 @@ internal object TechniquesFc24 : CatalogueTechniques("fc24", "⚽ Techniques de 
 
 }
 private fun MainActivity.tfP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal val CATALOGUES: List<CatalogueTechniques> = listOf(TechniquesFc24, TechniquesNba)
+internal val CATALOGUES: List<CatalogueTechniques> = listOf(TechniquesFc24, TechniquesNba, TechniquesDav, TechniquesW3, TechniquesHorizon)
 internal fun catalogueDe(jeu: String?) = CATALOGUES.firstOrNull { it.jeu == jeu }
 /** Ce que fait la touche d'une carte L2 / R2 ; [rien] : les gâchettes gardent leur rôle. */
 internal fun MainActivity.sensTouche(jeu: String, g: Int, action: String, rien: Boolean): String? { val x = catalogueDe(jeu) ?: return TouchesPretes.sens(jeu, g, action)
@@ -104,7 +108,7 @@ internal fun MainActivity.carteTechniquesFc(): View? { val x = catalogueDe(jeuT2
 private fun MainActivity.choisirGroupeFc(x: CatalogueTechniques) { dialogue().setTitle("Quel genre de technique ?").setItems(x.GROUPES.map { g -> "$g (${x.TOUTES.count { it.groupe == g }})" }.toTypedArray()) { _, i -> choisirTechniqueFc(x, x.GROUPES[i]) }.setNegativeButton("Annuler", null).show() }
 private fun MainActivity.choisirTechniqueFc(x: CatalogueTechniques, groupe: String) { val l = x.TOUTES.filter { it.groupe == groupe }
     dialogue().setTitle(groupe).setItems(l.map { (if (posee(x, it)) "✔ " else "") + it.nom + (if (it.doute) " ⚠" else "") + "\n" + it.touches }.toTypedArray()) { _, i -> techniqueFc(x, l[i]) }.setNegativeButton("Retour") { _, _ -> choisirGroupeFc(x) }.show() }
-private fun MainActivity.techniqueFc(x: CatalogueTechniques, t: TechniqueFc) { val note = (if (x.conseil.isNotEmpty() && "stick droit" in t.touches) "\n\n${x.conseil}" else "") + (if (t.doute) "\n\n⚠ Les guides ne donnent pas tous les mêmes touches : à vérifier en match." else "")
+private fun MainActivity.techniqueFc(x: CatalogueTechniques, t: TechniqueFc) { val note = x.conseilDe(t).let { if (it.isEmpty()) "" else "\n\n$it" } + (if (t.doute) "\n\n⚠ Les guides ne donnent pas tous les mêmes touches : à vérifier en jeu." else "")
     if (!t.aPoser) { dialogue().setTitle(t.nom).setMessage("${t.touches}\n\nRien à régler : ça se fait avec tes touches normales." + (if (t.tenir.isNotEmpty() && placeFc(x.jeu, if (t.tenir.size == 2) 2 else if ("L2" in t.tenir) 0 else 1).tenir != t.tenir) "\n\n⚠ En ce moment, ta gâchette tenue fait un autre bouton. Enlève-le sur sa carte, plus bas, pour faire cette technique." else "") + note).setPositiveButton("OK", null).show(); return }
     val places = x.places(t.tenir); val la = places.firstOrNull { dejaPose(x, t, it) }
     if (la != null) { val d = dialogue().setTitle("${t.nom} ✔").setMessage(modeFc(x, t, la, reglesDuJeu(la.g, x.jeu)) + note).setPositiveButton("OK", null); if (places.size > 1) d.setNeutralButton("Ailleurs") { _, _ -> choisirPlaceFc(x, t, places) }; d.show(); return }
@@ -122,7 +126,7 @@ private fun MainActivity.poserFc(x: CatalogueTechniques, t: TechniqueFc, p: Plac
     val meme = placeFc(x.jeu, p.g) == p; val avant = reglesDuJeu(p.g, x.jeu); val gardees = if (meme) avant else emptyList()
     val l = x.poser(t.boutons, gardees, table.associate { it.entree to (if (it.etat == 1) it.sortie else null) }, codes, BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }.toMap()); if (l == null) { toast("${ToucheL2.MAX} touches au plus : retires-en une sur la carte de ${nomG(p.g)}"); return }
     val perdues = avant.filter { a -> l.none { it.palette == a.palette && it.action == a.action } || !meme }.map { a -> x.sens(placeFc(x.jeu, p.g).tenir, outName(a.action)) ?: outName(a.action) }
-    val prix = x.prix(p); dialogue().setTitle(t.nom).setMessage(modeFc(x, t, p, l) + (if (prix.isEmpty()) "" else "\n\nAvec ${nomPlace(p.g)} : $prix.") + (if (perdues.isEmpty()) "" else "\n\n⚠ Ça remplace, avec ${nomPlace(p.g)} : ${perdues.joinToString(" ; ")}.") + (if (t.doute) "\n\n⚠ Les guides ne donnent pas tous les mêmes touches : à vérifier en match." else ""))
+    val prix = x.prix(p); dialogue().setTitle(t.nom).setMessage(modeFc(x, t, p, l) + (if (prix.isEmpty()) "" else "\n\nAvec ${nomPlace(p.g)} : $prix.") + x.conseilDe(t).let { if (it.isEmpty()) "" else "\n\n$it" } + (if (perdues.isEmpty()) "" else "\n\n⚠ Ça remplace, avec ${nomPlace(p.g)} : ${perdues.joinToString(" ; ")}.") + (if (t.doute) "\n\n⚠ Les guides ne donnent pas tous les mêmes touches : à vérifier en jeu." else ""))
         .setPositiveButton("Installer") { _, _ -> val e = tfP().edit(); if (!tfP().contains(cleTout(x.jeu))) e.putString(cleTout(x.jeu), toutesLesCartes(x.jeu))
             fun role(cle: String, b: String?) { val c = b?.let { stdCode(it) }; if (c == null) e.remove(cle) else e.putInt(cle, c) }
             when (p.g) { 0 -> role(cleTenu(0, x.jeu), p.l2); 1 -> role(cleTenu(1, x.jeu), p.r2); else -> { role(cleTenu(2, x.jeu), p.l2); role(cleTenu2(x.jeu), p.r2) } }; e.apply(); ToucheL2.clignotements.fill(0)

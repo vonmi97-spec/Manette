@@ -9,7 +9,7 @@ internal object TechniquesNba : CatalogueTechniques("nba2k26", "🏀 Techniques 
     override val GROUPES = listOf(TIRS, PASSES, DRIBBLE, POSTE, DEF)
     override val defense = DEF
     override val perteL2 = "L2 seule ne fait plus ni le poste ni la défense serrée"
-    override val conseil = "Directions pour la balle en main droite : inverse gauche et droite si elle est en main gauche."
+    override fun conseilDe(t: TechniqueFc) = if ("stick droit" in t.touches) "Directions pour la balle en main droite : inverse gauche et droite si elle est en main gauche." else ""
     private val L1 = setOf("L1"); private val R1 = setOf("R1"); private val L2 = setOf("L2"); private val R2 = setOf("R2"); private val L2R2 = setOf("L2", "R2")
     override val TOUTES: List<TechniqueFc> = listOf(
         t(TIRS, "Dunk", "R2 + Carré", R2, "Carré"), t(TIRS, "Dunk à deux mains", "R2 + stick droit tenu en haut", R2), t(TIRS, "Dunk main forte ou main faible", "R2 + stick droit tenu à droite ou à gauche", R2), t(TIRS, "Dunk spectaculaire", "R2 + stick droit tenu en bas", R2),

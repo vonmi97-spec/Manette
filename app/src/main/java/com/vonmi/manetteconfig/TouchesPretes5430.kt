@@ -27,7 +27,7 @@ internal object TouchesPretes {
         "horizon" to mapOf(0 to listOf(TouchePrete("P3", "R3", "concentration, le temps ralentit"), TouchePrete("P2", "R1", "technique d'arme"), TouchePrete("P4", "Triangle", "grappin"))),
         "got" to mapOf(0 to quatre("munition de Carré", "munition de Triangle", "munition de Croix", "munition de Rond"),
             1 to quatre("posture de la Lune, brutes", "posture du Vent, lanciers", "posture de la Pierre, épéistes", "posture de l'Eau, boucliers")),
-        "w3" to mapOf(1 to quatre("signe de Carré", "signe de Triangle", "signe de Croix", "signe de Rond")))
+        "w3" to mapOf(1 to quatre("Axii, esprit", "Yrden, piège", "Aard, repousser", "Quen, bouclier")))
     private fun quatre(carre: String, triangle: String, croix: String, rond: String) = listOf(TouchePrete("P3", "Carré", carre), TouchePrete("P4", "Triangle", triangle), TouchePrete("P2", "Croix", croix), TouchePrete("P1", "Rond", rond))
     /** Jeu et gâchettes où la gâchette tenue devient aussi un bouton. */
     val TENUS = (0..2).associate { ("fc24" to it) to "R1" }

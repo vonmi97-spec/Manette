@@ -2701,7 +2701,7 @@ class TechniquesNba620Test {
         for (x in CATALOGUES) { assertEquals(x.TOUTES.size, x.TOUTES.map { it.groupe to it.nom }.toSet().size); assertEquals(x.GROUPES.toSet(), x.TOUTES.map { it.groupe }.toSet()); assertTrue(x.defense in x.GROUPES)
             for (t in x.TOUTES) { for (b in t.tenir + t.boutons) { assertTrue("${t.nom} : $b", b in t.touches); assertTrue(b in BOUTONS_STANDARD) }
                 if (t.aPoser) { assertTrue(t.nom, x.places(t.tenir).isNotEmpty()); val e = t.etapes(); assertTrue("${t.nom} : $e", e.count { it == null } >= t.boutons.size); assertEquals("${t.nom} : stick", "stick" in t.touches, e.any { it != null }) } } }
-        assertNull(catalogueDe("dav")); assertTrue(TechniquesNba.TOUTES.size >= 55)
+        assertNull(catalogueDe("f1")); assertTrue(TechniquesNba.TOUTES.size >= 55)
     }
     @Test
     fun lOrdreDesGestes() {
@@ -2711,4 +2711,19 @@ class TechniquesNba620Test {
     }
     @Test
     fun leNomEnMatch() { assertEquals("dunk, ou contre appuyé".substringBefore(","), TechniquesNba.sens(setOf("R2"), "Carré")); assertEquals("contre appuyé", TechniquesNba.sens(setOf("R2"), "Triangle")); assertEquals("petit saut et tir, ou couper la passe au poste", TechniquesNba.sens(setOf("L2"), "Carré")) }
+}
+
+/** 6.3 : Dragon Age, The Witcher 3 et Horizon. */
+class TechniquesAventure630Test {
+    @Test
+    fun lesJeuxSontLa() { assertEquals(listOf("fc24", "nba2k26", "dav", "w3", "horizon"), CATALOGUES.map { it.jeu }); for (x in CATALOGUES) assertTrue(JEUX_REGLAGE.any { it.id == x.jeu }) }
+    @Test
+    fun memesPlacesQueLesTouchesPretes() {
+        for (x in listOf(TechniquesDav, TechniquesW3, TechniquesHorizon)) for (g in 0..1) for (p in TouchesPretes.de(x.jeu, g)) { assertEquals("${x.jeu} ${p.action}", p.touche, x.PLACES[p.action]); assertNotNull("${x.jeu} ${p.action}", x.sens(setOf(if (g == 0) "L2" else "R2"), p.action)) }
+    }
+    @Test
+    fun lesNomsEnJeu() {
+        assertEquals("aard, repousser", TechniquesW3.sens(setOf("R2"), "Croix")); assertEquals("flèche explosive", TechniquesDav.sens(setOf("R2"), "Carré")); assertEquals("compagnon 2, capacité 3", TechniquesDav.sens(setOf("L2"), "R1"))
+        assertEquals("sursaut de bravoure", TechniquesHorizon.sens(setOf("L1"), "R1")); assertEquals("R2 seule ne tire plus", TechniquesDav.prix(PlaceFc(1, r2 = "L1"))); assertEquals("R2 seule ne sprinte plus", TechniquesFc24.prix(PlaceFc(1, r2 = "L1")))
+    }
 }
