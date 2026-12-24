@@ -43,6 +43,7 @@ internal fun MainActivity.buildButtons() {
     carteIdentifier()?.let { content.addView(it) }   // 5.33
     buildLayoutSection(scufSection)
     if (scufSection == 0) cartePalettesInversees()?.let { content.addView(it) }   // 6.1
+    carteRetrouverTouche()?.let { content.addView(it) }   // 6.5
     content.addView(cartePalettesJeu())   // 5.47
     carteTechniquesFc()?.let { content.addView(it) }   // 5.59
     content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32
@@ -99,7 +100,7 @@ internal fun MainActivity.physMap(): MutableMap<String, Int> {
         val p = kv.split("=", limit = 2)
         if (p.size == 2) p[1].toIntOrNull()?.let { m[p[0]] = it }
     }
-    return Identifier.completer(m, inNames).toMutableMap()   // 5.33
+    return Identifier.completer(m, inNames).filterKeys { it !in RetrouverTouche.FIXES }.toMutableMap()   // 5.33, 6.5
 }
 
 internal fun MainActivity.stdCode(name: String): Int? = outNames.entries.firstOrNull { it.value == name }?.key
@@ -107,6 +108,7 @@ internal fun MainActivity.stdCode(name: String): Int? = outNames.entries.firstOr
 internal fun MainActivity.slotInput(s: Slot): Int? = if (s.std != null) stdCode(s.std) else physMap()[s.id]
 
 internal fun MainActivity.slotText(s: Slot): String {
+    if (s.id in RetrouverTouche.FIXES) return "Fixe"
     val input = slotInput(s) ?: return if (s.std != null) s.std else "?"
     ToucheL2.posees[input]?.let { return outName(it) }   // 5.47 : L2 ou R2 tenue, le dessin suit
     if (lastRemap.isEmpty()) return "…"
@@ -162,7 +164,7 @@ internal fun MainActivity.updateLayout() {
     v.texts = slots.associate { it.id to slotText(it) }
     v.modified = slots.filter { slotModified(it) }.map { it.id }.toSet()
     v.tenues = slots.filter { s -> slotInput(s)?.let { it in ToucheL2.posees } == true }.map { it.id }.toSet()
-    v.unknown = slots.filter { slotInput(it) == null }.map { it.id }.toSet()
+    v.unknown = slots.filter { slotInput(it) == null && it.id !in RetrouverTouche.FIXES }.map { it.id }.toSet()
     v.invalidate()
 }
 
@@ -180,6 +182,7 @@ internal fun MainActivity.buildLayoutSection(sec: Int) {
 }
 
 internal fun MainActivity.onSlotTap(s: Slot) {
+    if (s.id in RetrouverTouche.FIXES) { toast("${s.label} : cette touche ne se change pas sur PS5"); return }
     val input = slotInput(s)
     if (input == null) {
         dialogue().setTitle(s.label)

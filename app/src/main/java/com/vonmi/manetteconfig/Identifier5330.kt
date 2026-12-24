@@ -9,7 +9,7 @@ import android.view.View
  * La remise en place après l'essai de la 5.37 reste, pour une note encore en attente.
  */
 internal object Identifier {
-    val IDS = listOf("P1", "P2", "P3", "P4", "SAXG", "SAXD", "G1", "VOLM", "MUTE", "VOLP", "G5")
+    val IDS = listOf("P1", "P2", "P3", "P4", "SAXG", "SAXD", "G1", "G5")   // 6.5 : G2, G3 et G4 sont fixes sur PS5
     /** Anciens noms donnés à la main → touche du dessin. */
     val ANCIENS = mapOf("Palette P1 (gauche ext.)" to "P1", "Palette P2 (gauche int.)" to "P2", "Palette P3 (droite int.)" to "P3", "Palette P4 (droite ext.)" to "P4", "SAX gauche" to "SAXG", "SAX droit" to "SAXD", "Touche G1" to "G1", "Touche G2" to "VOLM", "Touche G3" to "MUTE", "Touche G4" to "VOLP", "Touche G5" to "G5")
     /** Ce qui est connu, complété par les anciens noms, sans jamais donner un code à deux touches (fonction pure, testée). */

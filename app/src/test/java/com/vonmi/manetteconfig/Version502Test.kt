@@ -2753,3 +2753,19 @@ class PackTechniques640Test {
         assertEquals("déferlante de mort", x.sens(setOf("R2"), "Carré", TechniquesDav.MAGE)); for (c in CATALOGUES) for (g in c.GROUPES) { val l = c.liste(g).map { it.aPoser }; assertEquals("${c.jeu} $g", l.sortedDescending(), l) }
     }
 }
+
+/** 6.5 : retrouver le vrai code d'une touche. */
+class RetrouverTouche650Test {
+    private val t = listOf(EntreeBouton(2, 1, 2), EntreeBouton(0x1a, 1, 0x0f), EntreeBouton(0x1c, 0, null), EntreeBouton(0x1d, 1, 0x0f))
+    @Test
+    fun leCodeQuiChangeEstLeBon() {
+        val x = RetrouverTouche; assertEquals(2, x.cible(listOf(t), listOf(0x0f, 2, 3))); assertNull(x.cible(listOf(t), listOf(0x0f)))
+        val apres = t.map { if (it.entree == 0x1c) EntreeBouton(0x1c, 1, 2) else it }; val l = x.changes(listOf(t, t, t), listOf(t, apres, t)); assertEquals(1, l.size); assertEquals(1, l[0].profil); assertEquals(0, l[0].avant.etat); assertEquals(0x1c, x.code(l, 2)); assertNull(x.code(l, 3))
+        assertTrue(x.changes(listOf(t), listOf(t)).isEmpty()); assertNull(x.code(emptyList(), 2)); val deux = t.map { if (it.entree >= 0x1c) EntreeBouton(it.entree, 1, 2) else it }; assertNull("deux touches : on ne devine pas", x.code(x.changes(listOf(t), listOf(deux)), 2))
+    }
+    @Test
+    fun lesReglagesSuivent() {
+        val l = listOf(RegleL2(0x1c, 6), RegleL2(0x18, 7)); assertEquals(listOf(0x1d, 0x18), RetrouverTouche.deplacer(l, 0x1c, 0x1d).map { it.palette }); assertEquals("déjà pris", listOf(0x1c, 0x18), RetrouverTouche.deplacer(l, 0x1c, 0x18).map { it.palette })
+        assertTrue(Identifier.IDS.none { it in RetrouverTouche.FIXES }); assertTrue("G5" in Identifier.IDS)
+    }
+}
