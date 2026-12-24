@@ -2492,3 +2492,29 @@ class QuartCercle5480Test {
         assertFalse(QuartCercle.actif(0, true, true)); assertTrue(QuartCercle.actif(1, true, false)); assertFalse(QuartCercle.actif(1, false, true)); assertTrue(QuartCercle.actif(2, false, true)); assertFalse(QuartCercle.actif(3, false, false)); assertTrue(QuartCercle.actif(3, true, true))
     }
 }
+
+/** 5.49 : la file de L2 ne déborde plus. */
+class FileL25490Test {
+    private val note = listOf(RemiseL2(24, listOf(7, 7, 7)), RemiseL2(25, listOf(0, 0, null)), RemiseL2(26, listOf(3, 3, 3)), RemiseL2(27, listOf(4, 4, 4))); private val l2 = mapOf(24 to 1, 25 to 2, 26 to 5, 27 to 6)
+
+    @Test
+    fun leProfilJoueDAbordEtRienDInutile() {
+        val e = HashMap<ToucheL2.Place, Int>(); for (n in note) for (p in 0..2) n.origines[p]?.let { e[ToucheL2.Place(p, n.palette)] = it }
+        assertNull("rien de tenu, rien à écrire", ToucheL2.prochaine(note, emptyMap(), e, listOf(1), true)); val ordre = ArrayList<Pair<ToucheL2.Place, Int>>()
+        while (true) { val x = ToucheL2.prochaine(note, l2, e, listOf(1, 0), true) ?: break; e[x.first] = x.second; ordre.add(x) }
+        assertEquals(11, ordre.size); assertEquals(listOf(1, 1, 1, 1, 0, 0, 0, 0, 2, 2, 2), ordre.map { it.first.profil }); assertTrue("origine inconnue : pas touchée", ordre.none { it.first == ToucheL2.Place(2, 25) })
+        assertEquals("remise d'une touche éteinte", ToucheL2.ETEINTE, ToucheL2.cible(ToucheL2.Place(0, 25), note, emptyMap()))
+    }
+
+    @Test
+    fun desAppuisTresRapprochesNeSEmpilentPas() {
+        // 200 appuis de 150 ms toutes les 300 ms, 40 ms par écriture, une réponse sur 50 perdue : tout finit remis, et chaque appui trouve une file presque vide
+        val e = HashMap<ToucheL2.Place, Int>(); val manette = HashMap<ToucheL2.Place, Int>(); for (n in note) n.origines[0]?.let { e[ToucheL2.Place(0, n.palette)] = it; manette[ToucheL2.Place(0, n.palette)] = it }
+        val route = ArrayDeque<Triple<ToucheL2.Place, Int, Int>>(); var n = 0; var pleine = 0; var libre = 0
+        for (t in 0 until 62_000 step 10) { val tenue = t < 60_000 && t % 300 < 150; val v = if (tenue) l2 else emptyMap()
+            if (route.isNotEmpty() && t >= route.first().third) { val (p, a, _) = route.removeFirst(); if (++n % 50 == 0) e.remove(p) else manette[p] = a }
+            while (route.size < ToucheL2.EN_ROUTE) { val x = ToucheL2.prochaine(note, v, e, listOf(0), false) ?: break; e[x.first] = x.second; libre = maxOf(libre, t) + 40; route.addLast(Triple(x.first, x.second, libre)) }
+            pleine = maxOf(pleine, route.size) }
+        assertTrue(pleine <= ToucheL2.EN_ROUTE); for (r in note) r.origines[0]?.let { assertEquals("remise", it, manette[ToucheL2.Place(0, r.palette)]) }
+    }
+}
