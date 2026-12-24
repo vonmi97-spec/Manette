@@ -9,7 +9,7 @@ import android.view.View
  * La remise en place après l'essai de la 5.37 reste, pour une note encore en attente.
  */
 internal object Identifier {
-    val IDS = listOf("P1", "P2", "P3", "P4", "SAXG", "SAXD", "G1")   // 6.5 : G2, G3 et G4 sont fixes sur PS5 ; 6.6 : G5 ne répond pas sur sa manette, elle n'est plus demandée
+    val IDS = listOf("P1", "P2", "P3", "P4", "SAXG", "SAXD", "G1", "G5")   // 6.5 : G2, G3 et G4 sont fixes sur PS5
     /** Anciens noms donnés à la main → touche du dessin. */
     val ANCIENS = mapOf("Palette P1 (gauche ext.)" to "P1", "Palette P2 (gauche int.)" to "P2", "Palette P3 (droite int.)" to "P3", "Palette P4 (droite ext.)" to "P4", "SAX gauche" to "SAXG", "SAX droit" to "SAXD", "Touche G1" to "G1", "Touche G2" to "VOLM", "Touche G3" to "MUTE", "Touche G4" to "VOLP", "Touche G5" to "G5")
     /** Ce qui est connu, complété par les anciens noms, sans jamais donner un code à deux touches (fonction pure, testée). */
@@ -59,7 +59,7 @@ internal fun MainActivity.identifierDepuis(id: String?) { val ids = inconnues().
     if (ToucheL2.enPlace || idP().contains("toucheL2Sale")) { toast("Lâche L2, puis recommence"); return }
     if (idP().contains(NOTE_ID)) { identRemettre(); toast("Je remets les touches : réessaie dans 3 secondes"); return }
     val pr = scufActive ?: scufProfile; val t = entreesBoutons(Miroir.remapLu[pr]); if (t == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return }
-    val libres = Identifier.libres(t, physMap().values)
+    val libres = Identifier.libres(t, physMap().values + jumeaux().values.flatten())
     if (libres.values.none { it.size == 1 }) { dialogue().setTitle("Impossible de les distinguer").setMessage("Sur le profil ${pr + 1}, les touches qui restent font toutes la même chose qu'une autre, ou sont désactivées. Donne-leur des actions différentes dans l'appli SCUF, puis reviens ici.").setPositiveButton("OK", null).show(); return }
     val actions = libres.keys.sortedBy { if (it == Identifier.ETEINTE) 999 else it }; val rep = LinkedHashMap<String, Int>()
     fun fin() { val ok = Identifier.deduire(libres, rep); for ((k, c) in ok) garderTouche(k, c); val non = ids.filter { it !in ok }; rebuildKeepScroll()

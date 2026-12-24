@@ -43,7 +43,7 @@ internal fun MainActivity.buildButtons() {
     carteIdentifier()?.let { content.addView(it) }   // 5.33
     buildLayoutSection(scufSection)
     if (scufSection == 0) cartePalettesInversees()?.let { content.addView(it) }   // 6.1
-    carteRetrouverTouche()?.let { content.addView(it) }   // 6.5
+    content.addView(carteRetrouverTouche())   // 6.6
     content.addView(cartePalettesJeu())   // 5.47
     carteTechniquesFc()?.let { content.addView(it) }   // 5.59
     content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32
@@ -194,6 +194,10 @@ internal fun MainActivity.onSlotTap(s: Slot) {
     chooseAction(s, input)
 }
 
+/** 6.6 : une touche choisie sur le dessin, avec ses codes jumeaux ; les autres profils suivent s'ils avaient les mêmes touches (le jeu tourne souvent sur l'un d'eux). [code] 0 : désactivée. */
+private fun MainActivity.ecrireTouche(profile: Int, input: Int, code: Int) { val profils = listOf(profile) + (0..2).filter { it != profile && Miroir.remapLu[it] != null && Miroir.remapLu[profile] != null && assignationsIdentiques(Miroir.remapLu[profile], Miroir.remapLu[it]) }
+    for (p in profils) { for (c in listOf(input) + jumeaux()[input].orEmpty()) scuf.send(if (code == 0) ScufProtocol.writeRemapOff(p, c) else ScufProtocol.writeRemap(p, c, code)); scuf.send(ScufProtocol.readRemap(p)) } }
+
 /** Choix de l'action d'un bouton : groupes, couleurs de l'appli, action actuelle mise en évidence. */
 internal fun MainActivity.chooseAction(slot: Slot, input: Int) {
     val current = lastRemap.firstOrNull { it.first == input }?.second
@@ -228,8 +232,7 @@ internal fun MainActivity.chooseAction(slot: Slot, input: Int) {
                         dialog?.dismiss()
                         if (!scuf.ready) { toast("Connecte d'abord la manette"); return@setOnClickListener }
                         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().remove("comboOut_${profile}_$input").apply()
-                        scuf.send(ScufProtocol.writeRemap(profile, input, code)); noterPaletteChoisie(input, code)
-                        scuf.send(ScufProtocol.readRemap(profile))
+                        ecrireTouche(profile, input, code); noterPaletteChoisie(input, code)
                     }
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
             }
@@ -244,8 +247,7 @@ internal fun MainActivity.chooseAction(slot: Slot, input: Int) {
         val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
         if (current != null && !prefs.contains("palOrig_${profile}_$input")) prefs.edit().putInt("palOrig_${profile}_$input", current).apply()
         prefs.edit().remove("comboOut_${profile}_$input").apply()
-        scuf.send(ScufProtocol.writeRemapOff(profile, input)); noterPaletteChoisie(input, 0)
-        scuf.send(ScufProtocol.readRemap(profile))
+        ecrireTouche(profile, input, 0); noterPaletteChoisie(input, 0)
         toast("${slot.label} : rien d'assigné")
     })
     for ((name, actions) in groups) {

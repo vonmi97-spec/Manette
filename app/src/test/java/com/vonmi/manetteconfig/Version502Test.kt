@@ -2754,18 +2754,24 @@ class PackTechniques640Test {
     }
 }
 
-/** 6.5 : retrouver le vrai code d'une touche. */
-class RetrouverTouche650Test {
-    private val t = listOf(EntreeBouton(2, 1, 2), EntreeBouton(0x1a, 1, 0x0f), EntreeBouton(0x1c, 0, null), EntreeBouton(0x1d, 1, 0x0f))
+/** 6.6 : réparer des touches. */
+class RetrouverTouche660Test {
+    private val x = RetrouverTouche; private val t = (0x01..0x10).map { EntreeBouton(it, 1, it) } + (0x12..0x1d).map { EntreeBouton(it, 0, null) }
     @Test
-    fun leCodeQuiChangeEstLeBon() {
-        val x = RetrouverTouche; assertEquals(2, x.cible(listOf(t), listOf(0x0f, 2, 3))); assertNull(x.cible(listOf(t), listOf(0x0f)))
-        val apres = t.map { if (it.entree == 0x1c) EntreeBouton(0x1c, 1, 2) else it }; val l = x.changes(listOf(t, t, t), listOf(t, apres, t)); assertEquals(1, l.size); assertEquals(1, l[0].profil); assertEquals(0, l[0].avant.etat); assertEquals(0x1c, x.code(l, 2)); assertNull(x.code(l, 3))
-        assertTrue(x.changes(listOf(t), listOf(t)).isEmpty()); assertNull(x.code(emptyList(), 2)); val deux = t.map { if (it.entree >= 0x1c) EntreeBouton(it.entree, 1, 2) else it }; assertNull("deux touches : on ne devine pas", x.code(x.changes(listOf(t), listOf(deux)), 2))
+    fun uneSeuleToucheSansEssai() { val d = x.suspects(t, listOf(0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18)); assertEquals((0x19..0x1d).toList(), d)
+        val l = x.avecJumeaux(listOf(RegleL2(0x19, 6), RegleL2(0x12, 7)), mapOf(0x19 to listOf(0x1a, 0x1b))); assertEquals(mapOf(0x19 to 6, 0x12 to 7, 0x1a to 6, 0x1b to 6), l.associate { it.palette to it.action }) }
+    @Test
+    fun toutesLesTouchesSeRetrouvent() {
+        // Chaque touche a un vrai code ; le joueur répond ce qu'il voit : au plus deux appuis par touche suffisent, quel que soit le mélange
+        val codes = (0x12..0x1d).toList(); for (g in 0 until 50) { val vrais = x.TOUCHES.zip(codes.shuffled(java.util.Random(g.toLong()))).toMap(); var reste = x.TOUCHES; var doute = codes; val trouve = HashMap<String, List<Int>>(); var tours = 0
+            while (reste.isNotEmpty()) { tours++; val f = x.fleches(doute); val m = x.trier(f, reste.associateWith { f[vrais.getValue(it)] ?: -1 }); assertEquals(reste.size, m.size); val c = x.enConflit(m); trouve.putAll(m.filterKeys { it !in c }); reste = c; doute = c.flatMap { m.getValue(it) }.distinct(); assertTrue("tours : $tours", tours <= 3) }
+            for ((id, l) in trouve) { assertTrue(vrais.getValue(id) in l); assertTrue("pas de code à deux touches", trouve.none { (b, k) -> b != id && k.any { it in l } }) } }
     }
     @Test
+    fun rienNeBouge() { assertTrue(x.trier(x.fleches(listOf(1, 2, 3)), mapOf("G5" to -1, "G1" to null)).isEmpty()) }
+    @Test
     fun lesReglagesSuivent() {
-        val l = listOf(RegleL2(0x1c, 6), RegleL2(0x18, 7)); assertEquals(listOf(0x1d, 0x18), RetrouverTouche.deplacer(l, 0x1c, 0x1d).map { it.palette }); assertEquals("déjà pris", listOf(0x1c, 0x18), RetrouverTouche.deplacer(l, 0x1c, 0x18).map { it.palette })
-        assertTrue(Identifier.IDS.none { it in RetrouverTouche.FIXES }); assertFalse("G5 ne répond pas : jamais proposée", "G5" in Identifier.IDS || "G5" in PackTechniques.TOUCHES); assertEquals(7, PackTechniques.TOUCHES.size)
+        assertEquals("deux touches échangées", listOf(0x1d to 6, 0x1c to 7), x.deplacer(listOf(RegleL2(0x1c, 6), RegleL2(0x1d, 7)), mapOf(0x1c to 0x1d, 0x1d to 0x1c)).map { it.palette to it.action })
+        val j = mapOf(0x19 to listOf(0x1a, 0x1b)); assertEquals(j, x.lireJumeaux(x.ecrireJumeaux(j))); assertTrue(x.lireJumeaux(null).isEmpty()); assertTrue(x.lireJumeaux("a;b=;=").isEmpty()); assertTrue(Identifier.IDS.none { it in x.FIXES }); assertTrue("G5" in Identifier.IDS && "G5" in PackTechniques.TOUCHES)
     }
 }

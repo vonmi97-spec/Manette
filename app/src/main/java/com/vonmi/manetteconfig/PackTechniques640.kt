@@ -10,7 +10,7 @@ internal class PosePack(val regles: List<RegleL2>, val manque: List<String>)
 
 internal object PackTechniques {
     /** Dans l'ordre où elles se remplissent. */
-    val TOUCHES = PalettesJeu.TOUCHES + listOf("SAXG", "SAXD", "G1")   // 6.6 : sans G5, qui ne répond pas sur sa manette
+    val TOUCHES = PalettesJeu.TOUCHES + listOf("SAXG", "SAXD", "G1", "G5")
     /** Chaque bouton à sa place, sinon sur la première touche libre ; rien n'est remplacé, ce qui ne tient pas est dit (fonction pure, testée). */
     fun poser(x: CatalogueTechniques, boutons: List<String>, base: Map<Int, Int?>, codes: Map<String, Int>, actions: Map<String, Int>): PosePack { var l = emptyList<RegleL2>(); val manque = ArrayList<String>()
         // Les places habituelles servent d'abord ; les autres boutons prennent ensuite ce qui reste
