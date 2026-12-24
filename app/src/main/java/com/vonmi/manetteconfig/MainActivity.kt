@@ -98,7 +98,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scuf.garder2M = getSharedPreferences("etat", MODE_PRIVATE).let { it.getBoolean("banc2M", false) && !it.getBoolean("modePrudent", false) }   // 3.571
         scuf.filDedie = getSharedPreferences("etat", MODE_PRIVATE).let { it.getBoolean("filDedie", true) && !it.getBoolean("modePrudent", false) }
         loadNames()
-        try { loadState() } catch (_: Throwable) { getSharedPreferences("etat", MODE_PRIVATE).edit().clear().apply() }
+        try { loadState() } catch (e: Throwable) { Erreurs.noter(e) }   // 6.0 : une seule valeur illisible effaçait tous les réglages
         try { creerPreReglagesGachettesUneFois() } catch (_: Throwable) { }
         try { packDefense2k26UneFois() } catch (_: Throwable) { }
         try { packTirsFc24UneFois() } catch (_: Throwable) { }
@@ -199,6 +199,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         majWidget(hors = true)
         scuf.listener = null
         scuf.disconnect()
+        main.removeCallbacksAndMessages(null)   // 6.0 : plus rien ne tourne pour un écran fermé
     }
 
     override fun onPause() {
@@ -471,7 +472,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             ScufProtocol.WRITE_ACTIVE_PROFILE -> profilActifEcrit(ok, request?.getOrNull(2)?.toInt())
             ScufProtocol.WRITE_LIGHTING -> eclairageEcrit(ok)
             ScufProtocol.READ_LIGHTING -> eclairageLu(payload, request?.getOrNull(2)?.toInt())
-            ScufProtocol.WRITE_REMAP -> if (!toucheL2Reponse(ok) && !PalettesJeu.enCours && (!ok || !getSharedPreferences("etat", Context.MODE_PRIVATE).contains("identTouches"))) toast(if (ok) "Assignation enregistrée ✔" else "La manette a refusé l'écriture")
+            ScufProtocol.WRITE_REMAP -> if (!toucheL2Reponse(ok, request) && !PalettesJeu.enCours && (!ok || !getSharedPreferences("etat", Context.MODE_PRIVATE).contains("identTouches"))) toast(if (ok) "Assignation enregistrée ✔" else "La manette a refusé l'écriture")
             0x64 -> toast(if (ok) "Courbe du stick enregistrée ✔" else "La manette a refusé la courbe")
             ScufProtocol.READ_SOCD -> if (payload.size > 3 && payload[2].toInt() == 0) {
                 socdMode = payload[3].toInt() and 0xFF
@@ -499,7 +500,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         }
     }
 
-    internal val main = android.os.Handler(android.os.Looper.getMainLooper())
+    internal val main: android.os.Handler = FilSur()   // 6.0
 
     internal val trigMode = intArrayOf(0, 0)
     internal val trigStart = intArrayOf(0, 0)

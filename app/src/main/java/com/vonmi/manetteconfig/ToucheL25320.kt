@@ -87,6 +87,8 @@ internal object ToucheL2 {
     fun prochaine(note: List<RemiseL2>, voulu: Map<Int, Int>, ecrit: Map<Place, Int>, joues: List<Int>, autres: Boolean): Pair<Place, Int>? {
         for (p in joues.distinct() + (if (autres) (0..2).filter { it !in joues } else emptyList())) for (n in note) { val pl = Place(p, n.palette); val c = cible(pl, note, voulu) ?: continue; if (ecrit[pl] != c) return pl to c }
         return null }
+    /** Une réponse en retard, après une écriture refaite : elle est encore pour nous. */
+    fun recente(t: Long) = change > 0L && t - change < 5000L
     const val EN_ROUTE = 4; const val CALME_MS = 250L; const val PERDUE_MS = 1200L; const val ABANDON = 8
     /** Ce que la carte d'une gâchette raconte. */
     class Suivi { var verifs = 0; var constat = ""; var vues = 0; var poses = 0; var raison = ""; val temps = ArrayDeque<Long>(); var ligne: java.lang.ref.WeakReference<android.widget.TextView>? = null; fun vider() { verifs = 0; constat = ""; vues = 0; poses = 0; raison = ""; temps.clear() } }
@@ -184,11 +186,15 @@ internal fun MainActivity.suiviStickTouches() { val x = ToucheL2; val s = x.stic
 internal fun MainActivity.toucheL2Connexion() { val x = ToucheL2; x.enRoute.clear(); x.ecrit.clear(); if (t2P().contains(SALE)) toucheL2Remettre() else x.toutLacher() }
 
 /** Réponse de la manette à une assignation ; vrai : elle était pour nous (pas de message à l'écran). */
-internal fun MainActivity.toucheL2Reponse(ok: Boolean): Boolean { val x = ToucheL2; val a = x.enRoute.removeFirstOrNull() ?: return false
+internal fun MainActivity.toucheL2Reponse(ok: Boolean, demande: ByteArray? = null): Boolean { val x = ToucheL2; val i = if (demande == null) 0 else x.enRoute.indexOfFirst { memeEcriture(demande, it.place.profil, it.place.touche) }
+    if (i !in x.enRoute.indices) return demande != null && x.recente(SystemClock.uptimeMillis()); val a = x.enRoute.removeAt(i)
     // Une extinction refusée ne sera jamais acceptée : dite à l'écran, elle ne retient pas les autres touches
     if (a.valeur == ToucheL2.ETEINTE) { if (ok) x.offRefusees.remove(a.place.touche) else x.offRefusees.add(a.place.touche) }
     if (ok) x.rates = 0 else { x.refus++; if (a.valeur != ToucheL2.ETEINTE && ++x.rates <= x.ABANDON) x.ecrit.remove(a.place); if (x.refus % 20 == 1) noterJournal("Boutons", "L2, R2 et touches", "refus de la manette (${x.refus})", false) }
     pousserL2(); main.post { majLignesL2() }; return true }
+
+/** 6.0 : la demande [d] (code, réservé, profil, … touche en 8e) est-elle cette écriture ? Avant, les réponses étaient supposées dans l'ordre (fonction pure, testée). */
+internal fun memeEcriture(d: ByteArray, profil: Int, touche: Int): Boolean = d.size > 8 && d[2].toInt() == profil && (d[8].toInt() and 0xFF) == touche
 
 private fun MainActivity.nomTouche(code: Int): String { val id = physMap().entries.firstOrNull { it.value == code }?.key ?: return inName(code); return ScufLayout.SLOTS.values.flatten().firstOrNull { it.id == id }?.label ?: "Palette $id" }
 internal fun MainActivity.garderReglesL2(g: Int, jeu: String, l: List<RegleL2>, garderRole: Boolean = false) { val x = ToucheL2; if (t2P().contains(SALE)) toucheL2Remettre(); val e = t2P().edit(); if (l.isEmpty() && !garderRole) { e.remove(cleTenu(g, jeu)); if (g == 2) e.remove(cleTenu2(jeu)) }; if (l.isEmpty()) e.remove(cleRegles(g, jeu)) else e.putString(cleRegles(g, jeu), x.ecrireTout(l)); e.apply(); x.refus = 0; x.perdues = 0; x.offRefusees.clear(); x.suivis[g].vider(); rebuildKeepScroll() }

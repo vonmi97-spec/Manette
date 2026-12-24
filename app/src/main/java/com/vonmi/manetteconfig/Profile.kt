@@ -499,7 +499,7 @@ class ProfileStore(ctx: Context) {
             try {
                 val arr = JSONArray(raw)
                 for (i in 0 until arr.length()) profiles.add(Profile.fromJson(arr.getJSONObject(i)))
-            } catch (_: Exception) { }
+            } catch (e: Exception) { Erreurs.noter(e); prefs.edit().putString("listeIllisible", raw).apply() }   // 6.0 : l'original est gardé, il n'est plus écrasé
         }
         if (profiles.isEmpty()) profiles.add(Profile("Profil 1"))
         activeIndex = prefs.getInt("active", 0).coerceIn(0, profiles.size - 1)

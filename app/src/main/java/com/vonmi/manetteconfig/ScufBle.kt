@@ -267,7 +267,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         fun onInfos(infos: Map<String, String>) {}
     }
 
-    private val main = Handler(Looper.getMainLooper())
+    private val main: Handler = FilSur()   // 6.0
     /*
      * 3.517 : file d'envoi sur un fil à elle. Les envois Bluetooth (file, trame suivante après l'accusé) ne passent plus par le fil principal
      * de l'appli : un calcul ou l'écran ne retardent plus une trame. Choisi au lancement de l'appli (interrupteur « Fil d'envoi séparé »).
@@ -275,7 +275,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private val bleFil: Handler by lazy { val t = android.os.HandlerThread("envoi-manette", android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY); t.start(); Handler(t.looper) }
     var filDedie = true
     private val fileH: Handler get() = if (filDedie) bleFil else main
-    private var gatt: BluetoothGatt? = null
+    @Volatile private var gatt: BluetoothGatt? = null
     private var writeChar: BluetoothGattCharacteristic? = null
     private var notifyChar: BluetoothGattCharacteristic? = null
     private val queue = ArrayDeque<ByteArray>()
@@ -331,16 +331,37 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private var lastDevice: BluetoothDevice? = null
     private var userClosed = false
     private var retries = 0
+    /** 6.0 : déjà connectée depuis le dernier choix : une coupure est alors reprise sans arrêter le suivi. */
+    private var dejaPrete = false
+    val enReprise: Boolean get() = !userClosed && dejaPrete && !ready && retries in 1..Reprise.MAX
+    private var bloques = 0; private var echecs = 0
+
+    /** Liaison perdue ou bloquée : tout est vidé, puis nouvel essai. Toujours sur le fil principal. */
+    private fun reprendre(raison: String) {
+        ready = false; lectureEnCours = false; aLire.clear()
+        main.removeCallbacks(keepAlive); main.removeCallbacks(suiviProfil); lienRapideRaz()
+        try { gatt?.disconnect() } catch (_: Throwable) { }; try { gatt?.close() } catch (_: Throwable) { }; gatt = null
+        synchronized(awaiting) { awaiting.clear() }
+        fileH.post { bloques = 0; echecs = 0; queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear(); prioritaires.clear(); groupes.clear() }
+        val dev = lastDevice
+        if (userClosed || dev == null) { state("Non connectée"); return }
+        if (!Reprise.encore(retries)) { retries = Reprise.MAX + 1; state("Déconnectée ($raison). Appuie sur « Connecter la manette »."); return }
+        retries++; val n = retries
+        state("Connexion perdue ($raison), nouvelle tentative $n sur ${Reprise.MAX}…")
+        main.postDelayed({ if (!userClosed && !ready && gatt == null && retries == n) open(dev) }, Reprise.delai(n))
+    }
 
     fun connect(device: BluetoothDevice) {
         disconnect()
-        lastDevice = device; userClosed = false; retries = 0
+        lastDevice = device; userClosed = false; retries = 0; dejaPrete = false
         open(device)
     }
 
     private fun open(device: BluetoothDevice) {
         state("Connexion à ${device.name ?: device.address}…")
-        gatt = device.connectGatt(ctx, false, callback, BluetoothDevice.TRANSPORT_LE)
+        val g = try { device.connectGatt(ctx, false, callback, BluetoothDevice.TRANSPORT_LE) } catch (e: Exception) { log("Connexion refusée par Android : ${e.message}"); null }
+        gatt = g
+        if (g == null) main.post { reprendre("Bluetooth indisponible") }
     }
 
     fun disconnect() {
@@ -587,11 +608,12 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         if (queue.size >= 3) lienRapide()
         busy = true
         debutTrame = android.os.SystemClock.elapsedRealtime()
-        for (u in groupes.remove(f) ?: listOf(f)) ScufProtocol.parse(u)?.let { synchronized(awaiting) { awaiting.add(it.second); if (awaiting.size > 50) awaiting.removeAt(0) } }
+        val paquet = groupes.remove(f); val demandes = (paquet ?: listOf(f)).mapNotNull { ScufProtocol.parse(it)?.second }
+        synchronized(awaiting) { for (d in demandes) { awaiting.add(d); if (awaiting.size > 50) awaiting.removeAt(0) } }
         log("→ " + describe(f))
         enCours = f
         if (f in suivis) surSuiviDebut?.invoke()
-        enCoursSansRep = sansRep.remove(f) && (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
+        val libre = sansRep.remove(f); enCoursSansRep = libre && (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
         val type = if (enCoursSansRep) BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         val ok = if (Build.VERSION.SDK_INT >= 33) {
             g.writeCharacteristic(c, f, type) == 0
@@ -603,7 +625,24 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
             @Suppress("DEPRECATION")
             g.writeCharacteristic(c)
         }
-        if (!ok) { busy = false; enCours = null; suivis.remove(f); log("Échec d'envoi"); fileH.postDelayed({ pumpIci() }, 200) }
+        // 6.0 : Android occupé : la trame était perdue, et la réponse suivante était prise pour la sienne. Elle est remise en tête et refaite.
+        if (!ok) {
+            synchronized(awaiting) { for (d in demandes) { val k = awaiting.indexOfLast { it === d }; if (k >= 0) awaiting.removeAt(k) } }
+            remettreEnTete(f, paquet, libre); busy = false; enCours = null
+            if (++echecs == 1) log("Android occupé : envoi refait")
+            if (echecs >= Reprise.ECHECS) { echecs = 0; main.post { if (gatt === g) reprendre("envois refusés") } } else fileH.postDelayed({ pumpIci() }, if (echecs < 5) 20L else 200L)
+            return
+        }
+        echecs = 0
+        fileH.postDelayed({ if (busy && enCours === f && gatt === g) { log("Envoi sans accusé : refait"); busy = false; enCours = null
+            if (++bloques >= Reprise.BLOCAGES) main.post { if (gatt === g) reprendre("envois bloqués") } else { remettreEnTete(f, paquet, libre); pumpIci() } } }, Reprise.ENVOI_MS)
+    }
+
+    /** Remet une trame en tête, sauf si une écriture plus récente du même bloc attend déjà. */
+    private fun remettreEnTete(f: ByteArray, paquet: List<ByteArray>?, libre: Boolean) {
+        val k = if (paquet == null) cleBloc(f) else null
+        if (k != null && queue.any { q -> (groupes[q] ?: listOf(q)).any { cleBloc(it) == k } }) { suivis.remove(f); return }
+        if (paquet != null) groupes[f] = paquet; if (libre) sansRep.add(f); prioritaires.add(f); queue.addFirst(f)
     }
 
     private fun describe(raw: ByteArray): String {
@@ -618,25 +657,12 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
                 state("Connectée, préparation…")
-                mtuActuel = 23; phyActuel = 1; phyInitial = 0; phyDemande = false
+                main.postDelayed({ if (gatt === g && !ready && !userClosed) reprendre("préparation trop longue") }, Reprise.PREPARATION_MS)   // 6.0
+                rxBuffer.clear(); mtuActuel = 23; phyActuel = 1; phyInitial = 0; phyDemande = false
                 g.requestMtu(247)
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                ready = false
-                lectureEnCours = false; aLire.clear()
-                main.removeCallbacks(keepAlive)
-                main.removeCallbacks(suiviProfil)
-                main.post { lienRapideRaz() }
-                val dev = lastDevice
-                if (!userClosed && dev != null && retries < 5) {
-                    retries++
-                    state("Connexion perdue (code $status) — nouvelle tentative $retries/5…")
-                    main.post {
-                        gatt?.close(); gatt = null
-                        synchronized(awaiting) { awaiting.clear() }
-                    }
-                    fileH.post { queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear(); prioritaires.clear(); groupes.clear() }
-                    main.postDelayed({ if (!userClosed) open(dev) }, 2000)
-                } else state(if (userClosed) "Non connectée" else "Déconnectée (code $status). Appuie sur « Connecter la manette ».")
+                // 6.0 : l'ancienne liaison qui se ferme en retard ne coupe plus la nouvelle
+                main.post { val actuelle = gatt; if (actuelle === g) reprendre("code $status") else try { g.close() } catch (_: Throwable) { } }
             }
         }
 
@@ -669,7 +695,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
                 }
                 if (n != null && w != null) { notifyChar = n; writeChar = w; found = true }
             }
-            if (!found) { state("Service de configuration introuvable"); return }
+            if (!found) { userClosed = true; state("Service de configuration introuvable"); return }
             log("Canal : notif ${notifyChar!!.uuid} / écriture ${writeChar!!.uuid}")
             g.setCharacteristicNotification(notifyChar, true)
             val d = notifyChar!!.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"))
@@ -685,7 +711,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
-            ready = true
+            ready = true; dejaPrete = true
             retries = 0
             state("Prête ✔")
             if (Build.VERSION.SDK_INT >= 26) try { g.readPhy() } catch (_: Throwable) { }   // 3.571
@@ -714,7 +740,8 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
 
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
             fileH.post {
-                val f = enCours; enCours = null
+                if (gatt !== g) return@post   // 6.0 : accusé d'une ancienne liaison
+                bloques = 0; val f = enCours; enCours = null
                 if (f != null && suivis.remove(f)) surSuiviParti?.invoke()
                 mesurerTrame(); enCoursSansRep = false; busy = false; pump()
             }

@@ -62,6 +62,7 @@ internal fun MainActivity.profilActifRecu(nouveau: Int) {
         if (!jeuTousEnCours) { scufProfile = nouveau; readConfig(nouveau); dejaLu = true }
         refreshHeader()
         if (currentTab != 5) showTab(currentTab)
+        toucheL2Connexion()   // 5.32 ; 6.0 : tout de suite. Avant, au plus tôt 8 s après, et jamais si on jouait déjà
         planifierVerificationDemarrage()   // 3.519
     } else {
         // 3.445 : le profil réglé par l'appli (et ses changements automatiques) suit le profil choisi sur la manette ;

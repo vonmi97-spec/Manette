@@ -36,7 +36,7 @@ class SuiviService : Service() {
             .also { BoutonsRapides.ajouter(this, it) }   // 4.1
             .build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) else startForeground(7, n)
-        if (verrou == null) {
+        if (verrou?.isHeld != true) {   // 6.0 : renouvelé après 6 heures
             verrou = (getSystemService(Context.POWER_SERVICE) as PowerManager)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "manetteconfig:suivi")
                 .apply { acquire(6 * 60 * 60 * 1000L) }

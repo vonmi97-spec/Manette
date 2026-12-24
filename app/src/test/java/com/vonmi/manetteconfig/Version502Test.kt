@@ -2657,3 +2657,28 @@ class TechniquesFc245590Test {
         assertEquals("tir enroulé, ou tacle appuyé", x.sens(setOf("R1"), "Rond")); assertEquals("avec le sprint", "tir piqué", x.sens(setOf("L1", "R2"), "Rond")); assertEquals("tir puissant", x.sens(setOf("L1", "R1"), "Rond")); assertEquals("tête à la demande", x.sens(setOf("L2", "R2"), "Rond")); assertNull(x.sens(setOf("R1"), "Haut"))
     }
 }
+
+/** 6.0 : stabilité. */
+class Stabilite600Test {
+    @Test
+    fun uneErreurEstCompteeUneFois() {
+        Erreurs.vider(); assertEquals("Aucune", Erreurs.texte()); repeat(50) { Erreurs.noter(erreur()) }
+        val t = Erreurs.texte(); assertTrue(t, "50 fois" in t && "IllegalStateException" in t && "essai" in t); assertEquals(1, Regex("\\d+ fois").findAll(t).count()); Erreurs.vider()
+    }
+    private fun erreur() = IllegalStateException("essai")
+    @Test
+    fun laRepriseInsiste() {
+        assertEquals(2_000L, Reprise.delai(1)); assertEquals(15_000L, Reprise.delai(6)); assertTrue(Reprise.encore(5)); assertFalse(Reprise.encore(Reprise.MAX))
+        assertTrue("au moins 4 minutes", (1..Reprise.MAX).sumOf { Reprise.delai(it) } > 240_000L)
+    }
+    @Test
+    fun chaqueReponseRetrouveSonEcriture() {
+        for (d in listOf(ScufProtocol.parse(ScufProtocol.writeRemap(2, 0x18, 7))!!.second, ScufProtocol.parse(ScufProtocol.writeRemapOff(2, 0x18))!!.second)) { assertTrue(memeEcriture(d, 2, 0x18)); assertFalse(memeEcriture(d, 1, 0x18)); assertFalse(memeEcriture(d, 2, 0x19)) }
+        assertFalse(memeEcriture(byteArrayOf(1, 0), 0, 1))
+    }
+    @Test
+    fun leModeSombreNeCoupePasLaManette() {
+        val m = java.io.File("src/main/AndroidManifest.xml").readText(); for (c in listOf("uiMode", "density", "fontScale", "keyboard|", "locale")) assertTrue(c, c in m)
+        val a = java.io.File("src/main/java/com/vonmi/manetteconfig/MainActivity.kt").readText(); assertFalse("les réglages ne sont jamais effacés d'un coup", Regex("\"etat\", MODE_PRIVATE\\)\\.edit\\(\\)\\.clear").containsMatchIn(a))
+    }
+}
