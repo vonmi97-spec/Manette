@@ -299,6 +299,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 coachObserver(v(4), v(5))   // 3.547 : coach de tir
                 noterFlux()
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
+                suiviStickTouches()   // 5.56
                 suiviTripleCourbe()   // 3.619
                 suiviDepartOr(kotlin.math.hypot(v(0), v(1)))   // 4.8
                 suiviSurMesure(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5)))   // 4.0

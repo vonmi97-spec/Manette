@@ -2596,3 +2596,25 @@ class CombinaisonsPartout5550Test {
         assertEquals("sans troisième carte, rien ne change", 0x0c, ToucheL2.voulu(listOf(0, 1), v)[0x0d])
     }
 }
+
+/** 5.56 : stick droit poussé. */
+class StickDroitTouches5560Test {
+    @Test
+    fun unCoupDePouceBrefNeChangeRien() {
+        val s = StickPousse(); assertEquals(3, s.suivre(0.8f, 1000L)); assertEquals(0, s.suivre(0.9f, 1100L)); assertEquals(0, s.suivre(0.1f, 1120L)); assertEquals(0, s.suivre(0f, 1160L)); assertFalse(s.tenu)
+        assertEquals(3, s.suivre(0.8f, 2000L)); assertEquals(1, s.suivre(0.8f, 2155L)); assertTrue(s.tenu)
+        assertEquals("un creux au milieu du geste", 3, s.suivre(0.1f, 2300L)); assertEquals(0, s.suivre(0.6f, 2350L)); assertEquals(0, s.suivre(0.3f, 2700L)); assertTrue(s.tenu)
+        assertEquals(3, s.suivre(0f, 3000L)); assertEquals(2, s.suivre(0f, 3155L)); assertFalse(s.tenu)
+    }
+    @Test
+    fun laGachettePasseAuDessus() {
+        val v = mapOf(0 to listOf(RegleL2(24, 7)), ToucheL2.STICK to listOf(RegleL2(24, 5), RegleL2(25, 6)))
+        for (o in listOf(listOf(0, 3), listOf(3, 0))) assertEquals(mapOf(24 to 7, 25 to 6), ToucheL2.voulu(o, v))
+        assertEquals("L2 lâchée, stick encore poussé", mapOf(24 to 5, 25 to 6), ToucheL2.voulu(listOf(3), v)); assertTrue(ToucheL2.voulu(emptyList(), v).isEmpty())
+    }
+    @Test
+    fun chacunSaCarte() {
+        assertEquals(4, (0..3).map { cleRegles(it, "dav") }.toSet().size); assertEquals(4, (0..3).map { cleTenu(it, "dav") }.toSet().size)
+        assertTrue(TouchesPretes.de("f1", 3).isEmpty()); assertEquals(setOf("Carré", "Triangle", "Croix", "Rond"), TouchesPretes.de("fc24", 3).map { it.action }.toSet()); assertNull(TouchesPretes.sens("fc24", 3, "Rond")); assertNull("un stick ne devient pas un bouton", TouchesPretes.TENUS["fc24" to 3])
+    }
+}

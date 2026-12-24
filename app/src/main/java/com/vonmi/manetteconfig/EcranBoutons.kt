@@ -45,6 +45,7 @@ internal fun MainActivity.buildButtons() {
     content.addView(cartePalettesJeu())   // 5.47
     content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32
     if ((0..2).any { reglesT2(it).isNotEmpty() } || jeuT2()?.let { TouchesPretes.de(it.id, 2).isNotEmpty() } == true) content.addView(carteToucheL2(2))
+    content.addView(carteToucheStick())   // 5.56
     content.addView(carteQuartCercle())   // 5.48
     content.addView(memesBoutonsCard())   // 3.576
     content.addView(toutRemettreCard())

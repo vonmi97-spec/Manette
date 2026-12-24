@@ -35,8 +35,10 @@ internal object TouchesPretes {
     val COMPLETS = setOf("fc24")
     /** Ce qu'il faut régler dans le jeu avant. */
     val NOTES = mapOf("w3" to "À activer d'abord dans le jeu : Options, Jouabilité, lancement rapide des signes. Sans ça, R2 lance le signe tout de suite.")
-    fun de(jeu: String, g: Int): List<TouchePrete> = JEUX[jeu]?.get(g).orEmpty()
-    fun sens(jeu: String, g: Int, action: String): String? = de(jeu, g).firstOrNull { it.action == action }?.sens
+    /** 5.56, stick droit poussé : les 4 boutons d'action passent sous les palettes, aux mêmes places que partout. */
+    val STICK_DROIT = quatre("", "", "", "")
+    fun de(jeu: String, g: Int): List<TouchePrete> = if (g == ToucheL2.STICK) (if (jeu == "f1") emptyList() else STICK_DROIT) else JEUX[jeu]?.get(g).orEmpty()
+    fun sens(jeu: String, g: Int, action: String): String? = de(jeu, g).firstOrNull { it.action == action }?.sens?.ifEmpty { null }
     /**
      * [codes] : touche du dessin → code ; [actions] : nom → code ; [base] : ce que chaque code fait sans gâchette.
      * 5.44 : une palette qui fait déjà une des actions voulues la garde (pas de règle, l'habitude reste) ; les autres actions vont à leur palette, ou à une palette libre si la leur est prise (fonction pure, testée).
@@ -62,21 +64,21 @@ private fun MainActivity.remettreCartes(jeu: String, s: String) { val e = tpP().
 
 /** Boutons à ajouter à la carte de L2 ou de R2. */
 internal fun MainActivity.boutonsTouchesPretes(g: Int, jeu: JeuReglage): List<View> { val l = TouchesPretes.de(jeu.id, g); if (l.isEmpty()) return emptyList()
-    val v = arrayListOf<View>(button("✨ Touches toutes prêtes") { installerTouchesPretes(g, jeu, l) })
-    if (jeu.id in TouchesPretes.COMPLETS) { tpP().getString(cleTout(jeu.id), null)?.let { a -> v.add(button("Remettre mes touches d'avant") { remettreCartes(jeu.id, a) }) }; return v }
+    val v = arrayListOf<View>(button(if (g == ToucheL2.STICK) "✨ Les 4 boutons d'action sur les palettes" else "✨ Touches toutes prêtes") { installerTouchesPretes(g, jeu, l) })
+    if (g != ToucheL2.STICK && jeu.id in TouchesPretes.COMPLETS) { tpP().getString(cleTout(jeu.id), null)?.let { a -> v.add(button("Remettre mes touches d'avant") { remettreCartes(jeu.id, a) }) }; return v }
     val avant = tpP().getString(cleAvant(g, jeu.id), null)
     if (avant != null) v.add(button("Remettre mes touches d'avant") { tpP().edit().remove(cleAvant(g, jeu.id)).apply(); garderReglesL2(g, jeu.id, ToucheL2.lireTout(avant)) })
     return v }
 
-private fun MainActivity.installerTouchesPretes(g: Int, jeu: JeuReglage, l: List<TouchePrete>) { val nom = when (g) { 0 -> "L2"; 1 -> "R2"; else -> "L2 + R2" }; val tenu = TouchesPretes.TENUS[jeu.id to g]; val complet = jeu.id in TouchesPretes.COMPLETS
+private fun MainActivity.installerTouchesPretes(g: Int, jeu: JeuReglage, l: List<TouchePrete>) { val nom = nomG(g); val stick = g == ToucheL2.STICK; val tenu = TouchesPretes.TENUS[jeu.id to g]; val complet = !stick && jeu.id in TouchesPretes.COMPLETS
     if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-    if (ToucheL2.enPlace || tpP().contains("toucheL2Sale")) { toast("Lâche L2 et R2, attends 2 secondes et recommence"); return }
+    if (ToucheL2.enPlace || tpP().contains("toucheL2Sale")) { toast("Lâche L2, R2 et le stick droit, attends 2 secondes et recommence"); return }
     val t = entreesBoutons(Miroir.remapLu[scufProfile]); if (t == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return }
     val x = TouchesPretes.preparer(l, physMap(), l.mapNotNull { p -> stdCode(p.action)?.let { p.action to it } }.toMap(), t.associate { it.entree to (if (it.etat == 1) it.sortie else null) })
     if (x.regles.isEmpty()) { dialogue().setTitle(jeu.nom).setMessage(if (x.manque.isEmpty()) "Tes palettes font déjà tout ça." else "Je ne connais pas encore tes palettes : identifie-les d'abord sur cet écran.").setPositiveButton("OK", null).show(); return }
-    val lignes = x.pose.joinToString("\n") { "• ${nomSlot(it.touche)} : ${if (tenu != null) "$tenu + " else ""}${it.action} (${it.sens})" } + (if (x.deja.isEmpty()) "" else "\n\nDéjà en place, je n'y touche pas :\n" + x.deja.joinToString("\n") { "• ${nomSlot(it.touche)} : ${it.action}" })
+    val lignes = x.pose.joinToString("\n") { "• ${nomSlot(it.touche)} : ${if (tenu != null) "$tenu + " else ""}${it.action}${if (it.sens.isEmpty()) "" else " (${it.sens})"}" } + (if (x.deja.isEmpty()) "" else "\n\nDéjà en place, je n'y touche pas :\n" + x.deja.joinToString("\n") { "• ${nomSlot(it.touche)} : ${it.action}" })
     val actuelles = reglesT2(g)
-    dialogue().setTitle(if (complet) "${jeu.emoji} Combinaisons" else "${jeu.emoji} $nom ${if (g == 2) "tenues" else "tenue"}").setMessage(lignes + (if (x.manque.isEmpty()) "" else "\n\nSans palette identifiée, laissé de côté : ${x.manque.joinToString(", ") { it.action }}.") + (if (tenu != null) "\n\nPareil avec L2 seule, R2 seule ou les deux :\n• L2 seule : L2 fait $tenu, plus de défense avec L2\n• R2 seule : R2 fait $tenu, plus de sprint\n• Les deux : L2 fait $tenu et R2 sprinte" else "") + (if (complet) "\n\nTes réglages de L2 seule, de R2 seule et des deux ensemble pour ce jeu sont remplacés. Tu pourras les remettre." else if (actuelles.isEmpty()) "" else "\n\nÇa remplace tes ${actuelles.size} réglages de $nom pour ce jeu. Tu pourras les remettre.") + (TouchesPretes.NOTES[jeu.id]?.let { "\n\n⚠ $it" } ?: "") + "\n\nD'après les commandes par défaut du jeu. Sans $nom, rien ne change.")
+    dialogue().setTitle(if (complet) "${jeu.emoji} Combinaisons" else "${jeu.emoji} ${nomTenu(g).replaceFirstChar { it.uppercase() }}").setMessage(lignes + (if (x.manque.isEmpty()) "" else "\n\nSans palette identifiée, laissé de côté : ${x.manque.joinToString(", ") { it.action }}.") + (if (tenu != null) "\n\nPareil avec L2 seule, R2 seule ou les deux :\n• L2 seule : L2 fait $tenu, plus de défense avec L2\n• R2 seule : R2 fait $tenu, plus de sprint\n• Les deux : L2 fait $tenu et R2 sprinte" else "") + (if (complet) "\n\nTes réglages de L2 seule, de R2 seule et des deux ensemble pour ce jeu sont remplacés. Tu pourras les remettre." else if (actuelles.isEmpty()) "" else "\n\nÇa remplace tes ${actuelles.size} réglages « ${nomTenu(g)} » pour ce jeu. Tu pourras les remettre.") + (TouchesPretes.NOTES[jeu.id]?.takeIf { !stick }?.let { "\n\n⚠ $it" } ?: "") + (if (stick) "\n\nStick droit au repos, rien ne change." else "\n\nD'après les commandes par défaut du jeu. Sans $nom, rien ne change."))
         .setPositiveButton("Installer") { _, _ ->
             if (complet) { val e = tpP().edit(); if (!tpP().contains(cleTout(jeu.id))) e.putString(cleTout(jeu.id), toutesLesCartes(jeu.id)); for (k in 0..2) { e.remove(cleRegles(k, jeu.id)).remove(cleTenu(k, jeu.id)); val lk = TouchesPretes.de(jeu.id, k); if (lk.isEmpty()) continue
                 val n = TouchesPretes.preparer(lk, physMap(), lk.mapNotNull { p -> stdCode(p.action)?.let { p.action to it } }.toMap(), t.associate { it.entree to (if (it.etat == 1) it.sortie else null) }).regles; if (n.isEmpty()) continue
