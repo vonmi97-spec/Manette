@@ -91,7 +91,7 @@ internal fun MainActivity.sensTouche(jeu: String, g: Int, action: String, rien: 
     return (if (rien && jeu != TechniquesFc24.jeu) TouchesPretes.sens(jeu, g, action) else null) ?: x.sens(placeFc(jeu, g).tenir, action) }
 /** Le rôle actuel de L2 et R2 dans la carte [g]. */
 internal fun MainActivity.placeFc(jeu: String, g: Int): PlaceFc { val n = { k: String -> tfP().getInt(k, 0).takeIf { it > 0 }?.let { outName(it) } }
-    return when (g) { 0 -> PlaceFc(0, l2 = n(cleTenu(0, x.jeu))); 1 -> PlaceFc(1, r2 = n(cleTenu(1, x.jeu))); else -> PlaceFc(2, n(cleTenu(2, x.jeu)), n(cleTenu2(x.jeu))) } }
+    return when (g) { 0 -> PlaceFc(0, l2 = n(cleTenu(0, jeu))); 1 -> PlaceFc(1, r2 = n(cleTenu(1, jeu))); else -> PlaceFc(2, n(cleTenu(2, jeu)), n(cleTenu2(jeu))) } }
 /** La carte [p] tient déjà ce qu'il faut, avec les boutons de la technique. */
 private fun MainActivity.dejaPose(x: CatalogueTechniques, t: TechniqueFc, p: PlaceFc): Boolean = placeFc(x.jeu, p.g) == p && t.boutons.all { b -> reglesDuJeu(p.g, x.jeu).any { it.action == stdCode(b) } }
 private fun MainActivity.posee(x: CatalogueTechniques, t: TechniqueFc) = t.aPoser && x.places(t.tenir).any { dejaPose(x, t, it) }
