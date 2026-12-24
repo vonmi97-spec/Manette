@@ -2559,3 +2559,18 @@ class RetourQuart5520Test {
         assertEquals("jamais un quart de cercle", "dav:base", QuartCercle.retour(null, null, "dav:tq_quart1", "dav:base")); assertNull(QuartCercle.retour(null, null, null, null)); assertEquals("un vrai lâcher de R2 en course courte", 0, ToucheL2.clignote(200, 2))
     }
 }
+
+/** 5.53 : un appui profond ne rend plus L2 invisible. */
+class EchelleGachette5530Test {
+    @Test
+    fun unAppuiProfondNeCachePlusLesSuivants() {
+        val e = EchelleGachette(); assertTrue("anti-rebond dès le premier appui", e.petite); repeat(3) { e.valeur(22); e.valeur(0) }; e.valeur(111); assertFalse(e.petite); e.valeur(0)
+        assertTrue("juste après, on ne sait pas encore", e.valeur(22) < 0.35f); e.valeur(0); var vus = 0; repeat(12) { if (e.valeur(22) > 0.35f) vus++; e.valeur(0) }; assertEquals("avant : 0 sur 12", 12, vus)
+    }
+
+    @Test
+    fun laCourseLongueGardeSaPrecision() {
+        val e = EchelleGachette(); repeat(4) { e.valeur(255); e.valeur(0) }; assertEquals(30f / 255, e.valeur(30), 0.01f); assertEquals("un appui dosé reste dosé", 0.5f, e.valeur(128), 0.01f); assertFalse(e.petite); e.valeur(0)
+        e.valeur(20); e.valeur(0); assertEquals("après un effleurement, un vrai appui reprend la bonne échelle", 100f / 255, e.valeur(100), 0.01f)
+    }
+}

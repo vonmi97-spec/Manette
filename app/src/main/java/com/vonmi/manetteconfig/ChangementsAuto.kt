@@ -852,7 +852,7 @@ private fun MainActivity.suiviGachettesSeules() {
             main.postDelayed({ if (gachetteTenue[s] && jetonTenue[s] == jeton) { envoyerReglesTenue(s); retourApresEcriture(s) } }, TENUE_MIN_MS)
         } else if (lachee) {
             // 3.618 : course courte : R2 posée près du seuil retombe à 0 un instant ; elle n'est lâchée que si elle y reste
-            if (echellesGachettes[s].courte) {
+            if (echellesGachettes[s].petite) {   // 5.53 : dès le premier appui, sans attendre d'en avoir vu 5
                 val ici = System.currentTimeMillis()
                 if (lacheeDepuis[s] == 0L) { lacheeDepuis[s] = ici; main.postDelayed({ suiviGachettes() }, ANTI_REBOND_MS + 5L) }
                 if (!lacherConfirme(true, lacheeDepuis[s], ici)) continue
@@ -1896,7 +1896,7 @@ internal fun MainActivity.compterRegle(raison: String): Boolean {
     val q = statsMinute.getOrPut(cle) { ArrayDeque() }
     q.addLast(maintenant)
     while (q.isNotEmpty() && maintenant - q.first() > 60_000L) q.removeFirst()
-    if (q.size > EMBALLEMENT_PAR_MINUTE && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("couperEmballees", true)) {
+    if (q.size > EMBALLEMENT_PAR_MINUTE && !raison.contains("quarts de cercle") && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("couperEmballees", true)) {
         coupeesJusqua[cle] = maintenant + COUPURE_MS
         q.clear()
         noterJournal("Règle", cle, "coupée 30 s : plus de $EMBALLEMENT_PAR_MINUTE déclenchements par minute", false)

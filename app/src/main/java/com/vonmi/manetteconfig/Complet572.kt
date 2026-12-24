@@ -15,7 +15,11 @@ internal const val GACHETTE_APPUI_MIN = 6
 internal const val GACHETTE_LACHEE_MAX = 2
 internal const val GACHETTE_MEMOIRE = 30
 
-/** Échelle d'une gâchette d'après ses appuis récents (pur, testé) : marche en course courte comme en course longue. */
+/**
+ * Échelle d'une gâchette d'après ses appuis récents (pur, testé) : marche en course courte comme en course longue.
+ * 5.53 : l'échelle était le plus fort des 30 derniers appuis. Un seul appui profond (111, l'interrupteur touché ou forcé) au milieu d'une course courte (22 à fond) et les 29 appuis suivants n'étaient plus vus :
+ * sur son journal du 24/12, 13 appuis de L2 mesurés, 2 vus. Maintenant, dès que le dernier appui est court, seuls les appuis courts qui le précèdent comptent ; un appui profond reprend l'échelle longue tout de suite.
+ */
 internal class EchelleGachette {
     private val pics = ArrayDeque<Int>()
     private var pic = 0
@@ -24,6 +28,9 @@ internal class EchelleGachette {
 
     /** 3.618 : course courte : les 5 derniers appuis ne dépassent pas 40 sur 255 (en course longue, un appui normal dépasse 100). */
     val courte: Boolean get() = pics.size >= 5 && pics.takeLast(5).all { it < COURSE_COURTE_MAX } && pic < COURSE_COURTE_MAX
+
+    /** 5.53 : rien ne dit que la course est longue en ce moment (dernier appui et appui en cours sous 40) : un retour à 0 peut être un rebond, dès le premier appui. */
+    val petite: Boolean get() = pic < COURSE_COURTE_MAX && (pics.lastOrNull() ?: 0) < COURSE_COURTE_MAX
 
     /** 5.30 : course longue vue à coup sûr : les 5 derniers appuis dépassent 100 sur 255. */
     val longue: Boolean get() = pics.size >= 5 && pics.takeLast(5).all { it > 100 }
@@ -36,7 +43,8 @@ internal class EchelleGachette {
             pic = 0
             return 0f
         }
-        val echelle = maxOf(pic, pics.maxOrNull() ?: 0)
+        val recents = if (petite) pics.takeLastWhile { it < COURSE_COURTE_MAX } else pics
+        val echelle = maxOf(pic, recents.maxOrNull() ?: 0)
         return if (echelle < GACHETTE_APPUI_MIN) 0f else (b.toFloat() / echelle).coerceAtMost(1f)
     }
 }
