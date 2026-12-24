@@ -188,7 +188,7 @@ enum class Curve(val label: String) {
         DEPART_OR_NBA -> COURBE_OR_NBA.y(x)
         DEPART_OR_FC24 -> COURBE_OR_FC24.y(x)
         LACHER_IMMEDIAT -> lacherImmediat(x)
-        QUART_NET -> COURBE_QUART.y(x)
+        QUART_NET -> if (x >= 0.55f) 1f else COURBE_QUART.y(x)
         ARRET_LARGE -> arretNet(x, 0.50f, 0.70f)
         TIR_LOB -> tirHybride(x, 20f)
         TIR_ULTRA_PRECIS -> tirUltraPrecis(x)
