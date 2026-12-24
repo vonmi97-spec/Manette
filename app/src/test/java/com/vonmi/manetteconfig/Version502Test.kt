@@ -2579,9 +2579,20 @@ class EchelleGachette5530Test {
 class CombinaisonsFc245540Test {
     @Test
     fun r1AvecLesQuatreBoutonsSansPerdreLeSprint() {
-        assertTrue("l'ancien réglage est effacé", TouchesPretes.de("fc24", 0).isEmpty()); assertTrue("R2 seule reste le sprint", TouchesPretes.de("fc24", 1).isEmpty())
+        for (g in 0..2) { assertEquals("les mêmes partout", TouchesPretes.de("fc24", 2).map { it.touche to it.action }, TouchesPretes.de("fc24", g).map { it.touche to it.action }); assertEquals("R1", TouchesPretes.TENUS["fc24" to g]) }
         val l = TouchesPretes.de("fc24", 2); assertEquals(setOf("Carré", "Triangle", "Croix", "Rond"), l.map { it.action }.toSet()); assertEquals("R1", TouchesPretes.TENUS["fc24" to 2]); assertEquals("tir enroulé", TouchesPretes.sens("fc24", 2, "Rond"))
         for ((c, b) in TouchesPretes.TENUS) { assertTrue(TouchesPretes.de(c.first, c.second).isNotEmpty()); assertTrue(b in BOUTONS_STANDARD) }
         val r = ToucheL2.avecTenu(listOf(RegleL2(24, 7)), 0x0c, 2); assertTrue("c'est L2 qui change, pas R2", r.any { it.palette == 0x0a } && r.none { it.palette == 0x0d })
+    }
+}
+
+/** 5.55 : R1 sur chaque gâchette, sprint gardé avec les deux. */
+class CombinaisonsPartout5550Test {
+    @Test
+    fun lesDeuxGachettesGardentLeSprint() {
+        val l = listOf(RegleL2(24, 7)); val v = (0..2).associateWith { ToucheL2.avecTenu(l, 0x0c, it) }
+        assertEquals(mapOf(24 to 7, 0x0a to 0x0c), ToucheL2.voulu(listOf(0), v)); assertEquals("R2 seule devient R1", mapOf(24 to 7, 0x0d to 0x0c), ToucheL2.voulu(listOf(1), v))
+        for (o in listOf(listOf(0, 1, 2), listOf(1, 0, 2))) assertEquals("les deux : R2 redevient R2", mapOf(24 to 7, 0x0a to 0x0c), ToucheL2.voulu(o, v))
+        assertEquals("sans troisième carte, rien ne change", 0x0c, ToucheL2.voulu(listOf(0, 1), v)[0x0d])
     }
 }

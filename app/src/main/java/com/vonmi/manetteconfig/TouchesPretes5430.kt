@@ -20,8 +20,8 @@ internal object TouchesPretes {
             TouchePrete("P3", "Carré", "vol, ou tir en attaque"), TouchePrete("P4", "Triangle", "contre et rebond, ou lob en attaque"),
             TouchePrete("P2", "Croix", "changer de joueur, ou passe en attaque"), TouchePrete("P1", "Rond", "provoquer le passage en force, ou passe à terre en attaque"))),
         // 5.45 : mêmes places partout pour les 4 boutons d'action (P3 Carré, P4 Triangle, P2 Croix, P1 Rond). F1 (pouce droit déjà libre) et Kingdom Come 2 (rien de prévu avec L2 ou R2 tenue) : rien à préparer.
-        // 5.54 : l'ancien réglage de FC 24 (les 4 boutons avec L2 seule) est effacé. L2 et R2 tenues : L2 devient R1, R2 continue de sprinter. L2 seule reste la défense, R2 seule le sprint.
-        "fc24" to mapOf(2 to quatre("centre ou longue passe tendue", "passe en profondeur précise", "passe au sol appuyée", "tir enroulé")),
+        // 5.55 : les mêmes combinaisons avec R1 sur L2 seule, R2 seule et les deux (demande de l'utilisateur). Les deux tenues : L2 fait R1 et R2 garde le sprint.
+        "fc24" to (0..2).associateWith { quatre("centre ou longue passe tendue", "passe en profondeur précise", "passe au sol appuyée", "tir enroulé") },
         "cp2077" to mapOf(0 to quatre("recharger", "changer d'arme", "sauter", "s'accroupir, deux fois pour esquiver")),
         "swo" to mapOf(0 to listOf(TouchePrete("P4", "Triangle", "changer le tir du blaster"), TouchePrete("P1", "Rond", "s'accroupir"), TouchePrete("P2", "Bas", "se soigner"))),
         "horizon" to mapOf(0 to listOf(TouchePrete("P3", "R3", "concentration, le temps ralentit"), TouchePrete("P2", "R1", "technique d'arme"), TouchePrete("P4", "Triangle", "grappin"))),
@@ -30,7 +30,7 @@ internal object TouchesPretes {
         "w3" to mapOf(1 to quatre("signe de Carré", "signe de Triangle", "signe de Croix", "signe de Rond")))
     private fun quatre(carre: String, triangle: String, croix: String, rond: String) = listOf(TouchePrete("P3", "Carré", carre), TouchePrete("P4", "Triangle", triangle), TouchePrete("P2", "Croix", croix), TouchePrete("P1", "Rond", rond))
     /** Jeu et gâchettes où la gâchette tenue devient aussi un bouton. */
-    val TENUS = mapOf(("fc24" to 2) to "R1")
+    val TENUS = (0..2).associate { ("fc24" to it) to "R1" }
     /** Jeux dont le réglage tout prêt remplace les trois cartes, pour que rien ne se contredise. */
     val COMPLETS = setOf("fc24")
     /** Ce qu'il faut régler dans le jeu avant. */
@@ -76,8 +76,10 @@ private fun MainActivity.installerTouchesPretes(g: Int, jeu: JeuReglage, l: List
     if (x.regles.isEmpty()) { dialogue().setTitle(jeu.nom).setMessage(if (x.manque.isEmpty()) "Tes palettes font déjà tout ça." else "Je ne connais pas encore tes palettes : identifie-les d'abord sur cet écran.").setPositiveButton("OK", null).show(); return }
     val lignes = x.pose.joinToString("\n") { "• ${nomSlot(it.touche)} : ${if (tenu != null) "$tenu + " else ""}${it.action} (${it.sens})" } + (if (x.deja.isEmpty()) "" else "\n\nDéjà en place, je n'y touche pas :\n" + x.deja.joinToString("\n") { "• ${nomSlot(it.touche)} : ${it.action}" })
     val actuelles = reglesT2(g)
-    dialogue().setTitle("${jeu.emoji} $nom ${if (g == 2) "tenues" else "tenue"}").setMessage(lignes + (if (x.manque.isEmpty()) "" else "\n\nSans palette identifiée, laissé de côté : ${x.manque.joinToString(", ") { it.action }}.") + (if (tenu != null) "\n\nPendant ce temps, L2 fait $tenu et R2 garde le sprint." else "") + (if (complet) "\n\nTes réglages de L2 seule, de R2 seule et des deux ensemble pour ce jeu sont remplacés. Tu pourras les remettre." else if (actuelles.isEmpty()) "" else "\n\nÇa remplace tes ${actuelles.size} réglages de $nom pour ce jeu. Tu pourras les remettre.") + (TouchesPretes.NOTES[jeu.id]?.let { "\n\n⚠ $it" } ?: "") + "\n\nD'après les commandes par défaut du jeu. Sans $nom, rien ne change.")
+    dialogue().setTitle(if (complet) "${jeu.emoji} Combinaisons" else "${jeu.emoji} $nom ${if (g == 2) "tenues" else "tenue"}").setMessage(lignes + (if (x.manque.isEmpty()) "" else "\n\nSans palette identifiée, laissé de côté : ${x.manque.joinToString(", ") { it.action }}.") + (if (tenu != null) "\n\nPareil avec L2 seule, R2 seule ou les deux :\n• L2 seule : L2 fait $tenu, plus de défense avec L2\n• R2 seule : R2 fait $tenu, plus de sprint\n• Les deux : L2 fait $tenu et R2 sprinte" else "") + (if (complet) "\n\nTes réglages de L2 seule, de R2 seule et des deux ensemble pour ce jeu sont remplacés. Tu pourras les remettre." else if (actuelles.isEmpty()) "" else "\n\nÇa remplace tes ${actuelles.size} réglages de $nom pour ce jeu. Tu pourras les remettre.") + (TouchesPretes.NOTES[jeu.id]?.let { "\n\n⚠ $it" } ?: "") + "\n\nD'après les commandes par défaut du jeu. Sans $nom, rien ne change.")
         .setPositiveButton("Installer") { _, _ ->
-            if (complet) { val e = tpP().edit(); if (!tpP().contains(cleTout(jeu.id))) e.putString(cleTout(jeu.id), toutesLesCartes(jeu.id)); for (k in 0..2) e.remove(cleRegles(k, jeu.id)).remove(cleTenu(k, jeu.id)); tenu?.let { stdCode(it) }?.let { e.putInt(cleTenu(g, jeu.id), it) }; e.apply() }
+            if (complet) { val e = tpP().edit(); if (!tpP().contains(cleTout(jeu.id))) e.putString(cleTout(jeu.id), toutesLesCartes(jeu.id)); for (k in 0..2) { e.remove(cleRegles(k, jeu.id)).remove(cleTenu(k, jeu.id)); val lk = TouchesPretes.de(jeu.id, k); if (lk.isEmpty()) continue
+                val n = TouchesPretes.preparer(lk, physMap(), lk.mapNotNull { p -> stdCode(p.action)?.let { p.action to it } }.toMap(), t.associate { it.entree to (if (it.etat == 1) it.sortie else null) }).regles; if (n.isEmpty()) continue
+                e.putString(cleRegles(k, jeu.id), ToucheL2.ecrireTout(n)); TouchesPretes.TENUS[jeu.id to k]?.let { stdCode(it) }?.let { e.putInt(cleTenu(k, jeu.id), it) } }; e.apply() }
             else if (actuelles.isNotEmpty() && !tpP().contains(cleAvant(g, jeu.id))) tpP().edit().putString(cleAvant(g, jeu.id), ToucheL2.ecrireTout(actuelles)).apply()
             garderReglesL2(g, jeu.id, x.regles); noterJournal("Boutons", "$nom et touches", "${jeu.id} : touches toutes prêtes installées", false); toast("C'est prêt ✔") }.setNegativeButton("Annuler", null).show() }

@@ -48,7 +48,9 @@ internal object ToucheL2 {
     fun origines(tables: List<ByteArray?>, r: RegleL2, connues: List<Int?>): List<Int?> = tables.mapIndexed { i, t -> val s = entreesBoutons(t)?.firstOrNull { it.entree == r.palette }?.let { if (it.etat == 0) ETEINTE else if (it.etat == 1) it.sortie else null }; if (s == null || s == r.action) connues.getOrNull(i)?.takeIf { it != r.action } else s }
 
     /** Ce que chaque touche doit faire avec ces gâchettes tenues, dans l'ordre d'appui : la dernière décide (fonction pure, testée). */
-    fun voulu(tenues: List<Int>, valides: Map<Int, List<RegleL2>>): Map<Int, Int> { val m = LinkedHashMap<Int, Int>(); for (g in tenues) for (r in valides[g].orEmpty()) m[r.palette] = r.action; return m }
+    fun voulu(tenues: List<Int>, valides: Map<Int, List<RegleL2>>): Map<Int, Int> { val m = LinkedHashMap<Int, Int>(); for (g in tenues) for (r in valides[g].orEmpty()) m[r.palette] = r.action
+        if (2 in tenues && valides[2].orEmpty().any { it.palette == 0x0a }) m.remove(0x0d)   // 5.55 : les deux tenues, L2 fait déjà le bouton : R2 redevient R2 (le sprint)
+        return m }
     /** De « posées » à « voulu » : touches à changer, touches à rendre (fonction pure, testée). */
     fun changements(posees: Map<Int, Int>, voulu: Map<Int, Int>): Pair<Map<Int, Int>, List<Int>> = voulu.filter { (t, a) -> posees[t] != a } to posees.keys.filter { it !in voulu }
 
