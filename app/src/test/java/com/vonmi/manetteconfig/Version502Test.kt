@@ -2763,12 +2763,13 @@ class RetrouverTouche660Test {
     @Test
     fun toutesLesTouchesSeRetrouvent() {
         // Chaque touche a un vrai code ; le joueur répond ce qu'il voit : au plus deux appuis par touche suffisent, quel que soit le mélange
-        val codes = (0x12..0x1d).toList(); for (g in 0 until 50) { val vrais = x.TOUCHES.zip(codes.shuffled(java.util.Random(g.toLong()))).toMap(); var reste = x.TOUCHES; var doute = codes; val trouve = HashMap<String, List<Int>>(); var tours = 0
-            while (reste.isNotEmpty()) { tours++; val f = x.fleches(doute); val m = x.trier(f, reste.associateWith { f[vrais.getValue(it)] ?: -1 }); assertEquals(reste.size, m.size); val c = x.enConflit(m); trouve.putAll(m.filterKeys { it !in c }); reste = c; doute = c.flatMap { m.getValue(it) }.distinct(); assertTrue("tours : $tours", tours <= 3) }
+        val codes = (0x12..0x1d).toList(); for (g in 0 until 200) { val vrais = x.TOUCHES.zip(codes.shuffled(java.util.Random(g.toLong()))).toMap(); var cand = x.TOUCHES.associateWith { codes }; val trouve = HashMap<String, List<Int>>(); var tours = 0
+            while (cand.isNotEmpty()) { tours++; assertTrue("tours : $tours", tours <= 2); val f = x.fleches(cand.values); val m = x.trier(f, cand.keys.associateWith { f[vrais.getValue(it)] ?: -1 }, cand); assertEquals(cand.size, m.size); val c = x.enConflit(m); trouve.putAll(m.filterKeys { it !in c }); cand = m.filterKeys { it in c } }
             for ((id, l) in trouve) { assertTrue(vrais.getValue(id) in l); assertTrue("pas de code à deux touches", trouve.none { (b, k) -> b != id && k.any { it in l } }) } }
     }
     @Test
-    fun rienNeBouge() { assertTrue(x.trier(x.fleches(listOf(1, 2, 3)), mapOf("G5" to -1, "G1" to null)).isEmpty()) }
+    fun rienNeBouge() { assertTrue(x.changesNormaux(t).isEmpty()); assertEquals(listOf(2, 5), x.changesNormaux(t.map { if (it.entree == 2) EntreeBouton(2, 1, 0x1) else if (it.entree == 5) EntreeBouton(5, 0, null) else it }))
+        assertTrue(x.trier(x.fleches(listOf(listOf(1, 2, 3))), mapOf("G5" to -1, "G1" to null), mapOf("G5" to listOf(1, 2, 3), "G1" to listOf(1, 2, 3))).isEmpty()) }
     @Test
     fun lesReglagesSuivent() {
         assertEquals("deux touches échangées", listOf(0x1d to 6, 0x1c to 7), x.deplacer(listOf(RegleL2(0x1c, 6), RegleL2(0x1d, 7)), mapOf(0x1c to 0x1d, 0x1d to 0x1c)).map { it.palette to it.action })

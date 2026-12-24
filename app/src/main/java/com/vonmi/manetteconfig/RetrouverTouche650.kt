@@ -14,12 +14,14 @@ internal object RetrouverTouche {
     val FIXES = setOf("VOLM", "MUTE", "VOLP"); val TOUCHES = listOf("P1", "P2", "P3", "P4", "SAXG", "SAXD", "G1", "G5")
     /** Codes en doute : tous ceux des touches en plus, sauf ceux des touches qui marchent (fonction pure, testée). */
     fun suspects(table: List<EntreeBouton>, surs: Collection<Int>): List<Int> = table.filter { it.entree >= 0x12 && it.etat in 0..1 && it.entree !in surs }.map { it.entree }
-    /** Une flèche (0 à 3) par code, réparties également (fonction pure, testée). */
-    fun fleches(codes: List<Int>): Map<Int, Int> = codes.withIndex().associate { it.value to it.index % 4 }
+    /** Une flèche (0 à 3) par code, réparties également dans chaque groupe : au second appui (3 codes au plus par groupe), chaque code du groupe a la sienne (fonction pure, testée). */
+    fun fleches(groupes: Collection<List<Int>>): Map<Int, Int> = groupes.distinct().flatMap { g -> g.withIndex().map { it.value to it.index % 4 } }.toMap()
     /** Codes possibles de chaque touche après les réponses ; -1 : rien ne bouge, null : ne sait pas (fonction pure, testée). */
-    fun trier(fleches: Map<Int, Int>, reponses: Map<String, Int?>): Map<String, List<Int>> = reponses.mapNotNull { (id, r) -> if (r == null || r < 0) null else (id to fleches.filter { it.value == r }.keys.toList()).takeIf { it.second.isNotEmpty() } }.toMap()
+    fun trier(fleches: Map<Int, Int>, reponses: Map<String, Int?>, candidats: Map<String, List<Int>>): Map<String, List<Int>> = reponses.mapNotNull { (id, r) -> if (r == null || r < 0) null else (id to candidats[id].orEmpty().filter { fleches[it] == r }).takeIf { it.second.isNotEmpty() } }.toMap()
     /** Touches qui partagent encore des codes : un second appui (fonction pure, testée). */
     fun enConflit(m: Map<String, List<Int>>): List<String> = m.keys.filter { a -> m.any { (b, l) -> b != a && l.any { it in m.getValue(a) } } }
+    /** Boutons normaux (01 à 10) qui ne font plus leur action (fonction pure, testée). */
+    fun changesNormaux(t: List<EntreeBouton>): List<Int> = t.filter { it.entree in 0x01..0x10 && (it.etat != 1 || it.sortie != it.entree) }.map { it.entree }
     /** Les réglages suivent leur touche : ancien code → nouveau ; jamais deux fois la même touche (fonction pure, testée). */
     fun deplacer(l: List<RegleL2>, vers: Map<Int, Int>): List<RegleL2> = l.map { r -> vers[r.palette]?.let { RegleL2(it, r.action) } ?: r }.distinctBy { it.palette }
     fun ecrireJumeaux(m: Map<Int, List<Int>>) = m.entries.filter { it.value.isNotEmpty() }.joinToString(";") { "${it.key}=${it.value.joinToString(",")}" }
@@ -31,7 +33,11 @@ private const val NOTE_ESSAI = "identTouches"; private const val JUMEAUX = "touc
 private fun MainActivity.rtP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.jumeaux(): Map<Int, List<Int>> = RetrouverTouche.lireJumeaux(rtP().getString(JUMEAUX, null))
 
-internal fun MainActivity.carteRetrouverTouche(): View = card(title("🔧 Des touches ne marchent pas ?").apply { tag = "fixe" }, body("Coche celles qui ne font rien : l'appli retrouve leur vrai code." + if (scufSection == 2) " G2, G3 et G4 ne se changent pas sur PS5." else "").apply { maxLines = 4 }, button("Réparer des touches") { reparerTouches() })
+internal fun MainActivity.carteRetrouverTouche(): View { val v = arrayListOf<View>(title("🔧 Des touches ne marchent pas ?").apply { tag = "fixe" }, body("Coche celles qui ne font rien : l'appli retrouve leur vrai code." + if (scufSection == 2) " G2, G3 et G4 ne se changent pas sur PS5." else "").apply { maxLines = 4 }, button("Réparer des touches") { reparerTouches() })
+    // Un essai sur la manette (6.5) a pu changer un bouton normal, ou un seul profil
+    val l = if (ToucheL2.enPlace || rtP().contains("toucheL2Sale")) emptyList() else (0..2).flatMap { p -> entreesBoutons(Miroir.remapLu[p])?.let { t -> RetrouverTouche.changesNormaux(t).map { p to it } }.orEmpty() }
+    if (l.isNotEmpty()) { v.add(body("⚠ Boutons normaux changés dans la manette : ${l.map { outName(it.second) }.distinct().joinToString(", ")}.").apply { maxLines = 4 }); v.add(button("Les remettre comme à l'origine") { if (!scuf.ready) toast("Connecte d'abord la manette") else { for ((p, c) in l) scuf.send(ScufProtocol.writeRemap(p, c, c)); lireBoutonsDesProfils(); main.postDelayed({ rebuildKeepScroll() }, 2500L) } }) }
+    return card(*v.toTypedArray()) }
 
 private fun MainActivity.reparerTouches() { val x = RetrouverTouche; if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     if (PalettesJeu.enCours || ToucheL2.enPlace || rtP().contains("toucheL2Sale")) { toast("Lâche L2, R2 et le stick droit, attends 2 secondes et recommence"); return }
@@ -48,14 +54,14 @@ private fun MainActivity.reparerTouches() { val x = RetrouverTouche; if (!scuf.r
 
 private fun MainActivity.essayer(pr: Int, table: List<EntreeBouton>, ids: List<String>, doute: List<Int>) { val origine = table.associateBy { it.entree }
     dialogue().setTitle("Un appui par touche").setMessage("Sur la PS5, ouvre un menu où tu peux aller en haut, en bas, à gauche et à droite.\n\nTu appuieras une fois sur chaque touche et tu me diras où va le curseur. Pars toujours du milieu : au bord, il ne bouge pas.\n\nJe remets tout comme avant à la fin.")
-        .setPositiveButton("Je suis prêt") { _, _ -> rtP().edit().putString(NOTE_ESSAI, "$pr|" + doute.joinToString(",") { c -> "$c:${origine[c]?.takeIf { it.etat == 1 }?.sortie ?: Identifier.ETEINTE}" }).apply(); tourEssai(pr, ids, doute, doute, emptyMap(), emptyList(), emptyList(), 1) }.setNegativeButton("Annuler", null).show() }
+        .setPositiveButton("Je suis prêt") { _, _ -> rtP().edit().putString(NOTE_ESSAI, "$pr|" + doute.joinToString(",") { c -> "$c:${origine[c]?.takeIf { it.etat == 1 }?.sortie ?: Identifier.ETEINTE}" }).apply(); tourEssai(pr, ids.associateWith { doute }, doute, emptyMap(), emptyList(), emptyList(), 1) }.setNegativeButton("Annuler", null).show() }
 
-private fun MainActivity.tourEssai(pr: Int, ids: List<String>, codes: List<Int>, tous: List<Int>, acquis: Map<String, List<Int>>, muettes: List<String>, inconnues: List<String>, tour: Int) { val x = RetrouverTouche; val noms = listOf("Haut", "Droite", "Bas", "Gauche"); val sorties = noms.map { stdCode(it) }
+private fun MainActivity.tourEssai(pr: Int, candidats: Map<String, List<Int>>, tous: List<Int>, acquis: Map<String, List<Int>>, muettes: List<String>, inconnues: List<String>, tour: Int) { val x = RetrouverTouche; val ids = candidats.keys.toList(); val noms = listOf("Haut", "Droite", "Bas", "Gauche"); val sorties = noms.map { stdCode(it) }
     if (sorties.any { it == null } || !scuf.ready) { identRemettre(); toast("Manette pas prête : recommence"); return }
-    val f = x.fleches(codes); for (c in tous) scuf.send(f[c]?.let { ScufProtocol.writeRemap(pr, c, sorties[it]!!) } ?: ScufProtocol.writeRemapOff(pr, c))
+    val f = x.fleches(candidats.values); for (c in tous) scuf.send(f[c]?.let { ScufProtocol.writeRemap(pr, c, sorties[it]!!) } ?: ScufProtocol.writeRemapOff(pr, c))
     toast("Je prépare les touches…"); val rep = LinkedHashMap<String, Int?>()
-    fun fin() { val m = x.trier(f, rep); val muet = muettes + rep.filter { it.value == -1 }.keys; val inc = inconnues + rep.filter { it.key !in m && it.value != -1 }.keys; val conflit = x.enConflit(m); val ok = acquis + m.filterKeys { it !in conflit }
-        if (conflit.isNotEmpty() && tour < 3) tourEssai(pr, conflit, conflit.flatMap { m.getValue(it) }.distinct(), tous, ok, muet, inc, tour + 1) else identRemettre { finirReparation(ok, muet, inc + conflit) } }
+    fun fin() { val m = x.trier(f, rep, candidats); val muet = muettes + rep.filter { it.value == -1 }.keys; val inc = inconnues + rep.filter { it.key !in m && it.value != -1 }.keys; val conflit = x.enConflit(m); val ok = acquis + m.filterKeys { it !in conflit }
+        if (conflit.isNotEmpty() && tour < 2) tourEssai(pr, conflit.associateWith { m.getValue(it) }, tous, ok, muet, inc, tour + 1) else identRemettre { finirReparation(ok, muet, inc + conflit) } }
     fun demander(i: Int) { if (i >= ids.size) { fin(); return }
         dialogue().setTitle("Appuie une fois sur « ${nomSlot(ids[i])} »" + if (tour > 1) " (encore)" else "").setItems((noms.map { "Le curseur va : $it" } + "Rien ne bouge" + "Je ne sais pas").toTypedArray()) { _, k -> rep[ids[i]] = if (k < 4) k else if (k == 4) -1 else null; demander(i + 1) }.setCancelable(false).setNegativeButton("Arrêter") { _, _ -> identRemettre { toast("Touches remises comme avant") } }.show() }
     main.postDelayed({ demander(0) }, 1500L) }

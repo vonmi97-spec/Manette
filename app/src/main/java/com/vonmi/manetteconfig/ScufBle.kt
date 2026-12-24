@@ -638,6 +638,9 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
             if (++bloques >= Reprise.BLOCAGES) main.post { if (gatt === g) reprendre("envois bloqués") } else { remettreEnTete(f, paquet, libre); pumpIci() } } }, Reprise.ENVOI_MS)
     }
 
+    /** 6.6 : une réponse perdue décalait toutes les suivantes du même genre, pour toujours : chaque réponse était prise pour celle d'avant. Les attentes de ce genre sont oubliées. */
+    fun oublierAttentes(cmd: Int) { synchronized(awaiting) { awaiting.removeAll { (it.firstOrNull()?.toInt() ?: -1) and 0xFF == cmd } } }
+
     /** Remet une trame en tête, sauf si une écriture plus récente du même bloc attend déjà. */
     private fun remettreEnTete(f: ByteArray, paquet: List<ByteArray>?, libre: Boolean) {
         val k = if (paquet == null) cleBloc(f) else null
