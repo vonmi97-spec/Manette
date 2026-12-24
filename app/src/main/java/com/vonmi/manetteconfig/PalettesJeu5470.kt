@@ -61,7 +61,7 @@ internal fun MainActivity.noterPaletteChoisie(code: Int, action: Int) { val p = 
 private fun MainActivity.recalculerRegles(base: Map<Int, Int?>, avant: (String) -> Map<Int, Int>, apres: (String) -> Map<Int, Int>, remplirVides: Boolean) { val e = pjP().edit(); val codes = physMap(); val actions = nomsActions()
     fun b(m: Map<Int, Int>) = base + m.mapValues { if (it.value == 0) null else it.value }
     for ((jeu, m) in TouchesPretes.JEUX) for ((g, l) in m) { val ici = reglesDuJeu(g, jeu); val a = TouchesPretes.preparer(l, codes, actions, b(avant(jeu))).regles
-        if (if (ici.isEmpty()) remplirVides else PalettesJeu.memes(ici, a)) { val n = TouchesPretes.preparer(l, codes, actions, b(apres(jeu))).regles; if (n.isEmpty()) e.remove(cleRegles(g, jeu)) else e.putString(cleRegles(g, jeu), ToucheL2.ecrireTout(n)) } }
+        if (if (ici.isEmpty()) remplirVides else PalettesJeu.memes(ici, a)) { val n = TouchesPretes.preparer(l, codes, actions, b(apres(jeu))).regles; if (n.isEmpty()) e.remove(cleRegles(g, jeu)) else { e.putString(cleRegles(g, jeu), ToucheL2.ecrireTout(n)); TouchesPretes.TENUS[jeu to g]?.let { stdCode(it) }?.let { e.putInt(cleTenu(g, jeu), it) } } } }
     e.apply() }
 
 private fun MainActivity.toutInstaller() { if (!scuf.ready) { toast("Connecte d'abord la manette"); return }; if (touchesOccupees() || PalettesJeu.enCours) { toast("Lâche L2 et R2, attends 2 secondes et recommence"); return }

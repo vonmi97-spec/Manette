@@ -2422,7 +2422,7 @@ class Identifier5330Test {
 class TouchesPretes5430Test {
     @Test
     fun lesReglagesSontValables() {
-        for ((j, m) in TouchesPretes.JEUX) { assertTrue(j, JEUX_REGLAGE.any { it.id == j }); for ((g, l) in m) { assertTrue(g in 0..1); assertTrue(l.size <= ToucheL2.MAX); assertEquals(l.size, l.map { it.touche }.distinct().size); for (t in l) { assertTrue(t.touche, t.touche in Identifier.IDS); assertTrue(t.action, t.action in BOUTONS_STANDARD) } } }
+        for ((j, m) in TouchesPretes.JEUX) { assertTrue(j, JEUX_REGLAGE.any { it.id == j }); for ((g, l) in m) { assertTrue(g in 0..2); assertTrue(l.size <= ToucheL2.MAX); assertEquals(l.size, l.map { it.touche }.distinct().size); for (t in l) { assertTrue(t.touche, t.touche in Identifier.IDS); assertTrue(t.action, t.action in BOUTONS_STANDARD) } } }
         assertEquals("compagnon 2, capacité 2", TouchesPretes.sens("dav", 0, "Droite")); assertNull(TouchesPretes.sens("dav", 0, "Croix")); assertTrue(TouchesPretes.de("nba2k26", 1).isEmpty())
         for (m in TouchesPretes.JEUX.values) for (l in m.values) { assertEquals(l.size, l.map { it.action }.distinct().size); for (t in l) assertTrue(t.sens, t.sens.isNotEmpty()) }
         for (j in TouchesPretes.NOTES.keys) assertTrue(j, j in TouchesPretes.JEUX)
@@ -2572,5 +2572,16 @@ class EchelleGachette5530Test {
     fun laCourseLongueGardeSaPrecision() {
         val e = EchelleGachette(); repeat(4) { e.valeur(255); e.valeur(0) }; assertEquals(30f / 255, e.valeur(30), 0.01f); assertEquals("un appui dosé reste dosé", 0.5f, e.valeur(128), 0.01f); assertFalse(e.petite); e.valeur(0)
         e.valeur(20); e.valeur(0); assertEquals("après un effleurement, un vrai appui reprend la bonne échelle", 100f / 255, e.valeur(100), 0.01f)
+    }
+}
+
+/** 5.54 : combinaisons de FC 24. */
+class CombinaisonsFc245540Test {
+    @Test
+    fun r1AvecLesQuatreBoutonsSansPerdreLeSprint() {
+        assertTrue("l'ancien réglage est effacé", TouchesPretes.de("fc24", 0).isEmpty()); assertTrue("R2 seule reste le sprint", TouchesPretes.de("fc24", 1).isEmpty())
+        val l = TouchesPretes.de("fc24", 2); assertEquals(setOf("Carré", "Triangle", "Croix", "Rond"), l.map { it.action }.toSet()); assertEquals("R1", TouchesPretes.TENUS["fc24" to 2]); assertEquals("tir enroulé", TouchesPretes.sens("fc24", 2, "Rond"))
+        for ((c, b) in TouchesPretes.TENUS) { assertTrue(TouchesPretes.de(c.first, c.second).isNotEmpty()); assertTrue(b in BOUTONS_STANDARD) }
+        val r = ToucheL2.avecTenu(listOf(RegleL2(24, 7)), 0x0c, 2); assertTrue("c'est L2 qui change, pas R2", r.any { it.palette == 0x0a } && r.none { it.palette == 0x0d })
     }
 }
