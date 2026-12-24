@@ -2776,3 +2776,11 @@ class CodesTouches670Test {
         assertTrue(x.changesNormaux(t).isEmpty()); assertEquals(listOf(2, 5), x.changesNormaux(t.map { if (it.entree == 2) EntreeBouton(2, 1, 1) else if (it.entree == 5) EntreeBouton(5, 0, null) else it })); assertTrue("G5" in PackTechniques.TOUCHES)
     }
 }
+
+/** 6.8 : les réglages de L2, R2 et du stick en tête. */
+class TouchesEnTete680Test {
+    @Test
+    fun leResumeDitCeQuiEstRegle() {
+        assertEquals("Rien de réglé pour ce jeu", resumeTouches(0, 0, 0, 0)); assertEquals("L2 : 8 touches · Stick droit : 1 touche", resumeTouches(8, 0, 0, 1))
+    }
+}

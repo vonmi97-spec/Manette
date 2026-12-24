@@ -41,7 +41,7 @@ internal fun MainActivity.quartLache(essai: Int = 0) { main.postDelayed({ val x 
     val r = QuartCercle.retour(autre?.let { p.getString("sTient_${pr}_${it}_1", null) }, p.getString("sRetour_${pr}_1", null), x.avant, quartJeu()?.let { "$it:base" }) ?: return@postDelayed
     demanderStick(1, r, "fin des quarts de cercle") }, if (essai == 0) 30L else 300L) }
 
-internal fun MainActivity.carteQuartCercle(): View { val t = title("🌀 Quarts de cercle plus faciles (essai)").apply { tag = "fixe" }; val j = quartJeu(); val g = JEUX_REGLAGE.firstOrNull { it.id == j } ?: return card(t, body("Choisis d'abord ton jeu sur l'écran Jouer. Pas prévu pour F1."))
+internal fun MainActivity.carteQuartCercle(): View { val t = title("🌀 Quarts de cercle plus faciles").apply { tag = "fixe" }; val j = quartJeu(); val g = JEUX_REGLAGE.firstOrNull { it.id == j } ?: return card(t, body("Choisis d'abord ton jeu sur l'écran Jouer. Pas prévu pour F1."))
     val c = qcP().getInt("quart_$j", 0); fun garder(cle: String, v: Int) { if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche L2 et R2 d'abord"); rebuildKeepScroll(); return }; qcP().edit().putInt(cle, v).apply(); rebuildKeepScroll() }
     val v = arrayListOf<View>(t, body("${g.emoji} ${g.nom}. Gâchette tenue, le stick droit va au bord dès la moitié de sa course : le geste reste plein même si ton pouce coupe un peu le virage. C'est toi qui fais le mouvement.").apply { maxLines = 7 },
         switchRow("Avec L2 tenue", c and 1 != 0) { on -> garder("quart_$j", if (on) c or 1 else c and 2) }, switchRow("Avec R2 tenue", c and 2 != 0) { on -> garder("quart_$j", if (on) c or 2 else c and 1) })

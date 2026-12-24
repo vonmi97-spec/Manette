@@ -221,7 +221,7 @@ private fun MainActivity.choisirDeuxBoutons(g: Int, jeu: String) { if (!scuf.rea
         else { val (a, b) = paires[k - (if (trois != null) 1 else 0)]; dialogue().setTitle("$a + $b : sur quelle touche ?").setItems(l.map { nomTouche(it.entree) }.toTypedArray()) { _, i -> garder(a, listOf(l[i].entree to b)) }.setNegativeButton("Annuler", null).show() } }.setNegativeButton("Annuler", null).show() }
 
 /** 5.56 : carte du stick droit. */
-internal fun MainActivity.carteToucheStick(): View { val n = ToucheL2.STICK; val g = jeuT2(); val v = arrayListOf<View>(title("🕹 Stick droit poussé change des touches (essai)").apply { tag = "fixe" }); if (g == null) { v.add(body("Choisis d'abord ton jeu sur l'écran Jouer.")); return card(*v.toTypedArray()) }
+internal fun MainActivity.carteToucheStick(): View { val n = ToucheL2.STICK; val g = jeuT2(); val v = arrayListOf<View>(title("🕹 Stick droit poussé change des touches").apply { tag = "fixe" }); if (g == null) { v.add(body("Choisis d'abord ton jeu sur l'écran Jouer.")); return card(*v.toTypedArray()) }
     if (g.id == "f1") { v.add(body("Pas prévu pour F1 : le stick droit passe les rapports.")); return card(*v.toTypedArray()) }
     val l = reglesT2(n); fun choisir() { if (!scuf.ready) toast("Connecte d'abord la manette") else choisirToucheL2(n, g.id) }
     if (l.isEmpty()) v.add(body("Tant que ton pouce pousse le stick droit, jusqu'à ${ToucheL2.MAX} touches ou palettes font autre chose. Stick relâché, elles redeviennent normales. Pour ${g.nom}.").apply { maxLines = 5 })
@@ -233,7 +233,7 @@ internal fun MainActivity.carteToucheStick(): View { val n = ToucheL2.STICK; val
     return card(*v.toTypedArray()) }
 
 /** Carte de L2 (0) ou de R2 (1). */
-internal fun MainActivity.carteToucheL2(n: Int): View { val g = jeuT2(); val nom = nomG(n); val v = arrayListOf<View>(title("🔀 $nom change des touches" + if (n == 2) " (essai)" else "").apply { tag = "fixe" }); if (g == null) { v.add(body("Choisis d'abord ton jeu sur l'écran Jouer.")); return card(*v.toTypedArray()) }
+internal fun MainActivity.carteToucheL2(n: Int): View { val g = jeuT2(); val nom = nomG(n); val v = arrayListOf<View>(title("🔀 $nom change${if (n == 2) "nt" else ""} des touches").apply { tag = "fixe" }); if (g == null) { v.add(body("Choisis d'abord ton jeu sur l'écran Jouer.")); return card(*v.toTypedArray()) }
     val l = reglesT2(n); fun choisir() { if (!scuf.ready) toast("Connecte d'abord la manette") else choisirToucheL2(n, g.id) }
     val roles = texteRoles(n); if (l.isEmpty() && roles.isEmpty()) { v.add(body("Tant que tu tiens $nom${if (n == 2) " ensemble" else ""}, jusqu'à ${ToucheL2.MAX} touches ou palettes font autre chose. $nom lâchée, elles redeviennent normales. Pour ${g.nom}.").apply { maxLines = 4 }); v.addAll(boutonsTouchesPretes(n, g)); v.add(button("Choisir la touche") { choisir() }); if (g.id != "f1") v.add(button("Deux boutons d'un seul appui") { choisirDeuxBoutons(n, g.id) }) }
     else { val plus = listOf(boutonTenu(n), boutonTenu2(n)).filter { it > 0 }.joinToString("") { "${outName(it)} + " }; v.add(texte("${g.emoji} $nom ${if (n == 2) "tenues" else "tenue"} :", 15f, ACCENT, true)); for (r in l) v.add(button("${nomTouche(r.palette)} fait $plus${outName(r.action)}${sensTouche(g.id, n, outName(r.action), plus.isEmpty())?.let { " ($it)" } ?: ""}   ✕") { dialogue().setTitle("Retirer ${nomTouche(r.palette)} ?").setPositiveButton("Retirer") { _, _ -> garderReglesL2(n, g.id, reglesT2(n).filter { it.palette != r.palette }) }.setNegativeButton("Annuler", null).show() })
