@@ -2534,3 +2534,13 @@ class DeuxBoutons5500Test {
         var n = 0; repeat(3) { n = ToucheL2.clignote(80, n) }; assertEquals(3, n); assertEquals("un vrai lâcher remet à zéro", 0, ToucheL2.clignote(900, 2))
     }
 }
+
+/** 5.51 : la même astuce sur chaque gâchette. */
+class DeuxBoutons5510Test {
+    @Test
+    fun chaqueGachetteDevientR1() {
+        val trois = listOf(RegleL2(27, 6), RegleL2(24, 7), RegleL2(26, 5)); assertEquals(0x0a to 0x0c, ToucheL2.avecTenu(trois, 0x0c, 0).last().let { it.palette to it.action }); assertEquals(0x0d to 0x0c, ToucheL2.avecTenu(trois, 0x0c, 1).last().let { it.palette to it.action })
+        val r2 = ToucheL2.voulu(listOf(1), mapOf(1 to ToucheL2.avecTenu(trois, 0x0c, 1))); assertEquals(mapOf(27 to 6, 24 to 7, 26 to 5, 0x0d to 0x0c), r2); assertFalse("L2 ne bouge pas avec R2 seule", 0x0a in r2)
+        assertEquals(listOf("Triangle", "Rond", "Carré"), ToucheL2.TROIS.map { it.second }); for ((id, _) in ToucheL2.TROIS) assertTrue(id in Identifier.IDS); assertTrue(ToucheL2.TROIS.size <= ToucheL2.MAX)
+    }
+}
