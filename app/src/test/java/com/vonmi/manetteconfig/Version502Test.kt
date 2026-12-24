@@ -2370,6 +2370,12 @@ class ToucheL25320Test {
     }
 
     @Test
+    fun laRelectureDitCeQuiManque() {
+        assertTrue(ToucheL2.pasPrises(table(0, 3), mapOf(0x18 to 3)).isEmpty()); assertEquals(listOf(0x18), ToucheL2.pasPrises(table(0, 7), mapOf(0x18 to 3)))
+        assertEquals("restée éteinte", listOf(0x18), ToucheL2.pasPrises(table(0, null), mapOf(0x18 to 3))); assertTrue(ToucheL2.pasPrises(null, mapOf(0x18 to 3)).isEmpty())
+    }
+
+    @Test
     fun l2EtR2Ensemble() {
         val v = mapOf(0 to listOf(RegleL2(24, 3), RegleL2(8, 2)), 1 to listOf(RegleL2(24, 5)))
         val l2 = ToucheL2.voulu(listOf(0), v); assertEquals(mapOf(24 to 3, 8 to 2), l2); val deux = ToucheL2.voulu(listOf(0, 1), v); assertEquals("la dernière décide", mapOf(24 to 5, 8 to 2), deux); assertEquals(3, ToucheL2.voulu(listOf(1, 0), v)[24])
