@@ -43,6 +43,7 @@ internal fun MainActivity.buildButtons() {
     carteIdentifier()?.let { content.addView(it) }   // 5.33
     buildLayoutSection(scufSection)
     content.addView(cartePalettesJeu())   // 5.47
+    carteTechniquesFc()?.let { content.addView(it) }   // 5.59
     content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32
     if ((0..2).any { reglesT2(it).isNotEmpty() } || jeuT2()?.let { TouchesPretes.de(it.id, 2).isNotEmpty() } == true) content.addView(carteToucheL2(2))
     content.addView(carteToucheStick())   // 5.56

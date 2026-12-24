@@ -60,7 +60,8 @@ internal object ToucheL2 {
 
     /** Ce que chaque touche doit faire avec ces gâchettes tenues, dans l'ordre d'appui : la dernière décide (fonction pure, testée). */
     fun voulu(tenues: List<Int>, valides: Map<Int, List<RegleL2>>): Map<Int, Int> { val m = LinkedHashMap<Int, Int>(); for (g in tenues.sortedBy { if (it == STICK) 0 else 1 }) for (r in valides[g].orEmpty()) m[r.palette] = r.action   // 5.56 : la gâchette passe au-dessus du stick
-        if (2 in tenues && valides[2].orEmpty().any { it.palette == 0x0a }) m.remove(0x0d)   // 5.55 : les deux tenues, L2 fait déjà le bouton : R2 redevient R2 (le sprint)
+        // 5.55, 5.59 : les deux tenues : leur carte dit seule ce que L2 et R2 deviennent ; une gâchette dont elle ne parle pas redevient elle-même (R2 : le sprint)
+        val deux = valides[2].orEmpty(); if (2 in tenues && deux.isNotEmpty()) for (t in listOf(0x0a, 0x0d)) if (deux.none { it.palette == t }) m.remove(t)
         return m }
     /** De « posées » à « voulu » : touches à changer, touches à rendre (fonction pure, testée). */
     fun changements(posees: Map<Int, Int>, voulu: Map<Int, Int>): Pair<Map<Int, Int>, List<Int>> = voulu.filter { (t, a) -> posees[t] != a } to posees.keys.filter { it !in voulu }
@@ -71,6 +72,8 @@ internal object ToucheL2 {
     fun gachette(g: Int) = if (g == 1) 0x0d else 0x0a
     /** La gâchette tenue devient aussi un bouton (fonction pure, testée). */
     fun avecTenu(l: List<RegleL2>, bouton: Int, g: Int = 2): List<RegleL2> = if (bouton <= 0 || bouton == gachette(g) || l.isEmpty()) l else l + RegleL2(gachette(g), bouton)
+    /** 5.59 : avec les deux tenues, R2 peut aussi devenir un bouton ([b]) ; et une gâchette peut devenir un bouton sans aucune palette changée (fonction pure, testée). */
+    fun avecTenus(l: List<RegleL2>, a: Int, b: Int, g: Int): List<RegleL2> = (if (l.isEmpty() && a > 0 && a != gachette(g)) listOf(RegleL2(gachette(g), a)) else avecTenu(l, a, g)) + (if (g == 2 && b > 0 && b != 0x0d) listOf(RegleL2(0x0d, b)) else emptyList())
     /** Les trois demandées, à leurs places habituelles. */
     val TROIS = listOf("P4" to "Triangle", "P1" to "Rond", "P3" to "Carré")
     val lacheeA = LongArray(2); val clignotements = IntArray(2)
@@ -112,8 +115,8 @@ private fun MainActivity.texteL2(g: Int): String { val x = ToucheL2; val s = x.s
     return "${if (g == x.STICK) "Stick droit poussé" else "${nomG(g)} vue"} ${s.vues} fois, changé ${s.poses} fois" + (mediane(s.temps.toList())?.let { ", prêt en $it ms" } ?: "") + (if (x.refus > 0) ", ${x.refus} refus" else "") + (if (x.perdues > 0) ", ${x.perdues} réponses perdues" else "") + "." + (if (s.constat.isEmpty()) "" else "\n${s.constat}") + (if (s.raison.isEmpty()) "" else "\n⚠ ${s.raison}") + x.offRefusees.filter { it in miennes }.joinToString("") { "\n⚠ La manette refuse d'éteindre ${nomTouche(it)} : choisis-lui une action normale sur le dessin." } }
 private fun MainActivity.majLignesL2() { for (g in 0..3) ToucheL2.suivis[g].ligne?.get()?.text = texteL2(g) }
 /** 5.52 : dans le journal exporté : ce que chaque gâchette doit changer, et ce que la manette en a dit. */
-internal fun MainActivity.texteTouchesL2(): String { val g = jeuT2() ?: return "Aucun jeu"; return (0..3).joinToString("\n") { n -> val l = reglesT2(n); val t = boutonTenu(n)
-    "${nomG(n)} (${g.id}) : " + if (l.isEmpty()) "rien" else l.joinToString(", ") { "${nomTouche(it.palette)} = ${outName(it.action)}" } + (if (t > 0) ", et ${if (n == 1) "R2" else "L2"} devient ${outName(t)}" else "") + ". " + (if (ToucheL2.suivis[n].vues == 0) "Pas encore vu." else texteL2(n)) } + "\nÀ remettre : ${t2P().getString(SALE, null) ?: "rien"}" }
+internal fun MainActivity.texteTouchesL2(): String { val g = jeuT2() ?: return "Aucun jeu"; return (0..3).joinToString("\n") { n -> val l = reglesT2(n)
+    "${nomG(n)} (${g.id}) : " + if (l.isEmpty()) "rien" else l.joinToString(", ") { "${nomTouche(it.palette)} = ${outName(it.action)}" } + (texteRoles(n).let { if (it.isEmpty()) "" else ", $it" }) + ". " + (if (ToucheL2.suivis[n].vues == 0) "Pas encore vu." else texteL2(n)) } + "\nÀ remettre : ${t2P().getString(SALE, null) ?: "rien"}" }
 /** Le dessin montre les actions du moment. */
 private fun MainActivity.dessinL2() { if (currentTab == 1 && controllerView != null) try { updateLayout() } catch (_: Throwable) { } }
 
@@ -129,12 +132,17 @@ private fun MainActivity.verifierL2(g: Int) { val x = ToucheL2; val s = x.suivis
 /** L2 (0) ou R2 (1) vient d'être appuyée. */
 internal fun MainActivity.toucheL2Appui(g: Int) { val x = ToucheL2
     if (x.lacheeA[g] > 0L) { x.clignotements[g] = x.clignote(SystemClock.uptimeMillis() - x.lacheeA[g], x.clignotements[g]); x.lacheeA[g] = 0L
-        if (x.clignotements[g] >= 3) { x.clignotements[g] = 0; jeuT2()?.let { t2P().edit().remove(cleTenu(g, it.id)).also { e -> if (g == 0) e.remove(cleTenu(2, it.id)) }.apply() }; noterJournal("Boutons", "deux boutons d'un appui", "${nomG(g)} disparaît quand elle est changée : essai arrêté", false); toast("Essai arrêté : la manette ne montre plus ${nomG(g)} quand elle devient un bouton") } }
+        if (x.clignotements[g] >= 3) { x.clignotements[g] = 0; jeuT2()?.let { t2P().edit().remove(cleTenu(g, it.id)).also { e -> if (g == 0) e.remove(cleTenu(2, it.id)) else e.remove(cleTenu2(it.id)) }.apply() }; noterJournal("Boutons", "deux boutons d'un appui", "${nomG(g)} disparaît quand elle est changée : essai arrêté", false); toast("Essai arrêté : la manette ne montre plus ${nomG(g)} quand elle devient un bouton") } }
     appuiL2(g); if (gachetteTenue[1 - g]) appuiL2(2); dessinL2() }
 internal fun cleTenu(g: Int, jeu: String) = when (g) { 0 -> "tenuL2_$jeu"; 1 -> "tenuR2_$jeu"; ToucheL2.STICK -> "tenuStick_$jeu"; else -> "tenuL2R2_$jeu" }
+/** 5.59 : ce que R2 devient quand L2 et R2 sont tenues ensemble. */
+internal fun cleTenu2(jeu: String) = "tenu2L2R2_$jeu"
+private fun MainActivity.boutonTenu2(g: Int): Int = if (g != 2) 0 else jeuT2()?.let { t2P().getInt(cleTenu2(it.id), 0) } ?: 0
+/** « L2 fait L1 et R2 fait R1 », vide si les gâchettes restent elles-mêmes. */
+private fun MainActivity.texteRoles(g: Int): String = listOfNotNull(boutonTenu(g).takeIf { it > 0 }?.let { "${if (g == 1) "R2" else "L2"} fait ${outName(it)}" }, boutonTenu2(g).takeIf { it > 0 }?.let { "R2 fait ${outName(it)}" }).joinToString(" et ")
 /** Le bouton que fait la gâchette tenue, 0 : aucun. */
 private fun MainActivity.boutonTenu(g: Int): Int = jeuT2()?.let { t2P().getInt(cleTenu(g, it.id), 0) } ?: 0
-private fun MainActivity.appuiL2(g: Int) { val regles = ToucheL2.avecTenu(reglesT2(g), boutonTenu(g), g); if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
+private fun MainActivity.appuiL2(g: Int) { val regles = ToucheL2.avecTenus(reglesT2(g), boutonTenu(g), boutonTenu2(g), g); if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
 private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = ToucheL2; val s = x.suivis[g]
     fun non(r: String) { s.raison = r }
     if (PalettesJeu.enCours) return non("J'écris les palettes du jeu : réessaie dans un instant."); if (t2P().contains("identTouches")) return non("Des touches de l'ancien essai PS5 restent à remettre : reconnecte la manette.")
@@ -144,7 +152,7 @@ private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = 
     for (a in ancienne) x.connues[a.palette] = a.origines
     // Une table lue pendant qu'une gâchette était tenue n'est pas fiable : ce qui est connu passe d'abord
     val l = regles.map { r -> val c = x.connues[r.palette]; r to RemiseL2(r.palette, if (c != null && (x.luPendant || ancienne.any { it.palette == r.palette })) c else x.origines(tables, r, c ?: emptyList())) }.filter { it.second.origines.getOrNull(actif) != null }
-    val absentes = regles.filter { r -> l.none { it.first === r } }; if (absentes.isNotEmpty() && tables[actif] != null && boutonTenu(g) == 0) non(absentes.joinToString("\n") { "${nomTouche(it.palette)} fait déjà ${outName(it.action)} tout le temps : remets son action normale sur le dessin." })
+    val absentes = regles.filter { r -> l.none { it.first === r } }; if (absentes.isNotEmpty() && tables[actif] != null && texteRoles(g).isEmpty()) non(absentes.joinToString("\n") { "${nomTouche(it.palette)} fait déjà ${outName(it.action)} même sans rien tenir : rien à changer." })
     if (l.isEmpty()) return
     val note = x.fusion(l.map { it.second }, ancienne); for (r in note) x.connues[r.palette] = r.origines
     // Les touches qui n'étaient pas dans la note font leur action d'origine en ce moment
@@ -183,7 +191,7 @@ internal fun MainActivity.toucheL2Reponse(ok: Boolean): Boolean { val x = Touche
     pousserL2(); main.post { majLignesL2() }; return true }
 
 private fun MainActivity.nomTouche(code: Int): String { val id = physMap().entries.firstOrNull { it.value == code }?.key ?: return inName(code); return ScufLayout.SLOTS.values.flatten().firstOrNull { it.id == id }?.label ?: "Palette $id" }
-internal fun MainActivity.garderReglesL2(g: Int, jeu: String, l: List<RegleL2>) { val x = ToucheL2; if (t2P().contains(SALE)) toucheL2Remettre(); val e = t2P().edit(); if (l.isEmpty()) e.remove(cleTenu(g, jeu)); if (l.isEmpty()) e.remove(cleRegles(g, jeu)) else e.putString(cleRegles(g, jeu), x.ecrireTout(l)); e.apply(); x.refus = 0; x.perdues = 0; x.offRefusees.clear(); x.suivis[g].vider(); rebuildKeepScroll() }
+internal fun MainActivity.garderReglesL2(g: Int, jeu: String, l: List<RegleL2>, garderRole: Boolean = false) { val x = ToucheL2; if (t2P().contains(SALE)) toucheL2Remettre(); val e = t2P().edit(); if (l.isEmpty() && !garderRole) { e.remove(cleTenu(g, jeu)); if (g == 2) e.remove(cleTenu2(jeu)) }; if (l.isEmpty()) e.remove(cleRegles(g, jeu)) else e.putString(cleRegles(g, jeu), x.ecrireTout(l)); e.apply(); x.refus = 0; x.perdues = 0; x.offRefusees.clear(); x.suivis[g].vider(); rebuildKeepScroll() }
 private fun MainActivity.choisirToucheL2(g: Int, jeu: String) { val deja = reglesT2(g); if (deja.size >= ToucheL2.MAX) return; val moi = when (g) { 0 -> listOf(0x0a); 1 -> listOf(0x0d); ToucheL2.STICK -> emptyList(); else -> listOf(0x0a, 0x0d) }
     val l = entreesBoutons(Miroir.remapLu[scufProfile])?.filter { ToucheL2.permise(it.entree) && it.etat in 0..1 && deja.none { r -> r.palette == it.entree } && (it.entree < 0x11 || it.entree in physMap().values || it.etat == 1) }?.sortedBy { if (it.entree >= 0x11) 0 else 1 }
     if (l == null) { toast("Je lis les touches : réessaie dans 3 secondes"); lireBoutonsDesProfils(); return }; if (l.isEmpty()) { toast("Aucune touche lue dans la manette"); return }
@@ -195,7 +203,7 @@ private fun MainActivity.choisirDeuxBoutons(g: Int, jeu: String) { if (!scuf.rea
     val l = entreesBoutons(Miroir.remapLu[scufProfile])?.filter { it.entree >= 0x11 && it.etat in 0..1 && it.entree in physMap().values }; if (l == null) { toast("Je lis les touches : réessaie dans 3 secondes"); lireBoutonsDesProfils(); return }; if (l.isEmpty()) { toast("Identifie d'abord tes palettes sur cet écran"); return }
     fun garder(a: String, choix: List<Pair<Int, String>>) { var n = reglesT2(g); for ((t, b) in choix) n = ToucheL2.ajouter(n, RegleL2(t, stdCode(b) ?: continue))
         if (choix.any { (t, _) -> n.none { it.palette == t } }) { toast("${ToucheL2.MAX} touches au plus : retires-en d'abord"); return }; val bouton = stdCode(a) ?: return
-        t2P().edit().putInt(cleTenu(g, jeu), bouton).apply(); ToucheL2.clignotements.fill(0); garderReglesL2(g, jeu, n); noterJournal("Boutons", "deux boutons d'un appui", "$jeu, ${nomG(g)} : " + choix.joinToString(", ") { "${nomTouche(it.first)} = $a + ${it.second}" }, false) }
+        t2P().edit().putInt(cleTenu(g, jeu), bouton).also { if (g == 2) it.remove(cleTenu2(jeu)) }.apply(); ToucheL2.clignotements.fill(0); garderReglesL2(g, jeu, n); noterJournal("Boutons", "deux boutons d'un appui", "$jeu, ${nomG(g)} : " + choix.joinToString(", ") { "${nomTouche(it.first)} = $a + ${it.second}" }, false) }
     val paires = (listOf("Triangle", "Rond", "Carré", "Croix").map { "R1" to it } + listOf("Triangle", "Rond", "Carré", "Croix").map { "L1" to it }).filter { stdCode(it.first) != null && stdCode(it.second) != null }
     val m = physMap(); val trois = ToucheL2.TROIS.mapNotNull { (id, b) -> m[id]?.let { c -> if (l.any { it.entree == c }) c to b else null } }.takeIf { it.size == 3 }
     val noms = listOfNotNull(trois?.let { "⭐ Les trois : R1 + Triangle, R1 + Rond, R1 + Carré" }) + paires.map { "${it.first} + ${it.second}" }
@@ -218,12 +226,12 @@ internal fun MainActivity.carteToucheStick(): View { val n = ToucheL2.STICK; val
 /** Carte de L2 (0) ou de R2 (1). */
 internal fun MainActivity.carteToucheL2(n: Int): View { val g = jeuT2(); val nom = nomG(n); val v = arrayListOf<View>(title("🔀 $nom change des touches" + if (n == 2) " (essai)" else "").apply { tag = "fixe" }); if (g == null) { v.add(body("Choisis d'abord ton jeu sur l'écran Jouer.")); return card(*v.toTypedArray()) }
     val l = reglesT2(n); fun choisir() { if (!scuf.ready) toast("Connecte d'abord la manette") else choisirToucheL2(n, g.id) }
-    if (l.isEmpty()) { v.add(body("Tant que tu tiens $nom${if (n == 2) " ensemble" else ""}, jusqu'à ${ToucheL2.MAX} touches ou palettes font autre chose. $nom lâchée, elles redeviennent normales. Pour ${g.nom}.").apply { maxLines = 4 }); v.addAll(boutonsTouchesPretes(n, g)); v.add(button("Choisir la touche") { choisir() }); if (g.id != "f1") v.add(button("Deux boutons d'un seul appui") { choisirDeuxBoutons(n, g.id) }) }
-    else { val tenu = boutonTenu(n); val moi = if (n == 1) "R2" else "L2"; v.add(texte("${g.emoji} $nom ${if (n == 2) "tenues" else "tenue"} :", 15f, ACCENT, true)); for (r in l) v.add(button("${nomTouche(r.palette)} fait ${if (tenu > 0) "${outName(tenu)} + " else ""}${outName(r.action)}${TouchesPretes.sens(g.id, n, outName(r.action))?.let { " ($it)" } ?: ""}   ✕") { dialogue().setTitle("Retirer ${nomTouche(r.palette)} ?").setPositiveButton("Retirer") { _, _ -> garderReglesL2(n, g.id, reglesT2(n).filter { it.palette != r.palette }) }.setNegativeButton("Annuler", null).show() })
+    val roles = texteRoles(n); if (l.isEmpty() && roles.isEmpty()) { v.add(body("Tant que tu tiens $nom${if (n == 2) " ensemble" else ""}, jusqu'à ${ToucheL2.MAX} touches ou palettes font autre chose. $nom lâchée, elles redeviennent normales. Pour ${g.nom}.").apply { maxLines = 4 }); v.addAll(boutonsTouchesPretes(n, g)); v.add(button("Choisir la touche") { choisir() }); if (g.id != "f1") v.add(button("Deux boutons d'un seul appui") { choisirDeuxBoutons(n, g.id) }) }
+    else { val plus = listOf(boutonTenu(n), boutonTenu2(n)).filter { it > 0 }.joinToString("") { "${outName(it)} + " }; v.add(texte("${g.emoji} $nom ${if (n == 2) "tenues" else "tenue"} :", 15f, ACCENT, true)); for (r in l) v.add(button("${nomTouche(r.palette)} fait $plus${outName(r.action)}${(if (g.id == TechniquesFc24.JEU) TechniquesFc24.sens(placeFc(n).tenir, outName(r.action)) else TouchesPretes.sens(g.id, n, outName(r.action)))?.let { " ($it)" } ?: ""}   ✕") { dialogue().setTitle("Retirer ${nomTouche(r.palette)} ?").setPositiveButton("Retirer") { _, _ -> garderReglesL2(n, g.id, reglesT2(n).filter { it.palette != r.palette }) }.setNegativeButton("Annuler", null).show() })
         if (l.size < ToucheL2.MAX) v.add(button("+ Ajouter une touche") { choisir() })
         v.add(body("Appuie d'abord sur $nom, puis sur la touche. Lâche la touche avant $nom. Le téléphone doit rester connecté.").apply { maxLines = 4 })
         v.add(body(texteL2(n)).apply { maxLines = 12; ToucheL2.suivis[n].ligne = java.lang.ref.WeakReference(this) })
-        if (tenu > 0) { v.add(body("Pendant ce temps, ta gâchette $moi fait ${outName(tenu)} dans le jeu, et plus $moi.").apply { maxLines = 3 }); v.add(button("Enlever ${outName(tenu)}") { t2P().edit().remove(cleTenu(n, g.id)).apply(); garderReglesL2(n, g.id, reglesT2(n)) }) }
+        if (roles.isNotEmpty()) { v.add(body("Pendant ce temps, dans le jeu : $roles.").apply { maxLines = 3 }); v.add(button(if (n == 2) "L2 et R2 redeviennent normales" else "$nom redevient normale") { t2P().edit().remove(cleTenu(n, g.id)).also { if (n == 2) it.remove(cleTenu2(g.id)) }.apply(); garderReglesL2(n, g.id, reglesT2(n)) }) }
         if (g.id != "f1") v.add(button("Deux boutons d'un seul appui") { choisirDeuxBoutons(n, g.id) })
         v.addAll(boutonsTouchesPretes(n, g))
         v.add(button("Tout arrêter") { garderReglesL2(n, g.id, emptyList()) }) }

@@ -2627,3 +2627,33 @@ class LacherTouches5570Test {
         assertFalse("creux de 450 ms sous le doigt", lacherConfirme(true, 1000L, 1450L, d)); assertTrue(lacherConfirme(true, 1000L, 1500L, d)); assertTrue("course longue : tout de suite", lacherConfirme(false, 0L, 1L, d))
     }
 }
+
+/** 5.59 : toutes les techniques de FC 24 au choix. */
+class TechniquesFc245590Test {
+    private val x = TechniquesFc24
+    @Test
+    fun leCatalogueSeTient() {
+        assertEquals(x.TOUTES.size, x.TOUTES.map { it.groupe to it.nom }.toSet().size); assertEquals(x.GROUPES.toSet(), x.TOUTES.map { it.groupe }.toSet())
+        for (t in x.TOUTES) { for (b in t.tenir + t.boutons) { assertTrue("${t.nom} : $b", b in t.touches); assertTrue(b in BOUTONS_STANDARD) }
+            if (t.aPoser) { val p = x.places(t.tenir); assertTrue(t.nom, p.isNotEmpty()); for (q in p) assertEquals("${t.nom}, ${q.g}", t.tenir, if (t.tenir == setOf("L1") || t.tenir == setOf("R1")) q.tenir - "R2" else q.tenir) } }
+    }
+    @Test
+    fun tirPuissant() {
+        val p = x.places(setOf("L1", "R1")).single(); assertEquals(PlaceFc(2, "L1", "R1"), p)
+        val seule = ToucheL2.avecTenus(listOf(RegleL2(24, 7)), 0x0c, 0, 0); val deux = ToucheL2.avecTenus(listOf(RegleL2(24, 7)), 0x09, 0x0c, 2)
+        assertEquals(mapOf(24 to 7, 0x0a to 0x09, 0x0d to 0x0c), ToucheL2.voulu(listOf(0, 2), mapOf(0 to seule, 2 to deux)))
+        assertEquals("L2 redevient L2 si la carte des deux n'en parle pas", mapOf(24 to 7, 0x0d to 0x0c), ToucheL2.voulu(listOf(0, 2), mapOf(0 to seule, 2 to ToucheL2.avecTenus(listOf(RegleL2(24, 7)), 0, 0x0c, 2))))
+        assertEquals("un geste du stick : aucune palette", mapOf(0x0a to 0x09, 0x0d to 0x0c), ToucheL2.voulu(listOf(2), mapOf(2 to ToucheL2.avecTenus(emptyList(), 0x09, 0x0c, 2)))); assertTrue(ToucheL2.avecTenus(emptyList(), 0, 0, 2).isEmpty())
+    }
+    @Test
+    fun lesPalettesSePlacent() {
+        val codes = mapOf("P1" to 21, "P2" to 22, "P3" to 23, "P4" to 24); val a = mapOf("Rond" to 7, "Croix" to 8, "Carré" to 5, "Triangle" to 6, "R3" to 14); fun m(l: List<RegleL2>?) = l!!.associate { it.palette to it.action }
+        assertEquals(mapOf(21 to 7), m(x.poser(listOf("Rond"), emptyList(), emptyMap(), codes, a))); assertEquals("celle qui fait déjà Rond", mapOf(23 to 7), m(x.poser(listOf("Rond"), emptyList(), mapOf(23 to 7), codes, a)))
+        val quatre = x.poser(listOf("Rond", "Croix", "Carré", "Triangle"), emptyList(), emptyMap(), codes, a)!!; assertEquals(4, quatre.size); assertEquals("déjà là", m(quatre), m(x.poser(listOf("Croix"), quatre, emptyMap(), codes, a)))
+        val r3 = m(x.poser(listOf("R3"), quatre, emptyMap(), codes, a)); assertEquals(4, r3.size); assertTrue(14 in r3.values); assertNull(x.poser(listOf("Rond"), emptyList(), emptyMap(), emptyMap(), a))
+    }
+    @Test
+    fun leNomSuitLeRole() {
+        assertEquals("tir enroulé, ou tacle appuyé", x.sens(setOf("R1"), "Rond")); assertEquals("avec le sprint", "tir piqué", x.sens(setOf("L1", "R2"), "Rond")); assertEquals("tir puissant", x.sens(setOf("L1", "R1"), "Rond")); assertEquals("tête à la demande", x.sens(setOf("L2", "R2"), "Rond")); assertNull(x.sens(setOf("R1"), "Haut"))
+    }
+}

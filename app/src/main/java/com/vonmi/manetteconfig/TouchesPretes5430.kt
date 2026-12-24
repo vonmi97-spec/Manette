@@ -55,12 +55,12 @@ internal object TouchesPretes {
 private fun MainActivity.tpP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 private fun cleAvant(g: Int, jeu: String) = "touchesAvant${g}_$jeu"
 
-private fun cleTout(jeu: String) = "touchesAvantTout_$jeu"
-/** Les trois cartes d'un jeu, avec leurs gâchettes devenues boutons : « règles|bouton » trois fois. */
-private fun MainActivity.toutesLesCartes(jeu: String): String = (0..2).joinToString("§") { ToucheL2.ecrireTout(reglesDuJeu(it, jeu)) + "|" + tpP().getInt(cleTenu(it, jeu), 0) }
-private fun MainActivity.remettreCartes(jeu: String, s: String) { val e = tpP().edit(); for ((g, c) in s.split("§").withIndex()) { if (g > 2) break; val l = ToucheL2.lireTout(c.substringBefore("|")); val t = c.substringAfter("|", "0").toIntOrNull() ?: 0
-        if (l.isEmpty()) e.remove(cleRegles(g, jeu)) else e.putString(cleRegles(g, jeu), ToucheL2.ecrireTout(l)); if (t > 0 && l.isNotEmpty()) e.putInt(cleTenu(g, jeu), t) else e.remove(cleTenu(g, jeu)) }
-    e.remove(cleTout(jeu)).apply(); garderReglesL2(2, jeu, reglesDuJeu(2, jeu)) }
+internal fun cleTout(jeu: String) = "touchesAvantTout_$jeu"
+/** Les trois cartes d'un jeu, avec leurs gâchettes devenues boutons : « règles|bouton » trois fois ; 5.59 : « |bouton de R2 » en plus pour les deux tenues. */
+internal fun MainActivity.toutesLesCartes(jeu: String): String = (0..2).joinToString("§") { ToucheL2.ecrireTout(reglesDuJeu(it, jeu)) + "|" + tpP().getInt(cleTenu(it, jeu), 0) + (if (it == 2) "|" + tpP().getInt(cleTenu2(jeu), 0) else "") }
+internal fun MainActivity.remettreCartes(jeu: String, s: String) { val e = tpP().edit(); for ((g, c) in s.split("§").withIndex()) { if (g > 2) break; val l = ToucheL2.lireTout(c.substringBefore("|")); val b = c.split("|"); val t = b.getOrNull(1)?.toIntOrNull() ?: 0; val t2 = b.getOrNull(2)?.toIntOrNull() ?: 0; if (g == 2) { if (t2 > 0) e.putInt(cleTenu2(jeu), t2) else e.remove(cleTenu2(jeu)) }
+        if (l.isEmpty()) e.remove(cleRegles(g, jeu)) else e.putString(cleRegles(g, jeu), ToucheL2.ecrireTout(l)); if (t > 0) e.putInt(cleTenu(g, jeu), t) else e.remove(cleTenu(g, jeu)) }
+    e.remove(cleTout(jeu)).apply(); garderReglesL2(2, jeu, reglesDuJeu(2, jeu), garderRole = true) }
 
 /** Boutons à ajouter à la carte de L2 ou de R2. */
 internal fun MainActivity.boutonsTouchesPretes(g: Int, jeu: JeuReglage): List<View> { val l = TouchesPretes.de(jeu.id, g); if (l.isEmpty()) return emptyList()
@@ -80,7 +80,7 @@ private fun MainActivity.installerTouchesPretes(g: Int, jeu: JeuReglage, l: List
     val actuelles = reglesT2(g)
     dialogue().setTitle(if (complet) "${jeu.emoji} Combinaisons" else "${jeu.emoji} ${nomTenu(g).replaceFirstChar { it.uppercase() }}").setMessage(lignes + (if (x.manque.isEmpty()) "" else "\n\nSans palette identifiée, laissé de côté : ${x.manque.joinToString(", ") { it.action }}.") + (if (tenu != null) "\n\nPareil avec L2 seule, R2 seule ou les deux :\n• L2 seule : L2 fait $tenu, plus de défense avec L2\n• R2 seule : R2 fait $tenu, plus de sprint\n• Les deux : L2 fait $tenu et R2 sprinte" else "") + (if (complet) "\n\nTes réglages de L2 seule, de R2 seule et des deux ensemble pour ce jeu sont remplacés. Tu pourras les remettre." else if (actuelles.isEmpty()) "" else "\n\nÇa remplace tes ${actuelles.size} réglages « ${nomTenu(g)} » pour ce jeu. Tu pourras les remettre.") + (TouchesPretes.NOTES[jeu.id]?.takeIf { !stick }?.let { "\n\n⚠ $it" } ?: "") + (if (stick) "\n\nStick droit au repos, rien ne change." else "\n\nD'après les commandes par défaut du jeu. Sans $nom, rien ne change."))
         .setPositiveButton("Installer") { _, _ ->
-            if (complet) { val e = tpP().edit(); if (!tpP().contains(cleTout(jeu.id))) e.putString(cleTout(jeu.id), toutesLesCartes(jeu.id)); for (k in 0..2) { e.remove(cleRegles(k, jeu.id)).remove(cleTenu(k, jeu.id)); val lk = TouchesPretes.de(jeu.id, k); if (lk.isEmpty()) continue
+            if (complet) { val e = tpP().edit(); if (!tpP().contains(cleTout(jeu.id))) e.putString(cleTout(jeu.id), toutesLesCartes(jeu.id)); e.remove(cleTenu2(jeu.id)); for (k in 0..2) { e.remove(cleRegles(k, jeu.id)).remove(cleTenu(k, jeu.id)); val lk = TouchesPretes.de(jeu.id, k); if (lk.isEmpty()) continue
                 val n = TouchesPretes.preparer(lk, physMap(), lk.mapNotNull { p -> stdCode(p.action)?.let { p.action to it } }.toMap(), t.associate { it.entree to (if (it.etat == 1) it.sortie else null) }).regles; if (n.isEmpty()) continue
                 e.putString(cleRegles(k, jeu.id), ToucheL2.ecrireTout(n)); TouchesPretes.TENUS[jeu.id to k]?.let { stdCode(it) }?.let { e.putInt(cleTenu(k, jeu.id), it) } }; e.apply() }
             else if (actuelles.isNotEmpty() && !tpP().contains(cleAvant(g, jeu.id))) tpP().edit().putString(cleAvant(g, jeu.id), ToucheL2.ecrireTout(actuelles)).apply()
