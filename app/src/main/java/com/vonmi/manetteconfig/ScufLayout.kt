@@ -58,6 +58,8 @@ class ControllerView(ctx: Context, private val slots: List<Slot>, private val ba
     var texts: Map<String, String> = emptyMap()
     var modified: Set<String> = emptySet()
     var unknown: Set<String> = emptySet()
+    /** Changées en ce moment par L2 ou R2 tenue. */
+    var tenues: Set<String> = emptySet()
     /** Hauteur à ne pas dépasser en horizontal (0 : pas de limite). */
     var hauteurMax = 0
     private val boxes = mutableMapOf<String, RectF>()
@@ -68,6 +70,7 @@ class ControllerView(ctx: Context, private val slots: List<Slot>, private val ba
     private val dotP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFC9D1E0.toInt() }
     private val boxOff = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2F3440.toInt() }
     private val boxOn = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    private val boxTenue = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT }
     private val boxUnk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2F3440.toInt(); style = Paint.Style.STROKE; strokeWidth = 3f
         pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f, 8f), 0f) }
     private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; isFakeBoldText = true }
@@ -117,8 +120,8 @@ class ControllerView(ctx: Context, private val slots: List<Slot>, private val ba
                 val ex = if (left) r.right else r.left
                 c.drawLine(ex, r.centerY(), ax, ay, lineP)
                 c.drawCircle(ax, ay, w * 0.012f, dotP)
-                val on = s.id in modified
-                c.drawRoundRect(r, 18f, 18f, if (on) boxOn else boxOff)
+                val tenue = s.id in tenues; val on = s.id in modified || tenue
+                c.drawRoundRect(r, 18f, 18f, if (tenue) boxTenue else if (on) boxOn else boxOff)
                 if (s.id in unknown) c.drawRoundRect(r, 18f, 18f, boxUnk)
                 txt.color = if (on) 0xFF000000.toInt() else TEXT
                 val label = texts[s.id] ?: "?"

@@ -1,0 +1,87 @@
+package com.vonmi.manetteconfig
+
+import android.content.Context
+import android.view.View
+
+/*
+ * 5.47 : toute la manette suit le jeu. Chaque jeu a ses palettes normales (sans gâchette tenue) ; elles s'écrivent sur les 3 profils quand le jeu change, une seule fois, puis la manette est relue.
+ * Les palettes d'avant (« miennes ») sont gardées : elles servent aux jeux sans réglage prévu, et se remettent d'un appui. Une palette changée sur le dessin est retenue pour le jeu en cours.
+ */
+internal object PalettesJeu {
+    val TOUCHES = listOf("P1", "P2", "P3", "P4")
+    private fun esquive(p2: TouchePrete, p3: TouchePrete, p4: TouchePrete) = listOf(TouchePrete("P1", "Rond", "esquive"), p2, p3, p4)
+    /** Choisies pour que les touches L2 / R2 toutes prêtes gardent leurs places. NBA, FC et F1 : les palettes du joueur, on n'y touche pas. */
+    val JEUX: Map<String, List<TouchePrete>> = mapOf(
+        "dav" to esquive(TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Bas", "changer d'arme"), TouchePrete("P4", "Droite", "potion")),
+        "got" to esquive(TouchePrete("P2", "R3", "s'accroupir"), TouchePrete("P3", "Bas", "se soigner"), TouchePrete("P4", "Triangle", "attaque lourde")),
+        "w3" to esquive(TouchePrete("P2", "Croix", "roulade"), TouchePrete("P3", "Haut", "consommable 1"), TouchePrete("P4", "Bas", "consommable 2")),
+        "horizon" to esquive(TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Haut", "se soigner"), TouchePrete("P4", "Bas", "outil")),
+        "cp2077" to esquive(TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Haut", "se soigner"), TouchePrete("P4", "Triangle", "changer d'arme")),
+        "swo" to esquive(TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Bas", "se soigner"), TouchePrete("P4", "Triangle", "tir du blaster")),
+        "kcd2" to listOf(TouchePrete("P3", "Gauche", "armes rapides"), TouchePrete("P4", "Droite", "consommables rapides")))
+    fun ecrire(m: Map<Int, Int>) = m.entries.joinToString(";") { "${it.key}:${it.value}" }
+    /** Code → action, 0 : désactivée ; null si illisible. */
+    fun lire(s: String?): Map<Int, Int>? { val m = LinkedHashMap<Int, Int>(); for (e in s?.split(";") ?: return null) { val a = e.split(":").map { it.toIntOrNull() ?: return null }; if (a.size != 2 || a[0] < 0x11 || a[1] < 0) return null; m[a[0]] = a[1] }; return m }
+    /** Les palettes d'un jeu : celles du joueur, plus ce que le jeu prévoit (fonction pure, testée). */
+    fun pour(jeu: String, miennes: Map<Int, Int>, codes: Map<String, Int>, actions: Map<String, Int>): Map<Int, Int> { val m = LinkedHashMap(miennes); for (t in JEUX[jeu].orEmpty()) { val c = codes[t.touche] ?: continue; val a = actions[t.action] ?: continue; if (c in m) m[c] = a }; return m }
+    /** Écritures pour qu'une table fasse ce qu'on veut : code → action (fonction pure, testée). */
+    fun aEcrire(t: List<EntreeBouton>, voulu: Map<Int, Int>): Map<Int, Int> { val m = t.associateBy { it.entree }; return voulu.filter { (c, a) -> val e = m[c]; e != null && e.etat != 2 && (if (e.etat == 0) 0 else e.sortie) != a } }
+    fun memes(a: List<RegleL2>, b: List<RegleL2>) = a.map { it.palette to it.action }.toSet() == b.map { it.palette to it.action }.toSet()
+    @Volatile var enCours = false; var attente = 0; var rate = 0
+}
+private const val MIENNES = "palettesMiennes"; private const val POUR = "palettesPour"; private const val FIN = "palettesFin"
+private fun clePal(jeu: String) = "palettesJeu_$jeu"
+private fun MainActivity.pjP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
+private fun MainActivity.nomsActions(): Map<String, Int> = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }.toMap()
+private fun MainActivity.codesPalettes(): Map<String, Int> = physMap().filterKeys { it in PalettesJeu.TOUCHES }
+private fun MainActivity.touchesOccupees() = ToucheL2.enPlace || ToucheL2.luPendant || pjP().contains("toucheL2Sale") || pjP().contains("identTouches")
+
+/** Le jeu a changé, ou les touches viennent d'être lues : les palettes du jeu se mettent en place, une seule fois. */
+internal fun MainActivity.suivrePalettes(delai: Long = 0L) { val x = PalettesJeu; if (!pjP().contains(MIENNES)) return; val moi = ++x.attente; main.postDelayed({ if (moi == x.attente) try { suivrePalettesIci(moi, 0) } catch (_: Throwable) { x.enCours = false } }, delai) }
+private fun MainActivity.suivrePalettesIci(moi: Int, essai: Int) { val x = PalettesJeu; val p = pjP(); val miennes = x.lire(p.getString(MIENNES, null)) ?: return
+    val fin = p.contains(FIN); val g = jeuT2(); if (!fin && g == null) return; val id = if (fin) "-" else g!!.id; if (x.enCours || !scuf.ready || p.getString(POUR, null) == id) return
+    val tables = (0..2).map { entreesBoutons(Miroir.remapLu[it]) }
+    if (touchesOccupees() || bancActif || jeuTousEnCours || prechauffeEnCours || miroirActif() || tables.any { it == null }) { if (tables.any { it == null } && essai % 5 == 0) lireBoutonsDesProfils(); if (essai < 30) main.postDelayed({ if (moi == x.attente) suivrePalettesIci(moi, essai + 1) }, 2000L); return }
+    val voulu = if (fin) miennes else x.lire(p.getString(clePal(id), null)) ?: miennes; val plan = tables.map { x.aEcrire(it!!, voulu) }
+    fun fini() { x.rate = 0; if (fin) p.edit().remove(MIENNES).remove(FIN).remove(POUR).apply() else p.edit().putString(POUR, id).apply() }
+    if (plan.all { it.isEmpty() }) { fini(); return }
+    x.enCours = true; ToucheL2.connues.clear(); for (i in 0..2) Miroir.remapLu.remove(i)
+    for ((i, m) in plan.withIndex()) for ((c, a) in m) scuf.send(if (a == 0) ScufProtocol.writeRemapOff(i, c) else ScufProtocol.writeRemap(i, c, a))
+    main.postDelayed({ lireBoutonsDesProfils() }, 1500L)
+    main.postDelayed({ x.enCours = false; val restes = (0..2).map { i -> entreesBoutons(Miroir.remapLu[i])?.let { x.aEcrire(it, voulu) } }; val ok = restes.all { it != null && it.isEmpty() }
+        noterJournal("Boutons", "palettes du jeu", if (ok) "$id : en place et vérifiées" else "$id : pas confirmées\n${texteBoutonsBruts()}", ok)
+        if (ok) { fini(); toast(if (fin) "Tes palettes d'avant sont remises ✔" else "Palettes de ${g!!.nom} en place ✔") } else if (x.rate++ < 2) suivrePalettes(1000L) else { x.rate = 0; toast("Palettes pas toutes prises : ouvre Avancé, Touches") }
+        if (currentTab == 1) rebuildKeepScroll() }, 4000L) }
+
+/** Une palette changée à la main sur le dessin : retenue pour le jeu en cours. */
+internal fun MainActivity.noterPaletteChoisie(code: Int, action: Int) { val p = pjP(); val miennes = PalettesJeu.lire(p.getString(MIENNES, null)) ?: return; if (p.contains(FIN) || code !in miennes) return; val g = jeuT2() ?: return
+    p.edit().putString(clePal(g.id), PalettesJeu.ecrire((PalettesJeu.lire(p.getString(clePal(g.id), null)) ?: miennes) + (code to action))).apply() }
+
+/** Les touches L2 / R2 toutes prêtes de tous les jeux ; un réglage fait à la main n'est jamais remplacé. [avant] et [apres] : palettes normales de chaque jeu. */
+private fun MainActivity.recalculerRegles(base: Map<Int, Int?>, avant: (String) -> Map<Int, Int>, apres: (String) -> Map<Int, Int>, remplirVides: Boolean) { val e = pjP().edit(); val codes = physMap(); val actions = nomsActions()
+    fun b(m: Map<Int, Int>) = base + m.mapValues { if (it.value == 0) null else it.value }
+    for ((jeu, m) in TouchesPretes.JEUX) for ((g, l) in m) { val ici = reglesDuJeu(g, jeu); val a = TouchesPretes.preparer(l, codes, actions, b(avant(jeu))).regles
+        if (if (ici.isEmpty()) remplirVides else PalettesJeu.memes(ici, a)) { val n = TouchesPretes.preparer(l, codes, actions, b(apres(jeu))).regles; if (n.isEmpty()) e.remove(cleRegles(g, jeu)) else e.putString(cleRegles(g, jeu), ToucheL2.ecrireTout(n)) } }
+    e.apply() }
+
+private fun MainActivity.toutInstaller() { if (!scuf.ready) { toast("Connecte d'abord la manette"); return }; if (touchesOccupees() || PalettesJeu.enCours) { toast("Lâche L2 et R2, attends 2 secondes et recommence"); return }
+    val t = entreesBoutons(Miroir.remapLu[scufProfile]); if (t == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return }
+    val codes = codesPalettes(); val base = t.filter { it.etat != 2 }.associate { it.entree to (if (it.etat == 1) it.sortie else null) }; val miennes = codes.values.filter { it in base }.associateWith { base[it] ?: 0 }
+    if (miennes.size < 4) { dialogue().setTitle("Il me manque des palettes").setMessage("Identifie d'abord tes 4 palettes sur cet écran. Une question par palette.").setPositiveButton("Identifier") { _, _ -> identifierDepuis(null) }.setNegativeButton("Plus tard", null).show(); return }
+    val exemple = PalettesJeu.JEUX.getValue(jeuT2()?.id?.takeIf { it in PalettesJeu.JEUX } ?: "dav"); val nom = JEUX_REGLAGE.first { it.id == (jeuT2()?.id?.takeIf { i -> i in PalettesJeu.JEUX } ?: "dav") }.nom
+    dialogue().setTitle("✨ Toute la manette suit le jeu").setMessage("Pour $nom :\n" + exemple.joinToString("\n") { "• ${nomSlot(it.touche)} : ${it.sens} (${it.action})" } + "\n\nPareil pour les autres jeux d'aventure. NBA, FC et F1 gardent tes palettes actuelles.\n\nLes touches de L2 et R2 s'installent aussi partout, sauf là où tu as fait ton propre réglage.\n\nTes palettes d'avant sont gardées.")
+        .setPositiveButton("Tout installer") { _, _ -> val actions = nomsActions(); val e = pjP().edit().putString(MIENNES, PalettesJeu.ecrire(miennes)).remove(FIN).remove(POUR); for (j in PalettesJeu.JEUX.keys) e.putString(clePal(j), PalettesJeu.ecrire(PalettesJeu.pour(j, miennes, codes, actions))); e.apply()
+            recalculerRegles(base, { miennes }, { j -> PalettesJeu.pour(j, miennes, codes, actions) }, true); suivrePalettes(); rebuildKeepScroll(); toast("C'est installé. J'écris les palettes du jeu…") }.setNegativeButton("Annuler", null).show() }
+
+private fun MainActivity.toutRemettrePalettes() { val p = pjP(); val miennes = PalettesJeu.lire(p.getString(MIENNES, null)) ?: return
+    dialogue().setTitle("Remettre tes palettes d'avant ?").setMessage("Les mêmes palettes dans tous les jeux, comme avant l'installation. Les touches de L2 et R2 restent.").setPositiveButton("Remettre") { _, _ ->
+        val jeux = JEUX_REGLAGE.associate { it.id to (PalettesJeu.lire(p.getString(clePal(it.id), null)) ?: miennes) }; recalculerRegles(physMap().values.associateWith { null }, { j -> jeux[j] ?: miennes }, { miennes }, false)
+        val e = p.edit().putBoolean(FIN, true).remove(POUR); for (j in jeux.keys) e.remove(clePal(j)); e.apply(); suivrePalettes(); rebuildKeepScroll() }.setNegativeButton("Annuler", null).show() }
+
+internal fun MainActivity.cartePalettesJeu(): View { val p = pjP(); val t = title("🎮 Toute la manette suit le jeu").apply { tag = "fixe" }; val miennes = PalettesJeu.lire(p.getString(MIENNES, null))
+    if (miennes == null) return card(t, body("Tes palettes changent toutes seules avec le jeu : esquive, soin, arme… Et les touches de L2 et R2 s'installent dans tous les jeux d'un coup.").apply { maxLines = 6 }, button("✨ Tout installer") { toutInstaller() })
+    if (p.contains(FIN)) return card(t, body(if (scuf.ready) "Je remets tes palettes d'avant…" else "Connecte la manette : je remettrai tes palettes d'avant."))
+    val g = jeuT2() ?: return card(t, body("Choisis ton jeu sur l'écran Jouer."), button("Remettre mes palettes d'avant") { toutRemettrePalettes() })
+    val m = PalettesJeu.lire(p.getString(clePal(g.id), null)) ?: miennes; val codes = codesPalettes()
+    val lignes = PalettesJeu.TOUCHES.mapNotNull { k -> val c = codes[k] ?: return@mapNotNull null; val a = m[c] ?: return@mapNotNull null; val n = if (a == 0) "rien" else outName(a); "${nomSlot(k)} : $n" + (PalettesJeu.JEUX[g.id]?.firstOrNull { it.touche == k && it.action == n }?.let { " (${it.sens})" } ?: "") }.joinToString("\n")
+    return card(t, texte("${g.emoji} ${g.nom}" + if (p.getString(POUR, null) == g.id) " ✔" else " : pas encore en place", 15f, ACCENT, true), body(lignes).apply { maxLines = 6 }, body("Pour changer une palette, touche-la sur le dessin : c'est retenu pour ce jeu.").apply { maxLines = 3 }, button("Remettre mes palettes d'avant") { toutRemettrePalettes() }) }

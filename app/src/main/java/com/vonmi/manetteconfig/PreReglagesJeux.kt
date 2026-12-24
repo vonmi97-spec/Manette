@@ -230,7 +230,7 @@ internal fun MainActivity.jeuReglageActiver(g: JeuReglage) {
     // et le pack, le capuchon de chaque stick et leurs changements automatiques s'appliquent une fois les réglages de base écrits
     jeuReglageAvecPack(g, packChoisi(g))
     try { noterJeuRecent(g.id) } catch (_: Throwable) { }
-    majWidget()
+    majWidget(); suivrePalettes(6000L)   // 5.47
 }
 
 internal fun MainActivity.jeuReglageInterne(g: JeuReglage) {

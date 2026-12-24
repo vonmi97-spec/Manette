@@ -41,8 +41,10 @@ internal fun MainActivity.buildButtons() {
         scufSection = zones[it]; showTab(1)
     })
     carteIdentifier()?.let { content.addView(it) }   // 5.33
-    content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32
     buildLayoutSection(scufSection)
+    content.addView(cartePalettesJeu())   // 5.47
+    content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32
+    if ((0..2).any { reglesT2(it).isNotEmpty() }) content.addView(carteToucheL2(2))
     content.addView(memesBoutonsCard())   // 3.576
     content.addView(toutRemettreCard())
 }
@@ -102,6 +104,7 @@ internal fun MainActivity.slotInput(s: Slot): Int? = if (s.std != null) stdCode(
 
 internal fun MainActivity.slotText(s: Slot): String {
     val input = slotInput(s) ?: return if (s.std != null) s.std else "?"
+    ToucheL2.posees[input]?.let { return outName(it) }   // 5.47 : L2 ou R2 tenue, le dessin suit
     if (lastRemap.isEmpty()) return "…"
     val e = lastRemap.firstOrNull { it.first == input } ?: return "?"
     return e.second?.let { outName(it) } ?: "Désactivé"
@@ -154,6 +157,7 @@ internal fun MainActivity.updateLayout() {
     val slots = ScufLayout.SLOTS[scufSection] ?: return
     v.texts = slots.associate { it.id to slotText(it) }
     v.modified = slots.filter { slotModified(it) }.map { it.id }.toSet()
+    v.tenues = slots.filter { s -> slotInput(s)?.let { it in ToucheL2.posees } == true }.map { it.id }.toSet()
     v.unknown = slots.filter { slotInput(it) == null }.map { it.id }.toSet()
     v.invalidate()
 }
@@ -217,7 +221,7 @@ internal fun MainActivity.chooseAction(slot: Slot, input: Int) {
                         dialog?.dismiss()
                         if (!scuf.ready) { toast("Connecte d'abord la manette"); return@setOnClickListener }
                         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().remove("comboOut_${profile}_$input").apply()
-                        scuf.send(ScufProtocol.writeRemap(profile, input, code))
+                        scuf.send(ScufProtocol.writeRemap(profile, input, code)); noterPaletteChoisie(input, code)
                         scuf.send(ScufProtocol.readRemap(profile))
                     }
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
@@ -233,7 +237,7 @@ internal fun MainActivity.chooseAction(slot: Slot, input: Int) {
         val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
         if (current != null && !prefs.contains("palOrig_${profile}_$input")) prefs.edit().putInt("palOrig_${profile}_$input", current).apply()
         prefs.edit().remove("comboOut_${profile}_$input").apply()
-        scuf.send(ScufProtocol.writeRemapOff(profile, input))
+        scuf.send(ScufProtocol.writeRemapOff(profile, input)); noterPaletteChoisie(input, 0)
         scuf.send(ScufProtocol.readRemap(profile))
         toast("${slot.label} : rien d'assigné")
     })

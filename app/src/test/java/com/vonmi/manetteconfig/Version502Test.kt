@@ -2446,3 +2446,33 @@ class TouchesPretes5430Test {
         assertTrue(TouchesPretes.preparer(l, emptyMap(), a, emptyMap()).regles.isEmpty())
     }
 }
+
+/** 5.47 : palettes par jeu. */
+class PalettesJeu5470Test {
+    private val codes = mapOf("P1" to 0x18, "P2" to 0x19, "P3" to 0x1a, "P4" to 0x1b); private val actions = BOUTONS_STANDARD.withIndex().associate { it.value to it.index + 1 }; private val miennes = mapOf(0x18 to 0, 0x19 to 3, 0x1a to 9, 0x1b to 9)
+
+    @Test
+    fun lesReglages() {
+        for ((j, l) in PalettesJeu.JEUX) { assertTrue(j, JEUX_REGLAGE.any { it.id == j }); assertEquals(l.size, l.map { it.touche }.distinct().size); assertEquals(l.size, l.map { it.action }.distinct().size); for (t in l) { assertTrue(t.touche in PalettesJeu.TOUCHES); assertTrue(t.action, t.action in BOUTONS_STANDARD && t.action != "L2" && t.action != "R2") } }
+        for (j in listOf("nba2k26", "fc24", "f1")) assertEquals("palettes du joueur", miennes, PalettesJeu.pour(j, miennes, codes, actions))
+        assertEquals(miennes, PalettesJeu.lire(PalettesJeu.ecrire(miennes))); for (s in listOf(null, "", "24", "a:1", "5:3", "24:-1")) assertNull(PalettesJeu.lire(s))
+    }
+
+    @Test
+    fun lesTouchesDeL2GardentLeursPlaces() {
+        for ((j, m) in TouchesPretes.JEUX) if (j in PalettesJeu.JEUX) for ((g, l) in m) { val base = PalettesJeu.pour(j, miennes, codes, actions); val p = TouchesPretes.preparer(l, codes, actions, base)
+            assertTrue(j, p.manque.isEmpty()); assertEquals("$j $g", l.map { it.action }.toSet(), (p.deja + p.pose).map { it.action }.toSet())
+            if (j != "swo") assertEquals("$j $g : mêmes places", l.map { it.touche to it.action }.toSet(), (p.deja + p.pose).map { it.touche to it.action }.toSet()) }
+    }
+
+    @Test
+    fun seulesLesDifferencesSEcrivent() {
+        val t = listOf(EntreeBouton(0x18, 0, null), EntreeBouton(0x19, 1, 3), EntreeBouton(0x1a, 1, 4), EntreeBouton(0x1b, 2, null)); assertEquals(mapOf(0x1a to 9), PalettesJeu.aEcrire(t, miennes)); assertEquals(mapOf(0x19 to 0), PalettesJeu.aEcrire(t, mapOf(0x19 to 0, 0x18 to 0)))
+    }
+
+    @Test
+    fun l2PlusR2PasseAuDessus() {
+        val v = mapOf(0 to listOf(RegleL2(24, 3), RegleL2(25, 2)), 1 to listOf(RegleL2(24, 5)), 2 to listOf(RegleL2(24, 7))); assertEquals(mapOf(24 to 7, 25 to 2), ToucheL2.voulu(listOf(0, 1, 2), v)); assertEquals(mapOf(24 to 3, 25 to 2), ToucheL2.voulu(listOf(0), v))
+        assertEquals(3, listOf(0, 1, 2).map { cleRegles(it, "dav") }.distinct().size); assertEquals("les réglages d'avant sont relus", "toucheL2_dav", cleRegles(0, "dav")); assertEquals("toucheR2_dav", cleRegles(1, "dav"))
+    }
+}
