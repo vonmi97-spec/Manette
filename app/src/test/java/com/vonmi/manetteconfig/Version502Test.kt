@@ -2693,3 +2693,22 @@ class PalettesInversees610Test {
         assertEquals("une palette pas encore identifiée", mapOf("P2" to 0x18), Identifier.echanger(mapOf("P1" to 0x18), e[0]))
     }
 }
+
+/** 6.2 : les techniques de NBA 2K26. */
+class TechniquesNba620Test {
+    @Test
+    fun lesDeuxCataloguesSeTiennent() {
+        for (x in CATALOGUES) { assertEquals(x.TOUTES.size, x.TOUTES.map { it.groupe to it.nom }.toSet().size); assertEquals(x.GROUPES.toSet(), x.TOUTES.map { it.groupe }.toSet()); assertTrue(x.defense in x.GROUPES)
+            for (t in x.TOUTES) { for (b in t.tenir + t.boutons) { assertTrue("${t.nom} : $b", b in t.touches); assertTrue(b in BOUTONS_STANDARD) }
+                if (t.aPoser) { assertTrue(t.nom, x.places(t.tenir).isNotEmpty()); val e = t.etapes(); assertTrue("${t.nom} : $e", e.count { it == null } >= t.boutons.size); assertEquals("${t.nom} : stick", "stick" in t.touches, e.any { it != null }) } } }
+        assertNull(catalogueDe("dav")); assertTrue(TechniquesNba.TOUTES.size >= 55)
+    }
+    @Test
+    fun lOrdreDesGestes() {
+        fun n(x: CatalogueTechniques, nom: String) = x.TOUTES.first { it.nom == nom }.etapes()
+        assertEquals("le stick d'abord", listOf("Stick gauche de côté ou en bas", null), n(TechniquesNba, "Petit saut et tir")); assertEquals(listOf(null, null), n(TechniquesNba, "Vrille avant le tir")); assertEquals(listOf<String?>(null), n(TechniquesNba, "Contre appuyé"))
+        assertEquals(listOf(null, null, "Stick gauche"), n(TechniquesFc24, "1★ Tir feinté avec ouverture")); assertEquals(listOf<String?>("Stick droit en bas, puis sur le côté"), n(TechniquesFc24, "4★ Râteau vers le talon")); assertEquals(listOf(null, null), n(TechniquesFc24, "Centre au sol tendu"))
+    }
+    @Test
+    fun leNomEnMatch() { assertEquals("dunk, ou contre appuyé".substringBefore(","), TechniquesNba.sens(setOf("R2"), "Carré")); assertEquals("contre appuyé", TechniquesNba.sens(setOf("R2"), "Triangle")); assertEquals("petit saut et tir, ou couper la passe au poste", TechniquesNba.sens(setOf("L2"), "Carré")) }
+}
