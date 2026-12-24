@@ -2682,3 +2682,14 @@ class Stabilite600Test {
         val a = java.io.File("src/main/java/com/vonmi/manetteconfig/MainActivity.kt").readText(); assertFalse("les réglages ne sont jamais effacés d'un coup", Regex("\"etat\", MODE_PRIVATE\\)\\.edit\\(\\)\\.clear").containsMatchIn(a))
     }
 }
+
+/** 6.1 : palettes inversées. */
+class PalettesInversees610Test {
+    @Test
+    fun chaquePaletteGardeSonCode() {
+        val m = mapOf("P1" to 0x18, "P2" to 0x19, "P3" to 0x1a, "P4" to 0x1b, "SAXG" to 0x15); val e = Identifier.ECHANGES.map { it.second }
+        assertEquals(mapOf("P1" to 0x19, "P2" to 0x18, "P3" to 0x1b, "P4" to 0x1a, "SAXG" to 0x15), Identifier.echanger(m, e[0])); assertEquals(mapOf("P1" to 0x1a, "P2" to 0x1b, "P3" to 0x18, "P4" to 0x19, "SAXG" to 0x15), Identifier.echanger(m, e[1]))
+        for (p in e) assertEquals("deux fois : comme avant", m, Identifier.echanger(Identifier.echanger(m, p), p))
+        assertEquals("une palette pas encore identifiée", mapOf("P2" to 0x18), Identifier.echanger(mapOf("P1" to 0x18), e[0]))
+    }
+}

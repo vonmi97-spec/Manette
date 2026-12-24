@@ -42,6 +42,7 @@ internal fun MainActivity.buildButtons() {
     })
     carteIdentifier()?.let { content.addView(it) }   // 5.33
     buildLayoutSection(scufSection)
+    if (scufSection == 0) cartePalettesInversees()?.let { content.addView(it) }   // 6.1
     content.addView(cartePalettesJeu())   // 5.47
     carteTechniquesFc()?.let { content.addView(it) }   // 5.59
     content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32

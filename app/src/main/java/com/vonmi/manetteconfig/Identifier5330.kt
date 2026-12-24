@@ -15,6 +15,10 @@ internal object Identifier {
     /** Ce qui est connu, complété par les anciens noms, sans jamais donner un code à deux touches (fonction pure, testée). */
     fun completer(phys: Map<String, Int>, noms: Map<Int, String>): Map<String, Int> { val r = LinkedHashMap(phys); for ((c, n) in noms) ANCIENS[n]?.let { if (it !in r && c !in r.values) r[it] = c }; return r }
     fun lireNote(s: String?): Pair<Int, List<Pair<Int, Int>>>? { val a = s?.split("|") ?: return null; val p = a[0].toIntOrNull()?.takeIf { it in 0..2 } ?: return null; val l = a.getOrNull(1).orEmpty().split(",").mapNotNull { e -> val x = e.split(":").mapNotNull { it.toIntOrNull() }; if (x.size == 2) x[0] to x[1] else null }; return if (l.isEmpty()) null else p to l }
+    /** 6.1 : palettes inversées sur le dessin : les paires à échanger, au choix. */
+    val ECHANGES = listOf("Haut et bas, des deux côtés" to listOf("P1" to "P2", "P3" to "P4"), "Gauche et droite" to listOf("P1" to "P3", "P2" to "P4"), "Haut et bas, à gauche seulement" to listOf("P1" to "P2"), "Haut et bas, à droite seulement" to listOf("P3" to "P4"))
+    /** Échange les noms : chaque palette garde ce qu'elle fait dans le jeu, seul le nom change (fonction pure, testée). */
+    fun echanger(phys: Map<String, Int>, paires: List<Pair<String, String>>): Map<String, Int> { val r = LinkedHashMap(phys); for ((a, b) in paires) { val x = phys[a]; val y = phys[b]; if (y == null) r.remove(a) else r[a] = y; if (x == null) r.remove(b) else r[b] = x }; return r }
     const val ETEINTE = -1
     /** Codes pas encore nommés, par action ([ETEINTE] : désactivées) (fonction pure, testée). */
     fun libres(t: List<EntreeBouton>, pris: Collection<Int>): Map<Int, List<Int>> = t.filter { it.entree >= 0x12 && it.entree !in pris && it.etat in 0..1 }.groupBy({ if (it.etat == 0) ETEINTE else it.sortie ?: ETEINTE }, { it.entree })
@@ -40,6 +44,14 @@ private fun MainActivity.corrigerTouches() { val ids = Identifier.IDS; val faux 
     dialogue().setTitle("Tout est identifié. Une erreur ?").setMultiChoiceItems(ids.map { nomSlot(it) }.toTypedArray(), null) { _, i, oui -> if (oui) faux.add(ids[i]) else faux.remove(ids[i]) }
         .setPositiveButton("Refaire les cochées") { _, _ -> if (faux.isNotEmpty()) { val m = physMap(); val codes = faux.mapNotNull { m[it] }; codes.forEach { inNames.remove(it) }; saveNames(); m.keys.removeAll(faux)
             getSharedPreferences("scuf", Context.MODE_PRIVATE).edit().putString("phys", m.entries.joinToString(";") { "${it.key}=${it.value}" }).apply(); identifierDepuis(null) } }.setNegativeButton("Tout est bon", null).show() }
+
+/** 6.1 : sous le dessin de l'arrière. */
+internal fun MainActivity.cartePalettesInversees(): View? { val m = physMap(); if (PalettesJeu.TOUCHES.none { it in m }) return null
+    return card(title("↔ Palettes inversées ?").apply { tag = "fixe" }, body("Si le dessin ne montre pas la bonne palette, échange-les ici. Gauche : ta main gauche.").apply { maxLines = 3 }, button("Échanger les palettes") {
+        dialogue().setTitle("Qu'est-ce qui est inversé ?").setItems(Identifier.ECHANGES.map { it.first }.toTypedArray()) { _, i -> val n = Identifier.echanger(physMap(), Identifier.ECHANGES[i].second)
+            for (c in PalettesJeu.TOUCHES.mapNotNull { n[it] }) if (inNames[c] in Identifier.ANCIENS) inNames.remove(c); saveNames()
+            getSharedPreferences("scuf", Context.MODE_PRIVATE).edit().putString("phys", n.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
+            noterJournal("Boutons", "palettes échangées", Identifier.ECHANGES[i].first, false); rebuildKeepScroll(); toast("Palettes échangées ✔") }.setNegativeButton("Annuler", null).show() }) }
 
 /** Une touche du dessin, ou la carte : tout se passe sur le téléphone, rien n'est écrit dans la manette. */
 internal fun MainActivity.identifierDepuis(id: String?) { val ids = inconnues().sortedBy { if (it == id) 0 else 1 }; if (ids.isEmpty()) { corrigerTouches(); return }

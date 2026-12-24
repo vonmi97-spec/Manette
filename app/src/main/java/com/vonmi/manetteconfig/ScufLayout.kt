@@ -96,7 +96,7 @@ class ControllerView(ctx: Context, private val slots: List<Slot>, private val ba
             c.drawCircle(w * 0.58f, h * 0.60f, w * 0.045f, bodyLine)
         } else {
             small.textSize = w * 0.028f
-            c.drawText("vue de dos", w * 0.5f, h * 0.2f, small)
+            c.drawText("gauche = ta main gauche", w * 0.5f, h * 0.2f, small)
         }
 
         // Consigne au centre, en haut du schéma
