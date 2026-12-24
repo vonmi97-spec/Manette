@@ -7,6 +7,8 @@ import android.view.View
  * 5.48 : quarts de cercle plus faciles au stick droit tant que L2 ou R2 est tenue (coupé par défaut, un choix par jeu).
  * Mesuré sur 294 arcs de ses enregistrements : au milieu du geste, le pouce redescend à 55 % de course (médiane). Avec sa caméra de Dragon Age, 10 % des arcs restent au bord du début à la fin ;
  * calculé avec cette courbe : 46 % (le geste passe 88 % de son temps au bord au lieu de 50 %). La forme ajoute de la force en diagonale.
+ * 5.52 : R2 lâchée en courant, le retour visait une règle que l'évolution du pack avait retirée : rien ne partait et le stick droit restait en quart de cercle. Le retour vise maintenant la base du pack
+ * (ou la règle de la gâchette encore tenue), une fois les autres règles du lâcher passées, et l'évolution ne peut plus couper les quarts de cercle.
  */
 internal object QuartCercle {
     /** F1 : le stick droit passe les rapports, on n'y touche pas. */
@@ -17,6 +19,8 @@ internal object QuartCercle {
     fun est(id: String?) = id != null && id.contains(":tq_quart")
     /** [choix] : 1 = L2, 2 = R2, 3 = les deux (fonction pure, testée). */
     fun actif(choix: Int, l2: Boolean, r2: Boolean) = (choix and 1 != 0 && l2) || (choix and 2 != 0 && r2)
+    /** Où revenir : la règle de la gâchette encore tenue, la base du pack, le réglage d'avant, celui du jeu (fonction pure, testée). */
+    fun retour(tenue: String?, base: String?, avant: String?, jeu: String?): String? = listOf(tenue, base, avant, jeu).firstOrNull { it != null && !est(it) }
     var avant: String? = null; var enPlace = false
 }
 /** À fond dès 55 % de course ; le centre reste doux pour ne pas partir tout seul. */
@@ -31,7 +35,11 @@ private fun MainActivity.quartJeu(): String? = JEUX_REGLAGE.firstOrNull { jeuReg
 internal fun MainActivity.quartTenu(): String? { if (!gachetteTenue[0] && !gachetteTenue[1] || modePrudent()) return null; val j = quartJeu() ?: return null; return if (QuartCercle.actif(qcP().getInt("quart_$j", 0), gachetteTenue[0], gachetteTenue[1])) QuartCercle.regle(j, qcP().getInt("quartDiag_$j", QuartCercle.FORME)) else null }
 internal fun MainActivity.quartAppui() { val r = quartTenu() ?: return; val x = QuartCercle; if (!x.enPlace) { x.enPlace = true; x.avant = qcP().getString("valeurStick_${scufProfile}_1", null)?.takeIf { !x.est(it) } }; demanderStick(1, r, "quarts de cercle") }
 /** Gâchette lâchée : le stick droit reprend son réglage. */
-internal fun MainActivity.quartLache() { val x = QuartCercle; if (!x.enPlace || quartTenu() != null) return; x.enPlace = false; val r = (retourStick(1) ?: x.avant ?: quartJeu()?.let { "$it:base" })?.takeIf { !x.est(it) } ?: return; demanderStick(1, r, "fin des quarts de cercle") }
+internal fun MainActivity.quartLache(essai: Int = 0) { main.postDelayed({ val x = QuartCercle; if (!x.enPlace || quartTenu() != null) return@postDelayed
+    if (coupEnCours() && essai < 10) { quartLache(essai + 1); return@postDelayed }
+    val p = qcP(); val pr = scufProfile; val autre = (0..1).firstOrNull { gachetteTenue[it] }; x.enPlace = false
+    val r = QuartCercle.retour(autre?.let { p.getString("sTient_${pr}_${it}_1", null) }, p.getString("sRetour_${pr}_1", null), x.avant, quartJeu()?.let { "$it:base" }) ?: return@postDelayed
+    demanderStick(1, r, "fin des quarts de cercle") }, if (essai == 0) 30L else 300L) }
 
 internal fun MainActivity.carteQuartCercle(): View { val t = title("🌀 Quarts de cercle plus faciles (essai)").apply { tag = "fixe" }; val j = quartJeu(); val g = JEUX_REGLAGE.firstOrNull { it.id == j } ?: return card(t, body("Choisis d'abord ton jeu sur l'écran Jouer. Pas prévu pour F1."))
     val c = qcP().getInt("quart_$j", 0); fun garder(cle: String, v: Int) { if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche L2 et R2 d'abord"); rebuildKeepScroll(); return }; qcP().edit().putInt(cle, v).apply(); rebuildKeepScroll() }

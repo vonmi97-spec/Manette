@@ -30,10 +30,10 @@ internal fun MainActivity.compterEcriture() {
     if (ecrituresTotal % 10 == 0L) getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putLong("ecrituresTotal", ecrituresTotal).apply()
 }
 
-private val CRITIQUES = listOf("coup", "à fond", "armement", "base", "pack", "miroir", "écrites", "rotation", "sécurité", "pause", "tir", "figée")
+private val CRITIQUES = listOf("coup", "à fond", "armement", "base", "pack", "miroir", "écrites", "rotation", "sécurité", "pause", "tir", "figée", "quarts de cercle")
 
 /** Un déclencheur peut-il être coupé ? (fonction pure, testée) : jamais les coups, tirs, armements, retours de base, packs. */
-internal fun declencheurCoupable(raison: String): Boolean = raison.startsWith(PREFIXE_REGLE) || CRITIQUES.none { raison.contains(it) }
+internal fun declencheurCoupable(raison: String): Boolean = if ("tq_quart" in raison) false else raison.startsWith(PREFIXE_REGLE) || CRITIQUES.none { raison.contains(it) }
 
 private class EcritureDroit(val raison: String, val t: Long)
 private var derniereEcritureDroit: EcritureDroit? = null
@@ -125,7 +125,7 @@ internal fun MainActivity.declencheurGachetteCoupe(c: Int, raison: String): Bool
 internal fun MainActivity.declencheurCoupe(raison: String, id: String? = null): Boolean {
     if (modePrudent()) return false
     val r = raison.substringBefore(" : ")
-    if (!declencheurCoupable(r)) return false   // jamais les coups, tirs, armements…
+    if (!declencheurCoupable(r) || QuartCercle.est(id)) return false   // jamais les coups, tirs, armements… ni les quarts de cercle (5.52)
     val cles = listOfNotNull(r, id?.let { PREFIXE_REGLE + it })
     val coupes = declencheursCoupes(); val essai = if (evolutionActive()) essaiEnCours() else null
     // 3.553 : chaque fois que la mutation à l'essai sert vraiment (le déclencheur se présente), on le compte

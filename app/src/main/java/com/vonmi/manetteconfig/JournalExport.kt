@@ -65,6 +65,7 @@ internal fun MainActivity.texteExportJournal(): String {
     getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).getString("bancTexte", null)?.let { sb.append(it).append('\n') }
     sb.append(comparaisonJournal()).append('\n')
     sb.append(texteBoutonsBruts()).append('\n')   // 3.527
+    sb.append("\n--- L2 et R2 changent des touches ---\n").append(texteTouchesL2()).append('\n')   // 5.52
     sb.append("Mode prudent : ${if (modePrudent()) "actif (nouveautés depuis la 3.513 coupées)" else "non"}\n")
     sb.append("\n--- Coup d'avance (enchaînements) ---\n").append(texteCoupDAvance()).append('\n')   // 3.535
     sb.append("\n").append(texteEnregistrementActuel()).append('\n')   // 3.540

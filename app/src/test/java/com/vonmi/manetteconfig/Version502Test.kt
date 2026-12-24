@@ -2544,3 +2544,18 @@ class DeuxBoutons5510Test {
         assertEquals(listOf("Triangle", "Rond", "Carré"), ToucheL2.TROIS.map { it.second }); for ((id, _) in ToucheL2.TROIS) assertTrue(id in Identifier.IDS); assertTrue(ToucheL2.TROIS.size <= ToucheL2.MAX)
     }
 }
+
+/** 5.52 : R2 lâchée, le stick droit reprend bien son réglage. */
+class RetourQuart5520Test {
+    @Test
+    fun lEvolutionNeCoupePlusLesQuarts() {
+        for (r in listOf("quarts de cercle", "fin des quarts de cercle", PREFIXE_REGLE + "fc24:tq_quart2")) assertFalse(r, declencheurCoupable(r)); assertTrue("les autres restent coupables", declencheurCoupable("relâchement de R2")); assertTrue(declencheurCoupable(PREFIXE_REGLE + "fc24:geste_rateautalonnade"))
+        assertTrue(mutationsPossibles(mapOf("quarts de cercle" to intArrayOf(128, 127), PREFIXE_REGLE + "fc24:tq_quart2" to intArrayOf(129, 128)), emptySet()).isEmpty())
+    }
+
+    @Test
+    fun leRetourViseLaBase() {
+        assertEquals("fc24:geste_feintecorps", QuartCercle.retour(null, "fc24:geste_feintecorps", "fc24:act_changement", "fc24:base")); assertEquals("L2 encore tenue", "fc24:act_changement", QuartCercle.retour("fc24:act_changement", "fc24:geste_feintecorps", null, null))
+        assertEquals("jamais un quart de cercle", "dav:base", QuartCercle.retour(null, null, "dav:tq_quart1", "dav:base")); assertNull(QuartCercle.retour(null, null, null, null)); assertEquals("un vrai lâcher de R2 en course courte", 0, ToucheL2.clignote(200, 2))
+    }
+}

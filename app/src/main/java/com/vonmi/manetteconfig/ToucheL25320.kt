@@ -62,7 +62,7 @@ internal object ToucheL2 {
     val TROIS = listOf("P4" to "Triangle", "P1" to "Rond", "P3" to "Carré")
     val lacheeA = LongArray(2); val clignotements = IntArray(2)
     /** L2 disparaît dès qu'elle est changée et revient dès qu'elle est remise : trois fois de suite, ce n'est pas un doigt (fonction pure, testée). */
-    fun clignote(depuisLacher: Long, deja: Int): Int = if (depuisLacher in 0..250) deja + 1 else 0
+    fun clignote(depuisLacher: Long, deja: Int): Int = if (depuisLacher in 0..120) deja + 1 else 0
     /** Une touche d'un profil. */
     data class Place(val profil: Int, val touche: Int)
     /** Ce que cette place doit faire : l'action de la gâchette tenue, sinon son origine ; null : inconnue, on n'y touche pas (fonction pure, testée). */
@@ -96,6 +96,9 @@ private fun MainActivity.texteL2(g: Int): String { val x = ToucheL2; val s = x.s
     val miennes = reglesT2(g).map { it.palette }
     return "${nomG(g)} vue ${s.vues} fois, changé ${s.poses} fois" + (mediane(s.temps.toList())?.let { ", prêt en $it ms" } ?: "") + (if (x.refus > 0) ", ${x.refus} refus" else "") + (if (x.perdues > 0) ", ${x.perdues} réponses perdues" else "") + "." + (if (s.constat.isEmpty()) "" else "\n${s.constat}") + (if (s.raison.isEmpty()) "" else "\n⚠ ${s.raison}") + x.offRefusees.filter { it in miennes }.joinToString("") { "\n⚠ La manette refuse d'éteindre ${nomTouche(it)} : choisis-lui une action normale sur le dessin." } }
 private fun MainActivity.majLignesL2() { for (g in 0..2) ToucheL2.suivis[g].ligne?.get()?.text = texteL2(g) }
+/** 5.52 : dans le journal exporté : ce que chaque gâchette doit changer, et ce que la manette en a dit. */
+internal fun MainActivity.texteTouchesL2(): String { val g = jeuT2() ?: return "Aucun jeu"; return (0..2).joinToString("\n") { n -> val l = reglesT2(n); val t = boutonTenu(n)
+    "${nomG(n)} (${g.id}) : " + if (l.isEmpty()) "rien" else l.joinToString(", ") { "${nomTouche(it.palette)} = ${outName(it.action)}" } + (if (t > 0) ", et ${if (n == 1) "R2" else "L2"} devient ${outName(t)}" else "") + ". " + (if (ToucheL2.suivis[n].vues == 0) "Pas encore appuyée." else texteL2(n)) } + "\nÀ remettre : ${t2P().getString(SALE, null) ?: "rien"}" }
 /** Le dessin montre les actions du moment. */
 private fun MainActivity.dessinL2() { if (currentTab == 1 && controllerView != null) try { updateLayout() } catch (_: Throwable) { } }
 
