@@ -2766,6 +2766,6 @@ class RetrouverTouche650Test {
     @Test
     fun lesReglagesSuivent() {
         val l = listOf(RegleL2(0x1c, 6), RegleL2(0x18, 7)); assertEquals(listOf(0x1d, 0x18), RetrouverTouche.deplacer(l, 0x1c, 0x1d).map { it.palette }); assertEquals("déjà pris", listOf(0x1c, 0x18), RetrouverTouche.deplacer(l, 0x1c, 0x18).map { it.palette })
-        assertTrue(Identifier.IDS.none { it in RetrouverTouche.FIXES }); assertTrue("G5" in Identifier.IDS)
+        assertTrue(Identifier.IDS.none { it in RetrouverTouche.FIXES }); assertFalse("G5 ne répond pas : jamais proposée", "G5" in Identifier.IDS || "G5" in PackTechniques.TOUCHES); assertEquals(7, PackTechniques.TOUCHES.size)
     }
 }
