@@ -2418,6 +2418,9 @@ class TouchesPretes5430Test {
     fun lesReglagesSontValables() {
         for ((j, m) in TouchesPretes.JEUX) { assertTrue(j, JEUX_REGLAGE.any { it.id == j }); for ((g, l) in m) { assertTrue(g in 0..1); assertTrue(l.size <= ToucheL2.MAX); assertEquals(l.size, l.map { it.touche }.distinct().size); for (t in l) { assertTrue(t.touche, t.touche in Identifier.IDS); assertTrue(t.action, t.action in BOUTONS_STANDARD) } } }
         assertEquals("compagnon 2, capacité 2", TouchesPretes.sens("dav", 0, "Droite")); assertNull(TouchesPretes.sens("dav", 0, "Croix")); assertTrue(TouchesPretes.de("nba2k26", 1).isEmpty())
+        for (m in TouchesPretes.JEUX.values) for (l in m.values) { assertEquals(l.size, l.map { it.action }.distinct().size); for (t in l) assertTrue(t.sens, t.sens.isNotEmpty()) }
+        for (j in TouchesPretes.NOTES.keys) assertTrue(j, j in TouchesPretes.JEUX)
+        val g = TouchesPretes.JEUX.getValue("got"); assertEquals("L2 et R2 ensemble : les palettes ne changent pas", g.getValue(0).map { it.touche to it.action }, g.getValue(1).map { it.touche to it.action })
     }
 
     @Test
