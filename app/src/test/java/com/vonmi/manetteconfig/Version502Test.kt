@@ -2518,3 +2518,19 @@ class FileL25490Test {
         assertTrue(pleine <= ToucheL2.EN_ROUTE); for (r in note) r.origines[0]?.let { assertEquals("remise", it, manette[ToucheL2.Place(0, r.palette)]) }
     }
 }
+
+/** 5.50 : deux boutons d'un seul appui. */
+class DeuxBoutons5500Test {
+    @Test
+    fun l2DevientLePremierBouton() {
+        val l = listOf(RegleL2(24, 7)); assertEquals(listOf(24 to 7, 0x0a to 0x0c), ToucheL2.avecTenu(l, 0x0c).map { it.palette to it.action }); assertEquals(l, ToucheL2.avecTenu(l, 0)); assertTrue(ToucheL2.avecTenu(emptyList(), 0x0c).isEmpty())
+        val v = ToucheL2.voulu(listOf(0, 1, 2), mapOf(2 to ToucheL2.avecTenu(l, 0x0c))); assertEquals(mapOf(24 to 7, 0x0a to 0x0c), v); assertTrue("une seule gâchette : L2 reste L2", ToucheL2.voulu(listOf(0), mapOf(2 to l)).isEmpty())
+        val note = ToucheL2.lireRemises(ToucheL2.ecrireRemises(listOf(RemiseL2(24, listOf(3, 3, 3)), RemiseL2(0x0a, listOf(0x0a, 0x0a, 0x0a))))); assertEquals("L2 est remise après une coupure", 0x0a, ToucheL2.cible(ToucheL2.Place(1, 0x0a), note, emptyMap()))
+        assertNull("jamais dans une règle enregistrée", ToucheL2.lire("10:12"))
+    }
+
+    @Test
+    fun lEssaiSArreteSiL2Disparait() {
+        var n = 0; repeat(3) { n = ToucheL2.clignote(80, n) }; assertEquals(3, n); assertEquals("un vrai lâcher remet à zéro", 0, ToucheL2.clignote(900, 2))
+    }
+}
