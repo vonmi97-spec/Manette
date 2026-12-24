@@ -2424,6 +2424,16 @@ class TouchesPretes5430Test {
     fun laPreparation() {
         val a = mapOf("Haut" to 2, "Gauche" to 1, "Bas" to 4, "Droite" to 3)
         val p = TouchesPretes.preparer(TouchesPretes.de("dav", 0), mapOf("P1" to 0x18, "P2" to 0x19, "P3" to 0x1a), a, mapOf(0x18 to 6, 0x19 to null, 0x1a to 4))
-        assertEquals("éteinte acceptée", listOf(0x19 to 2, 0x18 to 1), p.regles.map { it.palette to it.action }); assertEquals(listOf("P4"), p.manque.map { it.touche }); assertEquals("fait déjà Bas", listOf("P3"), p.deja.map { it.touche })
+        assertEquals("éteinte acceptée", listOf(0x19 to 2, 0x18 to 1), p.regles.map { it.palette to it.action }); assertEquals(listOf("Droite"), p.manque.map { it.action }); assertEquals("fait déjà Bas", listOf("P3"), p.deja.map { it.touche })
+    }
+
+    @Test
+    fun lesHabitudesRestent() {
+        val a = mapOf("Croix" to 8, "Rond" to 7, "Carré" to 5, "Triangle" to 6); val codes = mapOf("P1" to 0x18, "P2" to 0x19, "P3" to 0x1a, "P4" to 0x1b); val l = TouchesPretes.de("nba2k26", 0)
+        val p = TouchesPretes.preparer(l, codes, a, mapOf(0x18 to 8, 0x19 to 0x0b, 0x1a to 1, 0x1b to null))
+        assertEquals("P1 garde Croix", listOf("P1" to "Croix"), p.deja.map { it.touche to it.action }); assertEquals("Rond prend la palette libre", setOf("P3" to "Carré", "P4" to "Triangle", "P2" to "Rond"), p.pose.map { it.touche to it.action }.toSet())
+        assertTrue(p.manque.isEmpty()); assertEquals(3, p.regles.size); assertTrue(p.regles.none { it.palette == 0x18 })
+        assertEquals("tout libre : chacun sa palette", l.map { it.touche to it.action }.toSet(), TouchesPretes.preparer(l, codes, a, codes.values.associateWith { null }).pose.map { it.touche to it.action }.toSet())
+        assertTrue(TouchesPretes.preparer(l, emptyMap(), a, emptyMap()).regles.isEmpty())
     }
 }

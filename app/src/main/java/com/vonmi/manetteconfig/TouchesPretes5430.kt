@@ -8,20 +8,31 @@ import android.view.View
  * Rien ne s'installe sans confirmation, et les touches d'avant se remettent d'un appui.
  */
 internal class TouchePrete(val touche: String, val action: String, val sens: String)
-internal class Preparation(val regles: List<RegleL2>, val manque: List<TouchePrete>, val deja: List<TouchePrete>)
+internal class Preparation(val regles: List<RegleL2>, val pose: List<TouchePrete>, val manque: List<TouchePrete>, val deja: List<TouchePrete>)
 
 internal object TouchesPretes {
     /** Dragon Age : L2 + flèches = capacités des compagnons. Palettes de gauche : premier compagnon ; de droite : second. */
     val JEUX: Map<String, Map<Int, List<TouchePrete>>> = mapOf("dav" to mapOf(0 to listOf(
         TouchePrete("P2", "Haut", "compagnon 1, capacité 1"), TouchePrete("P1", "Gauche", "compagnon 1, capacité 2"),
-        TouchePrete("P3", "Bas", "compagnon 2, capacité 1"), TouchePrete("P4", "Droite", "compagnon 2, capacité 2"))))
+        TouchePrete("P3", "Bas", "compagnon 2, capacité 1"), TouchePrete("P4", "Droite", "compagnon 2, capacité 2"))),
+        // 5.44, NBA 2K26 : L2 = défense serrée ou poste ; les 4 boutons d'action passent sous les doigts, le pouce reste sur le stick droit
+        "nba2k26" to mapOf(0 to listOf(
+            TouchePrete("P3", "Carré", "vol, ou tir en attaque"), TouchePrete("P4", "Triangle", "contre et rebond, ou lob en attaque"),
+            TouchePrete("P2", "Croix", "changer de joueur, ou passe en attaque"), TouchePrete("P1", "Rond", "provoquer le passage en force, ou passe à terre en attaque"))))
     fun de(jeu: String, g: Int): List<TouchePrete> = JEUX[jeu]?.get(g).orEmpty()
     fun sens(jeu: String, g: Int, action: String): String? = de(jeu, g).firstOrNull { it.action == action }?.sens
-    /** [codes] : touche du dessin → code ; [actions] : nom → code ; [base] : ce que chaque code fait sans gâchette. Une palette qui fait déjà l'action n'a pas besoin de règle (fonction pure, testée). */
+    /**
+     * [codes] : touche du dessin → code ; [actions] : nom → code ; [base] : ce que chaque code fait sans gâchette.
+     * 5.44 : une palette qui fait déjà une des actions voulues la garde (pas de règle, l'habitude reste) ; les autres actions vont à leur palette, ou à une palette libre si la leur est prise (fonction pure, testée).
+     */
     fun preparer(l: List<TouchePrete>, codes: Map<String, Int>, actions: Map<String, Int>, base: Map<Int, Int?>): Preparation {
-        val r = ArrayList<RegleL2>(); val manque = ArrayList<TouchePrete>(); val deja = ArrayList<TouchePrete>()
-        for (t in l) { val c = codes[t.touche]; val a = actions[t.action]; if (c == null || a == null || c !in base) manque.add(t) else if (base[c] == a) deja.add(t) else r.add(RegleL2(c, a)) }
-        return Preparation(r, manque, deja) }
+        val libres = l.map { it.touche }.filter { codes[it] in base }.toMutableList(); val deja = ArrayList<TouchePrete>(); val pose = ArrayList<TouchePrete>()
+        for (t in l) { val a = actions[t.action] ?: continue; val p = (listOf(t.touche) + libres).firstOrNull { it in libres && base[codes[it]] == a } ?: continue; libres.remove(p); deja.add(TouchePrete(p, t.action, t.sens)) }
+        val reste = l.filter { t -> t.action in actions && deja.none { it.action == t.action } }; val attente = ArrayList<TouchePrete>()
+        for (t in reste) if (libres.remove(t.touche)) pose.add(t) else attente.add(t)
+        val manque = ArrayList(l.filter { it.action !in actions })
+        for (t in attente) { val p = libres.removeFirstOrNull(); if (p == null) manque.add(t) else pose.add(TouchePrete(p, t.action, t.sens)) }
+        return Preparation(pose.map { RegleL2(codes.getValue(it.touche), actions.getValue(it.action)) }, pose, manque, deja) }
 }
 private fun MainActivity.tpP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 private fun cleAvant(g: Int, jeu: String) = "touchesAvant${g}_$jeu"
@@ -38,8 +49,8 @@ private fun MainActivity.installerTouchesPretes(g: Int, jeu: JeuReglage, l: List
     val t = entreesBoutons(Miroir.remapLu[scufProfile]); if (t == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return }
     val x = TouchesPretes.preparer(l, physMap(), l.mapNotNull { p -> stdCode(p.action)?.let { p.action to it } }.toMap(), t.associate { it.entree to (if (it.etat == 1) it.sortie else null) })
     if (x.regles.isEmpty()) { dialogue().setTitle(jeu.nom).setMessage(if (x.manque.isEmpty()) "Tes palettes font déjà tout ça." else "Je ne connais pas encore tes palettes : identifie-les d'abord sur cet écran.").setPositiveButton("OK", null).show(); return }
-    val lignes = l.filter { it !in x.manque }.joinToString("\n") { "• ${nomSlot(it.touche)} : ${it.sens} (${it.action})" }
+    val lignes = x.pose.joinToString("\n") { "• ${nomSlot(it.touche)} : ${it.action} (${it.sens})" } + (if (x.deja.isEmpty()) "" else "\n\nDéjà en place, je n'y touche pas :\n" + x.deja.joinToString("\n") { "• ${nomSlot(it.touche)} : ${it.action}" })
     val actuelles = reglesT2(g)
-    dialogue().setTitle("${jeu.emoji} $nom tenue").setMessage(lignes + (if (x.manque.isEmpty()) "" else "\n\nPas identifiées, laissées de côté : ${x.manque.joinToString(", ") { nomSlot(it.touche) }}.") + (if (actuelles.isEmpty()) "" else "\n\nÇa remplace tes ${actuelles.size} réglages de $nom pour ce jeu. Tu pourras les remettre.") + "\n\nD'après les commandes par défaut du jeu. Sans $nom, rien ne change.")
+    dialogue().setTitle("${jeu.emoji} $nom tenue").setMessage(lignes + (if (x.manque.isEmpty()) "" else "\n\nSans palette identifiée, laissé de côté : ${x.manque.joinToString(", ") { it.action }}.") + (if (actuelles.isEmpty()) "" else "\n\nÇa remplace tes ${actuelles.size} réglages de $nom pour ce jeu. Tu pourras les remettre.") + "\n\nD'après les commandes par défaut du jeu. Sans $nom, rien ne change.")
         .setPositiveButton("Installer") { _, _ -> if (actuelles.isNotEmpty() && !tpP().contains(cleAvant(g, jeu.id))) tpP().edit().putString(cleAvant(g, jeu.id), ToucheL2.ecrireTout(actuelles)).apply()
             garderReglesL2(g, jeu.id, x.regles); noterJournal("Boutons", "$nom et touches", "${jeu.id} : touches toutes prêtes installées", false); toast("C'est prêt ✔") }.setNegativeButton("Annuler", null).show() }
