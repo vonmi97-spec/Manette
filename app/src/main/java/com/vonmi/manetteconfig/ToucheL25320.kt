@@ -44,7 +44,10 @@ internal object ToucheL2 {
     fun lire(s: String?): RegleL2? { val p = s?.split(":")?.map { it.toIntOrNull() ?: return null } ?: return null; return if (p.size == 2 && permise(p[0]!!) && p[1]!! > 0) RegleL2(p[0]!!, p[1]!!) else null }
     fun lireRemise(s: String?): RemiseL2? { val a = s?.split(":") ?: return null; val p = a.getOrNull(0)?.toIntOrNull() ?: return null; val o = a.getOrNull(1)?.split(",")?.map { it.toIntOrNull()?.takeIf { x -> x >= 0 } } ?: return null; return if (o.size == 3 && o.any { it != null }) RemiseL2(p, o) else null }
     fun ecrire(r: RemiseL2) = "${r.palette}:" + r.origines.joinToString(",") { "${it ?: -1}" }
-    const val MAX = 4
+    /** 6.4 : 8 au lieu de 4, pour les boutons des côtés et les touches G ; les palettes partent toujours en premier. */
+    const val MAX = 8
+    /** Les deux gâchettes tenues d'un coup : une seule série d'écritures, celle des deux. */
+    var retenir = false
     fun lireTout(s: String?): List<RegleL2> = s.orEmpty().split(";").mapNotNull { lire(it) }.distinctBy { it.palette }.take(MAX)
     fun ecrireTout(l: List<RegleL2>) = l.joinToString(";") { "${it.palette}:${it.action}" }
     fun lireRemises(s: String?): List<RemiseL2> = s.orEmpty().split(";").mapNotNull { lireRemise(it) }
@@ -135,7 +138,7 @@ private fun MainActivity.verifierL2(g: Int) { val x = ToucheL2; val s = x.suivis
 internal fun MainActivity.toucheL2Appui(g: Int) { val x = ToucheL2
     if (x.lacheeA[g] > 0L) { x.clignotements[g] = x.clignote(SystemClock.uptimeMillis() - x.lacheeA[g], x.clignotements[g]); x.lacheeA[g] = 0L
         if (x.clignotements[g] >= 3) { x.clignotements[g] = 0; jeuT2()?.let { t2P().edit().remove(cleTenu(g, it.id)).also { e -> if (g == 0) e.remove(cleTenu(2, it.id)) else e.remove(cleTenu2(it.id)) }.apply() }; noterJournal("Boutons", "deux boutons d'un appui", "${nomG(g)} disparaît quand elle est changée : essai arrêté", false); toast("Essai arrêté : la manette ne montre plus ${nomG(g)} quand elle devient un bouton") } }
-    appuiL2(g); if (gachetteTenue[1 - g]) appuiL2(2); dessinL2() }
+    if (gachetteTenue[1 - g]) { x.retenir = true; try { appuiL2(g); appuiL2(2) } finally { x.retenir = false }; pousserL2() } else appuiL2(g); dessinL2() }
 internal fun cleTenu(g: Int, jeu: String) = when (g) { 0 -> "tenuL2_$jeu"; 1 -> "tenuR2_$jeu"; ToucheL2.STICK -> "tenuStick_$jeu"; else -> "tenuL2R2_$jeu" }
 /** 5.59 : ce que R2 devient quand L2 et R2 sont tenues ensemble. */
 internal fun cleTenu2(jeu: String) = "tenu2L2R2_$jeu"
@@ -144,7 +147,7 @@ private fun MainActivity.boutonTenu2(g: Int): Int = if (g != 2) 0 else jeuT2()?.
 private fun MainActivity.texteRoles(g: Int): String = listOfNotNull(boutonTenu(g).takeIf { it > 0 }?.let { "${if (g == 1) "R2" else "L2"} fait ${outName(it)}" }, boutonTenu2(g).takeIf { it > 0 }?.let { "R2 fait ${outName(it)}" }).joinToString(" et ")
 /** Le bouton que fait la gâchette tenue, 0 : aucun. */
 private fun MainActivity.boutonTenu(g: Int): Int = jeuT2()?.let { t2P().getInt(cleTenu(g, it.id), 0) } ?: 0
-private fun MainActivity.appuiL2(g: Int) { val regles = ToucheL2.avecTenus(reglesT2(g), boutonTenu(g), boutonTenu2(g), g); if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
+private fun MainActivity.appuiL2(g: Int) { val palettes = physMap().filterKeys { it in PalettesJeu.TOUCHES }.values; val regles = PackTechniques.parImportance(ToucheL2.avecTenus(reglesT2(g), boutonTenu(g), boutonTenu2(g), g), palettes); if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
 private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = ToucheL2; val s = x.suivis[g]
     fun non(r: String) { s.raison = r }
     if (PalettesJeu.enCours) return non("J'écris les palettes du jeu : réessaie dans un instant."); if (t2P().contains("identTouches")) return non("Des touches de l'ancien essai PS5 restent à remettre : reconnecte la manette.")
@@ -163,7 +166,7 @@ private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = 
     x.gT = g; x.t0 = SystemClock.uptimeMillis(); changerL2(); verifierL2(g) }
 
 /** Les gâchettes tenues ont changé. */
-private fun MainActivity.changerL2() { val x = ToucheL2; x.posees.clear(); x.posees.putAll(x.voulu(x.tenues, x.valides)); x.enPlace = x.tenues.isNotEmpty(); x.jeton++; x.change = SystemClock.uptimeMillis(); pousserL2() }
+private fun MainActivity.changerL2() { val x = ToucheL2; x.posees.clear(); x.posees.putAll(x.voulu(x.tenues, x.valides)); x.enPlace = x.tenues.isNotEmpty(); x.jeton++; x.change = SystemClock.uptimeMillis(); if (!x.retenir) pousserL2() }
 /** Envoie ce qui manque, sans jamais remplir la file ; tout remis et confirmé : la note s'efface. */
 private fun MainActivity.pousserL2() { val x = ToucheL2; val note = x.lireRemises(t2P().getString(SALE, null)); if (note.isEmpty() || !scuf.ready) return
     val joues = listOf(profilJoueL2(), scufProfile); val now = SystemClock.uptimeMillis(); val calme = now - x.change >= x.CALME_MS; val toutes = !x.enPlace || miroirs.any { it.pret || it.slot != null }

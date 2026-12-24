@@ -9,7 +9,8 @@ private val L1 = setOf("L1"); private val R1 = setOf("R1"); private val L2 = set
 internal object TechniquesDav : CatalogueTechniques("dav", "🐉 Techniques de Dragon Age") {
     const val CAPACITES = "Capacités et compagnons"; const val VOLEUR = "Voleur"; const val GUERRIER = "Guerrier"; const val MAGE = "Mage"; const val COMMUN = "Pour toutes les classes"
     override val GROUPES = listOf(CAPACITES, VOLEUR, GUERRIER, MAGE, COMMUN)
-    override val defense = COMMUN
+    override val defense = COMMUN; override val CLASSES = listOf(VOLEUR, GUERRIER, MAGE)
+    override val PACK = listOf(PackFc(PlaceFc(0), listOf("Haut", "Gauche", "Bas", "Droite", "Carré", "Croix", "Rond", "Triangle")), PackFc(PlaceFc(1), listOf("Carré", "Croix"), VOLEUR), PackFc(PlaceFc(1), listOf("Triangle", "Carré"), MAGE))
     override val PLACES = PLACES_BASE + mapOf("Haut" to "P2", "Gauche" to "P1", "Bas" to "P3", "Droite" to "P4")
     override val perteL2 = "L2 seule n'ouvre plus les raccourcis de capacités"; override val perteR2 = "R2 seule ne tire plus"; override val gardeR2 = "R2 tire toujours"; override val perteDeux = "R2 ne tire plus pendant ce temps"
     override fun conseilDe(t: TechniqueFc) = if (t.groupe in listOf(VOLEUR, GUERRIER, MAGE)) "À débloquer dans ton arbre de compétences. Certaines demandent une arme ou une spécialisation." else ""
@@ -31,12 +32,14 @@ internal object TechniquesW3 : CatalogueTechniques("w3", "🐺 Techniques de The
     const val SIGNES = "Signes"; const val RENFORCES = "Signes renforcés"; const val DEFENSE = "Défense"; const val AUTRES = "Cheval et autres"
     override val GROUPES = listOf(SIGNES, RENFORCES, DEFENSE, AUTRES)
     override val defense = DEFENSE; override val aPart = RENFORCES
+    override val PACK = listOf(PackFc(PlaceFc(1), listOf("Croix", "Triangle", "Rond", "Carré", "L2"))); override val PLACES = PLACES_BASE + ("L2" to "SAXG")
+    override val notePack = "À activer d'abord dans le jeu : Options, Jouabilité, lancement rapide des signes."
     override val perteL2 = "L2 seule ne pare plus et n'active plus les sens de sorceleur"; override val perteR2 = "R2 seule ne lance plus de signe"; override val gardeR2 = "R2 garde les signes"; override val perteDeux = "pas de signe pendant ce temps"
     private const val RAPIDE = "À activer d'abord dans le jeu : Options, Jouabilité, lancement rapide des signes."
     override fun conseilDe(t: TechniqueFc) = when (t.groupe) { SIGNES -> RAPIDE; RENFORCES -> "$RAPIDE La version renforcée doit être apprise et équipée. Garde R2 et le bouton appuyés."; else -> "" }
     override val TOUTES: List<TechniqueFc> = listOf(
-        t(SIGNES, "Aard, repousser", "R2 + Croix", R2, "Croix"), t(SIGNES, "Yrden, piège", "R2 + Triangle", R2, "Triangle"), t(SIGNES, "Igni, feu", "R2 + L2", L2R2), t(SIGNES, "Quen, bouclier", "R2 + Rond", R2, "Rond"), t(SIGNES, "Axii, esprit", "R2 + Carré", R2, "Carré"),
-        t(RENFORCES, "Aard renforcé", "R2 + Croix tenu", R2, "Croix"), t(RENFORCES, "Yrden renforcé", "R2 + Triangle tenu", R2, "Triangle"), t(RENFORCES, "Igni renforcé", "R2 + L2 tenue", L2R2), t(RENFORCES, "Quen renforcé", "R2 + Rond tenu", R2, "Rond"), t(RENFORCES, "Axii renforcé", "R2 + Carré tenu", R2, "Carré"),
+        t(SIGNES, "Aard, repousser", "R2 + Croix", R2, "Croix"), t(SIGNES, "Yrden, piège", "R2 + Triangle", R2, "Triangle"), t(SIGNES, "Igni, feu", "R2 + L2", R2, "L2"), t(SIGNES, "Quen, bouclier", "R2 + Rond", R2, "Rond"), t(SIGNES, "Axii, esprit", "R2 + Carré", R2, "Carré"),
+        t(RENFORCES, "Aard renforcé", "R2 + Croix tenu", R2, "Croix"), t(RENFORCES, "Yrden renforcé", "R2 + Triangle tenu", R2, "Triangle"), t(RENFORCES, "Igni renforcé", "R2 + L2 tenue", R2, "L2"), t(RENFORCES, "Quen renforcé", "R2 + Rond tenu", R2, "Rond"), t(RENFORCES, "Axii renforcé", "R2 + Carré tenu", R2, "Carré"),
         t(DEFENSE, "Contre-attaque et frappe", "L2 au moment du coup, puis Carré ou Triangle"), t(DEFENSE, "Esquive courte dirigée", "Rond + stick gauche"), t(DEFENSE, "Roulade dirigée", "Croix + stick gauche"),
         t(AUTRES, "Galoper", "Croix, puis Croix tenu"), t(AUTRES, "Viser avec l'arbalète ou une bombe", "R1 + stick droit pour viser, puis relâche", R1), t(AUTRES, "Méditer sans passer par le menu", "L1 + Carré", L1, "Carré", doute = true))
 }
@@ -45,7 +48,8 @@ internal object TechniquesHorizon : CatalogueTechniques("horizon", "🏹 Techniq
     const val VISEE = "En visant"; const val LANCE = "Combos à la lance"; const val DEPLACE = "Déplacements"; const val FOCUS = "Focus et bravoure"
     override val GROUPES = listOf(VISEE, LANCE, DEPLACE, FOCUS)
     override val defense = DEPLACE
-    override val PLACES = PLACES_BASE + mapOf("R3" to "P3", "R1" to "P2")
+    override val PACK = listOf(PackFc(PlaceFc(0), listOf("R3", "R1", "Triangle", "Gauche", "Droite")))
+    override val PLACES = PLACES_BASE + mapOf("R3" to "P3", "R1" to "P2", "Gauche" to "SAXG", "Droite" to "SAXD")
     override val perteL2 = "L2 seule ne vise plus"; override val perteR2 = "R2 seule ne tire plus et ne frappe plus fort"; override val gardeR2 = "R2 garde son rôle"; override val perteDeux = "R2 ne tire plus pendant ce temps"
     override fun conseilDe(t: TechniqueFc) = if (t.groupe == LANCE) "À débloquer dans l'arbre Guerrier. « Un temps » : une courte pause entre deux appuis." else ""
     override val TOUTES: List<TechniqueFc> = listOf(

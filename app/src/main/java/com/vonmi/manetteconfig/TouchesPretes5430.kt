@@ -64,7 +64,7 @@ internal fun MainActivity.remettreCartes(jeu: String, s: String) { val e = tpP()
 
 /** Boutons à ajouter à la carte de L2 ou de R2. */
 internal fun MainActivity.boutonsTouchesPretes(g: Int, jeu: JeuReglage): List<View> { val l = TouchesPretes.de(jeu.id, g); if (l.isEmpty()) return emptyList()
-    val v = arrayListOf<View>(button(if (g == ToucheL2.STICK) "✨ Les 4 boutons d'action sur les palettes" else "✨ Touches toutes prêtes") { installerTouchesPretes(g, jeu, l) })
+    val v = arrayListOf<View>(); if (g == ToucheL2.STICK || jeu.id in TouchesPretes.COMPLETS || catalogueDe(jeu.id) == null) v.add(button(if (g == ToucheL2.STICK) "✨ Les 4 boutons d'action sur les palettes" else "✨ Touches toutes prêtes") { installerTouchesPretes(g, jeu, l) })
     if (g != ToucheL2.STICK && jeu.id in TouchesPretes.COMPLETS) { tpP().getString(cleTout(jeu.id), null)?.let { a -> v.add(button("Remettre mes touches d'avant") { remettreCartes(jeu.id, a) }) }; return v }
     val avant = tpP().getString(cleAvant(g, jeu.id), null)
     if (avant != null) v.add(button("Remettre mes touches d'avant") { tpP().edit().remove(cleAvant(g, jeu.id)).apply(); garderReglesL2(g, jeu.id, ToucheL2.lireTout(avant)) })

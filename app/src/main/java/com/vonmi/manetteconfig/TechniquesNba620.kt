@@ -8,6 +8,7 @@ internal object TechniquesNba : CatalogueTechniques("nba2k26", "🏀 Techniques 
     const val TIRS = "Tirs et dunks"; const val PASSES = "Passes et écrans"; const val DRIBBLE = "Dribbles"; const val POSTE = "Jeu au poste"; const val DEF = "Défense"
     override val GROUPES = listOf(TIRS, PASSES, DRIBBLE, POSTE, DEF)
     override val defense = DEF
+    override val PACK = listOf(PackFc(PlaceFc(0), listOf("Carré", "Triangle", "Croix", "Rond")), PackFc(PlaceFc(1), listOf("Carré", "Triangle", "Croix", "Rond")))
     override val perteL2 = "L2 seule ne fait plus ni le poste ni la défense serrée"
     override fun conseilDe(t: TechniqueFc) = if ("stick droit" in t.touches) "Directions pour la balle en main droite : inverse gauche et droite si elle est en main gauche." else ""
     private val L1 = setOf("L1"); private val R1 = setOf("R1"); private val L2 = setOf("L2"); private val R2 = setOf("R2"); private val L2R2 = setOf("L2", "R2")

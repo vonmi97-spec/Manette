@@ -2393,7 +2393,7 @@ class ToucheL25320Test {
     fun plusieursTouches() {
         assertEquals("ancien réglage relu", listOf(24), ToucheL2.lireTout("24:3").map { it.palette }); assertTrue(ToucheL2.lireTout(null).isEmpty()); assertTrue(ToucheL2.lireRemises("").isEmpty())
         var l = ToucheL2.lireTout("24:3"); l = ToucheL2.ajouter(l, RegleL2(25, 5)); assertEquals("24:3;25:5", ToucheL2.ecrireTout(l)); l = ToucheL2.ajouter(l, RegleL2(24, 6)); assertEquals("24:6;25:5", ToucheL2.ecrireTout(l))
-        l = ToucheL2.ajouter(ToucheL2.ajouter(l, RegleL2(26, 1)), RegleL2(27, 1)); assertEquals(4, l.size); assertEquals("pas plus de 4", 4, ToucheL2.ajouter(l, RegleL2(5, 1)).size); assertEquals(4, ToucheL2.lireTout(ToucheL2.ecrireTout(l)).size)
+        l = ToucheL2.ajouter(ToucheL2.ajouter(l, RegleL2(26, 1)), RegleL2(27, 1)); assertEquals(4, l.size); val plein = (1..8).fold(emptyList<RegleL2>()) { a, c -> ToucheL2.ajouter(a, RegleL2(c, 1)) }; assertEquals(8, plein.size); assertEquals("pas plus de 8", 8, ToucheL2.ajouter(plein, RegleL2(0x0b, 1)).size); assertEquals(4, ToucheL2.lireTout(ToucheL2.ecrireTout(l)).size)
         val r = listOf(RemiseL2(24, listOf(7, 7, 7)), RemiseL2(25, listOf(0, null, 8))); assertEquals(ToucheL2.ecrireRemises(r), ToucheL2.ecrireRemises(ToucheL2.lireRemises(ToucheL2.ecrireRemises(r))))
         assertEquals("le profil joué d'abord, toutes ses touches", listOf(Triple(2, 24, 7), Triple(2, 25, 8), Triple(0, 24, 7), Triple(0, 25, 0), Triple(1, 24, 7)), ToucheL2.ecritures(2, r))
     }
@@ -2725,5 +2725,31 @@ class TechniquesAventure630Test {
     fun lesNomsEnJeu() {
         assertEquals("aard, repousser", TechniquesW3.sens(setOf("R2"), "Croix")); assertEquals("flèche explosive", TechniquesDav.sens(setOf("R2"), "Carré")); assertEquals("compagnon 2, capacité 3", TechniquesDav.sens(setOf("L2"), "R1"))
         assertEquals("sursaut de bravoure", TechniquesHorizon.sens(setOf("L1"), "R1")); assertEquals("R2 seule ne tire plus", TechniquesDav.prix(PlaceFc(1, r2 = "L1"))); assertEquals("R2 seule ne sprinte plus", TechniquesFc24.prix(PlaceFc(1, r2 = "L1")))
+    }
+}
+
+/** 6.4 : tout régler en un appui. */
+class PackTechniques640Test {
+    private val codes = linkedMapOf("P1" to 21, "P2" to 22, "P3" to 23, "P4" to 24, "SAXG" to 25, "SAXD" to 26, "G1" to 27, "G5" to 28)
+    private val actions = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }.toMap()
+    private fun pose(x: CatalogueTechniques, i: Int, c: Map<String, Int> = codes, base: Map<Int, Int?> = emptyMap()) = PackTechniques.poser(x, x.PACK[i].boutons, base, c, actions)
+    private fun noms(p: PosePack) = p.regles.associate { r -> codes.entries.first { it.value == r.palette }.key to actions.entries.first { it.value == r.action }.key }
+    @Test
+    fun chaquePackTient() {
+        for (x in CATALOGUES) for ((i, p) in x.PACK.withIndex()) { val r = pose(x, i); assertTrue(x.jeu, r.manque.isEmpty()); assertEquals(p.boutons.size, r.regles.map { it.palette }.toSet().size); assertTrue(p.classe == null || p.classe in x.CLASSES)
+            if (x.jeu != "nba2k26") for (b in p.boutons) assertNotNull("${x.jeu} $b", x.sens(p.place.tenir, b, p.classe)) }
+    }
+    @Test
+    fun lesPlaces() {
+        assertEquals(mapOf("P1" to "Gauche", "P2" to "Haut", "P3" to "Bas", "P4" to "Droite", "SAXG" to "Carré", "SAXD" to "Croix", "G1" to "Rond", "G5" to "Triangle"), noms(pose(TechniquesDav, 0)))
+        assertEquals("L2", noms(pose(TechniquesW3, 0))["SAXG"]); assertEquals("igni, feu", TechniquesW3.sens(setOf("R2"), "L2")); val h = noms(pose(TechniquesHorizon, 0)); assertEquals("Gauche", h["SAXG"]); assertFalse("l'esquive reste", "P1" in h)
+        val quatre = pose(TechniquesDav, 0, codes.filterKeys { it.startsWith("P") }); assertEquals(4, quatre.regles.size); assertEquals("les compagnons restent sur les palettes", listOf("Carré", "Croix", "Rond", "Triangle"), quatre.manque)
+    }
+    @Test
+    fun lesPalettesPartentDAbord() { assertEquals(listOf(22, 21, 0x0a, 25), PackTechniques.parImportance(listOf(RegleL2(25, 1), RegleL2(22, 1), RegleL2(21, 1), RegleL2(0x0a, 0x0c)), listOf(21, 22)).map { it.palette }) }
+    @Test
+    fun laListeCourte() {
+        val x = TechniquesDav; val v = x.visibles(TechniquesDav.VOLEUR); assertTrue(TechniquesDav.VOLEUR in v && TechniquesDav.COMMUN in v); assertFalse(TechniquesDav.MAGE in v); assertEquals(x.GROUPES, x.visibles(null))
+        assertEquals("déferlante de mort", x.sens(setOf("R2"), "Carré", TechniquesDav.MAGE)); for (c in CATALOGUES) for (g in c.GROUPES) { val l = c.liste(g).map { it.aPoser }; assertEquals("${c.jeu} $g", l.sortedDescending(), l) }
     }
 }
