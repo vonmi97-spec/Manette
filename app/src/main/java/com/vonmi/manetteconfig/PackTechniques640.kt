@@ -32,7 +32,7 @@ internal fun MainActivity.touchesPourFc(): Pair<Map<String, Int>, Map<Int, Int?>
     val table = entreesBoutons(Miroir.remapLu[scufProfile])?.filter { it.etat in 0..1 }; if (table == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return null }
     val base = table.associate { it.entree to (if (it.etat == 1) it.sortie else null) }; val m = physMap(); val codes = LinkedHashMap<String, Int>(); for (k in PackTechniques.TOUCHES) m[k]?.takeIf { it in base }?.let { codes[k] = it }
     return codes to base }
-internal fun nomsBoutons(): Map<String, Int> = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }.toMap()
+internal fun MainActivity.nomsBoutons(): Map<String, Int> = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }.toMap()
 
 internal fun MainActivity.toutReglerFc(x: CatalogueTechniques) { if (x.CLASSES.isNotEmpty() && !pkP().contains("classeFc_${x.jeu}")) { choisirClasseFc(x) { toutReglerFc(x) }; return }
     val (codes, base) = touchesPourFc() ?: return; if (PalettesJeu.TOUCHES.none { it in codes }) { toast("Identifie d'abord tes palettes sur cet écran"); return }

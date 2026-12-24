@@ -2731,7 +2731,7 @@ class TechniquesAventure630Test {
 /** 6.4 : tout régler en un appui. */
 class PackTechniques640Test {
     private val codes = linkedMapOf("P1" to 21, "P2" to 22, "P3" to 23, "P4" to 24, "SAXG" to 25, "SAXD" to 26, "G1" to 27, "G5" to 28)
-    private val actions = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }.toMap()
+    private val actions = BOUTONS_STANDARD.withIndex().associate { it.value to it.index + 1 }
     private fun pose(x: CatalogueTechniques, i: Int, c: Map<String, Int> = codes, base: Map<Int, Int?> = emptyMap()) = PackTechniques.poser(x, x.PACK[i].boutons, base, c, actions)
     private fun noms(p: PosePack) = p.regles.associate { r -> codes.entries.first { it.value == r.palette }.key to actions.entries.first { it.value == r.action }.key }
     @Test
