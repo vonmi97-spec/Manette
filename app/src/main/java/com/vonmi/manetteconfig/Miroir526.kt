@@ -38,7 +38,7 @@ internal class EtatMiroir(val role: String, val cleSauve: String) {
 internal val Miroir = EtatMiroir("coup", "miroirSauve")
 internal val MiroirFond = EtatMiroir("fond", "miroirSauve2")
 internal val MiroirOracle = EtatMiroir("oracle", "miroirSauve3")   // 3.555 : l'Oracle prépare le tir suivant le plus probable
-private val miroirs get() = listOf(Miroir, MiroirFond, MiroirOracle, MiroirL2, MiroirR2)   // 3.587 : L2 et R2 en cache
+internal val miroirs get() = listOf(Miroir, MiroirFond, MiroirOracle, MiroirL2, MiroirR2)   // 3.587 : L2 et R2 en cache
 internal fun miroirActif(): Boolean = miroirs.any { it.actif }
 internal fun miroirEnConstruction(): Boolean = miroirs.any { it.construction }
 /** 3.555 : miroirs qui portent des règles « à fond » (tir maintenu). */
