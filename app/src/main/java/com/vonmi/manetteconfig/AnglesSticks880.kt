@@ -73,6 +73,8 @@ internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, In
         val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_$side", null)
         return if (r > 0 && CourseSticks.nette(regle)) AnglesSticks.deplacer(p, mapOf(98 to CourseSticks.pourcent(r))) else p
     }
+    // 8.9 : dans FC 24, le préréglage des tirs et des passes passe avant les angles du stick gauche
+    if (DegresFoot.concerne(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_$side", null), side)) degresFoot()?.let { return DegresFoot.appliquer(p, it) }
     val voulus = AnglesSticks.COURBE.mapNotNull { a -> angleStick(a, side).takeIf { it > 0 }?.let { a.sortie to CourseSticks.pourcent(it) } }.toMap()
     return AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseStick(side)), voulus)
 }

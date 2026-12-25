@@ -37,8 +37,8 @@ internal fun MainActivity.stickAFond(pr: Int, side: Int): Boolean {
 /** Première connexion après la 8.5 : les courbes déjà préparées sont oubliées, elles n'ont pas la nouvelle course. */
 internal fun MainActivity.courseSticksConnexion() {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (p.contains("courseSticks850")) return
-    oublierTramesPretes(); p.edit().putBoolean("courseSticks850", true).apply()
+    if (p.contains("degresFoot890")) return
+    oublierTramesPretes(); p.edit().putBoolean("degresFoot890", true).apply()
 }
 
 /** 8.6 : une ligne par élément, dans Jouer (0 L2, 1 R2, 2 stick gauche, 3 stick droit) : nom, course choisie, et ce qui l'empêche d'agir. */
