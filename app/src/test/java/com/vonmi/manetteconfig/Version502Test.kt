@@ -2781,7 +2781,7 @@ class CodesTouches670Test {
 class TouchesEnTete680Test {
     @Test
     fun leResumeDitCeQuiEstRegle() {
-        assertEquals("Rien de réglé pour ce jeu", resumeTouches(0, 0, 0, 0)); assertEquals("L2 : 8 touches · Stick gauche : 1 touche", resumeTouches(8, 0, 0, 1))
+        assertEquals("Rien de réglé pour ce jeu", resumeTouches(0, 0, 0)); assertEquals("L2 : 8 touches · L2 + R2 : 1 touche", resumeTouches(8, 0, 1))
     }
 }
 
@@ -2829,29 +2829,18 @@ class StickGauche710Test {
     fun chacunSonTour() {
         val v = mapOf(0 to listOf(RegleL2(24, 1)), x.STICK to listOf(RegleL2(24, 2), RegleL2(25, 2)), x.GAUCHE to listOf(RegleL2(24, 3), RegleL2(25, 3), RegleL2(26, 3)))
         for (o in listOf(listOf(0, 3, 4), listOf(4, 3, 0), listOf(3, 0, 4))) assertEquals(mapOf(24 to 1, 25 to 2, 26 to 3), x.voulu(o, v)); assertEquals(mapOf(24 to 3, 25 to 3, 26 to 3), x.voulu(listOf(4), v))
-        assertFalse("le stick droit ne sert plus", x.STICK in x.TOUS); assertEquals(5, (0..4).map { cleRegles(it, "dav") }.toSet().size); assertEquals(5, (0..4).map { cleTenu(it, "dav") }.toSet().size); assertEquals(5, x.suivis.size)
-        assertTrue(TouchesPretes.de("f1", x.GAUCHE).isEmpty()); assertEquals(4, TouchesPretes.de("dav", x.GAUCHE).size); assertEquals("Stick gauche : 2 touches", resumeTouches(0, 0, 0, 2))
+        assertTrue("les sticks ne servent plus", x.TOUS.none { x.estStick(it) }); assertEquals(5, (0..4).map { cleRegles(it, "dav") }.toSet().size); assertEquals(5, (0..4).map { cleTenu(it, "dav") }.toSet().size); assertEquals(5, x.suivis.size)
+        assertTrue(TouchesPretes.de("f1", x.GAUCHE).isEmpty()); assertEquals(4, TouchesPretes.de("dav", x.GAUCHE).size)
     }
 }
 
-/** 7.4 : une palette, deux boutons, avec le stick gauche. */
-class AppuiStick740Test {
-    private val x = AppuiStick
-    private fun lue(y: (Int) -> Int) = byteArrayOf(0x65, 0, 0, 11) + ByteArray(22) { (if (it % 2 == 0) it / 2 * 10 else y(it / 2)).toByte() }
+/** 7.6 : la vraie courbe de L2 revient après la 7.4. */
+class ReparationL2760Test {
     @Test
-    fun laCourbeEstAccepteeEtReconnue() {
-        for (p in 0..2) { val f = x.plate(p); assertNull(ScufProtocol.refus(f)); val c = ScufProtocol.parse(f)!!.second; assertTrue(x.estPlate(c)); assertEquals("la nôtre n'est pas une vraie courbe", -1, x.profilCourbeL2(c)) }
-        assertTrue("relue", x.estPlate(lue { 100 })); assertFalse(x.estPlate(lue { it * 10 })); assertNull(x.depuisLecture(1, lue { 100 }))
-    }
-    @Test
-    fun laVraieCourbeRevient() {
-        val f = x.depuisLecture(1, lue { it * 9 })!!; val c = ScufProtocol.parse(f)!!.second; assertEquals(1, x.profilCourbeL2(c)); assertEquals(27, c.size); assertEquals(90, c[26].toInt())
-        val n = x.lireNote(x.ecrireNote(1, f))!!; assertEquals(1, n.first); assertTrue(f.contentEquals(n.second)); for (s in listOf(null, "", "1", "3|00", "1|zz", "1|0")) assertNull(x.lireNote(s)); assertNull("courbe de R2", x.lireNote(x.ecrireNote(1, x.plate(1)))); assertNull(x.depuisLecture(0, null))
-    }
-    @Test
-    fun leVerdict() {
-        assertEquals(1, x.verdict(intArrayOf(0, 0, 0, 0), intArrayOf(2, 255, 0, 0))); assertEquals(2, x.verdict(intArrayOf(0, 0, 0, 0), intArrayOf(255, 255, 0, 0))); assertEquals(0, x.verdict(intArrayOf(3, 4, 0, 0), intArrayOf(3, 5, 0, 200)))
-        assertTrue(ToucheL2.avecTenus(listOf(RegleL2(0x15, 7)), 12, 0, ToucheL2.GAUCHE).any { it.palette == x.L2 && it.action == 12 })
+    fun seuleUneCourbeDeL2EstRemise() {
+        fun t(p: Int, cote: Int) = ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(0x66, p, cote, 11, *(0..10).flatMap { listOf(it * 10, it * 9) }.toIntArray())); fun h(f: ByteArray) = ScufProtocol.hex(f).replace(" ", "")
+        assertTrue(t(1, 0).contentEquals(AppuiStick.lireNote("1|" + h(t(1, 0)))!!)); assertNull("autre profil", AppuiStick.lireNote("2|" + h(t(1, 0)))); assertNull("R2", AppuiStick.lireNote("1|" + h(t(1, 1))))
+        for (s in listOf(null, "", "1", "3|00", "1|zz", "1|0")) assertNull(AppuiStick.lireNote(s))
     }
 }
 

@@ -51,7 +51,7 @@ internal fun MainActivity.carteRetrouverTouche(): View { val v = arrayListOf<Vie
     return card(*v.toTypedArray()) }
 
 private fun MainActivity.verifierPalettes() { val x = RetrouverTouche; if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-    if (PalettesJeu.enCours || ToucheL2.enPlace || rtP().contains("toucheL2Sale")) { toast("Lâche L2, R2 et le stick gauche, attends 2 secondes et recommence"); return }
+    if (PalettesJeu.enCours || ToucheL2.enPlace || rtP().contains("toucheL2Sale")) { toast("Lâche L2 et R2, attends 2 secondes et recommence"); return }
     if (rtP().contains(NOTE_ESSAI)) { identRemettre(); toast("Je remets les touches : réessaie dans 3 secondes"); return }
     val pr = scufActive ?: scufProfile; val t = entreesBoutons(Miroir.remapLu[pr])?.associateBy { it.entree }; if (t == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return }
     val noms = listOf("Haut", "Droite", "Bas", "Gauche"); val sorties = noms.mapNotNull { stdCode(it) }; if (sorties.size < 4 || x.PALETTES.any { t[it]?.etat !in 0..1 }) { toast("Touches illisibles : reconnecte la manette"); return }
