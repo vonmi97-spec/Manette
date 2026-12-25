@@ -88,6 +88,9 @@ internal object ToucheL2 {
     fun avecPalettes(l: List<RegleL2>, jeu: Map<Int, Int>, palettes: Collection<Int>): List<RegleL2> = l + jeu.filter { (c, a) -> c in palettes && a > 0 && l.none { it.palette == c } }.map { RegleL2(it.key, it.value) }
     /** 7.7 : une touche qui fait déjà l'action voulue est écrite quand même : ce que l'appli croit de la manette peut être faux (fonction pure, testée). */
     fun aForcer(note: List<RemiseL2>, regles: List<RegleL2>): List<Place> = regles.flatMap { r -> note.firstOrNull { it.palette == r.palette }?.origines.orEmpty().mapIndexedNotNull { p, o -> if (o == r.action) Place(p, r.palette) else null } }
+    /** 8.0 : une seule des deux palettes du haut est réglée et l'autre ne sert à rien : elle fait la même chose, pour que l'appui passe même si l'appli les confond encore (fonction pure, testée). */
+    fun doubler(l: List<RegleL2>, a: Int?, b: Int?, jeu: Map<Int, Int>): List<RegleL2> { if (a == null || b == null) return l; val ra = l.firstOrNull { it.palette == a }; val rb = l.firstOrNull { it.palette == b }
+        return if (ra != null && rb == null && jeu[b] == 0) l + RegleL2(b, ra.action) else if (rb != null && ra == null && jeu[a] == 0) l + RegleL2(a, rb.action) else l }
     /** Les trois demandées, à leurs places habituelles. */
     val TROIS = listOf("P4" to "Triangle", "P1" to "Rond", "P3" to "Carré")
     val lacheeA = LongArray(2); val clignotements = IntArray(2)
@@ -157,7 +160,7 @@ private fun MainActivity.boutonTenu2(g: Int): Int = if (g != 2) 0 else jeuT2()?.
 private fun MainActivity.texteRoles(g: Int): String = listOfNotNull(boutonTenu(g).takeIf { it > 0 }?.let { if (g == ToucheL2.GAUCHE) "${outName(it)} tenu pendant la course" else "${if (g == 1) "R2" else "L2"} fait ${outName(it)}" }, boutonTenu2(g).takeIf { it > 0 }?.let { "R2 fait ${outName(it)}" }).joinToString(" et ")
 /** Le bouton que fait la gâchette tenue, 0 : aucun. */
 private fun MainActivity.boutonTenu(g: Int): Int = jeuT2()?.let { t2P().getInt(cleTenu(g, it.id), 0) } ?: 0
-private fun MainActivity.appuiL2(g: Int) { val palettes = physMap().filterKeys { it in PalettesJeu.TOUCHES }.values; val regles = PackTechniques.parImportance(ToucheL2.avecTenus(reglesT2(g), boutonTenu(g), boutonTenu2(g), g), palettes).let { if (boutonTenu(g) > 0) ToucheL2.avecPalettes(it, palettesDuJeu(), palettes) else it }; if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
+private fun MainActivity.appuiL2(g: Int) { val palettes = physMap().filterKeys { it in PalettesJeu.TOUCHES }.values; val regles = PackTechniques.parImportance(ToucheL2.avecTenus(reglesT2(g), boutonTenu(g), boutonTenu2(g), g), palettes).let { if (boutonTenu(g) > 0) ToucheL2.avecPalettes(it, palettesDuJeu(), palettes) else it }.let { val m = physMap(); ToucheL2.doubler(it, m["P2"], m["P3"], palettesDuJeu()) }; if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
 private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = ToucheL2; val s = x.suivis[g]
     fun non(r: String) { s.raison = r }
     if (PalettesJeu.enCours) return non("J'écris les palettes du jeu : réessaie dans un instant."); if (t2P().contains("identTouches")) return non("Des touches de l'ancien essai PS5 restent à remettre : reconnecte la manette.")

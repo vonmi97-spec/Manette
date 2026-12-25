@@ -2877,7 +2877,7 @@ class R2Fc780Test {
     private val a = BOUTONS_STANDARD.withIndex().associate { it.value to it.index + 1 }; private val c = RetrouverTouche.ORDRE; private val x = RemiseR2
     @Test
     fun lesDeuxBoutonsReviennent() {
-        val n = x.regles(emptyList(), 0, c, a)!!; assertEquals(a["Carré"], n.first { it.palette == 0x16 }.action); assertEquals(4, n.map { it.palette }.toSet().size); assertNull("déjà réglée", x.regles(emptyList(), 12, c, a))
+        val n = x.regles(emptyList(), 0, c, a)!!; assertEquals(a["Carré"], n.first { it.palette == 0x17 }.action); assertEquals(4, n.map { it.palette }.toSet().size); assertNull("déjà réglée", x.regles(emptyList(), 12, c, a))
         val moi = listOf(RegleL2(0x16, a.getValue("Rond"))); assertEquals("son choix reste", moi, x.regles(moi, 0, c, a)); assertNull("un vrai autre réglage", x.regles(listOf(RegleL2(0x16, a.getValue("Haut"))), 0, c, a)); assertNull(x.regles(emptyList(), 0, emptyMap(), a))
     }
     @Test
@@ -2898,5 +2898,26 @@ class PremierBouton790Test {
         assertEquals("L2 vide", 0, a(1, mapOf(0 to 0, 1 to r1), mapOf(0 to 0, 1 to 2))); assertEquals("L2 fait déjà L1", 0, a(1, mapOf(0 to l1, 1 to r1), mapOf(0 to 2, 1 to 2), setOf(0x16)))
         assertNull("la touche y sert déjà", a(1, mapOf(0 to l1, 1 to r1), mapOf(0 to 2, 1 to 2), setOf(0x14))); assertNull("L2 a un autre premier bouton", a(1, mapOf(0 to r1, 1 to r1), mapOf(0 to 2, 1 to 2))); assertNull("L2 a des touches simples", a(1, mapOf(0 to 0, 1 to r1), mapOf(0 to 3, 1 to 2)))
         assertEquals("depuis L2 + R2", 1, a(2, mapOf(0 to r1, 1 to 0), mapOf(0 to 2, 1 to 0)))
+    }
+}
+
+/** 8.0 : les deux palettes du haut. */
+class PalettesDuHaut800Test {
+    private val x = RetrouverTouche
+    @Test
+    fun lEssaiDesFleches() {
+        fun fleche(c: Int) = (c - 0x12) % 4; assertEquals("muettes ensemble", fleche(0x13), fleche(x.ORDRE.getValue("P3"))); assertEquals("16 avait la flèche de SAX gauche, qui bougeait", fleche(0x12), fleche(x.ANCIEN.getValue("P3")))
+        assertEquals(x.PALETTES.toSet(), x.ORDRE.values.toSet()); assertEquals(setOf("P2", "P3"), x.ORDRE.keys.filter { x.ORDRE[it] != x.ANCIEN[it] }.toSet())
+    }
+    @Test
+    fun lesReglagesSuivent() {
+        assertEquals(listOf(0x17 to 5, 0x16 to 8, 0x14 to 6), x.deplacer(listOf(RegleL2(0x16, 5), RegleL2(0x17, 8), RegleL2(0x14, 6)), x.INVERSER).map { it.palette to it.action })
+        val prevu = mapOf(0x14 to 3, 0x15 to 7, 0x16 to 4, 0x17 to 8, 0x18 to 1); assertEquals(mapOf(0x14 to 3, 0x15 to 7, 0x17 to 4, 0x16 to 8, 0x18 to 2), x.inverserJeu(prevu + (0x18 to 2), prevu)); val moi = prevu + (0x16 to 5); assertEquals("choisies à la main", moi, x.inverserJeu(moi, prevu))
+        assertEquals("23:5;22:8;20:6|12§23:7|0", x.inverserTexte("22:5;23:8;20:6|12§22:7|0")); assertEquals("20:22;122:1", x.inverserTexte("20:22;122:1"))
+    }
+    @Test
+    fun lAppuiPasseDansLesDeuxCas() {
+        val l = listOf(RegleL2(0x17, 5), RegleL2(0x0a, 9)); val d = ToucheL2.doubler(l, 0x16, 0x17, mapOf(0x16 to 0, 0x17 to 0)); assertEquals(5, d.first { it.palette == 0x16 }.action); assertEquals(3, d.size)
+        assertEquals("l'autre a son réglage", 2, ToucheL2.doubler(listOf(RegleL2(0x17, 5), RegleL2(0x16, 8)), 0x16, 0x17, mapOf(0x16 to 0)).size); assertEquals("l'autre sert déjà au repos", 2, ToucheL2.doubler(l, 0x16, 0x17, mapOf(0x16 to 8)).size); assertEquals(2, ToucheL2.doubler(l, null, 0x17, emptyMap()).size)
     }
 }

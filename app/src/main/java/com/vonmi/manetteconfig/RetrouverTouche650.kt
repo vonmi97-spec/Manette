@@ -11,8 +11,15 @@ import android.view.View
 internal object RetrouverTouche {
     val FIXES = setOf("VOLM", "MUTE", "VOLP"); val CODES_FIXES = setOf(0x19, 0x1a, 0x1b)
     val CONNUS = mapOf("SAXG" to 0x12, "SAXD" to 0x13, "G1" to 0x18, "G5" to 0x1c); val PALETTES = (0x14..0x17).toList()
-    /** 6.9 : l'ordre des palettes, d'après l'écran « Retour » de l'appli SCUF (24/12, 17:17) : droite basse, gauche basse, droite haute, gauche haute. */
-    val ORDRE = mapOf("P1" to 0x15, "P2" to 0x17, "P3" to 0x16, "P4" to 0x14)
+    /**
+     * 8.0 : les deux palettes du haut étaient inversées (6.9). Essai de flèches du 24/12, 16:48 : SAX droit (13) et la palette droite haute étaient muets ensemble, donc sur la même flèche, celle de 13 et 17 ;
+     * 16 avait la flèche de SAX gauche, qui, elle, bougeait. Et le 25/12, la palette droite haute réglée seule (16) ne faisait rien, alors que les quatre réglées ensemble marchaient.
+     */
+    val ORDRE = mapOf("P1" to 0x15, "P2" to 0x16, "P3" to 0x17, "P4" to 0x14); val ANCIEN = mapOf("P1" to 0x15, "P2" to 0x17, "P3" to 0x16, "P4" to 0x14); val INVERSER = mapOf(0x16 to 0x17, 0x17 to 0x16)
+    /** Palettes d'un jeu : celles posées d'après le nom des palettes suivent leur nom ; celles que le joueur a choisies en les essayant restent (fonction pure, testée). */
+    fun inverserJeu(m: Map<Int, Int>, prevu: Map<Int, Int>): Map<Int, Int> = if (PALETTES.any { m[it] != prevu[it] }) m else m.entries.associate { (INVERSER[it.key] ?: it.key) to it.value }
+    /** Réglages gardés pour « Remettre mes touches d'avant » : les codes 22 et 23 échangés (fonction pure, testée). */
+    fun inverserTexte(s: String) = Regex("(?<![0-9])(22|23)(?=:)").replace(s) { if (it.value == "22") "23" else "22" }
     /** Remet chaque touche à son vrai code ; une palette garde le sien s'il est bien un code de palette, et la dernière inconnue se déduit (fonction pure, testée). */
     fun ranger(phys: Map<String, Int>): Map<String, Int> { val r = LinkedHashMap<String, Int>(); for (k in PalettesJeu.TOUCHES) phys[k]?.let { if (it in PALETTES && it !in r.values) r[k] = it }
         val manque = PalettesJeu.TOUCHES.filter { it !in r }; if (manque.size == 1) r[manque[0]] = PALETTES.first { it !in r.values }; r.putAll(CONNUS); return r }
@@ -25,14 +32,23 @@ internal object RetrouverTouche {
     /** Les réglages suivent leur touche : ancien code → nouveau ; jamais deux fois la même touche, jamais sur une touche fixe (fonction pure, testée). */
     fun deplacer(l: List<RegleL2>, vers: Map<Int, Int>): List<RegleL2> = l.map { r -> vers[r.palette]?.let { RegleL2(it, r.action) } ?: r }.filter { it.palette !in CODES_FIXES }.distinctBy { it.palette }
 }
-private const val NOTE_ESSAI = "identTouches"; private const val RANGES = "codesRanges670"; private const val RANGES2 = "codesRanges690"
+private const val NOTE_ESSAI = "identTouches"; private const val RANGES = "codesRanges670"; private const val RANGES2 = "codesRanges690"; private const val RANGES3 = "codesRanges800"
 private fun MainActivity.rtP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 private fun MainActivity.physBrut(): Map<String, Int> = Identifier.completer(getSharedPreferences("scuf", Context.MODE_PRIVATE).getString("phys", "")!!.split(";").mapNotNull { e -> val p = e.split("=", limit = 2); p.getOrNull(1)?.toIntOrNull()?.let { p[0] to it } }.toMap(), inNames)
 
 /** Une seule fois : les vrais codes sont gardés, et les réglages déjà faits passent dessus. */
 internal fun MainActivity.rangerCodes() { rangerG5()
     // 6.9 : seuls les noms des palettes changent ; chaque palette garde ce qu'elle fait
-    if (rtP().contains(RANGES2)) return; val avant = physBrut(); garderCodes(emptyMap(), RetrouverTouche.ranger(avant + RetrouverTouche.ORDRE)); rtP().edit().putBoolean(RANGES2, true).apply() }
+    if (!rtP().contains(RANGES2)) { val avant = physBrut(); garderCodes(emptyMap(), RetrouverTouche.ranger(avant + RetrouverTouche.ANCIEN)); rtP().edit().putBoolean(RANGES2, true).apply() }
+    inverserHauts() }
+/** 8.0 : une seule fois, et seulement si le joueur n'a pas vérifié ses palettes lui-même : les réglages de L2 et R2 suivent le nom de la palette. */
+private fun MainActivity.inverserHauts() { val x = RetrouverTouche; val p = rtP(); if (p.contains(RANGES3)) return; val phys = physBrut(); if (x.ANCIEN.any { (k, c) -> phys[k] != c }) { p.edit().putBoolean(RANGES3, true).apply(); return }
+    val e = p.edit().putBoolean(RANGES3, true); val miennes = PalettesJeu.lire(p.getString("palettesMiennes", null))
+    if (miennes != null) for (g in JEUX_REGLAGE) { val k = "palettesJeu_${g.id}"; PalettesJeu.lire(p.getString(k, null))?.let { e.putString(k, PalettesJeu.ecrire(x.inverserJeu(it, PalettesJeu.pour(g.id, miennes, phys, nomsBoutons())))) } }
+    for ((k, v) in p.all) if (k.startsWith("touchesAvant") && v is String) e.putString(k, x.inverserTexte(v))
+    e.remove("palettesPour").apply()
+    val e2 = p.edit(); for (g in JEUX_REGLAGE) for (n in ToucheL2.TOUS) { val r = reglesDuJeu(n, g.id); if (r.isNotEmpty()) e2.putString(cleRegles(n, g.id), ToucheL2.ecrireTout(x.deplacer(r, x.INVERSER))) }; e2.apply()
+    garderCodes(emptyMap(), x.ranger(phys + x.ORDRE)) }
 private fun MainActivity.rangerG5() { if (rtP().contains(RANGES)) return; val avant = physBrut(); garderCodes(avant, RetrouverTouche.ranger(avant)); rtP().edit().putBoolean(RANGES, true).remove("touchesJumelles").apply() }
 private fun MainActivity.garderCodes(avant: Map<String, Int>, apres: Map<String, Int>) { val x = RetrouverTouche; val vers = x.deplaces(avant, apres)
     for ((c, n) in inNames.toMap()) if (n in Identifier.ANCIENS) inNames.remove(c); saveNames()
