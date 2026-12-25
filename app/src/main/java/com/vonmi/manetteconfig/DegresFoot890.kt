@@ -53,7 +53,7 @@ internal object DegresFoot {
      * Le maximum est la course au-dessus de laquelle il reste 95 % du temps quand il pousse à fond (87, 82, 84 %) ; la force monte moins vite entre ses quartiles de dosage
      * (58 à 72, 61 à 72, 49 à 69 %).
      */
-    val POUCE: Map<String, Prereglage> = mapOf("fc24" to d(11, 23, 37, 40), "nba2k26" to d(11, 22, 36, 38), "dav" to d(13, 22, 34, 39)).mapValues { Prereglage("pouce", "Mon pouce", "calculé sur tes parties", it.value) }
+    val POUCE: Map<String, Prereglage> = mapOf("fc24" to d(11, 23, 37, 40), "nba2k26" to d(14, 21, 34, 38), "dav" to d(12, 21, 35, 39)).mapValues { Prereglage("pouce", "Mon pouce", "calculé sur tes parties", it.value) }
     fun tous(jeu: String, side: Int): List<Prereglage> = listOfNotNull(if (side == 0) POUCE[jeu] else null) + listes(jeu, side)
     private fun listes(jeu: String, side: Int): List<Prereglage> = when (jeu) {
         "fc24" -> if (side == 0) GAUCHE else DROIT
