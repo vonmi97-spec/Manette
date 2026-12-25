@@ -3184,6 +3184,6 @@ class MonPouce1000Test {
         val fond = mapOf("fc24" to 87, "nba2k26" to 82, "dav" to 84); val dose = mapOf("fc24" to (58 to 72), "nba2k26" to (61 to 72), "dav" to (49 to 69))
         for ((j, p) in DegresFoot.POUCE) { assertEquals(j, fond.getValue(j).toFloat(), CourseSticks.pourcent(p.demis.getValue(98)).toFloat(), 1.5f)
             val c = DegresFoot.appliquer(p); assertEquals(j, c, CurvePoints.clean(c)); val (a, b) = dose.getValue(j); val pente = (CurvePoints.at(c, b) - CurvePoints.at(c, a)).toFloat() / (b - a)
-            assertTrue("$j : plus fin qu'une ligne droite là où il dose ($pente, $c)", pente < 1.15f); assertEquals(j, "pouce", Symbiose.de(j)[0].gauche); assertTrue(j, DegresFoot.tous(j, 1).none { it.id == "pouce" }) }
+            assertTrue("$j : plus fin qu'une ligne droite là où il dose ($pente, $c)", pente < 1f); assertEquals(j, "pouce", Symbiose.de(j)[0].gauche); assertTrue(j, DegresFoot.tous(j, 1).none { it.id == "pouce" }) }
     }
 }
