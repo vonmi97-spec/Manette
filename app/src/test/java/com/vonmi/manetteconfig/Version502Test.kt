@@ -2838,7 +2838,8 @@ class StickGauche710Test {
 class ReparationL2760Test {
     @Test
     fun seuleUneCourbeDeL2EstRemise() {
-        fun t(p: Int, cote: Int) = ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(0x66, p, cote, 11, *(0..10).flatMap { listOf(it * 10, it * 9) }.toIntArray())); fun h(f: ByteArray) = ScufProtocol.hex(f).replace(" ", "")
+        fun t(p: Int, cote: Int) = ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(0x66, p, cote, 11, *(0..10).flatMap { listOf(it * 10, it * 9) }.toIntArray()))
+        fun h(f: ByteArray) = ScufProtocol.hex(f).replace(" ", "")
         assertTrue(t(1, 0).contentEquals(AppuiStick.lireNote("1|" + h(t(1, 0)))!!)); assertNull("autre profil", AppuiStick.lireNote("2|" + h(t(1, 0)))); assertNull("R2", AppuiStick.lireNote("1|" + h(t(1, 1))))
         for (s in listOf(null, "", "1", "3|00", "1|zz", "1|0")) assertNull(AppuiStick.lireNote(s))
     }
