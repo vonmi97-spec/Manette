@@ -94,7 +94,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         CurvePoints.placementAuto = getSharedPreferences("etat", MODE_PRIVATE).getBoolean("placementAuto", true)
         try { pleinEcran() } catch (_: Throwable) { }
         store = ProfileStore(this)
-        scuf = ScufBle(applicationContext, this)
+        scuf = ScufBle(applicationContext, this); scuf.surCourbeL2 = { p, f -> main.post { appuiStickCourbe(p, f) } }   // 7.4
         scuf.garder2M = getSharedPreferences("etat", MODE_PRIVATE).let { it.getBoolean("banc2M", false) && !it.getBoolean("modePrudent", false) }   // 3.571
         scuf.filDedie = getSharedPreferences("etat", MODE_PRIVATE).let { it.getBoolean("filDedie", true) && !it.getBoolean("modePrudent", false) }
         loadNames()
@@ -314,6 +314,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             }
             7 -> if (payload.size >= 6) {
                 val b = IntArray(4) { payload[2 + it].toInt() and 0xFF }
+                b.copyInto(AppuiStick.brut)   // 7.4
                 for (i in 0..3) if (b[i] > trigMax[i]) trigMax[i] = b[i]
                 // Suivi tenue / lâchée : position réelle de chaque gâchette (octets 0 et 2), échelle d'après les appuis récents
                 gachetteVal[0] = echellesGachettes[0].valeur(b[0])   // 3.572 : course courte
@@ -484,8 +485,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (currentTab == 5 || currentTab == 0) rebuildKeepScroll()
             }
             ScufProtocol.WRITE_POLLING -> toast(if (ok) "Taux de réponse enregistré ✔" else "La manette a refusé le réglage")
-            0x66 -> toast(if (ok) "Courbe de gâchette enregistrée ✔" else "La manette a refusé la courbe")
-            in ScufProtocol.SIDE_READS -> if (request != null && request.size >= 4) {
+            0x66 -> if (android.os.SystemClock.uptimeMillis() - AppuiStick.envoyeA > 1500L) toast(if (ok) "Courbe de gâchette enregistrée ✔" else "La manette a refusé la courbe")
+            in ScufProtocol.SIDE_READS -> if (request != null && request.size >= 4 && !AppuiStick.estPlate(payload)) {
                 val k = cfgKey(code, request[2].toInt(), request[3].toInt())
                 val premiere = cfg[k] == null
                 cfg[k] = payload

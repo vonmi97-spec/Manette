@@ -2834,13 +2834,23 @@ class StickGauche710Test {
     }
 }
 
-/** 7.3 : deux actions en courant. */
-class DeuxActions730Test {
-    private val c = RetrouverTouche.ORDRE
+/** 7.4 : une palette, deux boutons, avec le stick gauche. */
+class AppuiStick740Test {
+    private val x = AppuiStick
+    private fun lue(y: (Int) -> Int) = byteArrayOf(0x65, 0, 0, 11) + ByteArray(22) { (if (it % 2 == 0) it / 2 * 10 else y(it / 2)).toByte() }
     @Test
-    fun unePaletteParMain() {
-        assertEquals(mapOf(0x17 to 5, 0x16 to 7), deuxActions(emptyList(), c, 5, 7)!!.associate { it.palette to it.action })
-        assertEquals("remplace sans toucher aux autres", mapOf(0x14 to 1, 0x17 to 5, 0x16 to 7), deuxActions(listOf(RegleL2(0x14, 1), RegleL2(0x17, 2)), c, 5, 7)!!.associate { it.palette to it.action })
-        assertNull(deuxActions(emptyList(), c, 5, 5)); assertNull(deuxActions(emptyList(), emptyMap(), 5, 7)); assertNull("plus de place", deuxActions((1..8).map { RegleL2(it, 9) }, c, 5, 7))
+    fun laCourbeEstAccepteeEtReconnue() {
+        for (p in 0..2) { val f = x.plate(p); assertNull(ScufProtocol.refus(f)); val c = ScufProtocol.parse(f)!!.second; assertTrue(x.estPlate(c)); assertEquals("la nôtre n'est pas une vraie courbe", -1, x.profilCourbeL2(c)) }
+        assertTrue("relue", x.estPlate(lue { 100 })); assertFalse(x.estPlate(lue { it * 10 })); assertNull(x.depuisLecture(1, lue { 100 }))
+    }
+    @Test
+    fun laVraieCourbeRevient() {
+        val f = x.depuisLecture(1, lue { it * 9 })!!; val c = ScufProtocol.parse(f)!!.second; assertEquals(1, x.profilCourbeL2(c)); assertEquals(27, c.size); assertEquals(90, c[26].toInt())
+        val n = x.lireNote(x.ecrireNote(1, f))!!; assertEquals(1, n.first); assertArrayEquals(f, n.second); for (s in listOf(null, "", "1", "3|00", "1|zz", "1|0")) assertNull(x.lireNote(s)); assertNull("courbe de R2", x.lireNote(x.ecrireNote(1, x.plate(1)))); assertNull(x.depuisLecture(0, null))
+    }
+    @Test
+    fun leVerdict() {
+        assertEquals(1, x.verdict(intArrayOf(0, 0, 0, 0), intArrayOf(2, 255, 0, 0))); assertEquals(2, x.verdict(intArrayOf(0, 0, 0, 0), intArrayOf(255, 255, 0, 0))); assertEquals(0, x.verdict(intArrayOf(3, 4, 0, 0), intArrayOf(3, 5, 0, 200)))
+        assertTrue(ToucheL2.avecTenus(listOf(RegleL2(0x15, 7)), 12, 0, ToucheL2.GAUCHE).any { it.palette == x.L2 && it.action == 12 })
     }
 }

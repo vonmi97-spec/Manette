@@ -482,6 +482,9 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     }
     private var enCours: ByteArray? = null
     private var enCoursSansRep = false
+    /** 7.4 : le reste de l'appli écrit une courbe de L2 (profil, trame). */
+    var surCourbeL2: ((Int, ByteArray) -> Unit)? = null
+    private fun signalerL2(f: ByteArray) { val p = AppuiStick.profilCourbeL2(ScufProtocol.parse(f)?.second); if (p >= 0 && AppuiStick.derniere[p] !== f) surCourbeL2?.invoke(p, f) }
     var surSuiviParti: (() -> Unit)? = null
     var surSuiviDebut: (() -> Unit)? = null
     var tramesSansReponse by MesuresLiaison::tramesSansReponse
@@ -493,6 +496,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         // Dernier garde-fou : aucune trame ne part si son code n'est pas dans les listes connues
         val raison = ScufProtocol.refus(frame)
         if (raison != null) { log("⛔ envoi refusé : $raison"); return }
+        signalerL2(frame)
         fileH.post {
             // 3.516 : une écriture plus ancienne du même bloc qui attend encore est retirée (sinon elle partirait après et écraserait la nouvelle)
             var remplacePrioritaire = false
@@ -520,6 +524,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     fun sendGroupe(trames: List<ByteArray>, suivi: Boolean = false, enTete: Boolean = false): Boolean {
         if (trames.size < 2 || !sansReponsePossible() || !tientDansPaquet(trames.map { it.size }, mtuActuel)) return false
         if (trames.any { ScufProtocol.refus(it) != null }) return false
+        for (f in trames) signalerL2(f)
         fileH.post {
             var devant = enTete
             for (f in trames) cleBloc(f)?.let { if (retirerBloc(it)) devant = true }
