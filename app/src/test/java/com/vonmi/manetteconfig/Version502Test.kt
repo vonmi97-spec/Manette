@@ -2846,7 +2846,7 @@ class AppuiStick740Test {
     @Test
     fun laVraieCourbeRevient() {
         val f = x.depuisLecture(1, lue { it * 9 })!!; val c = ScufProtocol.parse(f)!!.second; assertEquals(1, x.profilCourbeL2(c)); assertEquals(27, c.size); assertEquals(90, c[26].toInt())
-        val n = x.lireNote(x.ecrireNote(1, f))!!; assertEquals(1, n.first); assertArrayEquals(f, n.second); for (s in listOf(null, "", "1", "3|00", "1|zz", "1|0")) assertNull(x.lireNote(s)); assertNull("courbe de R2", x.lireNote(x.ecrireNote(1, x.plate(1)))); assertNull(x.depuisLecture(0, null))
+        val n = x.lireNote(x.ecrireNote(1, f))!!; assertEquals(1, n.first); assertTrue(f.contentEquals(n.second)); for (s in listOf(null, "", "1", "3|00", "1|zz", "1|0")) assertNull(x.lireNote(s)); assertNull("courbe de R2", x.lireNote(x.ecrireNote(1, x.plate(1)))); assertNull(x.depuisLecture(0, null))
     }
     @Test
     fun leVerdict() {
