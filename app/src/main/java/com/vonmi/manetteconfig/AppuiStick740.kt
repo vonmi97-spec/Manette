@@ -14,16 +14,17 @@ internal object AppuiStick {
     /** Dernière courbe de L2 envoyée par l'appli sur chaque profil. */
     val derniere = arrayOfNulls<ByteArray>(3); @Volatile var profil = -1; @Volatile var essai = false; var envoyeA = 0L
     val brut = IntArray(4)
-    val actif get() = profil >= 0
+    val actif: Boolean get() = profil >= 0
     fun plate(p: Int) = ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(0x66, p, 0, 11, *(0..10).flatMap { listOf(it * 10, 100) }.toIntArray()))
     /** Courbe lue (code, 0, 0, 11, points) → trame qui la réécrit ; null si ce n'est pas une courbe entière (fonction pure, testée). */
-    fun depuisLecture(p: Int, lu: ByteArray?): ByteArray? { if (lu == null || lu.size < 26 || lu[3].toInt() != 11) return null; val v = IntArray(22) { lu[4 + it].toInt() and 0xFF }; val f = ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(0x66, p, 0, 11, *v)); return f.takeIf { ScufProtocol.refus(it) == null && !estPlate(ScufProtocol.parse(it)?.second) } }
+    fun depuisLecture(p: Int, lu: ByteArray?): ByteArray? { if (lu == null || lu.size < 26 || lu[3].toInt() != 11) return null; val v = IntArray(22) { lu[4 + it].toInt() and 0xFF }
+        val f = ScufProtocol.frame(ScufProtocol.HDR_CMD, ScufProtocol.cmd(0x66, p, 0, 11, *v)); return f.takeIf { ScufProtocol.refus(it) == null && !estPlate(ScufProtocol.parse(it)?.second) } }
     /** Charge d'une courbe toute à 100 % : la nôtre (fonction pure, testée). */
     fun estPlate(c: ByteArray?): Boolean { if (c == null || c.size < 5) return false; val n = if (c[0].toInt() and 0xFF == 0x65) 3 else 4; if (c.size < n + 23 || c[n].toInt() != 11) return false; return (0..10).all { c[n + 2 + 2 * it].toInt() == 100 } }
     /** Courbe de L2 écrite par le reste de l'appli : profil, sinon -1 (fonction pure, testée). */
     fun profilCourbeL2(c: ByteArray?): Int = if (c == null || c.size < 27 || c[0].toInt() and 0xFF != 0x66 || c[3].toInt() != 0 || estPlate(c)) -1 else c[2].toInt().takeIf { it in 0..2 } ?: -1
     /** La sortie de L2 monte-t-elle sans appui ? [avant], [apres] : les 4 valeurs reçues (fonction pure, testée). 1 : oui, 2 : oui mais la position aussi, 0 : non. */
-    fun verdict(avant: IntArray, apres: IntArray): Int { fun monte(i: Int) = apres[i] - avant[i] >= 60; return if (monte(0)) 2 else if (monte(1)) 1 else 0 }
+    fun verdict(avant: IntArray, apres: IntArray): Int { val monte = { i: Int -> apres[i] - avant[i] >= 60 }; return if (monte(0)) 2 else if (monte(1)) 1 else 0 }
     fun ecrireNote(p: Int, f: ByteArray) = "$p|" + ScufProtocol.hex(f).replace(" ", "")
     fun lireNote(s: String?): Pair<Int, ByteArray>? { val q = s?.split("|") ?: return null; val p = q[0].toIntOrNull()?.takeIf { it in 0..2 } ?: return null; val h = q.getOrNull(1) ?: return null; if (h.length % 2 != 0 || h.isEmpty()) return null
         val f = ByteArray(h.length / 2) { (h.substring(it * 2, it * 2 + 2).toIntOrNull(16) ?: return null).toByte() }; return (p to f).takeIf { profilCourbeL2(ScufProtocol.parse(f)?.second) == p } }
