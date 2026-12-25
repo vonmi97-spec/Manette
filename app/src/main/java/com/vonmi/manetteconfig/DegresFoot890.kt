@@ -79,7 +79,7 @@ internal object DegresFoot {
     fun degres(p: Prereglage): String = if (p.demis.isEmpty()) p.aide else p.demis.values.joinToString(" · ") { CourseSticks.texteDegres(it) }
     /** Jeu à préréglages de cette règle, ou null. */
     fun jeuDe(regle: String?): String? = regle?.takeIf { ":" in it }?.substringBefore(":")?.takeIf { it in JEUX }
-    fun appliquer(courbe: List<Pair<Int, Int>>, p: Prereglage): List<Pair<Int, Int>> = AnglesSticks.deplacer(courbe, p.demis.mapValues { CourseSticks.pourcent(it.value) })
+    fun appliquer(p: Prereglage): List<Pair<Int, Int>> = AnglesSticks.parAngles(p.demis.mapValues { CourseSticks.pourcent(it.value) })
 }
 
 internal fun MainActivity.degresJeu(jeu: String, side: Int): DegresFoot.Prereglage? = DegresFoot.trouver(getSharedPreferences("etat", Context.MODE_PRIVATE).getString(DegresFoot.cle(jeu, side), DegresFoot.tous(jeu, side)[0].id), jeu, side)

@@ -102,6 +102,6 @@ internal fun MainActivity.reporterR2(st: Int): Boolean {
 
 internal fun MainActivity.nomsPostes(): List<String> = if (jeuAnticipation().startsWith("fc24")) POSTES_FC24 else POSTES
 
-internal fun MainActivity.texteGachettes572(): String = "Rebonds de gâchette évités : $rebondsEvites · lâcher net posé : ${LacherNet.poses} fois · R2 en course ${if (echellesGachettes[1].courte) "courte" else "longue"}\nGâchettes (position envoyée par la manette) : " +
+internal fun MainActivity.texteGachettes572(): String = "Rebonds de gâchette évités : $rebondsEvites · lâcher net posé : ${LacherNet.poses} fois\nGâchettes (position envoyée par la manette) : " +
     (0..1).joinToString(" ; ") { "${if (it == 0) "L2" else "R2"} au plus ${echellesGachettes[it].maximum}, ${echellesGachettes[it].appuis} appuis" } +
     " · stick droit tenu, par poste : " + POSTES.indices.joinToString(", ") { "${nomsPostes()[it]} ${Finition.tirs[it]}" }

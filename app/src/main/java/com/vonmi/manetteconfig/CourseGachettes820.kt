@@ -37,16 +37,20 @@ internal object CourseGachettes {
  */
 internal class DetecteurCourse(var longue: Boolean) {
     private var pic = 0; private var debut = 0L; private var courts = 0
+    /** Vrai dès que l'interrupteur a vraiment été vu, sur long ou sur court. */
+    var vue = false; private set
     /** Vrai si la course vient de changer. */
     fun noter(b: Int, t: Long): Boolean {
         if (b > GACHETTE_LACHEE_MAX) {
             if (pic == 0) debut = t
             if (b > pic) pic = b
+            if (b > 150) vue = true
             if (!longue && b > 150) { longue = true; courts = 0; return true }
             return false
         }
         if (pic >= COURSE_COURTE_MAX) courts = 0 else if (pic >= GACHETTE_APPUI_MIN && t - debut >= 250L) courts++
         pic = 0
+        if (courts >= 2) vue = true
         if (longue && courts >= 2) { longue = false; courts = 0; return true }
         return false
     }
@@ -58,7 +62,8 @@ internal fun MainActivity.gachetteEstLongue(side: Int): Boolean = detecteursCour
 /** À chaque position reçue : la courbe suit l'interrupteur au dos, une fois les gâchettes lâchées. */
 internal fun MainActivity.suiviCourseGachette(side: Int, b: Int) {
     val d = detecteursCourse()[side]
-    if (!d.noter(b, System.currentTimeMillis())) return
+    val change = d.noter(b, System.currentTimeMillis())
+    if (!change) { if (d.vue && !interrupteurVu(side)) getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("courseLongueVue_$side", d.longue).apply(); return }
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("courseLongueVue_$side", d.longue).apply()
     noterJournal(if (side == 0) "L2" else "R2", "interrupteur au dos", if (d.longue) "course longue" else "course courte : rien n'est étiré", false)
     main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 400L)
@@ -76,3 +81,7 @@ internal fun MainActivity.ecrireCourseGachettes() {
 
 /** Choix du joueur pour cette gâchette ; à défaut, celui de la 8.2, commun aux deux. */
 internal fun MainActivity.courseGachettes(side: Int): Int = getSharedPreferences("etat", Context.MODE_PRIVATE).let { p -> p.getInt("${CourseGachettes.CLE}_$side", p.getInt(CourseGachettes.CLE, CourseGachettes.DEFAUT)) }
+
+/** 9.6 : l'interrupteur au dos a déjà été reconnu au moins une fois. */
+internal fun MainActivity.interrupteurVu(side: Int): Boolean = getSharedPreferences("etat", Context.MODE_PRIVATE).contains("courseLongueVue_$side")
+internal fun MainActivity.texteInterrupteur(side: Int): String = if (!interrupteurVu(side)) "pas encore vue" else if (gachetteEstLongue(side)) "longue" else "courte"

@@ -28,6 +28,18 @@ internal object AnglesSticks {
         val i = p.indexOfFirst { it.first >= x }.coerceAtLeast(1); val (a, b) = p[i - 1] to p[i]
         return if (b.first <= a.first) b.second else a.second + (b.second - a.second) * (x - a.first) / (b.first - a.first)
     }
+    private fun ecarter(l: MutableList<Pair<Int, Int>>) { var haut = 100; for (i in l.indices.reversed()) { val x = minOf(l[i].second, haut - ECART).coerceAtLeast(ECART * (i + 1)); l[i] = l[i].first to x; haut = x } }
+    /**
+     * 9.6 : courbe entièrement donnée par ses angles (préréglages et symbioses), la même quelle que soit la technique. Avant, chaque technique gardait de petites différences
+     * entre deux angles : la manette recevait une nouvelle courbe presque pareille à chaque geste (fonction pure, testée).
+     */
+    fun parAngles(voulus: Map<Int, Int>): List<Pair<Int, Int>> {
+        val l = voulus.toSortedMap().entries.map { it.key to it.value }.toMutableList(); ecarter(l)
+        val ancres = listOf(0 to 0) + l.map { (y, x) -> x to y } + (100 to 100)
+        val xs = sortedSetOf<Int>(); xs.addAll(ancres.map { it.first })
+        while (xs.size < 11) { val (a, b) = xs.zipWithNext().maxByOrNull { (a, b) -> b - a } ?: break; xs.add((a + b) / 2) }
+        return xs.map { x -> x to CurvePoints.atLisse(ancres, x) }
+    }
     /**
      * Déplace la courbe pour qu'elle donne chaque sortie à l'inclinaison voulue (sortie → % de course) ; le maximum reste où il est, sauf s'il gêne le dernier angle.
      * Deux angles choisis dans le désordre sont écartés d'au moins [ECART] % (fonction pure, testée).
@@ -40,8 +52,7 @@ internal object AnglesSticks {
             val m = Math.round(position(p, 98))
             if (m < 100) l.add(98 to maxOf(m, minOf(96, l.last().second + ECART)))
         }
-        var haut = 100
-        for (i in l.indices.reversed()) { val x = minOf(l[i].second, haut - ECART).coerceAtLeast(ECART * (i + 1)); l[i] = l[i].first to x; haut = x }
+        ecarter(l)
         val ancres = listOf(0f to 0f) + l.map { (y, x) -> x.toFloat() to position(p, y) } + (100f to 100f)
         val xs = sortedSetOf(0, 100); xs.addAll(l.map { it.second })
         while (xs.size < 11) { val (a, b) = xs.zipWithNext().maxByOrNull { (a, b) -> b - a } ?: return p; if (b - a < 2) return p; xs.add((a + b) / 2) }
@@ -70,7 +81,7 @@ internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, In
     // 8.9 : dans FC 24, le préréglage du stick passe avant ses angles
     val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_$side", null)
     val jeu = DegresFoot.jeuDe(regle)
-    if (jeu != null && regle != null && degresJeu(jeu, side) != null) return degresPourRegle(jeu, side, regle)?.let { DegresFoot.appliquer(p, it) } ?: p
+    if (jeu != null && regle != null && degresJeu(jeu, side) != null) return degresPourRegle(jeu, side, regle)?.let { DegresFoot.appliquer(it) } ?: p
     val voulus = AnglesSticks.COURBE.mapNotNull { a -> angleStick(a, side).takeIf { it > 0 }?.let { a.sortie to CourseSticks.pourcent(it) } }.toMap()
     return AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseStick(side)), voulus)
 }

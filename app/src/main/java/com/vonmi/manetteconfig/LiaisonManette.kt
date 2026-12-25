@@ -166,7 +166,10 @@ internal fun MainActivity.sendCurve(read: Int, side: Int, pts: List<Pair<Int, In
     if (!ecritureEclair && !sr) scuf.send(ScufProtocol.read(read, scufProfile, side))
 }
 
-internal fun MainActivity.sendBlock(read: Int, side: Int, data: ByteArray) {
+internal fun MainActivity.sendBlock(read: Int, side: Int, bloc: ByteArray) {
+    // 9.6 : la zone de départ voulue (symbiose ou joueur) n'est jamais remplacée par une ancienne valeur gardée en réserve
+    val zone = if ((read == 0x11 || read == 0x15) && bloc.size >= 4) zoneVoulue(if (read == 0x11) side else side + 2, jeuADegres()) else null
+    val data = if (zone == null) bloc else bloc.copyOf().also { it[0] = (zone shr 8).toByte(); it[1] = (zone and 0xFF).toByte() }
     val cle = cfgKey(read, scufProfile, side)
     if (UneEcriture.capture == null) verifyExpect[cle] = data.copyOf()
     // La mémoire des zones suit ce qui est envoyé (préréglages compris), sinon la remise automatique l'annulerait
@@ -407,7 +410,7 @@ internal fun MainActivity.writeAdv(readCode: Int, side: Int, reconstruire: Boole
     val data = p.copyOfRange(3, p.size)
     mutate(data)
     UneEcriture.capture?.let { m -> m["$readCode:$side"] = data.copyOf(); cfg[key] = p.copyOfRange(0, 3) + data; return }   // 3.599
-    envoiMs[key] = System.currentTimeMillis()
+    envoiMs[key] = System.currentTimeMillis(); dernierEnvoi[key] = data.copyOf()   // 9.6 : sinon le bloc suivant était comparé à une ancienne écriture
     val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
     scuf.send(ScufProtocol.read(readCode + 1, *args))
     scuf.send(ScufProtocol.read(readCode, scufProfile, side))

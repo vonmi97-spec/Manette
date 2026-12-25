@@ -107,7 +107,7 @@ internal fun MainActivity.degresGachette(accord: Symbiose.Accord, side: Int, reg
 
 private fun MainActivity.toutEstAucun(j: String) = degresJeu(j, 0) == null && degresJeu(j, 1) == null && accordG(j, 0) == null && accordG(j, 1) == null && (0..3).all { accordD(j, it) == null }
 internal fun MainActivity.titreSymbiose(): String = "Symbiose : " + (symbiose()?.nom?.lowercase() ?: if (jeuADegres()?.let { toutEstAucun(it) } == true) "aucune" else "sur mesure")
-internal fun MainActivity.detailSymbiose(): String = symbiose()?.let { "Tous les angles, course ${if (gachetteEstLongue(0) == gachetteEstLongue(1)) (if (gachetteEstLongue(0)) "longue" else "courte") else if (gachetteEstLongue(0)) "longue pour L2, courte pour R2" else "courte pour L2, longue pour R2"} : ${it.aide}" } ?: "Touche pour régler les sticks, L2 et R2 ensemble"
+internal fun MainActivity.detailSymbiose(): String = symbiose()?.let { "${it.aide}. L2 : ${texteInterrupteur(0)}, R2 : ${texteInterrupteur(1)}" + if (interrupteurVu(0) && interrupteurVu(1)) "" else ". Appuie une fois à fond sur L2 et R2" } ?: "Touche pour régler les sticks, L2 et R2 ensemble"
 
 internal fun MainActivity.choisirSymbiose() {
     val j = jeuADegres() ?: return; val l = Symbiose.de(j); val actuelle = symbiose()

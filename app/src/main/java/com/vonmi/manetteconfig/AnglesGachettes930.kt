@@ -60,7 +60,7 @@ internal fun MainActivity.anglesDeGachette(pr: Int, side: Int, p: List<Pair<Int,
     }
     // 9.4 : la symbiose passe avant les angles de la gâchette
     val debut = g.pourcent(bordG(g.DEPART, jeu, side))
-    if (accord != null && regle != null) return g.retarder(AnglesSticks.deplacer(p, Symbiose.enPourcent(degresGachette(accord, side, regle))), debut)
+    if (accord != null && regle != null) return g.retarder(AnglesSticks.parAngles(Symbiose.enPourcent(degresGachette(accord, side, regle))), debut)
     val voulus = g.COURBE.mapNotNull { a -> angleGachette(a, side).takeIf { it > 0 }?.let { a.sortie to g.pourcent(it) } }.toMap()
     return g.retarder(AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseGachettes(side)), voulus), debut)
 }
@@ -69,7 +69,7 @@ private fun nomGachette930(side: Int) = if (side == 0) "L2" else "R2"
 
 internal fun MainActivity.resumeAnglesG(side: Int): String {
     val l = AnglesGachettes.tous(side).filter { angleEffectifG(it, side) > 0 }.map { "${it.nom.lowercase()} ${CourseSticks.texteDegres(angleEffectifG(it, side))}" }
-    return if (!gachetteEstLongue(side) && accordG(jeuADegres(), side) != null) "Course courte : réglage court de la symbiose" else if (l.isEmpty()) "Tout est normal" else if (!gachetteEstLongue(side)) "En attente : interrupteur au dos sur course courte, ou pas encore vu" else l.joinToString(" · ")
+    return if (!gachetteEstLongue(side) && accordG(jeuADegres(), side) != null) (if (interrupteurVu(side)) "Course courte : réglage court de la symbiose" else "Appuie une fois à fond : l'appli doit voir si la course est longue ou courte") else if (l.isEmpty()) "Tout est normal" else if (!gachetteEstLongue(side)) "En attente : interrupteur au dos sur course courte, ou pas encore vu" else l.joinToString(" · ")
 }
 
 internal fun MainActivity.choisirAnglesG(side: Int) {

@@ -3017,7 +3017,7 @@ class AnglesSticks880Test {
 class DegresFoot890Test {
     @Test
     fun chaquePrereglageTombeJuste() {
-        for (c in COURBES) for (d in DegresFoot.JEUX.flatMap { j -> DegresFoot.tous(j, 0) + DegresFoot.tous(j, 1) }.filter { it.demis.isNotEmpty() }) { val r = DegresFoot.appliquer(CurvePoints.compose(pointsPlaces(listOf(c), 0), CurvePoints.sensitivity(120)), d)
+        for (c in COURBES) for (d in DegresFoot.JEUX.flatMap { j -> DegresFoot.tous(j, 0) + DegresFoot.tous(j, 1) }.filter { it.demis.isNotEmpty() }) { val r = DegresFoot.appliquer(d)
             assertTrue("$c ${d.id}", r.size == 11 && r.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second })
             for ((y, demi) in d.demis) assertEquals("$c ${d.id} $y", CourseSticks.pourcent(demi).toFloat(), AnglesSticks.position(r, y), 1.01f) }
     }
@@ -3115,5 +3115,21 @@ class SymbioseCourte950Test {
     fun departsEtRetoursPossibles() {
         for ((j, l) in x.JEUX) for (a in l) for (i in 0..3) { val d = x.depart(j, a, i); val r = x.retour(a, i)
             assertTrue("$j ${a.id} $i", d == 0 || d in (if (i < 2) AnglesSticks.DEPART.demis else AnglesGachettes.DEPART.demis)); assertTrue("$j ${a.id} $i", r == 0 || r in (if (i < 2) AnglesSticks.RETOUR.demis else AnglesGachettes.RETOUR.demis)) }
+    }
+}
+
+class MoinsDEcritures960Test {
+    @Test
+    fun uneCourbeParPrereglage() {
+        val x = DegresFoot; val auto = x.tous("nba2k26", 1).filter { it.demis.isNotEmpty() }
+        assertEquals("quatre courbes pour tous les gestes de 2K26", 4, auto.map { x.appliquer(it) }.toSet().size)
+        val maps = Symbiose.JEUX.values.flatten().flatMap { listOf(it.l2, it.r2) }.toSet().flatMap { m -> listOf("precis", "equilibre", "reactif").map { Symbiose.enPourcent(Symbiose.nuance(m, it)) } } +
+            x.JEUX.flatMap { j -> (0..1).flatMap { x.tous(j, it) } }.filter { it.demis.isNotEmpty() }.map { p -> p.demis.mapValues { CourseSticks.pourcent(it.value) } }
+        for (m in maps) { val c = AnglesSticks.parAngles(m); assertEquals("$m $c", c, CurvePoints.clean(c)); for ((y, v) in m) assertEquals("$m $c", v.toFloat(), AnglesSticks.position(c, y), 1.01f) }
+    }
+    @Test
+    fun lInterrupteurVu() {
+        val d = DetecteurCourse(false); assertTrue(!d.vue); d.noter(9, 0); d.noter(0, 400); assertTrue(!d.vue); d.noter(9, 1000); d.noter(0, 1400); assertTrue("courte, vue", d.vue && !d.longue)
+        val l = DetecteurCourse(false); l.noter(240, 0); assertTrue(l.vue && l.longue)
     }
 }
