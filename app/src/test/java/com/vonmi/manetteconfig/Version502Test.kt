@@ -3354,6 +3354,7 @@ class PrereglagesHauteur1100Test {
     fun leRetourSuitLeMaximum() {
         assertEquals(32, x.adapterRetour(32, 16, 16, x.GESTE)); assertEquals(32, x.adapterRetour(32, 16, 22, x.DEGRES)); assertEquals(0, x.adapterRetour(0, 16, 22, x.GESTE)); assertEquals("jamais plus loin", 32, x.adapterRetour(32, 22, 16, x.GESTE))
         for (r in listOf(30, 32, 35)) for (h in listOf(19, 20, 22)) for (m in 1..2) assertTrue(x.adapterRetour(r, 16, h, m) < x.adapter(d(14, 27, 37, 42), 16, h, m).getValue(98))
+        for (h in x.CHOIX) for (c in x.CAPUCHONS.drop(1)) for (m in 1..2) assertTrue("11.2 : chaque capuchon change les degrés ($h, $c, $m)", x.adapter(d(14, 27, 37, 42), x.total(h, 0), x.total(h, c), m).getValue(98) < 42)
         assertEquals("16 mm + capuchon 7,9 mm", x.nom(16, 79)); assertEquals("22 mm", x.nom(22, 0)); assertEquals(239, x.total(16, 79)); assertEquals("23,9 mm", x.mm(239)); assertEquals("pas choisie", 0, x.total(0, 79))
     }
 }

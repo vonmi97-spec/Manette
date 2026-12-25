@@ -6,6 +6,7 @@ import android.content.Context
  * 10.9 : les degrés des sticks aussi en millimètres : le chemin du haut du stick, d'après sa hauteur (16, 19, 20 ou 22 mm, données par le joueur). Affichage seulement : rien n'est écrit dans la manette.
  * 11.0 : un préréglage par hauteur, au choix du joueur. Les degrés de tous ses préréglages partent de sa hauteur d'habitude et s'adaptent à celle qu'il monte : degrés gardés, même chemin du pouce, ou entre les deux.
  * 11.1 : un capuchon posé sur le stick (4,7, 7,9 ou 10,4 mm, donnés par le joueur) s'ajoute à sa hauteur. Toutes les hauteurs totales sont en dixièmes de millimètre.
+ * 11.2 : le point de départ des degrés est le stick seul, jamais avec un capuchon. Avant, un capuchon choisi la première fois devenait « la hauteur d'habitude » : même hauteur des deux côtés du calcul, et les degrés ne bougeaient pas.
  * Approximatif : le stick pivote un peu sous la coque, donc le vrai chemin est un peu plus long.
  */
 internal object HauteurSticks {
@@ -41,7 +42,7 @@ internal object HauteurSticks {
     fun retour(side: Int, demi: Int) = adapterRetour(demi, habitude[side], de(side), mode[side])
     fun regler(p: DegresFoot.Prereglage, jeu: String, side: Int): DegresFoot.Prereglage { val avant = (if (side == 0 && p.id == "pouce" && MonPouce.sticks[jeu] != null) pouce[jeu] else null) ?: habitude[side]
         val d = adapter(p.demis, avant, de(side), mode[side]); return if (d === p.demis || d == p.demis) p else DegresFoot.Prereglage(p.id, p.nom, p.aide, d) }
-    fun nomMode(h: Int, avant: Int, mode: Int): String = if (h == avant) "ta hauteur d'habitude" else when (mode) { DEGRES -> if (h > avant) "plus précis (mêmes degrés)" else "plus rapide (mêmes degrés)"; MILIEU -> "entre les deux"; else -> "même geste du pouce" }
+    fun nomMode(h: Int, avant: Int, mode: Int): String = if (h == avant) "degrés d'origine" else when (mode) { DEGRES -> "mêmes degrés, rien ne change"; MILIEU -> "entre les deux"; else -> "même geste du pouce" }
     /** Chemin du haut du stick pour cet angle (fonction pure, testée). */
     fun chemin(hauteur: Int, degres: Float): Double = hauteur / 10.0 * Math.sin(Math.toRadians(degres.toDouble()))
     fun texte(hauteur: Int, degres: Float): String = java.lang.String.format(java.util.Locale.FRANCE, "%.1f", chemin(hauteur, degres)).removeSuffix(",0") + " mm"
@@ -49,7 +50,14 @@ internal object HauteurSticks {
     fun apres(side: Int, demi: Int): String = if (de(side) == 0 || demi <= 0) "" else ", ${texte(de(side), demi / 2f)}"
 }
 private fun MainActivity.haP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireHauteurs() { val p = haP(); val x = HauteurSticks
+/** 11.2 : une seule fois, un capuchon déjà choisi se met à compter, « entre les deux ». */
+private fun MainActivity.corrigerCapuchons() { val p = haP(); if (p.contains("hauteur1120")) return; val e = p.edit().putBoolean("hauteur1120", true)
+    for (s in 0..1) { e.remove("capuchonHabitude_$s"); val h = p.getInt("hauteurStick_$s", 0); if (h > 0 && !p.contains("hauteurHabitude_$s")) e.putInt("hauteurHabitude_$s", h); if (p.getInt("capuchon_$s", 0) > 0 && p.getInt("hauteurMode_$s", 0) == HauteurSticks.DEGRES) e.putInt("hauteurMode_$s", HauteurSticks.MILIEU) }; e.apply() }
+/** Ce que la hauteur change en ce moment aux degrés de ce stick, en clair ; vide si rien. */
+internal fun MainActivity.texteAdapte(side: Int): String { val x = HauteurSticks; if (x.de(side) == 0 || x.de(side) == x.habitude[side] || x.mode[side] == x.DEGRES) return ""
+    val brut = jeuADegres()?.let { degresBrut(it, side) } ?: return ""
+    return "\nAdapté à ${x.mm(x.de(side))}" + (if (brut.demis.isEmpty()) "" else " (sans la hauteur : ${DegresFoot.degres(brut)})") }
+internal fun MainActivity.lireHauteurs() { corrigerCapuchons(); val p = haP(); val x = HauteurSticks
     fun h(cle: String): Int { val v = p.getInt(cle, 0); return if (v in x.CHOIX) v else 0 }
     fun c(cle: String): Int { val v = p.getInt(cle, 0); return if (v in x.CAPUCHONS) v else 0 }
     for (s in 0..1) { x.stick[s] = h("hauteurStick_$s"); x.capuchon[s] = c("capuchon_$s"); val hab = h("hauteurHabitude_$s")
@@ -61,10 +69,11 @@ private fun nomCote(side: Int) = if (side == 0) "gauche" else "droit"
 private fun detailCote(side: Int) = HauteurSticks.let { x -> "${nomCote(side)} ${x.nom(x.stick[side], x.capuchon[side])}" + (if (x.de(side) == x.habitude[side]) "" else ", " + x.nomMode(x.de(side), x.habitude[side], x.mode[side])) }
 internal fun detailHauteurs(): String = HauteurSticks.let { if (it.gauche == 0 || it.droit == 0) "Choisis-les, avec ou sans capuchon : un préréglage pour chaque hauteur" else "${detailCote(0)} · ${detailCote(1)}" }
 
-/** La première fois, les hauteurs d'aujourd'hui ; ensuite, le stick, son capuchon, puis la façon. */
+/** Le stick, son capuchon, puis la façon. */
 internal fun MainActivity.choisirHauteurs() { val x = HauteurSticks
-    if (x.gauche == 0) { choisirHabitude(0); return }; if (x.droit == 0) { choisirHabitude(1); return }
-    dialogue().setTitle("Hauteur des sticks").setItems(arrayOf("Stick ${detailCote(0)}", "Stick ${detailCote(1)}", "Corriger ma hauteur d'habitude\n(gauche ${x.nom(x.stickH[0], x.capuchonH[0])}, droit ${x.nom(x.stickH[1], x.capuchonH[1])})")) { _, i -> if (i < 2) demanderHauteur("Stick ${nomCote(i)} : lequel montes-tu ?", x.stick[i], x.capuchon[i]) { h, c -> choisirFacon(i, h, c) } else choisirHabitude(0, true) }.setNegativeButton("Fermer", null).show() }
+    fun cote(i: Int) = "Stick " + (if (x.de(i) == 0) "${nomCote(i)} : à choisir" else detailCote(i))
+    fun monter(i: Int) = demanderHauteur("Stick ${nomCote(i)} : lequel est monté ?", x.stick[i], x.capuchon[i]) { h, c -> if (x.stickH[i] == 0) { haP().edit().putInt("hauteurHabitude_$i", h).apply(); x.stickH[i] = h; x.habitude[i] = x.total(h, 0) }; choisirFacon(i, h, c) }
+    dialogue().setTitle("Hauteur des sticks").setItems(arrayOf(cote(0), cote(1)) + (if (x.stickH[0] == 0 || x.stickH[1] == 0) emptyArray() else arrayOf("Point de départ des degrés\n(gauche ${x.stickH[0]} mm, droit ${x.stickH[1]} mm, sans capuchon)"))) { _, i -> if (i < 2) monter(i) else choisirDepart(0) }.setNegativeButton("Fermer", null).show() }
 
 /** Le stick, puis le capuchon posé dessus. */
 private fun MainActivity.demanderHauteur(titre: String, stick: Int, capuchon: Int, fin: (Int, Int) -> Unit) { val x = HauteurSticks
@@ -76,19 +85,19 @@ private fun MainActivity.hauteurChangee(side: Int, avant: Int) { lireHauteurs()
     if (side == 0 && HauteurSticks.gauche != avant) oublierMesuresPouce()   // les mesures de « Mon pouce » venaient de l'autre hauteur
     main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L); rebuildKeepScroll() }
 
-/** Hauteur avec laquelle il joue depuis toujours : les degrés actuels lui correspondent. */
-private fun MainActivity.choisirHabitude(side: Int, corriger: Boolean = false) { val x = HauteurSticks
-    demanderHauteur("Stick ${nomCote(side)} : lequel as-tu d'habitude ?", x.stickH[side], x.capuchonH[side]) { h, c ->
-        val la = x.de(side); val e = haP().edit().putInt("hauteurHabitude_$side", h).putInt("capuchonHabitude_$side", c)
-        if (la == 0 || la == x.habitude[side]) e.putInt("hauteurStick_$side", h).putInt("capuchon_$side", c).putInt("hauteurMode_$side", x.DEGRES); e.apply()
-        hauteurChangee(side, if (la == 0 || corriger) x.total(h, c) else la); if (side == 0 && (corriger || x.droit == 0)) choisirHabitude(1, corriger) } }
+/** Le stick, sans capuchon, pour lequel les degrés d'origine sont faits. */
+private fun MainActivity.choisirDepart(side: Int) { val x = HauteurSticks
+    dialogue().setTitle("Stick ${nomCote(side)} : les degrés d'origine sont faits pour…").setSingleChoiceItems(x.CHOIX.map { "$it mm" }.toTypedArray(), x.CHOIX.indexOf(x.stickH[side])) { d, i -> d.dismiss()
+        haP().edit().putInt("hauteurHabitude_$side", x.CHOIX[i]).apply(); hauteurChangee(side, x.de(side)); if (side == 0) choisirDepart(1) }.setNegativeButton("Fermer", null).show() }
 
 /** Les trois façons d'adapter les degrés à cette hauteur ; aucune question si c'est celle d'habitude. */
-private fun MainActivity.choisirFacon(side: Int, h: Int, c: Int) { val x = HauteurSticks; val avant = x.habitude[side]; val neuf = x.total(h, c); val la = x.de(side); val jeu = jeuADegres()
+private fun MainActivity.choisirFacon(side: Int, h: Int, c: Int) { val x = HauteurSticks; val avant = x.habitude[side]; val neuf = x.total(h, c); val la = x.de(side); val jeu = jeuADegres(); val ordre = listOf(x.MILIEU, x.GESTE, x.DEGRES)
+    fun ici() = jeu?.let { degresJeu(it, side) }?.takeIf { it.demis.isNotEmpty() }?.let { DegresFoot.degres(it) }
+    val degresAvant = ici()
     fun poser(m: Int) { if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
-        haP().edit().putInt("hauteurHabitude_$side", x.stickH[side]).putInt("capuchonHabitude_$side", x.capuchonH[side]).putInt("hauteurStick_$side", h).putInt("capuchon_$side", c).putInt("hauteurMode_$side", m).apply()
-        hauteurChangee(side, la); val t = "${x.nom(h, c)}, ${x.nomMode(neuf, avant, m)}"; noterJournal("Stick ${nomCote(side)}", "préréglage de hauteur", "$t (habitude : ${x.nom(x.stickH[side], x.capuchonH[side])})", false); toast("Stick ${nomCote(side)} : $t") }
+        haP().edit().putInt("hauteurHabitude_$side", x.stickH[side]).putInt("hauteurStick_$side", h).putInt("capuchon_$side", c).putInt("hauteurMode_$side", m).apply()
+        hauteurChangee(side, la); val t = "${x.nom(h, c)}, ${x.nomMode(neuf, avant, m)}"; noterJournal("Stick ${nomCote(side)}", "préréglage de hauteur", "$t (habitude : ${x.nom(x.stickH[side], x.capuchonH[side])})", false); val apres = ici(); toast("Stick ${nomCote(side)} : " + (if (apres == null || degresAvant == null) t else if (apres == degresAvant) "degrés inchangés, $apres" else "$degresAvant  →  $apres")) }
     if (neuf == avant) { poser(x.DEGRES); return }
     val ex = jeu?.let { j -> degresBrut(j, side)?.takeIf { it.demis.isNotEmpty() } ?: DegresFoot.tous(j, side).firstOrNull { it.demis.isNotEmpty() } }
-    dialogue().setTitle("${x.mm(neuf)} au lieu de ${x.mm(avant)}" + (ex?.let { " · ${it.nom}" } ?: "")).setSingleChoiceItems((0..2).map { m -> x.nomMode(neuf, avant, m).replaceFirstChar { it.uppercase() } + (ex?.let { p -> "\n" + x.adapter(p.demis, avant, neuf, m).values.joinToString(" · ") { CourseSticks.texteDegres(it) } } ?: "") }.toTypedArray(), if (neuf == la) x.mode[side] else -1) { d, i -> d.dismiss(); poser(i) }
+    dialogue().setTitle("${x.mm(neuf)} au lieu de ${x.mm(avant)}" + (ex?.let { " · ${it.nom}" } ?: "")).setSingleChoiceItems(ordre.map { m -> x.nomMode(neuf, avant, m).replaceFirstChar { it.uppercase() } + (ex?.let { p -> "\n" + x.adapter(p.demis, avant, neuf, m).values.joinToString(" · ") { CourseSticks.texteDegres(it) } } ?: "") }.toTypedArray(), if (neuf == la) ordre.indexOf(x.mode[side]) else -1) { d, i -> d.dismiss(); poser(ordre[i]) }
         .setNegativeButton("Fermer", null).show() }
