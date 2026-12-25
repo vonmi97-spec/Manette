@@ -31,14 +31,15 @@ internal fun MainActivity.courseSticksConnexion() {
     oublierTramesPretes(); p.edit().putBoolean("courseSticks850", true).apply()
 }
 
-internal fun MainActivity.resumeCourses(): String = "L2 ${pourcent(courseGachettes(0))} · R2 ${pourcent(courseGachettes(1))} · stick gauche ${pourcent(courseStick(0))} · stick droit ${pourcent(courseStick(1))}"
-private fun pourcent(v: Int): String = if (v == 0) "normale" else "$v %"
-
-/** Une seule ligne dans Jouer : L2, R2, stick gauche ou stick droit, puis sa course. */
-internal fun MainActivity.choisirCourse() {
-    val noms = arrayOf("L2 : ${pourcent(courseGachettes(0))}", "R2 : ${pourcent(courseGachettes(1))}", "Stick gauche : ${pourcent(courseStick(0))}", "Stick droit : ${pourcent(courseStick(1))}")
-    dialogue().setTitle("Où le maximum arrive").setItems(noms) { _, i -> if (i < 2) choisirCourseGachettes(i) else choisirCourseStick(i - 2) }.setNegativeButton("Fermer", null).show()
+/** 8.6 : une ligne par élément, dans Jouer (0 L2, 1 R2, 2 stick gauche, 3 stick droit) : nom, course choisie, et ce qui l'empêche d'agir. */
+internal val NOMS_COURSES = listOf("L2", "R2", "Stick gauche", "Stick droit")
+internal fun titreCourse(i: Int, v: Int): String = "${NOMS_COURSES[i]} : " + if (v == 0) "course normale" else "maximum à $v %"
+internal fun MainActivity.courseDe(i: Int): Int = if (i < 2) courseGachettes(i) else courseStick(i - 2)
+internal fun MainActivity.detailCourse(i: Int): String = when {
+    i < 2 && courseDe(i) > 0 && !gachetteEstLongue(i) -> "En attente : interrupteur au dos sur course courte, ou pas encore vu"
+    else -> "Touche pour régler ${if (i < 2) "cette gâchette" else "ce stick"} seulement"
 }
+internal fun MainActivity.choisirCourse(i: Int) { if (i < 2) choisirCourseGachettes(i) else choisirCourseStick(i - 2) }
 
 private fun MainActivity.choisirCourseStick(side: Int) {
     val l = CourseSticks.CHOIX
