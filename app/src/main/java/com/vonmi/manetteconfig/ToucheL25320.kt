@@ -64,7 +64,8 @@ internal object ToucheL2 {
     /** Toutes les écritures : (profil, touche, valeur), toutes les touches du profil joué d'abord (fonction pure, testée). */
     fun ecritures(actif: Int, l: List<RemiseL2>): List<Triple<Int, Int, Int>> = (listOf(actif) + (0..2).filter { it != actif }).flatMap { p -> l.mapNotNull { r -> r.origines.getOrNull(p)?.let { Triple(p, r.palette, it) } } }
     /** Actions d'origine lues dans les 3 tables ; une table lue pendant que L2 était tenue montre déjà la nouvelle action : [connues] sert alors (fonction pure, testée). */
-    fun origines(tables: List<ByteArray?>, r: RegleL2, connues: List<Int?>): List<Int?> = tables.mapIndexed { i, t -> val s = entreesBoutons(t)?.firstOrNull { it.entree == r.palette }?.let { if (it.etat == 0) ETEINTE else if (it.etat == 1) it.sortie else null }; if (s == null || s == r.action) connues.getOrNull(i)?.takeIf { it != r.action } else s }
+    /** 7.5 : [sur] : table lue sans rien tenir. Une palette qui fait déjà l'action demandée garde alors sa règle : avant, elle était oubliée, et le réglage du stick (ou un profil différent) passait à la place. */
+    fun origines(tables: List<ByteArray?>, r: RegleL2, connues: List<Int?>, sur: Boolean = false): List<Int?> = tables.mapIndexed { i, t -> val s = entreesBoutons(t)?.firstOrNull { it.entree == r.palette }?.let { if (it.etat == 0) ETEINTE else if (it.etat == 1) it.sortie else null }; if (s == null || s == r.action) (connues.getOrNull(i)?.takeIf { it != r.action } ?: s.takeIf { sur }) else s }
 
     /** Ce que chaque touche doit faire avec ces gâchettes tenues, dans l'ordre d'appui : la dernière décide (fonction pure, testée). */
     fun voulu(tenues: List<Int>, valides: Map<Int, List<RegleL2>>): Map<Int, Int> { val m = LinkedHashMap<Int, Int>(); for (g in tenues.sortedBy { if (it == GAUCHE) 0 else if (it == STICK) 1 else 2 }) for (r in valides[g].orEmpty()) m[r.palette] = r.action   // 5.56 : la gâchette passe au-dessus du stick
@@ -161,7 +162,7 @@ private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = 
     if (tables[actif] == null) { lireBoutonsDesProfils(); non("Je lis les touches de la manette : réessaie dans 3 secondes."); if (ancienne.isEmpty()) return }
     for (a in ancienne) x.connues[a.palette] = a.origines
     // Une table lue pendant qu'une gâchette était tenue n'est pas fiable : ce qui est connu passe d'abord
-    val l = regles.map { r -> val c = x.connues[r.palette]; r to RemiseL2(r.palette, if (c != null && (x.luPendant || ancienne.any { it.palette == r.palette })) c else x.origines(tables, r, c ?: emptyList())) }.filter { it.second.origines.getOrNull(actif) != null }
+    val l = regles.map { r -> val c = x.connues[r.palette]; r to RemiseL2(r.palette, if (c != null && (x.luPendant || ancienne.any { it.palette == r.palette })) c else x.origines(tables, r, c ?: emptyList(), !x.luPendant)) }.filter { it.second.origines.getOrNull(actif) != null }
     val absentes = regles.filter { r -> l.none { it.first === r } }; if (absentes.isNotEmpty() && tables[actif] != null && texteRoles(g).isEmpty()) non(absentes.joinToString("\n") { "${nomTouche(it.palette)} fait déjà ${outName(it.action)} même sans rien tenir : rien à changer." })
     if (l.isEmpty()) return
     val note = x.fusion(l.map { it.second }, ancienne); for (r in note) x.connues[r.palette] = r.origines
@@ -194,7 +195,7 @@ private fun MainActivity.suivreStick(n: Int) { val x = ToucheL2; val s = if (n =
         3 -> main.postDelayed({ suivreStick(n) }, s.delai() + 5L)
         1 -> if (jeuT2()?.id != "f1") { appuiL2(n); if (n in x.tenues) dessinL2() }
         2 -> if (n in x.tenues) { x.tenues.removeAll { it == n }; x.valides.remove(n); x.t0 = 0L; changerL2(); dessinL2() } } }
-internal fun MainActivity.toucheL2Connexion() { rangerCodes(); appuiStickConnexion(); val x = ToucheL2; x.enRoute.clear(); x.ecrit.clear(); if (t2P().contains(SALE)) toucheL2Remettre() else x.toutLacher() }
+internal fun MainActivity.toucheL2Connexion() { rangerCodes(); appuiStickConnexion(); val x = ToucheL2; x.enRoute.clear(); x.ecrit.clear(); if (t2P().contains(SALE)) toucheL2Remettre() else { x.connues.clear(); x.toutLacher() } }
 
 /** Réponse de la manette à une assignation ; vrai : elle était pour nous (pas de message à l'écran). */
 internal fun MainActivity.toucheL2Reponse(ok: Boolean, demande: ByteArray? = null): Boolean { val x = ToucheL2; val i = if (demande == null) 0 else x.enRoute.indexOfFirst { memeEcriture(demande, it.place.profil, it.place.touche) }

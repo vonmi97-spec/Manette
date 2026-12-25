@@ -2854,3 +2854,16 @@ class AppuiStick740Test {
         assertTrue(ToucheL2.avecTenus(listOf(RegleL2(0x15, 7)), 12, 0, ToucheL2.GAUCHE).any { it.palette == x.L2 && it.action == 12 })
     }
 }
+
+/** 7.5 : la palette qui fait déjà l'action demandée. */
+class PaletteOubliee750Test {
+    private fun table(p: Int) = byteArrayOf(0x19, 0, 0, 0x50, 0, p.toByte(), 0x50, 0, 1, 0x16, 1, 5)
+    @Test
+    fun r2PasseAvantLeStick() {
+        val r = RegleL2(0x16, 5); val t = listOf(table(0), table(1), table(2)); assertEquals("avant : oubliée", listOf<Int?>(null, null, null), ToucheL2.origines(t, r, emptyList()))
+        assertEquals(listOf<Int?>(5, 5, 5), ToucheL2.origines(t, r, emptyList(), true)); assertEquals("lue pendant L2", listOf<Int?>(3, 3, 3), ToucheL2.origines(t, r, listOf(3, 3, 3), true))
+        val v = mapOf(1 to listOf(r), ToucheL2.GAUCHE to listOf(RegleL2(0x16, 7))); val note = listOf(RemiseL2(0x16, listOf(5, 5, 5)))
+        for (o in listOf(listOf(1, 4), listOf(4, 1))) assertEquals("en courant avec R2", 5, ToucheL2.cible(ToucheL2.Place(2, 0x16), note, ToucheL2.voulu(o, v)))
+        assertEquals("R2 lâchée, il court encore", 7, ToucheL2.cible(ToucheL2.Place(2, 0x16), note, ToucheL2.voulu(listOf(4), v))); assertEquals(5, ToucheL2.cible(ToucheL2.Place(2, 0x16), note, emptyMap()))
+    }
+}
