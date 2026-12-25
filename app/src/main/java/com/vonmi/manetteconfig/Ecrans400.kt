@@ -84,7 +84,7 @@ internal fun MainActivity.buildJouer() {
     if (soucis.isEmpty()) v.add(etat(true, "Tout est prêt, tu peux jouer")) else v.addAll(soucis)
     if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
-    cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9
+    if (photoScufEnCours()) content.addView(carteRetrouverTouche()) else cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9, 8.1
     content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8
     content.addView(carteCeSoir(g.id))
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }

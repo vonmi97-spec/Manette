@@ -2917,8 +2917,13 @@ class PalettesDuHaut800Test {
         assertEquals("23:5;22:8;20:6|12§23:7|0", x.inverserTexte("22:5;23:8;20:6|12§22:7|0")); assertEquals("20:22;122:1", x.inverserTexte("20:22;122:1"))
     }
     @Test
-    fun lAppuiPasseDansLesDeuxCas() {
-        val l = listOf(RegleL2(0x17, 5), RegleL2(0x0a, 9)); val d = ToucheL2.doubler(l, 0x16, 0x17, mapOf(0x16 to 0, 0x17 to 0)); assertEquals(5, d.first { it.palette == 0x16 }.action); assertEquals(3, d.size)
-        assertEquals("l'autre a son réglage", 2, ToucheL2.doubler(listOf(RegleL2(0x17, 5), RegleL2(0x16, 8)), 0x16, 0x17, mapOf(0x16 to 0)).size); assertEquals("l'autre sert déjà au repos", 2, ToucheL2.doubler(l, 0x16, 0x17, mapOf(0x16 to 8)).size); assertEquals(2, ToucheL2.doubler(l, null, 0x17, emptyMap()).size)
+    fun lAppuiPassePartout() {
+        val p = listOf(0x14, 0x15, 0x16, 0x17); val l = listOf(RegleL2(0x17, 5), RegleL2(0x0a, 9)); val d = ToucheL2.partout(l, p, p); assertEquals(setOf(0x14, 0x15, 0x16, 0x17), d.filter { it.action == 5 }.map { it.palette }.toSet()); assertEquals(5, d.size)
+        assertEquals("celles qui servent au repos restent", setOf(0x17, 0x14), ToucheL2.partout(l, p, listOf(0x14)).filter { it.action == 5 }.map { it.palette }.toSet()); assertEquals("deux palettes réglées", 2, ToucheL2.partout(listOf(RegleL2(0x17, 5), RegleL2(0x16, 8)), p, p).size); assertEquals(1, ToucheL2.partout(listOf(RegleL2(0x12, 5)), p, p).size)
+    }
+    @Test
+    fun lOrdreVuDansScuf() {
+        val m = x.trier(mapOf("P2" to 0, "P3" to 1, "P1" to 2, "P4" to 3)); assertEquals(mapOf("P2" to 0x14, "P3" to 0x15, "P1" to 0x16, "P4" to 0x17), m); val vers = x.deplaces(x.ORDRE, x.ranger(m)); assertEquals("la droite haute garde son réglage", listOf(0x15 to 5), x.deplacer(listOf(RegleL2(0x17, 5)), vers).map { it.palette to it.action })
+        val prevu = mapOf(0x14 to 3, 0x15 to 7, 0x16 to 8, 0x17 to 4, 0x18 to 1); val s = x.suivreJeu(prevu, prevu, vers); assertEquals(4, s[0x15]); assertEquals(1, s[0x18]); val moi = prevu + (0x17 to 5); assertEquals("choisies en les essayant", moi, x.suivreJeu(moi, prevu, vers))
     }
 }

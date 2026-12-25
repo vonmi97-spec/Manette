@@ -44,6 +44,7 @@ internal fun MainActivity.buildButtons() {
     rangerCodes()   // 6.7
     content.addView(subTabs(listOf("L2 et R2", "Boutons et palettes"), vueTouches) { vueTouches = it; showTab(1) })   // 6.8
     if (vueTouches == 0) {
+        if (!palettesSures()) content.addView(carteRetrouverTouche())   // 8.1
         carteTechniquesFc()?.let { content.addView(it) }   // 5.59
         content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32
         if ((0..2).any { reglesT2(it).isNotEmpty() } || jeuT2()?.let { TouchesPretes.de(it.id, 2).isNotEmpty() } == true) content.addView(carteToucheL2(2))
@@ -58,7 +59,6 @@ internal fun MainActivity.buildButtons() {
     cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9
     carteIdentifier()?.let { content.addView(it) }   // 5.33
     buildLayoutSection(scufSection)
-    if (scufSection == 0) cartePalettesInversees()?.let { content.addView(it) }   // 6.1
     if (scufSection == 0) content.addView(carteRetrouverTouche())   // 6.7
     content.addView(cartePalettesJeu())   // 5.47
     content.addView(memesBoutonsCard())   // 3.576
