@@ -3331,3 +3331,28 @@ class HauteurSticks1090Test {
         assertEquals("sans hauteur, rien", "", x.apres(0, 14)); x.gauche = 16; assertEquals(", 1,9 mm", x.apres(0, 14)); assertEquals("", x.apres(1, 14)); assertEquals("", x.apres(0, 0)); x.gauche = 0
     }
 }
+
+class PrereglagesHauteur1100Test {
+    private val x = HauteurSticks
+    private fun d(a: Int, b: Int, c: Int, e: Int) = mapOf(25 to a, 50 to b, 75 to c, 98 to e)
+    @Test
+    fun lesDegresSuiventLaHauteur() {
+        val passe = d(14, 27, 37, 42); assertEquals("mêmes degrés", passe, x.adapter(passe, 16, 22, x.DEGRES)); assertEquals("même hauteur", passe, x.adapter(passe, 16, 16, x.GESTE)); assertEquals("hauteur inconnue", passe, x.adapter(passe, 0, 22, x.GESTE))
+        val g = x.adapter(passe, 16, 22, x.GESTE); val m = x.adapter(passe, 16, 22, x.MILIEU)
+        assertEquals("même chemin du pouce", x.chemin(16, 21f), x.chemin(22, g.getValue(98) / 2f), 0.15); for (k in listOf(25, 50, 75, 98)) assertTrue("$g $m", g.getValue(k) < m.getValue(k) && m.getValue(k) < passe.getValue(k))
+    }
+    @Test
+    fun tousLesPrereglagesRestentValables() {
+        for (j in DegresFoot.JEUX) for (s in 0..1) for (p in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (a in x.CHOIX) for (h in x.CHOIX) for (m in 0..2) {
+            val v = x.adapter(p.demis, a, h, m); val l = v.values.toList(); assertTrue("$j ${p.id} $a→$h $m : $l", l.zipWithNext().all { (u, w) -> w > u } && l[0] >= 2 && l[3] <= maxOf(43, p.demis.getValue(98)))
+            val c = DegresFoot.appliquer(DegresFoot.Prereglage(p.id, "", "", v)); assertTrue("$j ${p.id} $a→$h $m : $c", c.first() == (0 to 0) && c.last() == (100 to 100) && c.zipWithNext().all { (u, w) -> w.first > u.first && w.second >= u.second })
+            assertTrue("$j ${p.id} $a→$h $m : maximum", CurvePoints.at(c, minOf(100, CourseSticks.pourcent(l[3]))) >= 96)
+        }
+    }
+    @Test
+    fun leRetourSuitLeMaximum() {
+        assertEquals(32, x.adapterRetour(32, 16, 16, x.GESTE)); assertEquals(32, x.adapterRetour(32, 16, 22, x.DEGRES)); assertEquals(0, x.adapterRetour(0, 16, 22, x.GESTE)); assertEquals("jamais plus loin", 32, x.adapterRetour(32, 22, 16, x.GESTE))
+        for (r in listOf(30, 32, 35)) for (h in listOf(19, 20, 22)) for (m in 1..2) assertTrue(x.adapterRetour(r, 16, h, m) < x.adapter(d(14, 27, 37, 42), 16, h, m).getValue(98))
+        assertEquals(10, x.liste(16).size); assertEquals(10, x.liste(22).toSet().size)
+    }
+}

@@ -93,7 +93,9 @@ internal object DegresFoot {
     fun appliquer(p: Prereglage, baisse: Int = 0): List<Pair<Int, Int>> = AnglesSticks.parAngles(MonPouce.avancer(p.demis, baisse).mapValues { CourseSticks.pourcent(it.value) })
 }
 
-internal fun MainActivity.degresJeu(jeu: String, side: Int): DegresFoot.Prereglage? = DegresFoot.trouver(getSharedPreferences("etat", Context.MODE_PRIVATE).getString(DegresFoot.cle(jeu, side), DegresFoot.tous(jeu, side)[0].id), jeu, side)
+/** 11.0 : adapté à la hauteur du stick monté. */
+internal fun MainActivity.degresJeu(jeu: String, side: Int): DegresFoot.Prereglage? = degresBrut(jeu, side)?.let { HauteurSticks.regler(it, jeu, side) }
+internal fun MainActivity.degresBrut(jeu: String, side: Int): DegresFoot.Prereglage? = DegresFoot.trouver(getSharedPreferences("etat", Context.MODE_PRIVATE).getString(DegresFoot.cle(jeu, side), DegresFoot.tous(jeu, side)[0].id), jeu, side)
 /** Le jeu en place s'il a des préréglages en degrés, sinon null. */
 internal fun MainActivity.jeuADegres(): String? = jeuAnticipation().substringBefore(".").takeIf { it in DegresFoot.JEUX }
 /** Le préréglage qui agit en ce moment sur ce stick. */
@@ -110,7 +112,7 @@ internal fun MainActivity.poserDegres(side: Int, id: String) {
 
 internal fun MainActivity.choisirDegres(side: Int) {
     val jeu = jeuADegres() ?: return
-    val l = DegresFoot.tous(jeu, side); val ids = l.map { it.id } + DegresFoot.AUCUN; val stick = if (side == 0) "Stick gauche" else "Stick droit"
+    val l = DegresFoot.tous(jeu, side).map { HauteurSticks.regler(it, jeu, side) }; val ids = l.map { it.id } + DegresFoot.AUCUN; val stick = if (side == 0) "Stick gauche" else "Stick droit"
     dialogue().setTitle("$stick, ${nomJeuDegres(jeu)} : quart, moitié, 3/4, maximum")
         .setSingleChoiceItems((l.map { if (it.demis.isEmpty()) "${it.nom}\n${it.aide}" else "${it.nom} (${it.aide})\n${DegresFoot.degres(it)}" } + "Aucun : tes propres angles").toTypedArray(), ids.indexOf(degresJeu(jeu, side)?.id ?: DegresFoot.AUCUN)) { d, i ->
             d.dismiss()
@@ -124,7 +126,7 @@ internal fun MainActivity.choisirDegres(side: Int) {
 /** Le préréglage à écrire pour la technique en place ; null : la courbe reste telle quelle. */
 internal fun MainActivity.degresPourRegle(jeu: String, side: Int, regle: String): DegresFoot.Prereglage? {
     val p = degresJeu(jeu, side) ?: return null
-    return if (p.demis.isNotEmpty()) p else if (jeu == "nba2k26") DegresFoot.pourTechnique(regle) else DegresFoot.pourClasse(jeu, side, regle, regleStickDe(regle, side)?.action)
+    return if (p.demis.isNotEmpty()) p else (if (jeu == "nba2k26") DegresFoot.pourTechnique(regle) else DegresFoot.pourClasse(jeu, side, regle, regleStickDe(regle, side)?.action))?.let { HauteurSticks.regler(it, jeu, side) }
 }
 /** Automatique, en clair : les préréglages entre lesquels l'appli choisit. */
 internal fun MainActivity.resumeAuto(side: Int): String = jeuADegres()?.let { DegresFoot.tous(it, side).filter { p -> p.demis.isNotEmpty() }.joinToString(", ") { p -> p.nom.lowercase() } + ", selon le geste" } ?: ""

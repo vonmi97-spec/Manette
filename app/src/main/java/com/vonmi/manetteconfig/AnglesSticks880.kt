@@ -67,7 +67,7 @@ internal fun MainActivity.angleStick(a: AnglesSticks.Angle, side: Int): Int = ge
 
 /** 9.5 : départ ou retour, de la symbiose ou du joueur. */
 internal fun MainActivity.bordStick(a: AnglesSticks.Angle, jeu: String?, side: Int): Int =
-    accordD(jeu, side)?.let { if (a === AnglesSticks.DEPART) Symbiose.depart(jeu!!, it, side) else Symbiose.retour(it, side) } ?: angleStick(a, side)
+    accordD(jeu, side)?.let { if (a === AnglesSticks.DEPART) Symbiose.depart(jeu!!, it, side) else HauteurSticks.retour(side, Symbiose.retour(it, side)) } ?: angleStick(a, side)
 
 internal fun MainActivity.signatureAngles(side: Int, jeu: String?): String = AnglesSticks.COURBE.joinToString(",") { "${angleStick(it, side)}" } + ",r${bordStick(AnglesSticks.RETOUR, jeu, side)}"
 

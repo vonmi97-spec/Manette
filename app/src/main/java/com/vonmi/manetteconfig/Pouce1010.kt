@@ -102,6 +102,7 @@ internal fun MainActivity.lireMonPouce() { val p = poP(); for (j in DegresFoot.J
 /** [e] : 0 stick gauche, 2 L2, 3 R2. */
 private fun MainActivity.mesureDe(jeu: String, e: Int): MesureDegres { val k = "pouceMes_${jeu}_$e"; return MonPouce.mesures.getOrPut(k) { MesureDegres(e == 0).apply { lire(poP().getString(k, null)) } } }
 
+internal fun MainActivity.oublierMesuresPouce() { val e = poP().edit(); for (j in DegresFoot.JEUX) { e.remove("pouceMes_${j}_0"); MonPouce.mesures.remove("pouceMes_${j}_0") }; e.apply(); MonPouce.calcul = null; MonPouce.baisse = 0 }
 /** À chaque position reçue. */
 internal fun MainActivity.suiviMonPouce(e: Int, a: Float) {
     if (!reglageAutoActif() || bancActif) return
@@ -135,7 +136,7 @@ private fun MainActivity.proposition(jeu: String, e: Int): List<Int>? {
         val cle = "$jeu:${m.plein.sum() / 300_000L}"; val c = MonPouce.calcul   // un calcul toutes les 5 minutes de poussée au plus
         l = (if (c != null && c.first == cle) c.second else MonPouce.stick(m.plein, m.dose).also { MonPouce.calcul = cle to it }) ?: return null
     } else { if (!MonPouce.pretGachette(m)) return null; l = MonPouce.gachette(m.plein) }
-    val actuel = if (e == 0) DegresFoot.pouce(jeu)?.demis else MonPouce.doigts["${jeu}_${e - 2}"]
+    val actuel = if (e == 0) DegresFoot.pouce(jeu)?.let { HauteurSticks.regler(it, jeu, 0) }?.demis else MonPouce.doigts["${jeu}_${e - 2}"]
     if (!MonPouce.change(l, actuel)) return null
     val non = MonPouce.lire(poP().getString("pouceNon_${jeu}_$e", null))
     return if (non != null && !MonPouce.change(l, MonPouce.carte(non))) null else l
@@ -155,7 +156,8 @@ internal fun MainActivity.cartesMonPouce(jeu: String): List<View> = listOf(0, 2,
 private fun MainActivity.accepterPouce(jeu: String, e: Int, l: List<Int>) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
     val ed = poP().edit().remove("pouceNon_${jeu}_$e")
-    if (e == 0) { ed.putString("pouceMoi_$jeu", l.joinToString(",")).putString(DegresFoot.cle(jeu, 0), "pouce"); MonPouce.sticks[jeu] = MonPouce.carte(l); MonPouce.baisse = 0 }
+    if (e == 0) { ed.putString("pouceMoi_$jeu", l.joinToString(",")).putString(DegresFoot.cle(jeu, 0), "pouce"); MonPouce.sticks[jeu] = MonPouce.carte(l); MonPouce.baisse = 0
+        if (HauteurSticks.gauche > 0) { ed.putInt("pouceMoiH_$jeu", HauteurSticks.gauche); HauteurSticks.pouce[jeu] = HauteurSticks.gauche } }
     else { ed.putString("doigtMoi_${jeu}_${e - 2}", l.joinToString(",")).putString(Symbiose.cleG(jeu, e - 2), Symbiose.DOIGT); MonPouce.doigts["${jeu}_${e - 2}"] = MonPouce.carte(l) }
     ed.apply(); noterJournal(NOMS_ELEMENTS.getValue(e), if (e == 0) "Mon pouce" else "Mon doigt", l.joinToString(" · ") { CourseSticks.texteDegres(it) }, false)
     ecrireCourseGachettes(); toast("${NOMS_ELEMENTS[e]} : appliqué"); rebuildKeepScroll()
