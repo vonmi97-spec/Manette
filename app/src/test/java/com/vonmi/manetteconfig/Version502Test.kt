@@ -3220,3 +3220,20 @@ class PouceAuto1010Test {
         MonPouce.doigts["w3_1"] = mapOf(25 to 6, 50 to 12, 75 to 18, 98 to 24); val g = Symbiose.trouver("w3", Symbiose.DOIGT)!!; assertEquals(24, g.r2[98]); assertEquals(c.l2, g.l2); assertTrue(Symbiose.dose(g.r2)); assertEquals("complet", Symbiose.reconnaitre("w3", "auto", "auto", c, g, List(4) { c })?.id); MonPouce.doigts.clear()
     }
 }
+
+class TroisBoutons1020Test {
+    @Test
+    fun troisBoutonsPartentEnsemble() {
+        val x = TroisBoutons; val n = x.regles(listOf(RegleL2(0x10 + 1, 1)), 0x15, 3)!!
+        val v = ToucheL2.voulu(listOf(0, 1, 2), mapOf(2 to ToucheL2.avecTenus(n, 5, 6, 2)))
+        assertEquals("L2 fait le premier", 5, v[0x0a]); assertEquals("R2 fait le deuxième", 6, v[0x0d]); assertEquals("la palette fait le troisième", 3, v[0x15]); assertEquals("l'autre palette reste", 1, v[0x11])
+        val (_, rendre) = ToucheL2.changements(v, ToucheL2.voulu(emptyList(), emptyMap())); assertEquals("tout revient au lâcher", setOf(0x0a, 0x0d, 0x15, 0x11), rendre.toSet())
+    }
+    @Test
+    fun lesChoixImpossiblesSontRefuses() {
+        val x = TroisBoutons; assertTrue(x.valide(1, 2, 3)); assertTrue(!x.valide(1, 1, 3)); assertTrue(!x.valide(0x0a, 2, 3)); assertTrue(!x.valide(1, 0x0d, 3))
+        val plein = (1..ToucheL2.MAX).map { RegleL2(it, 1) }; assertEquals(null, x.regles(plein, 0x15, 3)); assertEquals(3, x.regles(plein, 2, 3)!!.first { it.palette == 2 }.action)
+        val l = listOf(RegleL2(0x15, 1), RegleL2(0x16, 2)); assertEquals(listOf(0x16), x.autres(l, 0x15, 0 to 0, 5 to 6).map { it.palette }); assertTrue(x.autres(l, 0x15, 5 to 6, 5 to 6).isEmpty())
+        assertTrue(x.PRETS.all { t -> t.toSet().size == 3 && t.all { it in x.BOUTONS } })
+    }
+}

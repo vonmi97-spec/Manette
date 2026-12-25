@@ -47,7 +47,7 @@ internal fun MainActivity.buildButtons() {
         if (!palettesSures()) content.addView(carteRetrouverTouche())   // 8.1
         carteTechniquesFc()?.let { content.addView(it) }   // 5.59
         content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32
-        if ((0..2).any { reglesT2(it).isNotEmpty() } || jeuT2()?.let { TouchesPretes.de(it.id, 2).isNotEmpty() } == true) content.addView(carteToucheL2(2))
+        if ((0..2).any { reglesT2(it).isNotEmpty() } || jeuT2()?.let { it.id != "f1" || TouchesPretes.de(it.id, 2).isNotEmpty() } == true) content.addView(carteToucheL2(2))
         content.addView(carteQuartCercle())   // 5.48
         return
     }
