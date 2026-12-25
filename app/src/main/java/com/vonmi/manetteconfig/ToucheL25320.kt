@@ -89,7 +89,8 @@ internal object ToucheL2 {
     /** 7.7 : une touche qui fait déjà l'action voulue est écrite quand même : ce que l'appli croit de la manette peut être faux (fonction pure, testée). */
     fun aForcer(note: List<RemiseL2>, regles: List<RegleL2>): List<Place> = regles.flatMap { r -> note.firstOrNull { it.palette == r.palette }?.origines.orEmpty().mapIndexedNotNull { p, o -> if (o == r.action) Place(p, r.palette) else null } }
     /** 8.1 : une seule palette est réglée et l'ordre des palettes n'est pas vérifié : celles qui ne servent à rien au repos ([libres]) font la même chose, l'appui passe donc toujours (fonction pure, testée). */
-    fun partout(l: List<RegleL2>, palettes: Collection<Int>, libres: Collection<Int>): List<RegleL2> { val r = l.filter { it.palette in palettes }; if (r.size != 1) return l; return l + libres.filter { it != r[0].palette }.map { RegleL2(it, r[0].action) } }
+    fun partout(l: List<RegleL2>, palettes: Collection<Int>, libres: Collection<Int>, sure: Int? = null): List<RegleL2> { val r = l.filter { it.palette in palettes }; if (r.size != 1 || r[0].palette == sure) return l;   // 10.6 : [sure] : la droite haute, déjà confirmée en jeu
+        return l + libres.filter { it != r[0].palette }.map { RegleL2(it, r[0].action) } }
     /** Les trois demandées, à leurs places habituelles. */
     val TROIS = listOf("P4" to "Triangle", "P1" to "Rond", "P3" to "Carré")
     val lacheeA = LongArray(2); val clignotements = IntArray(2)
@@ -100,8 +101,8 @@ internal object ToucheL2 {
     /** Ce que cette place doit faire : l'action de la gâchette tenue, sinon son origine ; null : inconnue, on n'y touche pas (fonction pure, testée). */
     fun cible(p: Place, note: List<RemiseL2>, voulu: Map<Int, Int>): Int? { val o = note.firstOrNull { it.palette == p.touche }?.origines?.getOrNull(p.profil) ?: return null; return voulu[p.touche] ?: o }
     /** La prochaine écriture : profils joués d'abord, les autres si [autres] ; [ecrit] : ce qui est déjà dans la manette ou en route (fonction pure, testée). */
-    fun prochaine(note: List<RemiseL2>, voulu: Map<Int, Int>, ecrit: Map<Place, Int>, joues: List<Int>, autres: Boolean): Pair<Place, Int>? {
-        for (p in joues.distinct() + (if (autres) (0..2).filter { it !in joues } else emptyList())) for (n in note) { val pl = Place(p, n.palette); val c = cible(pl, note, voulu) ?: continue; if (ecrit[pl] != c) return pl to c }
+    fun prochaine(note: List<RemiseL2>, voulu: Map<Int, Int>, ecrit: Map<Place, Int>, joues: List<Int>, autres: Boolean, lesquels: List<Int> = listOf(0, 1, 2)): Pair<Place, Int>? {
+        for (p in joues.distinct() + (if (autres) lesquels.filter { it !in joues } else emptyList())) for (n in note) { val pl = Place(p, n.palette); val c = cible(pl, note, voulu) ?: continue; if (ecrit[pl] != c) return pl to c }
         return null }
     /** Une réponse en retard, après une écriture refaite : elle est encore pour nous. */
     fun recente(t: Long) = change > 0L && t - change < 5000L
@@ -134,18 +135,19 @@ private fun MainActivity.texteL2(g: Int): String { val x = ToucheL2; val s = x.s
 private fun MainActivity.majLignesL2() { for (g in ToucheL2.TOUS) ToucheL2.suivis[g].ligne?.get()?.text = texteL2(g) }
 /** 5.52 : dans le journal exporté : ce que chaque gâchette doit changer, et ce que la manette en a dit. */
 internal fun MainActivity.texteTouchesL2(): String { val g = jeuT2() ?: return "Aucun jeu"; return ToucheL2.TOUS.joinToString("\n") { n -> val l = reglesT2(n)
-    "${nomG(n)} (${g.id}) : " + if (l.isEmpty()) "rien" else l.joinToString(", ") { "${nomTouche(it.palette)} = ${outName(it.action)}" } + (texteRoles(n).let { if (it.isEmpty()) "" else ", $it" }) + ". " + (if (ToucheL2.suivis[n].vues == 0) "Pas encore vu." else texteL2(n)) } + "\n" + texteCodesTouches() + "\nÀ remettre : ${t2P().getString(SALE, null) ?: "rien"}" }
+    "${nomG(n)} (${g.id}) : " + if (l.isEmpty()) "rien" else l.joinToString(", ") { "${nomTouche(it.palette)} = ${outName(it.action)}" } + (texteRoles(n).let { if (it.isEmpty()) "" else ", $it" }) + ". " + (if (ToucheL2.suivis[n].vues == 0) "Pas encore vu." else texteL2(n)) } + "\n" + texteReparations() + "\n" + texteCodesTouches() + "\nÀ remettre : ${t2P().getString(SALE, null) ?: "rien"}" }
 /** Le dessin montre les actions du moment. */
 private fun MainActivity.dessinL2() { if (currentTab == 1 && controllerView != null) try { updateLayout() } catch (_: Throwable) { } }
 
 /** Le profil sur lequel on joue vraiment : celui du cache dès que la bascule est demandée. */
 private fun MainActivity.profilJoueL2(): Int = miroirs.firstOrNull { it.actif }?.slot ?: scufActive ?: scufProfile
 /** Gâchette encore tenue : la table du profil joué est relue et comparée. */
-private fun MainActivity.verifierL2(g: Int) { val x = ToucheL2; val s = x.suivis[g]; if (s.verifs >= 3) return; val j = x.jeton
+private fun MainActivity.verifierL2(g: Int) { val x = ToucheL2; val s = x.suivis[g]; val j = x.jeton   // 10.6 : à chaque appui, avant : les 3 premiers seulement
     main.postDelayed({ if (j == x.jeton && g in x.tenues && x.enRoute.isEmpty() && scuf.ready) { val p = profilJoueL2(); val avant = Miroir.remapLu[p]; val voulu = LinkedHashMap(x.posees); x.luPendant = true; lectureBoutonsJusqua = System.currentTimeMillis() + 2000L; scuf.send(ScufProtocol.readRemap(p))
         main.postDelayed({ val t = Miroir.remapLu[p]; if (j == x.jeton && g in x.tenues && t !== avant) { s.verifs++; val non = x.pasPrises(t, voulu)
             s.constat = if (non.isEmpty()) "✅ Relu dans la manette : ${voulu.size} touche${if (voulu.size > 1) "s sont bien changées" else " est bien changée"}." else "❌ La manette n'a pas pris : ${non.joinToString(", ") { nomTouche(it) }}."
-            noterJournal("Boutons", "${nomG(g)} et touches", if (non.isEmpty()) "relu sur le profil ${p + 1} : ${voulu.entries.joinToString(", ") { "${nomTouche(it.key)} = ${outName(it.value)}" }}" else "pas pris sur le profil ${p + 1} : ${non.joinToString { "%02x".format(it) }}\n${texteBoutonsBruts()}", false); majLignesL2() } }, 500L) } }, 700L) }
+            if (non.isNotEmpty()) { ReparerTouches.pertes++; for (t0 in non) for (q in 0..2) x.ecrit.remove(ToucheL2.Place(q, t0)); x.rates = 0; pousserL2() }   // 10.6 : réécrites tout de suite
+            if (non.isNotEmpty() || s.verifs <= 3) noterJournal("Boutons", "${nomG(g)} et touches", if (non.isEmpty()) "relu sur le profil ${p + 1} : ${voulu.entries.joinToString(", ") { "${nomTouche(it.key)} = ${outName(it.value)}" }}" else "pas pris sur le profil ${p + 1} : ${non.joinToString { "%02x".format(it) }}\n${texteBoutonsBruts()}", false); majLignesL2() } }, 500L) } }, 700L) }
 
 /** L2 (0) ou R2 (1) vient d'être appuyée. */
 internal fun MainActivity.toucheL2Appui(g: Int) { val x = ToucheL2
@@ -162,7 +164,7 @@ private fun MainActivity.boutonTenu(g: Int): Int = jeuT2()?.let { t2P().getInt(c
 /** 8.1 : pause : L2, R2 et les palettes restent normales, les réglages sont gardés. */
 internal fun MainActivity.touchesEnPause() = t2P().getBoolean("touchesPause", false)
 internal fun MainActivity.pauseTouches() { val p = !touchesEnPause(); t2P().edit().putBoolean("touchesPause", p).apply(); if (p) { if (t2P().contains(SALE)) toucheL2Remettre() else ToucheL2.toutLacher() }; noterJournal("Boutons", "L2, R2 et touches", if (p) "en pause" else "de nouveau actives", false); toast(if (p) "En pause : L2 et R2 sont normales" else "Tes touches de L2 et R2 sont de nouveau actives"); rebuildKeepScroll() }
-private fun MainActivity.appuiL2(g: Int) { if (touchesEnPause()) return; val palettes = physMap().filterKeys { it in PalettesJeu.TOUCHES }.values; val regles = PackTechniques.parImportance(ToucheL2.avecTenus(reglesT2(g), boutonTenu(g), boutonTenu2(g), g), palettes).let { if (boutonTenu(g) > 0) ToucheL2.avecPalettes(it, palettesDuJeu(), palettes) else it }.let { l -> if (palettesSures()) l else { val jeu = palettesDuJeu(); val t = if (ToucheL2.luPendant) null else entreesBoutons(Miroir.remapLu[scufProfile])?.associateBy { it.entree }; ToucheL2.partout(l, palettes, palettes.filter { c -> jeu[c]?.let { it == 0 } ?: (t?.get(c)?.etat == 0) }) } }; if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
+private fun MainActivity.appuiL2(g: Int) { if (touchesEnPause()) return; val palettes = physMap().filterKeys { it in PalettesJeu.TOUCHES }.values; val regles = PackTechniques.parImportance(ToucheL2.avecTenus(reglesT2(g), boutonTenu(g), boutonTenu2(g), g), palettes).let { if (boutonTenu(g) > 0) ToucheL2.avecPalettes(it, palettesDuJeu(), palettes) else it }.let { l -> if (palettesSures()) l else { val jeu = palettesDuJeu(); val t = if (ToucheL2.luPendant) null else entreesBoutons(Miroir.remapLu[scufProfile])?.associateBy { it.entree }; ToucheL2.partout(l, palettes, palettes.filter { c -> jeu[c]?.let { it == 0 } ?: (t?.get(c)?.etat == 0) }, physMap()["P3"]) } }; if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
 private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = ToucheL2; val s = x.suivis[g]
     fun non(r: String) { s.raison = r }
     if (PalettesJeu.enCours) return non("J'écris les palettes du jeu : réessaie dans un instant."); if (t2P().contains("identTouches")) return non("Des touches de l'ancien essai PS5 restent à remettre : reconnecte la manette.")
@@ -185,13 +187,13 @@ private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = 
 private fun MainActivity.changerL2() { val x = ToucheL2; x.posees.clear(); x.posees.putAll(x.voulu(x.tenues, x.valides)); x.enPlace = x.tenues.isNotEmpty(); x.jeton++; x.change = SystemClock.uptimeMillis(); if (!x.retenir) pousserL2() }
 /** Envoie ce qui manque, sans jamais remplir la file ; tout remis et confirmé : la note s'efface. */
 private fun MainActivity.pousserL2() { val x = ToucheL2; val note = x.lireRemises(t2P().getString(SALE, null)); if (note.isEmpty() || !scuf.ready) return
-    val joues = listOf(profilJoueL2(), scufProfile); val now = SystemClock.uptimeMillis(); val calme = now - x.change >= x.CALME_MS; val toutes = !x.enPlace || miroirs.any { it.pret || it.slot != null }
-    while (x.enRoute.size < x.EN_ROUTE) { val (pl, v) = x.prochaine(note, x.posees, x.ecrit, joues, toutes && calme) ?: break
+    val joues = listOf(profilJoueL2(), scufProfile); val now = SystemClock.uptimeMillis(); val calme = now - x.change >= x.CALME_MS; val toutes = !x.enPlace || miroirs.any { it.pret || it.slot != null }; val lesquels = if (x.enPlace) miroirs.mapNotNull { it.slot }.distinct() else listOf(0, 1, 2)   // 10.6 : un profil qui ne sert à rien n'est plus écrit à chaque appui
+    while (x.enRoute.size < x.EN_ROUTE) { val (pl, v) = x.prochaine(note, x.posees, x.ecrit, joues, toutes && calme, lesquels) ?: break
         x.ecrit[pl] = v; x.enRoute.addLast(ToucheL2.Attente(pl, v, now)); scuf.send(if (v == ToucheL2.ETEINTE) ScufProtocol.writeRemapOff(pl.profil, pl.touche) else ScufProtocol.writeRemap(pl.profil, pl.touche, v), enTete = true) }
     if (x.enRoute.isNotEmpty()) { val premier = x.enRoute.first(); main.postDelayed({ if (x.enRoute.firstOrNull() === premier) { x.perdues++; scuf.oublierAttentes(ScufProtocol.WRITE_REMAP); for (a in x.enRoute) x.ecrit.remove(a.place); x.enRoute.clear(); if (x.perdues % 5 == 1) noterJournal("Boutons", "L2, R2 et touches", "réponse perdue (${x.perdues}) : j'écris de nouveau", false); if (++x.rates <= x.ABANDON) pousserL2() } }, x.PERDUE_MS); return }
     if (x.t0 > 0L && x.prochaine(note, x.posees, x.ecrit, joues, false) == null) { val q = x.suivis[x.gT].temps; q.addLast(now - x.t0); while (q.size > 50) q.removeFirst(); x.t0 = 0L }
-    if (x.prochaine(note, x.posees, x.ecrit, joues, toutes) != null) { if (x.rates <= x.ABANDON) main.postDelayed({ pousserL2() }, x.CALME_MS); return }
-    if (!x.enPlace) { t2P().edit().remove(SALE).apply(); x.ecrit.clear(); if (x.luPendant) main.postDelayed({ if (!x.enPlace) { x.luPendant = false; lireBoutonsDesProfils() } }, 500L) } }
+    if (x.prochaine(note, x.posees, x.ecrit, joues, toutes, lesquels) != null) { if (x.rates <= x.ABANDON) main.postDelayed({ pousserL2() }, x.CALME_MS); return }
+    if (!x.enPlace) { ReparerTouches.repos = note; t2P().edit().remove(SALE).apply(); x.ecrit.clear(); if (x.luPendant) main.postDelayed({ if (!x.enPlace) { x.luPendant = false; lireBoutonsDesProfils() } }, 500L) } }
 
 /** Plus rien de tenu, réglage coupé, ou connexion après une coupure : les actions d'origine reviennent ; la note n'est effacée que si la manette a tout confirmé. */
 internal fun MainActivity.toucheL2Remettre() { ToucheL2.toutLacher(); ToucheL2.rates = 0; changerL2() }

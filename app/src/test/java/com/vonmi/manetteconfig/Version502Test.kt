@@ -3273,3 +3273,29 @@ class TroisParGachette1050Test {
         assertEquals("L2", x.prets(0)[0][0]); assertEquals("R2", x.prets(1)[0][0])
     }
 }
+
+class ReparerTouches1060Test {
+    private val x = ReparerTouches
+    /** Vraie table lue sur sa manette le 25/12/2026. */
+    private fun table(change: Map<Int, Int> = emptyMap()): ByteArray { val l = "19 00 00 4c 00 01 4c 00 1c 01 01 01 02 01 02 03 01 03 04 01 04 05 01 05 06 01 06 07 01 07 08 01 08 09 01 09 0a 01 0a 0b 01 0b 0c 01 0c 0d 01 0d 0e 01 0e 0f 01 0f 10 01 10 12 01 0e 13 01 0b 14 00 15 00 16 00 17 00 18 00 19 00 1a 00 1b 00 1c 00 1d 01 0f".split(" ").map { it.toInt(16).toByte() }.toByteArray()
+        for (i in 9 until 9 + 48 step 3) change[l[i].toInt()]?.let { l[i + 2] = it.toByte() }; return l }
+    @Test
+    fun uneToucheResteeChangeeEstVue() {
+        val note = listOf(RemiseL2(0x0d, listOf(0x0d, 0x0d, 0x0d)), RemiseL2(0x15, listOf(0, 0, 0)), RemiseL2(0x12, listOf(0x0e, 0x0e, null)))
+        assertTrue(x.perdues(List(3) { table() }, note).isEmpty())
+        assertEquals(listOf(Triple(0, 0x0d, 0x0d)), x.perdues(listOf(table(mapOf(0x0d to 0x0c)), table(), null), note))
+    }
+    @Test
+    fun lesTouchesNormales() {
+        val n = x.normales(table(mapOf(0x0d to 0x0c)), listOf(0x0a, 0x0d, 0x12, 0x15, 0x14), mapOf(0x14 to 3))
+        assertEquals("R2 redevient R2 même si la table est fausse", 0x0d, n[0x0d]); assertEquals(0x0a, n[0x0a]); assertEquals(0x0e, n[0x12]); assertEquals("éteinte", ToucheL2.ETEINTE, n[0x15]); assertEquals("connue d'abord", 3, n[0x14]); assertTrue(x.normales(null, listOf(0x0a), emptyMap()).isEmpty())
+    }
+    @Test
+    fun moinsDEcrituresParAppui() {
+        val p = listOf(0x14, 0x15, 0x16, 0x17); val l = listOf(RegleL2(0x15, 3), RegleL2(0x12, 2), RegleL2(0x0d, 12))
+        assertEquals("la palette confirmée n'est plus copiée", l, ToucheL2.partout(l, p, p, 0x15)); assertEquals(6, ToucheL2.partout(l, p, p).size)
+        fun combien(regles: List<RegleL2>, autres: List<Int>): Int { val note = regles.map { RemiseL2(it.palette, listOf(0, 0, 0)) }; val e = HashMap<ToucheL2.Place, Int>(); for (n in note) for (q in 0..2) e[ToucheL2.Place(q, n.palette)] = 0; val v = regles.associate { it.palette to it.action }; var c = 0
+            while (true) { val a = ToucheL2.prochaine(note, v, e, listOf(0), true, autres) ?: break; e[a.first] = a.second; c++ }; while (true) { val a = ToucheL2.prochaine(note, emptyMap(), e, listOf(0), true) ?: break; e[a.first] = a.second; c++ }; return c }
+        assertEquals(36, combien(ToucheL2.partout(l, p, p), listOf(0, 1, 2))); assertEquals(12, combien(l, listOf(1)))
+    }
+}

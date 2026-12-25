@@ -24,6 +24,7 @@ private fun identiqueA(src: Int, p: Int): Boolean? {
 internal fun MainActivity.boutonsRelus() {
     if (PalettesJeu.enCours) return; suivrePalettes(300L)   // 5.47
     if (!scuf.ready || bancActif || miroirActif() || ToucheL2.enPlace || ToucheL2.luPendant) return   // 5.32
+    verifierRepos()   // 10.6
     val src = scufProfile
     val differents = listOf(MiroirFond, MiroirOracle, MiroirL2, MiroirR2).filter { m -> m.pret && m.source == src && m.slot?.let { identiqueA(src, it) } == false }
     when (effetBoutons((0..2).filter { it != src }.map { identiqueA(src, it) }, differents.isNotEmpty(), fondImpossiblePour != null || oracleImpossiblePour != null)) {
