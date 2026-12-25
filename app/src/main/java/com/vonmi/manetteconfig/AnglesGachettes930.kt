@@ -53,7 +53,7 @@ internal fun MainActivity.anglesDeGachette(pr: Int, side: Int, p: List<Pair<Int,
     return g.retarder(AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseGachettes(side)), voulus), g.pourcent(angleGachette(g.DEPART, side)))
 }
 
-private fun nomG(side: Int) = if (side == 0) "L2" else "R2"
+private fun nomGachette930(side: Int) = if (side == 0) "L2" else "R2"
 
 internal fun MainActivity.resumeAnglesG(side: Int): String {
     val l = AnglesGachettes.tous(side).filter { angleGachette(it, side) > 0 }.map { "${it.nom.lowercase()} ${CourseSticks.texteDegres(angleGachette(it, side))}" }
@@ -62,14 +62,14 @@ internal fun MainActivity.resumeAnglesG(side: Int): String {
 
 internal fun MainActivity.choisirAnglesG(side: Int) {
     val t = AnglesGachettes.tous(side)
-    dialogue().setTitle("${nomG(side)} : ses angles" + if (gachetteEstLongue(side)) "" else " (en attente de la course longue)")
+    dialogue().setTitle("${nomGachette930(side)} : ses angles" + if (gachetteEstLongue(side)) "" else " (en attente de la course longue)")
         .setItems((t.map { a -> "${a.nom} : ${angleGachette(a, side).let { if (it == 0) "normale" else CourseSticks.texteDegres(it) }}" } + "↩ Tout remettre à la normale").toTypedArray()) { _, i -> if (i == t.size) toutNormalG(side) else choisirAngleG(t[i], side) }
         .setNegativeButton("Fermer", null).show()
 }
 
 private fun MainActivity.choisirAngleG(a: AnglesSticks.Angle, side: Int) {
     val l = listOf(0) + a.demis
-    dialogue().setTitle("${nomG(side)} : angle où ${a.aide}")
+    dialogue().setTitle("${nomGachette930(side)} : angle où ${a.aide}")
         .setSingleChoiceItems(l.map { if (it == 0) "Normale" else AnglesGachettes.texte(it) }.toTypedArray(), l.indexOf(angleGachette(a, side))) { d, i -> d.dismiss(); changerAngleG(a, side, l[i]) }
         .setNegativeButton("Fermer", null).show()
 }
@@ -81,7 +81,7 @@ private fun MainActivity.changerAngleG(a: AnglesSticks.Angle, side: Int, v: Int)
     if (a === AnglesGachettes.MAXIMUM) e.putInt("${CourseGachettes.CLE}_$side", AnglesGachettes.pourcent(v)) else e.putInt(AnglesGachettes.cle(a, side), v)
     e.apply(); ecrireCourseGachettes()
     val t = if (v == 0) "normale" else CourseSticks.texteDegres(v)
-    noterJournal(nomG(side), "angle : ${a.nom.lowercase()}", t, false); toast("${nomG(side)}, ${a.nom.lowercase()} : $t"); rebuildKeepScroll()
+    noterJournal(nomGachette930(side), "angle : ${a.nom.lowercase()}", t, false); toast("${nomGachette930(side)}, ${a.nom.lowercase()} : $t"); rebuildKeepScroll()
 }
 
 private fun MainActivity.toutNormalG(side: Int) {
@@ -89,5 +89,5 @@ private fun MainActivity.toutNormalG(side: Int) {
     val e = getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("${CourseGachettes.CLE}_$side", 0)
     for (a in AnglesGachettes.tous(side)) if (a !== AnglesGachettes.MAXIMUM) e.remove(AnglesGachettes.cle(a, side))
     e.apply(); ecrireCourseGachettes()
-    noterJournal(nomG(side), "angles", "tous à la normale", false); toast("${nomG(side)} : tout est normal"); rebuildKeepScroll()
+    noterJournal(nomGachette930(side), "angles", "tous à la normale", false); toast("${nomGachette930(side)} : tout est normal"); rebuildKeepScroll()
 }
