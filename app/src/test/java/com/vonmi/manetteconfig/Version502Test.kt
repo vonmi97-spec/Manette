@@ -3255,3 +3255,21 @@ class QuatreBoutons1030Test {
         assertTrue(x.PRETS.all { it.toSet().size == 4 && it.all { b -> b in TroisBoutons.BOUTONS } })
     }
 }
+
+class TroisParGachette1050Test {
+    private val x = TroisParGachette
+    @Test
+    fun chaqueGachetteASesTroisBoutons() {
+        val n = QuatreBoutons.regles(emptyList(), 0x14, 2, 0x15, 3)!!
+        for ((g, code) in listOf(0 to 0x0a, 1 to 0x0d)) {
+            val v = ToucheL2.voulu(listOf(g), mapOf(g to ToucheL2.avecTenus(n, 6, 0, g))); assertEquals(mapOf(0x14 to 2, 0x15 to 3, code to 6), v.toMap())
+            val s = ToucheL2.voulu(listOf(g), mapOf(g to ToucheL2.avecTenus(n, 0, 0, g))); assertEquals("la gâchette reste elle-même", mapOf(0x14 to 2, 0x15 to 3), s.toMap())
+        }
+    }
+    @Test
+    fun lesChoix() {
+        assertTrue(x.valide(0, 2, 3)); assertTrue(x.valide(6, 2, 3)); assertTrue(!x.valide(2, 2, 3)); assertTrue(!x.valide(0, 3, 3)); assertTrue(!x.valide(0, 0x0a, 3)); assertTrue(!x.valide(0x0d, 2, 3))
+        for (g in 0..1) { assertEquals(9, x.prets(g).toSet().size); assertTrue(x.prets(g).all { it.toSet().size == 3 && it.drop(1).all { b -> b in TroisBoutons.BOUTONS } }) }
+        assertEquals("L2", x.prets(0)[0][0]); assertEquals("R2", x.prets(1)[0][0])
+    }
+}
