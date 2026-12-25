@@ -2906,7 +2906,8 @@ class PalettesDuHaut800Test {
     private val x = RetrouverTouche
     @Test
     fun lEssaiDesFleches() {
-        fun fleche(c: Int) = (c - 0x12) % 4; assertEquals("muettes ensemble", fleche(0x13), fleche(x.ORDRE.getValue("P3"))); assertEquals("16 avait la flèche de SAX gauche, qui bougeait", fleche(0x12), fleche(x.ANCIEN.getValue("P3")))
+        val fleche = { c: Int -> (c - 0x12) % 4 }
+        assertEquals("muettes ensemble", fleche(0x13), fleche(x.ORDRE.getValue("P3"))); assertEquals("16 avait la flèche de SAX gauche, qui bougeait", fleche(0x12), fleche(x.ANCIEN.getValue("P3")))
         assertEquals(x.PALETTES.toSet(), x.ORDRE.values.toSet()); assertEquals(setOf("P2", "P3"), x.ORDRE.keys.filter { x.ORDRE[it] != x.ANCIEN[it] }.toSet())
     }
     @Test
