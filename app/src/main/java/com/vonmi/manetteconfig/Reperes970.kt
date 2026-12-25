@@ -27,6 +27,7 @@ internal fun MainActivity.suiviReperes(s: Int) {
     val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_$s", null); val jeu = DegresFoot.jeuDe(regle)
     val cle = "$regle|${jeu?.let { degresJeu(it, s)?.id }}|${modePrudent()}"
     if (cle == repereCle[s]) return
+    if (DegresFoot.gardeSaCourbe(regle)) return   // le repère du préréglage reste celui du geste
     repereCle[s] = cle
     repereMax[s] = if (jeu == null || regle == null || modePrudent()) null else degresPourRegle(jeu, s, regle)?.demis?.get(98)?.let { CourseSticks.pourcent(it) }
 }

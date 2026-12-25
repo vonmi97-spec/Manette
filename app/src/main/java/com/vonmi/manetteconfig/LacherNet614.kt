@@ -54,11 +54,19 @@ private fun MainActivity.poserLacherNet(appui: Long) {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val net = p.getString("gNet_${scufProfile}_1", null) ?: return
     val voulue = gachetteGardee(1) ?: p.getString("gRetour_${scufProfile}_1", null)
-    if (LacherNet.course < NET_COURSE_MIN || miroirActif() || voulue == null || !LacherNet.remplace(voulue)) { main.postDelayed({ poserLacherNet(appui) }, 100L); return }
+    if (LacherNet.course < netDes(voulue) || miroirActif() || voulue == null || !LacherNet.remplace(voulue)) { main.postDelayed({ poserLacherNet(appui) }, 100L); return }
     LacherNet.enPlace = true; LacherNet.poses++
     fileAuto.ajouter(DemandeAuto(false, 1, net, "R2 tenue : lâcher net"))
     appliquerVoulues()
 }
+
+/**
+ * 9.9 : course de R2 à partir de laquelle le lâcher net se pose. Avec une symbiose, son maximum : avant, il se posait dès 45 % et donnait 100 % alors que le joueur dosait
+ * (37 fois en 7 minutes avec « Jeu de passes », journal du 25/12/2026).
+ */
+internal fun netMinimum(maximum: Int?): Int = maxOf(NET_COURSE_MIN, minOf(maximum ?: 0, 90))
+private fun MainActivity.netDes(regle: String?): Int =
+    netMinimum(if (regle == null || !gachetteEstLongue(1)) null else accordG(DegresFoot.jeuDe(regle), 1)?.let { Symbiose.enPourcent(degresGachette(it, 1, regle))[98] })
 
 /** R2 lâchée : son réglage vif revient. */
 internal fun MainActivity.finLacherNet() {

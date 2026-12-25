@@ -63,7 +63,8 @@ internal object Symbiose {
     fun cleG(jeu: String, side: Int): String = "symbioseG_${jeu}_$side"
     /** Nuance de la technique en place : plus loin si elle est précise, plus tôt si elle est vive (fonction pure, testée). */
     fun nuance(m: Map<Int, Int>, objectif: String?): Map<Int, Int> {
-        val k = if (m in PEDALES) 1f else when (objectif) { "precis" -> 1.25f; "reactif", "fond" -> 0.75f; else -> 1f }
+        val k = if (dose(m)) 1f else   // 9.9 : un réglage fait pour doser reste le même pour toutes les techniques
+            when (objectif) { "precis" -> 1.25f; "reactif", "fond" -> 0.75f; else -> 1f }
         if (k == 1f) return m
         var avant = 0
         return m.mapValues { (_, v) -> maxOf(avant + 2, minOf(35, Math.round(v * k))).also { avant = it } }

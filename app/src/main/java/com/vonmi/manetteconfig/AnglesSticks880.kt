@@ -81,6 +81,7 @@ internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, In
     // 8.9 : dans FC 24, le préréglage du stick passe avant ses angles
     val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_$side", null)
     val jeu = DegresFoot.jeuDe(regle)
+    if (DegresFoot.gardeSaCourbe(regle)) return p   // 9.9 : départ rapide et quart de cercle, le temps du geste
     if (jeu != null && regle != null && degresJeu(jeu, side) != null) return degresPourRegle(jeu, side, regle)?.let { DegresFoot.appliquer(it) } ?: p
     val voulus = AnglesSticks.COURBE.mapNotNull { a -> angleStick(a, side).takeIf { it > 0 }?.let { a.sortie to CourseSticks.pourcent(it) } }.toMap()
     return AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseStick(side)), voulus)

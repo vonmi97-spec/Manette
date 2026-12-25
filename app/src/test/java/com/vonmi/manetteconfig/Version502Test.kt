@@ -3161,3 +3161,20 @@ class ConseilCourse980Test {
         for (a in x.JEUX.getValue("f1")) for (s in 0..1) assertTrue(a.id, x.conseil("f1", a, s, true) != null)
     }
 }
+
+class DoserLeSprint990Test {
+    @Test
+    fun leLacherNetAttendLeMaximum() {
+        assertEquals("sans symbiose", NET_COURSE_MIN, netMinimum(null)); assertEquals("jamais avant 45 %", NET_COURSE_MIN, netMinimum(38)); assertEquals(70, netMinimum(70))
+        val r2 = Symbiose.trouver("fc24", "passes")!!.r2
+        for (o in listOf("precis", "equilibre", "reactif", "fond", null)) assertEquals("Jeu de passes : 70 % pour toutes les techniques", 70, Symbiose.enPourcent(Symbiose.nuance(r2, o))[98])
+    }
+    @Test
+    fun lesCourbesDuGesteRestent() {
+        val d = DegresFoot
+        for (j in DepartOr.JEUX) assertTrue(d.gardeSaCourbe(DepartOr.cle(j)))
+        for (r in REGLAGES_STICKS.filter { it.formes == listOf(Curve.QUART_NET) }) assertTrue(r.id, d.gardeSaCourbe("${r.jeu}:${r.id}"))
+        assertTrue(REGLAGES_STICKS.any { it.formes == listOf(Curve.QUART_NET) })
+        assertTrue(!d.gardeSaCourbe("fc24:tq_large") && !d.gardeSaCourbe("nba2k26:tir_dunk__fin") && !d.gardeSaCourbe(null))
+    }
+}

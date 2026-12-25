@@ -77,6 +77,8 @@ internal object DegresFoot {
     fun cle(jeu: String, side: Int): String = if (jeu == "nba2k26") "degresNba_$side" else if (jeu != "fc24") "degres_${jeu}_$side" else if (side == 0) "degresFoot" else "degresFootDroit"
     fun trouver(id: String?, jeu: String, side: Int): Prereglage? = tous(jeu, side).firstOrNull { it.id == id }
     fun degres(p: Prereglage): String = if (p.demis.isEmpty()) p.aide else p.demis.values.joinToString(" · ") { CourseSticks.texteDegres(it) }
+    /** 9.9 : la courbe d'or (départ rapide) et les quarts de cercle gardent leur courbe : le préréglage les effaçait depuis la 8.9 (fonction pure, testée). */
+    fun gardeSaCourbe(regle: String?): Boolean = regle != null && jeuDe(regle) != null && regle.substringAfter(":").substringBefore("__").let { it == "tq_or" || it.startsWith("tq_quart") }
     /** Jeu à préréglages de cette règle, ou null. */
     fun jeuDe(regle: String?): String? = regle?.takeIf { ":" in it }?.substringBefore(":")?.takeIf { it in JEUX }
     fun appliquer(p: Prereglage): List<Pair<Int, Int>> = AnglesSticks.parAngles(p.demis.mapValues { CourseSticks.pourcent(it.value) })
