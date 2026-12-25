@@ -85,7 +85,7 @@ internal fun MainActivity.poserAccordD(i: Int, id: String) { jeuADegres()?.let {
 
 /** Zone de départ voulue pour l'élément [i] (0 stick gauche, 1 stick droit, 2 L2, 3 R2), en % ; null : celle du jeu. En course courte, L2 et R2 répondent tout de suite. */
 internal fun MainActivity.zoneVoulue(i: Int, jeu: String?): Int? = if (i >= 2) (if (accordG(jeu, i - 2) != null && !gachetteEstLongue(i - 2)) 0 else null)
-    else (accordD(jeu, i)?.let { Symbiose.depart(jeu!!, it, i) } ?: angleStick(AnglesSticks.DEPART, i)).takeIf { it > 0 }?.let { CourseSticks.pourcent(it) }
+    else zoneCentre(i, jeu) ?: (accordD(jeu, i)?.let { Symbiose.depart(jeu!!, it, i) } ?: angleStick(AnglesSticks.DEPART, i)).takeIf { it > 0 }?.let { CourseSticks.pourcent(it) }
 
 /** Zone à écrire pour un jeu : la zone voulue si elle existe ; celle du jeu est retenue pour y revenir. */
 internal fun MainActivity.zonePourJeu(jeu: String, i: Int, duJeu: Int): Int {

@@ -311,6 +311,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 suiviDirections(floatArrayOf(v(0), v(4)), floatArrayOf(v(1), v(5)))
                 suiviRaccourciF1(v(4), v(5))
                 suiviMonPouce(0, kotlin.math.hypot(v(0), v(1)))   // 10.1
+                suiviCentre(0, v(0), v(1)); suiviCentre(1, v(4), v(5))   // 10.8
                 degresEnDirect?.let { it.mettre(0, kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(2), v(3))); it.mettre(1, kotlin.math.hypot(v(4), v(5)), kotlin.math.hypot(v(6), v(7))) }
             }
             7 -> if (payload.size >= 6) {

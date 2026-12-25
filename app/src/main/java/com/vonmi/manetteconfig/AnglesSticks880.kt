@@ -121,7 +121,7 @@ private fun MainActivity.changerAngle(a: AnglesSticks.Angle, side: Int, v: Int) 
     if (a !== AnglesSticks.DEPART && a !== AnglesSticks.RETOUR && degresActif(side) != null) poserDegres(side, DegresFoot.AUCUN)   // 9.0 : un angle choisi à la main remplace le préréglage
     if (a === AnglesSticks.DEPART && !scuf.ready) { toast("Connecte d'abord la manette"); return }
     if (bord) poserAccordD(side, Symbiose.AUCUNE)   // 9.5 : choisi à la main, il sort de la symbiose
-    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt(AnglesSticks.cle(a, side), v).apply()
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt(AnglesSticks.cle(a, side), v).apply { if (a === AnglesSticks.DEPART) remove("centreZone_$side") }.apply()   // 10.8 : un départ choisi à la main remplace la zone mesurée
     if (a !== AnglesSticks.DEPART) ecrireCourseGachettes()
     ecrireZonesDepart()
     noterJournal(nomStick(side), "angle : ${a.nom.lowercase()}", if (v == 0) "normale" else CourseSticks.texteDegres(v), false)
@@ -135,6 +135,7 @@ private fun MainActivity.toutNormal(side: Int) {
     val e = getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("${CourseSticks.CLE}_$side", 0)
     if (degresActif(side) != null) poserDegres(side, DegresFoot.AUCUN)
     for (a in AnglesSticks.COURBE + AnglesSticks.RETOUR + AnglesSticks.DEPART) e.remove(AnglesSticks.cle(a, side))
+    e.remove("centreZone_$side")   // 10.8
     e.apply(); ecrireCourseGachettes(); ecrireZonesDepart()
     noterJournal(nomStick(side), "angles", "tous à la normale", false); toast("${nomStick(side)} : tout est normal"); rebuildKeepScroll()
 }

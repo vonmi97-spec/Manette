@@ -3300,3 +3300,26 @@ class ReparerTouches1060Test {
         assertEquals(36, combien(ToucheL2.partout(l, p, p), listOf(0, 1, 2))); assertEquals(12, combien(l, listOf(1)))
     }
 }
+
+class CentreSticks1080Test {
+    private val x = CentreSticks
+    /** Poussé à droite 300 ms, lâché, dépasse de [d], puis se pose à [r]. */
+    private fun lacher(m: MesureCentre, t0: Long, d: Float, r: Float, repart: Boolean = false): Long { var t = t0
+        repeat(20) { m.noter(1f, 0f, t); t += 15 }; for (v in listOf(0.7f, 0.3f, -d, -d * 0.6f)) { m.noter(v, 0f, t); t += 15 }
+        if (repart) { repeat(20) { m.noter(-0.9f, 0f, t); t += 15 }; return t }
+        repeat(50) { m.noter(r, 0f, t); t += 15 }; return t }
+    @Test
+    fun reposEtRebondSontMesures() {
+        val m = MesureCentre(); var t = 1000L; repeat(10) { t = lacher(m, t, 0.06f, 0.02f) }
+        assertEquals("un dépassement par lâcher", 10, m.rebonds[6]); assertTrue("repos ${m.repos.toList()}", m.repos[2] >= 9); assertEquals(m.repos.sum(), m.repos[2])
+        repeat(5) { t = lacher(m, t, 0.06f, 0.02f, true) }; assertEquals("un vrai geste inverse ne compte pas", 10, m.rebonds.sum())
+        val l = MesureCentre().apply { lire(m.ecrire()) }; assertEquals(m.repos.toList(), l.repos.toList()); assertEquals(m.rebonds.toList(), l.rebonds.toList()); MesureCentre().lire(""); MesureCentre().lire(null)
+    }
+    @Test
+    fun laZoneCouvreLesDeux() {
+        fun m(repos: Map<Int, Int>, reb: Map<Int, Int>) = MesureCentre().also { a -> repos.forEach { (i, n) -> a.repos[i] = n }; reb.forEach { (i, n) -> a.rebonds[i] = n } }
+        val g = m(mapOf(0 to 60, 1 to 30, 2 to 20), mapOf(2 to 40, 4 to 40, 7 to 25)); assertTrue(x.pret(g)); assertEquals(4, x.zone(g))
+        assertEquals("le rebond décide", 6, x.zone(m(mapOf(1 to 100), mapOf(6 to 100)))); assertEquals("jamais sous 3", 3, x.zone(m(mapOf(0 to 100), mapOf(0 to 100)))); assertEquals("jamais au-dessus de 8", 8, x.zone(m(mapOf(20 to 100), mapOf(30 to 100)))); assertTrue(!x.pret(m(mapOf(0 to 100), mapOf(1 to 99))))
+        assertTrue(!x.propose(4, 4, -1)); assertTrue(!x.propose(5, 4, -1)); assertTrue(x.propose(6, 4, -1)); assertTrue("refusée, pas reproposée", !x.propose(6, 4, 6)); assertTrue(x.propose(4, 7, -1))
+    }
+}
