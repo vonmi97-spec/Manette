@@ -3293,7 +3293,8 @@ class ReparerTouches1060Test {
     @Test
     fun moinsDEcrituresParAppui() {
         val p = listOf(0x14, 0x15, 0x16, 0x17); val l = listOf(RegleL2(0x15, 3), RegleL2(0x12, 2), RegleL2(0x0d, 12))
-        assertEquals("la palette confirmée n'est plus copiée", l, ToucheL2.partout(l, p, p, 0x15)); assertEquals(6, ToucheL2.partout(l, p, p).size)
+        assertEquals("la palette confirmée n'est plus copiée", l, ToucheL2.partout(l, p, p, listOf(0x14, 0x15))); assertEquals(6, ToucheL2.partout(l, p, p).size)
+        val l2 = listOf(RegleL2(0x14, 4), RegleL2(0x0a, 12)); assertEquals("10.7 : ni la droite basse", l2, ToucheL2.partout(l2, p, p, listOf(0x14, 0x15))); assertEquals("une palette de gauche garde ses copies", 5, ToucheL2.partout(listOf(RegleL2(0x17, 4), RegleL2(0x0a, 12)), p, p, listOf(0x14, 0x15)).size)
         fun combien(regles: List<RegleL2>, autres: List<Int>): Int { val note = regles.map { RemiseL2(it.palette, listOf(0, 0, 0)) }; val e = HashMap<ToucheL2.Place, Int>(); for (n in note) for (q in 0..2) e[ToucheL2.Place(q, n.palette)] = 0; val v = regles.associate { it.palette to it.action }; var c = 0
             while (true) { val a = ToucheL2.prochaine(note, v, e, listOf(0), true, autres) ?: break; e[a.first] = a.second; c++ }; while (true) { val a = ToucheL2.prochaine(note, emptyMap(), e, listOf(0), true) ?: break; e[a.first] = a.second; c++ }; return c }
         assertEquals(36, combien(ToucheL2.partout(l, p, p), listOf(0, 1, 2))); assertEquals(12, combien(l, listOf(1)))
