@@ -28,7 +28,7 @@ internal fun MainActivity.choisirClasseFc(x: CatalogueTechniques, suite: () -> U
 /** Touches utilisables pour une technique, dans l'ordre ; null : pas prêt, et l'écran dit pourquoi. */
 internal fun MainActivity.touchesPourFc(): Pair<Map<String, Int>, Map<Int, Int?>>? {
     if (!scuf.ready) { toast("Connecte d'abord la manette"); return null }
-    if (ToucheL2.enPlace || pkP().contains("toucheL2Sale")) { toast("Lâche L2, R2 et les sticks, attends 2 secondes et recommence"); return null }
+    if (ToucheL2.enPlace || pkP().contains("toucheL2Sale")) { toast("Lâche L2, R2 et le stick gauche, attends 2 secondes et recommence"); return null }
     val table = entreesBoutons(Miroir.remapLu[scufProfile])?.filter { it.etat in 0..1 }; if (table == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return null }
     val base = table.associate { it.entree to (if (it.etat == 1) it.sortie else null) }; val m = physMap(); val codes = LinkedHashMap<String, Int>(); for (k in PackTechniques.TOUCHES) m[k]?.takeIf { it in base }?.let { codes[k] = it }
     return codes to base }

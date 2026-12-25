@@ -2781,7 +2781,7 @@ class CodesTouches670Test {
 class TouchesEnTete680Test {
     @Test
     fun leResumeDitCeQuiEstRegle() {
-        assertEquals("Rien de réglé pour ce jeu", resumeTouches(0, 0, 0, 0)); assertEquals("L2 : 8 touches · Stick droit : 1 touche", resumeTouches(8, 0, 0, 1))
+        assertEquals("Rien de réglé pour ce jeu", resumeTouches(0, 0, 0, 0)); assertEquals("L2 : 8 touches · Stick gauche : 1 touche", resumeTouches(8, 0, 0, 1))
     }
 }
 
@@ -2829,7 +2829,7 @@ class StickGauche710Test {
     fun chacunSonTour() {
         val v = mapOf(0 to listOf(RegleL2(24, 1)), x.STICK to listOf(RegleL2(24, 2), RegleL2(25, 2)), x.GAUCHE to listOf(RegleL2(24, 3), RegleL2(25, 3), RegleL2(26, 3)))
         for (o in listOf(listOf(0, 3, 4), listOf(4, 3, 0), listOf(3, 0, 4))) assertEquals(mapOf(24 to 1, 25 to 2, 26 to 3), x.voulu(o, v)); assertEquals(mapOf(24 to 3, 25 to 3, 26 to 3), x.voulu(listOf(4), v))
-        assertEquals(5, x.TOUS.map { cleRegles(it, "dav") }.toSet().size); assertEquals(5, x.TOUS.map { cleTenu(it, "dav") }.toSet().size); assertEquals(5, x.suivis.size)
-        assertTrue(TouchesPretes.de("f1", x.GAUCHE).isEmpty()); assertEquals(4, TouchesPretes.de("dav", x.GAUCHE).size); assertEquals("Stick gauche : 2 touches", resumeTouches(0, 0, 0, 0, 2))
+        assertFalse("le stick droit ne sert plus", x.STICK in x.TOUS); assertEquals(5, (0..4).map { cleRegles(it, "dav") }.toSet().size); assertEquals(5, (0..4).map { cleTenu(it, "dav") }.toSet().size); assertEquals(5, x.suivis.size)
+        assertTrue(TouchesPretes.de("f1", x.GAUCHE).isEmpty()); assertEquals(4, TouchesPretes.de("dav", x.GAUCHE).size); assertEquals("Stick gauche : 2 touches", resumeTouches(0, 0, 0, 2))
     }
 }

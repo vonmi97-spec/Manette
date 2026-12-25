@@ -37,17 +37,17 @@ import org.json.JSONObject
 /** 6.8 : dans Touches, 0 = L2, R2 et stick (en tête), 1 = le dessin des boutons. */
 internal var vueTouches = 0
 /** Ce que les gâchettes et le stick changent, en une ligne : touches de L2, de R2, des deux, du stick (fonction pure, testée). */
-internal fun resumeTouches(l2: Int, r2: Int, deux: Int, stick: Int, gauche: Int = 0): String { val l = listOf("L2" to l2, "R2" to r2, "L2 + R2" to deux, "Stick droit" to stick, "Stick gauche" to gauche).filter { it.second > 0 }
+internal fun resumeTouches(l2: Int, r2: Int, deux: Int, gauche: Int): String { val l = listOf("L2" to l2, "R2" to r2, "L2 + R2" to deux, "Stick gauche" to gauche).filter { it.second > 0 }
     return if (l.isEmpty()) "Rien de réglé pour ce jeu" else l.joinToString(" · ") { (n, c) -> "$n : $c touche${if (c > 1) "s" else ""}" } }
 
 internal fun MainActivity.buildButtons() {
     rangerCodes()   // 6.7
-    content.addView(subTabs(listOf("L2, R2 et sticks", "Boutons et palettes"), vueTouches) { vueTouches = it; showTab(1) })   // 6.8
+    content.addView(subTabs(listOf("L2, R2 et stick", "Boutons et palettes"), vueTouches) { vueTouches = it; showTab(1) })   // 6.8
     if (vueTouches == 0) {
         carteTechniquesFc()?.let { content.addView(it) }   // 5.59
         content.addView(carteToucheL2(0)); content.addView(carteToucheL2(1))   // 5.32
         if ((0..2).any { reglesT2(it).isNotEmpty() } || jeuT2()?.let { TouchesPretes.de(it.id, 2).isNotEmpty() } == true) content.addView(carteToucheL2(2))
-        content.addView(carteToucheStick()); content.addView(carteToucheStick(ToucheL2.GAUCHE))   // 5.56, 7.1
+        content.addView(carteToucheStick())   // 7.1 : stick gauche
         content.addView(carteQuartCercle())   // 5.48
         return
     }

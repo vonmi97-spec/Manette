@@ -85,7 +85,7 @@ internal fun MainActivity.buildJouer() {
     if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
     cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9
-    content.addView(ligne("🔀", "L2, R2 et sticks : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size, reglesT2(3).size, reglesT2(ToucheL2.GAUCHE).size)) { vueTouches = 0; showTab(1) })   // 6.8
+    content.addView(ligne("🔀", "L2, R2 et stick : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size, reglesT2(ToucheL2.GAUCHE).size)) { vueTouches = 0; showTab(1) })   // 6.8
     content.addView(carteCeSoir(g.id))
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
     if (prets.isNotEmpty() && testAveugle() == null) content.addView(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
