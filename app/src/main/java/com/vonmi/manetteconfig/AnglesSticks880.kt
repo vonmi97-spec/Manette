@@ -89,16 +89,16 @@ internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, In
 
 private fun nomStick(side: Int) = "Stick ${if (side == 0) "gauche" else "droit"}"
 private val TOUS_ANGLES = listOf(AnglesSticks.DEPART) + AnglesSticks.COURBE + null + AnglesSticks.RETOUR   // null : le maximum
-private fun MainActivity.valeurAngle(a: AnglesSticks.Angle?, side: Int): String? = if (a == null) courseStick(side).takeIf { it > 0 }?.let { CourseSticks.texteDegres(CourseSticks.demiDe(it)) }
-    else (if (a === AnglesSticks.DEPART || a === AnglesSticks.RETOUR) bordStick(a, jeuADegres(), side) else angleStick(a, side)).takeIf { it > 0 }?.let { CourseSticks.texteDegres(it) }
+private fun MainActivity.valeurAngle(a: AnglesSticks.Angle?, side: Int): String? = if (a == null) courseStick(side).takeIf { it > 0 }?.let { CourseSticks.texteDegres(CourseSticks.demiDe(it)) + HauteurSticks.apres(side, CourseSticks.demiDe(it)) }
+    else (if (a === AnglesSticks.DEPART || a === AnglesSticks.RETOUR) bordStick(a, jeuADegres(), side) else angleStick(a, side)).takeIf { it > 0 }?.let { CourseSticks.texteDegres(it) + HauteurSticks.apres(side, it) }
 
 /** Ce qui agit vraiment sur ce stick : le préréglage de FC 24 s'il est en place, avec ses degrés, sinon les angles choisis. */
-internal fun MainActivity.resumeAngles(side: Int): String = degresActif(side)?.let { if (it.demis.isEmpty()) resumeAuto(side) else "Quart, moitié, trois quarts, maximum : ${DegresFoot.degres(it)}" } ?: TOUS_ANGLES.mapNotNull { a -> valeurAngle(a, side)?.let { "${(a?.nom ?: "Maximum").lowercase()} $it" } }.ifEmpty { listOf("Tout est normal") }.joinToString(" · ")
+internal fun MainActivity.resumeAngles(side: Int): String = degresActif(side)?.let { if (it.demis.isEmpty()) resumeAuto(side) else "Quart, moitié, trois quarts, maximum : ${DegresFoot.degres(it)}" + (if (HauteurSticks.de(side) == 0) "" else "\nEn millimètres : " + it.demis.values.joinToString(" · ") { d -> HauteurSticks.texte(HauteurSticks.de(side), d / 2f).removeSuffix(" mm") }) } ?: TOUS_ANGLES.mapNotNull { a -> valeurAngle(a, side)?.let { "${(a?.nom ?: "Maximum").lowercase()} $it" } }.ifEmpty { listOf("Tout est normal") }.joinToString(" · ")
 
 /** Tous les angles d'un stick, puis le choix de l'un d'eux. */
 internal fun MainActivity.choisirAngles(side: Int) {
     val foot = jeuADegres() != null; val actif = degresActif(side)   // 9.0 : le préréglage est rangé dans son stick
-    fun valeur(a: AnglesSticks.Angle?): String = if (actif?.demis?.isEmpty() == true && a !== AnglesSticks.DEPART && a !== AnglesSticks.RETOUR) "automatique" else actif?.demis?.get(a?.takeIf { it !== AnglesSticks.DEPART && it !== AnglesSticks.RETOUR }?.sortie ?: if (a == null) 98 else -1)?.let { "${CourseSticks.texteDegres(it)} (préréglage)" } ?: valeurAngle(a, side) ?: "normale"
+    fun valeur(a: AnglesSticks.Angle?): String = if (actif?.demis?.isEmpty() == true && a !== AnglesSticks.DEPART && a !== AnglesSticks.RETOUR) "automatique" else actif?.demis?.get(a?.takeIf { it !== AnglesSticks.DEPART && it !== AnglesSticks.RETOUR }?.sortie ?: if (a == null) 98 else -1)?.let { "${CourseSticks.texteDegres(it)}${HauteurSticks.apres(side, it)} (préréglage)" } ?: valeurAngle(a, side) ?: "normale"
     val noms = (if (foot) listOf(titreDegres(side)) else emptyList()) + TOUS_ANGLES.map { a -> "${a?.nom ?: "Maximum"} : ${valeur(a)}" } + "↩ Tout remettre à la normale"
     dialogue().setTitle("${nomStick(side)} : ses angles").setItems(noms.toTypedArray()) { _, k ->
         val i = if (foot) k - 1 else k
@@ -110,7 +110,7 @@ internal fun MainActivity.choisirAngles(side: Int) {
 private fun MainActivity.choisirAngle(a: AnglesSticks.Angle, side: Int) {
     val l = listOf(0) + a.demis
     dialogue().setTitle("${nomStick(side)} : angle où ${a.aide}")
-        .setSingleChoiceItems(l.map { if (it == 0) "Normale" else "${CourseSticks.texteDegres(it)} (${CourseSticks.pourcent(it)} %)" }.toTypedArray(), l.indexOf(if (a === AnglesSticks.DEPART || a === AnglesSticks.RETOUR) bordStick(a, jeuADegres(), side) else angleStick(a, side))) { d, i -> d.dismiss(); changerAngle(a, side, l[i]) }
+        .setSingleChoiceItems(l.map { if (it == 0) "Normale" else "${CourseSticks.texteDegres(it)} (${CourseSticks.pourcent(it)} %${HauteurSticks.apres(side, it)})" }.toTypedArray(), l.indexOf(if (a === AnglesSticks.DEPART || a === AnglesSticks.RETOUR) bordStick(a, jeuADegres(), side) else angleStick(a, side))) { d, i -> d.dismiss(); changerAngle(a, side, l[i]) }
         .setNegativeButton("Fermer", null).show()
 }
 

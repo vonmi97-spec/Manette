@@ -3323,3 +3323,11 @@ class CentreSticks1080Test {
         assertTrue(!x.propose(4, 4, -1)); assertTrue(!x.propose(5, 4, -1)); assertTrue(x.propose(6, 4, -1)); assertTrue("refusée, pas reproposée", !x.propose(6, 4, 6)); assertTrue(x.propose(4, 7, -1))
     }
 }
+
+class HauteurSticks1090Test {
+    @Test
+    fun lesMillimetres() {
+        val x = HauteurSticks; assertEquals(listOf("6,3 mm", "7,4 mm", "7,8 mm", "8,6 mm"), x.CHOIX.map { x.texte(it, 23f) }); assertEquals("0 mm", x.texte(20, 0f))
+        assertEquals("sans hauteur, rien", "", x.apres(0, 14)); x.gauche = 16; assertEquals(", 1,9 mm", x.apres(0, 14)); assertEquals("", x.apres(1, 14)); assertEquals("", x.apres(0, 0)); x.gauche = 0
+    }
+}

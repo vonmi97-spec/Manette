@@ -185,7 +185,8 @@ internal class DegresEnDirect(c: Context) : View(c) {
         for (i in 0..3) { val y = i * 76 * d
             c.drawText(noms[i], l, y + 20 * d, nom)
             val angle = pos[i] * (if (i < 2) CourseSticks.ANGLE_MAX else 20f)
-            val t = "%.1f° (%d %%)  →  %d %%".format(java.util.Locale.FRANCE, angle, Math.round(pos[i] * 100), Math.round(sort[i] * 100)); c.drawText(t, r - txt.measureText(t), y + 20 * d, txt)
+            val mm = if (i < 2 && HauteurSticks.de(i) > 0) "  " + HauteurSticks.texte(HauteurSticks.de(i), angle) else ""
+            val t = "%.1f°%s (%d %%)  →  %d %%".format(java.util.Locale.FRANCE, angle, mm, Math.round(pos[i] * 100), Math.round(sort[i] * 100)); c.drawText(t, r - txt.measureText(t), y + 20 * d, txt)
             for ((k, v) in listOf(pos[i] to pouce, sort[i] to jeu).withIndex()) { val h = y + (30 + k * 16) * d; c.drawRoundRect(l, h, r, h + 11 * d, 5 * d, 5 * d, fond); if (v.first > 0.005f) c.drawRoundRect(l, h, l + (r - l) * v.first, h + 11 * d, 5 * d, 5 * d, v.second) }
         }
     }
