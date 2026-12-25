@@ -3023,10 +3023,10 @@ class DegresFoot890Test {
     }
     @Test
     fun chaqueJeuLesSiens() {
-        assertEquals("fc24", DegresFoot.jeuDe("fc24:geste_pivot")); assertEquals("nba2k26", DegresFoot.jeuDe("nba2k26:tir_dunk__fin")); assertEquals(null, DegresFoot.jeuDe("got:tq_sprint")); assertEquals(null, DegresFoot.jeuDe(null))
+        assertEquals("fc24", DegresFoot.jeuDe("fc24:geste_pivot")); assertEquals("nba2k26", DegresFoot.jeuDe("nba2k26:tir_dunk__fin")); assertEquals("got", DegresFoot.jeuDe("got:tq_sprint")); assertEquals(null, DegresFoot.jeuDe("dome:tq_sprint")); assertEquals(null, DegresFoot.jeuDe(null))
         assertEquals("5,5° · 11° · 16° · 20°", DegresFoot.degres(DegresFoot.tous("fc24", 0)[0])); assertEquals("4° · 9° · 14° · 18°", DegresFoot.degres(DegresFoot.tous("fc24", 1)[0]))
         assertTrue(DegresFoot.trouver("gestes", "fc24", 0) == null); assertTrue(DegresFoot.trouver("lointain", "fc24", 1) == null)
-        assertEquals("une clé par jeu et par stick", 4, DegresFoot.JEUX.flatMap { g -> (0..1).map { DegresFoot.cle(g, it) } }.toSet().size)
+        assertEquals("une clé par jeu et par stick", 20, DegresFoot.JEUX.flatMap { g -> (0..1).map { DegresFoot.cle(g, it) } }.toSet().size)
     }
     @Test
     fun automatiqueDans2K26() {
@@ -3035,5 +3035,22 @@ class DegresFoot890Test {
         for (t in listOf("tir_suspension__fin", "tir_fadeaway", "tir_stepback", "tir_spinfade", "tir_poste", "c_nbapostes")) assertEquals(t, "mi", c(t))
         for (t in listOf("tir_dunk__fin", "tir_dunkposte", "tir_layup", "tir_eurostepdiag", "tir_flotteurarc", "tir_reverse")) assertEquals(t, "finisseur", c(t))
         for (t in listOf("nba_crossover", "nba_stepback", "tir_hesitation", "tir_pumpfake", "tir_prephop")) assertEquals(t, "chevilles", c(t))
+    }
+}
+
+class DegresTousLesJeux920Test {
+    @Test
+    fun lesDixJeux() {
+        assertEquals(JEUX_REGLAGE.map { it.id }.toSet(), DegresFoot.JEUX.toSet())
+        for (j in DegresFoot.JEUX) for (s in 0..1) { val l = DegresFoot.tous(j, s); assertTrue("$j $s", l.size >= 3); assertEquals("$j $s", l.size, l.map { it.id }.toSet().size)
+            for (p in l.filter { it.demis.isNotEmpty() }) { assertEquals(listOf(25, 50, 75, 98), p.demis.keys.toList()); assertTrue("$j ${p.id}", p.demis.values.zipWithNext().all { (a, b) -> b - a >= 3 }) } }
+    }
+    @Test
+    fun automatiqueSuitLaTechnique() {
+        for (t in TECHNIQUES_JEUX.filter { it.element < 2 && it.jeu !in listOf("fc24", "nba2k26") }) {
+            val p = DegresFoot.pourClasse(t.jeu, t.element, "${t.jeu}:${t.id}", t.base)
+            if ("stabilisee" in t.id) assertEquals(t.id, null, p) else assertEquals("${t.jeu} ${t.id}", when (t.base) { "precis" -> "doux"; "reactif" -> "vif"; else -> "calme" }, p?.id)
+        }
+        assertTrue("l'arc est plus fin que la caméra", DegresFoot.tous("horizon", 1).first { it.id == "doux" }.demis.getValue(50) > DegresFoot.tous("horizon", 1).first { it.id == "calme" }.demis.getValue(50))
     }
 }

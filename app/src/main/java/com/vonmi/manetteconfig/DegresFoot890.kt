@@ -3,9 +3,9 @@ package com.vonmi.manetteconfig
 import android.content.Context
 
 /**
- * 8.9 : préréglages en degrés de FC 24 : tirs et passes (stick gauche), gestes techniques (stick droit) ; les autres jeux gardent leurs angles.
+ * 8.9 : préréglages en degrés, par jeu et par stick (FC 24 d'abord, 2K26 en 9.1, les huit autres en 9.2).
  * La direction visée ne dépend pas de la courbe : elle règle seulement la force du mouvement pour une inclinaison. L'appli ne voit pas les boutons de tir et de passe :
- * le préréglage agit donc pendant tout le match. Valeurs estimées, à juger en jeu. En place avant (calcul sur « Courbe large ») : environ 4°, 11,5°, 19° et 20,5°.
+ * un préréglage choisi agit donc tout le temps. Valeurs estimées, à juger en jeu. En place avant (calcul sur « Courbe large ») : environ 4°, 11,5°, 19° et 20,5°.
  */
 internal object DegresFoot {
     /** Sortie (%) → inclinaison en demi-degrés. */
@@ -29,8 +29,36 @@ internal object DegresFoot {
     val FINISSEUR = Prereglage("finisseur", "Finisseur au panier", "vif : dunks et layups", mapOf(25 to 8, 50 to 17, 75 to 26, 98 to 34))
     val CHEVILLES = Prereglage("chevilles", "Casseur de chevilles", "très vif : dribbles et feintes", mapOf(25 to 6, 50 to 14, 75 to 23, 98 to 32))
     private val NBA_DROIT = listOf(Prereglage("auto", "Automatique", "chaque geste prend le sien", emptyMap()), LOINTAIN, MI, FINISSEUR, CHEVILLES)
-    val JEUX = listOf("fc24", "nba2k26")
-    fun tous(jeu: String, side: Int): List<Prereglage> = if (jeu == "nba2k26") (if (side == 0) NBA_GAUCHE else NBA_DROIT) else if (side == 0) GAUCHE else DROIT
+    /** 9.2 : les huit autres jeux. Une sorte de geste par classe de technique : précis, équilibré, vif ; « Automatique » suit la technique en place. */
+    class Trio(val precis: Prereglage, val equilibre: Prereglage, val reactif: Prereglage?)
+    private fun d(q: Int, m: Int, t: Int, x: Int) = mapOf(25 to q, 50 to m, 75 to t, 98 to x)
+    private fun marche(doux: String, calme: String = "Exploration", vif: String = "Esquive et combat") = Trio(
+        Prereglage("doux", doux, "plus doux : avancer lentement", d(15, 27, 37, 42)), Prereglage("calme", calme, "équilibré", d(11, 22, 32, 40)), Prereglage("vif", vif, "plus vif : réagir vite", d(8, 18, 28, 36)))
+    /** [arc] : visée encore plus fine que pour un fusil. */
+    private fun regard(visee: String, vif: String, arc: Boolean) = Trio(
+        Prereglage("doux", visee, "très fin au centre", if (arc) d(18, 31, 39, 43) else d(17, 30, 38, 43)), Prereglage("calme", "Caméra", "équilibré", d(12, 24, 34, 41)), Prereglage("vif", vif, "plus vif : suivre et se retourner", d(10, 19, 28, 36)))
+    private val AUTRES: Map<String, Pair<Trio, Trio>> = mapOf(
+        "f1" to (Trio(Prereglage("doux", "Virages", "doux : trajectoire fine", d(14, 26, 36, 43)), Prereglage("calme", "Ligne droite", "presque droit", d(12, 23, 34, 42)), Prereglage("vif", "Chicane et dépassement", "plus vif", d(10, 20, 31, 40)))
+            to Trio(Prereglage("doux", "Caméra lente", "plus doux", d(15, 27, 37, 42)), Prereglage("calme", "Caméra", "équilibré", d(12, 24, 34, 41)), Prereglage("vif", "Rapports", "vif : le rapport passe tout de suite", d(7, 16, 26, 34)))),
+        "cp2077" to (marche("Discrétion et moto", "Exploration et voiture") to regard("Visée", "Corps à corps", false)),
+        "swo" to (marche("Discrétion et escalade", "Exploration et speeder") to regard("Visée au blaster", "Combat spatial", false)),
+        "horizon" to (marche("Discrétion et escalade", "Exploration et monture") to regard("Visée à l'arc", "Mêlée", true)),
+        "got" to (marche("Infiltration et grappin", "Exploration et cheval") to regard("Arc et duel", "Combat au sabre", true)),
+        "w3" to (marche("Saut et escalade", "Exploration et Ablette") to regard("Arbalète et indices", "Combat", false)),
+        "dav" to (marche("Saut et passages étroits") to regard("Visée à distance", "Combat", true)),
+        "kcd2" to (marche("Discrétion et crochetage", "Exploration et cheval") to regard("Arc et arbalète", "Direction d'attaque", true)))
+    val JEUX = listOf("fc24", "nba2k26") + AUTRES.keys
+    fun tous(jeu: String, side: Int): List<Prereglage> = when (jeu) {
+        "fc24" -> if (side == 0) GAUCHE else DROIT
+        "nba2k26" -> if (side == 0) NBA_GAUCHE else NBA_DROIT
+        else -> AUTRES[jeu]?.let { if (side == 0) it.first else it.second }?.let { listOfNotNull(Prereglage("auto", "Automatique", "chaque geste prend le sien", emptyMap()), it.precis, it.equilibre, it.reactif) }.orEmpty()
+    }
+    /** Automatique dans ces huit jeux : d'après la classe de la technique. Null : la visée stabilisée garde sa courbe, déjà plus fine (fonction pure, testée). */
+    fun pourClasse(jeu: String, side: Int, regle: String, classe: String?): Prereglage? {
+        if ("stabilisee" in regle) return null
+        val t = AUTRES[jeu]?.let { if (side == 0) it.first else it.second } ?: return null
+        return when (classe) { "precis" -> t.precis; "reactif" -> t.reactif ?: t.equilibre; else -> t.equilibre }
+    }
 
     private val AU_LOIN = setOf("tir_logo", "tir_apresspasse", "tir_coindecoupe", "tir_arcenciel", "tir_arcencielplus", "tir_lob", "tir_ultraprecis", "tir_rythme", "tir_timing", "tir_signature", "tir_lancerfranc", "tir_hopshot")
     private val AU_PANIER = listOf("tir_layup", "tir_dunk", "tir_eurostep", "tir_hopstep", "tir_flotteur", "tir_doublepas", "tir_berceau", "tir_spin", "tir_reverse", "tir_mainfaible", "tir_alleyoop", "tir_claquette", "tir_crochet", "tir_scoop", "tir_stepthrough", "tir_brasroule", "tir_feintebras", "tir_pardessous")
@@ -46,7 +74,7 @@ internal object DegresFoot {
         }
     }
     const val AUCUN = "aucun"
-    fun cle(jeu: String, side: Int): String = if (jeu == "nba2k26") "degresNba_$side" else if (side == 0) "degresFoot" else "degresFootDroit"
+    fun cle(jeu: String, side: Int): String = if (jeu == "nba2k26") "degresNba_$side" else if (jeu != "fc24") "degres_${jeu}_$side" else if (side == 0) "degresFoot" else "degresFootDroit"
     fun trouver(id: String?, jeu: String, side: Int): Prereglage? = tous(jeu, side).firstOrNull { it.id == id }
     fun degres(p: Prereglage): String = if (p.demis.isEmpty()) p.aide else p.demis.values.joinToString(" · ") { CourseSticks.texteDegres(it) }
     /** Jeu à préréglages de cette règle, ou null. */
@@ -60,8 +88,8 @@ internal fun MainActivity.jeuADegres(): String? = jeuAnticipation().substringBef
 /** Le préréglage qui agit en ce moment sur ce stick. */
 internal fun MainActivity.degresActif(side: Int): DegresFoot.Prereglage? = jeuADegres()?.let { degresJeu(it, side) }
 
-private fun nomJeuDegres(jeu: String) = if (jeu == "nba2k26") "2K26" else "FC 24"
-internal fun MainActivity.titreDegres(side: Int): String = jeuADegres()?.let { (if (it == "nba2k26") "🏀" else "⚽") + " Préréglage ${nomJeuDegres(it)} : ${degresJeu(it, side)?.nom ?: "aucun"}" } ?: ""
+private fun nomJeuDegres(jeu: String) = when (jeu) { "nba2k26" -> "2K26"; "fc24" -> "FC 24"; else -> JEUX_REGLAGE.firstOrNull { it.id == jeu }?.nom ?: jeu }
+internal fun MainActivity.titreDegres(side: Int): String = jeuADegres()?.let { "${JEUX_REGLAGE.firstOrNull { g -> g.id == it }?.emoji ?: "🎮"} Préréglage : ${degresJeu(it, side)?.nom ?: "aucun"}" } ?: ""
 
 internal fun MainActivity.poserDegres(side: Int, id: String) {
     val jeu = jeuADegres() ?: return
@@ -72,7 +100,7 @@ internal fun MainActivity.poserDegres(side: Int, id: String) {
 internal fun MainActivity.choisirDegres(side: Int) {
     val jeu = jeuADegres() ?: return
     val l = DegresFoot.tous(jeu, side); val ids = l.map { it.id } + DegresFoot.AUCUN; val stick = if (side == 0) "Stick gauche" else "Stick droit"
-    dialogue().setTitle("$stick, ${nomJeuDegres(jeu)} : quart, moitié, trois quarts, maximum")
+    dialogue().setTitle("$stick, ${nomJeuDegres(jeu)} : quart, moitié, 3/4, maximum")
         .setSingleChoiceItems((l.map { if (it.demis.isEmpty()) "${it.nom}\n${it.aide}" else "${it.nom} (${it.aide})\n${DegresFoot.degres(it)}" } + "Aucun : tes propres angles").toTypedArray(), ids.indexOf(degresJeu(jeu, side)?.id ?: DegresFoot.AUCUN)) { d, i ->
             d.dismiss()
             if (jeuTousEnCours) toast("Patiente : un jeu est en train de se régler") else {
@@ -81,3 +109,11 @@ internal fun MainActivity.choisirDegres(side: Int) {
             }
         }.setNegativeButton("Fermer", null).show()
 }
+
+/** Le préréglage à écrire pour la technique en place ; null : la courbe reste telle quelle. */
+internal fun MainActivity.degresPourRegle(jeu: String, side: Int, regle: String): DegresFoot.Prereglage? {
+    val p = degresJeu(jeu, side) ?: return null
+    return if (p.demis.isNotEmpty()) p else if (jeu == "nba2k26") DegresFoot.pourTechnique(regle) else DegresFoot.pourClasse(jeu, side, regle, regleStickDe(regle, side)?.action)
+}
+/** Automatique, en clair : les préréglages entre lesquels l'appli choisit. */
+internal fun MainActivity.resumeAuto(side: Int): String = jeuADegres()?.let { DegresFoot.tous(it, side).filter { p -> p.demis.isNotEmpty() }.joinToString(", ") { p -> p.nom.lowercase() } + ", selon le geste" } ?: ""

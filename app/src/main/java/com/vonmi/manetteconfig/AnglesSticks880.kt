@@ -75,7 +75,8 @@ internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, In
     }
     // 8.9 : dans FC 24, le préréglage du stick passe avant ses angles
     val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_$side", null)
-    DegresFoot.jeuDe(regle)?.let { j -> degresJeu(j, side) }?.let { return DegresFoot.appliquer(p, if (it.demis.isEmpty()) DegresFoot.pourTechnique(regle ?: "") else it) }
+    val jeu = DegresFoot.jeuDe(regle)
+    if (jeu != null && regle != null && degresJeu(jeu, side) != null) return degresPourRegle(jeu, side, regle)?.let { DegresFoot.appliquer(p, it) } ?: p
     val voulus = AnglesSticks.COURBE.mapNotNull { a -> angleStick(a, side).takeIf { it > 0 }?.let { a.sortie to CourseSticks.pourcent(it) } }.toMap()
     return AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseStick(side)), voulus)
 }
@@ -86,7 +87,7 @@ private fun MainActivity.valeurAngle(a: AnglesSticks.Angle?, side: Int): String?
     else angleStick(a, side).takeIf { it > 0 }?.let { CourseSticks.texteDegres(it) }
 
 /** Ce qui agit vraiment sur ce stick : le préréglage de FC 24 s'il est en place, avec ses degrés, sinon les angles choisis. */
-internal fun MainActivity.resumeAngles(side: Int): String = degresActif(side)?.let { if (it.demis.isEmpty()) "Tir lointain, mi-distance, finisseur ou chevilles, selon le geste" else "Quart, moitié, trois quarts, maximum : ${DegresFoot.degres(it)}" } ?: TOUS_ANGLES.mapNotNull { a -> valeurAngle(a, side)?.let { "${(a?.nom ?: "Maximum").lowercase()} $it" } }.ifEmpty { listOf("Tout est normal") }.joinToString(" · ")
+internal fun MainActivity.resumeAngles(side: Int): String = degresActif(side)?.let { if (it.demis.isEmpty()) resumeAuto(side) else "Quart, moitié, trois quarts, maximum : ${DegresFoot.degres(it)}" } ?: TOUS_ANGLES.mapNotNull { a -> valeurAngle(a, side)?.let { "${(a?.nom ?: "Maximum").lowercase()} $it" } }.ifEmpty { listOf("Tout est normal") }.joinToString(" · ")
 
 /** Tous les angles d'un stick, puis le choix de l'un d'eux. */
 internal fun MainActivity.choisirAngles(side: Int) {
