@@ -124,9 +124,11 @@ internal fun MainActivity.rejeuEnregistreDans(uri: android.net.Uri) {
                 z.write("MCREC1".toByteArray()); z.write(java.nio.ByteBuffer.allocate(8).putLong(rejeuDebut).array())
                 val p = rejeuPack.toByteArray(Charsets.UTF_8); z.write(p.size); z.write(p)
                 z.write(donnees); z.closeEntry()
+                // 7.8 : le journal part avec : un seul fichier à envoyer
+                try { val j = texteExportJournal().toByteArray(Charsets.UTF_8); z.putNextEntry(java.util.zip.ZipEntry("journal.txt")); z.write(j); z.closeEntry() } catch (t: Throwable) { noterJournal("Export", "journal", "pas joint : ${t.javaClass.simpleName}", false) }
             }
         } ?: throw IllegalStateException()
-        toast("Enregistrement exporté")
+        toast("Enregistrement et journal exportés")
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "application/zip"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }, "Envoyer l'enregistrement"))
     } catch (_: Throwable) { toast("Export impossible") }
 }

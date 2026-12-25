@@ -68,7 +68,7 @@ internal object TechniquesFc24 : CatalogueTechniques("fc24", "⚽ Techniques de 
     override val GROUPES = listOf(TIRS, PASSES, DRIBBLE, DEFENSE, ARRETES, GESTES)
     override val defense = DEFENSE; override val aPart = ARRETES
     override val perteL2 = "L2 seule ne défend plus et ne protège plus le ballon"
-    override val PACK = listOf(PackFc(PlaceFc(0, l2 = "R1"), listOf("Rond", "Croix", "Carré", "Triangle")), PackFc(PlaceFc(2, l2 = "L1"), listOf("Rond", "Croix", "Carré", "Triangle")))
+    override val PACK = listOf(PackFc(PlaceFc(0, l2 = "R1"), listOf("Rond", "Croix", "Carré", "Triangle")), PackFc(PlaceFc(2, l2 = "L1"), listOf("Rond", "Croix", "Carré", "Triangle")), PackFc(PlaceFc(1, r2 = "R1"), listOf("Rond", "Croix", "Carré", "Triangle")))   // 7.8 : R2 seule aussi, demandé ; la 6.4 l'avait oubliée
     private val L1 = setOf("L1"); private val R1 = setOf("R1"); private val L2 = setOf("L2"); private val R2 = setOf("R2"); private val L1R1 = setOf("L1", "R1"); private val L2R2 = setOf("L2", "R2")
     override val TOUTES: List<TechniqueFc> = listOf(
         t(TIRS, "Tir enroulé", "R1 + Rond", R1, "Rond"), t(TIRS, "Tir piqué", "L1 + Rond", L1, "Rond"), t(TIRS, "Tir puissant", "L1 + R1 + Rond", L1R1, "Rond"), t(TIRS, "Tir extérieur du pied", "L2 + Rond", L2, "Rond"),

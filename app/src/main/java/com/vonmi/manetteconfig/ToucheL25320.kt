@@ -147,8 +147,7 @@ private fun MainActivity.verifierL2(g: Int) { val x = ToucheL2; val s = x.suivis
 
 /** L2 (0) ou R2 (1) vient d'être appuyée. */
 internal fun MainActivity.toucheL2Appui(g: Int) { val x = ToucheL2
-    if (x.lacheeA[g] > 0L) { x.clignotements[g] = x.clignote(SystemClock.uptimeMillis() - x.lacheeA[g], x.clignotements[g]); x.lacheeA[g] = 0L
-        if (x.clignotements[g] >= 3) { x.clignotements[g] = 0; jeuT2()?.let { t2P().edit().remove(cleTenu(g, it.id)).also { e -> if (g == 0) e.remove(cleTenu(2, it.id)) else e.remove(cleTenu2(it.id)) }.apply() }; noterJournal("Boutons", "deux boutons d'un appui", "${nomG(g)} disparaît quand elle est changée : essai arrêté", false); toast("Essai arrêté : la manette ne montre plus ${nomG(g)} quand elle devient un bouton") } }
+    x.lacheeA[g] = 0L   // 7.8 : l'arrêt automatique « R2 disparaît » est retiré : ses parties montrent que ces reprises rapides de R2 arrivent aussi sans rien changer
     if (gachetteTenue[1 - g]) { x.retenir = true; try { appuiL2(g); appuiL2(2) } finally { x.retenir = false }; pousserL2() } else appuiL2(g); dessinL2() }
 internal fun cleTenu(g: Int, jeu: String) = when (g) { 0 -> "tenuL2_$jeu"; 1 -> "tenuR2_$jeu"; ToucheL2.STICK -> "tenuStick_$jeu"; ToucheL2.GAUCHE -> "tenuStickG_$jeu"; else -> "tenuL2R2_$jeu" }
 /** 5.59 : ce que R2 devient quand L2 et R2 sont tenues ensemble. */
@@ -192,7 +191,7 @@ private fun MainActivity.pousserL2() { val x = ToucheL2; val note = x.lireRemise
 /** Plus rien de tenu, réglage coupé, ou connexion après une coupure : les actions d'origine reviennent ; la note n'est effacée que si la manette a tout confirmé. */
 internal fun MainActivity.toucheL2Remettre() { ToucheL2.toutLacher(); ToucheL2.rates = 0; changerL2() }
 internal fun MainActivity.toucheL2Lachee(g: Int) { val x = ToucheL2; if (g !in x.tenues && 2 !in x.tenues) return; x.lacheeA[g] = if (x.gachette(g) in x.posees) SystemClock.uptimeMillis() else 0L; for (k in listOf(g, 2)) { x.tenues.removeAll { it == k }; x.valides.remove(k) }; x.t0 = 0L; changerL2(); dessinL2() }
-internal fun MainActivity.toucheL2Connexion() { rangerCodes(); appuiStickConnexion(); val x = ToucheL2; x.enRoute.clear(); x.ecrit.clear(); if (t2P().contains(SALE)) toucheL2Remettre() else { x.connues.clear(); x.toutLacher() } }
+internal fun MainActivity.toucheL2Connexion() { rangerCodes(); remettreR2Fc(); appuiStickConnexion(); val x = ToucheL2; x.enRoute.clear(); x.ecrit.clear(); if (t2P().contains(SALE)) toucheL2Remettre() else { x.connues.clear(); x.toutLacher() } }
 
 /** Réponse de la manette à une assignation ; vrai : elle était pour nous (pas de message à l'écran). */
 internal fun MainActivity.toucheL2Reponse(ok: Boolean, demande: ByteArray? = null): Boolean { val x = ToucheL2; val i = if (demande == null) 0 else x.enRoute.indexOfFirst { memeEcriture(demande, it.place.profil, it.place.touche) }

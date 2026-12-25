@@ -2871,3 +2871,15 @@ class PaletteForcee770Test {
         assertTrue("écrite sur le profil joué", ToucheL2.Place(2, 0x16) in faites); assertNull(x.prochaine(note, v, ecrit, listOf(2, 0), false)); assertEquals("au lâcher, seules les changées reviennent", 0x14, x.prochaine(note, emptyMap(), ecrit, listOf(2), false)!!.first.touche)
     }
 }
+
+/** 7.8 : R2 dans FC 24, deux boutons d'un appui. */
+class R2Fc780Test {
+    private val a = BOUTONS_STANDARD.withIndex().associate { it.value to it.index + 1 }; private val c = RetrouverTouche.ORDRE; private val x = RemiseR2
+    @Test
+    fun lesDeuxBoutonsReviennent() {
+        val n = x.regles(emptyList(), 0, c, a)!!; assertEquals(a["Carré"], n.first { it.palette == 0x16 }.action); assertEquals(4, n.map { it.palette }.toSet().size); assertNull("déjà réglée", x.regles(emptyList(), 12, c, a))
+        val moi = listOf(RegleL2(0x16, a.getValue("Rond"))); assertEquals("son choix reste", moi, x.regles(moi, 0, c, a)); assertNull("un vrai autre réglage", x.regles(listOf(RegleL2(0x16, a.getValue("Haut"))), 0, c, a)); assertNull(x.regles(emptyList(), 0, emptyMap(), a))
+    }
+    @Test
+    fun toutReglerGardeR2() { val p = TechniquesFc24.PACK; assertEquals(setOf(0, 1, 2), p.map { it.place.g }.toSet()); val r2 = p.first { it.place.g == 1 }; assertEquals("R1", r2.place.r2); assertTrue("Carré" in r2.boutons) }
+}
