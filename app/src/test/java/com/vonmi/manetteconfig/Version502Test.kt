@@ -3017,14 +3017,23 @@ class AnglesSticks880Test {
 class DegresFoot890Test {
     @Test
     fun chaquePrereglageTombeJuste() {
-        for (c in COURBES) for (d in DegresFoot.tous(0) + DegresFoot.tous(1)) { val r = DegresFoot.appliquer(CurvePoints.compose(pointsPlaces(listOf(c), 0), CurvePoints.sensitivity(120)), d)
+        for (c in COURBES) for (d in DegresFoot.JEUX.flatMap { j -> DegresFoot.tous(j, 0) + DegresFoot.tous(j, 1) }.filter { it.demis.isNotEmpty() }) { val r = DegresFoot.appliquer(CurvePoints.compose(pointsPlaces(listOf(c), 0), CurvePoints.sensitivity(120)), d)
             assertTrue("$c ${d.id}", r.size == 11 && r.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second })
             for ((y, demi) in d.demis) assertEquals("$c ${d.id} $y", CourseSticks.pourcent(demi).toFloat(), AnglesSticks.position(r, y), 1.01f) }
     }
     @Test
-    fun seulementFc24() {
-        assertTrue(DegresFoot.concerne("fc24:tq_courbelarge")); assertTrue(DegresFoot.concerne("fc24:geste_pivot")); assertTrue(!DegresFoot.concerne("nba2k26:tq_courbelarge")); assertTrue(!DegresFoot.concerne(null))
-        assertEquals("5,5° · 11° · 16° · 20°", DegresFoot.degres(DegresFoot.tous(0)[0])); assertEquals("4° · 9° · 14° · 18°", DegresFoot.degres(DegresFoot.tous(1)[0]))
-        assertTrue(DegresFoot.trouver("gestes", 0) == null)
+    fun chaqueJeuLesSiens() {
+        assertEquals("fc24", DegresFoot.jeuDe("fc24:geste_pivot")); assertEquals("nba2k26", DegresFoot.jeuDe("nba2k26:tir_dunk__fin")); assertEquals(null, DegresFoot.jeuDe("got:tq_sprint")); assertEquals(null, DegresFoot.jeuDe(null))
+        assertEquals("5,5° · 11° · 16° · 20°", DegresFoot.degres(DegresFoot.tous("fc24", 0)[0])); assertEquals("4° · 9° · 14° · 18°", DegresFoot.degres(DegresFoot.tous("fc24", 1)[0]))
+        assertTrue(DegresFoot.trouver("gestes", "fc24", 0) == null); assertTrue(DegresFoot.trouver("lointain", "fc24", 1) == null)
+        assertEquals("une clé par jeu et par stick", 4, DegresFoot.JEUX.flatMap { g -> (0..1).map { DegresFoot.cle(g, it) } }.toSet().size)
+    }
+    @Test
+    fun automatiqueDans2K26() {
+        val d = DegresFoot; fun c(t: String) = d.pourTechnique("nba2k26:$t").id
+        for (t in listOf("tir_ultraprecis__fin", "tir_logo", "tir_lancerfranc")) assertEquals(t, "lointain", c(t))
+        for (t in listOf("tir_suspension__fin", "tir_fadeaway", "tir_stepback", "tir_spinfade", "tir_poste", "c_nbapostes")) assertEquals(t, "mi", c(t))
+        for (t in listOf("tir_dunk__fin", "tir_dunkposte", "tir_layup", "tir_eurostepdiag", "tir_flotteurarc", "tir_reverse")) assertEquals(t, "finisseur", c(t))
+        for (t in listOf("nba_crossover", "nba_stepback", "tir_hesitation", "tir_pumpfake", "tir_prephop")) assertEquals(t, "chevilles", c(t))
     }
 }

@@ -37,13 +37,13 @@ internal fun MainActivity.stickAFond(pr: Int, side: Int): Boolean {
 /** Première connexion après la 8.5 : les courbes déjà préparées sont oubliées, elles n'ont pas la nouvelle course. */
 internal fun MainActivity.courseSticksConnexion() {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (p.contains("degresFoot900")) return
-    oublierTramesPretes(); p.edit().putBoolean("degresFoot900", true).apply()
+    if (p.contains("degres910")) return
+    oublierTramesPretes(); p.edit().putBoolean("degres910", true).apply()
 }
 
 /** 8.6 : une ligne par élément, dans Jouer (0 L2, 1 R2, 2 stick gauche, 3 stick droit) : nom, course choisie, et ce qui l'empêche d'agir. */
 internal val NOMS_COURSES = listOf("L2", "R2", "Stick gauche", "Stick droit")
-internal fun MainActivity.titreCourse(i: Int, v: Int): String = if (i >= 2) "${NOMS_COURSES[i]} : " + (degresFootActif(i - 2)?.nom?.lowercase() ?: "ses angles") else "${NOMS_COURSES[i]} : " + if (v == 0) "course normale" else "maximum à $v %"
+internal fun MainActivity.titreCourse(i: Int, v: Int): String = if (i >= 2) "${NOMS_COURSES[i]} : " + (degresActif(i - 2)?.nom?.lowercase() ?: "ses angles") else "${NOMS_COURSES[i]} : " + if (v == 0) "course normale" else "maximum à $v %"
 internal fun MainActivity.courseDe(i: Int): Int = if (i < 2) courseGachettes(i) else courseStick(i - 2)
 internal fun MainActivity.detailCourse(i: Int): String = when {
     i < 2 && courseDe(i) > 0 && !gachetteEstLongue(i) -> "En attente : interrupteur au dos sur course courte, ou pas encore vu"
@@ -63,7 +63,7 @@ private fun MainActivity.changerCourseStick(side: Int, v: Int) {
     if (v == courseStick(side)) return
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
     val nom = "stick ${if (side == 0) "gauche" else "droit"}"
-    if (degresFootActif(side) != null) poserDegresFoot(side, DegresFoot.AUCUN)   // 9.0
+    if (degresActif(side) != null) poserDegres(side, DegresFoot.AUCUN)   // 9.0
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("${CourseSticks.CLE}_$side", v).apply()
     noterJournal(nom.replaceFirstChar { it.uppercase() }, "course", CourseSticks.nom(v), false)
     ecrireCourseGachettes()
