@@ -54,7 +54,9 @@ internal object DegresFoot {
      * (58 à 72, 61 à 72, 49 à 69 %).
      */
     val POUCE: Map<String, Prereglage> = mapOf("fc24" to d(11, 23, 37, 40), "nba2k26" to d(14, 21, 34, 38), "dav" to d(12, 21, 35, 39)).mapValues { Prereglage("pouce", "Mon pouce", "calculé sur tes parties", it.value) }
-    fun tous(jeu: String, side: Int): List<Prereglage> = listOfNotNull(if (side == 0) POUCE[jeu] else null) + listes(jeu, side)
+    fun tous(jeu: String, side: Int): List<Prereglage> = listOfNotNull(if (side == 0) pouce(jeu) else null) + listes(jeu, side)
+    /** 10.1 : les degrés calculés dans le téléphone et acceptés passent avant ceux de la 10.0. */
+    fun pouce(jeu: String): Prereglage? = MonPouce.sticks[jeu]?.let { Prereglage("pouce", "Mon pouce", "calculé sur tes parties", it) } ?: POUCE[jeu]
     private fun listes(jeu: String, side: Int): List<Prereglage> = when (jeu) {
         "fc24" -> if (side == 0) GAUCHE else DROIT
         "nba2k26" -> if (side == 0) NBA_GAUCHE else NBA_DROIT
@@ -88,7 +90,7 @@ internal object DegresFoot {
     fun gardeSaCourbe(regle: String?): Boolean = regle != null && jeuDe(regle) != null && regle.substringAfter(":").substringBefore("__").let { it == "tq_or" || it.startsWith("tq_quart") }
     /** Jeu à préréglages de cette règle, ou null. */
     fun jeuDe(regle: String?): String? = regle?.takeIf { ":" in it }?.substringBefore(":")?.takeIf { it in JEUX }
-    fun appliquer(p: Prereglage): List<Pair<Int, Int>> = AnglesSticks.parAngles(p.demis.mapValues { CourseSticks.pourcent(it.value) })
+    fun appliquer(p: Prereglage, baisse: Int = 0): List<Pair<Int, Int>> = AnglesSticks.parAngles(MonPouce.avancer(p.demis, baisse).mapValues { CourseSticks.pourcent(it.value) })
 }
 
 internal fun MainActivity.degresJeu(jeu: String, side: Int): DegresFoot.Prereglage? = DegresFoot.trouver(getSharedPreferences("etat", Context.MODE_PRIVATE).getString(DegresFoot.cle(jeu, side), DegresFoot.tous(jeu, side)[0].id), jeu, side)

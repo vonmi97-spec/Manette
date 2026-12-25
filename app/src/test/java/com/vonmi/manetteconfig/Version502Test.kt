@@ -3187,3 +3187,36 @@ class MonPouce1000Test {
             assertTrue("$j : plus fin qu'une ligne droite là où il dose ($pente, $c)", pente <= 1f); assertEquals(j, "pouce", Symbiose.de(j)[0].gauche); assertTrue(j, DegresFoot.tous(j, 1).none { it.id == "pouce" }) }
     }
 }
+
+class PouceAuto1010Test {
+    private val x = MonPouce
+    private fun h(vararg v: Pair<Int, Long>) = LongArray(101).also { a -> v.forEach { (i, n) -> a[i] = n } }
+    @Test
+    fun laMesureTrieFondEtDosage() {
+        val m = MesureDegres(true); var t = 1000L
+        repeat(100) { m.noter(0.95f, t); t += 15 }; repeat(20) { m.noter(0f, t); t += 15 }; repeat(100) { m.noter(0.6f, t); t += 15 }; repeat(5) { m.noter(0f, t); t += 15 }; repeat(12) { m.noter(1f, t); t += 15 }
+        assertTrue("à fond ${m.plein[95]}", m.plein[95] in 1200L..1450L); assertEquals("une pointe brève ne compte pas", 0L, m.plein[100]); assertTrue(m.dose[60] in 1200L..1500L)
+        val r = MesureDegres(true).apply { lire(m.ecrire()) }; assertEquals(m.plein.toList(), r.plein.toList()); assertEquals(m.dose.toList(), r.dose.toList()); assertEquals(m.actif, r.actif)
+        val g = MesureDegres(false); t = 1000L; repeat(3) { repeat(40) { g.noter(0.62f, t); t += 15 }; repeat(10) { g.noter(0f, t); t += 15 } }; assertEquals("un appui tenu compte une fois", 3L, g.plein[62]); assertEquals(3L, g.plein.sum())
+    }
+    @Test
+    fun lesDegresCalcules() {
+        val l = x.stick(h(80 to 40L, 87 to 100L, 95 to 860L), h(50 to 6000L, 58 to 6000L, 65 to 8000L, 72 to 8000L))
+        assertEquals("maximum atteint 95 % du temps ($l)", 40, l[3]); assertTrue("$l", l.zipWithNext().all { (a, b) -> b - a >= 3 })
+        val c = DegresFoot.appliquer(DegresFoot.Prereglage("pouce", "", "", x.carte(l))); assertTrue("fin là où il dose : $c", CurvePoints.at(c, 72) - CurvePoints.at(c, 58) <= 14)
+        for (p in 60..100 step 5) for ((a, b) in listOf(30 to 50, 45 to 74, 70 to 74)) { val d = x.stick(h(p to 1000L), h(a to 15_000L, b to 15_000L)); assertTrue("$p $a $b $d", d.zipWithNext().all { (u, v) -> v - u >= 3 } && d[3] in 32..43 && x.lire(d.joinToString(",")) == d) }
+        for (p in 5..100 step 5) { val g = x.gachette(h(p to 60L)); assertTrue("$p $g", g.zipWithNext().all { (u, v) -> v - u >= 3 } && g[3] in 16..35) }
+        assertEquals(null, x.lire("4,3,2,1")); assertEquals(null, x.lire(null))
+    }
+    @Test
+    fun leMaximumSuitSansDepasser() {
+        assertEquals(0, x.baisse(h(90 to 100L), 40)); assertTrue(x.baisse(h(83 to 100L), 40) in 1..2); assertEquals(x.BAISSE_MAX, x.baisse(h(76 to 100L), 40))
+        for (p in DegresFoot.POUCE.values) for (b in 0..x.BAISSE_MAX) { val d = x.avancer(p.demis, b); assertEquals(p.demis.getValue(98) - b, d[98]); assertTrue("$d", d.values.zipWithNext().all { (u, v) -> v > u }) }
+        assertTrue(!x.change(listOf(11, 23, 37, 40), mapOf(25 to 11, 50 to 22, 75 to 36, 98 to 41))); assertTrue(x.change(listOf(11, 23, 37, 40), null)); assertTrue(x.change(listOf(11, 23, 37, 40), mapOf(25 to 11, 50 to 23, 75 to 37, 98 to 43)))
+    }
+    @Test
+    fun laPremiereSymbioseGardeSonNom() {
+        val c = Symbiose.trouver("w3", "complet")!!; assertEquals("complet", Symbiose.reconnaitre("w3", "pouce", "auto", c, c, List(4) { c })?.id); assertEquals(null, Symbiose.trouver("w3", Symbiose.DOIGT))
+        MonPouce.doigts["w3_1"] = mapOf(25 to 6, 50 to 12, 75 to 18, 98 to 24); val g = Symbiose.trouver("w3", Symbiose.DOIGT)!!; assertEquals(24, g.r2[98]); assertEquals(c.l2, g.l2); assertTrue(Symbiose.dose(g.r2)); assertEquals("complet", Symbiose.reconnaitre("w3", "auto", "auto", c, g, List(4) { c })?.id); MonPouce.doigts.clear()
+    }
+}

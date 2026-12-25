@@ -47,7 +47,7 @@ internal fun MainActivity.bordG(a: AnglesSticks.Angle, jeu: String?, side: Int):
 
 internal fun MainActivity.signatureAnglesG(side: Int, id: String): String { val j = DegresFoot.jeuDe(id); val a = accordG(j, side)
     if (!gachetteEstLongue(side)) return if (a == null) "" else "|sc${a.id}"
-    return (a?.let { "|sy${it.id}" } ?: "") + "|bd${bordG(AnglesGachettes.DEPART, j, side)},${bordG(AnglesGachettes.RETOUR, j, side)}" +
+    return (a?.let { "|sy${it.id}${it.gachette(side).values}" } ?: "") + "|bd${bordG(AnglesGachettes.DEPART, j, side)},${bordG(AnglesGachettes.RETOUR, j, side)}" +
         AnglesGachettes.tous(side).map { angleGachette(it, side) }.let { l -> if (l.all { it == 0 }) "" else "|ag" + l.joinToString(",") } }
 
 /** Courbe finale d'une gâchette : son maximum (8.2), puis ses autres angles (9.3). */

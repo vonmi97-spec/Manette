@@ -48,8 +48,11 @@ internal object Symbiose {
         "dav" to listOf(aventure("ton pouce à gauche, le stick droit suit chaque geste", "pouce"), Accord("melee", "Mêlée", "tout réagit vite", "vif", "vif", VIVE, VIVE), Accord("distance", "Combat à distance", "visée fine, tir chargé dosé", "calme", "doux", VIVE, SOUPLE), Accord("balade", "Exploration", "caméra et marche posées", "calme", "calme", SOUPLE, SOUPLE)),
         "kcd2" to listOf(aventure(), Accord("duel", "Duel", "direction d'attaque et parade rapides", "vif", "vif", VIVE, VIVE), Accord("arc", "Archer", "visée très fine", "calme", "doux", VIVE, SOUPLE), Accord("discret", "Discrétion", "tout en douceur", "doux", "doux", SOUPLE, SOUPLE)))
     const val AUCUNE = "aucun"
+    /** 10.1 : « Mon doigt » : la gâchette prend les degrés calculés dans le téléphone. */
+    const val DOIGT = "doigt"
+    private fun doigt(jeu: String?): Accord? { val a = MonPouce.doigts["${jeu}_0"]; val b = MonPouce.doigts["${jeu}_1"]; val c = de(jeu).firstOrNull(); return if (c == null || a == null && b == null) null else Accord(DOIGT, "Mon doigt", "calculé sur tes parties", c.gauche, c.droit, a ?: c.l2, b ?: c.r2) }
     /** 9.8 : ce réglage de gâchette ne sert qu'en course longue : il faut pouvoir doser. */
-    fun dose(m: Map<Int, Int>): Boolean = m == FINE || m in PEDALES
+    fun dose(m: Map<Int, Int>): Boolean = m != VIVE && m != SOUPLE
     /** Conseil quand une gâchette à doser est sur course courte ; null : rien à dire (fonction pure, testée). [courte] : l'interrupteur a été vu sur court. */
     fun conseil(jeu: String, a: Accord?, side: Int, courte: Boolean): String? {
         if (a == null || !courte || !dose(a.gachette(side))) return null
@@ -57,7 +60,7 @@ internal object Symbiose {
         return "« ${a.nom} » : mets ${if (side == 0) "L2" else "R2"} sur course longue (interrupteur au dos) pour doser $quoi, puis appuie à fond"
     }
     fun de(jeu: String?): List<Accord> = JEUX[jeu].orEmpty()
-    fun trouver(jeu: String?, id: String?): Accord? = de(jeu).firstOrNull { it.id == id }
+    fun trouver(jeu: String?, id: String?): Accord? = if (id == DOIGT) doigt(jeu) else de(jeu).firstOrNull { it.id == id }
     /** Départ et retour de l'élément [i]. */
     fun cleD(jeu: String, i: Int): String = "symbioseD_${jeu}_$i"
     fun cleG(jeu: String, side: Int): String = "symbioseG_${jeu}_$side"
@@ -71,7 +74,8 @@ internal object Symbiose {
     }
     fun enPourcent(m: Map<Int, Int>): Map<Int, Int> = m.mapValues { AnglesGachettes.pourcent(it.value) }
     /** La symbiose en place, d'après ses quatre morceaux ; null : sur mesure (fonction pure, testée). */
-    fun reconnaitre(jeu: String?, gauche: String?, droit: String?, l2: Accord?, r2: Accord?, bords: List<Accord?>): Accord? = de(jeu).firstOrNull { it.gauche == gauche && it.droit == droit && l2?.l2 == it.l2 && r2?.r2 == it.r2 && bords.withIndex().all { (i, b) -> b != null && depart(jeu ?: "", b, i) == depart(jeu ?: "", it, i) && retour(b, i) == retour(it, i) } }
+    fun reconnaitre(jeu: String?, gauche: String?, droit: String?, l2: Accord?, r2: Accord?, bords: List<Accord?>): Accord? = de(jeu).firstOrNull { val un = it === de(jeu)[0]   // 10.1 : la première garde son nom avec « Mon pouce » et « Mon doigt »
+        (it.gauche == gauche || un && gauche == "pouce") && it.droit == droit && (l2?.l2 == it.l2 || un && l2?.id == DOIGT) && (r2?.r2 == it.r2 || un && r2?.id == DOIGT) && bords.withIndex().all { (i, b) -> b != null && depart(jeu ?: "", b, i) == depart(jeu ?: "", it, i) && retour(b, i) == retour(it, i) } }
 }
 
 /** Accord dont cette gâchette prend les degrés dans ce jeu ; null : les angles du joueur. */
@@ -125,8 +129,9 @@ internal fun MainActivity.choisirSymbiose() {
             d.dismiss()
             if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }
             val a = l.getOrNull(i)
-            poserDegres(0, a?.gauche ?: DegresFoot.AUCUN); poserDegres(1, a?.droit ?: DegresFoot.AUCUN)
-            for (s in 0..1) poserAccordG(s, a?.id ?: Symbiose.AUCUNE)
+            val un = i == 0   // 10.1 : la première symbiose prend « Mon pouce » et « Mon doigt » quand ils existent
+            poserDegres(0, if (un && DegresFoot.pouce(j) != null) "pouce" else a?.gauche ?: DegresFoot.AUCUN); poserDegres(1, a?.droit ?: DegresFoot.AUCUN)
+            for (s in 0..1) poserAccordG(s, if (un && MonPouce.doigts["${j}_$s"] != null) Symbiose.DOIGT else a?.id ?: Symbiose.AUCUNE)
             for (k in 0..3) poserAccordD(k, a?.id ?: Symbiose.AUCUNE)
             noterJournal("Symbiose", j, a?.nom ?: "aucune", false)
             ecrireCourseGachettes(); ecrireZonesDepart(); toast(conseilsCourse(j).firstOrNull() ?: titreSymbiose()); rebuildKeepScroll()
