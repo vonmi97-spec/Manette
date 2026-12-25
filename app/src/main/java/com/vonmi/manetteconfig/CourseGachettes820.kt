@@ -67,10 +67,6 @@ internal fun MainActivity.ecrireCourseGachettes() {
     planifierPrechauffe(6000L); planifierMiroir(12_000L)
 }
 
-/** 8.4 : L2 et R2 se règlent séparément. */
-internal fun MainActivity.resumeCourse(side: Int): String = CourseGachettes.detail(courseGachettes(side)) +
-    if (courseGachettes(side) == 0 || gachetteEstLongue(side)) "" else ". En attente : interrupteur au dos sur course courte, ou pas encore vu"
-
 /** Étirement réel de cette gâchette : 0 si elle est en course courte. */
 internal fun MainActivity.courseEffective(side: Int): Int = if (gachetteEstLongue(side)) courseGachettes(side) else 0
 
@@ -83,7 +79,7 @@ internal fun MainActivity.finCourseGachette(pr: Int, side: Int): Int =
 
 internal fun MainActivity.choisirCourseGachettes(side: Int) {
     val l = CourseGachettes.CHOIX
-    dialogue().setTitle("Course de ${if (side == 0) "L2" else "R2"}")
+    dialogue().setTitle("Course de ${if (side == 0) "L2" else "R2"}" + if (gachetteEstLongue(side)) "" else " (en attente : interrupteur au dos sur course courte, ou pas encore vu)")
         .setSingleChoiceItems(l.map { (v, n) -> if (v == 0) "$n : comme la technique" else "$n : maximum à $v %" }.toTypedArray(), l.indexOfFirst { it.first == courseGachettes(side) }) { d, i -> d.dismiss(); changerCourseGachettes(side, l[i].first) }
         .setNegativeButton("Fermer", null).show()
 }

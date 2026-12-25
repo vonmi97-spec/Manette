@@ -2965,3 +2965,19 @@ class CourseCourte830Test {
         assertTrue(appui(d, 200, 7000, 400)); assertTrue(!appui(d, 9, 8000, 400)); assertTrue("un vrai appui remet à zéro", !appui(d, 90, 9000, 400) && !appui(d, 9, 10000, 400)); assertTrue(d.longue)
     }
 }
+
+class CourseSticks850Test {
+    @Test
+    fun toutesLesCourbesPassent() {
+        for (c in COURBES) for (sens in listOf(100, 120)) for ((v, _) in CourseSticks.CHOIX) {
+            val p = CurvePoints.compose(pointsPlaces(listOf(c), 0), CurvePoints.sensitivity(sens)); val l = CourseGachettes.rallonger(p, v)
+            assertEquals(11, l.size); assertTrue("$c $v : points croissants", l.zipWithNext().all { (a, b) -> b.first > a.first })
+            if (l != p) assertEquals("$c $v", v, l.first { it.second >= 98 }.first)
+        }
+    }
+    @Test
+    fun lesCourbesAFondGardentLeurCourse() {
+        assertTrue(CourseSticks.aFond("fc24:tq_arretlarge", emptyList())); assertTrue(CourseSticks.aFond("nba2k26:tir_dunk", listOf("nba2k26:tir_dunk")))
+        assertTrue(!CourseSticks.aFond("fc24:tq_courbelarge", listOf("fc24:tq_arretlarge"))); assertTrue(!CourseSticks.aFond(null, emptyList()))
+    }
+}
