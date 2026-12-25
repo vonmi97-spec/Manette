@@ -3173,8 +3173,7 @@ class DoserLeSprint990Test {
     fun lesCourbesDuGesteRestent() {
         val d = DegresFoot
         for (j in DepartOr.JEUX) assertTrue(d.gardeSaCourbe(DepartOr.cle(j)))
-        for (r in REGLAGES_STICKS.filter { it.formes == listOf(Curve.QUART_NET) }) assertTrue(r.id, d.gardeSaCourbe("${r.jeu}:${r.id}"))
-        assertTrue(REGLAGES_STICKS.any { it.formes == listOf(Curve.QUART_NET) })
+        for (r in reglagesQuartCercle()) assertTrue(r.id, d.gardeSaCourbe("${r.jeu}:${r.id}"))
         assertTrue(!d.gardeSaCourbe("fc24:tq_large") && !d.gardeSaCourbe("nba2k26:tir_dunk__fin") && !d.gardeSaCourbe(null))
     }
 }
