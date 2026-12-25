@@ -60,7 +60,7 @@ internal fun MainActivity.infoGachette(id: String, side: Int): InfoGachette? {
 /** Règles « mi-course » et « écrasée » que la base de cette gâchette peut porter (même objectif, même course ; jamais en F1). */
 internal fun MainActivity.couvertureGachette(side: Int, id: String): CouvertureGachette {
     val rien = CouvertureGachette(null, null)
-    if (!bordGachetteActif()) return rien
+    if (!bordGachetteActif() || accordG(DegresFoot.jeuDe(id), side) != null) return rien   // 9.7 : une gâchette réglée par la symbiose ne porte pas la mi-course dans sa courbe
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
     val mi = p.getString("gMi_${pr}_$side", null); val vite = p.getString("gVite_${pr}_$side", null)
     if (id == mi || id == vite || id.substringBefore(":") == "f1") return rien

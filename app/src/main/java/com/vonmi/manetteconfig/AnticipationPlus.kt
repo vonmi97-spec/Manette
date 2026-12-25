@@ -230,6 +230,7 @@ internal fun reglesTenue(p: android.content.SharedPreferences, pr: Int): List<St
 /** Coup dont le bord va sur ce réglage du stick droit, sinon null. */
 internal fun MainActivity.coupPourBord(valeur: String): String? {
     if (!anticipationActive()) return null
+    if (DegresFoot.jeuDe(valeur)?.let { degresJeu(it, 1) } != null) return null   // 9.7 : la courbe vient du préréglage, elle ne porte plus le bord d'un autre geste
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
     if (valeur == p.getString("sRetour_${pr}_1", null)) return if (bordCoupActif()) regleBord()?.takeIf { it != valeur } else null
     if (!courbeMixteActive() || !armementActif()) return null

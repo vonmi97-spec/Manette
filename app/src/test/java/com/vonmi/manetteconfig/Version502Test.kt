@@ -3133,3 +3133,21 @@ class MoinsDEcritures960Test {
         val l = DetecteurCourse(false); l.noter(240, 0); assertTrue(l.vue && l.longue)
     }
 }
+
+class Reperes970Test {
+    private val r = Reperes
+    @Test
+    fun leGesteEtLeFond() {
+        assertEquals("casseur de chevilles", 73, r.coup(70, 83)); assertEquals("jamais plus tard qu'avant", 83, r.coup(89, 83)); assertEquals("sans préréglage", 83, r.coup(null, 83)); assertEquals(65, r.coup(50, 83))
+        assertEquals(0.90f, r.fond(null, 0.90f), 0.001f); assertEquals(0.84f, r.fond(70, 0.90f), 0.001f); assertEquals(0.90f, r.fond(91, 0.90f), 0.001f)
+        for (j in DegresFoot.JEUX) for (p in DegresFoot.tous(j, 1).filter { it.demis.isNotEmpty() }) { val m = CourseSticks.pourcent(p.demis.getValue(98)); val s = r.coup(m, 83); assertTrue("$j ${p.id}", s in 65..83 && (s > m || s == 83)) }
+    }
+    @Test
+    fun leRetourResteSousLeFond() {
+        for ((j, l) in Symbiose.JEUX) for (a in l) for (i in 0..1) assertTrue("$j ${a.id} : la courbe de retour est au maximum quand elle se pose", CourseSticks.pourcent(Symbiose.retour(a, i)) < r.FOND_MIN)
+    }
+    @Test
+    fun laMiCourse() {
+        for (a in Symbiose.JEUX.values.flatten()) for (s in 0..1) { val p = Symbiose.enPourcent(a.gachette(s)); val (b, h) = r.mi(p); assertTrue(a.id, b < p.getValue(50) && h > p.getValue(75) && h < p.getValue(98)) }
+    }
+}

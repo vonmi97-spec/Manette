@@ -171,7 +171,7 @@ internal fun MainActivity.tempoCoup(i: Int): Int {
 private fun MainActivity.coupGesteMs() = tempoCoup(0).toLong()
 private fun MainActivity.coupDureeMs() = maxOf(tempoCoup(1), tempoCoup(4)).toLong()
 private fun MainActivity.coupDoubleMs() = tempoCoup(2).toLong()
-private fun MainActivity.coupSeuil() = tempoCoup(3) / 100f
+private fun MainActivity.coupSeuil(s: Int) = (if (s == 1) Reperes.coup(repereMax[1], tempoCoup(3)) else tempoCoup(3)) / 100f   // 9.7
 
 
 /** Secteur d'un stick : 0 haut, 1 bas, 2 gauche, 3 droite (l'axe le plus poussé l'emporte). */
@@ -309,7 +309,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             // 3.514 : geste lent du stick droit (pas un coup : plus long que le geste, sans atteindre le seuil) : il sert à placer le bord du coup
             if (!confirme && s == 1 && !anticipe[s] && coupMax[s] in 0.3f..0.97f && maintenant - coupDepart[s] >= coupGesteMs()) noterGesteLent(coupMax[s])
             // 3.506 : geste presque arrivé au seuil (anticipé, retour rapide) : il compte pour apprendre le seuil du geste, qui peut ainsi baisser
-            if (!confirme && s == 1 && anticipe[s] && gestePresqueArrive(coupMax[s], coupSeuil(), maintenant - coupDepart[s], coupGesteMs())) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
+            if (!confirme && s == 1 && anticipe[s] && gestePresqueArrive(coupMax[s], coupSeuil(s), maintenant - coupDepart[s], coupGesteMs())) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
             anticipe[s] = false
             if (confirme) {
                 if (s == 1 && !finTot) apprendreCoup(maintenant - coupDepart[s], coupMax[s])
@@ -326,7 +326,7 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
             coupMax[s] = 0f
             coupPic[s] = false; coupDepart[s] = maintenant
         } else if (a > coupMax[s]) coupMax[s] = a
-        if (a >= 0.2f && a > coupSeuil() - 0.001f) {
+        if (a >= 0.2f && a > coupSeuil(s) - 0.001f) {
             if (!coupPic[s]) {
                 coupSecteur[s] = secteurStick(stickX[s], stickY[s]); coupDiagonale[s] = diagonaleStick(stickX[s], stickY[s])
                 // 3.506 : avance du coup anticipé sur le pic du geste
@@ -461,7 +461,7 @@ private fun MainActivity.suiviAnticipation(st: Int, a: Float, maintenant: Long) 
         // Le stick reste loin du centre : c'était un mouvement de caméra, pas un coup rapide
         if (maintenant - anticipeA[st] > coupGesteMs()) { anticipe[st] = false; noterBilan(false); annulerAnticipation(st, "coup anticipé annulé : simple mouvement") }
         // 3.502 : le stick s'arrête avant le seuil du coup rapide (hors rotation) : annulé tout de suite
-        else if (kotlin.math.abs(rotationAngle[st]) < 25f && fauxDepart(anticipeMax[st], coupSeuil(), maintenant - anticipeA[st], maintenant - anticipeCroit[st])) {
+        else if (kotlin.math.abs(rotationAngle[st]) < 25f && fauxDepart(anticipeMax[st], coupSeuil(st), maintenant - anticipeA[st], maintenant - anticipeCroit[st])) {
             anticipe[st] = false; noterBilan(false); annulerAnticipation(st, "coup anticipé annulé tôt : le stick s'arrête avant le bout")
         }
         // 3.506 : correction en vol : le stick part franchement dans une autre direction avant le pic (deux mesures de suite) : la bonne règle est écrite tout de suite
@@ -933,6 +933,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
     val alpha = alphaLissage()
     for (s in 0..1) stickLisse[s] = lisser(stickLisse[s], if (alpha >= 1f) brute[s] else mediane3(2 + s, brute[s]), alpha)
     val amplitude = floatArrayOf(stickLisse[0], stickLisse[1])
+    for (s in 0..1) if (brute[s] < 0.2f) suiviReperes(s)   // 9.7
     suiviSticksAutre(amplitude)
     suiviCoups(brute)
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
@@ -952,17 +953,18 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             if (a >= DoubleLarge.CENTRE && a < TripleCourbe.INCLINE_MAX) { if (GesteImmediat.incline == 0L) GesteImmediat.incline = maintenant } else GesteImmediat.incline = 0L
         }
         val dbl = s == 0 && jeuDouble != null
+        val auFond = seuilFond(s, if (dbl) DoubleLarge.seuil(jeuDouble!!) else 0.95f)   // 9.7
         if (dbl) {
-            if (a > DoubleLarge.seuil(jeuDouble!!)) { if (DoubleLarge.depuis == 0L) DoubleLarge.depuis = maintenant } else DoubleLarge.depuis = 0L
+            if (a > auFond) { if (DoubleLarge.depuis == 0L) DoubleLarge.depuis = maintenant } else DoubleLarge.depuis = 0L
             if (a >= DoubleLarge.CENTRE && a < TripleCourbe.INCLINE_MAX) { if (DoubleLarge.incline == 0L) DoubleLarge.incline = maintenant } else DoubleLarge.incline = 0L
         }
         noterPosition(s, a)   // 3.537 : carte de vos positions
         // 3.528 : temps passé au sommet, mesuré pour les coups rapides
-        if (a > 0.95f) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else { if (s == 1 && fondDepuis[s] != 0L) { sejourHautMs = maintenant - fondDepuis[s]; sejourHautA = maintenant }; fondDepuis[s] = 0L }
+        if (a > (if (dbl) 0.95f else auFond)) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else { if (s == 1 && fondDepuis[s] != 0L) { sejourHautMs = maintenant - fondDepuis[s]; sejourHautA = maintenant }; fondDepuis[s] = 0L }
         val tenuAssez = if (imm) GesteImmediat.poser(GesteImmediat.depuis, maintenant) else if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()))
             else if (dbl) DoubleLarge.poser(jeuDouble!!, DoubleLarge.depuis, maintenant) else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
         if (s == 1 && !stickAFond[1] && a > 0.95f && tenuAssez && dribbleEnPlace()) finirDribblePourTir()   // 3.598
-        if (!stickAFond[s] && a > (if (dbl) DoubleLarge.seuil(jeuDouble!!) else if (imm) GesteImmediat.SEUIL else 0.95f) && tenuAssez && !(s == 1 && coupEnCours())) {
+        if (!stickAFond[s] && a > (if (imm) GesteImmediat.SEUIL else auFond) && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic
@@ -1737,15 +1739,16 @@ private fun MainActivity.suiviVitesseEtMiCourse(s: Int, brute: Float, lissee: Fl
     if (regleMi == null || gachetteVite[s]) { miDepuis[s] = 0L; return }
     val calme = kotlin.math.abs(lissee - miPrec[s]) < 0.02f
     miPrec[s] = lissee
+    val (miBas, miHaut, miMarge) = bandeMi(s)   // 9.7
     if (gachetteMi[s]) {
-        if (lissee < seuilRegle(2) / 100f - 0.10f || lissee > seuilRegle(3) / 100f + 0.10f) {
+        if (lissee < miBas - miMarge || lissee > miHaut + miMarge) {
             // 3.507 : une mi-course anticipée qui n'a pas tenu la durée normale est jugée ratée
             if (miAnticipee[s]) { miAnticipee[s] = false; noterAppris("antMi_$s", maintenant - miDepuis[s] >= MI_MS) }
             gachetteMi[s] = false; miDepuis[s] = 0L; miStable[s] = 0L; retourGachette(s)?.let { demanderAction(s, it, "$nom sortie de mi-course") }
         } else if (miAnticipee[s] && maintenant - miDepuis[s] >= MI_MS) { miAnticipee[s] = false; noterAppris("antMi_$s", true) }
         return
     }
-    if (lissee in seuilRegle(2) / 100f..seuilRegle(3) / 100f) {
+    if (lissee in miBas..miHaut) {
         if (miDepuis[s] == 0L) miDepuis[s] = maintenant
         if (calme) { if (miStable[s] == 0L) miStable[s] = maintenant } else miStable[s] = 0L
         if (maintenant - miDepuis[s] >= MI_MS) { gachetteMi[s] = true; demanderGachetteSauf(s, regleMi, "$nom à mi-course") }
