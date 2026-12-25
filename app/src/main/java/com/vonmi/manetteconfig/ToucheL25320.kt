@@ -226,6 +226,15 @@ private fun MainActivity.choisirDeuxBoutons(g: Int, jeu: String) { if (!scuf.rea
         if (trois != null && k == 0) dialogue().setTitle("${nomG(g)} tenue${if (g == 2) "s" else ""}").setMessage(trois.joinToString("\n") { "• ${nomTouche(it.first)} : R1 + ${it.second}" } + "\n\nPendant ce temps, ${if (g == 1) "R2" else "L2"} fait R1 dans le jeu, et plus ${if (g == 1) "R2" else "L2"}.").setPositiveButton("Installer") { _, _ -> garder("R1", trois) }.setNegativeButton("Annuler", null).show()
         else { val (a, b) = paires[k - (if (trois != null) 1 else 0)]; dialogue().setTitle("$a + $b : sur quelle touche ?").setItems(l.map { nomTouche(it.entree) }.toTypedArray()) { _, i -> garder(a, listOf(l[i].entree to b)) }.setNegativeButton("Annuler", null).show() } }.setNegativeButton("Annuler", null).show() }
 
+/** 7.3 : deux actions en courant, sur les deux palettes du haut (une par main, faciles à presser ensemble) ; null : plus de place (fonction pure, testée). */
+internal fun deuxActions(l: List<RegleL2>, codes: Map<String, Int>, a: Int, b: Int): List<RegleL2>? { val g = codes["P2"] ?: return null; val d = codes["P3"] ?: return null; if (a == b || a <= 0 || b <= 0) return null
+    val n = ToucheL2.ajouter(ToucheL2.ajouter(l, RegleL2(g, a)), RegleL2(d, b)); return n.takeIf { r -> r.any { it.palette == g && it.action == a } && r.any { it.palette == d && it.action == b } } }
+private fun MainActivity.choisirDeuxActions(jeu: JeuReglage) { val n = ToucheL2.GAUCHE; if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
+    val noms = BOUTONS_STANDARD.filter { it != "L2" && it != "R2" && stdCode(it) != null }
+    dialogue().setTitle("${nomSlot("P2")} : quelle action ?").setItems(noms.toTypedArray()) { _, i -> val a = noms[i]; val reste = noms - a
+        dialogue().setTitle("${nomSlot("P3")} : quelle action ?").setItems(reste.toTypedArray()) { _, j -> val b = reste[j]; val l = deuxActions(reglesT2(n), physMap(), stdCode(a)!!, stdCode(b)!!)
+            if (l == null) toast("${ToucheL2.MAX} touches au plus : retires-en d'abord") else { garderReglesL2(n, jeu.id, l); noterJournal("Boutons", "deux actions en courant", "${jeu.id} : $a et $b", false); toast("Cours, puis presse les deux palettes du haut ensemble") } }.setNegativeButton("Annuler", null).show() }.setNegativeButton("Annuler", null).show() }
+
 /** 5.56 : carte du stick droit ; 7.1 : et du stick gauche. */
 internal fun MainActivity.carteToucheStick(n: Int = ToucheL2.GAUCHE): View { val gauche = n == ToucheL2.GAUCHE; val nom = if (gauche) "Stick gauche à fond" else "Stick droit poussé"; val g = jeuT2(); val v = arrayListOf<View>(title("🕹 $nom change des touches").apply { tag = "fixe" }); if (g == null) { v.add(body("Choisis d'abord ton jeu sur l'écran Jouer.")); return card(*v.toTypedArray()) }
     if (g.id == "f1") { v.add(body(if (gauche) "Pas prévu pour F1 : le stick gauche dirige la voiture." else "Pas prévu pour F1 : le stick droit passe les rapports.")); return card(*v.toTypedArray()) }
@@ -234,6 +243,7 @@ internal fun MainActivity.carteToucheStick(n: Int = ToucheL2.GAUCHE): View { val
     else { v.add(texte("${g.emoji} $nom :", 15f, ACCENT, true)); for (r in l) v.add(button("${nomTouche(r.palette)} fait ${outName(r.action)}   ✕") { dialogue().setTitle("Retirer ${nomTouche(r.palette)} ?").setPositiveButton("Retirer") { _, _ -> garderReglesL2(n, g.id, reglesT2(n).filter { it.palette != r.palette }) }.setNegativeButton("Annuler", null).show() })
         v.add(body("Garde le stick poussé un court instant avant d'appuyer sur la palette. Si tu tiens aussi L2 ou R2, c'est leur réglage qui passe en premier.").apply { maxLines = 5 })
         v.add(body(texteL2(n)).apply { maxLines = 12; ToucheL2.suivis[n].ligne = java.lang.ref.WeakReference(this) }) }
+    if (gauche) v.add(button("⭐ Deux actions en courant") { choisirDeuxActions(g) })   // 7.3
     v.addAll(boutonsTouchesPretes(n, g)); if (l.size < ToucheL2.MAX) v.add(button(if (l.isEmpty()) "Choisir la touche" else "+ Ajouter une touche") { choisir() })
     if (l.isNotEmpty()) v.add(button("Tout arrêter") { garderReglesL2(n, g.id, emptyList()) })
     return card(*v.toTypedArray()) }

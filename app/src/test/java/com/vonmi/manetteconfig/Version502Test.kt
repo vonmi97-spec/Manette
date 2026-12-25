@@ -2833,3 +2833,14 @@ class StickGauche710Test {
         assertTrue(TouchesPretes.de("f1", x.GAUCHE).isEmpty()); assertEquals(4, TouchesPretes.de("dav", x.GAUCHE).size); assertEquals("Stick gauche : 2 touches", resumeTouches(0, 0, 0, 2))
     }
 }
+
+/** 7.3 : deux actions en courant. */
+class DeuxActions730Test {
+    private val c = RetrouverTouche.ORDRE
+    @Test
+    fun unePaletteParMain() {
+        assertEquals(mapOf(0x17 to 5, 0x16 to 7), deuxActions(emptyList(), c, 5, 7)!!.associate { it.palette to it.action })
+        assertEquals("remplace sans toucher aux autres", mapOf(0x14 to 1, 0x17 to 5, 0x16 to 7), deuxActions(listOf(RegleL2(0x14, 1), RegleL2(0x17, 2)), c, 5, 7)!!.associate { it.palette to it.action })
+        assertNull(deuxActions(emptyList(), c, 5, 5)); assertNull(deuxActions(emptyList(), emptyMap(), 5, 7)); assertNull("plus de place", deuxActions((1..8).map { RegleL2(it, 9) }, c, 5, 7))
+    }
+}
