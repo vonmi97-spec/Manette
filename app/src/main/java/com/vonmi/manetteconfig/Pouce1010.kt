@@ -157,7 +157,7 @@ private fun MainActivity.accepterPouce(jeu: String, e: Int, l: List<Int>) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
     val ed = poP().edit().remove("pouceNon_${jeu}_$e")
     if (e == 0) { ed.putString("pouceMoi_$jeu", l.joinToString(",")).putString(DegresFoot.cle(jeu, 0), "pouce"); MonPouce.sticks[jeu] = MonPouce.carte(l); MonPouce.baisse = 0
-        if (HauteurSticks.gauche > 0) { ed.putInt("pouceMoiH_$jeu", HauteurSticks.gauche); HauteurSticks.pouce[jeu] = HauteurSticks.gauche } }
+        if (HauteurSticks.gauche > 0) { ed.putInt("pouceMoiD_$jeu", HauteurSticks.gauche); HauteurSticks.pouce[jeu] = HauteurSticks.gauche } }
     else { ed.putString("doigtMoi_${jeu}_${e - 2}", l.joinToString(",")).putString(Symbiose.cleG(jeu, e - 2), Symbiose.DOIGT); MonPouce.doigts["${jeu}_${e - 2}"] = MonPouce.carte(l) }
     ed.apply(); noterJournal(NOMS_ELEMENTS.getValue(e), if (e == 0) "Mon pouce" else "Mon doigt", l.joinToString(" · ") { CourseSticks.texteDegres(it) }, false)
     ecrireCourseGachettes(); toast("${NOMS_ELEMENTS[e]} : appliqué"); rebuildKeepScroll()
