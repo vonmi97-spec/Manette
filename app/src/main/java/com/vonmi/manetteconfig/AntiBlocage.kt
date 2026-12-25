@@ -82,6 +82,7 @@ internal fun MainActivity.lineariteFrein(): Int =
 internal fun MainActivity.freinDeF1(pr: Int, side: Int, curve: List<Pair<Int, Int>>?): List<Pair<Int, Int>>? {
     if (side != 0) return curve
     if (jeuDeNeutre(pr)?.id != "f1") return curve
+    if (!gachetteEstLongue(0) && accordG("f1", 0) != null) return curve   // 9.5 : en course courte, le palier à 80 % de course ne serait jamais atteint
     val plafond = sansAidesF1()
     val linearite = lineariteFreinActive() && lineariteFrein() > 0
     if (!plafond && !linearite) return curve

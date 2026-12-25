@@ -4,7 +4,7 @@ import android.content.Context
 
 /**
  * 9.4 : symbioses. Un seul choix règle les deux sticks, L2 et R2 pour la même façon de jouer, jeu par jeu. Rien n'est enregistré à part : une symbiose est reconnue
- * quand ses quatre morceaux sont en place ; changer un stick ou une gâchette à la main la rend « sur mesure ». Départ et retour restent ceux du joueur. Degrés estimés.
+ * quand ses quatre morceaux sont en place ; changer un stick ou une gâchette à la main la rend « sur mesure ». 9.5 : départ et retour en font partie, et la course courte de L2 et R2 a sa propre courbe. Degrés estimés.
  */
 internal object Symbiose {
     private fun d(q: Int, m: Int, t: Int, x: Int) = mapOf(25 to q, 50 to m, 75 to t, 98 to x)
@@ -14,6 +14,24 @@ internal object Symbiose {
     val PEDALE = d(8, 16, 24, 31); val PEDALE_VIVE = d(6, 13, 20, 27); val PEDALE_PLUIE = d(11, 20, 28, 35)
     private val PEDALES = listOf(PEDALE, PEDALE_VIVE, PEDALE_PLUIE)
     class Accord(val id: String, val nom: String, val aide: String, val gauche: String, val droit: String, val l2: Map<Int, Int>, val r2: Map<Int, Int>) { fun gachette(side: Int) = if (side == 0) l2 else r2 }
+    private val VIFS = setOf("tir", "premierpas", "vif", "rapides", "chevilles", "finisseur"); private val DOUX = setOf("passe", "placement", "doux", "rotations", "lointain")
+    /** 9.5 : départ et retour de chaque élément (0 stick gauche, 1 stick droit, 2 L2, 3 R2), en demi-degrés ; 0 : celui du jeu. */
+    fun depart(jeu: String, a: Accord, i: Int): Int = if (i < 2) (if (jeu == "f1") 0 else if ((if (i == 0) a.gauche else a.droit) in VIFS) 3 else 2) else if (a.gachette(i - 2) == VIVE) 0 else 1
+    fun retour(a: Accord, i: Int): Int = if (i < 2) (if (i == 0) a.gauche else a.droit).let { if (it in VIFS) 35 else if (it in DOUX) 30 else 32 } else if (i == 2) 0 else when (a.r2) { VIVE -> 15; SOUPLE -> 13; else -> 12 }
+
+    /**
+     * 9.5 : course courte (interrupteur au dos). À fond, L2 n'envoie que 14 à 22 sur 255 et R2 8 à 14 (journaux du 22 au 25/12/2026) : tout doit tenir dans les 3 à 5 premiers %.
+     * R2 est au maximum dès 3 %, L2 dès 5 % au plus tard : toujours atteints (fonction pure, testée).
+     */
+    fun courbeCourte(side: Int, m: Map<Int, Int>, objectif: String?): List<Pair<Int, Int>> {
+        val debut = when {
+            m == VIVE || m == PEDALE_VIVE || objectif == "reactif" || objectif == "fond" -> listOf(60, 100)
+            m == SOUPLE -> if (side == 0) listOf(30, 60, 85, 100) else listOf(40, 75, 100)
+            else -> if (side == 0) listOf(20, 45, 70, 85, 100) else listOf(25, 60, 100)
+        }
+        val n = debut.size; val reste = 10 - n
+        return listOf(0 to 0) + debut.mapIndexed { k, y -> k + 1 to y } + (1..reste).map { k -> n + (100 - n) * k / reste to 100 }
+    }
     private fun aventure(aide: String = "chaque geste prend le sien") = Accord("complet", "Aventure complète", aide, "auto", "auto", VIVE, SOUPLE)
     val JEUX: Map<String, List<Accord>> = mapOf(
         "fc24" to listOf(Accord("complet", "Match complet", "équilibré partout", "deux", "gestes", SOUPLE, SOUPLE), Accord("attaque", "Attaque rapide", "sprint vif, frappe et feintes rapides", "tir", "rapides", VIVE, VIVE),
@@ -32,6 +50,8 @@ internal object Symbiose {
     const val AUCUNE = "aucun"
     fun de(jeu: String?): List<Accord> = JEUX[jeu].orEmpty()
     fun trouver(jeu: String?, id: String?): Accord? = de(jeu).firstOrNull { it.id == id }
+    /** Départ et retour de l'élément [i]. */
+    fun cleD(jeu: String, i: Int): String = "symbioseD_${jeu}_$i"
     fun cleG(jeu: String, side: Int): String = "symbioseG_${jeu}_$side"
     /** Nuance de la technique en place : plus loin si elle est précise, plus tôt si elle est vive (fonction pure, testée). */
     fun nuance(m: Map<Int, Int>, objectif: String?): Map<Int, Int> {
@@ -42,21 +62,52 @@ internal object Symbiose {
     }
     fun enPourcent(m: Map<Int, Int>): Map<Int, Int> = m.mapValues { AnglesGachettes.pourcent(it.value) }
     /** La symbiose en place, d'après ses quatre morceaux ; null : sur mesure (fonction pure, testée). */
-    fun reconnaitre(jeu: String?, gauche: String?, droit: String?, l2: Accord?, r2: Accord?): Accord? = de(jeu).firstOrNull { it.gauche == gauche && it.droit == droit && l2?.l2 == it.l2 && r2?.r2 == it.r2 }
+    fun reconnaitre(jeu: String?, gauche: String?, droit: String?, l2: Accord?, r2: Accord?, bords: List<Accord?>): Accord? = de(jeu).firstOrNull { it.gauche == gauche && it.droit == droit && l2?.l2 == it.l2 && r2?.r2 == it.r2 && bords.withIndex().all { (i, b) -> b != null && depart(jeu ?: "", b, i) == depart(jeu ?: "", it, i) && retour(b, i) == retour(it, i) } }
 }
 
 /** Accord dont cette gâchette prend les degrés dans ce jeu ; null : les angles du joueur. */
 internal fun MainActivity.accordG(jeu: String?, side: Int): Symbiose.Accord? = jeu?.let { j -> Symbiose.trouver(j, getSharedPreferences("etat", Context.MODE_PRIVATE).getString(Symbiose.cleG(j, side), "complet")) }
-internal fun MainActivity.symbiose(): Symbiose.Accord? = jeuADegres()?.let { j -> Symbiose.reconnaitre(j, degresJeu(j, 0)?.id, degresJeu(j, 1)?.id, accordG(j, 0), accordG(j, 1)) }
+internal fun MainActivity.accordD(jeu: String?, i: Int): Symbiose.Accord? = jeu?.let { j -> Symbiose.trouver(j, getSharedPreferences("etat", Context.MODE_PRIVATE).getString(Symbiose.cleD(j, i), "complet")) }
+internal fun MainActivity.poserAccordD(i: Int, id: String) { jeuADegres()?.let { getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString(Symbiose.cleD(it, i), id).apply() } }
+
+/** Zone de départ voulue pour l'élément [i] (0 stick gauche, 1 stick droit, 2 L2, 3 R2), en % ; null : celle du jeu. En course courte, L2 et R2 répondent tout de suite. */
+internal fun MainActivity.zoneVoulue(i: Int, jeu: String?): Int? = if (i >= 2) (if (accordG(jeu, i - 2) != null && !gachetteEstLongue(i - 2)) 0 else null)
+    else (accordD(jeu, i)?.let { Symbiose.depart(jeu!!, it, i) } ?: angleStick(AnglesSticks.DEPART, i)).takeIf { it > 0 }?.let { CourseSticks.pourcent(it) }
+
+/** Zone à écrire pour un jeu : la zone voulue si elle existe ; celle du jeu est retenue pour y revenir. */
+internal fun MainActivity.zonePourJeu(jeu: String, i: Int, duJeu: Int): Int {
+    val e = getSharedPreferences("etat", Context.MODE_PRIVATE).edit(); val v = zoneVoulue(i, jeu)
+    if (v == null) { e.remove("departNormal_$i").apply(); return duJeu }
+    e.putInt("departNormal_$i", duJeu).apply(); return v
+}
+
+/** Écrit les zones de départ qui ne sont pas les bonnes ; un élément rendu au jeu retrouve la sienne. */
+internal fun MainActivity.ecrireZonesDepart() {
+    if (!scuf.ready || jeuTousEnCours || bancActif) return
+    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val jeu = jeuADegres()
+    for (i in 0..3) {
+        val code = if (i < 2) 0x11 else 0x15; val s = i % 2; val cle = "departNormal_$i"
+        if (cfg[cfgKey(code, scufProfile, s)] == null) continue
+        val lu = zone16(code, s, 0); val v = zoneVoulue(i, jeu)
+        if (v != null) { if (!p.contains(cle)) p.edit().putInt(cle, lu).apply(); if (lu != v) ecrireZone16(code, s, 0, v) }
+        else if (p.contains(cle)) { val n = p.getInt(cle, lu); p.edit().remove(cle).apply(); if (lu != n) ecrireZone16(code, s, 0, n) }
+    }
+}
+
+/** Course courte : la courbe de la symbiose pour la technique en place. */
+internal fun MainActivity.courbeCourteDe(accord: Symbiose.Accord, side: Int, regle: String): List<Pair<Int, Int>> =
+    Symbiose.courbeCourte(side, accord.gachette(side), regleGachetteDe(regle, side)?.let { r -> ACTIONS_GACHETTE.firstOrNull { it.id == r.action }?.objectif })
+
+internal fun MainActivity.symbiose(): Symbiose.Accord? = jeuADegres()?.let { j -> Symbiose.reconnaitre(j, degresJeu(j, 0)?.id, degresJeu(j, 1)?.id, accordG(j, 0), accordG(j, 1), (0..3).map { accordD(j, it) }) }
 
 internal fun MainActivity.poserAccordG(side: Int, id: String) { jeuADegres()?.let { getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString(Symbiose.cleG(it, side), id).apply() } }
 
 internal fun MainActivity.degresGachette(accord: Symbiose.Accord, side: Int, regle: String): Map<Int, Int> =
     Symbiose.nuance(accord.gachette(side), regleGachetteDe(regle, side)?.let { r -> ACTIONS_GACHETTE.firstOrNull { it.id == r.action }?.objectif })
 
-private fun MainActivity.toutEstAucun(j: String) = degresJeu(j, 0) == null && degresJeu(j, 1) == null && accordG(j, 0) == null && accordG(j, 1) == null
+private fun MainActivity.toutEstAucun(j: String) = degresJeu(j, 0) == null && degresJeu(j, 1) == null && accordG(j, 0) == null && accordG(j, 1) == null && (0..3).all { accordD(j, it) == null }
 internal fun MainActivity.titreSymbiose(): String = "Symbiose : " + (symbiose()?.nom?.lowercase() ?: if (jeuADegres()?.let { toutEstAucun(it) } == true) "aucune" else "sur mesure")
-internal fun MainActivity.detailSymbiose(): String = symbiose()?.let { "Sticks, L2 et R2 ensemble : ${it.aide}" } ?: "Touche pour régler les sticks, L2 et R2 ensemble"
+internal fun MainActivity.detailSymbiose(): String = symbiose()?.let { "Tous les angles, course ${if (gachetteEstLongue(0) == gachetteEstLongue(1)) (if (gachetteEstLongue(0)) "longue" else "courte") else if (gachetteEstLongue(0)) "longue pour L2, courte pour R2" else "courte pour L2, longue pour R2"} : ${it.aide}" } ?: "Touche pour régler les sticks, L2 et R2 ensemble"
 
 internal fun MainActivity.choisirSymbiose() {
     val j = jeuADegres() ?: return; val l = Symbiose.de(j); val actuelle = symbiose()
@@ -67,7 +118,8 @@ internal fun MainActivity.choisirSymbiose() {
             val a = l.getOrNull(i)
             poserDegres(0, a?.gauche ?: DegresFoot.AUCUN); poserDegres(1, a?.droit ?: DegresFoot.AUCUN)
             for (s in 0..1) poserAccordG(s, a?.id ?: Symbiose.AUCUNE)
+            for (k in 0..3) poserAccordD(k, a?.id ?: Symbiose.AUCUNE)
             noterJournal("Symbiose", j, a?.nom ?: "aucune", false)
-            ecrireCourseGachettes(); toast(titreSymbiose()); rebuildKeepScroll()
+            ecrireCourseGachettes(); ecrireZonesDepart(); toast(titreSymbiose()); rebuildKeepScroll()
         }.setNegativeButton("Fermer", null).show()
 }

@@ -54,23 +54,17 @@ internal object AnglesSticks {
 /** Angle choisi, en demi-degrés ; 0 : normale. */
 internal fun MainActivity.angleStick(a: AnglesSticks.Angle, side: Int): Int = getSharedPreferences("etat", Context.MODE_PRIVATE).getInt(AnglesSticks.cle(a, side), 0)
 
-/** Zone de départ choisie (en %), ou null. */
-internal fun MainActivity.zoneDepart(side: Int): Int? = angleStick(AnglesSticks.DEPART, side).takeIf { it > 0 }?.let { CourseSticks.pourcent(it) }
+/** 9.5 : départ ou retour, de la symbiose ou du joueur. */
+internal fun MainActivity.bordStick(a: AnglesSticks.Angle, jeu: String?, side: Int): Int =
+    accordD(jeu, side)?.let { if (a === AnglesSticks.DEPART) Symbiose.depart(jeu!!, it, side) else Symbiose.retour(it, side) } ?: angleStick(a, side)
 
-/** Zone à écrire pour un jeu : celle du joueur si elle existe ; celle du jeu est retenue pour « Normale ». */
-internal fun MainActivity.zonePourJeu(i: Int, duJeu: Int): Int {
-    val d = (if (i < 2) zoneDepart(i) else null) ?: return duJeu
-    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("departNormal_$i", duJeu).apply()
-    return d
-}
-
-internal fun MainActivity.signatureAngles(side: Int): String = (AnglesSticks.COURBE + AnglesSticks.RETOUR).joinToString(",") { "${angleStick(it, side)}" }
+internal fun MainActivity.signatureAngles(side: Int, jeu: String?): String = AnglesSticks.COURBE.joinToString(",") { "${angleStick(it, side)}" } + ",r${bordStick(AnglesSticks.RETOUR, jeu, side)}"
 
 /** Courbe finale du stick : son maximum (8.5), puis ses autres angles (8.8). */
 internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
     if (stickAFond(pr, side)) {
-        val r = angleStick(AnglesSticks.RETOUR, side)
         val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_$side", null)
+        val r = bordStick(AnglesSticks.RETOUR, DegresFoot.jeuDe(regle), side)
         return if (r > 0 && CourseSticks.nette(regle)) AnglesSticks.deplacer(p, mapOf(98 to CourseSticks.pourcent(r))) else p
     }
     // 8.9 : dans FC 24, le préréglage du stick passe avant ses angles
@@ -84,7 +78,7 @@ internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, In
 private fun nomStick(side: Int) = "Stick ${if (side == 0) "gauche" else "droit"}"
 private val TOUS_ANGLES = listOf(AnglesSticks.DEPART) + AnglesSticks.COURBE + null + AnglesSticks.RETOUR   // null : le maximum
 private fun MainActivity.valeurAngle(a: AnglesSticks.Angle?, side: Int): String? = if (a == null) courseStick(side).takeIf { it > 0 }?.let { CourseSticks.texteDegres(CourseSticks.demiDe(it)) }
-    else angleStick(a, side).takeIf { it > 0 }?.let { CourseSticks.texteDegres(it) }
+    else (if (a === AnglesSticks.DEPART || a === AnglesSticks.RETOUR) bordStick(a, jeuADegres(), side) else angleStick(a, side)).takeIf { it > 0 }?.let { CourseSticks.texteDegres(it) }
 
 /** Ce qui agit vraiment sur ce stick : le préréglage de FC 24 s'il est en place, avec ses degrés, sinon les angles choisis. */
 internal fun MainActivity.resumeAngles(side: Int): String = degresActif(side)?.let { if (it.demis.isEmpty()) resumeAuto(side) else "Quart, moitié, trois quarts, maximum : ${DegresFoot.degres(it)}" } ?: TOUS_ANGLES.mapNotNull { a -> valeurAngle(a, side)?.let { "${(a?.nom ?: "Maximum").lowercase()} $it" } }.ifEmpty { listOf("Tout est normal") }.joinToString(" · ")
@@ -104,37 +98,31 @@ internal fun MainActivity.choisirAngles(side: Int) {
 private fun MainActivity.choisirAngle(a: AnglesSticks.Angle, side: Int) {
     val l = listOf(0) + a.demis
     dialogue().setTitle("${nomStick(side)} : angle où ${a.aide}")
-        .setSingleChoiceItems(l.map { if (it == 0) "Normale" else "${CourseSticks.texteDegres(it)} (${CourseSticks.pourcent(it)} %)" }.toTypedArray(), l.indexOf(angleStick(a, side))) { d, i -> d.dismiss(); changerAngle(a, side, l[i]) }
+        .setSingleChoiceItems(l.map { if (it == 0) "Normale" else "${CourseSticks.texteDegres(it)} (${CourseSticks.pourcent(it)} %)" }.toTypedArray(), l.indexOf(if (a === AnglesSticks.DEPART || a === AnglesSticks.RETOUR) bordStick(a, jeuADegres(), side) else angleStick(a, side))) { d, i -> d.dismiss(); changerAngle(a, side, l[i]) }
         .setNegativeButton("Fermer", null).show()
 }
 
 private fun MainActivity.changerAngle(a: AnglesSticks.Angle, side: Int, v: Int) {
-    if (v == angleStick(a, side)) return
+    val bord = (a === AnglesSticks.DEPART || a === AnglesSticks.RETOUR) && accordD(jeuADegres(), side) != null
+    if (v == angleStick(a, side) && !bord) return
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
     if (a !== AnglesSticks.DEPART && a !== AnglesSticks.RETOUR && degresActif(side) != null) poserDegres(side, DegresFoot.AUCUN)   // 9.0 : un angle choisi à la main remplace le préréglage
-    if (a === AnglesSticks.DEPART) { if (!changerDepart(side, v)) return }
-    else { getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt(AnglesSticks.cle(a, side), v).apply(); ecrireCourseGachettes() }
+    if (a === AnglesSticks.DEPART && !scuf.ready) { toast("Connecte d'abord la manette"); return }
+    if (bord) poserAccordD(side, Symbiose.AUCUNE)   // 9.5 : choisi à la main, il sort de la symbiose
+    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt(AnglesSticks.cle(a, side), v).apply()
+    if (a !== AnglesSticks.DEPART) ecrireCourseGachettes()
+    ecrireZonesDepart()
     noterJournal(nomStick(side), "angle : ${a.nom.lowercase()}", if (v == 0) "normale" else CourseSticks.texteDegres(v), false)
     toast("${nomStick(side)}, ${a.nom.lowercase()} : ${if (v == 0) "normale" else CourseSticks.texteDegres(v)}")
     rebuildKeepScroll()
 }
 
-/** La zone de départ part tout de suite dans la manette ; faux si elle n'est pas connectée ou pas encore lue. */
-private fun MainActivity.changerDepart(side: Int, v: Int): Boolean {
-    if (!scuf.ready || cfg[cfgKey(0x11, scufProfile, side)] == null) { toast("Connecte d'abord la manette"); return false }
-    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val cle = "departNormal_$side"
-    val e = p.edit().putInt(AnglesSticks.cle(AnglesSticks.DEPART, side), v)
-    if (v > 0) { if (angleStick(AnglesSticks.DEPART, side) == 0) e.putInt(cle, zone16(0x11, side, 0)); e.apply(); ecrireZone16(0x11, side, 0, CourseSticks.pourcent(v)) }
-    else { val avant = p.getInt(cle, 5); e.remove(cle).apply(); ecrireZone16(0x11, side, 0, avant) }
-    return true
-}
-
 private fun MainActivity.toutNormal(side: Int) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
-    if (angleStick(AnglesSticks.DEPART, side) > 0 && !changerDepart(side, 0)) return
+    poserAccordD(side, Symbiose.AUCUNE)
     val e = getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("${CourseSticks.CLE}_$side", 0)
     if (degresActif(side) != null) poserDegres(side, DegresFoot.AUCUN)
-    for (a in AnglesSticks.COURBE + AnglesSticks.RETOUR) e.remove(AnglesSticks.cle(a, side))
-    e.apply(); ecrireCourseGachettes()
+    for (a in AnglesSticks.COURBE + AnglesSticks.RETOUR + AnglesSticks.DEPART) e.remove(AnglesSticks.cle(a, side))
+    e.apply(); ecrireCourseGachettes(); ecrireZonesDepart()
     noterJournal(nomStick(side), "angles", "tous à la normale", false); toast("${nomStick(side)} : tout est normal"); rebuildKeepScroll()
 }

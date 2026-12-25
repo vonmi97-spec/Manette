@@ -1646,7 +1646,7 @@ internal fun MainActivity.signatureStick(side: Int, action: String, jeuId: Strin
     val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
     val r = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
     val formes = r?.formes ?: profilStick(jeu?.id ?: "", side, action)
-    return "$action|${formes?.joinToString(",") { it.name }}|${r?.ajuste ?: 0}|${ajusteHauteur(scufProfile, side)}|${r?.forme ?: formePour(action, side)}" + suffixeSurMesure(jeu?.id, reglageId) + "|cs${courseStick(side)},${signatureAngles(side)}" + (if (jeuId != null && jeuId in DegresFoot.JEUX) "|df${degresJeu(jeuId, side)?.id}" else "")   // 8.5, 8.8, 8.9
+    return "$action|${formes?.joinToString(",") { it.name }}|${r?.ajuste ?: 0}|${ajusteHauteur(scufProfile, side)}|${r?.forme ?: formePour(action, side)}" + suffixeSurMesure(jeu?.id, reglageId) + "|cs${courseStick(side)},${signatureAngles(side, jeuId)}" + (if (jeuId != null && jeuId in DegresFoot.JEUX) "|df${degresJeu(jeuId, side)?.id}" else "")   // 8.5, 8.8, 8.9
 }
 
 internal fun MainActivity.signatureGachette(side: Int, action: String, jeuId: String?, reglageId: String?): String {

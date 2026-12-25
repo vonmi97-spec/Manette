@@ -3086,8 +3086,8 @@ class Symbiose940Test {
         for ((j, l) in x.JEUX) { assertTrue(j, l.size >= 3 && l[0].id == "complet"); assertEquals(j, l.size, l.map { it.id }.toSet().size)
             assertEquals("$j : le premier garde les sticks en place", DegresFoot.tous(j, 0)[0].id to DegresFoot.tous(j, 1)[0].id, l[0].gauche to l[0].droit)
             for (a in l) { assertTrue("$j ${a.id}", DegresFoot.trouver(a.gauche, j, 0) != null && DegresFoot.trouver(a.droit, j, 1) != null)
-                assertEquals("$j ${a.id} : reconnue", a.id, x.reconnaitre(j, a.gauche, a.droit, a, a)?.id) } }
-        assertEquals("un morceau changé", null, x.reconnaitre("fc24", "deux", "gestes", x.trouver("fc24", "complet"), null))
+                assertEquals("$j ${a.id} : reconnue", a.id, x.reconnaitre(j, a.gauche, a.droit, a, a, List(4) { a })?.id) } }
+        assertEquals("un morceau changé", null, x.reconnaitre("fc24", "deux", "gestes", x.trouver("fc24", "complet"), null, List(4) { x.trouver("fc24", "complet") }))
     }
     @Test
     fun lesNuancesTombentJuste() {
@@ -3098,5 +3098,22 @@ class Symbiose940Test {
                 assertTrue("${r.id} $n $q", q.size == 11 && q.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second })
                 for ((y, v) in n) assertEquals("${r.id} $y $n", v.toFloat(), AnglesSticks.position(q, y), 1.01f) } }
         assertEquals("la F1 garde les mêmes pédales", x.PEDALE, x.nuance(x.PEDALE, "precis"))
+    }
+}
+
+class SymbioseCourte950Test {
+    private val x = Symbiose
+    @Test
+    fun toutTientDansLaCourseCourte() {
+        val maps = x.JEUX.values.flatten().flatMap { listOf(it.l2, it.r2) }.toSet()
+        for (m in maps) for (o in listOf("precis", "equilibre", "reactif", "fond", null)) for (s in 0..1) { val c = x.courbeCourte(s, m, o)
+            assertEquals("$c", c, CurvePoints.clean(c)); val plein = c.first { it.second == 100 }.first
+            assertTrue("$c : atteint avec le plus petit appui à fond vu", plein <= (if (s == 0) 14 else 8) * 100 / 255) }
+        assertTrue("souple se dose, vive non", x.courbeCourte(1, x.SOUPLE, "equilibre")[1].second < x.courbeCourte(1, x.VIVE, "equilibre")[1].second)
+    }
+    @Test
+    fun departsEtRetoursPossibles() {
+        for ((j, l) in x.JEUX) for (a in l) for (i in 0..3) { val d = x.depart(j, a, i); val r = x.retour(a, i)
+            assertTrue("$j ${a.id} $i", d == 0 || d in (if (i < 2) AnglesSticks.DEPART.demis else AnglesGachettes.DEPART.demis)); assertTrue("$j ${a.id} $i", r == 0 || r in (if (i < 2) AnglesSticks.RETOUR.demis else AnglesGachettes.RETOUR.demis)) }
     }
 }

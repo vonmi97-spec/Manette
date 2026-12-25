@@ -59,6 +59,7 @@ private fun MainActivity.verificationDemarrage(essai: Int) {
     remettreTouchesEssai()   // 3.590
     identRemettre()   // 5.33
     miroirAuDemarrage()   // 3.526
+    ecrireZonesDepart()   // 9.5
     val avant = HashMap(envoiMs)
     val n = reecrireRepos("vérification au démarrage")
     val noms = envoiMs.filter { (k, t) -> avant[k] != t }.keys.mapNotNull { k -> k.split(":").takeIf { it.size == 3 }?.let { nomBlocEnvoi(it[0].toInt(), it[2].toInt()) } }.joinToString(", ")   // 3.601
