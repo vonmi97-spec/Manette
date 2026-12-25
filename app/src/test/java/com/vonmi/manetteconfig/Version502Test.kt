@@ -3024,7 +3024,7 @@ class DegresFoot890Test {
     @Test
     fun chaqueJeuLesSiens() {
         assertEquals("fc24", DegresFoot.jeuDe("fc24:geste_pivot")); assertEquals("nba2k26", DegresFoot.jeuDe("nba2k26:tir_dunk__fin")); assertEquals("got", DegresFoot.jeuDe("got:tq_sprint")); assertEquals(null, DegresFoot.jeuDe("dome:tq_sprint")); assertEquals(null, DegresFoot.jeuDe(null))
-        assertEquals("5,5° · 11° · 16° · 20°", DegresFoot.degres(DegresFoot.tous("fc24", 0)[0])); assertEquals("4° · 9° · 14° · 18°", DegresFoot.degres(DegresFoot.tous("fc24", 1)[0]))
+        assertEquals("5,5° · 11,5° · 18,5° · 20°", DegresFoot.degres(DegresFoot.tous("fc24", 0)[0])); assertEquals("4° · 9° · 14° · 18°", DegresFoot.degres(DegresFoot.tous("fc24", 1)[0]))
         assertTrue(DegresFoot.trouver("gestes", "fc24", 0) == null); assertTrue(DegresFoot.trouver("lointain", "fc24", 1) == null)
         assertEquals("une clé par jeu et par stick", 20, DegresFoot.JEUX.flatMap { g -> (0..1).map { DegresFoot.cle(g, it) } }.toSet().size)
     }
@@ -3175,5 +3175,15 @@ class DoserLeSprint990Test {
         for (j in DepartOr.JEUX) assertTrue(d.gardeSaCourbe(DepartOr.cle(j)))
         for (r in reglagesQuartCercle()) assertTrue(r.id, d.gardeSaCourbe("${r.jeu}:${r.id}"))
         assertTrue(!d.gardeSaCourbe("fc24:tq_large") && !d.gardeSaCourbe("nba2k26:tir_dunk__fin") && !d.gardeSaCourbe(null))
+    }
+}
+
+class MonPouce1000Test {
+    @Test
+    fun leMaximumEtLeDosage() {
+        val fond = mapOf("fc24" to 87, "nba2k26" to 82, "dav" to 84); val dose = mapOf("fc24" to (58 to 72), "nba2k26" to (61 to 72), "dav" to (49 to 69))
+        for ((j, p) in DegresFoot.POUCE) { assertEquals(j, fond.getValue(j).toFloat(), CourseSticks.pourcent(p.demis.getValue(98)).toFloat(), 1.5f)
+            val c = DegresFoot.appliquer(p); assertEquals(j, c, CurvePoints.clean(c)); val (a, b) = dose.getValue(j); val pente = (CurvePoints.at(c, b) - CurvePoints.at(c, a)).toFloat() / (b - a)
+            assertTrue("$j : plus fin qu'une ligne droite là où il dose ($pente, $c)", pente < 1.15f); assertEquals(j, "pouce", Symbiose.de(j)[0].gauche); assertTrue(j, DegresFoot.tous(j, 1).none { it.id == "pouce" }) }
     }
 }

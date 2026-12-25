@@ -32,11 +32,11 @@ internal object Symbiose {
         val n = debut.size; val reste = 10 - n
         return listOf(0 to 0) + debut.mapIndexed { k, y -> k + 1 to y } + (1..reste).map { k -> n + (100 - n) * k / reste to 100 }
     }
-    private fun aventure(aide: String = "chaque geste prend le sien") = Accord("complet", "Aventure complète", aide, "auto", "auto", VIVE, SOUPLE)
+    private fun aventure(aide: String = "chaque geste prend le sien", gauche: String = "auto") = Accord("complet", "Aventure complète", aide, gauche, "auto", VIVE, SOUPLE)
     val JEUX: Map<String, List<Accord>> = mapOf(
-        "fc24" to listOf(Accord("complet", "Match complet", "équilibré partout", "deux", "gestes", SOUPLE, SOUPLE), Accord("attaque", "Attaque rapide", "sprint vif, frappe et feintes rapides", "tir", "rapides", VIVE, VIVE),
+        "fc24" to listOf(Accord("complet", "Match complet", "équilibré partout", "pouce", "gestes", SOUPLE, SOUPLE), Accord("attaque", "Attaque rapide", "sprint vif, frappe et feintes rapides", "tir", "rapides", VIVE, VIVE),
             Accord("passes", "Jeu de passes", "sprint dosé, viseur posé, rotations", "passe", "rotations", SOUPLE, FINE)),
-        "nba2k26" to listOf(Accord("complet", "Match complet", "le stick droit suit chaque geste", "attaque", "auto", VIVE, SOUPLE), Accord("dribbleur", "Dribbleur", "premier pas et casse-chevilles", "premierpas", "chevilles", VIVE, SOUPLE),
+        "nba2k26" to listOf(Accord("complet", "Match complet", "le stick droit suit chaque geste", "pouce", "auto", VIVE, SOUPLE), Accord("dribbleur", "Dribbleur", "premier pas et casse-chevilles", "premierpas", "chevilles", VIVE, SOUPLE),
             Accord("tireur", "Tireur extérieur", "petits pas, tir régulier", "placement", "lointain", SOUPLE, SOUPLE), Accord("finisseur", "Finisseur", "pénétration, dunks et layups", "premierpas", "finisseur", VIVE, VIVE)),
         "f1" to listOf(Accord("complet", "Course", "frein et accélérateur dosés", "auto", "auto", PEDALE, PEDALE), Accord("qualif", "Qualification", "direction et pédales plus vives", "vif", "vif", PEDALE_VIVE, PEDALE_VIVE),
             Accord("pluie", "Pluie", "tout en douceur", "doux", "doux", PEDALE_PLUIE, PEDALE_PLUIE)),
@@ -45,7 +45,7 @@ internal object Symbiose {
         "horizon" to listOf(aventure(), Accord("arc", "Archère", "visée très fine, corde dosée", "calme", "doux", VIVE, SOUPLE), Accord("melee", "Mêlée", "tout réagit vite", "vif", "vif", VIVE, VIVE), Accord("discret", "Discrétion", "tout en douceur", "doux", "doux", SOUPLE, SOUPLE)),
         "got" to listOf(aventure(), Accord("sabre", "Sabre", "esquive et parade rapides", "vif", "vif", VIVE, VIVE), Accord("arc", "Archer", "visée très fine, corde dosée", "calme", "doux", VIVE, SOUPLE), Accord("discret", "Infiltration", "tout en douceur", "doux", "doux", SOUPLE, SOUPLE)),
         "w3" to listOf(aventure(), Accord("epee", "Épée", "esquive et parade rapides", "vif", "vif", VIVE, VIVE), Accord("arbalete", "Arbalète et indices", "regard fin", "calme", "doux", VIVE, SOUPLE), Accord("balade", "Exploration", "caméra et marche posées", "calme", "calme", SOUPLE, SOUPLE)),
-        "dav" to listOf(aventure(), Accord("melee", "Mêlée", "tout réagit vite", "vif", "vif", VIVE, VIVE), Accord("distance", "Combat à distance", "visée fine, tir chargé dosé", "calme", "doux", VIVE, SOUPLE), Accord("balade", "Exploration", "caméra et marche posées", "calme", "calme", SOUPLE, SOUPLE)),
+        "dav" to listOf(aventure("ton pouce à gauche, le stick droit suit chaque geste", "pouce"), Accord("melee", "Mêlée", "tout réagit vite", "vif", "vif", VIVE, VIVE), Accord("distance", "Combat à distance", "visée fine, tir chargé dosé", "calme", "doux", VIVE, SOUPLE), Accord("balade", "Exploration", "caméra et marche posées", "calme", "calme", SOUPLE, SOUPLE)),
         "kcd2" to listOf(aventure(), Accord("duel", "Duel", "direction d'attaque et parade rapides", "vif", "vif", VIVE, VIVE), Accord("arc", "Archer", "visée très fine", "calme", "doux", VIVE, SOUPLE), Accord("discret", "Discrétion", "tout en douceur", "doux", "doux", SOUPLE, SOUPLE)))
     const val AUCUNE = "aucun"
     /** 9.8 : ce réglage de gâchette ne sert qu'en course longue : il faut pouvoir doser. */

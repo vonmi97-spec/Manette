@@ -48,7 +48,14 @@ internal object DegresFoot {
         "dav" to (marche("Saut et passages étroits") to regard("Visée à distance", "Combat", true)),
         "kcd2" to (marche("Discrétion et crochetage", "Exploration et cheval") to regard("Arc et arbalète", "Direction d'attaque", true)))
     val JEUX = listOf("fc24", "nba2k26") + AUTRES.keys
-    fun tous(jeu: String, side: Int): List<Prereglage> = when (jeu) {
+    /**
+     * 10.0 : « Mon pouce », stick gauche, calculé sur ses enregistrements (22 au 25/12/2026), jeu par jeu : FC 24 190 min, Dragon Age 223, NBA 2K26 environ 75.
+     * Le maximum est la course au-dessus de laquelle il reste 95 % du temps quand il pousse à fond (87, 82, 84 %) ; la force monte moins vite entre ses quartiles de dosage
+     * (58 à 72, 61 à 72, 49 à 69 %).
+     */
+    val POUCE: Map<String, Prereglage> = mapOf("fc24" to d(11, 23, 37, 40), "nba2k26" to d(11, 23, 35, 38), "dav" to d(15, 25, 34, 39)).mapValues { Prereglage("pouce", "Mon pouce", "calculé sur tes parties", it.value) }
+    fun tous(jeu: String, side: Int): List<Prereglage> = listOfNotNull(if (side == 0) POUCE[jeu] else null) + listes(jeu, side)
+    private fun listes(jeu: String, side: Int): List<Prereglage> = when (jeu) {
         "fc24" -> if (side == 0) GAUCHE else DROIT
         "nba2k26" -> if (side == 0) NBA_GAUCHE else NBA_DROIT
         else -> AUTRES[jeu]?.let { if (side == 0) it.first else it.second }?.let { listOfNotNull(Prereglage("auto", "Automatique", "chaque geste prend le sien", emptyMap()), it.precis, it.equilibre, it.reactif) }.orEmpty()

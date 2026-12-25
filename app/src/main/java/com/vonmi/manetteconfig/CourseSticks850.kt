@@ -37,8 +37,11 @@ internal fun MainActivity.stickAFond(pr: Int, side: Int): Boolean {
 /** Première connexion après la 8.5 : les courbes déjà préparées sont oubliées, elles n'ont pas la nouvelle course. */
 internal fun MainActivity.courseSticksConnexion() {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (p.contains("symbiose990")) return
-    oublierTramesPretes(); p.edit().putBoolean("symbiose990", true).apply()
+    if (p.contains("pouce1000")) return
+    val e = p.edit().putBoolean("pouce1000", true)
+    // 10.0 : la première symbiose de ces jeux passe sur « Mon pouce » ; les autres choix ne bougent pas
+    if (!p.contains("pouce1000")) for ((jeu, avant) in listOf("fc24" to "deux", "nba2k26" to "attaque", "dav" to "auto")) if (p.getString(DegresFoot.cle(jeu, 0), null) == avant) e.putString(DegresFoot.cle(jeu, 0), "pouce")
+    oublierTramesPretes(); e.apply()
 }
 
 /** 8.6 : une ligne par élément, dans Jouer (0 L2, 1 R2, 2 stick gauche, 3 stick droit) : nom, course choisie, et ce qui l'empêche d'agir. */
