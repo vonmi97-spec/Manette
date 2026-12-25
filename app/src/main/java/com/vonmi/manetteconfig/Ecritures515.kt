@@ -71,7 +71,7 @@ internal fun MainActivity.couvertureGachette(side: Int, id: String): CouvertureG
 
 internal fun MainActivity.suffixeGachette(side: Int, id: String): String {
     val c = couvertureGachette(side, id)
-    return (if (c.mi == null && c.vite == null) "" else "|gm:${c.mi}@${seuilRegle(2)}-${seuilRegle(3)}|gv:${c.vite}") + (courseGachettes().let { if (it == 0) "" else "|cg$it" })   // 8.2
+    return (if (c.mi == null && c.vite == null) "" else "|gm:${c.mi}@${seuilRegle(2)}-${seuilRegle(3)}|gv:${c.vite}") + (courseEffective(side).let { if (it == 0) "" else "|cg$it" })   // 8.2
 }
 
 internal fun MainActivity.avecBordGachette(side: Int, id: String, pts: List<Pair<Int, Int>>): List<Pair<Int, Int>> {

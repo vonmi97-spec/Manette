@@ -317,6 +317,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 // Suivi tenue / lâchée : position réelle de chaque gâchette (octets 0 et 2), échelle d'après les appuis récents
                 gachetteVal[0] = echellesGachettes[0].valeur(b[0])   // 3.572 : course courte
                 gachetteVal[1] = echellesGachettes[1].valeur(b[2]); LacherNet.course = b[2] * 100 / 255   // 3.614
+                suiviCourseGachette(0, b[0]); suiviCourseGachette(1, b[2])   // 8.3
                 dernierSignal = System.currentTimeMillis()
                 suiviGachettes(); suiviFicheGachette(); suiviCocheGachettes(); suiviSousPack(); majInfoSuivi()
                 if (liveT.size != 2) return
@@ -331,6 +332,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ----- Écran Joysticks : page simple + Avancé -----
     internal var stickSub = 0
+
+    /** 8.3 : la course a changé : les courbes partent dès que les gâchettes et les sticks sont lâchés. */
+    internal val courseAEcrire: Runnable = object : Runnable {
+        override fun run() { if (gachetteTenue[0] || gachetteTenue[1] || coupEnCours() || bancActif) main.postDelayed(this, 300L) else ecrireCourseGachettes() }
+    }
 
     // ----- Écran Gâchettes : page simple + Avancé -----
     internal var trigSub = 0

@@ -2949,3 +2949,19 @@ class CourseGachettes820Test {
         assertTrue("R2 à fond envoie 244 sur 255", CourseGachettes.CHOIX.maxOf { it.first } < 244 * 100 / 255)
     }
 }
+
+class CourseCourte830Test {
+    private fun appui(d: DetecteurCourse, pic: Int, t: Long, duree: Long): Boolean {
+        val a = d.noter(pic, t); val b = d.noter(pic, t + duree - 1); val c = d.noter(0, t + duree)
+        return a || b || c
+    }
+    @Test
+    fun lInterrupteurEstReconnu() {
+        val d = DetecteurCourse(false)
+        assertTrue("111 forcé en course courte ne compte pas", !appui(d, 111, 0, 400) && !d.longue)
+        assertTrue(appui(d, 244, 1000, 400)); assertTrue(d.longue)
+        assertTrue("un effleurement ne compte pas", !appui(d, 12, 2000, 80) && !appui(d, 12, 3000, 80) && !appui(d, 12, 4000, 80)); assertTrue(d.longue)
+        assertTrue(!appui(d, 9, 5000, 400)); assertTrue(appui(d, 9, 6000, 400)); assertTrue(!d.longue)
+        assertTrue(appui(d, 200, 7000, 400)); assertTrue(!appui(d, 9, 8000, 400)); assertTrue("un vrai appui remet à zéro", !appui(d, 90, 9000, 400) && !appui(d, 9, 10000, 400)); assertTrue(d.longue)
+    }
+}
