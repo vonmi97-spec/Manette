@@ -2969,15 +2969,24 @@ class CourseCourte830Test {
 class CourseSticks850Test {
     @Test
     fun toutesLesCourbesPassent() {
-        for (c in COURBES) for (sens in listOf(100, 120)) for ((v, _) in CourseSticks.CHOIX) {
+        for (c in COURBES) for (sens in listOf(100, 120)) for (v in CourseSticks.CHOIX) {
             val p = CurvePoints.compose(pointsPlaces(listOf(c), 0), CurvePoints.sensitivity(sens)); val l = CourseGachettes.rallonger(p, v)
             assertEquals(11, l.size); assertTrue("$c $v : points croissants", l.zipWithNext().all { (a, b) -> b.first > a.first })
-            if (l != p) assertEquals("$c $v", v, l.first { it.second >= 98 }.first)
+            val i = p.indexOfFirst { it.second >= 98 }; if (v == 0 || i == 10 || p[i].first >= v) assertEquals("$c $v : pas touchée", p, l) else assertEquals("$c $v", v, l.first { it.second >= 98 }.first)
         }
     }
     @Test
     fun lesCourbesAFondGardentLeurCourse() {
         assertTrue(CourseSticks.aFond("fc24:tq_arretlarge", emptyList())); assertTrue(CourseSticks.aFond("nba2k26:tir_dunk", listOf("nba2k26:tir_dunk")))
         assertTrue(!CourseSticks.aFond("fc24:tq_courbelarge", listOf("fc24:tq_arretlarge"))); assertTrue(!CourseSticks.aFond(null, emptyList()))
+    }
+}
+
+class DegresSticks870Test {
+    @Test
+    fun degresEtPourcentages() {
+        val c = CourseSticks; assertEquals("chaque demi-degré est distinct", c.CHOIX.size, c.CHOIX.toSet().size)
+        for (d in c.DEMIS) assertEquals(d, c.demiDe(c.pourcent(d)))
+        assertEquals("21° (91 %)", c.texte(c.DEFAUT)); assertEquals("16,5°", c.texteDegres(33)); assertTrue(c.CHOIX.max() < 98)
     }
 }

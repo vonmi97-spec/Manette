@@ -18,8 +18,15 @@ internal object CourseGachettes {
         if (fin <= 0 || p.size != 11) return p
         val i = p.indexOfFirst { it.second >= 98 }
         if (i !in 1..9 || p[i].first >= fin) return p
-        val t0 = p[i].first; val reste = p.size - 1 - i
-        val r = p.mapIndexed { k, (x, y) -> (if (k <= i) Math.round(x * fin / t0.toFloat()) else fin + (100 - fin) * (k - i) / reste) to y }
+        val t0 = p[i].first; val n = minOf(p.size - 1 - i, 100 - fin)
+        val r = ArrayList<Pair<Int, Int>>(); for (k in 0..i) r.add(Math.round(p[k].first * fin / t0.toFloat()) to p[k].second)
+        // 8.7 : trop peu de place après le maximum pour tous les points : ceux en trop servent à mieux suivre la montée
+        while (r.size + n < p.size) {
+            val g = (0 until r.size - 1).maxByOrNull { r[it + 1].first - r[it].first } ?: return p
+            val (a, b) = r[g] to r[g + 1]; val x = (a.first + b.first) / 2
+            r.add(g + 1, x to a.second + (b.second - a.second) * (x - a.first) / maxOf(1, b.first - a.first))
+        }
+        for (k in 1..n) r.add(fin + (100 - fin) * k / n to p[i + (p.size - 1 - i) * k / n].second)
         return CurvePoints.clean(r) ?: p
     }
 }
