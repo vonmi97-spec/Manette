@@ -3054,3 +3054,26 @@ class DegresTousLesJeux920Test {
         assertTrue("l'arc est plus fin que la caméra", DegresFoot.tous("horizon", 1).first { it.id == "doux" }.demis.getValue(50) > DegresFoot.tous("horizon", 1).first { it.id == "calme" }.demis.getValue(50))
     }
 }
+
+class AnglesGachettes930Test {
+    private val g = AnglesGachettes
+    private fun courbes(): List<Pair<String, List<Pair<Int, Int>>>> = REGLAGES_GACHETTES.mapNotNull { r -> r.profil?.takeIf { it.course <= 100 && it.course != CurvePoints.LONGUE && it.course != CurvePoints.ULTRA_LONGUE }?.let { pf ->
+        val c = listOf(pointsPlaces(pf.formes, 0), CurvePoints.travel(pf.course)); r.id to CourseGachettes.rallonger(CurvePoints.adapter(CurvePoints.courbeContinue(c, false), CurvePoints.compose(c[0], c[1])), 50) } }
+    private fun saine(n: String, p: List<Pair<Int, Int>>) { assertEquals(n, 11, p.size); assertTrue(n, p.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }) }
+    @Test
+    fun chaqueAngleTombeJuste() {
+        for ((n, p) in courbes()) for (a in g.COURBE) for (d in a.demis) { val v = g.pourcent(d); val r = AnglesSticks.deplacer(p, mapOf(a.sortie to v)); saine("$n ${a.id} $d", r)
+            assertEquals("$n ${a.id} $d", v.toFloat(), AnglesSticks.position(r, a.sortie), 1.01f) }
+    }
+    @Test
+    fun leDepart() {
+        for ((n, p) in courbes()) for (d in g.DEPART.demis) { val v = g.pourcent(d); val r = g.retarder(p, v); saine("$n $d", r)
+            val q = Math.round(AnglesSticks.position(p, 25)); if (q - 3 >= 1) { assertEquals("$n $d : rien avant", 0, CurvePoints.at(r, minOf(v, q - 3))); assertEquals("$n $d : le quart reste", q.toFloat(), AnglesSticks.position(r, 25), 1.6f) }
+            assertEquals("$n $d : le maximum reste", AnglesSticks.position(p, 98), AnglesSticks.position(r, 98), 1.6f) }
+    }
+    @Test
+    fun leRetourEtLesBornes() {
+        for (d in g.RETOUR.demis) { assertTrue(g.pourcent(d) < NET_COURSE_MIN); assertEquals(g.pourcent(d).toFloat(), AnglesSticks.position(AnglesSticks.deplacer(pointsPlaces(listOf(Curve.FLECHE_NETTE), 0), mapOf(98 to g.pourcent(d))), 98), 1.01f) }
+        assertEquals(88, g.pourcent(g.MAXIMUM.demis.last)); assertEquals("10° (50 %)", g.texte(20)); assertTrue(g.RETOUR !in g.tous(0) && g.RETOUR in g.tous(1))
+    }
+}

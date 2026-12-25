@@ -37,20 +37,15 @@ internal fun MainActivity.stickAFond(pr: Int, side: Int): Boolean {
 /** Première connexion après la 8.5 : les courbes déjà préparées sont oubliées, elles n'ont pas la nouvelle course. */
 internal fun MainActivity.courseSticksConnexion() {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (p.contains("degres920")) return
-    oublierTramesPretes(); p.edit().putBoolean("degres920", true).apply()
+    if (p.contains("angles930")) return
+    oublierTramesPretes(); p.edit().putBoolean("angles930", true).apply()
 }
 
 /** 8.6 : une ligne par élément, dans Jouer (0 L2, 1 R2, 2 stick gauche, 3 stick droit) : nom, course choisie, et ce qui l'empêche d'agir. */
 internal val NOMS_COURSES = listOf("L2", "R2", "Stick gauche", "Stick droit")
-internal fun MainActivity.titreCourse(i: Int, v: Int): String = if (i >= 2) "${NOMS_COURSES[i]} : " + (degresActif(i - 2)?.nom?.lowercase() ?: "ses angles") else "${NOMS_COURSES[i]} : " + if (v == 0) "course normale" else "maximum à $v %"
-internal fun MainActivity.courseDe(i: Int): Int = if (i < 2) courseGachettes(i) else courseStick(i - 2)
-internal fun MainActivity.detailCourse(i: Int): String = when {
-    i < 2 && courseDe(i) > 0 && !gachetteEstLongue(i) -> "En attente : interrupteur au dos sur course courte, ou pas encore vu"
-    i >= 2 -> resumeAngles(i - 2)
-    else -> "Touche pour régler cette gâchette seulement"
-}
-internal fun MainActivity.choisirCourse(i: Int) { if (i < 2) choisirCourseGachettes(i) else choisirAngles(i - 2) }
+internal fun MainActivity.titreCourse(i: Int): String = if (i >= 2) "${NOMS_COURSES[i]} : " + (degresActif(i - 2)?.nom?.lowercase() ?: "ses angles") else "${NOMS_COURSES[i]} : ses angles"
+internal fun MainActivity.detailCourse(i: Int): String = if (i < 2) resumeAnglesG(i) else resumeAngles(i - 2)
+internal fun MainActivity.choisirCourse(i: Int) { if (i < 2) choisirAnglesG(i) else choisirAngles(i - 2) }
 
 internal fun MainActivity.choisirCourseStick(side: Int) {
     val l = CourseSticks.CHOIX

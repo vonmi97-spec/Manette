@@ -61,7 +61,7 @@ internal fun MainActivity.suiviCourseGachette(side: Int, b: Int) {
     if (!d.noter(b, System.currentTimeMillis())) return
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("courseLongueVue_$side", d.longue).apply()
     noterJournal(if (side == 0) "L2" else "R2", "interrupteur au dos", if (d.longue) "course longue" else "course courte : rien n'est étiré", false)
-    if (courseGachettes(side) > 0) { main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 400L) }
+    main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 400L)
 }
 
 /** Renvoie les courbes des gâchettes à la manette. */
@@ -74,30 +74,5 @@ internal fun MainActivity.ecrireCourseGachettes() {
     planifierPrechauffe(6000L); planifierMiroir(12_000L)
 }
 
-/** Étirement réel de cette gâchette : 0 si elle est en course courte. */
-internal fun MainActivity.courseEffective(side: Int): Int = if (gachetteEstLongue(side)) courseGachettes(side) else 0
-
 /** Choix du joueur pour cette gâchette ; à défaut, celui de la 8.2, commun aux deux. */
 internal fun MainActivity.courseGachettes(side: Int): Int = getSharedPreferences("etat", Context.MODE_PRIVATE).let { p -> p.getInt("${CourseGachettes.CLE}_$side", p.getInt(CourseGachettes.CLE, CourseGachettes.DEFAUT)) }
-
-/** Fin de course à appliquer à cette gâchette ; 0 : rien (lâcher net posé). */
-internal fun MainActivity.finCourseGachette(pr: Int, side: Int): Int =
-    if (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurGachette_${pr}_$side", null)?.endsWith(":" + FlecheNette.REGLAGE) == true) 0 else courseEffective(side)
-
-internal fun MainActivity.choisirCourseGachettes(side: Int) {
-    val l = CourseGachettes.CHOIX
-    dialogue().setTitle("Course de ${if (side == 0) "L2" else "R2"}" + if (gachetteEstLongue(side)) "" else " (en attente : interrupteur au dos sur course courte, ou pas encore vu)")
-        .setSingleChoiceItems(l.map { (v, n) -> if (v == 0) "$n : comme la technique" else "$n : maximum à $v %" }.toTypedArray(), l.indexOfFirst { it.first == courseGachettes(side) }) { d, i -> d.dismiss(); changerCourseGachettes(side, l[i].first) }
-        .setNegativeButton("Fermer", null).show()
-}
-
-internal fun MainActivity.changerCourseGachettes(side: Int, v: Int) {
-    if (v == courseGachettes(side)) return
-    if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
-    val cote = if (side == 0) "L2" else "R2"
-    getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("${CourseGachettes.CLE}_$side", v).apply()
-    noterJournal(cote, "course", CourseGachettes.nom(v), false)
-    ecrireCourseGachettes()
-    toast(if (!scuf.ready) "$cote : écrite dès que la manette est connectée" else "Course de $cote : ${CourseGachettes.nom(v)}")
-    rebuildKeepScroll()
-}
