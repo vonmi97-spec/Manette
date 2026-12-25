@@ -26,9 +26,9 @@ internal object AnglesGachettes {
         val q = Math.round(AnglesSticks.position(p, 25)); val a = minOf(debut, q - 3)
         if (a < 1) return p
         val xs = sortedSetOf(0, a, q, 100); val m = Math.round(AnglesSticks.position(p, 98)); if (m > q) xs.add(m)
-        for (c in p.map { it.first }.filter { it > q }) if (xs.size < 10) xs.add(c)
+        for (c in p.map { it.first }.filter { it > q && it < m }) if (xs.size < 10) xs.add(c)
         while (xs.size < 11) { val (u, v) = xs.zipWithNext().filter { it.first >= a }.maxByOrNull { (u, v) -> v - u } ?: return p; if (v - u < 2) return p; xs.add((u + v) / 2) }
-        val r = xs.map { x -> x to if (x <= a) 0 else if (x < q) CurvePoints.at(p, Math.round((x - a) * q / (q - a).toFloat())) else CurvePoints.at(p, x) }
+        val r = xs.map { x -> x to if (x <= a) 0 else if (x == q) 25 else if (x == m) maxOf(98, CurvePoints.at(p, x)) else if (x < q) CurvePoints.at(p, Math.round((x - a) * q / (q - a).toFloat())) else CurvePoints.at(p, x) }
         return CurvePoints.clean(r) ?: p
     }
 }
