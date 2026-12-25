@@ -3017,13 +3017,14 @@ class AnglesSticks880Test {
 class DegresFoot890Test {
     @Test
     fun chaquePrereglageTombeJuste() {
-        for (c in COURBES) for (d in DegresFoot.TOUS) { val r = DegresFoot.appliquer(CurvePoints.compose(pointsPlaces(listOf(c), 0), CurvePoints.sensitivity(120)), d)
+        for (c in COURBES) for (d in DegresFoot.tous(0) + DegresFoot.tous(1)) { val r = DegresFoot.appliquer(CurvePoints.compose(pointsPlaces(listOf(c), 0), CurvePoints.sensitivity(120)), d)
             assertTrue("$c ${d.id}", r.size == 11 && r.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second })
             for ((y, demi) in d.demis) assertEquals("$c ${d.id} $y", CourseSticks.pourcent(demi).toFloat(), AnglesSticks.position(r, y), 1.01f) }
     }
     @Test
-    fun seulementFc24EtLeStickGauche() {
-        assertTrue(DegresFoot.concerne("fc24:tq_courbelarge", 0)); assertTrue(!DegresFoot.concerne("fc24:geste_pivot", 1)); assertTrue(!DegresFoot.concerne("nba2k26:tq_courbelarge", 0)); assertTrue(!DegresFoot.concerne(null, 0))
-        assertEquals("5,5° · 11° · 16° · 20°", DegresFoot.degres(DegresFoot.TOUS[0]))
+    fun seulementFc24() {
+        assertTrue(DegresFoot.concerne("fc24:tq_courbelarge")); assertTrue(DegresFoot.concerne("fc24:geste_pivot")); assertTrue(!DegresFoot.concerne("nba2k26:tq_courbelarge")); assertTrue(!DegresFoot.concerne(null))
+        assertEquals("5,5° · 11° · 16° · 20°", DegresFoot.degres(DegresFoot.tous(0)[0])); assertEquals("4° · 9° · 14° · 18°", DegresFoot.degres(DegresFoot.tous(1)[0]))
+        assertTrue(DegresFoot.trouver("gestes", 0) == null)
     }
 }
