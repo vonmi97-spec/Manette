@@ -2857,3 +2857,17 @@ class PaletteOubliee750Test {
         assertEquals("R2 lâchée, il court encore", 7, ToucheL2.cible(ToucheL2.Place(2, 0x16), note, ToucheL2.voulu(listOf(4), v))); assertEquals(5, ToucheL2.cible(ToucheL2.Place(2, 0x16), note, emptyMap()))
     }
 }
+
+/** 7.7 : avec R2 tenue, la palette droite haute est toujours écrite. */
+class PaletteForcee770Test {
+    private val x = ToucheL2
+    @Test
+    fun rienNEstSuppose() {
+        val l = listOf(RegleL2(0x14, 6), RegleL2(0x0d, 12)); val r = x.avecPalettes(l, mapOf(0x14 to 3, 0x16 to 5, 0x17 to 0, 0x18 to 2), listOf(0x14, 0x15, 0x16, 0x17))
+        assertEquals("ajoutée à la fin, les réglées ne bougent pas", listOf(0x14 to 6, 0x0d to 12, 0x16 to 5), r.map { it.palette to it.action })
+        val note = listOf(RemiseL2(0x14, listOf(3, 3, 3)), RemiseL2(0x0d, listOf(13, 13, 13)), RemiseL2(0x16, listOf(5, null, 5))); val f = x.aForcer(note, r); assertEquals(setOf(ToucheL2.Place(0, 0x16), ToucheL2.Place(2, 0x16)), f.toSet())
+        val ecrit = HashMap<ToucheL2.Place, Int>(); for (n in note) for (p in 0..2) n.origines[p]?.let { ecrit[ToucheL2.Place(p, n.palette)] = it }; val v = x.voulu(listOf(1), mapOf(1 to r)); for (pl in f) ecrit.remove(pl)
+        val faites = ArrayList<ToucheL2.Place>(); while (true) { val (pl, a) = x.prochaine(note, v, ecrit, listOf(2, 0), false) ?: break; ecrit[pl] = a; faites.add(pl) }
+        assertTrue("écrite sur le profil joué", ToucheL2.Place(2, 0x16) in faites); assertNull(x.prochaine(note, v, ecrit, listOf(2, 0), false)); assertEquals("au lâcher, seules les changées reviennent", 0x14, x.prochaine(note, emptyMap(), ecrit, listOf(2), false)!!.first.touche)
+    }
+}

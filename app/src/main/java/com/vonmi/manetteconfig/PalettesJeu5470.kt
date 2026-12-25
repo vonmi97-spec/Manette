@@ -66,6 +66,9 @@ private fun MainActivity.preparerTouchesG(t: List<EntreeBouton>, miennes: Map<In
     e.putString(MIENNES, x.ecrire(miennes + g.entries.associate { it.value to faites.getValue(it.key) })).remove(POUR).apply()
     noterJournal("Boutons", "touches G", if (g.isEmpty()) "pas trouvées dans la manette" else "G1 et G5 préparées pour tous les jeux", false) }
 
+/** 7.7 : ce que chaque palette fait dans ce jeu sans rien tenir. */
+internal fun MainActivity.palettesDuJeu(): Map<Int, Int> { val p = pjP(); val g = jeuT2() ?: return emptyMap(); val m = PalettesJeu.lire(p.getString(MIENNES, null)) ?: return emptyMap(); return if (p.contains(FIN) || p.getString(POUR, null) != g.id) emptyMap() else PalettesJeu.lire(p.getString(clePal(g.id), null)) ?: m }
+
 /** Une palette changée à la main sur le dessin : retenue pour le jeu en cours. */
 internal fun MainActivity.noterPaletteChoisie(code: Int, action: Int) { val p = pjP(); val miennes = PalettesJeu.lire(p.getString(MIENNES, null)) ?: return; if (p.contains(FIN) || code !in miennes) return; val g = jeuT2() ?: return
     p.edit().putString(clePal(g.id), PalettesJeu.ecrire((PalettesJeu.lire(p.getString(clePal(g.id), null)) ?: miennes) + (code to action))).apply() }
