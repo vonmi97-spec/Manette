@@ -17,7 +17,8 @@ internal object HauteurSticks {
     /** « , 2,4 mm » après un angle, vide sans hauteur. */
     fun apres(side: Int, demi: Int): String = if (de(side) == 0 || demi <= 0) "" else ", ${texte(de(side), demi / 2f)}"
 }
-internal fun MainActivity.lireHauteurs() { val p = getSharedPreferences("etat", Context.MODE_PRIVATE); fun h(s: Int) = p.getInt("hauteurStick_$s", 0).takeIf { it in HauteurSticks.CHOIX } ?: 0; HauteurSticks.gauche = h(0); HauteurSticks.droit = h(1) }
+internal fun MainActivity.lireHauteurs() { val p = getSharedPreferences("etat", Context.MODE_PRIVATE); fun h(s: Int): Int { val v = p.getInt("hauteurStick_$s", 0); return if (v in HauteurSticks.CHOIX) v else 0 }
+    HauteurSticks.gauche = h(0); HauteurSticks.droit = h(1) }
 internal fun detailHauteurs(): String = HauteurSticks.let { if (it.gauche == 0 && it.droit == 0) "Choisis-les : tes degrés s'affichent aussi en millimètres" else listOf("gauche" to it.gauche, "droit" to it.droit).joinToString(" · ") { (n, h) -> "$n " + if (h == 0) "à choisir" else "$h mm" } }
 internal fun MainActivity.choisirHauteurs(side: Int = 0) { val l = HauteurSticks.CHOIX
     dialogue().setTitle("Stick ${if (side == 0) "gauche" else "droit"} : sa hauteur").setSingleChoiceItems(l.map { "$it mm" }.toTypedArray(), l.indexOf(HauteurSticks.de(side))) { d, i -> d.dismiss()
