@@ -3077,3 +3077,26 @@ class AnglesGachettes930Test {
         assertEquals(88, g.pourcent(g.MAXIMUM.demis.last)); assertEquals("10° (50 %)", g.texte(20)); assertTrue(g.RETOUR !in g.tous(0) && g.RETOUR in g.tous(1))
     }
 }
+
+class Symbiose940Test {
+    private val x = Symbiose
+    @Test
+    fun chaqueJeuASesAccords() {
+        assertEquals(DegresFoot.JEUX.toSet(), x.JEUX.keys)
+        for ((j, l) in x.JEUX) { assertTrue(j, l.size >= 3 && l[0].id == "complet"); assertEquals(j, l.size, l.map { it.id }.toSet().size)
+            assertEquals("$j : le premier garde les sticks en place", DegresFoot.tous(j, 0)[0].id to DegresFoot.tous(j, 1)[0].id, l[0].gauche to l[0].droit)
+            for (a in l) { assertTrue("$j ${a.id}", DegresFoot.trouver(a.gauche, j, 0) != null && DegresFoot.trouver(a.droit, j, 1) != null)
+                assertEquals("$j ${a.id} : reconnue", a.id, x.reconnaitre(j, a.gauche, a.droit, a, a)?.id) } }
+        assertEquals("un morceau changé", null, x.reconnaitre("fc24", "deux", "gestes", x.trouver("fc24", "complet"), null))
+    }
+    @Test
+    fun lesNuancesTombentJuste() {
+        val maps = x.JEUX.values.flatten().flatMap { listOf(it.l2, it.r2) }.toSet()
+        for (r in REGLAGES_GACHETTES) { val pf = r.profil ?: continue; if (pf.course > 100 || pf.course == CurvePoints.LONGUE || pf.course == CurvePoints.ULTRA_LONGUE) continue
+            val c = listOf(pointsPlaces(pf.formes, 0), CurvePoints.travel(pf.course)); val p = CurvePoints.adapter(CurvePoints.courbeContinue(c, false), CurvePoints.compose(c[0], c[1]))
+            for (m in maps) for (o in listOf("precis", "equilibre", "reactif", "fond")) { val n = x.enPourcent(x.nuance(m, o)); val q = AnglesSticks.deplacer(p, n)
+                assertTrue("${r.id} $n $q", q.size == 11 && q.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second })
+                for ((y, v) in n) assertEquals("${r.id} $y $n", v.toFloat(), AnglesSticks.position(q, y), 1.01f) } }
+        assertEquals("la F1 garde les mêmes pédales", x.PEDALE, x.nuance(x.PEDALE, "precis"))
+    }
+}

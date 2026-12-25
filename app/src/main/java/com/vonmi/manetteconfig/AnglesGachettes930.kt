@@ -38,7 +38,11 @@ internal fun MainActivity.angleGachette(a: AnglesSticks.Angle, side: Int): Int =
     if (a === AnglesGachettes.MAXIMUM) courseGachettes(side).let { v -> if (v == 0) 0 else a.demis.minByOrNull { Math.abs(AnglesGachettes.pourcent(it) - v) } ?: 0 }
     else getSharedPreferences("etat", Context.MODE_PRIVATE).getInt(AnglesGachettes.cle(a, side), 0)
 
-internal fun MainActivity.signatureAnglesG(side: Int): String = if (!gachetteEstLongue(side)) "" else
+/** Angle qui agit vraiment : celui de la symbiose si elle règle cette gâchette, sinon celui du joueur. */
+internal fun MainActivity.angleEffectifG(a: AnglesSticks.Angle, side: Int): Int =
+    (if (a === AnglesGachettes.DEPART || a === AnglesGachettes.RETOUR) null else accordG(jeuADegres(), side)?.gachette(side)?.get(a.sortie)) ?: angleGachette(a, side)
+
+internal fun MainActivity.signatureAnglesG(side: Int, id: String): String = if (!gachetteEstLongue(side)) "" else (accordG(DegresFoot.jeuDe(id), side)?.let { "|sy${it.id}" } ?: "") +
     AnglesGachettes.tous(side).map { angleGachette(it, side) }.let { l -> if (l.all { it == 0 }) "" else "|ag" + l.joinToString(",") }
 
 /** Courbe finale d'une gâchette : son maximum (8.2), puis ses autres angles (9.3). */
@@ -49,6 +53,9 @@ internal fun MainActivity.anglesDeGachette(pr: Int, side: Int, p: List<Pair<Int,
         val r = if (side == 1) angleGachette(g.RETOUR, 1) else 0
         return if (r > 0) AnglesSticks.deplacer(p, mapOf(98 to g.pourcent(r))) else p
     }
+    // 9.4 : la symbiose passe avant les angles de la gâchette ; le départ reste celui du joueur
+    val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurGachette_${pr}_$side", null); val accord = accordG(DegresFoot.jeuDe(regle), side)
+    if (accord != null && regle != null) return g.retarder(AnglesSticks.deplacer(p, Symbiose.enPourcent(degresGachette(accord, side, regle))), g.pourcent(angleGachette(g.DEPART, side)))
     val voulus = g.COURBE.mapNotNull { a -> angleGachette(a, side).takeIf { it > 0 }?.let { a.sortie to g.pourcent(it) } }.toMap()
     return g.retarder(AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseGachettes(side)), voulus), g.pourcent(angleGachette(g.DEPART, side)))
 }
@@ -56,27 +63,29 @@ internal fun MainActivity.anglesDeGachette(pr: Int, side: Int, p: List<Pair<Int,
 private fun nomGachette930(side: Int) = if (side == 0) "L2" else "R2"
 
 internal fun MainActivity.resumeAnglesG(side: Int): String {
-    val l = AnglesGachettes.tous(side).filter { angleGachette(it, side) > 0 }.map { "${it.nom.lowercase()} ${CourseSticks.texteDegres(angleGachette(it, side))}" }
+    val l = AnglesGachettes.tous(side).filter { angleEffectifG(it, side) > 0 }.map { "${it.nom.lowercase()} ${CourseSticks.texteDegres(angleEffectifG(it, side))}" }
     return if (l.isEmpty()) "Tout est normal" else if (!gachetteEstLongue(side)) "En attente : interrupteur au dos sur course courte, ou pas encore vu" else l.joinToString(" · ")
 }
 
 internal fun MainActivity.choisirAnglesG(side: Int) {
     val t = AnglesGachettes.tous(side)
     dialogue().setTitle("${nomGachette930(side)} : ses angles" + if (gachetteEstLongue(side)) "" else " (en attente de la course longue)")
-        .setItems((t.map { a -> "${a.nom} : ${angleGachette(a, side).let { if (it == 0) "normale" else CourseSticks.texteDegres(it) }}" } + "↩ Tout remettre à la normale").toTypedArray()) { _, i -> if (i == t.size) toutNormalG(side) else choisirAngleG(t[i], side) }
+        .setItems((t.map { a -> "${a.nom} : ${angleEffectifG(a, side).let { if (it == 0) "normale" else CourseSticks.texteDegres(it) }}" } + "↩ Tout remettre à la normale").toTypedArray()) { _, i -> if (i == t.size) toutNormalG(side) else choisirAngleG(t[i], side) }
         .setNegativeButton("Fermer", null).show()
 }
 
 private fun MainActivity.choisirAngleG(a: AnglesSticks.Angle, side: Int) {
     val l = listOf(0) + a.demis
     dialogue().setTitle("${nomGachette930(side)} : angle où ${a.aide}")
-        .setSingleChoiceItems(l.map { if (it == 0) "Normale" else AnglesGachettes.texte(it) }.toTypedArray(), l.indexOf(angleGachette(a, side))) { d, i -> d.dismiss(); changerAngleG(a, side, l[i]) }
+        .setSingleChoiceItems(l.map { if (it == 0) "Normale" else AnglesGachettes.texte(it) }.toTypedArray(), l.indexOf(angleEffectifG(a, side))) { d, i -> d.dismiss(); changerAngleG(a, side, l[i]) }
         .setNegativeButton("Fermer", null).show()
 }
 
 private fun MainActivity.changerAngleG(a: AnglesSticks.Angle, side: Int, v: Int) {
-    if (v == angleGachette(a, side)) return
+    val libre = a === AnglesGachettes.DEPART || a === AnglesGachettes.RETOUR; val accord = !libre && accordG(jeuADegres(), side) != null
+    if (v == angleGachette(a, side) && !accord) return
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
+    if (accord) poserAccordG(side, Symbiose.AUCUNE)   // 9.4 : un angle choisi à la main sort cette gâchette de la symbiose
     val e = getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
     if (a === AnglesGachettes.MAXIMUM) e.putInt("${CourseGachettes.CLE}_$side", AnglesGachettes.pourcent(v)) else e.putInt(AnglesGachettes.cle(a, side), v)
     e.apply(); ecrireCourseGachettes()
@@ -87,6 +96,7 @@ private fun MainActivity.changerAngleG(a: AnglesSticks.Angle, side: Int, v: Int)
 private fun MainActivity.toutNormalG(side: Int) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
     val e = getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("${CourseGachettes.CLE}_$side", 0)
+    poserAccordG(side, Symbiose.AUCUNE)
     for (a in AnglesGachettes.tous(side)) if (a !== AnglesGachettes.MAXIMUM) e.remove(AnglesGachettes.cle(a, side))
     e.apply(); ecrireCourseGachettes()
     noterJournal(nomGachette930(side), "angles", "tous à la normale", false); toast("${nomGachette930(side)} : tout est normal"); rebuildKeepScroll()

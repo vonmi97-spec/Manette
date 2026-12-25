@@ -37,13 +37,13 @@ internal fun MainActivity.stickAFond(pr: Int, side: Int): Boolean {
 /** Première connexion après la 8.5 : les courbes déjà préparées sont oubliées, elles n'ont pas la nouvelle course. */
 internal fun MainActivity.courseSticksConnexion() {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
-    if (p.contains("angles930")) return
-    oublierTramesPretes(); p.edit().putBoolean("angles930", true).apply()
+    if (p.contains("symbiose940")) return
+    oublierTramesPretes(); p.edit().putBoolean("symbiose940", true).apply()
 }
 
 /** 8.6 : une ligne par élément, dans Jouer (0 L2, 1 R2, 2 stick gauche, 3 stick droit) : nom, course choisie, et ce qui l'empêche d'agir. */
 internal val NOMS_COURSES = listOf("L2", "R2", "Stick gauche", "Stick droit")
-internal fun MainActivity.titreCourse(i: Int): String = if (i >= 2) "${NOMS_COURSES[i]} : " + (degresActif(i - 2)?.nom?.lowercase() ?: "ses angles") else "${NOMS_COURSES[i]} : ses angles"
+internal fun MainActivity.titreCourse(i: Int): String = if (i >= 2) "${NOMS_COURSES[i]} : " + (degresActif(i - 2)?.nom?.lowercase() ?: "ses angles") else "${NOMS_COURSES[i]} : " + (accordG(jeuADegres(), i)?.nom?.lowercase() ?: "ses angles")
 internal fun MainActivity.detailCourse(i: Int): String = if (i < 2) resumeAnglesG(i) else resumeAngles(i - 2)
 internal fun MainActivity.choisirCourse(i: Int) { if (i < 2) choisirAnglesG(i) else choisirAngles(i - 2) }
 
