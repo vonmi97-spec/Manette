@@ -2815,3 +2815,21 @@ class TouchesG700Test {
         assertEquals("G5 réglée à la main", listOf("G1"), x.choisir("dav", emptySet(), a, listOf("G1")).map { it.touche }); assertTrue(x.choisir("inconnu", emptySet(), a).isEmpty())
     }
 }
+
+/** 7.1 : stick gauche à fond. */
+class StickGauche710Test {
+    private val x = ToucheL2
+    @Test
+    fun marcherNeChangeRien() {
+        val s = StickPousse(0.9f, 0.6f, 400L); assertEquals(0, s.suivre(0.8f, 1000L)); assertEquals(0, s.suivre(0.85f, 2000L)); assertFalse(s.tenu)
+        assertEquals(3, s.suivre(1f, 3000L)); assertEquals(1, s.suivre(1f, 3155L)); assertEquals("demi-tour bref", 3, s.suivre(0.1f, 4000L)); assertEquals(0, s.suivre(0.2f, 4300L)); assertEquals(0, s.suivre(1f, 4350L)); assertTrue(s.tenu)
+        assertEquals(3, s.suivre(0f, 5000L)); assertEquals(0, s.suivre(0f, 5200L)); assertEquals(2, s.suivre(0f, 5405L)); assertFalse(s.tenu)
+    }
+    @Test
+    fun chacunSonTour() {
+        val v = mapOf(0 to listOf(RegleL2(24, 1)), x.STICK to listOf(RegleL2(24, 2), RegleL2(25, 2)), x.GAUCHE to listOf(RegleL2(24, 3), RegleL2(25, 3), RegleL2(26, 3)))
+        for (o in listOf(listOf(0, 3, 4), listOf(4, 3, 0), listOf(3, 0, 4))) assertEquals(mapOf(24 to 1, 25 to 2, 26 to 3), x.voulu(o, v)); assertEquals(mapOf(24 to 3, 25 to 3, 26 to 3), x.voulu(listOf(4), v))
+        assertEquals(5, x.TOUS.map { cleRegles(it, "dav") }.toSet().size); assertEquals(5, x.TOUS.map { cleTenu(it, "dav") }.toSet().size); assertEquals(5, x.suivis.size)
+        assertTrue(TouchesPretes.de("f1", x.GAUCHE).isEmpty()); assertEquals(4, TouchesPretes.de("dav", x.GAUCHE).size); assertEquals("Stick gauche : 2 touches", resumeTouches(0, 0, 0, 0, 2))
+    }
+}

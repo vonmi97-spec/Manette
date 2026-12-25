@@ -22,22 +22,26 @@ import android.view.View
  * le jeu reçoit les deux. C'est le doigt du joueur qui tient L2, l'appli n'appuie sur rien. Si la manette ne montre plus L2 une fois changée, l'essai s'arrête tout seul ([ToucheL2.clignote]).
  * 5.51 : la même astuce avec une seule gâchette, au choix (essai réussi sur sa manette avec L2). R2 tenue : c'est R2 qui devient le premier bouton.
  * 5.56 : quatrième jeu de touches (3), stick droit poussé. Le stick doit rester poussé [StickPousse.POUSSE_MS] : un coup de pouce plus bref ne change rien. L2 et R2 passent au-dessus. Un stick ne peut pas devenir un bouton : une seule action par touche.
+ * 7.1 : cinquième jeu de touches (4), stick gauche poussé à fond (courir). Il bouge presque tout le temps : il faut aller au bout, et un relâchement de moins de 0,4 s ne compte pas. Ordre : L2 et R2, puis le stick droit, puis le gauche.
  */
 internal class RegleL2(val palette: Int, val action: Int)
 /** Palette à remettre : son action sur chaque profil, null si inconnue (alors ce profil n'est pas touché). */
 internal class RemiseL2(val palette: Int, val origines: List<Int?>)
 
 /** 5.56 : stick droit poussé ou relâché, sans clignoter (classe pure, testée). */
-internal class StickPousse { var tenu = false; private var depuis = 0L
+internal class StickPousse(private val haut: Float = HAUT, private val bas: Float = BAS, private val lacheMs: Long = LACHE_MS) { var tenu = false; private var depuis = 0L
     /** 1 : poussé, 2 : relâché, 3 : à revoir après le délai, 0 : rien. */
-    fun suivre(force: Float, t: Long): Int { if (if (tenu) force >= BAS else force <= HAUT) { depuis = 0L; return 0 }; if (depuis == 0L) { depuis = t; return 3 }
+    fun suivre(force: Float, t: Long): Int { if (if (tenu) force >= bas else force <= haut) { depuis = 0L; return 0 }; if (depuis == 0L) { depuis = t; return 3 }
         if (t - depuis < delai()) return 0; depuis = 0L; tenu = !tenu; return if (tenu) 1 else 2 }
-    fun delai() = if (tenu) LACHE_MS else POUSSE_MS
+    fun delai() = if (tenu) lacheMs else POUSSE_MS
     fun vider() { tenu = false; depuis = 0L }
     companion object { const val HAUT = 0.35f; const val BAS = 0.25f; const val POUSSE_MS = 150L; const val LACHE_MS = 150L } }
 
 internal object ToucheL2 {
     const val STICK = 3; val stick = StickPousse()
+    /** 7.1 : stick gauche à fond ; mesuré sur ses parties de Dragon Age : 17 changements par minute au lieu de 23, presque plus de faux relâchements. */
+    const val GAUCHE = 4; val stickG = StickPousse(0.9f, 0.6f, 400L); val TOUS = 0..4
+    fun estStick(g: Int) = g == STICK || g == GAUCHE
     const val ETEINTE = 0
     /** L2 et R2 sont des gâchettes progressives : jamais changées. */
     fun permise(code: Int) = code in 0x01..0x1D && code != 0x0a && code != 0x0d
@@ -62,7 +66,7 @@ internal object ToucheL2 {
     fun origines(tables: List<ByteArray?>, r: RegleL2, connues: List<Int?>): List<Int?> = tables.mapIndexed { i, t -> val s = entreesBoutons(t)?.firstOrNull { it.entree == r.palette }?.let { if (it.etat == 0) ETEINTE else if (it.etat == 1) it.sortie else null }; if (s == null || s == r.action) connues.getOrNull(i)?.takeIf { it != r.action } else s }
 
     /** Ce que chaque touche doit faire avec ces gâchettes tenues, dans l'ordre d'appui : la dernière décide (fonction pure, testée). */
-    fun voulu(tenues: List<Int>, valides: Map<Int, List<RegleL2>>): Map<Int, Int> { val m = LinkedHashMap<Int, Int>(); for (g in tenues.sortedBy { if (it == STICK) 0 else 1 }) for (r in valides[g].orEmpty()) m[r.palette] = r.action   // 5.56 : la gâchette passe au-dessus du stick
+    fun voulu(tenues: List<Int>, valides: Map<Int, List<RegleL2>>): Map<Int, Int> { val m = LinkedHashMap<Int, Int>(); for (g in tenues.sortedBy { if (it == GAUCHE) 0 else if (it == STICK) 1 else 2 }) for (r in valides[g].orEmpty()) m[r.palette] = r.action   // 5.56 : la gâchette passe au-dessus du stick
         // 5.55, 5.59 : les deux tenues : leur carte dit seule ce que L2 et R2 deviennent ; une gâchette dont elle ne parle pas redevient elle-même (R2 : le sprint)
         val deux = valides[2].orEmpty(); if (2 in tenues && deux.isNotEmpty()) for (t in listOf(0x0a, 0x0d)) if (deux.none { it.palette == t }) m.remove(t)
         return m }
@@ -95,7 +99,7 @@ internal object ToucheL2 {
     const val EN_ROUTE = 4; const val CALME_MS = 250L; const val PERDUE_MS = 1200L; const val ABANDON = 8
     /** Ce que la carte d'une gâchette raconte. */
     class Suivi { var verifs = 0; var constat = ""; var vues = 0; var poses = 0; var raison = ""; val temps = ArrayDeque<Long>(); var ligne: java.lang.ref.WeakReference<android.widget.TextView>? = null; fun vider() { verifs = 0; constat = ""; vues = 0; poses = 0; raison = ""; temps.clear() } }
-    val suivis = List(4) { Suivi() }
+    val suivis = List(5) { Suivi() }
     @Volatile var enPlace = false; @Volatile var luPendant = false
     val tenues = ArrayList<Int>(); val valides = HashMap<Int, List<RegleL2>>(); val posees = LinkedHashMap<Int, Int>()
     val connues = HashMap<Int, List<Int?>>()
@@ -103,24 +107,24 @@ internal object ToucheL2 {
     /** Écritures parties, dans l'ordre ; leur réponse arrive dans le même ordre. */
     val enRoute = ArrayDeque<Attente>(); val ecrit = HashMap<Place, Int>(); val offRefusees = HashSet<Int>(); var jeton = 0; var change = 0L; var rates = 0; var perdues = 0
     var refus = 0; var t0 = 0L; var gT = 0
-    fun toutLacher() { tenues.clear(); valides.clear(); posees.clear(); enPlace = false; t0 = 0L; stick.vider() }
+    fun toutLacher() { tenues.clear(); valides.clear(); posees.clear(); enPlace = false; t0 = 0L; stick.vider(); stickG.vider() }
 }
 private fun MainActivity.t2P() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 private const val SALE = "toucheL2Sale"
-internal fun nomG(g: Int) = when (g) { 0 -> "L2"; 1 -> "R2"; ToucheL2.STICK -> "Stick droit"; else -> "L2 + R2" }
+internal fun nomG(g: Int) = when (g) { 0 -> "L2"; 1 -> "R2"; ToucheL2.STICK -> "Stick droit"; ToucheL2.GAUCHE -> "Stick gauche"; else -> "L2 + R2" }
 /** « L2 tenue », « stick droit poussé ». */
-internal fun nomTenu(g: Int) = when (g) { ToucheL2.STICK -> "stick droit poussé"; 2 -> "L2 + R2 tenues"; else -> "${nomG(g)} tenue" }
-internal fun cleRegles(g: Int, jeu: String) = when (g) { 0 -> "toucheL2_$jeu"; 1 -> "toucheR2_$jeu"; ToucheL2.STICK -> "toucheStick_$jeu"; else -> "toucheL2R2_$jeu" }
+internal fun nomTenu(g: Int) = when (g) { ToucheL2.STICK -> "stick droit poussé"; ToucheL2.GAUCHE -> "stick gauche à fond"; 2 -> "L2 + R2 tenues"; else -> "${nomG(g)} tenue" }
+internal fun cleRegles(g: Int, jeu: String) = when (g) { 0 -> "toucheL2_$jeu"; 1 -> "toucheR2_$jeu"; ToucheL2.STICK -> "toucheStick_$jeu"; ToucheL2.GAUCHE -> "toucheStickG_$jeu"; else -> "toucheL2R2_$jeu" }
 internal fun MainActivity.jeuT2(): JeuReglage? = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }
 internal fun MainActivity.reglesDuJeu(g: Int, jeu: String): List<RegleL2> = ToucheL2.lireTout(t2P().getString(cleRegles(g, jeu), null))
 internal fun MainActivity.reglesT2(g: Int): List<RegleL2> = jeuT2()?.let { reglesDuJeu(g, it.id) } ?: emptyList()
 
-private fun MainActivity.texteL2(g: Int): String { val x = ToucheL2; val s = x.suivis[g]; if (s.vues == 0) return if (g == x.STICK) "Essai : garde le stick droit poussé, cette ligne doit changer." else "Essai : appuie sur ${nomG(g)}, cette ligne doit changer."
+private fun MainActivity.texteL2(g: Int): String { val x = ToucheL2; val s = x.suivis[g]; if (s.vues == 0) return if (x.estStick(g)) "Essai : garde le ${nomTenu(g)}, cette ligne doit changer." else "Essai : appuie sur ${nomG(g)}, cette ligne doit changer."
     val miennes = reglesT2(g).map { it.palette }
-    return "${if (g == x.STICK) "Stick droit poussé" else "${nomG(g)} vue"} ${s.vues} fois, changé ${s.poses} fois" + (mediane(s.temps.toList())?.let { ", prêt en $it ms" } ?: "") + (if (x.refus > 0) ", ${x.refus} refus" else "") + (if (x.perdues > 0) ", ${x.perdues} réponses perdues" else "") + "." + (if (s.constat.isEmpty()) "" else "\n${s.constat}") + (if (s.raison.isEmpty()) "" else "\n⚠ ${s.raison}") + x.offRefusees.filter { it in miennes }.joinToString("") { "\n⚠ La manette refuse d'éteindre ${nomTouche(it)} : choisis-lui une action normale sur le dessin." } }
-private fun MainActivity.majLignesL2() { for (g in 0..3) ToucheL2.suivis[g].ligne?.get()?.text = texteL2(g) }
+    return "${if (x.estStick(g)) nomTenu(g).replaceFirstChar { it.uppercase() } else "${nomG(g)} vue"} ${s.vues} fois, changé ${s.poses} fois" + (mediane(s.temps.toList())?.let { ", prêt en $it ms" } ?: "") + (if (x.refus > 0) ", ${x.refus} refus" else "") + (if (x.perdues > 0) ", ${x.perdues} réponses perdues" else "") + "." + (if (s.constat.isEmpty()) "" else "\n${s.constat}") + (if (s.raison.isEmpty()) "" else "\n⚠ ${s.raison}") + x.offRefusees.filter { it in miennes }.joinToString("") { "\n⚠ La manette refuse d'éteindre ${nomTouche(it)} : choisis-lui une action normale sur le dessin." } }
+private fun MainActivity.majLignesL2() { for (g in ToucheL2.TOUS) ToucheL2.suivis[g].ligne?.get()?.text = texteL2(g) }
 /** 5.52 : dans le journal exporté : ce que chaque gâchette doit changer, et ce que la manette en a dit. */
-internal fun MainActivity.texteTouchesL2(): String { val g = jeuT2() ?: return "Aucun jeu"; return (0..3).joinToString("\n") { n -> val l = reglesT2(n)
+internal fun MainActivity.texteTouchesL2(): String { val g = jeuT2() ?: return "Aucun jeu"; return ToucheL2.TOUS.joinToString("\n") { n -> val l = reglesT2(n)
     "${nomG(n)} (${g.id}) : " + if (l.isEmpty()) "rien" else l.joinToString(", ") { "${nomTouche(it.palette)} = ${outName(it.action)}" } + (texteRoles(n).let { if (it.isEmpty()) "" else ", $it" }) + ". " + (if (ToucheL2.suivis[n].vues == 0) "Pas encore vu." else texteL2(n)) } + "\n" + texteCodesTouches() + "\nÀ remettre : ${t2P().getString(SALE, null) ?: "rien"}" }
 /** Le dessin montre les actions du moment. */
 private fun MainActivity.dessinL2() { if (currentTab == 1 && controllerView != null) try { updateLayout() } catch (_: Throwable) { } }
@@ -139,7 +143,7 @@ internal fun MainActivity.toucheL2Appui(g: Int) { val x = ToucheL2
     if (x.lacheeA[g] > 0L) { x.clignotements[g] = x.clignote(SystemClock.uptimeMillis() - x.lacheeA[g], x.clignotements[g]); x.lacheeA[g] = 0L
         if (x.clignotements[g] >= 3) { x.clignotements[g] = 0; jeuT2()?.let { t2P().edit().remove(cleTenu(g, it.id)).also { e -> if (g == 0) e.remove(cleTenu(2, it.id)) else e.remove(cleTenu2(it.id)) }.apply() }; noterJournal("Boutons", "deux boutons d'un appui", "${nomG(g)} disparaît quand elle est changée : essai arrêté", false); toast("Essai arrêté : la manette ne montre plus ${nomG(g)} quand elle devient un bouton") } }
     if (gachetteTenue[1 - g]) { x.retenir = true; try { appuiL2(g); appuiL2(2) } finally { x.retenir = false }; pousserL2() } else appuiL2(g); dessinL2() }
-internal fun cleTenu(g: Int, jeu: String) = when (g) { 0 -> "tenuL2_$jeu"; 1 -> "tenuR2_$jeu"; ToucheL2.STICK -> "tenuStick_$jeu"; else -> "tenuL2R2_$jeu" }
+internal fun cleTenu(g: Int, jeu: String) = when (g) { 0 -> "tenuL2_$jeu"; 1 -> "tenuR2_$jeu"; ToucheL2.STICK -> "tenuStick_$jeu"; ToucheL2.GAUCHE -> "tenuStickG_$jeu"; else -> "tenuL2R2_$jeu" }
 /** 5.59 : ce que R2 devient quand L2 et R2 sont tenues ensemble. */
 internal fun cleTenu2(jeu: String) = "tenu2L2R2_$jeu"
 private fun MainActivity.boutonTenu2(g: Int): Int = if (g != 2) 0 else jeuT2()?.let { t2P().getInt(cleTenu2(it.id), 0) } ?: 0
@@ -181,11 +185,12 @@ private fun MainActivity.pousserL2() { val x = ToucheL2; val note = x.lireRemise
 internal fun MainActivity.toucheL2Remettre() { ToucheL2.toutLacher(); ToucheL2.rates = 0; changerL2() }
 internal fun MainActivity.toucheL2Lachee(g: Int) { val x = ToucheL2; if (g !in x.tenues && 2 !in x.tenues) return; x.lacheeA[g] = if (x.gachette(g) in x.posees) SystemClock.uptimeMillis() else 0L; for (k in listOf(g, 2)) { x.tenues.removeAll { it == k }; x.valides.remove(k) }; x.t0 = 0L; changerL2(); dessinL2() }
 /** 5.56 : à chaque trame des sticks. */
-internal fun MainActivity.suiviStickTouches() { val x = ToucheL2; val s = x.stick
-    when (s.suivre(kotlin.math.hypot(stickX[1], stickY[1]), SystemClock.uptimeMillis())) {
-        3 -> main.postDelayed({ suiviStickTouches() }, s.delai() + 5L)
-        1 -> if (jeuT2()?.id != "f1") { appuiL2(x.STICK); if (x.STICK in x.tenues) dessinL2() }
-        2 -> if (x.STICK in x.tenues) { x.tenues.removeAll { it == x.STICK }; x.valides.remove(x.STICK); x.t0 = 0L; changerL2(); dessinL2() } } }
+internal fun MainActivity.suiviStickTouches() { suivreStick(ToucheL2.STICK); suivreStick(ToucheL2.GAUCHE) }
+private fun MainActivity.suivreStick(n: Int) { val x = ToucheL2; val s = if (n == x.GAUCHE) x.stickG else x.stick; val c = if (n == x.GAUCHE) 0 else 1
+    when (s.suivre(kotlin.math.hypot(stickX[c], stickY[c]), SystemClock.uptimeMillis())) {
+        3 -> main.postDelayed({ suivreStick(n) }, s.delai() + 5L)
+        1 -> if (jeuT2()?.id != "f1") { appuiL2(n); if (n in x.tenues) dessinL2() }
+        2 -> if (n in x.tenues) { x.tenues.removeAll { it == n }; x.valides.remove(n); x.t0 = 0L; changerL2(); dessinL2() } } }
 internal fun MainActivity.toucheL2Connexion() { rangerCodes(); val x = ToucheL2; x.enRoute.clear(); x.ecrit.clear(); if (t2P().contains(SALE)) toucheL2Remettre() else x.toutLacher() }
 
 /** Réponse de la manette à une assignation ; vrai : elle était pour nous (pas de message à l'écran). */
@@ -201,7 +206,7 @@ internal fun memeEcriture(d: ByteArray, profil: Int, touche: Int): Boolean = d.s
 
 private fun MainActivity.nomTouche(code: Int): String { val id = physMap().entries.firstOrNull { it.value == code }?.key ?: return inName(code); return ScufLayout.SLOTS.values.flatten().firstOrNull { it.id == id }?.label ?: "Palette $id" }
 internal fun MainActivity.garderReglesL2(g: Int, jeu: String, l: List<RegleL2>, garderRole: Boolean = false) { val x = ToucheL2; if (t2P().contains(SALE)) toucheL2Remettre(); val e = t2P().edit(); if (l.isEmpty() && !garderRole) { e.remove(cleTenu(g, jeu)); if (g == 2) e.remove(cleTenu2(jeu)) }; if (l.isEmpty()) e.remove(cleRegles(g, jeu)) else e.putString(cleRegles(g, jeu), x.ecrireTout(l)); e.apply(); x.refus = 0; x.perdues = 0; x.offRefusees.clear(); x.suivis[g].vider(); rebuildKeepScroll() }
-private fun MainActivity.choisirToucheL2(g: Int, jeu: String) { val deja = reglesT2(g); if (deja.size >= ToucheL2.MAX) return; val moi = when (g) { 0 -> listOf(0x0a); 1 -> listOf(0x0d); ToucheL2.STICK -> emptyList(); else -> listOf(0x0a, 0x0d) }
+private fun MainActivity.choisirToucheL2(g: Int, jeu: String) { val deja = reglesT2(g); if (deja.size >= ToucheL2.MAX) return; val moi = when (g) { 0 -> listOf(0x0a); 1 -> listOf(0x0d); ToucheL2.STICK, ToucheL2.GAUCHE -> emptyList(); else -> listOf(0x0a, 0x0d) }
     val l = entreesBoutons(Miroir.remapLu[scufProfile])?.filter { ToucheL2.permise(it.entree) && it.etat in 0..1 && deja.none { r -> r.palette == it.entree } && (it.entree < 0x11 || it.entree in physMap().values || it.etat == 1) }?.sortedBy { if (it.entree >= 0x11) 0 else 1 }
     if (l == null) { toast("Je lis les touches : réessaie dans 3 secondes"); lireBoutonsDesProfils(); return }; if (l.isEmpty()) { toast("Aucune touche lue dans la manette"); return }
     dialogue().setTitle("Quelle touche change ?").setItems(l.map { nomTouche(it.entree) + (if (it.etat == 0) " — désactivée" else if (it.sortie == it.entree) "" else " — fait ${outName(it.sortie!!)}") }.toTypedArray()) { _, i -> val e = l[i]; val a = allOutputs().filter { it in outNames && it !in moi && it != e.sortie && outNames[it] != "Désactivé" }.map { outName(it) to it }
@@ -220,13 +225,13 @@ private fun MainActivity.choisirDeuxBoutons(g: Int, jeu: String) { if (!scuf.rea
         if (trois != null && k == 0) dialogue().setTitle("${nomG(g)} tenue${if (g == 2) "s" else ""}").setMessage(trois.joinToString("\n") { "• ${nomTouche(it.first)} : R1 + ${it.second}" } + "\n\nPendant ce temps, ${if (g == 1) "R2" else "L2"} fait R1 dans le jeu, et plus ${if (g == 1) "R2" else "L2"}.").setPositiveButton("Installer") { _, _ -> garder("R1", trois) }.setNegativeButton("Annuler", null).show()
         else { val (a, b) = paires[k - (if (trois != null) 1 else 0)]; dialogue().setTitle("$a + $b : sur quelle touche ?").setItems(l.map { nomTouche(it.entree) }.toTypedArray()) { _, i -> garder(a, listOf(l[i].entree to b)) }.setNegativeButton("Annuler", null).show() } }.setNegativeButton("Annuler", null).show() }
 
-/** 5.56 : carte du stick droit. */
-internal fun MainActivity.carteToucheStick(): View { val n = ToucheL2.STICK; val g = jeuT2(); val v = arrayListOf<View>(title("🕹 Stick droit poussé change des touches").apply { tag = "fixe" }); if (g == null) { v.add(body("Choisis d'abord ton jeu sur l'écran Jouer.")); return card(*v.toTypedArray()) }
-    if (g.id == "f1") { v.add(body("Pas prévu pour F1 : le stick droit passe les rapports.")); return card(*v.toTypedArray()) }
+/** 5.56 : carte du stick droit ; 7.1 : et du stick gauche. */
+internal fun MainActivity.carteToucheStick(n: Int = ToucheL2.STICK): View { val gauche = n == ToucheL2.GAUCHE; val nom = if (gauche) "Stick gauche à fond" else "Stick droit poussé"; val g = jeuT2(); val v = arrayListOf<View>(title("🕹 $nom change des touches").apply { tag = "fixe" }); if (g == null) { v.add(body("Choisis d'abord ton jeu sur l'écran Jouer.")); return card(*v.toTypedArray()) }
+    if (g.id == "f1") { v.add(body(if (gauche) "Pas prévu pour F1 : le stick gauche dirige la voiture." else "Pas prévu pour F1 : le stick droit passe les rapports.")); return card(*v.toTypedArray()) }
     val l = reglesT2(n); fun choisir() { if (!scuf.ready) toast("Connecte d'abord la manette") else choisirToucheL2(n, g.id) }
-    if (l.isEmpty()) v.add(body("Tant que ton pouce pousse le stick droit, jusqu'à ${ToucheL2.MAX} touches ou palettes font autre chose. Stick relâché, elles redeviennent normales. Pour ${g.nom}.").apply { maxLines = 5 })
-    else { v.add(texte("${g.emoji} Stick droit poussé :", 15f, ACCENT, true)); for (r in l) v.add(button("${nomTouche(r.palette)} fait ${outName(r.action)}   ✕") { dialogue().setTitle("Retirer ${nomTouche(r.palette)} ?").setPositiveButton("Retirer") { _, _ -> garderReglesL2(n, g.id, reglesT2(n).filter { it.palette != r.palette }) }.setNegativeButton("Annuler", null).show() })
-        v.add(body("Garde le stick poussé un court instant avant d'appuyer sur la palette. Si tu tiens aussi L2 ou R2, c'est leur réglage qui passe en premier.").apply { maxLines = 5 })
+    if (l.isEmpty()) v.add(body("Tant que ton pouce pousse ${if (gauche) "le stick gauche à fond (tu cours)" else "le stick droit"}, jusqu'à ${ToucheL2.MAX} touches ou palettes font autre chose. Stick relâché, elles redeviennent normales. Pour ${g.nom}.").apply { maxLines = 5 })
+    else { v.add(texte("${g.emoji} $nom :", 15f, ACCENT, true)); for (r in l) v.add(button("${nomTouche(r.palette)} fait ${outName(r.action)}   ✕") { dialogue().setTitle("Retirer ${nomTouche(r.palette)} ?").setPositiveButton("Retirer") { _, _ -> garderReglesL2(n, g.id, reglesT2(n).filter { it.palette != r.palette }) }.setNegativeButton("Annuler", null).show() })
+        v.add(body("Garde le stick poussé un court instant avant d'appuyer sur la palette. Si tu tiens aussi L2 ou R2, c'est leur réglage qui passe en premier.${if (gauche) " Le stick droit passe aussi avant le gauche." else ""}").apply { maxLines = 5 })
         v.add(body(texteL2(n)).apply { maxLines = 12; ToucheL2.suivis[n].ligne = java.lang.ref.WeakReference(this) }) }
     v.addAll(boutonsTouchesPretes(n, g)); if (l.size < ToucheL2.MAX) v.add(button(if (l.isEmpty()) "Choisir la touche" else "+ Ajouter une touche") { choisir() })
     if (l.isNotEmpty()) v.add(button("Tout arrêter") { garderReglesL2(n, g.id, emptyList()) })
