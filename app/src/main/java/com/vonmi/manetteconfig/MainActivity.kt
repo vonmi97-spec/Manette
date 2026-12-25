@@ -335,7 +335,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     /** 8.3 : la course a changé : les courbes partent dès que les gâchettes et les sticks sont lâchés. */
     internal val courseAEcrire: Runnable = object : Runnable {
-        override fun run() { if (gachetteTenue[0] || gachetteTenue[1] || coupEnCours() || bancActif) main.postDelayed(this, 300L) else { ecrireCourseGachettes(); ecrireZonesDepart() } }
+        override fun run() { if (gachetteTenue[0] || gachetteTenue[1] || coupEnCours() || bancActif) main.postDelayed(this, 300L) else { ecrireCourseGachettes(); ecrireZonesDepart(); rebuildKeepScroll() } }
     }
 
     // ----- Écran Gâchettes : page simple + Avancé -----

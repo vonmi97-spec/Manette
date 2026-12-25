@@ -3151,3 +3151,13 @@ class Reperes970Test {
         for (a in Symbiose.JEUX.values.flatten()) for (s in 0..1) { val p = Symbiose.enPourcent(a.gachette(s)); val (b, h) = r.mi(p); assertTrue(a.id, b < p.getValue(50) && h > p.getValue(75) && h < p.getValue(98)) }
     }
 }
+
+class ConseilCourse980Test {
+    @Test
+    fun seulementQuandIlFautDoser() {
+        val x = Symbiose; val passes = x.trouver("fc24", "passes")
+        assertTrue(x.conseil("fc24", passes, 1, true)!!.contains("doser le sprint")); assertEquals("L2 peut rester courte", null, x.conseil("fc24", passes, 0, true))
+        assertEquals("déjà longue", null, x.conseil("fc24", passes, 1, false)); assertEquals(null, x.conseil("fc24", x.trouver("fc24", "attaque"), 1, true)); assertEquals("sans symbiose", null, x.conseil("fc24", null, 1, true))
+        for (a in x.JEUX.getValue("f1")) for (s in 0..1) assertTrue(a.id, x.conseil("f1", a, s, true) != null)
+    }
+}

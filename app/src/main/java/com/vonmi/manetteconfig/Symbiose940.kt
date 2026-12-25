@@ -48,6 +48,14 @@ internal object Symbiose {
         "dav" to listOf(aventure(), Accord("melee", "Mêlée", "tout réagit vite", "vif", "vif", VIVE, VIVE), Accord("distance", "Combat à distance", "visée fine, tir chargé dosé", "calme", "doux", VIVE, SOUPLE), Accord("balade", "Exploration", "caméra et marche posées", "calme", "calme", SOUPLE, SOUPLE)),
         "kcd2" to listOf(aventure(), Accord("duel", "Duel", "direction d'attaque et parade rapides", "vif", "vif", VIVE, VIVE), Accord("arc", "Archer", "visée très fine", "calme", "doux", VIVE, SOUPLE), Accord("discret", "Discrétion", "tout en douceur", "doux", "doux", SOUPLE, SOUPLE)))
     const val AUCUNE = "aucun"
+    /** 9.8 : ce réglage de gâchette ne sert qu'en course longue : il faut pouvoir doser. */
+    fun dose(m: Map<Int, Int>): Boolean = m == FINE || m in PEDALES
+    /** Conseil quand une gâchette à doser est sur course courte ; null : rien à dire (fonction pure, testée). [courte] : l'interrupteur a été vu sur court. */
+    fun conseil(jeu: String, a: Accord?, side: Int, courte: Boolean): String? {
+        if (a == null || !courte || !dose(a.gachette(side))) return null
+        val quoi = if (jeu == "f1") (if (side == 0) "le frein" else "l'accélérateur") else if (jeu == "fc24" && side == 1) "le sprint" else "cette gâchette"
+        return "« ${a.nom} » : mets ${if (side == 0) "L2" else "R2"} sur course longue (interrupteur au dos) pour doser $quoi, puis appuie à fond"
+    }
     fun de(jeu: String?): List<Accord> = JEUX[jeu].orEmpty()
     fun trouver(jeu: String?, id: String?): Accord? = de(jeu).firstOrNull { it.id == id }
     /** Départ et retour de l'élément [i]. */
@@ -120,6 +128,8 @@ internal fun MainActivity.choisirSymbiose() {
             for (s in 0..1) poserAccordG(s, a?.id ?: Symbiose.AUCUNE)
             for (k in 0..3) poserAccordD(k, a?.id ?: Symbiose.AUCUNE)
             noterJournal("Symbiose", j, a?.nom ?: "aucune", false)
-            ecrireCourseGachettes(); ecrireZonesDepart(); toast(titreSymbiose()); rebuildKeepScroll()
+            ecrireCourseGachettes(); ecrireZonesDepart(); toast(conseilsCourse(j).firstOrNull() ?: titreSymbiose()); rebuildKeepScroll()
         }.setNegativeButton("Fermer", null).show()
 }
+
+internal fun MainActivity.conseilsCourse(jeu: String): List<String> = (0..1).mapNotNull { Symbiose.conseil(jeu, accordG(jeu, it), it, interrupteurVu(it) && !gachetteEstLongue(it)) }

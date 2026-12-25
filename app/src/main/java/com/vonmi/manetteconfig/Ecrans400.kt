@@ -79,7 +79,8 @@ internal fun MainActivity.buildJouer() {
     if (!scuf.ready) soucis.add(etat(false, "Manette non connectée : touche le bandeau")) else {
         if (!(scufActive == null || scufActive == 0 || miroirActif())) soucis.add(etat(false, "La manette est sur le profil ${(scufActive ?: 0) + 1} : passe sur le profil 1"))
         if (jeuTousEnCours) soucis.add(etat(false, "Réglage en cours, laisse la manette posée"))
-        courseLongueUtile(g.id)?.let { perte -> if (coursesGenantes(g.id, echellesGachettes[0].courte, echellesGachettes[1].courte)) soucis.add(etat(false, "Gâchette en course courte : $perte")) }
+        val conseils = conseilsCourse(g.id); conseils.forEach { soucis.add(etat(false, it)) }   // 9.8
+        if (conseils.isEmpty()) courseLongueUtile(g.id)?.let { perte -> if (coursesGenantes(g.id, echellesGachettes[0].courte, echellesGachettes[1].courte)) soucis.add(etat(false, "Gâchette en course courte : $perte")) }
     }
     if (soucis.isEmpty()) v.add(etat(true, "Tout est prêt, tu peux jouer")) else v.addAll(soucis)
     if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
