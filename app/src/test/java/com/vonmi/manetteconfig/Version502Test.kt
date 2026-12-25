@@ -2990,3 +2990,26 @@ class DegresSticks870Test {
         assertEquals("21° (91 %)", c.texte(c.DEFAUT)); assertEquals("16,5°", c.texteDegres(33)); assertTrue(c.CHOIX.max() < 98)
     }
 }
+
+class AnglesSticks880Test {
+    private val x = AnglesSticks
+    @Test
+    fun chaqueAngleTombeJuste() {
+        for (c in COURBES) { val p = CourseGachettes.rallonger(pointsPlaces(listOf(c), 0), 91)
+            for (a in x.COURBE) for (d in a.demis) { val v = CourseSticks.pourcent(d); val r = x.deplacer(p, mapOf(a.sortie to v))
+                assertEquals("$c ${a.id} $d", 11, r.size); assertTrue("$c ${a.id} $d", r.zipWithNext().all { (m, n) -> n.first > m.first && n.second >= m.second })
+                assertEquals("$c ${a.id} $d", v.toFloat(), x.position(r, a.sortie), 1.01f) } }
+    }
+    @Test
+    fun lesTroisEnsembleEtLeDesordre() {
+        val p = CourseGachettes.rallonger(pointsPlaces(listOf(Curve.LARGE), 0), 91)
+        val r = x.deplacer(p, mapOf(25 to 20, 50 to 45, 75 to 70)); assertEquals(20f, x.position(r, 25), 1.01f); assertEquals(45f, x.position(r, 50), 1.01f); assertEquals(70f, x.position(r, 75), 1.01f)
+        val m = x.deplacer(p, mapOf(25 to 50, 50 to 20, 75 to 87)); assertTrue(m.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }); assertTrue(x.position(m, 25) < x.position(m, 50))
+        assertEquals("rien de choisi, rien ne change", p, x.deplacer(p, emptyMap()))
+    }
+    @Test
+    fun leRetour() {
+        for (c in listOf(Curve.ARRET_LARGE, Curve.ARRET_NET, Curve.ARRET_NET_VIF)) for (d in x.RETOUR.demis) {
+            val v = CourseSticks.pourcent(d); assertEquals("$c $d", v.toFloat(), x.position(x.deplacer(pointsPlaces(listOf(c), 0), mapOf(98 to v)), 98), 1.01f) }
+    }
+}
