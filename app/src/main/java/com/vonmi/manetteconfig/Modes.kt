@@ -161,7 +161,8 @@ internal fun MainActivity.courbeModes(pr: Int, code: Int, side: Int): List<Pair<
         sensIndex(pr, side)?.let { SENSIBILITES.getOrNull(it)?.second })
     val finale = couches.reduceOrNull { a, b -> CurvePoints.compose(a, b) } ?: return null
     // Plusieurs couches : les points sont replacés sur la courbe exacte qu'elles forment ensemble (segments droits, rien n'est lissé ni déplacé en dehors de ça)
-    return if (couches.size < 2) finale else CurvePoints.adapter(CurvePoints.courbeContinue(couches, false), finale)
+    val r = if (couches.size < 2) finale else CurvePoints.adapter(CurvePoints.courbeContinue(couches, false), finale)
+    return if (stick) r else CourseGachettes.rallonger(r, finCourseGachette(pr, side))   // 8.2
 }
 
 /** Recalcule et écrit les réglages du profil courant selon les modes actifs. */

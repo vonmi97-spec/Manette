@@ -2927,3 +2927,25 @@ class PalettesDuHaut800Test {
         val prevu = mapOf(0x14 to 3, 0x15 to 7, 0x16 to 8, 0x17 to 4, 0x18 to 1); val s = x.suivreJeu(prevu, prevu, vers); assertEquals(4, s[0x15]); assertEquals(1, s[0x18]); val moi = prevu + (0x17 to 5); assertEquals("choisies en les essayant", moi, x.suivreJeu(moi, prevu, vers))
     }
 }
+
+class CourseGachettes820Test {
+    private fun fin(p: List<Pair<Int, Int>>) = p.first { it.second >= 98 }.first
+    @Test
+    fun toutesLesGachettesSontRallongees() {
+        for (r in REGLAGES_GACHETTES) { val pf = r.profil ?: continue; if (pf.course > 100 || pf.course == CurvePoints.LONGUE || pf.course == CurvePoints.ULTRA_LONGUE) continue
+            val couches = listOf(pointsPlaces(pf.formes, 0), CurvePoints.travel(pf.course))
+            val p = CurvePoints.adapter(CurvePoints.courbeContinue(couches, false), CurvePoints.compose(couches[0], couches[1]))
+            for ((v, _) in CourseGachettes.CHOIX) { val l = CourseGachettes.rallonger(p, v)
+                assertEquals("${r.id} $v", 11, l.size)
+                assertTrue("${r.id} $v : points croissants", l.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second })
+                assertTrue("${r.id} $v : 100 % à ${fin(l)}", fin(l) >= v)
+                if (v == 0 || fin(p) >= v) assertEquals("${r.id} $v : pas touchée", p, l) else assertEquals("${r.id} $v", v, fin(l)) } }
+    }
+    @Test
+    fun laFormeReste() {
+        val l = CourseGachettes.rallonger(CurvePoints.travel(25), 50)
+        assertEquals(50, fin(l)); assertEquals(60, l.first { it.first == 30 }.second)
+        assertEquals("déjà longue", CurvePoints.travel(100), CourseGachettes.rallonger(CurvePoints.travel(100), 88))
+        assertTrue("R2 à fond envoie 244 sur 255", CourseGachettes.CHOIX.maxOf { it.first } < 244 * 100 / 255)
+    }
+}
