@@ -8,7 +8,7 @@ import android.content.Context
 internal object QuatreBoutons {
     val PRETS = listOf("Carré" to "Rond", "Triangle" to "Rond", "Triangle" to "Carré", "Croix" to "Carré", "Croix" to "Rond", "Croix" to "Triangle").map { listOf("L1", "R1", it.first, it.second) }
     /** Les paires les plus simples d'abord : le même doigt à droite, à gauche, puis un doigt de chaque main. */
-    private val FACILES = listOf("P1" to "P3", "P2" to "P4", "P2" to "P1", "P4" to "P3", "SAXG" to "SAXD")
+    private val FACILES = listOf("P4" to "P3", "P1" to "P2", "P1" to "P4", "P2" to "P3", "SAXG" to "SAXD")
     /** Quatre boutons différents, jamais L2 ni R2 (fonction pure, testée). */
     fun valide(l: List<Int>) = l.size == 4 && l.toSet().size == 4 && l.all { ToucheL2.permise(it) }
     /** Toutes les paires de touches présentes, les faciles d'abord (fonction pure, testée). */

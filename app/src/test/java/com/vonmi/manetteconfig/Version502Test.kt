@@ -3250,7 +3250,7 @@ class QuatreBoutons1030Test {
     @Test
     fun lesChoixEtLesPaires() {
         assertTrue(x.valide(listOf(1, 2, 3, 4))); assertTrue(!x.valide(listOf(1, 2, 3, 3))); assertTrue(!x.valide(listOf(1, 2, 3, 0x0a))); assertTrue(!x.valide(listOf(1, 2, 3)))
-        val p = x.paires(listOf("P1", "P2", "P3", "P4")); assertEquals("P1" to "P3", p[0]); assertEquals(6, p.size); assertEquals(6, p.map { setOf(it.first, it.second) }.toSet().size)
+        val p = x.paires(listOf("P1", "P2", "P3", "P4")); assertEquals("les deux de droite d'abord", "P4" to "P3", p[0]); assertEquals("P1" to "P2", p[1]); assertEquals(6, p.size); assertEquals(6, p.map { setOf(it.first, it.second) }.toSet().size)
         assertEquals(null, x.regles(emptyList(), 0x17, 2, 0x17, 3)); val presque = (1 until ToucheL2.MAX).map { RegleL2(it, 1) }; assertEquals("une seule place libre", null, x.regles(presque, 0x17, 2, 0x15, 3))
         assertTrue(x.PRETS.all { it.toSet().size == 4 && it.all { b -> b in TroisBoutons.BOUTONS } })
     }
