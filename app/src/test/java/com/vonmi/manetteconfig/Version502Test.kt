@@ -2883,3 +2883,20 @@ class R2Fc780Test {
     @Test
     fun toutReglerGardeR2() { val p = TechniquesFc24.PACK; assertEquals(setOf(0, 1, 2), p.map { it.place.g }.toSet()); val r2 = p.first { it.place.g == 1 }; assertEquals("R1", r2.place.r2); assertTrue("Carré" in r2.boutons) }
 }
+
+/** 7.9 : un seul premier bouton par gâchette. */
+class PremierBouton790Test {
+    private val x = PremierBouton; private val l = listOf(RegleL2(0x16, 5), RegleL2(0x14, 6)); private val r1 = 12; private val l1 = 9
+    @Test
+    fun leJourDeNoel() {
+        assertEquals("L1 + Croix sur la droite basse changeait la droite haute", listOf(0x16), x.touchees(l, r1, l1, listOf(0x14)).map { it.palette })
+        assertTrue("même premier bouton", x.touchees(l, r1, r1, listOf(0x17)).isEmpty()); assertTrue("rien d'autre", x.touchees(l.take(1), r1, l1, listOf(0x16)).isEmpty()); assertEquals("R2 redevenue normale", 2, x.touchees(l, 0, r1, listOf(0x17)).size)
+    }
+    @Test
+    fun lAutreGachette() {
+        fun a(g: Int, t: Map<Int, Int>, n: Map<Int, Int>, p0: Set<Int> = emptySet(), p1: Set<Int> = emptySet()) = x.ailleurs(g, l1, t, n, listOf(0x14), p0, p1)
+        assertEquals("L2 vide", 0, a(1, mapOf(0 to 0, 1 to r1), mapOf(0 to 0, 1 to 2))); assertEquals("L2 fait déjà L1", 0, a(1, mapOf(0 to l1, 1 to r1), mapOf(0 to 2, 1 to 2), setOf(0x16)))
+        assertNull("la touche y sert déjà", a(1, mapOf(0 to l1, 1 to r1), mapOf(0 to 2, 1 to 2), setOf(0x14))); assertNull("L2 a un autre premier bouton", a(1, mapOf(0 to r1, 1 to r1), mapOf(0 to 2, 1 to 2))); assertNull("L2 a des touches simples", a(1, mapOf(0 to 0, 1 to r1), mapOf(0 to 3, 1 to 2)))
+        assertEquals("depuis L2 + R2", 1, a(2, mapOf(0 to r1, 1 to 0), mapOf(0 to 2, 1 to 0)))
+    }
+}

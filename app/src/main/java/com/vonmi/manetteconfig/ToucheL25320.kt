@@ -215,9 +215,16 @@ private fun MainActivity.choisirToucheL2(g: Int, jeu: String) { val deja = regle
 /** Une touche, deux boutons : la gâchette tenue fait le premier, la touche le second. */
 private fun MainActivity.choisirDeuxBoutons(g: Int, jeu: String) { if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     val l = entreesBoutons(Miroir.remapLu[scufProfile])?.filter { it.entree >= 0x11 && it.etat in 0..1 && it.entree in physMap().values }; if (l == null) { toast("Je lis les touches : réessaie dans 3 secondes"); lireBoutonsDesProfils(); return }; if (l.isEmpty()) { toast("Identifie d'abord tes palettes sur cet écran"); return }
-    fun garder(a: String, choix: List<Pair<Int, String>>) { var n = reglesT2(g); for ((t, b) in choix) n = ToucheL2.ajouter(n, RegleL2(t, stdCode(b) ?: continue))
+    fun poser(g: Int, a: String, choix: List<Pair<Int, String>>) { var n = reglesT2(g); for ((t, b) in choix) n = ToucheL2.ajouter(n, RegleL2(t, stdCode(b) ?: continue))
         if (choix.any { (t, _) -> n.none { it.palette == t } }) { toast("${ToucheL2.MAX} touches au plus : retires-en d'abord"); return }; val bouton = stdCode(a) ?: return
         t2P().edit().putInt(cleTenu(g, jeu), bouton).also { if (g == 2) it.remove(cleTenu2(jeu)) }.apply(); ToucheL2.clignotements.fill(0); garderReglesL2(g, jeu, n); noterJournal("Boutons", "deux boutons d'un appui", "$jeu, ${nomG(g)} : " + choix.joinToString(", ") { "${nomTouche(it.first)} = $a + ${it.second}" }, false) }
+    // 7.9 : une gâchette n'a qu'un premier bouton ; le changer change toutes ses palettes. Avant, rien ne le disait
+    fun garder(a: String, choix: List<Pair<Int, String>>) { val b = stdCode(a) ?: return; val autres = PremierBouton.touchees(reglesT2(g), boutonTenu(g), b, choix.map { it.first }); if (autres.isEmpty()) { poser(g, a, choix); return }
+        val deja = boutonTenu(g).takeIf { it > 0 }?.let { outName(it) }; val ailleurs = PremierBouton.ailleurs(g, b, (0..1).associateWith { boutonTenu(it) }, (0..1).associateWith { reglesT2(it).size }, choix.map { it.first }, reglesT2(0).map { it.palette }.toSet(), reglesT2(1).map { it.palette }.toSet())
+        val d = dialogue().setTitle(if (deja != null) "${nomG(g)} fait déjà $deja" else "${nomG(g)} : tes autres touches vont changer").setMessage("Une gâchette n'a qu'un premier bouton à la fois. Si tu mets $a ici, ces touches changent aussi :\n" + autres.joinToString("\n") { r -> val o = outName(r.action); "• ${nomTouche(r.palette)} : ${if (deja != null) "$deja + $o" else o} devient $a + $o" } + (if (ailleurs != null) "\n\nPour garder les deux, mets $a sur ${nomG(ailleurs)}." else ""))
+            .setNegativeButton("Annuler", null)
+        if (ailleurs != null) d.setPositiveButton("Mettre sur ${nomG(ailleurs)}") { _, _ -> poser(ailleurs, a, choix); toast("${nomTenu(ailleurs).replaceFirstChar { it.uppercase() }} : c'est prêt ✔") }.setNeutralButton("Tout changer") { _, _ -> poser(g, a, choix) } else d.setPositiveButton("Tout changer") { _, _ -> poser(g, a, choix) }
+        d.show() }
     val paires = (listOf("Triangle", "Rond", "Carré", "Croix").map { "R1" to it } + listOf("Triangle", "Rond", "Carré", "Croix").map { "L1" to it }).filter { stdCode(it.first) != null && stdCode(it.second) != null }
     val m = physMap(); val trois = ToucheL2.TROIS.mapNotNull { (id, b) -> m[id]?.let { c -> if (l.any { it.entree == c }) c to b else null } }.takeIf { it.size == 3 }
     val noms = listOfNotNull(trois?.let { "⭐ Les trois : R1 + Triangle, R1 + Rond, R1 + Carré" }) + paires.map { "${it.first} + ${it.second}" }
