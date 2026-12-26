@@ -37,7 +37,7 @@ internal fun MainActivity.verifierIaFigee(sansMouvementMs: Long) {
 }
 
 internal fun MainActivity.figerIa(raison: String) {
-    if (Fixe.gele || !iaFigeeAutorisee() || !scuf.ready || modePrudent()) return
+    if (!iaFigeeAutorisee() || !scuf.ready || modePrudent()) return
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val k = jeuAnticipation(); val pr = scufProfile
     val coups = cumulFigee(p.getFloat("figeeCoups_$k", 0f), IaFigee.coupsSession)
     val tirs = cumulFigee(p.getFloat("figeeTirs_$k", 0f), IaFigee.tirsSession)

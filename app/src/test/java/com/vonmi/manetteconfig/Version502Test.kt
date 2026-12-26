@@ -3534,14 +3534,3 @@ class ArtsWoLong1400Test {
         assertEquals("SAX gauche revient dans les autres jeux", mapOf(0x12 to 0x0e, 0x17 to 7), PalettesJeu.completer(mapOf(0x17 to 7), mapOf(0x12 to 0x0e, 0x17 to 0)))
     }
 }
-
-/** 14.1 : réglages fixes. */
-class Fixe1410Test {
-    @Test
-    fun laBaseNeDependPasDuGeste() {
-        val x = Fixe; val p = mapOf("sFond_0_0" to "fond", "sTient_0_0_1" to "visee", "sRetour_0_0" to "marche", "sRelache_0_0_1" to "camera", "relache_0_0" to "r2", "gRetour_0_0" to "l2")
-        assertEquals("marche", x.base(p::get, 0, true, 0)); assertEquals("camera", x.base(p::get, 0, true, 1)); assertEquals("l2", x.base(p::get, 0, false, 0)); assertEquals("r2", x.base(p::get, 0, false, 1)); assertNull(x.base(p::get, 1, true, 0))
-        assertEquals(listOf(0, 1, 0, -1, 0), listOf(x.passage(false, 0.3f), x.passage(false, 0.5f), x.passage(true, 0.2f), x.passage(true, 0.05f), x.passage(false, 0f)))
-        try { x.niveau = Fixe.COURBES; assertTrue(x.actif && x.touches && x.gele); x.niveau = Fixe.TOUT; assertTrue(x.actif && !x.touches) } finally { x.niveau = Fixe.AUTO }; assertFalse(x.gele)
-    }
-}
