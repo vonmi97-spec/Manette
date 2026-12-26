@@ -120,20 +120,21 @@ internal fun MainActivity.degresGachette(accord: Symbiose.Accord, side: Int, reg
 
 private fun MainActivity.toutEstAucun(j: String) = degresJeu(j, 0) == null && degresJeu(j, 1) == null && accordG(j, 0) == null && accordG(j, 1) == null && (0..3).all { accordD(j, it) == null }
 internal fun MainActivity.titreSymbiose(): String = "Symbiose : " + (symbiose()?.nom?.lowercase() ?: if (jeuADegres()?.let { toutEstAucun(it) } == true) "aucune" else "sur mesure")
-internal fun MainActivity.detailSymbiose(): String = symbiose()?.let { "${it.aide}. L2 : ${texteInterrupteur(0)}, R2 : ${texteInterrupteur(1)}" + if (interrupteurVu(0) && interrupteurVu(1)) "" else ". Appuie une fois à fond sur L2 et R2" } ?: "Touche pour régler les sticks, L2 et R2 ensemble"
+internal fun MainActivity.detailSymbiose(): String = symbiose()?.let { "${it.aide}. L2 : ${texteInterrupteur(0)}, R2 : ${texteInterrupteur(1)}" + if (interrupteurVu(0) && interrupteurVu(1)) "" else ". Appuie une fois à fond sur L2 et R2" } ?.plus(texteHauteursActives(false).let { if (it.isEmpty()) "" else "\nAdaptée à la hauteur : $it" }) ?: "Touche pour régler les sticks, L2 et R2 ensemble"
 
 internal fun MainActivity.choisirSymbiose() {
     val j = jeuADegres() ?: return; val l = Symbiose.de(j); val actuelle = symbiose()
-    dialogue().setTitle("Symbiose : sticks, L2 et R2 ensemble")
-        .setSingleChoiceItems((l.map { "${it.nom}\n${it.aide}" } + "Aucune : tes propres angles").toTypedArray(), if (actuelle != null) l.indexOf(actuelle) else if (toutEstAucun(j)) l.size else -1) { d, i ->
+    dialogue().setTitle("Symbiose : sticks, L2 et R2 ensemble" + texteHauteursActives(true).let { if (it.isEmpty()) "" else "\nAdaptée : $it" })
+        .setSingleChoiceItems((l.mapIndexed { i, it -> "${it.nom}\n${it.aide}" + (if (texteHauteursActives(true).isEmpty()) "" else degresSymbiose(j, it, i == 0).let { t -> if (t.isEmpty()) "" else "\n$t" }) } + "Aucune : tes propres angles").toTypedArray(), if (actuelle != null) l.indexOf(actuelle) else if (toutEstAucun(j)) l.size else -1) { d, i ->
             d.dismiss()
             if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }
             val a = l.getOrNull(i)
+            if (a != null) adapterSymbiose()   // 11.3
             val un = i == 0   // 10.1 : la première symbiose prend « Mon pouce » et « Mon doigt » quand ils existent
             poserDegres(0, if (un && DegresFoot.pouce(j) != null) "pouce" else a?.gauche ?: DegresFoot.AUCUN); poserDegres(1, a?.droit ?: DegresFoot.AUCUN)
             for (s in 0..1) poserAccordG(s, if (un && MonPouce.doigts["${j}_$s"] != null) Symbiose.DOIGT else a?.id ?: Symbiose.AUCUNE)
             for (k in 0..3) poserAccordD(k, a?.id ?: Symbiose.AUCUNE)
-            noterJournal("Symbiose", j, a?.nom ?: "aucune", false)
+            noterJournal("Symbiose", j, (a?.nom ?: "aucune") + texteHauteursActives(false).let { if (a == null || it.isEmpty()) "" else ", adaptée à la hauteur : $it" }, false)
             ecrireCourseGachettes(); ecrireZonesDepart(); toast(conseilsCourse(j).firstOrNull() ?: titreSymbiose()); rebuildKeepScroll()
         }.setNegativeButton("Fermer", null).show()
 }

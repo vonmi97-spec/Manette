@@ -53,6 +53,17 @@ private fun MainActivity.haP() = getSharedPreferences("etat", Context.MODE_PRIVA
 /** 11.2 : une seule fois, un capuchon déjà choisi se met à compter, « entre les deux ». */
 private fun MainActivity.corrigerCapuchons() { val p = haP(); if (p.contains("hauteur1120")) return; val e = p.edit().putBoolean("hauteur1120", true)
     for (s in 0..1) { e.remove("capuchonHabitude_$s"); val h = p.getInt("hauteurStick_$s", 0); if (h > 0 && !p.contains("hauteurHabitude_$s")) e.putInt("hauteurHabitude_$s", h); if (p.getInt("capuchon_$s", 0) > 0 && p.getInt("hauteurMode_$s", 0) == HauteurSticks.DEGRES) e.putInt("hauteurMode_$s", HauteurSticks.MILIEU) }; e.apply() }
+/** 11.3 : une symbiose activée s'adapte à la hauteur montée : « rien ne change » passe à « entre les deux » ; « même geste » est gardé (fonction pure, testée). */
+internal fun modePourSymbiose(monte: Int, depart: Int, mode: Int): Int = if (monte > 0 && depart > 0 && monte != depart && mode == HauteurSticks.DEGRES) HauteurSticks.MILIEU else mode
+internal fun MainActivity.adapterSymbiose() { val x = HauteurSticks; val e = haP().edit(); for (s in 0..1) e.putInt("hauteurMode_$s", modePourSymbiose(x.de(s), x.habitude[s], x.mode[s])); e.apply(); lireHauteurs() }
+/** « gauche 23,9 mm, droit 20,7 mm » : les sticks dont la hauteur change les degrés ; vide sinon. */
+internal fun texteHauteursActives(symbiose: Boolean): String { val x = HauteurSticks
+    return (0..1).filter { s -> x.de(s) > 0 && x.de(s) != x.habitude[s] && (symbiose || x.mode[s] != x.DEGRES) }.joinToString(", ") { "${nomCote(it)} ${x.mm(x.de(it))}" } }
+/** Les degrés d'une symbiose pour les hauteurs montées, comme ils seront posés. */
+internal fun degresSymbiose(jeu: String, a: Symbiose.Accord, premiere: Boolean): String { val x = HauteurSticks
+    return (0..1).mapNotNull { s -> val id = if (s == 0) (if (premiere && DegresFoot.pouce(jeu) != null) "pouce" else a.gauche) else a.droit; val p = DegresFoot.trouver(id, jeu, s)?.takeIf { it.demis.isNotEmpty() } ?: return@mapNotNull null
+        val avant = (if (s == 0 && id == "pouce" && MonPouce.sticks[jeu] != null) x.pouce[jeu] else null) ?: x.habitude[s]
+        "${nomCote(s)} " + x.adapter(p.demis, avant, x.de(s), modePourSymbiose(x.de(s), x.habitude[s], x.mode[s])).values.joinToString(" · ") { CourseSticks.texteDegres(it) } }.joinToString("\n") }
 /** Ce que la hauteur change en ce moment aux degrés de ce stick, en clair ; vide si rien. */
 internal fun MainActivity.texteAdapte(side: Int): String { val x = HauteurSticks; if (x.de(side) == 0 || x.de(side) == x.habitude[side] || x.mode[side] == x.DEGRES) return ""
     val brut = jeuADegres()?.let { degresBrut(it, side) } ?: return ""

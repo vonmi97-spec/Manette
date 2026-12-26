@@ -3358,3 +3358,14 @@ class PrereglagesHauteur1100Test {
         assertEquals("16 mm + capuchon 7,9 mm", x.nom(16, 79)); assertEquals("22 mm", x.nom(22, 0)); assertEquals(239, x.total(16, 79)); assertEquals("23,9 mm", x.mm(239)); assertEquals("pas choisie", 0, x.total(0, 79))
     }
 }
+
+class SymbioseHauteur1130Test {
+    @Test
+    fun laSymbioseSuitLaHauteur() {
+        val x = HauteurSticks
+        assertEquals("capuchon posé", x.MILIEU, modePourSymbiose(239, 160, x.DEGRES)); assertEquals("même geste gardé", x.GESTE, modePourSymbiose(239, 160, x.GESTE)); assertEquals("même hauteur", x.DEGRES, modePourSymbiose(160, 160, x.DEGRES)); assertEquals("pas choisie", x.DEGRES, modePourSymbiose(0, 0, x.DEGRES))
+        val a = Symbiose.trouver("fc24", "attaque")!!; val normal = degresSymbiose("fc24", a, false); assertTrue(normal, normal.startsWith("gauche "))
+        x.gauche = 239; x.habitude[0] = 160; try { val haut = degresSymbiose("fc24", a, false); assertTrue("$normal / $haut", haut != normal); assertEquals("gauche 23,9 mm", texteHauteursActives(true)); assertEquals("", texteHauteursActives(false)) } finally { x.gauche = 0; x.habitude[0] = 0 }
+        for (j in DegresFoot.JEUX) for ((i, s) in Symbiose.de(j).withIndex()) degresSymbiose(j, s, i == 0)
+    }
+}
