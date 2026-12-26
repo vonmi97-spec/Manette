@@ -31,9 +31,16 @@ internal object TestDongle {
                 0x80, 0x90, 0xB0 -> out.add(Message(if (b and 0xFC == 0x80) 0 else if (b and 0xFC == 0x90) 1 else 2, famille, numero, (taille.toLong() * nombre / 8).coerceIn(0L, 65535L).toInt())) }
             i += 1 + n }
         return out }
+    /** 14.4 : taille exacte de la description de chaque porte HID, prise dans la fiche générale du dongle (fonction pure, testée). */
+    fun tailles(d: ByteArray): Map<Int, Int> { val out = LinkedHashMap<Int, Int>(); var i = 0; var porte = -1; var hid = false; fun o(k: Int) = d[k].toInt() and 0xFF
+        while (i + 1 < d.size) { val n = o(i); if (n < 2 || i + n > d.size) break
+            if (o(i + 1) == 4 && n >= 9) { porte = o(i + 2); hid = o(i + 5) == 3 } else if (o(i + 1) == 0x21 && hid && n >= 9) out[porte] = o(i + 7) or (o(i + 8) shl 8)
+            i += n }
+        return out }
     /** Ce que le test permet de dire, sans plus (fonction pure, testée). */
-    fun conclusion(m: List<Message>, porteFabricant: Boolean, illisibles: Int): String = when {
+    fun conclusion(m: List<Message>, porteFabricant: Boolean, illisibles: Int, portesEnvoi: Int = 0): String = when {
         m.any { it.prive && it.sens != 0 } || porteFabricant -> "🟡 Le dongle a une porte réservée au fabricant, qui accepte des messages. L'écriture est peut-être possible : reste à savoir dans quelle langue lui parler."
+        illisibles > 0 && portesEnvoi > 1 -> "🟡 Le dongle a $portesEnvoi portes qui acceptent des messages, mais il ne dit pas à quoi elles servent. L'une est sans doute pour les réglages : ce n'est pas prouvé."
         illisibles > 0 -> "⚪ Test incomplet : une partie du dongle n'a pas pu être lue. Débranche-le, rebranche-le et recommence."
         else -> "🔴 Le dongle ne montre que les portes de jeu. Aucune porte pour des réglages n'est visible." }
 }
@@ -57,22 +64,29 @@ private fun MainActivity.lireDongle(u: UsbManager, d: UsbDevice) { val x = TestD
     Thread { val t = try { ficheDongle(u, d) } catch (e: Throwable) { Erreurs.noter(e); "❌ Lecture coupée. Débranche le dongle, rebranche-le et recommence." }; main.post { if (isDestroyed) x.enCours = false else finirDongle(t) } }.start() }
 
 /** Uniquement des demandes de lecture (sens « vers le téléphone »). */
-private fun ficheDongle(u: UsbManager, d: UsbDevice): String { val c = u.openDevice(d) ?: return "❌ Le dongle ne s'ouvre pas."; val sb = StringBuilder(); val tous = ArrayList<TestDongle.Message>(); var fabricant = false; var illisibles = 0
+private fun ficheDongle(u: UsbManager, d: UsbDevice): String { val c = u.openDevice(d) ?: return "❌ Le dongle ne s'ouvre pas."; val sb = StringBuilder(); val tous = ArrayList<TestDongle.Message>(); var fabricant = false; var illisibles = 0; var envoi = 0; val tailles = TestDongle.tailles(c.rawDescriptors ?: ByteArray(0))
     try { sb.append("${h4(d.vendorId)}:${h4(d.productId)} ${d.productName ?: ""}, version ${d.version}\n")
         for (k in 0 until d.interfaceCount) { val f = d.getInterface(k)
             sb.append("Porte ${f.id} : type ${f.interfaceClass}/${f.interfaceSubclass}/${f.interfaceProtocol}, ").append((0 until f.endpointCount).joinToString { e -> f.getEndpoint(e).let { "${if (it.direction == UsbConstants.USB_DIR_IN) "reçoit" else "envoie"} ${it.maxPacketSize}" } }.ifEmpty { "aucun canal" }).append('\n')
             if (f.interfaceClass == UsbConstants.USB_CLASS_VENDOR_SPEC && (0 until f.endpointCount).any { f.getEndpoint(it).direction == UsbConstants.USB_DIR_OUT }) fabricant = true
             if (f.interfaceClass != UsbConstants.USB_CLASS_HID) continue
+            if ((0 until f.endpointCount).any { f.getEndpoint(it).direction == UsbConstants.USB_DIR_OUT }) envoi++
             if (!c.claimInterface(f, true)) { illisibles++; sb.append("  occupée\n"); continue }
-            try { val b = ByteArray(2048); val n = c.controlTransfer(0x81, 0x06, 0x2200, f.id, b, b.size, 1000)
-                if (n <= 0) { illisibles++; sb.append("  illisible\n") } else { val brut = b.copyOf(n); val m = TestDongle.lire(brut); tous += m
+            try { val b = ByteArray(4096); var n = -1; val prevue = tailles[f.id] ?: 0
+                // 14.4 : taille exacte d'abord, trois essais, puis la même lecture demandée au dongle entier
+                for ((type, taille) in listOf(0x81 to prevue, 0x81 to prevue, 0x81 to 255, 0x80 to prevue, 0x81 to 4096)) { if (n > 0 || taille !in 1..4096) continue; n = c.controlTransfer(type, 0x06, 0x2200, f.id, b, taille, 1000); if (n <= 0) Thread.sleep(80) }
+                // écoute : ce que la porte envoie d'elle-même
+                (0 until f.endpointCount).map { f.getEndpoint(it) }.firstOrNull { it.direction == UsbConstants.USB_DIR_IN }?.let { e -> val r = ByteArray(e.maxPacketSize); val fin = System.currentTimeMillis() + 1500L; var recus = 0; val vus = LinkedHashMap<Int, String>()
+                    while (System.currentTimeMillis() < fin && recus < 400) { val q = c.bulkTransfer(e, r, r.size, 200); if (q > 0) { recus++; if (vus.size < 4) vus.getOrPut(r[0].toInt() and 0xFF) { r.take(minOf(q, 16)).joinToString("") { "%02x".format(it) } } } }
+                    sb.append("  description prévue : $prevue octets ; écoute : $recus messages").append(if (vus.isEmpty()) "" else ", " + vus.values.joinToString(" | ")).append('\n') }
+                if (n <= 0) { illisibles++; sb.append("  illisible ($n)\n") } else { val brut = b.copyOf(n); val m = TestDongle.lire(brut); tous += m
                     sb.append(m.groupBy { Triple(it.sens, it.famille, it.numero) }.entries.joinToString("") { (q, v) -> "  ${listOf("reçoit", "envoie", "réglage")[q.first]} ${h4(q.second)} n° ${q.third} : ${v.sumOf { it.octets }} octets\n" }); sb.append("  ").append(brut.joinToString("") { "%02x".format(it) }).append('\n') }
             } finally { c.releaseInterface(f) } }
     } finally { c.close() }
-    return TestDongle.conclusion(tous, fabricant, illisibles) + "\n\n" + sb.toString().trim() }
+    return TestDongle.conclusion(tous, fabricant, illisibles, envoi) + "\n\n" + sb.toString().trim() }
 
 /** Dans Avancé. */
-internal fun MainActivity.carteDongle(): View { val x = TestDongle; val v = arrayListOf<View>(title("🔌 Tester le dongle").apply { tag = "fixe" }, body("Mets la manette en sans fil, allume-la, puis branche le dongle au téléphone avec un adaptateur. L'appli regarde seulement : rien n'est écrit dans la manette."))
+internal fun MainActivity.carteDongle(): View { val x = TestDongle; val v = arrayListOf<View>(title("🔌 Tester le dongle").apply { tag = "fixe" }, body("Mets la manette en sans fil, allume-la, puis branche le dongle au téléphone avec un adaptateur. Bouge un stick pendant la lecture. L'appli regarde seulement : rien n'est écrit dans la manette."))
     if (x.texte.isNotEmpty()) v.add(texte(x.texte.substringBefore("\n\n"), 15f, ACCENT))
     v.add(button(if (x.enCours) "Patiente…" else "Tester le dongle") { testerDongle() })
     if (!x.enCours && x.texte.contains("\n\n")) v.add(button("Copier le résultat") { try { (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Dongle", x.texte)); toast("Copié") } catch (_: Throwable) { toast("Copie impossible") } })
