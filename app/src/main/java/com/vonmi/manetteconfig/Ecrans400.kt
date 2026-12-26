@@ -163,7 +163,7 @@ internal fun MainActivity.buildAvance() {
 
 internal fun MainActivity.buildZones() { content.addView(modesCard()); content.addView(neutreJeuCard()) }
 
-private fun MainActivity.ligne(icone: String, nom: String, resume: String, action: () -> Unit) = LinearLayout(this).apply {
+internal fun MainActivity.ligne(icone: String, nom: String, resume: String, action: () -> Unit) = LinearLayout(this).apply {
     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = rounded(CARD, dp(12).toFloat()); setPadding(dp(16), dp(10), dp(12), dp(10)); minimumHeight = dp(64)
     addView(texte(icone, 24f, TEXT), LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.WRAP_CONTENT))
     addView(LinearLayout(this@ligne).apply { orientation = LinearLayout.VERTICAL; addView(texte(nom, 16f, TEXT, true)); addView(texte(resume, 12.5f, MUTED)) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
