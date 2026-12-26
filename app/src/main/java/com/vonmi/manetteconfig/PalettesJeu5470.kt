@@ -18,9 +18,13 @@ internal object PalettesJeu {
         "horizon" to esquive(TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Haut", "se soigner"), TouchePrete("P4", "Bas", "outil")),
         "cp2077" to esquive(TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Haut", "se soigner"), TouchePrete("P4", "Triangle", "changer d'arme")),
         "swo" to esquive(TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Bas", "se soigner"), TouchePrete("P4", "Triangle", "tir du blaster")),
-        "wolong" to listOf(TouchePrete("P1", "Rond", "parade"), TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Haut", "utiliser l'objet"), TouchePrete("P4", "Triangle", "attaque d'esprit et coup fatal")),
+        "wolong" to listOf(TouchePrete("P1", "Rond", "parade"), TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Carré", "attaque normale"), TouchePrete("P4", "Triangle", "attaque d'esprit et coup fatal")),
         "banishers" to esquive(TouchePrete("P2", "Croix", "bannir"), TouchePrete("P3", "Carré", "se soigner"), TouchePrete("P4", "Triangle", "passer de Red à Antea")),
         "kcd2" to listOf(TouchePrete("P3", "Gauche", "armes rapides"), TouchePrete("P4", "Droite", "consommables rapides")))
+    /** 14.0, Wo Long : SAX gauche fait R1 en permanence. R1 + Carré, Triangle ou Croix = arts martiaux 1, 2, 3 ; R1 + Rond = contre. Aucune gâchette : L2 vise et change de série d'arts, R2 lance les sorts avec les mêmes palettes. */
+    val ARTS = JEUX.getValue("wolong") + TouchePrete("SAXG", "R1", "à tenir pour les arts martiaux")
+    /** Les palettes gardées des autres jeux, avec les touches en plus à leur place d'avant : SAX gauche ne reste pas R1 ailleurs (fonction pure, testée). */
+    fun completer(m: Map<Int, Int>, avant: Map<Int, Int>): Map<Int, Int> = avant.filterKeys { it !in m } + m
     fun ecrire(m: Map<Int, Int>) = m.entries.joinToString(";") { "${it.key}:${it.value}" }
     /** Code → action, 0 : désactivée ; null si illisible. */
     fun lire(s: String?): Map<Int, Int>? { val m = LinkedHashMap<Int, Int>(); for (e in s?.split(";") ?: return null) { val a = e.split(":").map { it.toIntOrNull() ?: return null }; if (a.size != 2 || a[0] < 0x11 || a[1] < 0) return null; m[a[0]] = a[1] }; return m }
@@ -90,6 +94,21 @@ private fun MainActivity.toutInstaller() { if (!scuf.ready) { toast("Connecte d'
     dialogue().setTitle("✨ Toute la manette suit le jeu").setMessage("Pour $nom :\n" + exemple.joinToString("\n") { "• ${nomSlot(it.touche)} : ${it.sens} (${it.action})" } + "\n\nPareil pour les autres jeux d'aventure. NBA, FC et F1 gardent tes palettes actuelles.\n\nLes touches de L2 et R2 s'installent aussi partout, sauf là où tu as fait ton propre réglage.\n\nTes palettes d'avant sont gardées.")
         .setPositiveButton("Tout installer") { _, _ -> val actions = nomsActions(); val e = pjP().edit().putString(MIENNES, PalettesJeu.ecrire(miennes)).remove(TOUCHES_G).remove(FIN).remove(POUR); for (j in PalettesJeu.JEUX.keys) e.putString(clePal(j), PalettesJeu.ecrire(PalettesJeu.pour(j, miennes, codes, actions))); e.apply()
             recalculerRegles(base, { miennes }, { j -> PalettesJeu.pour(j, miennes, codes, actions) }, true); suivrePalettes(); rebuildKeepScroll(); toast("C'est installé. J'écris les palettes du jeu…") }.setNegativeButton("Annuler", null).show() }
+
+/** 14.0 : les arts martiaux de Wo Long sans rien changer pendant le jeu. */
+internal fun MainActivity.installerArtsWoLong() { val x = PalettesJeu; val p = pjP(); if (jeuT2()?.id != "wolong") { toast("Active d'abord Wo Long sur l'écran Jouer"); return }
+    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }; if (touchesOccupees() || x.enCours || p.contains(FIN)) { toast("Lâche L2 et R2, attends 2 secondes et recommence"); return }
+    val t = entreesBoutons(Miroir.remapLu[scufProfile]); if (t == null) { lireBoutonsDesProfils(); toast(texteLecture()); return }
+    val codes = physMap(); val actions = nomsActions(); val table = t.filter { it.etat != 2 }.associate { it.entree to (if (it.etat == 1) it.sortie ?: 0 else 0) }
+    val cibles = x.ARTS.mapNotNull { a -> val c = codes[a.touche]?.takeIf { it in table } ?: return@mapNotNull null; val b = actions[a.action] ?: return@mapNotNull null; c to b }.toMap()
+    if (cibles.size < x.ARTS.size) { dialogue().setTitle("Il me manque des touches").setMessage("Identifie d'abord tes 4 palettes et SAX gauche sur cet écran.").setPositiveButton("Identifier") { _, _ -> identifierDepuis(null) }.setNegativeButton("Plus tard", null).show(); return }
+    val avant = cibles.keys.associateWith { table.getValue(it) }
+    dialogue().setTitle("⚔️ Arts martiaux de Wo Long").setMessage("Tiens SAX gauche, puis appuie sur :\n• Palette droite haute : art martial 1 (R1 + Carré)\n• Palette droite basse : art martial 2 (R1 + Triangle)\n• Palette gauche haute : art martial 3 (R1 + Croix)\n• Palette gauche basse : contre (R1 + Rond)\n\nL2 + SAX gauche : l'autre série d'arts (armes à 5 étoiles).\nR2 + une palette : tes sorts.\n\nSans SAX gauche, les palettes font Carré, Triangle, Croix et Rond.\n\nSeulement dans Wo Long. ${outName(avant.getValue(codes.getValue("SAXG"))).let { if (avant.getValue(codes.getValue("SAXG")) == 0) "" else "SAX gauche ne fait plus $it dans ce jeu : utilise le vrai bouton. " }}Tes touches spéciales de L2 et R2 pour Wo Long sont retirées.")
+        .setPositiveButton("Installer") { _, _ -> val m0 = x.lire(p.getString(MIENNES, null)); val miennes = x.completer(m0.orEmpty(), avant); val e = p.edit().putString(MIENNES, x.ecrire(miennes)).remove(POUR); if (m0 == null) e.putBoolean(TOUCHES_G, true)
+            for (j in JEUX_REGLAGE) x.lire(p.getString(clePal(j.id), null))?.let { e.putString(clePal(j.id), x.ecrire(x.completer(it, avant))) }
+            e.putString(clePal("wolong"), x.ecrire((x.lire(p.getString(clePal("wolong"), null)) ?: miennes) + cibles)).apply()
+            for (g in 0..2) garderReglesL2(g, "wolong", emptyList())
+            noterJournal("Boutons", "arts martiaux", "wolong : SAX gauche = R1, palettes = Carré, Triangle, Croix, Rond", false); suivrePalettes(); toast("J'écris les touches…"); rebuildKeepScroll() }.setNegativeButton("Annuler", null).show() }
 
 private fun MainActivity.toutRemettrePalettes() { val p = pjP(); val miennes = PalettesJeu.lire(p.getString(MIENNES, null)) ?: return
     dialogue().setTitle("Remettre tes palettes d'avant ?").setMessage("Les mêmes palettes dans tous les jeux, comme avant l'installation. Les touches de L2 et R2 restent.").setPositiveButton("Remettre") { _, _ ->

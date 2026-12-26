@@ -3523,3 +3523,14 @@ class WoLongComplet1380Test {
         val f = LivreJeux.du("wolong"); assertEquals(f.size, f.map { it.id }.toSet().size); for (t in x.TOUTES) assertTrue(t.nom, f.any { it.nom == t.nom.substringBefore(" : ") })
     }
 }
+
+/** 14.0 : les arts martiaux de Wo Long. */
+class ArtsWoLong1400Test {
+    @Test
+    fun unModificateurEtQuatrePalettes() {
+        val a = PalettesJeu.ARTS; assertEquals(mapOf("P1" to "Rond", "P2" to "Croix", "P3" to "Carré", "P4" to "Triangle", "SAXG" to "R1"), a.associate { it.touche to it.action })
+        val x = TechniquesWoLong; for (b in listOf("Carré", "Triangle", "Croix", "Rond")) assertNotNull(b, x.sens(setOf("R1"), b))
+        assertEquals("jamais R1 avec R2", listOf(PlaceFc(0, l2 = "R1"), PlaceFc(1, r2 = "R1")), x.places(setOf("R1"))); assertEquals(3, TechniquesDav.places(setOf("R1")).size)
+        assertEquals("SAX gauche revient dans les autres jeux", mapOf(0x12 to 0x0e, 0x17 to 7), PalettesJeu.completer(mapOf(0x17 to 7), mapOf(0x12 to 0x0e, 0x17 to 0)))
+    }
+}

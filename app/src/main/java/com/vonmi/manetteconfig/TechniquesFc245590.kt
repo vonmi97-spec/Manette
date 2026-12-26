@@ -45,7 +45,7 @@ internal abstract class CatalogueTechniques(val jeu: String, val titre: String) 
     open val PLACES: Map<String, String> get() = PLACES_BASE
     protected fun t(g: String, n: String, s: String, tenir: Set<String> = emptySet(), vararg b: String, doute: Boolean = false) = TechniqueFc(g, n, s, tenir, b.toList(), doute)
     /** Les façons de tenir ça avec L2 et R2 (fonction pure, testée). */
-    fun places(tenir: Set<String>): List<PlaceFc> = when (tenir) {
+    open fun places(tenir: Set<String>): List<PlaceFc> = when (tenir) {
         setOf("L1"), setOf("R1") -> { val b = tenir.first(); listOf(PlaceFc(0, l2 = b), PlaceFc(2, l2 = b), PlaceFc(1, r2 = b)) }
         setOf("L1", "R1") -> listOf(PlaceFc(2, "L1", "R1")); setOf("L2") -> listOf(PlaceFc(0)); setOf("R2") -> listOf(PlaceFc(1)); setOf("L2", "R2") -> listOf(PlaceFc(2))
         else -> if ("L2" in tenir) listOf(PlaceFc(2, r2 = (tenir - "L2").first())) else emptyList() }
@@ -112,6 +112,7 @@ internal fun nomPlaceFc(g: Int) = when (g) { 0 -> "L2 seule"; 1 -> "R2 seule"; e
 
 internal fun MainActivity.carteTechniquesFc(): View? { val x = catalogueDe(jeuT2()?.id) ?: return null
     val v = arrayListOf<View>(title(x.titre).apply { tag = "fixe" }, body("Un appui installe les plus utiles sur L2 et R2. Ou choisis parmi les ${x.TOUTES.count { it.groupe in x.visibles(classeFc(x)) }} techniques.").apply { maxLines = 4 }, button("✨ Tout régler en un appui") { toutReglerFc(x) }, button("Choisir une technique") { choisirGroupeFc(x) })
+    if (x.jeu == "wolong") v.add(2, button("⚔️ Arts martiaux : SAX gauche + une palette") { installerArtsWoLong() })
     if (x.CLASSES.isNotEmpty()) v.add(button("Ma classe : ${classeFc(x) ?: "toutes"}") { choisirClasseFc(x) { rebuildKeepScroll() } })
     tfP().getString(cleTout(x.jeu), null)?.let { a -> v.add(button("Remettre mes touches d'avant") { remettreCartes(x.jeu, a) }) }
     return card(*v.toTypedArray()) }

@@ -15,11 +15,13 @@ internal object TechniquesWoLong : CatalogueTechniques("wolong", "🐅 Technique
     const val TROIS = "Trois touches en un appui"; private val L1R1 = setOf("L1", "R1")
     private val LISTES_SORTS = listOf(BOIS, FEU, TERRE, METAL, EAU); private val LISTES_ARTS = listOf(SABRES, LANCES, MARTEAUX, DOUBLES, EXTENSIONS)
     override val GROUPES = listOf(TROIS, MOUV, DEFENSE, ARTS, SORTS, VISEE, BETE) + LISTES_ARTS + LISTES_SORTS
+    /** 14.0 : R2 tenue change le sens des boutons dans ce jeu (sorts). « L2 fait R1 et R2 reste R2 » donnait R1 + R2 + bouton : ce n'est plus proposé. */
+    override fun places(tenir: Set<String>) = super.places(tenir).filter { !(it.g == 2 && it.l2 != null && it.r2 == null) }
     override val defense = DEFENSE
     override val PACK = listOf(PackFc(PlaceFc(1), listOf("Carré", "Triangle", "Croix", "Rond", "Haut", "Droite")), PackFc(PlaceFc(0), listOf("R1", "R3")))
     override val PLACES = PLACES_BASE + mapOf("Haut" to "SAXG", "Droite" to "SAXD", "Bas" to "G1", "Gauche" to "G5", "R1" to "SAXG", "R3" to "SAXD")
     override val perteL2 = "L2 seule ne vise plus"; override val perteR2 = "R2 seule ne lance plus de sort et n'interagit plus"; override val gardeR2 = "R2 garde les sorts et le tir"; override val perteDeux = "pas de sort ni de tir pendant ce temps"
-    override fun conseilDe(t: TechniqueFc) = when (t.groupe) { TROIS -> "Le jeu reçoit les trois boutons ensemble : tu gardes la garde pendant que tu lances l'action. L2 seule et R2 seule ne changent pas."; SORTS -> "Garde R2 appuyée, puis le bouton. Tu as deux séries de quatre sorts : range-les dans le menu du personnage."; ARTS -> "Un art martial coûte de l'esprit : garde de quoi parer."
+    override fun conseilDe(t: TechniqueFc) = when (t.groupe) { TROIS -> "Le jeu reçoit les trois boutons ensemble : tu gardes la garde pendant que tu lances l'action. L2 seule et R2 seule ne changent pas. Si l'art ne part pas, le jeu le refuse peut-être pendant la garde : prends « ⚔️ Arts martiaux »."; SORTS -> "Garde R2 appuyée, puis le bouton. Tu as deux séries de quatre sorts : range-les dans le menu du personnage."; ARTS -> "Le plus simple : le bouton « ⚔️ Arts martiaux » de cette carte, sans toucher à L2 ni R2. Un art martial coûte de l'esprit : garde de quoi parer."
         BETE -> "La jauge de la bête doit être pleine. Une seule bête équipée à la fois."; in LISTES_ARTS -> "C'est ton arme qui décide de ses arts martiaux, tirés au hasard : regarde dans le menu lequel est sur Carré, Triangle ou Croix. Les armes à 5 étoiles ont une deuxième série."
         in LISTES_SORTS -> "Apprends-le avec le niveau de vertu indiqué, range-le sur un bouton, et monte ton moral au rang demandé avant de le lancer."; else -> "" }
     override val TOUTES: List<TechniqueFc> = listOf(
