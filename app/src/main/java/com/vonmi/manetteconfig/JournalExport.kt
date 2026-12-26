@@ -69,6 +69,7 @@ internal fun MainActivity.texteExportJournal(): String {
     if (TestDongle.texte.isNotEmpty()) sb.append("\n--- Test du dongle ---\n").append(TestDongle.texte).append("\n")   // 14.3
     sb.append("Réglage en ligne : ${if (EnLigne.actif) EnLigne.NOMS[EnLigne.version].lowercase() else "non"}\n")   // 13.5
     sb.append("Latitude des sticks : gauche ${Latitude.NOMS[Latitude.niveaux.get(0)]}, droit ${Latitude.NOMS[Latitude.niveaux.get(1)]}\n")   // 13.4
+    sb.append("Longitude des sticks : gauche ${Longitude.NOMS[Longitude.niveaux.get(0)]}, droit ${Longitude.NOMS[Longitude.niveaux.get(1)]}\n")   // 14.7
     sb.append("Réglages en attente de la manette : ${Attente.resume(Attente.notes) { it }.ifEmpty { listOf("aucun") }.joinToString(", ")}\n")   // 13.2
     sb.append("Mode prudent : ${if (modePrudent()) "actif (nouveautés depuis la 3.513 coupées)" else "non"}\n")
     sb.append("\n--- Coup d'avance (enchaînements) ---\n").append(texteCoupDAvance()).append('\n')   // 3.535

@@ -16,8 +16,8 @@ internal object EnLigne {
     private val DEGRES = listOf(listOf(listOf(6, 13, 20, 26), listOf(5, 11, 17, 24)), listOf(listOf(5, 10, 16, 21), listOf(4, 9, 14, 19)))
     fun degres(version: Int, side: Int): Map<Int, Int> = listOf(25, 50, 75, 98).zip(DEGRES[version.coerceIn(0, 1)][side]).toMap()
     /** Avec la fermeté et la latitude du joueur (fonction pure, testée). */
-    fun regles(version: Int, side: Int, fermete: Int, latitude: Int) = Latitude.adapter(Fermete.adapter(degres(version, side), fermete), latitude, JEU)
-    fun courbe(version: Int, side: Int, fermete: Int, latitude: Int) = AnglesSticks.parAngles(regles(version, side, fermete, latitude).mapValues { CourseSticks.pourcent(it.value) })
+    fun regles(version: Int, side: Int, fermete: Int, latitude: Int, longitude: Int = Longitude.NORMALE) = Longitude.adapter(Latitude.adapter(Fermete.adapter(degres(version, side), fermete), latitude, JEU), longitude, JEU)
+    fun courbe(version: Int, side: Int, fermete: Int, latitude: Int, longitude: Int = Longitude.NORMALE) = AnglesSticks.parAngles(regles(version, side, fermete, latitude, longitude).mapValues { CourseSticks.pourcent(it.value) })
     /** Le bloc de la manette : le nombre de points, puis chaque point (fonction pure, testée). */
     fun octets(p: List<Pair<Int, Int>>) = byteArrayOf(p.size.toByte()) + ByteArray(p.size * 2) { i -> (if (i % 2 == 0) p[i / 2].first else p[i / 2].second).toByte() }
     fun enPlace(voulu: ByteArray, lu: ByteArray?) = lu != null && lu.size >= voulu.size + 3 && lu.copyOfRange(3, 3 + voulu.size).contentEquals(voulu)
@@ -27,7 +27,7 @@ internal fun MainActivity.lireEnLigne() { EnLigne.version = elP().getInt(EnLigne
 private fun MainActivity.garderEnLigne(on: Boolean) { EnLigne.actif = on; elP().edit().putBoolean(EnLigne.CLE, on).putInt(EnLigne.CLE_VERSION, EnLigne.version).apply(); if (on) fileAuto.vider() }
 /** Un jeu ou un pack se pose : le réglage en ligne n'est plus en place. */
 internal fun MainActivity.quitterEnLigne(raison: String) { if (!EnLigne.actif || EnLigne.enCours) return; garderEnLigne(false); noterJournal("En ligne", "réglage fixe", "coupé : $raison", false) }
-private fun MainActivity.octetsEnLigne(s: Int) = EnLigne.octets(EnLigne.courbe(EnLigne.version, s, Fermete.niveaux[s], Latitude.niveaux.get(s)))
+private fun MainActivity.octetsEnLigne(s: Int) = EnLigne.octets(EnLigne.courbe(EnLigne.version, s, Fermete.niveaux[s], Latitude.niveaux.get(s), Longitude.niveaux.get(s)))
 
 internal fun MainActivity.choisirEnLigne() { val x = EnLigne
     fun ligne(v: Int) = (0..1).joinToString("\n") { s -> "${if (s == 0) "gauche" else "droit"} : maximum à ${CourseSticks.texteDegres(x.regles(v, s, Fermete.niveaux[s], Latitude.niveaux.get(s)).getValue(98))}" }

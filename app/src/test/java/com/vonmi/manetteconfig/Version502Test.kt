@@ -3552,3 +3552,22 @@ class TestDongle1430Test {
         assertTrue("fiche coupée : pas de plantage", x.lire(o("06 42")).isEmpty()); assertTrue(x.lire(ByteArray(0)).isEmpty())
     }
 }
+
+/** 14.7 : longitude des sticks. */
+class Longitude1470Test {
+    private val x = Longitude
+    private fun v(m: Map<Int, Int>) = listOf(25, 50, 75, 98).map { m.getValue(it) }
+    @Test
+    fun leMaximumNeBougeJamais() {
+        val d = mapOf(25 to 8, 50 to 16, 75 to 19, 98 to 22)
+        assertTrue(x.adapter(d, x.NORMALE, "dav") === d); assertTrue(x.adapter(d, 0, "f1") === d); assertTrue(x.adapter(emptyMap(), 0, "dav").isEmpty())
+        assertEquals(listOf(6, 11, 16, 22), v(x.adapter(d, 0, "dav"))); assertEquals(listOf(7, 14, 18, 22), v(x.adapter(d, 1, "dav"))); assertEquals("plus de place : la moitié reste", listOf(9, 16, 19, 22), v(x.adapter(d, 3, "dav")))
+        assertEquals("", x.signature(0)); try { x.niveaux.set(0, 1); assertEquals("|lg1", x.signature(0)) } finally { x.niveaux.set(0, x.NORMALE) }
+    }
+    @Test
+    fun toujoursUneCourbeValable() {
+        val h = HauteurSticks; for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 220, 324)) for (f in 0..4) for (l in Latitude.NOMS.indices) { val a = Latitude.adapter(Fermete.adapter(h.adapter(q.demis, 160, t, h.GESTE), f), l, j); var avant = 0
+            for (n in x.NOMS.indices) { val r = x.adapter(a, n, j); val k = v(r); assertTrue("$j ${q.id} $t $f $l $n $a $k", k[0] >= 1 && k.zipWithNext().all { (p, o) -> o > p } && k[3] == a.getValue(98) && k[1] >= avant); avant = k[1]
+                val c = AnglesSticks.parAngles(r.mapValues { CourseSticks.pourcent(it.value) }); assertTrue("$c", c.size == 11 && c.zipWithNext().all { (p, o) -> o.first > p.first && o.second >= p.second }) } }
+    }
+}
