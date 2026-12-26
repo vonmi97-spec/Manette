@@ -26,4 +26,4 @@ internal fun MainActivity.gardeAdaptee(jeu: String, side: Int, regle: String, p:
 /** Retour de l'arrêt net : par le préréglage du stick, ou par la seule hauteur s'il est automatique. */
 internal fun MainActivity.retourAdapte(jeu: String?, side: Int, demi: Int): Int { val b = jeu?.let { degresBrut(it, side) }?.demis; val r = jeu?.let { degresJeu(it, side) }?.demis; return if (b != null && r != null && b.size == 4) Passage.angle(demi, b, r) else HauteurSticks.retour(side, demi) }
 /** Ce qui change les degrés sans changer le nom du préréglage : à écrire de nouveau. */
-internal fun signatureHauteur(side: Int): String { val x = HauteurSticks; return if (x.de(side) == x.habitude[side] && Fermete.niveaux[side] == 0) "" else "|hf${x.de(side)},${x.habitude[side]},${x.mode[side]},${Fermete.niveaux[side]}" }
+internal fun signatureHauteur(side: Int): String { val x = HauteurSticks; return (if (x.de(side) == x.habitude[side] && Fermete.niveaux[side] == 0) "" else "|hf${x.de(side)},${x.habitude[side]},${x.mode[side]},${Fermete.niveaux[side]}") + Latitude.signature(side) }

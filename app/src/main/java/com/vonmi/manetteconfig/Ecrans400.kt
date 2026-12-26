@@ -94,6 +94,7 @@ internal fun MainActivity.buildJouer() {
     for (i in NOMS_COURSES.indices) content.addView(ligne(if (i < 2) "🎚️" else "🕹️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
     content.addView(ligne("👁️", "Mes degrés en direct", "Mon pouce : ${avancePouce(g.id)}") { ouvrirDegresEnDirect() })   // 10.1
     content.addView(ligne("🧱", "Fermeté des sticks et des gâchettes, rebond", detailFermete()) { choisirFermete() })   // 12.1
+    if (g.id != "f1") content.addView(ligne("📐", "Latitude des sticks", detailLatitude()) { choisirLatitude() })   // 13.4
     content.addView(ligne("📏", "Hauteur des sticks", detailHauteurs()) { choisirHauteurs() })   // 10.9
     if (photoScufEnCours()) content.addView(carteRetrouverTouche()) else cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9, 8.1
     content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8

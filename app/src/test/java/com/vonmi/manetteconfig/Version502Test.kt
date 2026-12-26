@@ -3460,3 +3460,19 @@ class Attente1330Test {
         assertFalse(x.relire(true, 0, 0, 60_000)); assertFalse(x.relire(false, 1000, 0, 5000)); assertTrue(x.relire(false, 1000, 0, 7000)); assertFalse("pas en boucle", x.relire(false, 1000, 7000, 9000)); assertTrue(x.relire(false, 1000, 7000, 13_000))
     }
 }
+
+class Latitude1340Test {
+    private val x = Latitude
+    private val d = mapOf(25 to 6, 50 to 13, 75 to 21, 98 to 27)
+    @Test
+    fun leMaximumBougeEtLeDebutReste() {
+        assertTrue(x.adapter(d, x.NORMALE, "fc24") === d); assertTrue("la direction de la F1 ne bouge pas", x.adapter(d, 4, "f1") === d); assertTrue("automatique : intact", x.adapter(emptyMap(), 4, "fc24").isEmpty())
+        assertEquals(mapOf(25 to 6, 50 to 13, 75 to 20, 98 to 23), x.adapter(d, 3, "fc24")); assertEquals(mapOf(25 to 6, 50 to 13, 75 to 21, 98 to 29), x.adapter(d, 0, "fc24")); assertEquals(19, x.reste(d)); assertEquals(23, x.reste(x.adapter(d, 3, "fc24")))
+        assertEquals("", x.signature(0)); try { x.niveaux.set(0, 3); assertEquals("|lt3", x.signature(0)) } finally { x.niveaux.set(0, x.NORMALE) }
+    }
+    @Test
+    fun toujoursUneCourbeValable() {
+        val h = HauteurSticks; for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 220, 324)) for (f in 0..4) for (n in x.NOMS.indices) { val a = Fermete.adapter(h.adapter(q.demis, 160, t, h.GESTE), f); val r = x.adapter(a, n, j); val v = listOf(25, 50, 75, 98).map { r.getValue(it) }
+            assertTrue("$j ${q.id} $t $f $n $a $v", v[0] >= 1 && v.zipWithNext().all { (p, k) -> k > p } && v[3] <= 46); val c = AnglesSticks.parAngles(r.mapValues { CourseSticks.pourcent(it.value) }); assertTrue("$c", c.size == 11 && c.zipWithNext().all { (p, k) -> k.first > p.first && k.second >= p.second }) }
+    }
+}

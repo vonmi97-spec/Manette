@@ -19,7 +19,7 @@ private fun MainActivity.frP() = getSharedPreferences("etat", Context.MODE_PRIVA
 /** À la connexion. 12.7, une seule fois : les réglages préparés avec l'ancienne zone sont oubliés, et la fermeté de L2 et de R2 revient à la normale (les blocages ont commencé avec elle). */
 internal fun MainActivity.rebondConnexion() { val p = frP()
     if (!p.contains("rebond1270")) { p.edit().putBoolean("rebond1270", true).remove("antiRebondSale_0").remove("antiRebondSale_1").remove("fermeteG_0").remove("fermeteG_1").apply(); oublierTramesPretes(); noterJournal("L2 et R2", "fermeté", "remise à la normale (12.7)", false) }
-    lireFermete(); lireFermeteG(); lireRebondG() }
+    lireFermete(); lireFermeteG(); lireRebondG(); lireLatitude() }
 
 /** Fermeté : le même effet dans le jeu demande un peu plus de pouce, surtout au début, comme un ressort plus dur. Le maximum ne recule presque pas. */
 internal object Fermete {

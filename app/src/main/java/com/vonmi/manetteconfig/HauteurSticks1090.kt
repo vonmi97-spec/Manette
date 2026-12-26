@@ -41,7 +41,7 @@ internal object HauteurSticks {
     fun adapterRetour(demi: Int, avant: Int, monte: Int, mode: Int): Int = if (demi <= 0 || avant == monte) demi else un(demi, minOf(1.0, facteur(avant, monte, mode, 42)))
     fun retour(side: Int, demi: Int) = adapterRetour(demi, habitude[side], de(side), mode[side])
     /** 12.1 : la hauteur, puis la fermeté. */
-    fun regler(p: DegresFoot.Prereglage, jeu: String, side: Int): DegresFoot.Prereglage { val h = selonHauteur(p, jeu, side); val d = Fermete.adapter(h.demis, Fermete.niveaux[side]); return if (d == h.demis) h else DegresFoot.Prereglage(h.id, h.nom, h.aide, d) }
+    fun regler(p: DegresFoot.Prereglage, jeu: String, side: Int): DegresFoot.Prereglage { val h = selonHauteur(p, jeu, side); val d = Latitude.adapter(Fermete.adapter(h.demis, Fermete.niveaux[side]), Latitude.niveaux.get(side), jeu); return if (d == h.demis) h else DegresFoot.Prereglage(h.id, h.nom, h.aide, d) }
     fun selonHauteur(p: DegresFoot.Prereglage, jeu: String, side: Int): DegresFoot.Prereglage { val avant = (if (side == 0 && p.id == "pouce" && MonPouce.sticks[jeu] != null) pouce[jeu] else null) ?: habitude[side]
         val d = adapter(p.demis, avant, de(side), mode[side]); return if (d === p.demis || d == p.demis) p else DegresFoot.Prereglage(p.id, p.nom, p.aide, d) }
     fun nomMode(h: Int, avant: Int, mode: Int): String = if (h == avant) "degrés d'origine" else when (mode) { DEGRES -> "mêmes degrés, rien ne change"; MILIEU -> "entre les deux"; else -> "même geste du pouce" }
