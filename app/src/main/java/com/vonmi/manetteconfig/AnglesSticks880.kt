@@ -35,10 +35,11 @@ internal object AnglesSticks {
      */
     fun parAngles(voulus: Map<Int, Int>, altitude: Int = Altitude.NORMALE): List<Pair<Int, Int>> {   // 14.8 : altitude, la force au départ
         val l = voulus.toSortedMap().entries.map { it.key to it.value }.toMutableList(); ecarter(l)
-        val ancres = listOf(0 to 0) + (l.firstOrNull()?.takeIf { it.first == 25 }?.let { Altitude.points(it.second, altitude) } ?: emptyList()) + l.map { (y, x) -> x to y } + (100 to 100)
-        val xs = sortedSetOf<Int>(); xs.addAll(ancres.map { it.first })
+        val ancres = listOf(0 to 0) + l.map { (y, x) -> x to y } + (100 to 100); val quart = l.firstOrNull()?.takeIf { it.first == 25 }?.second ?: 0
+        val debut = if (altitude == Altitude.NORMALE || quart < 4) ancres else listOf(0 to 0) + Altitude.points(quart, altitude, CurvePoints.atLisseD(ancres, (quart / 2).toDouble())) + ancres.drop(1)
+        val xs = sortedSetOf<Int>(); xs.addAll(debut.map { it.first })
         while (xs.size < 11) { val (a, b) = xs.zipWithNext().maxByOrNull { (a, b) -> b - a } ?: break; xs.add((a + b) / 2) }
-        return xs.map { x -> x to CurvePoints.atLisse(ancres, x) }
+        return xs.map { x -> x to CurvePoints.atLisse(if (x < quart) debut else ancres, x) }
     }
     /**
      * Déplace la courbe pour qu'elle donne chaque sortie à l'inclinaison voulue (sortie → % de course) ; le maximum reste où il est, sauf s'il gêne le dernier angle.

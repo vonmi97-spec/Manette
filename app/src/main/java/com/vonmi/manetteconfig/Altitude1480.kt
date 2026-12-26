@@ -10,11 +10,13 @@ import android.content.Context
 internal object Altitude {
     val NOMS = listOf("très basse", "basse", "normale", "haute", "très haute"); const val NORMALE = 2
     val niveaux = java.util.concurrent.atomic.AtomicIntegerArray(intArrayOf(NORMALE, NORMALE))
-    /** Force au premier mouvement (null : pas de saut), puis force à mi-chemin du quart. */
-    private val FORCES = listOf<Pair<Int?, Int>?>(null to 4, null to 8, null, 6 to 15, 14 to 19)
-    /** Points à ajouter avant le quart, placé à [quart] % de la course (fonction pure, testée). */
-    fun points(quart: Int, niveau: Int): List<Pair<Int, Int>> { val (saut, milieu) = FORCES.getOrNull(niveau) ?: return emptyList(); val m = quart / 2; if (m < 2) return emptyList()
-        return listOfNotNull(saut?.let { 1 to it }, m to milieu) }
+    /**
+     * Points à ajouter avant le quart, placé à [quart] % de la course ; [normale] est la force de la courbe à mi-chemin du quart. Basse : 65 ou 35 % de cette force.
+     * Haute : 30 ou 60 % du chemin qui reste jusqu'au quart de la force, avec un saut au premier mouvement (fonction pure, testée).
+     */
+    fun points(quart: Int, niveau: Int, normale: Double): List<Pair<Int, Int>> { val m = quart / 2; if (niveau == NORMALE || niveau !in NOMS.indices || m < 2) return emptyList()
+        if (niveau < NORMALE) return listOf(m to Math.round(normale * (if (niveau == 0) 0.35 else 0.65)).toInt())
+        val y = Math.round(normale + (25 - normale) * (if (niveau == 3) 0.3 else 0.6)).toInt(); return listOf(1 to maxOf(1, minOf(if (niveau == 3) 6 else 14, y - 1)), m to y) }
     /** Niveau qui agit : la F1 garde le sien (fonction pure, testée). */
     fun pour(side: Int, jeu: String?): Int = if (jeu == null || jeu == "f1") NORMALE else niveaux.get(side)
     fun signature(side: Int) = if (niveaux.get(side) == NORMALE) "" else "|al${niveaux.get(side)}"

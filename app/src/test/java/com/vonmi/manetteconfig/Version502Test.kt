@@ -3577,7 +3577,7 @@ class Altitude1480Test {
     private val x = Altitude
     @Test
     fun seulLeDepartChange() {
-        assertTrue(x.points(20, x.NORMALE).isEmpty()); assertEquals(listOf(10 to 4), x.points(20, 0)); assertEquals(listOf(1 to 14, 10 to 19), x.points(20, 4)); assertTrue("pas de place", x.points(3, 4).isEmpty())
+        assertTrue(x.points(20, x.NORMALE, 12.0).isEmpty()); assertEquals(listOf(10 to 4), x.points(20, 0, 12.0)); assertEquals(listOf(1 to 14, 10 to 20), x.points(20, 4, 12.0)); assertTrue("pas de place", x.points(3, 4, 12.0).isEmpty())
         assertEquals("", x.signature(1)); try { x.niveaux.set(1, 3); assertEquals("|al3", x.signature(1)); assertEquals(3, x.pour(1, "dav")); assertEquals(x.NORMALE, x.pour(1, "f1")); assertEquals(x.NORMALE, x.pour(1, null)) } finally { x.niveaux.set(1, x.NORMALE) }
     }
     @Test
@@ -3586,6 +3586,6 @@ class Altitude1480Test {
             val d = Longitude.adapter(Latitude.adapter(Fermete.adapter(h.adapter(q.demis, 160, t, h.GESTE), f), l, j), g, j).mapValues { CourseSticks.pourcent(it.value) }; val normale = AnglesSticks.parAngles(d); var avant = -1
             for (n in x.NOMS.indices) { val c = AnglesSticks.parAngles(d, n); assertTrue("$j ${q.id} $n $c", c.size == 11 && c.first() == (0 to 0) && c.last() == (100 to 100) && c.zipWithNext().all { (p, o) -> o.first > p.first && o.second >= p.second })
                 val quart = normale.first { it.second == 25 }.first; for (y in listOf(25, 50, 75, 98)) assertEquals("$j ${q.id} $n $y", normale.first { it.second == y }.first, c.first { it.second == y }.first)
-                val force = CurvePoints.atLisse(c, maxOf(1, quart / 2)); assertTrue("$j ${q.id} $n $c", force >= avant); avant = force } }
+                val m = maxOf(1, quart / 2); val k = c.indexOfFirst { it.first >= m }; val (p, o) = c[k - 1] to c[k]; val force = p.second + (o.second - p.second) * (m - p.first) / (o.first - p.first); assertTrue("$j ${q.id} $n $c", force >= avant); avant = force } }
     }
 }
