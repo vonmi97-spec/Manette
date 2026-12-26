@@ -3362,3 +3362,35 @@ class ToucheChoisie1510Test {
         assertTrue("rien à remettre à L1", x.lireRemises(x.ecrireRemises(r)).first { it.palette == 0x09 }.origines[0] == 0x0c)
     }
 }
+
+/** 15.2 : trois réglages trouvés, enregistrement qui tourne, contrôle des touches, palettes de Banishers. */
+class QuatreIdees1520Test {
+    private fun ev(s: String) = byteArrayOf(1, 5, 0, s.length.toByte()) + s.toByteArray()
+    private fun ech(ms: Int, x: Double) = byteArrayOf(0, ms.toByte(), 0, (x.coerceIn(0.0, 1.0) * 127).toInt().toByte(), 0, 0, 0, 0, 0)
+    /** Départs francs, tenue à fond, puis dosage vers [pose]. */
+    private fun partie(n: Int, pose: Double): ByteArray { val o = java.io.ByteArrayOutputStream(); val r = java.util.Random(4)
+        repeat(n) { for (i in 0..12) o.write(ech(17, i / 12.0)); repeat(12) { o.write(ech(17, 0.98)) }; val c = pose + r.nextGaussian() * 0.05; repeat(40) { o.write(ech(17, c + r.nextGaussian() * 0.012)) }; repeat(6) { o.write(ech(17, 0.0)) } }; return o.toByteArray() }
+
+    @Test
+    fun laPlaceSeFaitSansCasserLaSuite() {
+        val b = ev("JEU:dav.complet") + partie(5, 0.4) + ev("JEU:fc24.x") + partie(5, 0.6); val c = coupeEnregistrement(b, b.size, b.size / 4); assertTrue(c.place >= b.size / 4 && c.place < b.size / 4 + 70); assertEquals("dav.complet", c.pack)
+        val tout = Trio.series(b, "x"); val reste = Trio.series(b.copyOfRange(c.place, b.size), c.pack!!); assertEquals(setOf("dav", "fc24"), reste.keys); assertEquals(tout.getValue("fc24").t.size, reste.getValue("fc24").t.size)
+        assertEquals("le temps coupé est compté", tout.getValue("fc24").t.last(), reste.getValue("fc24").t.last() + c.ms); assertEquals(0, coupeEnregistrement(ByteArray(2), 2, 1).place)
+    }
+
+    @Test
+    fun lesTroisReglagesSontMieuxOuRien() {
+        val x = Trio; val s = x.series(partie(700, 0.38), "dav.complet").getValue("dav"); val m = s.t.size / 2; val d = mapOf(25 to 8, 50 to 16, 75 to 22, 98 to 28); val j = Trio.Jeu("dav", x.resumer(s.t, s.g, 0, m), x.resumer(s.t, s.g, m, s.t.size), d, false)
+        assertTrue("${j.a.fenetres} ${j.a.poussees}", j.assez); val normal = Trio.Niveaux(Altitude.NORMALE, Longitude.NORMALE, Latitude.NORMALE); assertEquals(1.0, x.cout(j, j.a, normal, x.notes(j.a, j.courbe(normal)), j.courbe(normal)), 1e-9)
+        val t = x.chercher(listOf(j), normal)!!; assertTrue(t.niveaux.texte(), x.chercher(listOf(j), t.niveaux).let { it == null || it.niveaux != t.niveaux })
+        val n0 = x.notes(j.b, j.courbe(normal)); assertTrue(x.cout(j, j.b, t.niveaux, n0, j.courbe(normal)) <= 1 - Trio.GAIN)
+        val peu = x.series(partie(20, 0.38), "dav").getValue("dav"); assertNull(x.chercher(listOf(Trio.Jeu("dav", x.resumer(peu.t, peu.g, 0, 500), x.resumer(peu.t, peu.g, 500, peu.t.size), d, false)), normal))
+        for (n in x.TOUS) { val y = j.courbe(n); assertTrue(y.toList().zipWithNext().all { (a, b) -> b >= a - 1e-9 } && y[100] == 100.0); assertEquals(n, Trio.Niveaux.lire(n.ecrire())) }; assertNull(Trio.Niveaux.lire("1,2")); assertNull(Trio.Niveaux.lire("1,2,7"))
+    }
+
+    @Test
+    fun leControleVoitLaToucheEffacee() {
+        val v = ControleTouches.lire(ControleTouches.ecrire(mapOf(0x09 to 0x0c, 0x0a to 1, 0x11 to 0))); assertEquals(mapOf(0x09 to 0x0c, 0x11 to 0), v)
+        val t = listOf(EntreeBouton(0x09, 1, 0x09), EntreeBouton(0x11, 0, null)); assertEquals(mapOf(0x09 to 0x09), PalettesJeu.changees(t, v)); assertTrue(ControleTouches.lire(null).isEmpty()); assertTrue(ControleTouches.lire("a:b;3").isEmpty())
+    }
+}

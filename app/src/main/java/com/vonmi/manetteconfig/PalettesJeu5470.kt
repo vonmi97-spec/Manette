@@ -51,6 +51,7 @@ private fun MainActivity.suivrePalettesIci(moi: Int, essai: Int) { val x = Palet
     val tables = (0..2).map { entreesBoutons(Miroir.remapLu[it]) }
     if (touchesOccupees() || bancActif || jeuTousEnCours || prechauffeEnCours || miroirActif() || tables.any { it == null }) { if (tables.any { it == null } && essai % 5 == 0) lireBoutonsDesProfils(); if (essai < 30) main.postDelayed({ if (moi == x.attente) suivrePalettesIci(moi, essai + 1) }, 2000L); return }
     if (!fin && !p.contains(TOUCHES_G)) { preparerTouchesG(tables[0]!!, miennes); suivrePalettesIci(moi, essai); return }   // 7.0
+    if (!fin && id == "banishers" && !p.contains(clePal(id)) && p.contains(clePal("dav"))) semerPalettes(id, miennes, tables[0]!!)   // 15.2 : jeu ajouté après l'installation
     val voulu = if (fin) miennes else x.lire(p.getString(clePal(id), null)) ?: miennes; val plan = tables.map { x.aEcrire(it!!, voulu) }
     fun fini() { x.rate = 0; if (fin) p.edit().remove(MIENNES).remove(FIN).remove(POUR).apply() else p.edit().putString(POUR, id).apply() }
     if (plan.all { it.isEmpty() }) { fini(); return }
@@ -80,11 +81,28 @@ internal fun MainActivity.noterPaletteChoisie(code: Int, action: Int) { val p = 
     p.edit().putString(clePal(g.id), PalettesJeu.ecrire((PalettesJeu.lire(p.getString(clePal(g.id), null)) ?: miennes) + (code to action))).apply() }
 
 /** Les touches L2 / R2 toutes prêtes de tous les jeux ; un réglage fait à la main n'est jamais remplacé. [avant] et [apres] : palettes normales de chaque jeu. */
-private fun MainActivity.recalculerRegles(base: Map<Int, Int?>, avant: (String) -> Map<Int, Int>, apres: (String) -> Map<Int, Int>, remplirVides: Boolean) { val e = pjP().edit(); val codes = physMap(); val actions = nomsActions()
+private fun MainActivity.recalculerRegles(base: Map<Int, Int?>, avant: (String) -> Map<Int, Int>, apres: (String) -> Map<Int, Int>, remplirVides: Boolean, seul: String? = null) { val e = pjP().edit(); val codes = physMap(); val actions = nomsActions()
     fun b(m: Map<Int, Int>) = base + m.mapValues { if (it.value == 0) null else it.value }
-    for ((jeu, m) in TouchesPretes.JEUX) for ((g, l) in m) { val ici = reglesDuJeu(g, jeu); val a = TouchesPretes.preparer(l, codes, actions, b(avant(jeu))).regles
+    for ((jeu, m) in TouchesPretes.JEUX) if (seul == null || jeu == seul) for ((g, l) in m) { val ici = reglesDuJeu(g, jeu); val a = TouchesPretes.preparer(l, codes, actions, b(avant(jeu))).regles
         if (if (ici.isEmpty()) remplirVides else PalettesJeu.memes(ici, a)) { val n = TouchesPretes.preparer(l, codes, actions, b(apres(jeu))).regles; if (n.isEmpty()) e.remove(cleRegles(g, jeu)) else { e.putString(cleRegles(g, jeu), ToucheL2.ecrireTout(n)); TouchesPretes.TENUS[jeu to g]?.takeIf { ici.isEmpty() && !pjP().contains(cleTenu(g, jeu)) }?.let { stdCode(it) }?.let { e.putInt(cleTenu(g, jeu), it) } } } }
     e.apply() }
+
+/** 15.2 : les palettes, G1, G5 et les touches de L2 / R2 d'un seul jeu ; rien n'est touché dans les autres. */
+private fun MainActivity.semerPalettes(jeu: String, miennes: Map<Int, Int>, table: List<EntreeBouton>) { val x = PalettesJeu; val p = pjP(); val codes = codesPalettes(); val actions = nomsActions(); val m = LinkedHashMap(x.pour(jeu, miennes, codes, actions)); val phys = physMap()
+    val g = TouchesG.TOUCHES.mapNotNull { k -> phys[k]?.takeIf { it in miennes }?.let { k to it } }.toMap()
+    for (a in TouchesG.choisir(jeu, m.values.toSet(), actions, g.keys.filter { miennes[g[it]] == 0 })) m[g.getValue(a.touche)] = actions.getValue(a.action)
+    p.edit().putString(clePal(jeu), x.ecrire(m)).apply(); recalculerRegles(table.filter { it.etat != 2 }.associate { it.entree to (if (it.etat == 1) it.sortie else null) }, { miennes }, { m }, true, jeu)
+    noterJournal("Boutons", "palettes du jeu", "$jeu : préparées", false) }
+/** Dans Jouer : Banishers n'a pas encore ses palettes, et la manette ne suit pas les jeux toute seule. */
+internal fun MainActivity.cartePalettesManquantes(g: JeuReglage): View? { val p = pjP(); if (g.id != "banishers" || p.contains(clePal(g.id)) || p.contains(clePal("dav")) || p.contains(FIN) || p.getBoolean("palettesNon_${g.id}", false)) return null
+    return card(title("🎮 Palettes de ${g.nom}").apply { tag = "fixe" }, body(PalettesJeu.JEUX.getValue(g.id).joinToString("\n") { "${nomSlot(it.touche)} : ${it.sens} (${it.action})" } + "\n\nSeulement dans ce jeu.").apply { maxLines = 8 }, button("Installer") { installerPalettesDe(g) }, button("Non") { p.edit().putBoolean("palettesNon_${g.id}", true).apply(); rebuildKeepScroll() }) }
+private fun MainActivity.installerPalettesDe(g: JeuReglage) { val x = PalettesJeu; val p = pjP(); if (!scuf.ready) { toast("Connecte d'abord la manette"); return }; if (touchesOccupees() || x.enCours) { toast("Lâche L2 et R2, attends 2 secondes et recommence"); return }
+    val t = entreesBoutons(Miroir.remapLu[scufProfile]); if (t == null) { lireBoutonsDesProfils(); toast(texteLecture()); return }
+    val table = t.filter { it.etat != 2 }.associate { it.entree to (if (it.etat == 1) it.sortie ?: 0 else 0) }; val avant = codesPalettes().values.filter { it in table }.associateWith { table.getValue(it) }
+    if (avant.size < 4) { dialogue().setTitle("Il me manque des palettes").setMessage("Identifie d'abord tes 4 palettes. Une question par palette.").setPositiveButton("Identifier") { _, _ -> identifierDepuis(null) }.setNegativeButton("Plus tard", null).show(); return }
+    val m0 = x.lire(p.getString(MIENNES, null)); val miennes = x.completer(m0.orEmpty(), avant); val e = p.edit().putString(MIENNES, x.ecrire(miennes)).remove(POUR); if (m0 == null) e.putBoolean(TOUCHES_G, true)
+    for (j in JEUX_REGLAGE) x.lire(p.getString(clePal(j.id), null))?.let { e.putString(clePal(j.id), x.ecrire(x.completer(it, avant))) }; e.apply()
+    semerPalettes(g.id, miennes, t); suivrePalettes(); toast("J'écris les palettes…"); rebuildKeepScroll() }
 
 private fun MainActivity.toutInstaller() { if (!scuf.ready) { toast("Connecte d'abord la manette"); return }; if (touchesOccupees() || PalettesJeu.enCours) { toast("Lâche L2 et R2, attends 2 secondes et recommence"); return }
     val t = entreesBoutons(Miroir.remapLu[scufProfile]); if (t == null) { lireBoutonsDesProfils(); toast(texteLecture()); return }

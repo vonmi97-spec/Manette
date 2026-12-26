@@ -259,7 +259,7 @@ internal fun MainActivity.toutRemettreCard(): View {
                 .setPositiveButton("Remettre") { _, _ ->
                     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
                     val codes = BOUTONS_STANDARD.mapNotNull { stdCode(it) }
-                    attenteStandard = pr to codes
+                    attenteStandard = pr to codes; oublierVoulues()
                     codes.forEach { scuf.send(ScufProtocol.writeRemap(pr, it, it)) }
                     val ed = prefs.edit()
                     for (k in prefs.all.keys.filter { it.startsWith("palOrig_${pr}_") }) {

@@ -7,7 +7,7 @@ import android.content.Intent
  * 3.540 : enregistrement des sessions pour le rejeu (niveau 6, étape 1). L'appli garde le mouvement brut des deux sticks et des gâchettes
  * (seulement quand quelque chose bouge) et les événements notés (tir maintenu, coup rapide, gâchettes…), jusqu'à environ 16 Mo.
  * Le fichier .zip s'exporte depuis l'onglet du journal ; il sert à rejouer la session à travers d'autres réglages et à entraîner la reconnaissance
- * des gestes (niveau 7). Format (rec.bin) : en-tête « MCREC1 », début (8 octets), pack ; puis des enregistrements :
+ * des gestes (niveau 7). 15.2 : plein, il efface son quart le plus ancien et continue. Format (rec.bin) : en-tête « MCREC1 », début (8 octets), pack ; puis des enregistrements :
  *   0, écart ms (2 octets), gauche x, y, droit x, y (−127..127), L2, R2 (0..255)   ·   1, écart ms (2 octets), longueur, texte de l'événement
  */
 internal const val DEMANDE_FICHIER_REJEU = 4814   // 3.543 : 4812 était déjà celui de la sauvegarde (l'export était remplacé par la sauvegarde)
@@ -33,8 +33,29 @@ private fun MainActivity.chargerRejeu() {
     } catch (_: Throwable) { }
 }
 /** Ajoute au fichier ce qui n'y est pas encore (appelée toutes les 30 s et avant l'export). */
+/** Où couper pour ne garder que la fin : place, temps écoulé jusque-là, dernier jeu vu avant (fonction pure, testée). */
+internal class Coupe(val place: Int, val ms: Long, val pack: String?)
+internal fun coupeEnregistrement(b: ByteArray, n: Int, enlever: Int): Coupe { var i = 0; var x = 0L; var pack: String? = null
+    while (i + 3 < n && i < enlever) { val l = if (b[i].toInt() == 0) 9 else 4 + (b[i + 3].toInt() and 0xFF); if (i + l > n) break
+        x += (b[i + 1].toInt() and 0xFF) or ((b[i + 2].toInt() and 0xFF) shl 8)
+        if (l != 9 || b[i].toInt() != 0) { val s = String(b, i + 4, l - 4, Charsets.UTF_8); if (s.startsWith("JEU:")) pack = s.substring(4) }; i += l }
+    return Coupe(i, x, pack) }
+@Volatile private var rejeuCoupe = false
+/** Plein : le quart le plus ancien s'efface, dans un fil à part ; l'ancien fichier reste en place tant que le nouveau n'est pas écrit. */
+private fun MainActivity.couperRejeu() { if (rejeuCoupe) return; rejeuCoupe = true; val app = applicationContext
+    Thread { try { val reste = synchronized(rejeu) { val b = rejeu.toByteArray(); val c = coupeEnregistrement(b, b.size, REJEU_MAX / 4); val r = b.copyOfRange(c.place, b.size)
+                rejeu.reset(); rejeu.write(r); rejeuDebut += c.ms; c.pack?.let { rejeuPack = it }; rejeuEcrit = 0; r }
+            val f = java.io.File(app.filesDir, "rejeu.bin"); val t = java.io.File(app.filesDir, "rejeu.tmp"); t.writeBytes(reste); if (t.renameTo(f)) { rejeuEcrit = reste.size
+                app.getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putLong("rejeuDebut", rejeuDebut).putString("rejeuPack", rejeuPack).putLong("rejeuDernier", rejeuDernier).apply() } else { f.delete() }
+            main.post { noterJournal("Enregistrement", "place faite", "le quart le plus ancien est effacé, l'enregistrement continue", false) }
+        } catch (e: Throwable) { Erreurs.noter(e) } finally { rejeuCoupe = false } }.start() }
+/** Une copie pour calculer, avec le pack du début. */
+internal fun MainActivity.copieEnregistrement(): Pair<ByteArray, String> { chargerRejeu(); return synchronized(rejeu) { rejeu.toByteArray() to rejeuPack } }
+
 internal fun MainActivity.sauverRejeu() {
     chargerRejeu()
+    if (rejeuCoupe) return
+    if (rejeu.size() > REJEU_MAX) { couperRejeu(); return }
     val nouveau = synchronized(rejeu) { rejeu.depuis(rejeuEcrit) }
     if (nouveau.isEmpty()) return
     try {
@@ -69,7 +90,7 @@ internal fun MainActivity.enregistrerEchantillon(lx: Float, ly: Float, rx: Float
     val v = intArrayOf((lx * 127).toInt(), (ly * 127).toInt(), (rx * 127).toInt(), (ry * 127).toInt(), (l2 * 255).toInt().coerceIn(0, 255), (r2 * 255).toInt().coerceIn(0, 255))
     if (v.indices.all { kotlin.math.abs(v[it] - dernierEchantillon[it]) <= 1 }) return
     synchronized(rejeu) {
-        if (rejeu.size() > REJEU_MAX) return
+        if (rejeu.size() > REJEU_MAX + 1_000_000) return   // 15.2 : la place se fait toutes les 30 s
         val t = System.currentTimeMillis(); ouvrirSiBesoin(t)
         val d = ecart(t)
         rejeu.write(0); rejeu.write(d and 0xFF); rejeu.write(d shr 8)
@@ -82,7 +103,7 @@ internal fun MainActivity.enregistrerEchantillon(lx: Float, ly: Float, rx: Float
 internal fun MainActivity.enregistrerEvenementRejeu(e: String) {
     if (!enregistrementActif()) return
     synchronized(rejeu) {
-        if (rejeu.size() > REJEU_MAX) return
+        if (rejeu.size() > REJEU_MAX + 1_000_000) return   // 15.2 : la place se fait toutes les 30 s
         val t = System.currentTimeMillis(); ouvrirSiBesoin(t)
         val d = ecart(t); val b = e.take(60).toByteArray(Charsets.UTF_8)
         rejeu.write(1); rejeu.write(d and 0xFF); rejeu.write(d shr 8); rejeu.write(b.size); rejeu.write(b)
@@ -99,7 +120,7 @@ internal fun texteEnregistrement(): String {
     if (n == 0) return "Enregistrement pour le rejeu : vide"
     val min = (rejeuDernier - rejeuDebut) / 60_000L
     return "Enregistrement pour le rejeu : ${n / 1024} Ko, environ $min min depuis ${java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(rejeuDebut))} (${rejeuPack})" +
-        if (n > REJEU_MAX) " · plein : exporte-le puis efface le journal pour recommencer" else ""
+        if (n > REJEU_MAX) " · plein : le plus ancien va s'effacer" else ""
 }
 
 internal fun MainActivity.exporterRejeu() {

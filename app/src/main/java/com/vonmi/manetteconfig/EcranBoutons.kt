@@ -84,7 +84,7 @@ internal fun MainActivity.boutonsStandardCard(): View {
                     "reprendront chacun leur action normale. Les inversions et changements faits sur ces boutons " +
                     "dans ce profil seront perdus. Les palettes et touches supplémentaires ne sont pas modifiées.")
                 .setPositiveButton("Remettre") { _, _ ->
-                    attenteStandard = pr to codes
+                    attenteStandard = pr to codes; oublierVoulues()
                     codes.forEach { scuf.send(ScufProtocol.writeRemap(pr, it, it)) }
                     scuf.send(ScufProtocol.readRemap(pr))
                 }.setNegativeButton("Annuler", null).show()
@@ -205,8 +205,8 @@ internal fun MainActivity.onSlotTap(s: Slot) {
 }
 
 /** 6.6 : une touche choisie sur le dessin ; les autres profils suivent s'ils avaient les mêmes touches (le jeu tourne souvent sur l'un d'eux). [code] 0 : désactivée. */
-private fun MainActivity.ecrireTouche(profile: Int, input: Int, code: Int) { val profils = listOf(profile) + (0..2).filter { it != profile && Miroir.remapLu[it] != null && Miroir.remapLu[profile] != null && assignationsIdentiques(Miroir.remapLu[profile], Miroir.remapLu[it]) }
-    oublierAncienneAction(profils, input, code)   // 15.1
+internal fun MainActivity.choisirTouche(profile: Int, input: Int, code: Int) { val profils = listOf(profile) + (0..2).filter { it != profile && Miroir.remapLu[it] != null && Miroir.remapLu[profile] != null && assignationsIdentiques(Miroir.remapLu[profile], Miroir.remapLu[it]) }
+    oublierAncienneAction(profils, input, code); noterVoulue(input, code)   // 15.1, 15.2
     if (!scuf.ready) { noterTouche(profils, input, code); return }   // 13.2
     for (p in profils) { scuf.send(if (code == 0) ScufProtocol.writeRemapOff(p, input) else ScufProtocol.writeRemap(p, input, code)); scuf.send(ScufProtocol.readRemap(p)) }
     main.postDelayed({ verifierTouche(profile, input, code) }, 2500L) }
@@ -253,7 +253,7 @@ internal fun MainActivity.chooseAction(slot: Slot, input: Int) {
                     setOnClickListener {
                         dialog?.dismiss()
                         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().remove("comboOut_${profile}_$input").apply()
-                        ecrireTouche(profile, input, code); noterPaletteChoisie(input, code)
+                        choisirTouche(profile, input, code); noterPaletteChoisie(input, code)
                     }
                 }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
             }
@@ -267,7 +267,7 @@ internal fun MainActivity.chooseAction(slot: Slot, input: Int) {
         val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
         if (current != null && !prefs.contains("palOrig_${profile}_$input")) prefs.edit().putInt("palOrig_${profile}_$input", current).apply()
         prefs.edit().remove("comboOut_${profile}_$input").apply()
-        ecrireTouche(profile, input, 0); noterPaletteChoisie(input, 0)
+        choisirTouche(profile, input, 0); noterPaletteChoisie(input, 0)
         toast("${slot.label} : rien d'assigné")
     })
     for ((name, actions) in groups) {

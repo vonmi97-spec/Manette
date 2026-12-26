@@ -77,10 +77,12 @@ internal fun MainActivity.buildJouer() {
         if (conseils.isEmpty()) courseLongueUtile(g.id)?.let { perte -> if (coursesGenantes(g.id, echellesGachettes[0].courte, echellesGachettes[1].courte)) soucis.add(etat(false, "Gâchette en course courte : $perte")) }
     }
     if (soucis.isEmpty()) v.add(etat(true, "Tout est prêt, tu peux jouer")) else v.addAll(soucis)
+    if (touchesVerifiees()) v.add(etat(true, "Tes touches choisies sont bien dans la manette"))   // 15.2
     if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
     content.addView(ligne(if (touchesEnPause()) "▶️" else "⏸", if (touchesEnPause()) "Touches de L2 et R2 en pause" else "Mettre L2 et R2 en pause", if (touchesEnPause()) "Tout est normal. Touche ici pour les remettre." else "L2 et R2 redeviennent normales, tes réglages sont gardés") { pauseTouches() })   // 8.1
     content.addView(ligne("🔧", "Réparer les touches", "L2, R2 ou les palettes ne répondent plus ? Un appui, sans débrancher.") { reparerTouches() })   // 10.6
+    carteControle()?.let { content.addView(it) }; cartePalettesManquantes(g)?.let { content.addView(it) }; carteTrio()?.let { content.addView(it) }   // 15.2
     vueEnLigne(g.id)?.let { content.addView(it) }   // 13.5
     content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
     cartesMonPouce(g.id).forEach { content.addView(it) }   // 10.1
@@ -88,6 +90,7 @@ internal fun MainActivity.buildJouer() {
     for (i in NOMS_COURSES.indices) content.addView(ligne(if (i < 2) "🎚️" else "🕹️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
     content.addView(ligne("👁️", "Mes degrés en direct", "Mon pouce : ${avancePouce(g.id)}") { ouvrirDegresEnDirect() })   // 10.1
     content.addView(ligne("🧱", "Fermeté des sticks et des gâchettes, rebond", detailFermete()) { choisirFermete() })   // 12.1
+    if (g.id != "f1") content.addView(ligne("🧭", "Les trois réglages trouvés pour toi", detailTrio()) { ouvrirTrio() })   // 15.2
     if (g.id != "f1") content.addView(ligne("⛰️", "Altitude des sticks", detailAltitude()) { choisirAltitude() })   // 14.8
     if (g.id != "f1") content.addView(ligne("📐", "Latitude des sticks", detailLatitude()) { choisirLatitude() })   // 13.4
     if (g.id != "f1") content.addView(ligne("🌐", "Longitude des sticks", detailLongitude()) { choisirLongitude() })   // 14.7

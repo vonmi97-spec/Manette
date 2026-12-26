@@ -56,7 +56,7 @@ internal fun MainActivity.alignerBoutons(source: Int) {
     dialogue().setTitle("Copier les touches du profil ${source + 1}").setMessage("$texte\n\nLes touches des autres profils seront remplacées.")
         .setPositiveButton("Copier") { _, _ ->
             for ((c, w) in plan) { for ((e, o) in w?.poser.orEmpty()) scuf.send(ScufProtocol.writeRemap(c, e, o)); for (e in w?.eteindre.orEmpty()) scuf.send(ScufProtocol.writeRemapOff(c, e)) }
-            toast("Copie en cours…"); for (c in cibles) Miroir.remapLu.remove(c); main.postDelayed({ lireBoutonsDesProfils() }, 1500L); main.postDelayed({ verifierCopie(source) }, 4000L)
+            if (source != scufProfile) oublierVoulues(); toast("Copie en cours…"); for (c in cibles) Miroir.remapLu.remove(c); main.postDelayed({ lireBoutonsDesProfils() }, 1500L); main.postDelayed({ verifierCopie(source) }, 4000L)
         }.setNegativeButton("Annuler", null).show()
 }
 /** Relecture : ce qui est vraiment dans la manette. */
