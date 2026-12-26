@@ -3415,3 +3415,22 @@ class FermeteGachettes1240Test {
         assertEquals("", x.signature(0)); x.niveaux[0] = 3; assertEquals("|fm3", x.signature(0)); x.niveaux[0] = 0
     }
 }
+
+class Passage1250Test {
+    private val x = Passage
+    private fun d(a: Int, b: Int, c: Int, e: Int) = mapOf(25 to a, 50 to b, 75 to c, 98 to e)
+    private fun or() = (0..10).map { it * 10 to Math.round(COURBE_OR_FC24.y(it / 10f) * 100) }
+    @Test
+    fun leDepartRapideSuitLePrereglage() {
+        val brut = d(14, 27, 37, 42); val regle = d(14, 23, 27, 31); val p = or(); val r = x.transporter(p, brut, regle)
+        assertTrue("$r", r.size == 11 && r.zipWithNext().all { (u, v) -> v.first > u.first && v.second >= u.second })
+        assertTrue("au maximum du préréglage, le départ rapide y est aussi : $r", CurvePoints.at(p, 67) < 85 && CurvePoints.at(r, 67) >= 97); assertTrue(x.transporter(p, brut, brut) === p); assertTrue("préréglage automatique ou absent : intact", !x.utile(emptyMap(), regle) && !x.utile(null, regle))
+        assertEquals("le maximum suit", 31, x.angle(42, brut, regle)); assertEquals(23, x.angle(27, brut, regle)); assertTrue(x.angle(30, brut, regle) in 24..25); assertEquals(0, x.angle(0, brut, regle))
+    }
+    @Test
+    fun toutesLesHauteursEtFermetesDonnentUneCourbeValable() {
+        val h = HauteurSticks; for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 207, 324)) for (n in 0..4) { val r = Fermete.adapter(h.adapter(q.demis, 160, t, h.GESTE), n)
+            for (p in listOf(or(), (0..10).map { it * 10 to Math.round(COURBE_OR_NBA.y(it / 10f) * 100) })) { val c = x.transporter(p, q.demis, r); assertTrue("$j ${q.id} $t $n $c", c.size == 11 && c.first() == (0 to 0) && c.last() == (100 to 100) && c.zipWithNext().all { (u, v) -> v.first > u.first && v.second >= u.second }) }
+            for (a in listOf(30, 32, 35)) assertTrue("$j ${q.id} $t $n : l'arrêt reste sous le maximum", a >= q.demis.getValue(98) || x.angle(a, q.demis, r) <= r.getValue(98)) }
+    }
+}

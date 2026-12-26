@@ -67,9 +67,9 @@ internal fun MainActivity.angleStick(a: AnglesSticks.Angle, side: Int): Int = ge
 
 /** 9.5 : départ ou retour, de la symbiose ou du joueur. */
 internal fun MainActivity.bordStick(a: AnglesSticks.Angle, jeu: String?, side: Int): Int =
-    accordD(jeu, side)?.let { if (a === AnglesSticks.DEPART) Symbiose.depart(jeu!!, it, side) else HauteurSticks.retour(side, Symbiose.retour(it, side)) } ?: angleStick(a, side)
+    accordD(jeu, side)?.let { if (a === AnglesSticks.DEPART) Symbiose.depart(jeu!!, it, side) else retourAdapte(jeu, side, Symbiose.retour(it, side)) } ?: angleStick(a, side)
 
-internal fun MainActivity.signatureAngles(side: Int, jeu: String?): String = AnglesSticks.COURBE.joinToString(",") { "${angleStick(it, side)}" } + ",r${bordStick(AnglesSticks.RETOUR, jeu, side)}"
+internal fun MainActivity.signatureAngles(side: Int, jeu: String?): String = AnglesSticks.COURBE.joinToString(",") { "${angleStick(it, side)}" } + ",r${bordStick(AnglesSticks.RETOUR, jeu, side)}" + signatureHauteur(side)
 
 /** Courbe finale du stick : son maximum (8.5), puis ses autres angles (8.8). */
 internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
@@ -81,7 +81,7 @@ internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, In
     // 8.9 : dans FC 24, le préréglage du stick passe avant ses angles
     val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_$side", null)
     val jeu = DegresFoot.jeuDe(regle)
-    if (DegresFoot.gardeSaCourbe(regle)) return p   // 9.9 : départ rapide et quart de cercle, le temps du geste
+    if (DegresFoot.gardeSaCourbe(regle)) return if (jeu == null || regle == null) p else gardeAdaptee(jeu, side, regle, p)   // 9.9, 12.5 : départ rapide et quart de cercle, le temps du geste
     if (jeu != null && regle != null && degresJeu(jeu, side) != null) return degresPourRegle(jeu, side, regle)?.let { DegresFoot.appliquer(it, baisseDe(it, side)) } ?: p
     val voulus = AnglesSticks.COURBE.mapNotNull { a -> angleStick(a, side).takeIf { it > 0 }?.let { a.sortie to CourseSticks.pourcent(it) } }.toMap()
     return AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseStick(side)), voulus)
