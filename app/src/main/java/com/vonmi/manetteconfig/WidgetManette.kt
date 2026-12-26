@@ -25,7 +25,7 @@ class WidgetManette : AppWidgetProvider() {
     }
 
     companion object {
-        private val BOUTONS: List<Int> = listOf(R.id.w_jeu0, R.id.w_jeu1, R.id.w_jeu2, R.id.w_jeu3, R.id.w_jeu8, R.id.w_jeu4, R.id.w_jeu5, R.id.w_jeu6, R.id.w_jeu7, R.id.w_jeu9).take(WIDGET_BOUTONS)
+        private val BOUTONS: List<Int> = listOf(R.id.w_jeu0, R.id.w_jeu1, R.id.w_jeu2, R.id.w_jeu3, R.id.w_jeu8, R.id.w_jeu10, R.id.w_jeu4, R.id.w_jeu5, R.id.w_jeu6, R.id.w_jeu7, R.id.w_jeu9, R.id.w_jeu11).take(WIDGET_BOUTONS)
 
         private fun indicateurs() = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 

@@ -1183,7 +1183,7 @@ class Version625Test {
     fun laPluieEtLaMarcheDiscreteRepondentTot() {
         for (r in reglagesVolantF1()) verifier(r.id, pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste), 14f)
         for (r in reglagesPedalesF1()) verifier(r.id, pointsPlaces(r.profil!!.formes, placeObjectif(ACTIONS_GACHETTE.first { it.id == r.base }.objectif)), 15f)
-        val d = reglagesSticksTechniquesPacks().filter { "${it.jeu}:${it.id.substringBefore("__")}" in TECHNIQUES_DISCRETES }; assertEquals(5, d.size)
+        val d = reglagesSticksTechniquesPacks().filter { "${it.jeu}:${it.id.substringBefore("__")}" in TECHNIQUES_DISCRETES }; assertEquals(7, d.size)
         for (r in d) verifier(r.jeu, pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste), 14f)
         val sec = reglagesPedalesF1()
         for (x in listOf(30, 50, 70)) for (s in 0..1) assertTrue("pluie plus douce", interpoler(pointsPlaces(sec[s + 2].profil!!.formes, 0), x) < interpoler(pointsPlaces(sec[s].profil!!.formes, 0), x))
@@ -1234,7 +1234,7 @@ class Version627Test {
 class Version628Test {
     @Test
     fun laCourbeLargePartTotDoseLargeEtLArretCoupe() {
-        val l = reglagesDoubleLarge(); assertEquals(16, l.size)
+        val l = reglagesDoubleLarge(); assertEquals(20, l.size)
         for (r in l) { val p = pointsPlaces(r.formes!!, placeObjectif(r.base) + r.ajuste); assertEquals(p, CurvePoints.clean(p))
             if (r.id == "tq_large") { assertTrue("$p", interpoler(p, 16) >= 17f); assertTrue("$p", interpoler(p, 5) <= 8f); assertTrue("$p", interpoler(p, 80) in 52f..68f); assertTrue("$p", interpoler(p, 98) >= 97f) }
             else { assertTrue("$p", interpoler(p, 45) <= 9f); for (x in listOf(75, 85, 100)) assertTrue("$x $p", interpoler(p, x) >= 97f) } }

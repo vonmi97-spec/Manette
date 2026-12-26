@@ -3,8 +3,8 @@ package com.vonmi.manetteconfig
 // Ce que montre le widget d'accueil. Sans aucune dépendance à Android, pour pouvoir être testé.
 // L'appli calcule l'état et l'enregistre ; le widget le relit, même quand l'appli est fermée.
 
-/** Nombre de boutons de jeux dans res/layout/widget_manette.xml (w_jeu0 à w_jeu7). */
-internal const val WIDGET_BOUTONS = 10
+/** Nombre de boutons de jeux dans res/layout/widget_manette.xml (w_jeu0 à w_jeu11). */
+internal const val WIDGET_BOUTONS = 12
 
 internal data class EtatWidget(
     /** La manette est connectée à l'appli et ses réglages sont lisibles. */
