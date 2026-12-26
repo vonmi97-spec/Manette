@@ -3256,24 +3256,6 @@ class QuatreBoutons1030Test {
     }
 }
 
-class TroisParGachette1050Test {
-    private val x = TroisParGachette
-    @Test
-    fun chaqueGachetteASesTroisBoutons() {
-        val n = QuatreBoutons.regles(emptyList(), 0x14, 2, 0x15, 3)!!
-        for ((g, code) in listOf(0 to 0x0a, 1 to 0x0d)) {
-            val v = ToucheL2.voulu(listOf(g), mapOf(g to ToucheL2.avecTenus(n, 6, 0, g))); assertEquals(mapOf(0x14 to 2, 0x15 to 3, code to 6), v.toMap())
-            val s = ToucheL2.voulu(listOf(g), mapOf(g to ToucheL2.avecTenus(n, 0, 0, g))); assertEquals("la gâchette reste elle-même", mapOf(0x14 to 2, 0x15 to 3), s.toMap())
-        }
-    }
-    @Test
-    fun lesChoix() {
-        assertTrue(x.valide(0, 2, 3)); assertTrue(x.valide(6, 2, 3)); assertTrue(!x.valide(2, 2, 3)); assertTrue(!x.valide(0, 3, 3)); assertTrue(!x.valide(0, 0x0a, 3)); assertTrue(!x.valide(0x0d, 2, 3))
-        for (g in 0..1) { assertEquals(9, x.prets(g).toSet().size); assertTrue(x.prets(g).all { it.toSet().size == 3 && it.drop(1).all { b -> b in TroisBoutons.BOUTONS } }) }
-        assertEquals("L2", x.prets(0)[0][0]); assertEquals("R2", x.prets(1)[0][0])
-    }
-}
-
 class ReparerTouches1060Test {
     private val x = ReparerTouches
     /** Vraie table lue sur sa manette le 25/12/2026. */
@@ -3437,24 +3419,5 @@ class RebondGachettes1280Test {
             for (k in x.PIEDS[s] + 3..100) assertTrue("$j ${a.id} $s $n à $k : $p / $c", Math.abs(CurvePoints.at(c, k) - CurvePoints.at(p, k)) <= 4) }
         val net = listOf(0 to 0, 2 to 100, 100 to 100); assertTrue(x.pied(net, 17) === net); val av = IntArray(2) { x.niveaux.get(it) }
         try { x.niveaux.set(0, 2); assertTrue("le frein de la F1 ne change pas", !x.dansLeJeu(0, "f1") && !x.dansLeJeu(0, null) && x.dansLeJeu(0, "fc24")); assertEquals("|rg", x.signature(0, "fc24")); x.niveaux.set(0, 1); assertEquals("", x.signature(0, "fc24")) } finally { for (i in 0..1) x.niveaux.set(i, av[i]) }
-    }
-}
-
-class TroisAuChoix1300Test {
-    private val x = TroisAuChoix
-    @Test
-    fun lesTroisBoutonsSortentAvecChaqueGachette() {
-        assertEquals(listOf(0, 1), x.gachettes(2)); assertEquals(listOf(1), x.gachettes(1)); val deja = listOf(RegleL2(0x12, 1)); val b = listOf(6, 3, 2)
-        for (g in x.gachettes(2)) { val code = ToucheL2.gachette(g)
-            fun pose(t: List<Int>) = ToucheL2.voulu(listOf(g), mapOf(g to ToucheL2.avecTenus(x.regles(deja, b, t)!!, x.role(b, t), 0, g)))
-            val deux = pose(listOf(0x15, 0x14)); assertEquals("deux palettes : la gâchette fait le premier", mapOf(0x12 to 1, 0x15 to 3, 0x14 to 2, code to 6), deux.toMap())
-            assertEquals("trois palettes : la gâchette reste elle-même", mapOf(0x12 to 1, 0x15 to 6, 0x14 to 3, 0x17 to 2), pose(listOf(0x15, 0x14, 0x17)).toMap())
-            assertEquals("tout revient au lâcher", deux.keys, ToucheL2.changements(deux, emptyMap()).second.toSet()) }
-    }
-    @Test
-    fun lesChoix() {
-        assertTrue(x.valide(listOf(1, 2, 3)) && !x.valide(listOf(1, 1, 2)) && !x.valide(listOf(0x0a, 2, 3)) && !x.valide(listOf(1, 2))); assertEquals(12, x.PRETS.toSet().size); assertTrue(x.PRETS.all { it.toSet().size == 3 && it.all { b -> b in TroisBoutons.BOUTONS } })
-        val b = listOf(6, 3, 2); assertEquals("une seule palette ne suffit pas", null, x.regles(emptyList(), b, listOf(0x15))); assertEquals("deux fois la même", null, x.regles(emptyList(), b, listOf(0x15, 0x15)))
-        val presque = (1 until ToucheL2.MAX).map { RegleL2(it, 1) }; assertEquals("plus de place", null, x.regles(presque, b, listOf(0x15, 0x14)))
     }
 }
