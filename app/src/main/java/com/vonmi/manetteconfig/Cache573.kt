@@ -17,7 +17,7 @@ internal fun cacheParDefaut(possibles: Set<String>): String? = CACHE_DEPART.firs
 
 /** Jeux à pack unique : même pack sur les 3 profils, joué sur le profil 1, les deux autres en cache. */
 internal val JEUX_PACK_UNIQUE = mapOf("nba2k26" to "postes574", "fc24" to "postes582") +
-    listOf("dav", "w3", "swo", "horizon", "cp2077", "kcd2", "got").associateWith { "complet584" + it } + ("f1" to "complet585f1")   // 3.584, 3.585 : tous les jeux
+    listOf("dav", "w3", "swo", "horizon", "cp2077", "kcd2", "got", "wolong", "banishers").associateWith { "complet584" + it } + ("f1" to "complet585f1")   // 3.584, 3.585 : tous les jeux
 
 /** Une fois par jeu : s'il est déjà actif, ses 3 profils sont refaits avec le pack « Tous les postes ». */
 internal fun MainActivity.cacheUneFois(essai: Int = 0) {

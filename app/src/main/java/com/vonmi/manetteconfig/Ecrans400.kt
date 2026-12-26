@@ -71,7 +71,7 @@ internal fun MainActivity.buildJouer() {
         content.addView(ligne("🏆", "Mes trophées", if (jetonsGardes() == null) "Relie ton compte PlayStation, puis choisis ton jeu" else "Le prochain à faire, dans chaque jeu") { Trophees.jeu = null; showTab(ONGLET_TROPHEES) })
         content.addView(ligne("🎮", "Mon compte PlayStation", "Tous mes jeux, mon temps de jeu, mes trophées") { ouvrirJeuxPsn() })   // 5.11
         content.addView(ligne("📜", "Quêtes secondaires", "Toutes, à cocher, dans tes 7 jeux d'aventure") { showTab(ONGLET_QUETES) })   // 5.16
-        content.addView(ligne("📕", "Livre des techniques", "Les gestes de tes 10 jeux") { showTab(ONGLET_LIVRE) })
+        content.addView(ligne("📕", "Livre des techniques", "Les gestes de tes ${JEUX_REGLAGE.size} jeux") { showTab(ONGLET_LIVRE) })
         content.addView(grilleJeux())
         return
     }

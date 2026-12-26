@@ -14,7 +14,7 @@ internal val PLUIE_FREIN = CourbeParPoints(0f to 0f, 0.15f to 0.04f, 0.4f to 0.2
 internal val PLUIE_ACCEL = CourbeParPoints(0f to 0f, 0.2f to 0.05f, 0.5f to 0.21f, 0.75f to 0.46f, 0.92f to 0.79f, 1f to 1f)
 
 /** Techniques de marche discrète des packs : la courbe est posée telle quelle. */
-internal val TECHNIQUES_DISCRETES = setOf("cp2077:tq_furtif", "swo:tq_furtif", "got:tq_furtif", "kcd2:tq_furtif", "horizon:tq_herbes")
+internal val TECHNIQUES_DISCRETES = setOf("cp2077:tq_furtif", "swo:tq_furtif", "got:tq_furtif", "kcd2:tq_furtif", "horizon:tq_herbes", "wolong:tq_furtif", "banishers:tq_furtif")
 
 /** Gâchettes R2 à tenir (postures, signe alternatif) : réponse rapide au lieu de la visée. */
 internal val TECHNIQUES_R2_TENUE = setOf("got:tq_posture", "w3:tq_signealt")

@@ -14,9 +14,9 @@ import android.view.View
  */
 internal object TripleCamera {
     /** Kingdom Come 2 n'y est pas : son stick droit choisit la direction d'attaque. */
-    val EXPLORATION = listOf("cp2077", "swo", "horizon", "got", "w3", "dav")
+    val EXPLORATION = listOf("cp2077", "swo", "horizon", "got", "w3", "dav", "wolong", "banishers")
     /** Gâchette de la visée (0 L2, 1 R2) ; The Witcher 3 garde la sienne, Veilguard vise avec R2 (L2 ouvre la roue). */
-    val VISEE = mapOf("cp2077" to 0, "swo" to 0, "horizon" to 0, "got" to 0, "kcd2" to 0, "dav" to 1)
+    val VISEE = mapOf("cp2077" to 0, "swo" to 0, "horizon" to 0, "got" to 0, "kcd2" to 0, "dav" to 1, "wolong" to 0, "banishers" to 0)
     val JEUX = ArretNet.AVENTURE
     @Volatile private var actifs: Set<String> = JEUX.toSet()
     fun lire(pref: (String) -> Boolean) { actifs = JEUX.filter { pref("cameraLarge_$it") }.toSet() }

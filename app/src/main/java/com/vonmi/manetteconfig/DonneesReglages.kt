@@ -95,7 +95,8 @@ internal val ROLES_STICK = mapOf(
     "horizon|0" to "Déplacement", "horizon|1" to "Caméra",
     "cp2077|0" to "Déplacement / conduite", "cp2077|1" to "Visée / caméra",
     "kcd2|0" to "Déplacement / cheval", "kcd2|1" to "Caméra / direction d'attaque",
-    "got|0" to "Déplacement / cheval", "got|1" to "Caméra / posture / arc"
+    "got|0" to "Déplacement / cheval", "got|1" to "Caméra / posture / arc",
+    "wolong|0" to "Déplacement", "wolong|1" to "Caméra / cible / visée", "banishers|0" to "Déplacement", "banishers|1" to "Caméra / fusil"
 )
 
 /** Courbes des quatre couches tant que rien n'est enregistré : les remplaçantes des anciennes Agressive, Douce, Linéaire, Linéaire (les deux dernières couches sont coupées par défaut). */
@@ -147,6 +148,8 @@ internal val RESUMES_PACKS = mapOf(
     "cp2077|complet" to "pack unique pour Cyberpunk 2077 : fusillade, piratage et conduite réunis. Vif par défaut ; L2 = visée précise ; R2 seule = conduite ; L2 + R2 = tir en visant. L'appli règle seulement les courbes : c'est le jeu qui choisit l'action.",
     "kcd2|complet" to "pack unique pour Kingdom Come: Deliverance 2 : épée, arc et infiltration réunis. Déplacement posé, caméra vive pour choisir la direction d'attaque ; L2 = parade, arc ou infiltration, précis. L'appli règle seulement les courbes : c'est le jeu qui choisit l'action.",
     "got|complet" to "pack unique pour Ghost of Tsushima : toutes les postures réunies. Déplacement vif, caméra équilibrée ; L2 = arc, précis ; chaque posture a sa place dans les changements automatiques. L'appli règle seulement les courbes : c'est le jeu qui choisit l'action.",
+    "wolong|complet" to "pack unique pour Wo Long: Fallen Dynasty : armes, sorts et tir réunis. Déplacement posé, caméra vive en combat ; L2 = visée, précis ; R2 = sorts et tir, réponse rapide. L'appli règle seulement les courbes : c'est le jeu qui choisit l'action.",
+    "banishers|complet" to "pack unique pour Banishers: Ghosts of New Eden : Red, Antea et le fusil réunis. Déplacement posé, caméra vive en combat ; L2 = fusil, précis ; R2 = attaque lourde ou tir, réponse rapide. L'appli règle seulement les courbes : c'est le jeu qui choisit l'action.",
     "fc24|fc24postes" to "pack unique pour EA FC 24, avec tous les postes : le stick droit prend les techniques du poste selon tes gâchettes. Sans gâchette : Attaquant (tous les gestes tenus). R2 tenue : Milieu (courses dirigées, une-deux). L2 tenue : Défenseur (changement de joueur, verrouillage). L2 + R2 : les gestes avec L2 (roulettes, râteau arrière, stop and go). Les coups rapides et les rotations restent des gestes, sauf le coup rapide avec L2 (changement de joueur). Stick gauche précis pour viser, vif au sprint. L'appli règle seulement les courbes : c'est le jeu qui choisit l'action.",
     "f1|complet" to "pack unique pour F1 25 : attaque, course, pluie et sans aides réunis. Direction progressive, précise au freinage ; frein sur toute la course ; accélérateur dosable. Allume « Piste mouillée » quand il pleut et « Sans ABS ni antipatinage » si ces aides sont coupées dans le jeu.",
     "nba2k26|nbapostes" to "pack unique pour NBA 2K26, avec les 5 postes du basket : le stick droit prend les techniques du poste selon tes gâchettes. Sans gâchette : Arrière (suspension, hop shot, step-back, fadeaway, tir de loin). R2 tenue : Ailier (dunk, layup, euro step, reverse, dunk avec contact). L2 tenue : Pivot (crochet, fadeaway au poste, bras roulé, dunk au poste). L2 + R2 : Ailier fort (dunk à deux mains, hop shot au poste, double-pas, par-dessous, claquette). Rotations et double coup rapide : Meneur (dribbles). L'appli règle seulement les courbes du stick : c'est le jeu qui choisit l'animation.",

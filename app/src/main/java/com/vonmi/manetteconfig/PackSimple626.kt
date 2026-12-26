@@ -12,7 +12,7 @@ import android.view.View
  * Horizon et Veilguard n'y gagnaient rien : ils gardent leur pack.
  */
 internal object PackSimple {
-    val JEUX = listOf("cp2077", "swo", "got", "w3", "kcd2")
+    val JEUX = listOf("cp2077", "swo", "got", "w3", "kcd2", "wolong", "banishers")
     @Volatile private var actifs: Set<String> = JEUX.toSet()
     fun lire(pref: (String) -> Boolean) { actifs = JEUX.filter { pref("packSimple_$it") }.toSet() }
     fun actif(jeu: String): Boolean = jeu in actifs

@@ -17,7 +17,7 @@ class CorrespondanceJeuTest {
             "NBA 2K26" to "nba2k26", "NBA 2K26 Standard Edition" to "nba2k26",
             "Star Wars Outlaws™" to "swo", "STAR WARS Outlaws" to "swo",
             "Horizon Forbidden West™" to "horizon", "Horizon Forbidden West™ Complete Edition" to "horizon",
-            "Cyberpunk 2077" to "cp2077", "Cyberpunk 2077 Ultimate Edition" to "cp2077"
+            "Cyberpunk 2077" to "cp2077", "Cyberpunk 2077 Ultimate Edition" to "cp2077", "Wo Long: Fallen Dynasty" to "wolong", "Banishers: Ghosts of New Eden" to "banishers"
         )
         for ((titre, id) in attendus) assertEquals(titre, id, CorrespondanceJeu.jeuPour(titre))
     }

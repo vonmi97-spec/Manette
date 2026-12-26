@@ -20,7 +20,7 @@ import android.view.View
  * L'objectif (donc la sensibilité et la forme) est celui de la technique de base du jeu, et 100 % reste 100 % : rien ne change tant que le stick est à fond.
  */
 internal object ArretNet {
-    val AVENTURE = listOf("cp2077", "swo", "horizon", "got", "w3", "dav", "kcd2")
+    val AVENTURE = listOf("cp2077", "swo", "horizon", "got", "w3", "dav", "kcd2", "wolong", "banishers")
     val GAUCHE = listOf("fc24", "nba2k26") + AVENTURE
     val CAMERA = AVENTURE
     val DROITE = CAMERA + "fc24"

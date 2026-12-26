@@ -1095,9 +1095,9 @@ class Version621Test {
 
     @Test
     fun laTripleCourbeDesJeuxDAventure() {
-        assertEquals(8, TripleCourbe.JEUX.size); assertFalse("nba2k26" in TripleCourbe.JEUX); assertFalse("f1" in TripleCourbe.JEUX)
+        assertEquals(10, TripleCourbe.JEUX.size); assertFalse("nba2k26" in TripleCourbe.JEUX); assertFalse("f1" in TripleCourbe.JEUX)
         val regles = reglagesTripleCourbe().map { "${it.jeu}:${it.id}" }.toSet(); val techniques = reglagesSticksTechniquesPacks().filter { it.side == 0 }.map { "${it.jeu}:${it.id}" }.toSet()
-        assertEquals(14, regles.size)
+        assertEquals(18, regles.size)
         for (j in ArretNet.AVENTURE) {
             val base = TripleCourbe.base(j); assertTrue(base, base in techniques)
             assertEquals("base réelle du pack", base, cleTechnique(j, techniqueDefaut(j, 0, "complet")!!, "complet"))
@@ -2717,10 +2717,10 @@ class TechniquesNba620Test {
 /** 6.3 : Dragon Age, The Witcher 3 et Horizon. */
 class TechniquesAventure630Test {
     @Test
-    fun lesJeuxSontLa() { assertEquals(listOf("fc24", "nba2k26", "dav", "w3", "horizon"), CATALOGUES.map { it.jeu }); for (x in CATALOGUES) assertTrue(JEUX_REGLAGE.any { it.id == x.jeu }) }
+    fun lesJeuxSontLa() { assertEquals(listOf("fc24", "nba2k26", "dav", "w3", "horizon", "wolong", "banishers"), CATALOGUES.map { it.jeu }); for (x in CATALOGUES) assertTrue(JEUX_REGLAGE.any { it.id == x.jeu }) }
     @Test
     fun memesPlacesQueLesTouchesPretes() {
-        for (x in listOf(TechniquesDav, TechniquesW3, TechniquesHorizon)) for (g in 0..1) for (p in TouchesPretes.de(x.jeu, g)) { assertEquals("${x.jeu} ${p.action}", p.touche, x.PLACES[p.action]); assertNotNull("${x.jeu} ${p.action}", x.sens(setOf(if (g == 0) "L2" else "R2"), p.action)) }
+        for (x in listOf(TechniquesDav, TechniquesW3, TechniquesHorizon, TechniquesWoLong, TechniquesBanishers)) for (g in 0..1) for (p in TouchesPretes.de(x.jeu, g)) { assertEquals("${x.jeu} ${p.action}", p.touche, x.PLACES[p.action]); assertNotNull("${x.jeu} ${p.action}", x.sens(setOf(if (g == 0) "L2" else "R2"), p.action)) }
     }
     @Test
     fun lesNomsEnJeu() {
@@ -3027,7 +3027,7 @@ class DegresFoot890Test {
         assertEquals("fc24", DegresFoot.jeuDe("fc24:geste_pivot")); assertEquals("nba2k26", DegresFoot.jeuDe("nba2k26:tir_dunk__fin")); assertEquals("got", DegresFoot.jeuDe("got:tq_sprint")); assertEquals(null, DegresFoot.jeuDe("dome:tq_sprint")); assertEquals(null, DegresFoot.jeuDe(null))
         assertEquals("5,5° · 11,5° · 18,5° · 20°", DegresFoot.degres(DegresFoot.tous("fc24", 0)[0])); assertEquals("4° · 9° · 14° · 18°", DegresFoot.degres(DegresFoot.tous("fc24", 1)[0]))
         assertTrue(DegresFoot.trouver("gestes", "fc24", 0) == null); assertTrue(DegresFoot.trouver("lointain", "fc24", 1) == null)
-        assertEquals("une clé par jeu et par stick", 20, DegresFoot.JEUX.flatMap { g -> (0..1).map { DegresFoot.cle(g, it) } }.toSet().size)
+        assertEquals("une clé par jeu et par stick", 24, DegresFoot.JEUX.flatMap { g -> (0..1).map { DegresFoot.cle(g, it) } }.toSet().size)
     }
     @Test
     fun automatiqueDans2K26() {
@@ -3485,5 +3485,18 @@ class EnLigne1350Test {
             assertTrue("$v $s $f $l $d $c", d.zipWithNext().all { (a, b) -> b > a } && c.size == 11 && c.first() == (0 to 0) && c.last() == (100 to 100) && c.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second })
             val o = x.octets(c); assertEquals(23, o.size); assertEquals(11, o[0].toInt()); assertTrue(x.enPlace(o, byteArrayOf(0x63, 0, 0) + o)); assertFalse(x.enPlace(o, byteArrayOf(0x63, 0, 0) + o.copyOf(10))); assertFalse(x.enPlace(o, null)) }
         for (s in 0..1) assertTrue("vif : maximum plus tôt", x.degres(1, s).getValue(98) < x.degres(0, s).getValue(98))
+    }
+}
+
+/** 13.6 : Wo Long et Banishers. */
+class WoLongBanishers1360Test {
+    private val codes = linkedMapOf("P1" to 21, "P2" to 22, "P3" to 23, "P4" to 24, "SAXG" to 25, "SAXD" to 26, "G1" to 27, "G5" to 28); private val actions = BOUTONS_STANDARD.withIndex().associate { it.value to it.index + 1 }
+    @Test
+    fun lesDeuxJeuxOntToutesLesNouveautes() {
+        for (j in listOf("wolong", "banishers")) { assertTrue(j, JEUX_REGLAGE.any { it.id == j } && j in PalettesJeu.JEUX && j in TouchesPretes.JEUX && j in TouchesG.JEUX && catalogueDe(j) != null)
+            for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (f in 0..4) for (n in Latitude.NOMS.indices) { val a = Latitude.adapter(Fermete.adapter(q.demis, f), n, j); assertTrue("$j $s ${q.id} $f $n", listOf(25, 50, 75, 98).map { a.getValue(it) }.zipWithNext().all { (x, y) -> y > x }) }
+            for (e in 0..3) assertTrue("$j $e", TECHNIQUES_JEUX.count { it.jeu == j && it.element == e } >= 2)
+            assertTrue("$j : départ, conduite, arrêt", TripleCourbe.actif(j) && ArretNet.regle(j, 0) != null && TripleCamera.regle(j, "sTient_0") == "$j:tq_camvisee") }
+        assertEquals("sort du Rond", TouchesPretes.sens("wolong", 1, "Rond")); assertEquals("sort du Rond", TechniquesWoLong.sens(setOf("R2"), "Rond"))
     }
 }

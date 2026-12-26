@@ -46,7 +46,9 @@ internal object DegresFoot {
         "got" to (marche("Infiltration et grappin", "Exploration et cheval") to regard("Arc et duel", "Combat au sabre", true)),
         "w3" to (marche("Saut et escalade", "Exploration et Ablette") to regard("Arbalète et indices", "Combat", false)),
         "dav" to (marche("Saut et passages étroits") to regard("Visée à distance", "Combat", true)),
-        "kcd2" to (marche("Discrétion et crochetage", "Exploration et cheval") to regard("Arc et arbalète", "Direction d'attaque", true)))
+        "kcd2" to (marche("Discrétion et crochetage", "Exploration et cheval") to regard("Arc et arbalète", "Direction d'attaque", true)),
+        "wolong" to (marche("Approche discrète et visée") to regard("Visée à distance", "Combat et cible", true)),
+        "banishers" to (marche("Escalade et visée") to regard("Fusil et indices", "Combat", false)))
     val JEUX = listOf("fc24", "nba2k26") + AUTRES.keys
     /**
      * 10.0 : « Mon pouce », stick gauche, calculé sur ses enregistrements (22 au 25/12/2026), jeu par jeu : FC 24 190 min, Dragon Age 223, NBA 2K26 environ 75.

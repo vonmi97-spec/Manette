@@ -108,7 +108,21 @@ internal val PACKS_CREES: List<PackCree> = listOf(
         sg = StickCree(st(VIF, Curve.HYPERBOLE), l2 = st(PRECIS, Curve.CATENAIRE), r2 = st(EQUI, Curve.CODA)),
         sd = StickCree(st(EQUI, Curve.HYB_CAMERA), l2 = st(PRECIS, Curve.QUARTIQUE), r2 = st(VIF, Curve.HYB_CAMERA_VIVE)),
         l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
-        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO)))
+        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+
+    // ----- 13.6, Wo Long : déplacement posé, caméra vive en combat, visée fine L2, sorts R2 -----
+    PackCree("wolong", "complet", "Tout en un",
+        sg = StickCree(st(EQUI, Curve.HYB_DEPLACEMENT), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(VIF, Curve.HYPERBOLE)),
+        sd = StickCree(st(VIF, Curve.HYB_CAMERA_VIVE), l2 = st(PRECIS, Curve.HYB_ARC)),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PRO))),
+
+    // ----- 13.6, Banishers : déplacement posé, caméra vive en combat, visée au fusil L2, attaque lourde ou tir R2 -----
+    PackCree("banishers", "complet", "Tout en un",
+        sg = StickCree(st(EQUI, Curve.HYB_DEPLACEMENT), l2 = st(PRECIS, Curve.CATENAIRE), autre = st(VIF, Curve.HYPERBOLE)),
+        sd = StickCree(st(VIF, Curve.HYB_CAMERA_VIVE), l2 = st(PRECIS, Curve.HYB_VISEE_RETOURNEMENT)),
+        l2 = GachetteCree(ga("tir", 5, Curve.XBOX_INSTANT)),
+        r2 = GachetteCree(ga("tir", 5, Curve.HYPERBOLE), autre = ga("visee", 100, Curve.ENHANCED_PLUS)))
 )
 
 /**
@@ -125,6 +139,7 @@ internal val FORMES_CREES: Map<String, IntArray> = mapOf(
     "cp2077|0|complet" to intArrayOf(1, 2, 2), "cp2077|1|complet" to intArrayOf(0, 1, 1),
     "kcd2|0|complet" to intArrayOf(1, 2, 2), "kcd2|1|complet" to intArrayOf(0, 1, 2),
     "got|0|complet" to intArrayOf(1, 2, 2), "got|1|complet" to intArrayOf(0, 1, 2),
+    "wolong|0|complet" to intArrayOf(1, 2, 2), "wolong|1|complet" to intArrayOf(0, 1, 2), "banishers|0|complet" to intArrayOf(1, 2, 2), "banishers|1|complet" to intArrayOf(0, 1, 2),
     "fc24|0|fc24postes" to intArrayOf(0, 1, 2), "fc24|1|fc24postes" to intArrayOf(1, 2, 2),
     "f1|0|complet" to intArrayOf(0, 1, 1), "f1|1|complet" to intArrayOf(0, 1, 2),
     "nba2k26|0|nbapostes" to intArrayOf(0, 1, 2),
@@ -243,5 +258,6 @@ internal val PACKS_PAR_PROFIL: Map<String, List<String>> = mapOf(
     "horizon" to listOf("complet", "complet", "complet"),
     "cp2077" to listOf("complet", "complet", "complet"),
     "kcd2" to listOf("complet", "complet", "complet"),
-    "got" to listOf("complet", "complet", "complet")
+    "got" to listOf("complet", "complet", "complet"),
+    "wolong" to listOf("complet", "complet", "complet"), "banishers" to listOf("complet", "complet", "complet")
 )

@@ -37,7 +37,7 @@ internal object Soiree {
         val ok = Trophees.plan(jeu, l, false).filter { t -> Trophees.raison(jeu, t) !in "PLHR" && p?.tard.orEmpty().none { it.id == t.id } }; val avances = ok.filter { it.but > 1 && it.fait * 2 >= it.but }.sortedByDescending { it.fait.toFloat() / it.but }
         return (presse + avances + listOfNotNull(v) + ok).distinctBy { it.id } }
     private val EN_LIGNE = setOf("nba2k26", "fc24", "f1")
-    private val HEURES = mapOf("got" to 50, "w3" to 125, "cp2077" to 80, "kcd2" to 200, "dav" to 65, "swo" to 35, "horizon" to 45)
+    private val HEURES = mapOf("got" to 50, "w3" to 125, "cp2077" to 80, "kcd2" to 200, "dav" to 65, "swo" to 35, "horizon" to 45, "wolong" to 40)
     /** Du platine le plus proche au plus loin ; ceux qui demandent du jeu en ligne à la fin (fonction pure, testée). */
     fun route(l: Map<String, List<Trophee>>): List<EtapeRoute> = l.mapNotNull { (j, x) -> val b = x.filter { it.base }; if (b.isEmpty()) null else { val a = b.count { it.acquis }; EtapeRoute(j, a, b.size, HEURES[j]?.let { h -> if (a == b.size) 0 else maxOf(1, h * (b.size - a) / b.size) } ?: -1, j in EN_LIGNE) } }
         .sortedWith(compareBy({ if (it.acquis == it.total) 2 else if (it.enLigne) 1 else 0 }, { if (it.heures >= 0) it.heures else 1000 - 1000 * it.acquis / it.total }))

@@ -10,7 +10,7 @@ import android.graphics.Paint
  * la couleur va dans la pastille et les accents. La bannière de l'appli, elle, prend toute la couleur.
  */
 internal val COULEURS_JEUX: Map<String, Int> = mapOf(
-    "dav" to 0xFF6A3FBF, "got" to 0xFFA8371F, "w3" to 0xFF465A66, "cp2077" to 0xFFF4DF2C, "horizon" to 0xFF0B7480, "swo" to 0xFFE08A1E, "kcd2" to 0xFF7D5A14,
+    "dav" to 0xFF6A3FBF, "got" to 0xFFA8371F, "w3" to 0xFF465A66, "cp2077" to 0xFFF4DF2C, "horizon" to 0xFF0B7480, "swo" to 0xFFE08A1E, "kcd2" to 0xFF7D5A14, "wolong" to 0xFF8A1F4D, "banishers" to 0xFF2F5D8C,
     "nba2k26" to 0xFFC2461A, "fc24" to 0xFF0B7F45, "f1" to 0xFFC91C1C).mapValues { it.value.toInt() }
 internal fun couleurDuJeu(jeu: String): Int = COULEURS_JEUX[jeu] ?: ACCENT
 /** Luminance relative, de 0 à 1 (fonction pure, testée). */

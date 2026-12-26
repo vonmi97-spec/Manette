@@ -97,7 +97,7 @@ internal object TechniquesFc24 : CatalogueTechniques("fc24", "⚽ Techniques de 
 
 }
 private fun MainActivity.tfP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal val CATALOGUES: List<CatalogueTechniques> = listOf(TechniquesFc24, TechniquesNba, TechniquesDav, TechniquesW3, TechniquesHorizon)
+internal val CATALOGUES: List<CatalogueTechniques> = listOf(TechniquesFc24, TechniquesNba, TechniquesDav, TechniquesW3, TechniquesHorizon, TechniquesWoLong, TechniquesBanishers)
 internal fun catalogueDe(jeu: String?) = CATALOGUES.firstOrNull { it.jeu == jeu }
 /** Ce que fait la touche d'une carte L2 / R2 ; [rien] : les gâchettes gardent leur rôle. */
 internal fun MainActivity.sensTouche(jeu: String, g: Int, action: String, rien: Boolean): String? { val x = catalogueDe(jeu) ?: return TouchesPretes.sens(jeu, g, action)

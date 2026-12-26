@@ -24,7 +24,8 @@ internal object Rattraper {
         "w3" to s("Recharge une sauvegarde d'avant cette quête, gagne le trophée, puis reviens à ta partie.$W3_NG"),
         "cp2077" to a(CP_FIN), "kcd2" to s("Recharge une sauvegarde d'avant cette quête principale. Elle ne revient pas après la fin : sans sauvegarde, il faut une nouvelle partie."),
         "dav" to s("Recharge une sauvegarde d'avant « L'éclipse ». Même après la fin, le menu principal permet de charger une sauvegarde d'avant ce moment. Il n'y a pas de nouvelle partie +."),
-        "horizon" to a("Les machines ordinaires reviennent toujours : scanne-les quand tu veux."))
+        "horizon" to a("Les machines ordinaires reviennent toujours : scanne-les quand tu veux."),
+        "banishers" to s("Recharge une sauvegarde d'avant ce choix, si tu en as une. Sinon, il faut une nouvelle partie : les choix ne se refont pas."))
     val PAR_TROPHEE: Map<String, Map<String, Rattrapage>> = mapOf(
         "w3" to mapOf("Walked the Path" to n("Il faut refaire toute l'histoire en Marche de la mort, sans jamais baisser. D'après un guide, la nouvelle partie + convient aussi : tu gardes ton niveau."),
             "Even Odds" to a("Encore faisable tant qu'il te reste deux contrats. Sinon, recharge une sauvegarde d'avant un contrat facile."), "Fist of the South Star" to a("Encore faisable tant qu'il te reste un combat à mains nues. Sauvegarde juste avant et recommence."),

@@ -33,14 +33,19 @@ internal val JEUX_REGLAGE = listOf(
     // Kingdom Come: Deliverance 2 sur PS5 : déplacement et cheval au stick gauche, caméra et direction d'attaque au stick droit, L2 parer (ou bander l'arc), R2 attaquer (ou décocher)
     JeuReglage("kcd2", "Kingdom Come: Deliverance 2", "⚔️", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4)),
     // Ghost of Tsushima sur PS5 : déplacement et cheval au stick gauche, caméra et arc au stick droit, L2 viser, R2 tirer (maintenir R2 + touche = changer de posture)
-    JeuReglage("got", "Ghost of Tsushima", "🏯", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4))
+    JeuReglage("got", "Ghost of Tsushima", "🏯", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4)),
+    // 13.6, Wo Long: Fallen Dynasty sur PS5 : Rond parade, L1 garde, L2 viser à distance, R2 tenue + bouton = les quatre sorts, R1 + bouton = arts martiaux ; stick droit = caméra et cible verrouillée
+    JeuReglage("wolong", "Wo Long: Fallen Dynasty", "🐅", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4)),
+    // 13.6, Banishers: Ghosts of New Eden sur PS5 : R1 attaque légère, R2 attaque lourde ou tir au fusil, L2 viser, L1 parer, Triangle passe de Red à Antea
+    JeuReglage("banishers", "Banishers: Ghosts of New Eden", "👻", intArrayOf(0, 0, 0, 0), intArrayOf(5, 4, 1, 2), intArrayOf(1, 1), intArrayOf(7, 4))
 )
 
 /** Objectif de la courbe pour (stick gauche, stick droit) selon le jeu : précis, équilibré ou réactif. */
 internal val OBJECTIFS_JEU = mapOf(
     "fc24" to ("reactif" to "equilibre"), "f1" to ("precis" to "reactif"),
     "dav" to ("equilibre" to "precis"), "w3" to ("equilibre" to "precis"),
-    "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"), "cp2077" to ("equilibre" to "precis"), "kcd2" to ("equilibre" to "precis"), "got" to ("equilibre" to "precis"))
+    "nba2k26" to ("reactif" to "precis"), "swo" to ("equilibre" to "precis"), "horizon" to ("equilibre" to "precis"), "cp2077" to ("equilibre" to "precis"), "kcd2" to ("equilibre" to "precis"), "got" to ("equilibre" to "precis"),
+    "wolong" to ("equilibre" to "precis"), "banishers" to ("equilibre" to "precis"))
 
 /** Action prédéfinie d'une gâchette : un objectif de courbe (précis, équilibré, réactif) dont découlent les couches de courbe et la course. */
 internal class ActionGachette(val id: String, val emoji: String, val nom: String, val objectif: String)
@@ -251,7 +256,9 @@ internal val REGLES_DEFAUT: Map<String, List<String>> = mapOf(
     "horizon|0" to listOf("precis", "equilibre", "reactif"), "horizon|1" to listOf("precis", "precis", "equilibre"),
     "cp2077|0" to listOf("precis", "equilibre", "reactif"), "cp2077|1" to listOf("precis", "precis", "equilibre"),
     "kcd2|0" to listOf("precis", "equilibre", "reactif"), "kcd2|1" to listOf("precis", "precis", "equilibre"),
-    "got|0" to listOf("precis", "equilibre", "reactif"), "got|1" to listOf("precis", "precis", "equilibre")
+    "got|0" to listOf("precis", "equilibre", "reactif"), "got|1" to listOf("precis", "precis", "equilibre"),
+    "wolong|0" to listOf("precis", "equilibre", "reactif"), "wolong|1" to listOf("precis", "precis", "equilibre"),
+    "banishers|0" to listOf("precis", "equilibre", "reactif"), "banishers|1" to listOf("precis", "precis", "equilibre")
 )
 
 internal fun reglesDefaut(jeu: String, side: Int): List<String> = REGLES_DEFAUT["$jeu|$side"] ?: listOf("equilibre", "equilibre", "equilibre")
@@ -277,7 +284,7 @@ internal fun cleGachettePourAction(jeu: JeuReglage, cible: Int, action: String?)
  * Vitesse conseillée par jeu (0 prudent, 1 normal, 2 rapide, 3 maximum), d'après le rythme de ses actions : course et sport enchaînent très vite
  * les changements (freinage et accélération, sprint et jockey, dribble et défense) ; les jeux d'action et d'aventure un peu moins. Hypothèses à vérifier en jeu.
  */
-internal val VITESSE_JEU = mapOf("f1" to 3, "fc24" to 3, "nba2k26" to 3, "dav" to 2, "w3" to 2, "swo" to 2, "horizon" to 2, "cp2077" to 2, "kcd2" to 2, "got" to 2)
+internal val VITESSE_JEU = mapOf("f1" to 3, "fc24" to 3, "nba2k26" to 3, "dav" to 2, "w3" to 2, "swo" to 2, "horizon" to 2, "cp2077" to 2, "kcd2" to 2, "got" to 2, "wolong" to 2, "banishers" to 2)
 
 internal val NOMS_VITESSE = listOf("Prudent", "Normal", "Rapide", "Maximum")
 
@@ -318,7 +325,13 @@ internal val NOMS_ACTIONS_JEU = mapOf(
     // Ghost of Tsushima : L2 viser à l'arc, R2 tirer (maintenu : choisir la posture ou l'arme rapide)
     "got|0|visee" to "Visée à l'arc", "got|0|tir" to "Visée vive", "got|0|accel" to "Visée progressive",
     "got|1|tir" to "Tir / interaction rapide", "got|1|sprint" to "Tir ajusté", "got|1|visee" to "Tir à l'arc tendu",
-    "got|1|accelfin" to "Tir dosé", "got|1|accelmax" to "Tir instantané"
+    "got|1|accelfin" to "Tir dosé", "got|1|accelmax" to "Tir instantané",
+    // Wo Long : L2 viser, R2 sorts (tenue + bouton), tir pendant la visée, interagir
+    "wolong|0|visee" to "Visée à distance", "wolong|0|tir" to "Visée vive", "wolong|0|accel" to "Visée progressive",
+    "wolong|1|tir" to "Sorts et tir rapides", "wolong|1|sprint" to "Tir ajusté", "wolong|1|visee" to "Tir en visée", "wolong|1|accelfin" to "Tir dosé", "wolong|1|accelmax" to "Sorts au moindre appui",
+    // Banishers : L2 viser au fusil (piège avec Antea), R2 attaque lourde, tir en visée (explosion avec Antea)
+    "banishers|0|visee" to "Visée au fusil", "banishers|0|tir" to "Visée vive", "banishers|0|accel" to "Visée progressive",
+    "banishers|1|tir" to "Attaque lourde vive", "banishers|1|sprint" to "Attaque lourde contrôlée", "banishers|1|visee" to "Tir au fusil ajusté", "banishers|1|accelfin" to "Attaque lourde dosée", "banishers|1|accelmax" to "Attaque lourde au moindre appui"
 )
 
 /** Autre réglage de gâchette propre à un jeu : action de base, et variante prise quand l'autre gâchette est tenue (L2 tenue pour R2, R2 tenue pour L2). */
@@ -386,7 +399,17 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
     ReglageGachette("got", 0, "progressive", "Visée progressive (arc long)", "accel"),
     ReglageGachette("got", 1, "rapide", "Tir rapide", "tir", "sprint"),
     ReglageGachette("got", 1, "precision", "Tir dosé", "accelfin"),
-    ReglageGachette("got", 1, "fond", "Tir instantané + arc tendu", "accelmax", "visee")
+    ReglageGachette("got", 1, "fond", "Tir instantané + arc tendu", "accelmax", "visee"),
+    ReglageGachette("wolong", 0, "vive", "Visée vive (tir rapide)", "tir"),
+    ReglageGachette("wolong", 0, "progressive", "Visée progressive (tir lointain)", "accel"),
+    ReglageGachette("wolong", 1, "rapide", "Sorts et tir rapides", "tir", "sprint"),
+    ReglageGachette("wolong", 1, "precision", "Tir dosé", "accelfin"),
+    ReglageGachette("wolong", 1, "fond", "Sorts au moindre appui + tir ajusté en visée", "accelmax", "visee"),
+    ReglageGachette("banishers", 0, "vive", "Visée vive (tir rapide)", "tir"),
+    ReglageGachette("banishers", 0, "progressive", "Visée progressive (points faibles)", "accel"),
+    ReglageGachette("banishers", 1, "rapide", "Attaque lourde rapide", "tir", "sprint"),
+    ReglageGachette("banishers", 1, "precision", "Attaque lourde dosée", "accelfin"),
+    ReglageGachette("banishers", 1, "fond", "Attaque lourde au moindre appui + tir ajusté au fusil", "accelmax", "visee")
 )
 
 /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
@@ -434,7 +457,7 @@ internal fun nomActionJeu(jeuId: String?, side: Int, a: ActionGachette): String 
  */
 internal val GACHETTE_STICK_JEU = mapOf(
     "fc24|1" to 1, "nba2k26|1" to 2, "f1|1" to -2,
-    "dav|1" to 1, "w3|1" to 1, "swo|1" to 1, "horizon|1" to 1, "cp2077|1" to 1, "kcd2|1" to 1, "got|1" to 1
+    "dav|1" to 1, "w3|1" to 1, "swo|1" to 1, "horizon|1" to 1, "cp2077|1" to 1, "kcd2|1" to 1, "got|1" to 1, "wolong|1" to 1, "banishers|1" to 1
 )
 
 /**
@@ -525,7 +548,8 @@ internal val OBJECTIFS_GACHETTES = mapOf(
     // Parade L2 fine (et arc), attaque R2 équilibrée
     "kcd2" to ("precis" to "equilibre"),
     // Visée L2 fine, tir R2 équilibré
-    "got" to ("precis" to "equilibre"))
+    "got" to ("precis" to "equilibre"),
+    "wolong" to ("precis" to "equilibre"), "banishers" to ("precis" to "equilibre"))
 
 /** Pack d'un jeu : le réglage de chaque stick (sg, sd) et de chaque gâchette (l2, r2), par identifiant ; vide = celui du préréglage du jeu. */
 /**
@@ -611,7 +635,13 @@ internal val PROFILS_JEU = mapOf(
     // Ghost of Tsushima : visée à l'arc progressive, tir en caténaire tendu
     "got|0|visee" to profil(100, Curve.HYB_G_VISEE), "got|0|tir" to profil(5, Curve.HYB_G_TIR), "got|0|accel" to profil(50, Curve.HYB_G_PROGRESSIF),
     "got|1|tir" to profil(5, Curve.HYB_G_TIR), "got|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "got|1|visee" to profil(100, Curve.HYB_G_VISEE),
-    "got|1|accelfin" to profil(75, Curve.HYB_G_PRECISION), "got|1|accelmax" to profil(2, Curve.HYB_G_FOND)
+    "got|1|accelfin" to profil(75, Curve.HYB_G_PRECISION), "got|1|accelmax" to profil(2, Curve.HYB_G_FOND),
+    "wolong|0|visee" to profil(100, Curve.HYB_G_VISEE), "wolong|0|tir" to profil(5, Curve.HYB_G_TIR), "wolong|0|accel" to profil(50, Curve.HYB_G_PROGRESSIF),
+    "wolong|1|tir" to profil(5, Curve.HYB_G_TIR), "wolong|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "wolong|1|visee" to profil(100, Curve.HYB_G_VISEE),
+    "wolong|1|accelfin" to profil(75, Curve.HYB_G_PRECISION), "wolong|1|accelmax" to profil(2, Curve.HYB_G_FOND),
+    "banishers|0|visee" to profil(100, Curve.HYB_G_VISEE), "banishers|0|tir" to profil(5, Curve.HYB_G_TIR), "banishers|0|accel" to profil(50, Curve.HYB_G_PROGRESSIF),
+    "banishers|1|tir" to profil(5, Curve.HYB_G_TIR), "banishers|1|sprint" to profil(25, Curve.HYB_G_SPRINT), "banishers|1|visee" to profil(100, Curve.HYB_G_VISEE),
+    "banishers|1|accelfin" to profil(75, Curve.HYB_G_PRECISION), "banishers|1|accelmax" to profil(2, Curve.HYB_G_FOND)
 )
 
 /** Profil d'une action de gâchette dans un jeu : celui du jeu, sinon celui de l'action (liste hors jeu). */
@@ -782,7 +812,11 @@ internal val PROFILS_STICK_JEU = mapOf(
     "kcd2|1|precis" to listOf(Curve.HYB_ARC), "kcd2|1|equilibre" to listOf(Curve.HYB_GARDE), "kcd2|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
     // Ghost of Tsushima : déplacement en smootherstep, caméra et arc en caténaire (précis) ou hyperbole (vif)
     "got|0|precis" to listOf(Curve.HYB_PAS_FEUTRE), "got|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "got|0|reactif" to listOf(Curve.HYB_RUEE),
-    "got|1|precis" to listOf(Curve.HYB_ARC), "got|1|equilibre" to listOf(Curve.HYB_CAMERA), "got|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE)
+    "got|1|precis" to listOf(Curve.HYB_ARC), "got|1|equilibre" to listOf(Curve.HYB_CAMERA), "got|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
+    "wolong|0|precis" to listOf(Curve.HYB_PAS_FEUTRE), "wolong|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "wolong|0|reactif" to listOf(Curve.HYB_RUEE),
+    "wolong|1|precis" to listOf(Curve.HYB_ARC), "wolong|1|equilibre" to listOf(Curve.HYB_CAMERA), "wolong|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE),
+    "banishers|0|precis" to listOf(Curve.HYB_PAS_FEUTRE), "banishers|0|equilibre" to listOf(Curve.HYB_DEPLACEMENT), "banishers|0|reactif" to listOf(Curve.HYB_RUEE),
+    "banishers|1|precis" to listOf(Curve.HYB_VISEE_RETOURNEMENT), "banishers|1|equilibre" to listOf(Curve.HYB_CAMERA), "banishers|1|reactif" to listOf(Curve.HYB_CAMERA_VIVE)
 )
 
 /** Courbe de chaque cran d'un stick hors jeu (liste « Action de chaque stick » sans jeu, types de capuchon). */
@@ -1259,7 +1293,38 @@ internal val TECHNIQUES_JEUX = listOf(
     TechniqueJeu("horizon", 1, "tq_melee", "Caméra en combat de mêlée", "reactif"),
     TechniqueJeu("horizon", 1, "tq_outils", "Visée lance-pièges, lance-corde et outils", "precis"),
     // 3.484 : Veilguard, L2 = roue de capacités ; tant qu'elle est tenue, le stick droit choisit la capacité, net et rapide
-    TechniqueJeu("dav", 1, "tq_roue", "Roue de capacités : choix net au stick droit (L2 tenue)", "reactif")
+    TechniqueJeu("dav", 1, "tq_roue", "Roue de capacités : choix net au stick droit (L2 tenue)", "reactif"),
+    TechniqueJeu("wolong", 0, "tq_deplacement", "Déplacement en combat, autour de l'ennemi", "equilibre"),
+    TechniqueJeu("wolong", 0, "tq_sprint", "Course (L3)", "reactif"),
+    TechniqueJeu("wolong", 0, "tq_furtif", "Approche discrète et marche en visant (L2)", "precis"),
+    TechniqueJeu("wolong", 0, "tq_saut", "Saut et passages étroits (Croix)", "precis"),
+    TechniqueJeu("wolong", 1, "tq_combat", "Caméra en combat (parade au Rond, attaques)", "reactif"),
+    TechniqueJeu("wolong", 1, "tq_camera", "Caméra d'exploration", "equilibre"),
+    TechniqueJeu("wolong", 1, "tq_ciblesd", "Passer à la cible suivante (R3, puis coup rapide au stick droit)", "reactif"),
+    TechniqueJeu("wolong", 1, "tq_arc", "Visée à distance (maintenir L2)", "precis"),
+    TechniqueJeu("wolong", 1, "tq_zoom", "Visée de loin (R3 pendant L2)", "precis"),
+    TechniqueJeu("wolong", 1, "tq_stabilisee", "Visée stabilisée (ajustement final, ultra-fin)", "precis"),
+    TechniqueJeu("wolong", 2, "tq_viser", "Viser avec l'arme à distance (maintenir L2)", "visee"),
+    TechniqueJeu("wolong", 2, "tq_visevive", "Viser vite, tir rapide (L2)", "tir"),
+    TechniqueJeu("wolong", 3, "tq_sorts", "Lancer un sort (maintenir R2, puis un des quatre boutons)", "tir"),
+    TechniqueJeu("wolong", 3, "tq_tirer", "Tirer (R2 pendant la visée)", "tir"),
+    TechniqueJeu("wolong", 3, "tq_sortsvite", "Sorts au moindre appui (R2)", "accelmax"),
+    TechniqueJeu("banishers", 0, "tq_deplacement", "Déplacement en combat, autour des spectres", "equilibre"),
+    TechniqueJeu("banishers", 0, "tq_sprint", "Course (L3)", "reactif"),
+    TechniqueJeu("banishers", 0, "tq_furtif", "Marcher en visant au fusil (L2)", "precis"),
+    TechniqueJeu("banishers", 0, "tq_escalade", "Escalade et passages étroits (Croix)", "precis"),
+    TechniqueJeu("banishers", 1, "tq_combat", "Caméra en combat (Red et Antea)", "reactif"),
+    TechniqueJeu("banishers", 1, "tq_camera", "Caméra d'exploration", "equilibre"),
+    TechniqueJeu("banishers", 1, "tq_ciblesd", "Passer à la cible suivante (R3, puis coup rapide au stick droit)", "reactif"),
+    TechniqueJeu("banishers", 1, "tq_fusil", "Visée au fusil (maintenir L2)", "precis"),
+    TechniqueJeu("banishers", 1, "tq_enquete", "Chercher les indices d'une affaire", "precis"),
+    TechniqueJeu("banishers", 1, "tq_stabilisee", "Visée des points faibles (ajustement final, ultra-fin)", "precis"),
+    TechniqueJeu("banishers", 2, "tq_viser", "Viser au fusil (maintenir L2)", "visee"),
+    TechniqueJeu("banishers", 2, "tq_piege", "Piège d'Antea (L2 avec Antea)", "tir"),
+    TechniqueJeu("banishers", 3, "tq_lourde", "Attaque lourde (R2)", "tir"),
+    TechniqueJeu("banishers", 3, "tq_lourdechargee", "Attaque lourde chargée (maintenir R2)", "visee"),
+    TechniqueJeu("banishers", 3, "tq_tirer", "Tirer au fusil (R2 pendant la visée)", "tir"),
+    TechniqueJeu("banishers", 3, "tq_explosion", "Explosion d'Antea (R2 avec Antea)", "accelmax")
 )
 
 /** Techniques de visée très fine : la courbe la plus douce de l'appli (quartique). */
@@ -1346,7 +1411,11 @@ internal val TECHNIQUES_AUTO_STICK: Map<Pair<String, Int>, List<String>> = mapOf
     ("swo" to 0) to "furtif sprint furtif sprint roulade sprint sprint sprint roulade".split(" "),
     ("swo" to 1) to "blaster hanche hanche hanche adrenaline hanche blaster hanche hanche".split(" "),
     ("horizon" to 0) to "herbes sprint esquive sprint esquive sprint sprint sprint esquive".split(" "),
-    ("horizon" to 1) to "arc melee melee melee concentration melee focus melee arc".split(" ")
+    ("horizon" to 1) to "arc melee melee melee concentration melee focus melee arc".split(" "),
+    ("wolong" to 0) to "furtif deplacement deplacement deplacement furtif deplacement deplacement sprint deplacement".split(" "),
+    ("wolong" to 1) to "arc combat combat combat arc combat combat ciblesd combat".split(" "),
+    ("banishers" to 0) to "furtif deplacement deplacement deplacement furtif deplacement deplacement sprint deplacement".split(" "),
+    ("banishers" to 1) to "fusil combat combat combat fusil combat combat ciblesd combat".split(" ")
 )
 
 /** Idem pour une gâchette : autre gâchette tenue, autre lâchée, stick gauche poussé, relâché, stick droit poussé, relâché, stick gauche à fond, stick droit à fond, deux sticks. */
@@ -1369,7 +1438,9 @@ internal val TECHNIQUES_AUTO_GACHETTE: Map<Pair<String, Int>, List<String>> = ma
     ("got" to 1) to "tirer posture posture posture posture posture interagir posture posture".split(" "),
     ("cp2077" to 1) to "tirer tirer forte tirer tirer tirer accel tirer forte".split(" "),
     ("dav" to 0) to "competences competences competences competences competences competences competences competences competences".split(" "),
-    ("dav" to 1) to "visertirer hanche hanche visertirer visertirer visertirer hanche visertirer hanche".split(" ")
+    ("dav" to 1) to "visertirer hanche hanche visertirer visertirer visertirer hanche visertirer hanche".split(" "),
+    ("wolong" to 0) to "viser viser viser viser viser viser viser viser viser".split(" "), ("wolong" to 1) to "tirer sorts sorts sorts sorts sorts sorts sorts sorts".split(" "),
+    ("banishers" to 0) to "viser viser viser viser viser viser viser viser viser".split(" "), ("banishers" to 1) to "tirer lourde lourde lourde lourde lourde lourde lourde lourde".split(" ")
 )
 
 /** Écrit les techniques du jeu dans tous les menus de changement automatique d'un stick (rien si le jeu n'en a pas pour ce stick). */
@@ -1420,7 +1491,9 @@ internal val TECHNIQUE_DEFAUT: Map<Pair<String, Int>, String> = mapOf(
     ("horizon" to 0) to "tq_sprint", ("horizon" to 1) to "tq_melee", ("horizon" to 2) to "tq_arc", ("horizon" to 3) to "tq_tir",
     ("fc24" to 1) to "geste_feintecorps",
     ("kcd2" to 0) to "tq_deplacement", ("kcd2" to 1) to "tq_direction", ("kcd2" to 2) to "tq_parade", ("kcd2" to 3) to "tq_attaque",
-    ("got" to 0) to "tq_deplacement", ("got" to 1) to "tq_pierre", ("got" to 2) to "tq_viser", ("got" to 3) to "tq_posture"
+    ("got" to 0) to "tq_deplacement", ("got" to 1) to "tq_pierre", ("got" to 2) to "tq_viser", ("got" to 3) to "tq_posture",
+    ("wolong" to 0) to "tq_deplacement", ("wolong" to 1) to "tq_combat", ("wolong" to 2) to "tq_viser", ("wolong" to 3) to "tq_sorts",
+    ("banishers" to 0) to "tq_deplacement", ("banishers" to 1) to "tq_combat", ("banishers" to 2) to "tq_viser", ("banishers" to 3) to "tq_lourde"
 )
 
 
@@ -1542,7 +1615,7 @@ internal val TECHNIQUES_DIRECTION: Map<Pair<String, Int>, List<String>> = mapOf(
 /** Coup rapide (aller-retour) sur le stick droit seulement : le stick gauche sert à déplacer le personnage, il n'a jamais de coup rapide (3.437). */
 internal val TECHNIQUES_COUP: Map<Pair<String, Int>, String> = mapOf(
     ("kcd2" to 1) to "feinte", ("w3" to 1) to "cible", ("dav" to 1) to "esquivesd", ("cp2077" to 1) to "melee", ("got" to 1) to "duel",
-    ("horizon" to 1) to "focus", ("swo" to 1) to "adrenaline"   // 3.435 : stick droit d'Horizon et d'Outlaws
+    ("horizon" to 1) to "focus", ("swo" to 1) to "adrenaline", ("wolong" to 1) to "ciblesd", ("banishers" to 1) to "ciblesd"   // 3.435 : stick droit d'Horizon et d'Outlaws
 )
 
 /** L2 tenue longtemps, R2 tenue longtemps : ce stick passe à (visée longue, tir chargé). */
@@ -1595,6 +1668,7 @@ internal val TECHNIQUES_DOUBLE_COUP: Map<Pair<String, Int>, String> = mapOf(
 internal val TECHNIQUES_COUP_L2: Map<Pair<String, Int>, String> = mapOf(
     ("cp2077" to 1) to "pistolet", ("swo" to 1) to "blaster", ("horizon" to 1) to "arc",
     ("kcd2" to 1) to "arc", ("got" to 1) to "arc", ("w3" to 1) to "cible",
+    ("wolong" to 1) to "arc", ("banishers" to 1) to "fusil",
     ("dav" to 1) to "camera"   // Veilguard (3.451) : L2 = roue des compétences, la caméra reste posée pendant le choix
 )
 
@@ -1609,12 +1683,12 @@ internal val TECHNIQUES_COUP_DIRECTION_PACK: Map<Triple<String, Int, String>, Li
 
 /** Visée stabilisée, stick droit (3.456). */
 internal val TECHNIQUES_STABLE: Map<Pair<String, Int>, String> = mapOf(
-    ("cp2077" to 1) to "stabilisee", ("swo" to 1) to "stabilisee", ("horizon" to 1) to "stabilisee", ("kcd2" to 1) to "stabilisee", ("got" to 1) to "stabilisee"
+    ("cp2077" to 1) to "stabilisee", ("swo" to 1) to "stabilisee", ("horizon" to 1) to "stabilisee", ("kcd2" to 1) to "stabilisee", ("got" to 1) to "stabilisee", ("wolong" to 1) to "stabilisee", ("banishers" to 1) to "stabilisee"
 )
 
 /** Après un tir (R2), stick droit précis 0,5 s pour le recul (3.456). */
 internal val TECHNIQUES_APRES_TIR: Map<Pair<String, Int>, String> = mapOf(
-    ("cp2077" to 1) to "pistolet", ("swo" to 1) to "blaster", ("horizon" to 1) to "arc", ("kcd2" to 1) to "arc", ("got" to 1) to "arc"
+    ("cp2077" to 1) to "pistolet", ("swo" to 1) to "blaster", ("horizon" to 1) to "arc", ("kcd2" to 1) to "arc", ("got" to 1) to "arc", ("wolong" to 1) to "arc", ("banishers" to 1) to "fusil"
 )
 
 /** Gâchette écrasée d'un coup (3.456) : freinage d'urgence et accélération pleine dans F1, parade parfaite et contre au bon moment, tir sec. */
@@ -1666,6 +1740,9 @@ internal val HYBRIDES_TECHNIQUES: Map<Triple<String, Int, String>, Curve> = mapO
     // Déplacement : marche contrôlée puis course franche
     Triple("w3", 0, "tq_tourner") to Curve.HYB_DEPLACEMENT, Triple("dav", 0, "tq_combat") to Curve.HYB_DEPLACEMENT, Triple("got", 0, "tq_deplacement") to Curve.HYB_DEPLACEMENT,
     Triple("kcd2", 0, "tq_deplacement") to Curve.HYB_DEPLACEMENT, Triple("swo", 0, "tq_sprint") to Curve.HYB_DEPLACEMENT,
+    // 13.6 : Wo Long et Banishers
+    Triple("wolong", 0, "tq_deplacement") to Curve.HYB_DEPLACEMENT, Triple("wolong", 1, "tq_combat") to Curve.HYB_CAMERA_VIVE, Triple("wolong", 1, "tq_camera") to Curve.HYB_CAMERA, Triple("wolong", 1, "tq_arc") to Curve.HYB_ARC,
+    Triple("banishers", 0, "tq_deplacement") to Curve.HYB_DEPLACEMENT, Triple("banishers", 1, "tq_combat") to Curve.HYB_CAMERA_VIVE, Triple("banishers", 1, "tq_camera") to Curve.HYB_CAMERA, Triple("banishers", 1, "tq_fusil") to Curve.HYB_VISEE_RETOURNEMENT,
     // F1 : direction douce puis directe, frein dosé puis fort, accélération douce puis franche
     Triple("f1", 0, "tq_rapide") to Curve.HYB_DIRECTION, Triple("f1", 2, "tq_frein_degressif") to Curve.HYB_FREIN, Triple("f1", 3, "tq_accel_sortie") to Curve.HYB_ACCEL
 )

@@ -18,6 +18,8 @@ internal object PalettesJeu {
         "horizon" to esquive(TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Haut", "se soigner"), TouchePrete("P4", "Bas", "outil")),
         "cp2077" to esquive(TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Haut", "se soigner"), TouchePrete("P4", "Triangle", "changer d'arme")),
         "swo" to esquive(TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Bas", "se soigner"), TouchePrete("P4", "Triangle", "tir du blaster")),
+        "wolong" to listOf(TouchePrete("P1", "Rond", "parade"), TouchePrete("P2", "Croix", "sauter"), TouchePrete("P3", "Haut", "utiliser l'objet"), TouchePrete("P4", "Triangle", "attaque d'esprit et coup fatal")),
+        "banishers" to esquive(TouchePrete("P2", "Croix", "bannir"), TouchePrete("P3", "Carré", "se soigner"), TouchePrete("P4", "Triangle", "passer de Red à Antea")),
         "kcd2" to listOf(TouchePrete("P3", "Gauche", "armes rapides"), TouchePrete("P4", "Droite", "consommables rapides")))
     fun ecrire(m: Map<Int, Int>) = m.entries.joinToString(";") { "${it.key}:${it.value}" }
     /** Code → action, 0 : désactivée ; null si illisible. */

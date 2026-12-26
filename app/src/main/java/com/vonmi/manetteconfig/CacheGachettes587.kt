@@ -12,7 +12,7 @@ import android.content.Context
  * autres règles (coup rapide, appui long, L2 + R2…) marchent comme avant. Un petit appui revient au profil joué sans rien écrire.
  */
 /** 3.588 : tous les jeux d'aventure ; 3.589 : F1 aussi, la direction change dès le début du freinage. KCD2 aussi : L2 / R2 y remplacent le cache des attaques (interrupteur coupé : il revient). */
-internal val JEUX_CACHE_GACHETTES = setOf("cp2077", "swo", "horizon", "got", "w3", "dav", "kcd2", "f1")
+internal val JEUX_CACHE_GACHETTES = setOf("cp2077", "swo", "horizon", "got", "w3", "dav", "kcd2", "wolong", "banishers", "f1")
 
 internal val MiroirL2 = EtatMiroir("l2", "miroirSauve4")
 internal val MiroirR2 = EtatMiroir("r2", "miroirSauve5")

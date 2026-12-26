@@ -18,6 +18,8 @@ internal object TouchesG {
         "cp2077" to mapOf(g5("Haut" to "se soigner", "Droite" to "appeler le véhicule"), g1("Droite" to "appeler le véhicule", "Gauche" to "ouvrir la notification")),
         "swo" to mapOf(g5("Bas" to "se soigner", "Haut" to "sens de Nix"), g1("Droite" to "appeler le speeder", "Gauche" to "équipement")),
         "kcd2" to mapOf(g5("Droite" to "consommables rapides", "Haut" to "carte"), g1("Bas" to "inventaire, tenu : torche", "Gauche" to "armes rapides")),
+        "wolong" to mapOf(g5("Haut" to "utiliser l'objet", "Droite" to "objet suivant"), g1("Gauche" to "objet précédent", "Droite" to "objet suivant")),
+        "banishers" to mapOf(g5("Bas" to "demi-tour rapide", "Droite" to "suivre la quête"), g1("Droite" to "suivre la quête", "Gauche" to "carte")),
         "nba2k26" to mapOf(g5("Gauche" to "systèmes favoris"), g1("Droite" to "plan offensif")),
         "fc24" to mapOf(g5("Droite" to "plan de jeu, vers la droite"), g1("Gauche" to "plan de jeu, vers la gauche")),
         "f1" to mapOf(g5("Haut" to "écran d'infos")))
