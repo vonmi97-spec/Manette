@@ -67,14 +67,14 @@ internal fun MainActivity.rebondConnexion() { val x = AntiRebond; val p = frP();
 
 /** Fermeté : le même effet dans le jeu demande un peu plus de pouce, surtout au début, comme un ressort plus dur. Le maximum ne recule presque pas. */
 internal object Fermete {
-    val niveaux = IntArray(2); val NOMS = listOf("normal", "plus ferme", "très ferme")
-    private val PARTS = listOf(null, doubleArrayOf(1.15, 1.10, 1.03), doubleArrayOf(1.30, 1.20, 1.05))
+    val niveaux = IntArray(2); val NOMS = listOf("normal", "plus ferme", "très ferme", "ultra ferme", "maximum")   // 12.2 : deux niveaux de plus
+    private val PARTS = listOf(null, doubleArrayOf(1.15, 1.10, 1.03), doubleArrayOf(1.30, 1.20, 1.05), doubleArrayOf(1.50, 1.28, 1.08), doubleArrayOf(1.75, 1.36, 1.10))
     /** Quart, moitié, trois quarts, maximum en demi-degrés, toujours dans l'ordre (fonction pure, testée). */
     fun adapter(d: Map<Int, Int>, niveau: Int): Map<Int, Int> { val p = PARTS.getOrNull(niveau) ?: return d; if (d.size != 4) return d
         val x = maxOf(d.getValue(98), minOf(43, d.getValue(98) + niveau)); val v = listOf(25, 50, 75).mapIndexed { i, k -> Math.round(d.getValue(k) * p[i]).toInt() }.toMutableList()
         v[2] = maxOf(d.getValue(75), minOf(v[2], x - 3)); v[1] = maxOf(d.getValue(50), minOf(v[1], v[2] - 3)); v[0] = maxOf(d.getValue(25), minOf(v[0], v[1] - 3)); return mapOf(25 to v[0], 50 to v[1], 75 to v[2], 98 to x) }
 }
-internal fun MainActivity.lireFermete() { val p = frP(); for (s in 0..1) Fermete.niveaux[s] = p.getInt("fermete_$s", 0).coerceIn(0, 2); AntiRebond.actif = p.getBoolean("antiRebond", true) }
+internal fun MainActivity.lireFermete() { val p = frP(); for (s in 0..1) Fermete.niveaux[s] = p.getInt("fermete_$s", 0).coerceIn(0, Fermete.NOMS.size - 1); AntiRebond.actif = p.getBoolean("antiRebond", true) }
 internal fun detailFermete(): String = "Gauche ${Fermete.NOMS[Fermete.niveaux[0]]} · droit ${Fermete.NOMS[Fermete.niveaux[1]]} · anti-rebond ${if (AntiRebond.actif) "allumé" else "coupé"}"
 internal fun MainActivity.choisirFermete() { val f = Fermete
     dialogue().setTitle("Fermeté et rebond des sticks").setItems(arrayOf("Stick gauche : ${f.NOMS[f.niveaux[0]]}", "Stick droit : ${f.NOMS[f.niveaux[1]]}", "Anti-rebond : ${if (AntiRebond.actif) "allumé" else "coupé"}. Le stick lâché ne repart plus à l'envers dans le jeu")) { _, i -> if (i < 2) choisirNiveau(i) else {
@@ -82,7 +82,7 @@ internal fun MainActivity.choisirFermete() { val f = Fermete
         noterJournal("Sticks", "anti-rebond", if (on) "allumé" else "coupé", false); toast("Anti-rebond ${if (on) "allumé" else "coupé"}"); rebuildKeepScroll() } }.setNegativeButton("Fermer", null).show() }
 private fun MainActivity.choisirNiveau(s: Int) { val f = Fermete; val jeu = jeuADegres(); val cote = if (s == 0) "gauche" else "droit"
     val ex = jeu?.let { j -> (degresBrut(j, s)?.takeIf { it.demis.isNotEmpty() } ?: DegresFoot.tous(j, s).firstOrNull { it.demis.isNotEmpty() })?.let { HauteurSticks.selonHauteur(it, j, s) } }
-    val aides = listOf("comme maintenant", "un peu plus de pouce pour le même effet", "nettement plus de pouce, surtout au début")
+    val aides = listOf("comme maintenant", "un peu plus de pouce pour le même effet", "nettement plus de pouce, surtout au début", "le début demande moitié plus de pouce, la fin monte plus vite", "le plus dur : presque tout l'effet arrive à la fin de la course")
     dialogue().setTitle("Stick $cote : fermeté" + (ex?.let { "\n${it.nom}" } ?: "")).setSingleChoiceItems(f.NOMS.mapIndexed { i, n -> "${n.replaceFirstChar { it.uppercase() }}\n${aides[i]}" + (ex?.let { p -> "\n" + f.adapter(p.demis, i).values.joinToString(" · ") { CourseSticks.texteDegres(it) } } ?: "") }.toTypedArray(), f.niveaux[s]) { d, i -> d.dismiss()
         if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }
         frP().edit().putInt("fermete_$s", i).apply(); f.niveaux[s] = i; main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L)

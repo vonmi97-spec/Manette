@@ -3391,7 +3391,9 @@ class FermeteRebond1210Test {
     @Test
     fun laFermeteGardeDesDegresValables() {
         val f = Fermete; val p = mapOf(25 to 14, 50 to 27, 75 to 37, 98 to 42); assertEquals(p, f.adapter(p, 0)); assertEquals(mapOf(25 to 16, 50 to 30, 75 to 38, 98 to 43), f.adapter(p, 1)); assertEquals(mapOf(25 to 18, 50 to 32, 75 to 39, 98 to 43), f.adapter(p, 2))
-        val h = HauteurSticks; for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 239, 324)) for (n in 1..2) { val b = h.adapter(q.demis, 160, t, h.GESTE); val v = f.adapter(b, n); val l = v.values.toList(); assertTrue("$j ${q.id} $t $n $l", l.zipWithNext().all { (u, w) -> w > u } && l[3] <= maxOf(43, b.getValue(98)) && b.all { (k, d) -> v.getValue(k) >= d })
+        assertEquals(listOf(21, 35, 40, 43), f.adapter(p, 3).values.toList()); assertEquals(listOf(25, 37, 40, 43), f.adapter(p, 4).values.toList()); assertEquals("niveau inconnu : rien", p, f.adapter(p, 9))
+        for (n in 1..4) { val a = DegresFoot.appliquer(DegresFoot.Prereglage("a", "", "", f.adapter(p, n - 1))); val b = DegresFoot.appliquer(DegresFoot.Prereglage("b", "", "", f.adapter(p, n))); for (k in listOf(20, 40, 60)) assertTrue("plus dur à $k % : $n", CurvePoints.at(b, k) < CurvePoints.at(a, k)) }
+        val h = HauteurSticks; for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 239, 324)) for (n in 1 until f.NOMS.size) { val b = h.adapter(q.demis, 160, t, h.GESTE); val v = f.adapter(b, n); val l = v.values.toList(); assertTrue("$j ${q.id} $t $n $l", l.zipWithNext().all { (u, w) -> w > u } && l[3] <= maxOf(43, b.getValue(98)) && b.all { (k, d) -> v.getValue(k) >= d })
             val c = DegresFoot.appliquer(DegresFoot.Prereglage(q.id, "", "", v)); assertTrue("$c", c.zipWithNext().all { (u, w) -> w.first > u.first && w.second >= u.second }) }
     }
 }
