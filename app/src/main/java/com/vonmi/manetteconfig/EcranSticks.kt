@@ -482,7 +482,7 @@ internal fun MainActivity.lissageCard(): View {
             val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("placementAuto", v)
             for (p in 0..2) for (s in 0..1) ed.putBoolean("lisse_${p}_$s", v).putBoolean("triglisse_${p}_$s", v)
             ed.apply()
-            if (layersReady(false)) applyLayers()
+            if (!scuf.ready || layersReady(false)) applyLayers()
             toast(if (v) "Lissage automatique allumé" else "Lissage automatique coupé")
             rebuildKeepScroll()
         },

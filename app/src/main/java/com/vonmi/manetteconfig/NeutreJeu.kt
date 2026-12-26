@@ -157,7 +157,8 @@ internal fun MainActivity.appliquerNeutreJeu(g: JeuReglage, reconstruire: Boolea
     if (jeuReglageActif(g, scufProfile) && layersReady(false)) {
         applyLayers()
         toast("${g.nom} : courbes des sticks renvoyées à la manette")
-    } else toast("${g.nom} : réglé, appliqué à l'activation du jeu")
+    } else if (!scuf.ready && jeuReglageActif(g, scufProfile)) noterAttente(Attente.COUCHES)   // 13.3
+    else toast("${g.nom} : réglé, appliqué à l'activation du jeu")
     if (reconstruire) rebuildKeepScroll()
 }
 

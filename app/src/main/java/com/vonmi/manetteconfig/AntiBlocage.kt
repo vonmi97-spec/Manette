@@ -102,7 +102,8 @@ internal fun MainActivity.appliquerFreinF1(g: JeuReglage) {
     if (jeuReglageActif(g, scufProfile) && layersReady(false)) {
         applyLayers()
         toast("${g.nom} : courbe du frein renvoyée à la manette")
-    } else toast("${g.nom} : réglé, appliqué à l'activation du jeu")
+    } else if (!scuf.ready && jeuReglageActif(g, scufProfile)) noterAttente(Attente.COUCHES)   // 13.3
+    else toast("${g.nom} : réglé, appliqué à l'activation du jeu")
 }
 
 /** Curseur du plafond du frein, sous le choix du pack F1 « Sans ABS ni antipatinage ». */

@@ -3446,3 +3446,17 @@ class Attente1320Test {
         assertArrayEquals(t, x.deHexa(x.hexa(t))); assertEquals(null, x.deHexa("abc")); assertEquals(null, x.deHexa("zz"))
     }
 }
+
+class Attente1330Test {
+    private val x = Attente
+    @Test
+    fun lesTechniquesAttendentAussi() {
+        assertEquals(Triple("vif", "fc24", "tq_or"), x.technique("vif~fc24~tq_or")); assertEquals(Triple("vif", null, null), x.technique("vif~~")); assertNull(x.technique("~~")); assertNull(x.technique("vif"))
+        val m = x.ajouter(x.ajouter(x.ajouter(emptyMap(), "couches", "1"), "tech:s0", "vif~fc24~tq_or"), "pack", "fc24"); assertEquals(m, x.lire(x.ecrire(m))); var r = m; val o = ArrayList<String>(); while (true) { val k = x.prochaine(r) ?: break; o.add(k); r = r - k }
+        assertEquals("la technique passe après le pack", listOf("pack", "tech:s0", "couches"), o); assertEquals("un autre jeu refait tout", setOf("jeu"), x.ajouter(m, "jeu", "f1:1").keys); assertTrue("1 technique" in x.resume(m) { it })
+    }
+    @Test
+    fun uneLecturePerdueEstRefaite() {
+        assertFalse(x.relire(true, 0, 0, 60_000)); assertFalse(x.relire(false, 1000, 0, 5000)); assertTrue(x.relire(false, 1000, 0, 7000)); assertFalse("pas en boucle", x.relire(false, 1000, 7000, 9000)); assertTrue(x.relire(false, 1000, 7000, 13_000))
+    }
+}

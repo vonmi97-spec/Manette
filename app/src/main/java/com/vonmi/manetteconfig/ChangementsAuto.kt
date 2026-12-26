@@ -1095,7 +1095,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
     if (a == null) { prefs.edit().remove("actionStick_${pr}_$side").remove("valeurStick_${pr}_$side").also { if (raison == null) it.remove("reglageStick_${pr}_$side") }.apply(); return }
     val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
     val reglage = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
-    if (!layersReady(avertir = raison == null)) {
+    if (!(if (raison == null && !scuf.ready) reglable() else layersReady(avertir = raison == null))) {   // 13.3
         // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
         if (scuf.ready && essai < 3) main.postDelayed({ actionStickAppliquer(side, id, essai + 1, raison, jeuId, reglageId, sansEcriture, completer) }, 3000)
         else main.post { rebuildKeepScroll() }
@@ -1143,6 +1143,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
         if (side == 1) stickDroitDirect = null
         if (raison != null && jeu != null) commencerCapture(cleStick(jeu.id, reglage) + (if (side == 1) suffixeBord(cleStick(jeu.id, reglage)) else ""), true, side)
         if (raison == null) oublierTramesPretes()
+        if (raison == null && !scuf.ready) { ecritureMinimale = false; noterAttente("tech:s$side", "$id~${jeuId.orEmpty()}~${reglageId.orEmpty()}") } else   // 13.3
         try { applyLayers() } finally { ecritureMinimale = false; finirCapture() }
     }
     dernierChangementStick = "${if (side == 0) "stick gauche" else "stick droit"} → $nomA à ${heure()}" + (raison?.let { " ($it)" } ?: "") + (capuchonHauteur(pr, side)?.let { " [stick $it]" } ?: "")
@@ -1312,7 +1313,7 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
     if (a == null) { prefs.edit().remove("actionGachette_${pr}_$side").remove("valeurGachette_${pr}_$side").also { if (raison == null) it.remove("reglageGachette_${pr}_$side") }.apply(); return }
     val jeu = JEUX_REGLAGE.firstOrNull { it.id == jeuId }
     val reglage = if (jeu != null && reglageId != null) REGLAGES_GACHETTES.firstOrNull { it.jeu == jeu.id && it.side == side && it.id == reglageId } else null
-    if (!layersReady(avertir = raison == null)) {
+    if (!(if (raison == null && !scuf.ready) reglable() else layersReady(avertir = raison == null))) {   // 13.3
         // layersReady a lancé la lecture de la manette : on réessaie quand elle est finie (3 essais, toutes les 3 s)
         if (scuf.ready && essai < 3) main.postDelayed({ actionGachetteAppliquer(side, id, essai + 1, raison, jeuId, reglageId, sansEcriture, completer) }, 3000)
         else main.post { rebuildKeepScroll() }
@@ -1390,6 +1391,7 @@ internal fun MainActivity.actionGachetteAppliquer(side: Int, id: String?, essai:
         ecritureMinimale = raison != null
         if (raison != null && jeu != null) commencerCapture(valeurG + suffixeGachette(side, valeurG), false, side)
         if (raison == null) oublierTramesPretes()
+        if (raison == null && !scuf.ready) { ecritureMinimale = false; noterAttente("tech:g$side", "$id~${jeuId.orEmpty()}~${reglageId.orEmpty()}") } else   // 13.3
         try { applyLayers() } finally { ecritureMinimale = false; finirCapture() }
     }
     dernierChangementGachette = "$cote → $nomAff à ${heure()}" + (raison?.let { " ($it)" } ?: "")
