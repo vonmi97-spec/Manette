@@ -97,9 +97,8 @@ internal fun MainActivity.buildJouer() {
     content.addView(carteCeSoir(g.id))
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
     if (prets.isNotEmpty() && testAveugle() == null) content.addView(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
-    val test = testAveugle(); val reves = revesDe(g.id)   // 5.3
+    val test = testAveugle()   // 5.3
     if (test != null) content.addView(card(title("🎰 Test à l'aveugle en cours"), body(if (test.fini) "Le résultat est prêt." else "Manche ${test.notes.size + 1} sur ${test.ordre.length}. Joue, puis note-la."), button(if (test.fini) "Voir le résultat" else "Noter la manche") { showTab(ONGLET_COURBES) }))
-    else if (reves.isNotEmpty()) content.addView(card(title("🌙 Ta manette a rêvé"), body(reves.joinToString("\n") { (c, r) -> "${c.nom} : ${r.gain} % de tremblement en moins" }), button("Voir mes rêves") { showTab(ONGLET_COURBES) }))
     val (acquis, total) = avanceLivre(g.id)   // 5.2
     content.addView(ligne("🏆", "Mes trophées", resumeTrophees(g.id)) { Trophees.jeu = null; showTab(ONGLET_TROPHEES) })
     if (g.id in Quetes.JEUX) content.addView(ligne("📜", "Quêtes secondaires", "${avanceQuetes(g.id)} cochées") { ouvrirQuetes(g.id) })
@@ -128,7 +127,7 @@ internal fun MainActivity.buildCourbes() {
     val l = SurMesure.cibles(g.id)
     content.addView(card(title("${g.emoji} ${g.nom}"), body(if (l.isEmpty()) "Dans ce jeu, avec tes options actuelles, aucune courbe ne se règle sur mesure."
         else "L'appli regarde où ton pouce se pose quand tu doses, puis te propose une courbe plus calme à cet endroit. Rien ne change sans ton accord, et jamais pendant une partie. Les tirs, les gestes et l'arrêt net ne sont pas concernés.")))
-    if (l.isNotEmpty()) content.addView(carteReve(g)); carteProposerAveugle(g)?.let { content.addView(it) }   // 5.3
+    carteProposerAveugle(g)?.let { content.addView(it) }   // 5.3
     carteOrVivant(g)?.let { content.addView(it) }   // 4.9
     carteBoutonsRapides(g)?.let { content.addView(it) }   // 4.1
     for (c in l) content.addView(carteSurMesure(c))

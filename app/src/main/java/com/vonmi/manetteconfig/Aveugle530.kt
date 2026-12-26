@@ -36,7 +36,7 @@ private fun MainActivity.pret(jeu: String): Boolean {
 }
 /** Pose une courbe sans rien dire de laquelle il s'agit. */
 private fun MainActivity.poserEnSilence(t: TestAveugle, pts: String) {
-    val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit(); if (pts.isEmpty()) ed.remove(SurMesure.cleCourbe(t.cle)) else ed.putString(SurMesure.cleCourbe(t.cle), ptsToStr(Reve.lirePts(pts) ?: return)); ed.apply()
+    val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit(); if (pts.isEmpty()) ed.remove(SurMesure.cleCourbe(t.cle)) else ed.putString(SurMesure.cleCourbe(t.cle), ptsToStr(PointsTexte.lire(pts) ?: return)); ed.apply()
     oublierTramesPretes(); val g = JEUX_REGLAGE.first { it.id == t.jeu }; if (jeuReglageActif(g, 0)) jeuReglageAvecPack(g, packChoisi(g))
 }
 private fun MainActivity.poserManche(t: TestAveugle) { poserEnSilence(t, if (t.ordre[t.notes.size] == 'A') t.a else t.b); noterJournal("Test à l'aveugle", t.nom, "manche ${t.notes.size + 1} sur ${t.ordre.length}", false); toast("Manche ${t.notes.size + 1} prête : joue !") }
@@ -45,7 +45,7 @@ private fun MainActivity.poserManche(t: TestAveugle) { poserEnSilence(t, if (t.o
 internal fun MainActivity.commencerAveugle(c: CibleMesure, b: String, nomB: String) {
     if (!pret(c.jeu)) return
     dialogue().setTitle("Combien de manches ?").setItems(arrayOf("6 manches", "8 manches", "10 manches (le plus sûr)")) { _, i ->
-        val a = pointsAcceptes(c.jeu, c.cle.substringAfter(":")); val t = TestAveugle(c.jeu, c.cle, c.nom, if (a == null) "la courbe de l'appli" else "ta courbe actuelle", nomB, a?.let { Reve.pts(it) } ?: "", b, TestAveugle.ordre(3 + i, java.util.Random()), emptyList())
+        val a = pointsAcceptes(c.jeu, c.cle.substringAfter(":")); val t = TestAveugle(c.jeu, c.cle, c.nom, if (a == null) "la courbe de l'appli" else "ta courbe actuelle", nomB, a?.let { PointsTexte.pts(it) } ?: "", b, TestAveugle.ordre(3 + i, java.util.Random()), emptyList())
         garder(t); poserManche(t); showTab(ONGLET_COURBES) }.setNegativeButton("Annuler", null).show()
 }
 private fun MainActivity.noterManche(t: TestAveugle, n: Int) {
@@ -56,8 +56,7 @@ internal fun resultatAveugle(t: TestAveugle): String { val (x, y, z) = t.paires(
     return "A = ${t.nomA} : %.1f sur 5 ; B = ${t.nomB} : %.1f sur 5. Paires : A $x, B $y, égalité $z. Ordre ${t.ordre}, notes ${t.notes.joinToString(" ")}".format(java.util.Locale.FRANCE, t.moyenne('A'), t.moyenne('B')) }
 private fun MainActivity.finirAveugle(t: TestAveugle, garderB: Boolean) {
     if (!pret(t.jeu)) return
-    val p = getSharedPreferences("etat", Context.MODE_PRIVATE); garder(null)
-    if (garderB) { if (t.b.isEmpty()) p.edit().remove("reveAvant_${t.cle}").apply() else if (!courbeRevee(t.cle)) p.edit().putString("reveAvant_${t.cle}", t.a).apply(); oublierReves(t.cle) }
+    garder(null)
     poserEnSilence(t, if (garderB) t.b else t.a); toast(if (garderB) "Tu gardes ${t.nomB}" else "Tu gardes ${t.nomA}"); rebuildKeepScroll()
 }
 
@@ -76,12 +75,12 @@ internal fun MainActivity.carteAveugle(t: TestAveugle): View {
         v.add(texte(when (g) { 'A' -> "Gagnante : ${t.nomA}"; 'B' -> "Gagnante : ${t.nomB}"; else -> "Pas de gagnante claire" }, 20f, CouleursSections.JEUX, true))
         v.add(body(("${t.nomA.replaceFirstChar { it.uppercase() }} : %.1f sur 5\n${t.nomB.replaceFirstChar { it.uppercase() }} : %.1f sur 5").format(java.util.Locale.FRANCE, t.moyenne('A'), t.moyenne('B'))))
         v.add(body("Par paires : $x pour la première, $y pour la seconde, $z à égalité. " + if (g == ' ') "Ta main ne fait pas de vraie différence entre les deux : garde celle que tu veux." else "Avec deux courbes pareilles, un tel résultat arriverait environ 1 fois sur $h par hasard."))
-        for ((n, s) in listOf(t.nomA to t.a, t.nomB to t.b)) { v.add(label(n.replaceFirstChar { it.uppercase() })); v.add(CourbeApercu(this).apply { pts = Reve.lirePts(s) ?: SurMesure.cibles(t.jeu).firstOrNull { it.cle == t.cle }?.let { pointsPlaces(listOf(it.courbe), 0) }.orEmpty(); couleur = ACCENT; lisse = false }) }
+        for ((n, s) in listOf(t.nomA to t.a, t.nomB to t.b)) { v.add(label(n.replaceFirstChar { it.uppercase() })); v.add(CourbeApercu(this).apply { pts = PointsTexte.lire(s) ?: SurMesure.cibles(t.jeu).firstOrNull { it.cle == t.cle }?.let { pointsPlaces(listOf(it.courbe), 0) }.orEmpty(); couleur = ACCENT; lisse = false }) }
         v.add(twoButtons("Garder la première", { finirAveugle(t, false) }, "Garder la seconde", { finirAveugle(t, true) }))
     }
     return card(*v.toTypedArray())
 }
-/** Ce qu'on peut comparer dans ce jeu, hors rêves (leur bouton est sur le rêve). */
+/** Ce qu'on peut comparer dans ce jeu. */
 internal fun MainActivity.carteProposerAveugle(g: JeuReglage): View? {
     val l = SurMesure.cibles(g.id).filter { pointsAcceptes(it.jeu, it.cle.substringAfter(":")) != null }; if (l.isEmpty()) return null
     val v = arrayListOf<View>(title("🎰 Test à l'aveugle"), body("Je mets ta courbe ou celle de l'appli sans te dire laquelle. Tu joues, tu notes, et je révèle tout à la fin."))

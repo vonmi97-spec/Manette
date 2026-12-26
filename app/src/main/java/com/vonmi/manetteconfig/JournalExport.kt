@@ -80,7 +80,6 @@ internal fun MainActivity.texteExportJournal(): String {
         .append('\n')
     sb.append(texteCorrection()).append('\n').append(texteTirPrioritaire()).append('\n').append(texteGachettes572()).append('\n')
     if (Livre.actif) sb.append("\n--- Livre des techniques ---\n").append(Livre.ecrire(comptesLivre())).append("\nGestes étouffés par la courbe : ${Livre.etouffes}, sortie lue : ${Livre.sortieLue}\n").append(texteAnnonces()).append("\n")   // 5.0
-    sb.append("\n--- La manette rêve ---\n").append(texteReve()).append("\n").append(getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).getString("reves", "")).append("\n")   // 5.3
     testAveugle()?.let { sb.append("Test à l'aveugle : ").append(if (it.fini) resultatAveugle(it) else "manche ${it.notes.size + 1} sur ${it.ordre.length}").append("\n") }
     if (DepartOr.lances > 0) sb.append("\nCourbe d'or : ${DepartOr.lances} départs rapides lancés\n")   // 4.8
     sb.append("\n--- Coach de tir ---\n").append(texteCoach()).append('\n')

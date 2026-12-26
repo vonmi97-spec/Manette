@@ -160,8 +160,7 @@ internal fun MainActivity.choisirSurMesure(c: CibleMesure, points: List<Pair<Int
     val actif = jeuReglageActif(g, 0)
     val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
     if (points == null) ed.remove(SurMesure.cleCourbe(c.cle)) else ed.putString(SurMesure.cleCourbe(c.cle), ptsToStr(points))
-    if (points == null) ed.remove("reveAvant_${c.cle}")   // 5.3
-    ed.apply(); oublierReves(c.cle)
+    ed.apply()
     oublierTramesPretes()
     noterJournal("Courbes", "sur mesure", "${g.nom}, ${c.nom} : ${if (points == null) "courbe de l'appli remise" else "courbe sur mesure acceptée ${points.joinToString(" ") { "${it.first}→${it.second}" }}"}", false)
     if (actif) jeuReglageAvecPack(g, packChoisi(g))

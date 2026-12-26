@@ -80,6 +80,7 @@ internal fun MainActivity.cachePorteDeja(side: Int, id: String): Boolean {
 internal fun MainActivity.basculerGachette(s: Int): Boolean {
     if (!cacheGachettesJeu()) return false
     val m = cachesG[s]
+    if (reglesCache(scufProfile, s).isEmpty()) return false   // 15.0 : cette gâchette ne change aucun réglage : rien à préparer, et ce n'est pas un refus
     val refus = when {
         !m.pret || m.source != scufProfile || scufActive != m.source -> "cache pas prêt"
         miroirActif() -> "déjà sur un autre profil"
@@ -119,7 +120,7 @@ internal fun MainActivity.texteCacheGachettes(): String {
     if (!cacheGachettesActive()) return "Cache L2 / R2 : coupé"
     if (!cacheGachettesJeu()) return "Cache L2 / R2 : pas utilisé dans ce jeu"
     val st = StatsCacheG
-    return "Cache L2 / R2 · L2 : ${MiroirL2.etat}, ${MiroirL2.bascules} bascules · R2 : ${MiroirR2.etat}, ${MiroirR2.bascules} bascules · ${st.courts} petits appuis, ${st.coupes} coupés par un geste, ${st.gardes} gestes déjà couverts par le cache" +
+    return "Cache L2 / R2 · L2 : ${MiroirL2.etat}, ${MiroirL2.bascules} bascules · R2 : ${if (MiroirR2.slot == null && reglesCache(scufProfile, 1).isEmpty()) "rien à préparer dans ce pack" else MiroirR2.etat}, ${MiroirR2.bascules} bascules · ${st.courts} petits appuis, ${st.coupes} coupés par un geste, ${st.gardes} gestes déjà couverts par le cache" +
         (if (st.retours > 0) " · retour après écriture : ${st.ecritMs / st.retours} ms en moyenne (${st.retours} fois)" else "") +
         (if (st.refus.isEmpty()) "" else " · pas utilisé : " + st.refus.entries.joinToString(", ") { "${it.key} ${it.value} fois" })
 }
