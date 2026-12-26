@@ -3542,12 +3542,13 @@ class TestDongle1430Test {
     fun laFicheDuDongleEstBienLue() {
         val x = TestDongle; val jeu = x.lire(o("05 01 09 05 a1 01 85 01 75 08 95 04 81 02 c0")); val prive = x.lire(o("06 42 ff 09 01 a1 01 85 02 75 08 95 40 81 02 09 02 91 02 c0"))
         assertEquals(listOf(TestDongle.Message(0, 1, 1, 4)), jeu); assertEquals(listOf(TestDongle.Message(0, 0xFF42, 2, 64), TestDongle.Message(1, 0xFF42, 2, 64)), prive)
-        assertTrue(x.conclusion(prive, false, 0).startsWith("🟡")); assertTrue(x.conclusion(jeu, false, 0).startsWith("🔴")); assertTrue(x.conclusion(jeu, false, 1).startsWith("⚪")); assertTrue(x.conclusion(jeu, true, 0).startsWith("🟡"))
+        assertTrue(x.conclusion(prive, false, 0).startsWith("🔴")); assertTrue(x.conclusion(jeu, false, 0).startsWith("🔴")); assertTrue(x.conclusion(jeu, false, 1).startsWith("⚪")); assertTrue(x.conclusion(jeu, true, 0).startsWith("🟡"))
         assertEquals(mapOf(1 to 0x123), x.tailles(o("09 02 29 00 02 01 00 80 32 09 04 00 00 00 01 01 00 00 09 21 11 01 00 01 22 50 00 09 04 01 00 02 03 00 00 00 09 21 11 01 00 01 22 23 01 07 05 81 03 40 00 01")))
         assertTrue(x.tailles(o("00 04")).isEmpty()); assertTrue(x.conclusion(emptyList(), false, 2, 2).startsWith("🟡")); assertTrue(x.conclusion(emptyList(), false, 1, 1).startsWith("⚪"))
-        for ((qui, n, _) in x.QUESTIONS) { val q = x.question(qui, n); assertEquals(64, q.size); assertEquals("lecture seulement", 2, q[1].toInt()); assertTrue(q.drop(3).all { it.toInt() == 0 }) }
-        val r = o("01 02 00 26 02"); assertTrue(x.estReponse(9, r, 5)); assertFalse(x.estReponse(8, r, 5)); assertFalse(x.estReponse(9, r, -1)); assertEquals("55 % (0102002602)", x.dire(0x0F, r, 5)); assertTrue(x.dire(0x0F, o("01 02 05"), 3).startsWith("refus 5"))
-        assertTrue(x.conclusion(prive, false, 0, 2, 4, 3).startsWith("🟢")); assertTrue(x.conclusion(prive, false, 0, 2, 4, 0).contains("pas la manette"))
+        for ((nom, q) in x.messages()) { assertNull(nom, ScufProtocol.refus(q)); val (e, c) = ScufProtocol.parse(q)!!; assertTrue("$nom : lecture seulement", nom == "bonjour" || (c[0].toInt() and 0xFF) in ScufProtocol.LECTURES_CONNUES); assertEquals(2, e.size)
+            for (f in 0..1) { val p = x.emballer(q, f); assertEquals(64, p.size); assertArrayEquals("$nom, façon $f", c, x.deballer(p)) } }
+        assertNull(x.deballer(ByteArray(64))); assertNull(x.deballer(ByteArray(3)))
+        assertTrue(x.conclusion(prive, false, 0, 2, 0, 3).startsWith("🟢")); assertTrue(x.conclusion(prive, false, 0, 2, 4, 0).startsWith("🟡")); assertTrue(x.conclusion(prive, false, 0, 2).startsWith("🔴"))
         assertTrue("fiche coupée : pas de plantage", x.lire(o("06 42")).isEmpty()); assertTrue(x.lire(ByteArray(0)).isEmpty())
     }
 }

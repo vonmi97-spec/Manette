@@ -13,7 +13,7 @@ import android.view.View
 
 /**
  * 14.3 : test du dongle SCUF branché au téléphone. Lecture seule : l'appli lit la fiche USB du dongle (ses portes et la taille de leurs messages).
- * 14.5 : par la porte réservée (famille ff42), l'appli pose aussi des questions de lecture au dongle et à la manette. Seule la commande « lire » (02) existe ici : aucun réglage ne change. Le numéro de série n'est pas lu.
+ * 14.5 : par la porte réservée (famille ff42), l'appli pose aussi des questions de lecture à la manette, dans le langage du Bluetooth (14.6). Seules des lectures existent ici : aucun réglage ne change. Le numéro de série n'est pas lu.
  */
 internal object TestDongle {
     const val CORSAIR = 0x1B1C
@@ -37,23 +37,18 @@ internal object TestDongle {
             if (o(i + 1) == 4 && n >= 9) { porte = o(i + 2); hid = o(i + 5) == 3 } else if (o(i + 1) == 0x21 && hid && n >= 9) out[porte] = o(i + 7) or (o(i + 8) shl 8)
             i += n }
         return out }
-    const val PORTE = 0xFF42; const val DONGLE = 0x08; const val MANETTE = 0x09
-    /** Ce qui est demandé : à qui, numéro, nom. */
-    val QUESTIONS = listOf(Triple(DONGLE, 0x36, "appareils reliés"), Triple(DONGLE, 0x11, "fabricant"), Triple(DONGLE, 0x12, "modèle"), Triple(DONGLE, 0x13, "version"),
-        Triple(MANETTE, 0x11, "fabricant"), Triple(MANETTE, 0x12, "modèle"), Triple(MANETTE, 0x13, "version"), Triple(MANETTE, 0x0F, "batterie"), Triple(MANETTE, 0x10, "charge"), Triple(MANETTE, 0x03, "mode"))
-    /** Une demande de lecture, jamais autre chose (fonction pure, testée). */
-    fun question(qui: Int, numero: Int): ByteArray = ByteArray(64).also { it[0] = qui.toByte(); it[1] = 0x02; it[2] = numero.toByte() }
-    /** La réponse correspond-elle à la demande ? (fonction pure, testée) */
-    fun estReponse(qui: Int, r: ByteArray, n: Int): Boolean = n >= 3 && (r[0].toInt() and 0x07) == (qui and 0x07) && r[1].toInt() == 0x02
-    /** Réponse en clair (fonction pure, testée). */
-    fun dire(numero: Int, r: ByteArray, n: Int): String { val e = r[2].toInt() and 0xFF; val brut = r.take(minOf(n, 12)).joinToString("") { "%02x".format(it) }; if (e != 0) return "refus $e ($brut)"
-        fun o(k: Int) = if (k < n) r[k].toInt() and 0xFF else 0
-        val v = o(3) or (o(4) shl 8)
-        return when (numero) { 0x0F -> "${v / 10} %"; 0x11, 0x12 -> "%04x".format(v); 0x13 -> "${o(3)}.${o(4)}.${o(5) or (o(6) shl 8)}"; else -> "$v" } + " ($brut)" }
+    const val PORTE = 0xFF42
+    /** 14.6 : les mêmes messages qu'en Bluetooth (le langage Corsair « 08 02 » essayé en 14.5 est resté sans réponse). Pas la fiche de la manette (0B) : elle porte son numéro de série. */
+    fun messages(): List<Pair<String, ByteArray>> = ScufProtocol.let { p -> listOf("bonjour" to p.handshake(), "batterie" to p.read(p.BATTERY), "profil" to p.read(p.ACTIVE_PROFILE), "vitesse" to p.read(p.READ_POLLING)) }
+    /** Deux emballages possibles dans 64 octets : tel quel (0), ou la longueur devant (1) (fonction pure, testée). */
+    fun emballer(m: ByteArray, facon: Int): ByteArray = (if (facon == 0) m else byteArrayOf(m.size.toByte()) + m).copyOf(64)
+    /** Réponse comprise dans le langage du Bluetooth, sinon null (fonction pure, testée). */
+    fun deballer(r: ByteArray): ByteArray? = (0..1).firstNotNullOfOrNull { k -> if (r.size <= k + 5) null else try { ScufProtocol.parse(r.copyOfRange(k, r.size))?.second } catch (_: Throwable) { null } }
     /** Ce que le test permet de dire, sans plus (fonction pure, testée). */
-    fun conclusion(m: List<Message>, porteFabricant: Boolean, illisibles: Int, portesEnvoi: Int = 0, dongle: Int = 0, manette: Int = 0): String = when {
-        manette > 0 -> "🟢 La manette répond par le dongle : $manette réponse${if (manette > 1) "s" else ""}. Le chemin marche en lecture. Pour l'écriture des réglages, rien n'est encore prouvé."
-        dongle > 0 -> "🟡 Le dongle répond, mais pas la manette. Vérifie qu'elle est allumée et en sans fil, puis recommence."
+    fun conclusion(m: List<Message>, porteFabricant: Boolean, illisibles: Int, portesEnvoi: Int = 0, autres: Int = 0, manette: Int = 0): String = when {
+        manette > 0 -> "🟢 La manette répond par le dongle, dans la même langue qu'en Bluetooth : $manette réponse${if (manette > 1) "s" else ""}. Le chemin marche en lecture. L'écriture n'est pas encore essayée."
+        autres > 0 -> "🟡 Quelque chose répond, mais dans une langue que l'appli ne comprend pas encore."
+        m.any { it.famille == PORTE && it.sens == 1 } -> "🔴 La porte réservée existe, mais personne ne répond dans la langue du Bluetooth."
         m.any { it.prive && it.sens != 0 } || porteFabricant -> "🟡 Le dongle a une porte réservée au fabricant, qui accepte des messages. L'écriture est peut-être possible : reste à savoir dans quelle langue lui parler."
         illisibles > 0 && portesEnvoi > 1 -> "🟡 Le dongle a $portesEnvoi portes qui acceptent des messages, mais il ne dit pas à quoi elles servent. L'une est sans doute pour les réglages : ce n'est pas prouvé."
         illisibles > 0 -> "⚪ Test incomplet : une partie du dongle n'a pas pu être lue. Débranche-le, rebranche-le et recommence."
@@ -97,10 +92,13 @@ private fun ficheDongle(u: UsbManager, d: UsbDevice): String { val c = u.openDev
                 if (n <= 0) { illisibles++; sb.append("  illisible ($n)\n") } else { val brut = b.copyOf(n); val m = TestDongle.lire(brut); tous += m
                     sb.append(m.groupBy { Triple(it.sens, it.famille, it.numero) }.entries.joinToString("") { (q, v) -> "  ${listOf("reçoit", "envoie", "réglage")[q.first]} ${h4(q.second)} n° ${q.third} : ${v.sumOf { it.octets }} octets\n" }); sb.append("  ").append(brut.joinToString("") { "%02x".format(it) }).append('\n')
                     if (m.any { it.famille == TestDongle.PORTE && it.sens == 1 && it.numero == 0 }) { val bouts = (0 until f.endpointCount).map { f.getEndpoint(it) }; val e = bouts.firstOrNull { it.direction == UsbConstants.USB_DIR_IN }; val s = bouts.firstOrNull { it.direction == UsbConstants.USB_DIR_OUT }
-                        if (e != null && s != null) for ((qui, numero, nom) in TestDongle.QUESTIONS) { val r = ByteArray(64); var g = 0; while (g++ < 5 && c.bulkTransfer(e, r, 64, 15) > 0) { }
-                            val q = TestDongle.question(qui, numero); val parti = c.bulkTransfer(s, q, q.size, 500); var rep: String? = null; val fin = System.currentTimeMillis() + 700L
-                            while (parti > 0 && rep == null && System.currentTimeMillis() < fin) { val k = c.bulkTransfer(e, r, 64, 200); if (TestDongle.estReponse(qui, r, k)) { rep = TestDongle.dire(numero, r, k); if (r[2].toInt() == 0) ok[if (qui == TestDongle.MANETTE) 1 else 0]++ } else if (k > 0) sb.append("  autre message : ").append(r.take(12).joinToString("") { "%02x".format(it) }).append('\n') }
-                            sb.append("  ${if (qui == TestDongle.MANETTE) "manette" else "dongle"}, $nom : ${if (parti <= 0) "demande non partie" else rep ?: "pas de réponse"}\n") } } }
+                        if (e != null && s != null) for (facon in 0..1) { if (ok[1] > 0) break
+                            for ((nom, corps) in TestDongle.messages()) { if (ScufProtocol.refus(corps) != null) continue
+                                val r = ByteArray(64); var g = 0; while (g++ < 5 && c.bulkTransfer(e, r, 64, 15) > 0) { }
+                                val q = TestDongle.emballer(corps, facon); val parti = c.bulkTransfer(s, q, q.size, 500); var recu = ByteArray(0); var clair: ByteArray? = null; val fin = System.currentTimeMillis() + 800L
+                                while (parti > 0 && clair == null && recu.size < 512 && System.currentTimeMillis() < fin) { val k = c.bulkTransfer(e, r, 64, 200); if (k > 0) { clair = TestDongle.deballer(r.copyOf(k)); recu += r.copyOf(k); if (clair == null) clair = TestDongle.deballer(recu) } }
+                                if (clair != null) ok[1]++ else if (recu.isNotEmpty()) ok[0]++
+                                sb.append("  $nom, façon ${facon + 1} : ").append(if (parti <= 0) "demande non partie" else if (clair != null) "✅ ${ScufProtocol.hex(clair)}" else if (recu.isEmpty()) "pas de réponse" else "réponse non comprise " + recu.take(96).joinToString("") { "%02x".format(it) }).append('\n') } } } }
             } finally { c.releaseInterface(f) } }
     } finally { c.close() }
     return TestDongle.conclusion(tous, fabricant, illisibles, envoi, ok[0], ok[1]) + "\n\n" + sb.toString().trim() }
