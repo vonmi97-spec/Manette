@@ -19,7 +19,8 @@ internal object Attente {
     /** Sans la manette, le jeu noté compte déjà comme choisi (fonction pure, testée). */
     fun actif(id: String, enVrai: Boolean, m: Map<String, String> = notes): Boolean = jeu(m)?.let { (j, on) -> if (on) j == id else j != id && enVrai } ?: enVrai
     /** Ce qui part d'abord : les touches, l'éclairage, le jeu, puis ce qui se pose par-dessus (fonction pure, testée). */
-    fun prochaine(m: Map<String, String>): String? { fun rang(k: String) = when { k.startsWith("touche:") -> 0; k.startsWith("eclairage:") || k == "poll" -> 1; k == JEU -> 2; k == PACK -> 3; k == COUCHES -> 4; k == COURSES -> 5; else -> 6 }; return m.keys.minByOrNull { rang(it) } }
+    fun prochaine(m: Map<String, String>): String? { fun rang(k: String): Int { return when { k.startsWith("touche:") -> 0; k.startsWith("eclairage:") || k == "poll" -> 1; k == JEU -> 2; k == PACK -> 3; k == COUCHES -> 4; k == COURSES -> 5; else -> 6 } }
+        return m.keys.minByOrNull { rang(it) } }
     fun resume(m: Map<String, String>, nomJeu: (String) -> String): List<String> { val t = m.keys.filter { it.startsWith("touche:") }.map { it.substringAfterLast(":") }.distinct().size
         return listOfNotNull(jeu(m)?.let { (j, on) -> if (on) "Jeu : ${nomJeu(j)}" else "${nomJeu(j)} à retirer" }, if (PACK in m) "Options du jeu" else null, if (COUCHES in m || COURSES in m || m.keys.any { it.startsWith("bloc:") }) "Courbes, degrés et zones" else null,
             if (t > 0) "$t touche${if (t > 1) "s" else ""}" else null, if (m.keys.any { it.startsWith("eclairage:") }) "Éclairage" else null, if ("poll" in m) "Taux de réponse" else null) }
