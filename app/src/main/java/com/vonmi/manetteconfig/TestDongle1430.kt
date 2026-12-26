@@ -47,7 +47,8 @@ internal object TestDongle {
     fun estReponse(qui: Int, r: ByteArray, n: Int): Boolean = n >= 3 && (r[0].toInt() and 0x07) == (qui and 0x07) && r[1].toInt() == 0x02
     /** Réponse en clair (fonction pure, testée). */
     fun dire(numero: Int, r: ByteArray, n: Int): String { val e = r[2].toInt() and 0xFF; val brut = r.take(minOf(n, 12)).joinToString("") { "%02x".format(it) }; if (e != 0) return "refus $e ($brut)"
-        fun o(k: Int) = if (k < n) r[k].toInt() and 0xFF else 0; val v = o(3) or (o(4) shl 8)
+        fun o(k: Int) = if (k < n) r[k].toInt() and 0xFF else 0
+        val v = o(3) or (o(4) shl 8)
         return when (numero) { 0x0F -> "${v / 10} %"; 0x11, 0x12 -> "%04x".format(v); 0x13 -> "${o(3)}.${o(4)}.${o(5) or (o(6) shl 8)}"; else -> "$v" } + " ($brut)" }
     /** Ce que le test permet de dire, sans plus (fonction pure, testée). */
     fun conclusion(m: List<Message>, porteFabricant: Boolean, illisibles: Int, portesEnvoi: Int = 0, dongle: Int = 0, manette: Int = 0): String = when {
