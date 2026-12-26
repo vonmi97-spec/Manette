@@ -9,7 +9,11 @@ import android.content.Context
  * 12.3 : un niveau par stick : coupé, léger, normal, fort, maximum. Au-delà de 12 %, une zone plus grande n'apporte presque rien : fort et maximum la posent plus tôt, dès 70 ou 50 % de course.
  * L'agrandissement est posé tout en bas, sur les trames : le reste de l'appli ne voit que la zone normale.
  */
-/** Quand agrandir et quand rendre la zone (classe pure, testée). */
+/**
+ * Quand agrandir et quand rendre la zone (classe pure, testée).
+ * 12.6 : la grande zone reste 1 s après le retour au centre et 1,5 s pendant un dosage (avant : 0,15 et 0,4 s). Deux poussées rapprochées ne la font plus partir puis revenir : au niveau « fort », calculé sur
+ * 1 029 min de ses enregistrements, 12,9 écritures par minute au lieu de 24,3 pour les deux sticks, autant de rebonds cachés. En échange, environ un départ sur deux répond 16 à 30 ms plus tard.
+ */
 internal class SuiviRebond { var seuil = 0.85f; var poseMs = POSE_MS; var pose = false; private var tp = 0L; private var tm = 0L; private var tc = 0L
     /** 1 : agrandir, 2 : rendre, 0 : rien. */
     fun suivre(h: Float, t: Long): Int {
@@ -19,7 +23,7 @@ internal class SuiviRebond { var seuil = 0.85f; var poseMs = POSE_MS; var pose =
         else { tc = 0L; if (tm == 0L) tm = t; if (t - tm >= DOSE_MS) { vider(); return 2 } }   // il dose : la petite zone revient
         return 0 }
     fun vider() { pose = false; tp = 0L; tm = 0L; tc = 0L }
-    companion object { const val POSE_MS = 60L; const val CALME_MS = 150L; const val DOSE_MS = 400L }
+    companion object { const val POSE_MS = 60L; const val CALME_MS = 1000L; const val DOSE_MS = 1500L }
 }
 
 internal object AntiRebond {
@@ -51,7 +55,7 @@ internal fun MainActivity.suiviRebond(s: Int, h: Float) { val x = AntiRebond; x.
     if (!possible) { if (x.suivis[s].pose) { x.suivis[s].vider(); rendreZone(s) }; return }
     when (x.suivis[s].suivre(h, t)) { 1 -> agrandirZone(s); 2 -> rendreZone(s) }
     // Stick immobile : la manette n'envoie plus rien, il faut revenir voir
-    if (x.suivis[s].pose && h < x.suivis[s].seuil) { val j = ++x.jeton[s]; for (d in longArrayOf(170L, 420L)) main.postDelayed({ if (j == x.jeton[s] && x.suivis[s].pose && x.suivis[s].suivre(x.force[s], System.currentTimeMillis()) == 2) rendreZone(s) }, d) } else x.jeton[s]++ }
+    if (x.suivis[s].pose && h < x.suivis[s].seuil) { val j = ++x.jeton[s]; for (d in longArrayOf(SuiviRebond.CALME_MS + 20L, SuiviRebond.DOSE_MS + 20L)) main.postDelayed({ if (j == x.jeton[s] && x.suivis[s].pose && x.suivis[s].suivre(x.force[s], System.currentTimeMillis()) == 2) rendreZone(s) }, d) } else x.jeton[s]++ }
 
 private fun MainActivity.agrandirZone(s: Int) { val x = AntiRebond; val pr = scufProfile; val d = donneesBloc(0x11, pr, s)
     if (d == null || d.size < 4 || miroirActif() || miroirEnConstruction()) { x.suivis[s].vider(); return }
