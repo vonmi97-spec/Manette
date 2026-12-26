@@ -3376,6 +3376,8 @@ class FermeteRebond1210Test {
     fun laZoneSAgranditAFondEtRevient() {
         val s = SuiviRebond(); assertEquals(0, s.suivre(1f, 1000)); assertEquals(0, s.suivre(1f, 1050)); assertEquals(1, s.suivre(1f, 1060)); assertEquals("une seule fois", 0, s.suivre(1f, 1500))
         assertEquals(0, s.suivre(0.4f, 1520)); assertEquals(0, s.suivre(0.02f, 1540)); assertEquals("rebond", 0, s.suivre(0.10f, 1570)); assertEquals(0, s.suivre(0.01f, 1600)); assertEquals("calmé", 2, s.suivre(0.01f, 1700)); assertTrue(!s.pose)
+        val fort = SuiviRebond().also { it.seuil = 0.7f; it.poseMs = 0L }; assertEquals("fort : dès 70 %, tout de suite", 1, fort.suivre(0.72f, 10)); assertEquals(0, SuiviRebond().suivre(0.72f, 10))
+        for (n in x.NOMS.indices) { x.regler(0, n); if (n > 0) assertTrue(x.zone(0) in 8..14) }; x.regler(0, 2); assertEquals(5, x.ZONES.size); assertEquals(12, x.zone(1))
         s.suivre(1f, 2000); assertEquals(1, s.suivre(1f, 2070)); assertEquals(0, s.suivre(0.5f, 2100)); assertEquals("il dose", 2, s.suivre(0.5f, 2510)); assertEquals("une pointe brève ne fait rien", 0, SuiviRebond().let { it.suivre(1f, 10); it.suivre(0.5f, 40) })
     }
     @Test
