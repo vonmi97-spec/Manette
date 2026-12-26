@@ -490,7 +490,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     fun sansReponsePossible(): Boolean = writeChar?.let { (it.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0 } == true
 
     fun send(trame: ByteArray, sansReponse: Boolean = false, suivi: Boolean = false, enTete: Boolean = false) {
-        val frame = AntiRebond.sortie(trame)   // 12.1
+        val frame = trame
         // Dernier garde-fou : aucune trame ne part si son code n'est pas dans les listes connues
         val raison = ScufProtocol.refus(frame)
         if (raison != null) { log("⛔ envoi refusé : $raison"); return }
@@ -519,7 +519,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private val groupes = java.util.IdentityHashMap<ByteArray, List<ByteArray>>()
 
     fun sendGroupe(demandees: List<ByteArray>, suivi: Boolean = false, enTete: Boolean = false): Boolean {
-        val trames = demandees.map { AntiRebond.sortie(it) }   // 12.1
+        val trames = demandees
         if (trames.size < 2 || !sansReponsePossible() || !tientDansPaquet(trames.map { it.size }, mtuActuel)) return false
         if (trames.any { ScufProtocol.refus(it) != null }) return false
         fileH.post {

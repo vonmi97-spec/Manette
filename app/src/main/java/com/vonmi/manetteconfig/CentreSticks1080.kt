@@ -53,7 +53,7 @@ private fun MainActivity.poserCentre(s: Int, z: Int?) {
     noterJournal(if (s == 0) "Stick gauche" else "Stick droit", "centre", if (z == null) "zone du jeu remise" else "zone $z %", false); rebuildKeepScroll()
 }
 internal fun MainActivity.cartesCentre(jeu: String): List<View> = if (jeu == "f1" || !scuf.ready) emptyList() else (0..1).mapNotNull { s ->
-    val m = mesureCentre(s); if (!CentreSticks.pret(m) || cfg[cfgKey(0x11, scufProfile, s)] == null) return@mapNotNull null
+    val m = mesureCentre(s); if (AntiRebond.niveaux.get(s) > 0 || !CentreSticks.pret(m) || cfg[cfgKey(0x11, scufProfile, s)] == null) return@mapNotNull null
     val z = CentreSticks.zone(m); val la = zone16(0x11, s, 0); if (!CentreSticks.propose(z, la, ceP().getInt("centreNon_$s", -1))) return@mapNotNull null
     card(title("🎯 Centre du stick ${if (s == 0) "gauche" else "droit"}"),
         body("Zone morte proposée : $z %. Maintenant : $la %.\n" + (if (z < la) "Le stick répond plus tôt, sans bouger tout seul." else "Le stick rebondit moins à l'envers quand tu le lâches ; il répond un tout petit peu plus tard.") + "\nDans tous tes jeux, sauf la F1.").apply { maxLines = 6 },

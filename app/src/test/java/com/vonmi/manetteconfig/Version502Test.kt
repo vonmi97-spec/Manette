@@ -3373,23 +3373,9 @@ class SymbioseHauteur1130Test {
 class FermeteRebond1210Test {
     private val x = AntiRebond
     @Test
-    fun laZoneSAgranditAFondEtRevient() {
-        val s = SuiviRebond(); assertEquals(0, s.suivre(1f, 1000)); assertEquals(0, s.suivre(1f, 1050)); assertEquals(1, s.suivre(1f, 1060)); assertEquals("une seule fois", 0, s.suivre(1f, 1500))
-        assertEquals(0, s.suivre(0.4f, 1520)); assertEquals(0, s.suivre(0.02f, 1540)); assertEquals("rebond", 0, s.suivre(0.10f, 1570)); assertEquals(0, s.suivre(0.01f, 1600)); assertEquals("12.6 : gardée entre deux poussées", 0, s.suivre(0.01f, 2500)); assertEquals("calmé", 2, s.suivre(0.01f, 2600)); assertTrue(!s.pose)
-        val fort = SuiviRebond().also { it.seuil = 0.7f; it.poseMs = 0L }; assertEquals("fort : dès 70 %, tout de suite", 1, fort.suivre(0.72f, 10)); assertEquals(0, SuiviRebond().suivre(0.72f, 10))
-        for (n in x.NOMS.indices) { x.regler(0, n); if (n > 0) assertTrue(x.zone(0) in 8..14) }; x.regler(0, 2); assertEquals(5, x.ZONES.size); assertEquals(12, x.zone(1))
-        s.suivre(1f, 3000); assertEquals(1, s.suivre(1f, 3070)); assertEquals(0, s.suivre(0.5f, 3100)); assertEquals(0, s.suivre(0.5f, 4500)); assertEquals("il dose", 2, s.suivre(0.5f, 4610))
-        val deux = SuiviRebond(); deux.suivre(1f, 0L + 10); assertEquals(1, deux.suivre(1f, 80)); assertEquals(0, deux.suivre(0.02f, 200)); assertEquals(0, deux.suivre(1f, 900)); assertEquals("deuxième poussée : rien à écrire", 0, deux.suivre(1f, 1000)); assertTrue(deux.pose); assertEquals("une pointe brève ne fait rien", 0, SuiviRebond().let { it.suivre(1f, 10); it.suivre(0.5f, 40) })
-    }
-    @Test
-    fun seuleLaZoneDuStickAFondEstChangee() {
-        val zone = ScufProtocol.read(0x12, 0, 1, 0, 4, 0, 2); val autre = ScufProtocol.read(0x12, 0, 0, 0, 4, 0, 2); val courbe = ScufProtocol.read(0x64, 0, 1, 2, 0, 0, 100, 100)
-        assertTrue("rien d'agrandi", x.sortie(zone) === zone)
-        try { x.profil.set(1, 0); val p = ScufProtocol.parse(x.sortie(zone))!!.second.map { it.toInt() }; assertEquals(listOf(0x12, 0, 0, 1, 0, 12, 0, 2), p); assertEquals(null, ScufProtocol.refus(x.sortie(zone))); assertTrue(x.sortie(autre) === autre); assertTrue(x.sortie(courbe) === courbe); assertEquals(4, x.normale.get(1))
-            val profil2 = ScufProtocol.read(0x12, 1, 1, 0, 4, 0, 2); assertTrue(x.sortie(profil2) === profil2)
-            val lu = byteArrayOf(0x11, 0, 0, 0, 12, 0, 2); val dem = byteArrayOf(0x11, 0, 0, 1); assertEquals("relue comme la normale", listOf(0x11, 0, 0, 0, 4, 0, 2), x.entree(lu, dem, 5000).map { it.toInt() }); assertTrue(x.entree(lu, byteArrayOf(0x11, 0, 0, 0), 5000) === lu)
-            x.profil.set(1, -1); x.renduA[1] = 0; assertTrue("une vraie zone de 12 % reste", x.entree(lu, dem, 5000) === lu)
-        } finally { x.profil.set(1, -1) }
+    fun lAntiRebondEstUneZoneFixe() {
+        assertEquals("coupé : la zone du stick", 6, x.avec(6, 0, "fc24")); assertEquals(null, x.avec(null, 0, "fc24")); assertEquals(10, x.avec(6, 3, "fc24")); assertEquals("jamais plus petite", 9, x.avec(9, 1, "fc24")); assertEquals(8, x.avec(null, 2, "nba2k26"))
+        assertEquals("la direction de la F1 ne change pas", 4, x.avec(4, 4, "f1")); assertEquals(null, x.avec(null, 4, null)); assertEquals(x.NOMS.size, x.ZONES.size); assertTrue(x.ZONES.zipWithNext().all { (a, b) -> b > a } && x.ZONES.last() <= 12)
     }
     @Test
     fun laFermeteGardeDesDegresValables() {
