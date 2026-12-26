@@ -3545,6 +3545,9 @@ class TestDongle1430Test {
         assertTrue(x.conclusion(prive, false, 0).startsWith("🟡")); assertTrue(x.conclusion(jeu, false, 0).startsWith("🔴")); assertTrue(x.conclusion(jeu, false, 1).startsWith("⚪")); assertTrue(x.conclusion(jeu, true, 0).startsWith("🟡"))
         assertEquals(mapOf(1 to 0x123), x.tailles(o("09 02 29 00 02 01 00 80 32 09 04 00 00 00 01 01 00 00 09 21 11 01 00 01 22 50 00 09 04 01 00 02 03 00 00 00 09 21 11 01 00 01 22 23 01 07 05 81 03 40 00 01")))
         assertTrue(x.tailles(o("00 04")).isEmpty()); assertTrue(x.conclusion(emptyList(), false, 2, 2).startsWith("🟡")); assertTrue(x.conclusion(emptyList(), false, 1, 1).startsWith("⚪"))
+        for ((qui, n, _) in x.QUESTIONS) { val q = x.question(qui, n); assertEquals(64, q.size); assertEquals("lecture seulement", 2, q[1].toInt()); assertTrue(q.drop(3).all { it.toInt() == 0 }) }
+        val r = o("01 02 00 26 02"); assertTrue(x.estReponse(9, r, 5)); assertFalse(x.estReponse(8, r, 5)); assertFalse(x.estReponse(9, r, -1)); assertEquals("55 % (0102002602)", x.dire(0x0F, r, 5)); assertTrue(x.dire(0x0F, o("01 02 05"), 3).startsWith("refus 5"))
+        assertTrue(x.conclusion(prive, false, 0, 2, 4, 3).startsWith("🟢")); assertTrue(x.conclusion(prive, false, 0, 2, 4, 0).contains("pas la manette"))
         assertTrue("fiche coupée : pas de plantage", x.lire(o("06 42")).isEmpty()); assertTrue(x.lire(ByteArray(0)).isEmpty())
     }
 }
