@@ -118,6 +118,7 @@ private fun MainActivity.suiviMaximum(jeu: String, m: MesureDegres) {
     val x = MonPouce
     if (x.jeuBaisse != jeu) { x.jeuBaisse = jeu; m.recent.fill(0L); if (x.baisse != 0) { x.baisse = 0; main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 1000L) } }
     if (m.recent.sum() < 300_000L) return
+    if (Fixe.actif) { m.recent.fill(0L); return }   // 14.1
     val p = degresJeu(jeu, 0)
     val b = if (!DegresFoot.estPouce(p?.id) || p == null || modePrudent() || !suiviMaximumActif()) 0 else x.baisse(m.recent, p.demis.getValue(98))
     m.recent.fill(0L)

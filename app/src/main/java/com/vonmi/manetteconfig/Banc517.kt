@@ -58,7 +58,7 @@ internal fun MainActivity.appliquerCible(c: CiblePrechauffe, raison: String) {
 }
 
 internal fun MainActivity.prechauffer(manuel: Boolean = false) {
-    if (!scuf.ready || EnLigne.actif || prechauffeEnCours || bancActif || (modePrudent() && !manuel)) return
+    if (!scuf.ready || Fixe.gele || prechauffeEnCours || bancActif || (modePrudent() && !manuel)) return
     if (bouge()) { if (!manuel) planifierPrechauffe(3000L) else toast("Pose la manette, puis recommence"); return }
     if (jeuTousEnCours && !manuel) { planifierPrechauffe(500L); return }   // 3.601 : le jeu finit de s'écrire
     val cibles = ciblesPrechauffe()

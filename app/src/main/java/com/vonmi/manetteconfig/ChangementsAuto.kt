@@ -772,6 +772,7 @@ internal fun android.content.SharedPreferences.Editor.sansReglesPlusGachette(pr:
 
 /** Ce que reprend un stick quand un déclencheur se relâche : une source encore active, sinon son entrée d'origine. */
 internal fun MainActivity.retourStick(st: Int): String? {
+    if (Fixe.actif) return baseFixe(true, st)   // 14.1
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
     val r = regleEncoreTenue(st) ?: (if (st == 1) regleApresFeinte() ?: regleArmement() else null) ?: p.getString("sRetour_${pr}_$st", null) ?: p.getString("sRepos_${pr}_$st", null)
         ?: p.getString("sRelache_${pr}_0_$st", null) ?: p.getString("sRelache_${pr}_1_$st", null)
@@ -781,6 +782,7 @@ internal fun MainActivity.retourStick(st: Int): String? {
 
 /** Ce que reprend une gâchette quand un déclencheur de stick se relâche. */
 internal fun MainActivity.retourGachette(c: Int): String? {
+    if (Fixe.actif) return baseFixe(false, c)   // 14.1
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
     // 3.506 : un stick relâché qui a une règle « relâché » pour cette gâchette passe avant la base (avant, « plus à fond » ramenait la base du pack)
     return gachetteGardee(c) ?: (0..1).firstNotNullOfOrNull { src -> if (!autreStickPousse[src]) p.getString("gRepos_${pr}_${src}_$c", null) else null }
@@ -1074,6 +1076,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 
 /** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
 internal fun MainActivity.demanderStick(side: Int, demande: String, raison: String) {
+    if (Fixe.actif) return   // 14.1
     val voulu = if (side == 1) quartTenu() ?: demande else demande   // 5.48 : quarts de cercle, gâchette tenue
     val id = if (side == 0) TripleCourbe.choisir(voulu, stickAmplitude[0]) else voulu   // 3.619
     if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id)) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
@@ -1153,6 +1156,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
 
 /** Demande l'action pour une gâchette : elle entre dans la file des changements automatiques, un changement part à la fois (pause selon la vitesse choisie). */
 internal fun MainActivity.demanderAction(side: Int, id: String, raison: String) {
+    if (Fixe.actif) return   // 14.1
     if (side == 1 && LacherNet.enPlace && LacherNet.remplace(id)) return   // 3.614 : R2 tenue garde son lâcher net
     if (declencheurGachetteCoupe(side, raison)) return   // 3.559 : déclencheur de gâchette retiré par l'évolution du pack
     if (!compterRegle(raison)) return
