@@ -3439,3 +3439,20 @@ class RebondGachettes1280Test {
         try { x.niveaux.set(0, 2); assertTrue("le frein de la F1 ne change pas", !x.dansLeJeu(0, "f1") && !x.dansLeJeu(0, null) && x.dansLeJeu(0, "fc24")); assertEquals("|rg", x.signature(0, "fc24")); x.niveaux.set(0, 1); assertEquals("", x.signature(0, "fc24")) } finally { for (i in 0..1) x.niveaux.set(i, av[i]) }
     }
 }
+
+class DeuxBoutons1290Test {
+    private val x = DeuxBoutons
+    @Test
+    fun lesDeuxBoutonsSortentAvecChaqueGachette() {
+        assertEquals(listOf(0, 1), x.gachettes(2)); assertEquals(listOf(1), x.gachettes(1)); val deja = listOf(RegleL2(0x12, 1))
+        for (g in x.gachettes(2)) { val code = ToucheL2.gachette(g)
+            val une = ToucheL2.voulu(listOf(g), mapOf(g to ToucheL2.avecTenus(x.regles(deja, 6, 3, 0x15, null)!!, x.role(6, null), 0, g))); assertEquals("une palette : la gâchette fait le premier", mapOf(0x12 to 1, 0x15 to 3, code to 6), une.toMap())
+            val deux = ToucheL2.voulu(listOf(g), mapOf(g to ToucheL2.avecTenus(x.regles(deja, 6, 3, 0x15, 0x14)!!, x.role(6, 0x14), 0, g))); assertEquals("deux palettes : la gâchette reste elle-même", mapOf(0x12 to 1, 0x15 to 6, 0x14 to 3), deux.toMap())
+            assertEquals("tout revient au lâcher", une.keys, ToucheL2.changements(une, emptyMap()).second.toSet()) }
+    }
+    @Test
+    fun lesChoix() {
+        assertTrue(x.valide(1, 2) && !x.valide(1, 1) && !x.valide(0x0a, 2) && !x.valide(2, 0x0d)); assertEquals(14, x.PRETS.toSet().size); assertTrue(x.PRETS.all { it.first != it.second && it.first in TroisBoutons.BOUTONS && it.second in TroisBoutons.BOUTONS })
+        val plein = (1..ToucheL2.MAX).map { RegleL2(it, 1) }; assertEquals(null, x.regles(plein, 6, 3, 0x15, null)); assertEquals(null, x.regles(plein.drop(1), 6, 3, 0x15, 0x14)); assertEquals("deux fois la même palette", null, x.regles(emptyList(), 6, 3, 0x15, 0x15))
+    }
+}
