@@ -48,7 +48,6 @@ internal fun MainActivity.volantF1Vues(g: JeuReglage): List<View> = listOf(
 internal fun MainActivity.changerVolantF1(g: JeuReglage, on: Boolean) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
     val actif = jeuReglageActif(g, scufProfile)
-    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean(VolantF1.PREF, on).apply()
     VolantF1.actif = on
     noterJournal("F1", "volant en trois zones", if (on) "allumé" else "coupé : une courbe par situation", false)

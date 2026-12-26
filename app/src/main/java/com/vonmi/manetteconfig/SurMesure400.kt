@@ -158,7 +158,6 @@ internal fun MainActivity.choisirSurMesure(c: CibleMesure, points: List<Pair<Int
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
     val g = JEUX_REGLAGE.firstOrNull { it.id == c.jeu } ?: return
     val actif = jeuReglageActif(g, 0)
-    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); return }
     val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit()
     if (points == null) ed.remove(SurMesure.cleCourbe(c.cle)) else ed.putString(SurMesure.cleCourbe(c.cle), ptsToStr(points))
     if (points == null) ed.remove("reveAvant_${c.cle}")   // 5.3

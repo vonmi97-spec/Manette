@@ -18,8 +18,7 @@ internal object TroisBoutons {
 }
 
 internal fun MainActivity.choisirTroisBoutons(jeu: String) {
-    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-    val lues = entreesBoutons(Miroir.remapLu[scufProfile]); if (lues == null) { toast("Je lis les touches : réessaie dans 3 secondes"); lireBoutonsDesProfils(); return }
+    val lues = entreesBoutons(Miroir.remapLu[scufProfile]); if (lues == null) { toast(texteLecture()); lireBoutonsDesProfils(); return }
     val l = lues.filter { it.entree >= 0x11 && it.etat in 0..1 && it.entree in physMap().values }; if (l.isEmpty()) { toast("Identifie d'abord tes palettes sur cet écran"); return }
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     fun nom(t: Int): String { val id = physMap().entries.firstOrNull { it.value == t }?.key ?: return inName(t); return ScufLayout.SLOTS.values.flatten().firstOrNull { it.id == id }?.label ?: "Palette $id" }

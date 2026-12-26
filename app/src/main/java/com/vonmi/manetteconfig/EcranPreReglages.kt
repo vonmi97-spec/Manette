@@ -104,7 +104,7 @@ internal fun MainActivity.neutreCard(kind: String): View {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val cats = if (kind == "stick") NEUTRE_CATS else listOf("zones", "courbe")
     fun regler(cat: String, actif: Boolean) {
-        if (!layersReady()) { rebuildKeepScroll(); return }
+        if (!reglable()) { rebuildKeepScroll(); return }
         prefs.edit().putBoolean("neutre_${pr}_${kind}_$cat", !actif).putBoolean("neutre_${pr}_${kind}_${cat}_0", !actif).putBoolean("neutre_${pr}_${kind}_${cat}_1", !actif).apply()
         applyLayers()
     }
@@ -113,12 +113,12 @@ internal fun MainActivity.neutreCard(kind: String): View {
     v.add(body("Un bloc par " + (if (kind == "stick") "stick" else "gâchette") + ". Un interrupteur coupé remet ce réglage au neutre (zone 0, courbe droite, pas d'anti-dérive)."))
     val cotes = if (kind == "stick") listOf("Stick gauche", "Stick droit") else listOf("Gâchette L2", "Gâchette R2")
     v.add(switchRow("🤖 Adaptation automatique des autres réglages", adaptationAuto(pr, kind)) { on ->
-        if (!layersReady()) { rebuildKeepScroll(); return@switchRow }
+        if (!reglable()) { rebuildKeepScroll(); return@switchRow }
         prefs.edit().putBoolean("adapt_${pr}_$kind", on).apply()
         applyLayers() })
     v.add(body("Active par défaut. Quand une courbe raide est choisie (très raide, ultra raide, ou curseur à 100 ou plus), l'appli règle seule la zone intérieure au minimum utile" + (if (kind == "stick") " (8 % très raide, 15 % ultra raide) et active l'anti-dérive" else " (2 % très raide, 4 % ultra raide)") + ". Ce sont des règles fixes, pas une vraie IA ; un réglage coupé reste coupé." + (if (kind == "stick") " Pour les sticks, la hauteur choisit aussi le type : ultra hauts → ultra raide, hauts → très raide, mi-hauteur et plus bas → réglable." else " Pour les gâchettes, la course choisit aussi le type : 100 % à 2 % ou moins → ultra raide, 100 % à 5 % ou 10 % → très raide, sinon réglable.")))
     fun bascule(cat: String, sd: Int) = { actif: Boolean ->
-        if (!layersReady()) rebuildKeepScroll() else {
+        if (!reglable()) rebuildKeepScroll() else {
             prefs.edit().putBoolean("neutre_${pr}_${kind}_${cat}_$sd", !actif).apply()
             applyLayers()
         }
@@ -134,7 +134,7 @@ internal fun MainActivity.neutreCard(kind: String): View {
         val mode = if (ultraRaide(pr, kind, sd)) 2 else if (tresRaide(pr, kind, sd)) 1 else 0
         bloc.add(label("Ma courbe pour ${cotes[sd].lowercase()}"))
         bloc.add(chipRow(listOf("Réglable", "🚀 Très raide", "⚡ Ultra raide"), mode, ACCENT) { i ->
-            if (!layersReady()) { rebuildKeepScroll(); return@chipRow }
+            if (!reglable()) { rebuildKeepScroll(); return@chipRow }
             prefs.edit().putBoolean("tresRaide_${pr}_${kind}_$sd", i == 1).putBoolean("ultraRaide_${pr}_${kind}_$sd", i == 2).apply()
             applyLayers() })
         val vue = CourbeApercu(this).apply { pts = courbePerso(pr, kind, sd) ?: (0..10).map { it * 10 to it * 10 }; lisse = CurvePoints.placementAuto }
@@ -144,7 +144,7 @@ internal fun MainActivity.neutreCard(kind: String): View {
             2 -> bloc.add(body("Ultra raide : démarre à 60 %, atteint 100 % dès 1 % de course. Garde la zone morte intérieure."))
             else -> bloc.add(liveSlider("◀ Doux · Raide ▶  (0 = droite)", -5000, 5000, versCurseur(courbeIntensite(pr, kind, sd)), "",
                 onProgress = { c -> vue.pts = courbeDepuis(versT(c)) ?: (0..10).map { it * 10 to it * 10 }; vue.invalidate() }) { c ->
-                if (!layersReady()) { rebuildKeepScroll(); return@liveSlider }
+                if (!reglable()) { rebuildKeepScroll(); return@liveSlider }
                 prefs.edit().putInt("courbeInt_${pr}_${kind}_$sd", versT(c)).apply()
                 applyLayers() })
         }
@@ -185,7 +185,7 @@ internal fun MainActivity.presetSwitches(pref: String, cibles: List<String>, nom
             lateinit var dlg: AlertDialog
             fun choisir(which: Int) {
                 dlg.dismiss()
-                if (!layersReady()) { maj(); return }
+                if (!reglable()) { maj(); return }
                 val ed = prefs.edit()
                 for (side in sides()) if (which < 0) ed.remove("${pref}_${pr}_$side") else ed.putInt("${pref}_${pr}_$side", valeurs[which])
                 ed.apply()

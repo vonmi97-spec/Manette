@@ -30,7 +30,7 @@ internal fun MainActivity.reparerTouches() { val x = ReparerTouches; val t = Tou
     if (x.enCours) return
     if (gachetteTenue[0] || gachetteTenue[1] || miroirActif()) { toast("Lâche L2, R2 et les sticks, puis recommence"); return }
     if (bancActif || jeuTousEnCours || PalettesJeu.enCours || miroirs.any { it.construction }) { toast("L'appli prépare la manette : réessaie dans quelques secondes"); return }
-    if ((0..2).any { Miroir.remapLu[it] == null }) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return }
+    if ((0..2).any { Miroir.remapLu[it] == null }) { lireBoutonsDesProfils(); toast(texteLecture()); return }
     x.enCours = true; x.reparations++; toast("Réparation : ne touche à rien 3 secondes")
     val touches = listOf(0x0a, 0x0d) + physMap().values
     for (p in 0..2) for ((c, v) in x.normales(Miroir.remapLu[p], touches, t.connues.mapNotNull { (k, o) -> o.getOrNull(p)?.let { k to it } }.toMap())) ecrireNormale(p, c, v)

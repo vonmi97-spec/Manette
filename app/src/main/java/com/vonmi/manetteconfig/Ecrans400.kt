@@ -61,6 +61,7 @@ internal fun courseLongueUtile(jeu: String): String? = when (jeu) {
 /** Jouer : la manette, le jeu, et ce qui est prêt ou non. */
 internal fun MainActivity.buildJouer() {
     content.addView(carteManette(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(if (paysage()) 74 else 96)).apply { topMargin = dp(if (paysage()) 6 else 34); bottomMargin = dp(10) })
+    carteAttente()?.let { content.addView(it) }   // 13.2
     val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }
     if (g == null) {
         banniereMaj()?.let { content.addView(it) }   // 5.28
@@ -76,7 +77,7 @@ internal fun MainActivity.buildJouer() {
     }
     banniereMaj()?.let { content.addView(it) }   // 5.28
     val v = arrayListOf<View>(title("${g.emoji} ${g.nom}")); val soucis = ArrayList<View>()   // 5.28 : une ligne si tout va bien, le détail seulement s'il y a un souci
-    if (!scuf.ready) soucis.add(etat(false, "Manette non connectée : touche le bandeau")) else {
+    if (!scuf.ready) soucis.add(etat(false, "Manette non connectée. Règle tout quand même : ce sera appliqué à la connexion")) else {
         if (!(scufActive == null || scufActive == 0 || miroirActif())) soucis.add(etat(false, "La manette est sur le profil ${(scufActive ?: 0) + 1} : passe sur le profil 1"))
         if (jeuTousEnCours) soucis.add(etat(false, "Réglage en cours, laisse la manette posée"))
         val conseils = conseilsCourse(g.id); conseils.forEach { soucis.add(etat(false, it)) }   // 9.8
@@ -116,7 +117,7 @@ private fun MainActivity.grilleJeux(): View = LinearLayout(this).apply {
         addView(LinearLayout(this@grilleJeux).apply {
             orientation = LinearLayout.HORIZONTAL
             rang.forEachIndexed { i, g -> addView(grandeCase(g.emoji, g.nom, null, rounded(CARD, dp(10).toFloat())) {
-                if (!scuf.ready) toast("Connecte d'abord la manette") else if (jeuTousEnCours) toast("Patiente : un jeu est en train de se régler") else jeuSurTousProfils(g, true)
+                if (jeuTousEnCours) toast("Patiente : un jeu est en train de se régler") else { jeuSurTousProfils(g, true); if (!scuf.ready) showTab(0) }
             }, LinearLayout.LayoutParams(0, dp(96), 1f).apply { if (i > 0) marginStart = dp(10) }) }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
     }

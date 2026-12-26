@@ -99,6 +99,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scuf.filDedie = getSharedPreferences("etat", MODE_PRIVATE).let { it.getBoolean("filDedie", true) && !it.getBoolean("modePrudent", false) }
         loadNames()
         try { loadState() } catch (e: Throwable) { Erreurs.noter(e) }   // 6.0 : une seule valeur illisible effaçait tous les réglages
+        try { lireAttente() } catch (e: Throwable) { Erreurs.noter(e) }   // 13.2
         try { creerPreReglagesGachettesUneFois() } catch (_: Throwable) { }
         try { packDefense2k26UneFois() } catch (_: Throwable) { }
         try { packTirsFc24UneFois() } catch (_: Throwable) { }

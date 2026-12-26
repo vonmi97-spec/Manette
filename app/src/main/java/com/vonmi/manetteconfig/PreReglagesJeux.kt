@@ -133,13 +133,14 @@ internal fun MainActivity.profilLu(pr: Int): Boolean {
  * 3.600 : active un jeu sur le profil 1 seulement (les profils 2 et 3 sont réservés au cache : un jeu qui y restait est retiré), ou le retire partout.
  * Chaque profil est lu, écrit en une fois et relu, puis on passe au suivant.
  */
-internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
+internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean, garderPack: Boolean = false) {
+    if (!scuf.ready) { if (on) oublierChoixPacks(g); noterAttente(Attente.JEU, "${g.id}:${if (on) 1 else 0}"); refreshHeader(); rebuildKeepScroll(); return }   // 13.2
     if (jeuTousEnCours) { toast("Un jeu est déjà en train de se régler"); rebuildKeepScroll(); return }
     if (!layersReady()) { rebuildKeepScroll(); return }
     jeuTousEnCours = true
     if (on) marquerReglesAJour(g.id)   // 3.618
     // 3.447 : à la sélection, chaque profil reprend le pack de son profil (PACKS_PAR_PROFIL) ; un pack choisi à la main avant est oublié pour ce jeu
-    if (on) oublierChoixPacks(g)
+    if (on && !garderPack) oublierChoixPacks(g)
     val depart = scufProfile
     val ordre = profilsATraiter(on, (0..2).filter { p -> if (on) JEUX_REGLAGE.any { jeuReglageActif(it, p) } else jeuReglageActif(g, p) }.toSet())
     fun fin(message: String) {
@@ -209,7 +210,7 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean) {
     etape(0)
 }
 
-internal fun MainActivity.jeuReglageActif(g: JeuReglage, pr: Int) = getSharedPreferences("etat", Context.MODE_PRIVATE).contains("${g.id}Avant_$pr")
+internal fun MainActivity.jeuReglageActif(g: JeuReglage, pr: Int): Boolean { val enVrai = getSharedPreferences("etat", Context.MODE_PRIVATE).contains("${g.id}Avant_$pr"); return if (scuf.ready || pr != 0 && pr != scufProfile) enVrai else Attente.actif(g.id, enVrai) }   // 13.2
 
 internal fun MainActivity.jeuReglageActiver(g: JeuReglage) {
     if (!layersReady()) return

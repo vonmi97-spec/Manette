@@ -85,7 +85,6 @@ internal fun MainActivity.flecheNetteVues(g: JeuReglage): List<View> = listOfNot
 internal fun MainActivity.changerFlecheNette(g: JeuReglage, on: Boolean) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
     val actif = jeuReglageActif(g, scufProfile)
-    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     p.edit().putBoolean("flecheNette_${g.id}", on).apply()
     FlecheNette.lire { p.getBoolean("flecheNette_$it", true) }

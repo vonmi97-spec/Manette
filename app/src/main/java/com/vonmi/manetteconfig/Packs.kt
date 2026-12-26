@@ -60,6 +60,7 @@ internal fun MainActivity.jeuAjusteAuPack(g: JeuReglage, pack: PackJeu?): JeuReg
 
 /** Réglage du jeu avec son pack, comme à l'activation : base du jeu ajustée au pack, puis le pack lui-même une fois les écritures de base finies. */
 internal fun MainActivity.jeuReglageAvecPack(g: JeuReglage, pk: PackJeu?) {
+    if (!scuf.ready && UneEcriture.capture == null) { if (Attente.jeu() == null) noterAttente(Attente.PACK, g.id); return }   // 13.2
     if (uneEcriturePossible()) enUneFois(g.nom, { jeuReglageDeuxTemps(g, pk) }) { jeuReglageDeuxTemps(g, pk) } else jeuReglageDeuxTemps(g, pk)   // 3.600
 }
 

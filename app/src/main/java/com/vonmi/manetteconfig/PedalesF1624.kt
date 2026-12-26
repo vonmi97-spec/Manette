@@ -50,7 +50,6 @@ internal fun MainActivity.pedalesF1Vues(g: JeuReglage): List<View> = listOfNotNu
 internal fun MainActivity.changerPedalesF1(g: JeuReglage, on: Boolean) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
     val actif = jeuReglageActif(g, scufProfile)
-    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean(PedalesF1.PREF, on).apply()
     PedalesF1.actif = on
     noterJournal("F1", "frein et accélérateur élargis", if (on) "allumés" else "coupés : un réglage par situation", false)

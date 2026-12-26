@@ -75,6 +75,7 @@ internal fun MainActivity.choisirNiveauVif(g: JeuReglage, element: Int, niveau: 
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt(BoutonsRapides.cleNiveau(g.id, element), v).putInt("vifAvant_${g.id}:$element", n).apply()
     noterJournal("Boutons rapides", "stick ${if (element == 0) "gauche" else "droit"}", "${g.nom} : ${BoutonsRapides.texteNiveau(v)}", false)
     if (!jeuReglageActif(g, 0)) { rebuildKeepScroll(); return }
+    if (!scuf.ready) { jeuReglageAvecPack(g, packChoisi(g)); majBoutonsRapides("Gardé pour la connexion"); rebuildKeepScroll(); return }
     majBoutonsRapides("Lâche les sticks et les gâchettes : le réglage part")
     val j = ++BoutonsRapides.jeton
     main.postDelayed({ poserNiveauVif(g, j, 0) }, 700L)   // plusieurs appuis de suite = une seule écriture

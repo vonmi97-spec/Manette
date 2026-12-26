@@ -81,7 +81,7 @@ private fun MainActivity.recalculerRegles(base: Map<Int, Int?>, avant: (String) 
     e.apply() }
 
 private fun MainActivity.toutInstaller() { if (!scuf.ready) { toast("Connecte d'abord la manette"); return }; if (touchesOccupees() || PalettesJeu.enCours) { toast("Lâche L2 et R2, attends 2 secondes et recommence"); return }
-    val t = entreesBoutons(Miroir.remapLu[scufProfile]); if (t == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return }
+    val t = entreesBoutons(Miroir.remapLu[scufProfile]); if (t == null) { lireBoutonsDesProfils(); toast(texteLecture()); return }
     val codes = codesPalettes(); val base = t.filter { it.etat != 2 }.associate { it.entree to (if (it.etat == 1) it.sortie else null) }; val miennes = codes.values.filter { it in base }.associateWith { base[it] ?: 0 }
     if (miennes.size < 4) { dialogue().setTitle("Il me manque des palettes").setMessage("Identifie d'abord tes 4 palettes sur cet écran. Une question par palette.").setPositiveButton("Identifier") { _, _ -> identifierDepuis(null) }.setNegativeButton("Plus tard", null).show(); return }
     val exemple = PalettesJeu.JEUX.getValue(jeuT2()?.id?.takeIf { it in PalettesJeu.JEUX } ?: "dav"); val nom = JEUX_REGLAGE.first { it.id == (jeuT2()?.id?.takeIf { i -> i in PalettesJeu.JEUX } ?: "dav") }.nom

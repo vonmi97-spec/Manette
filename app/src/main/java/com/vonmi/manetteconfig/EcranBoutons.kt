@@ -201,12 +201,12 @@ internal fun MainActivity.onSlotTap(s: Slot) {
             .setPositiveButton("Identifier") { _, _ -> identifierDepuis(s.id) }.setNegativeButton("Plus tard", null).show()   // 5.33
         return
     }
-    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     chooseAction(s, input)
 }
 
 /** 6.6 : une touche choisie sur le dessin ; les autres profils suivent s'ils avaient les mêmes touches (le jeu tourne souvent sur l'un d'eux). [code] 0 : désactivée. */
 private fun MainActivity.ecrireTouche(profile: Int, input: Int, code: Int) { val profils = listOf(profile) + (0..2).filter { it != profile && Miroir.remapLu[it] != null && Miroir.remapLu[profile] != null && assignationsIdentiques(Miroir.remapLu[profile], Miroir.remapLu[it]) }
+    if (!scuf.ready) { noterTouche(profils, input, code); return }   // 13.2
     for (p in profils) { scuf.send(if (code == 0) ScufProtocol.writeRemapOff(p, input) else ScufProtocol.writeRemap(p, input, code)); scuf.send(ScufProtocol.readRemap(p)) } }
 
 /** Choix de l'action d'un bouton : groupes, couleurs de l'appli, action actuelle mise en évidence. */
@@ -241,7 +241,6 @@ internal fun MainActivity.chooseAction(slot: Slot, input: Int) {
                     setTextColor(if (code == current) 0xFF000000.toInt() else TEXT)
                     setOnClickListener {
                         dialog?.dismiss()
-                        if (!scuf.ready) { toast("Connecte d'abord la manette"); return@setOnClickListener }
                         getSharedPreferences("etat", Context.MODE_PRIVATE).edit().remove("comboOut_${profile}_$input").apply()
                         ecrireTouche(profile, input, code); noterPaletteChoisie(input, code)
                     }
@@ -254,7 +253,6 @@ internal fun MainActivity.chooseAction(slot: Slot, input: Int) {
 
     list.addView(button("🚫 Ne rien mettre (bouton désactivé)") {
         dialog?.dismiss()
-        if (!scuf.ready) { toast("Connecte d'abord la manette"); return@button }
         val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
         if (current != null && !prefs.contains("palOrig_${profile}_$input")) prefs.edit().putInt("palOrig_${profile}_$input", current).apply()
         prefs.edit().remove("comboOut_${profile}_$input").apply()

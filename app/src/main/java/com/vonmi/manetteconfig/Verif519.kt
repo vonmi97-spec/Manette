@@ -53,7 +53,7 @@ private fun MainActivity.verificationDemarrage(essai: Int) {
     if (!scuf.ready) return
     val pr = scufProfile
     val lu = listOf(0x63, 0x65).all { c -> (0..1).all { s -> cfg[cfgKey(c, pr, s)] != null } }
-    if (!lu || prechauffeEnCours || bancActif || stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1] || coupEnCours()) {
+    if (!lu || jeuTousEnCours || prechauffeEnCours || bancActif || stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1] || coupEnCours()) {
         if (essai < 10) main.postDelayed({ verificationDemarrage(essai + 1) }, 3000L); return
     }
     remettreTouchesEssai()   // 3.590

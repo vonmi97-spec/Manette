@@ -19,8 +19,7 @@ internal object QuatreBoutons {
 }
 
 internal fun MainActivity.choisirQuatreBoutons(jeu: String) {
-    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
-    val lues = entreesBoutons(Miroir.remapLu[scufProfile]); if (lues == null) { toast("Je lis les touches : réessaie dans 3 secondes"); lireBoutonsDesProfils(); return }
+    val lues = entreesBoutons(Miroir.remapLu[scufProfile]); if (lues == null) { toast(texteLecture()); lireBoutonsDesProfils(); return }
     val la = lues.filter { it.entree >= 0x11 && it.etat in 0..1 }.map { it.entree }.toSet(); val m = physMap().filterValues { it in la }
     if (m.size < 2) { toast("Identifie d'abord tes palettes sur cet écran"); return }
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)

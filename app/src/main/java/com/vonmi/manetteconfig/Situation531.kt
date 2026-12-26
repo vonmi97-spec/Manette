@@ -48,7 +48,7 @@ internal fun MainActivity.alignerBoutons(source: Int) {
     if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); if (ToucheL2.enPlace || p.contains("toucheL2Sale") || p.contains("identTouches")) { toast("Lâche L2, attends 3 secondes et recommence"); return }
     val s = entreesBoutons(Miroir.remapLu[source]); val cibles = (0..2).filter { it != source }
-    if (s == null || cibles.any { entreesBoutons(Miroir.remapLu[it]) == null }) { toast("Je lis les touches : réessaie dans 3 secondes"); lireBoutonsDesProfils(); return }
+    if (s == null || cibles.any { entreesBoutons(Miroir.remapLu[it]) == null }) { toast(texteLecture()); lireBoutonsDesProfils(); return }
     val plan = cibles.associateWith { c -> copieBoutons(s, entreesBoutons(Miroir.remapLu[c])!!) }
     fun nom(code: Int) = physMap().entries.firstOrNull { it.value == code }?.let { nomSlot(it.key) } ?: inName(code).removePrefix("Bouton ")
     val texte = cibles.joinToString("\n") { c -> val w = plan[c]; "Profil ${c + 1} : " + when { w == null -> "une touche de clavier bloque la copie, retire-la dans l'appli SCUF"; w.nombre == 0 -> "déjà identique"; else -> "${w.nombre} touche${if (w.nombre > 1) "s" else ""} à changer" + if (w.eteindre.isEmpty()) "" else ", dont ${w.eteindre.joinToString(", ") { nom(it) }} à désactiver" } }

@@ -403,13 +403,13 @@ internal fun MainActivity.controlerStandard(profil: Int, table: List<Pair<Int, I
 
 /** Relit le bloc [readCode] (profil, côté), modifie un octet et le renvoie avec la commande d'écriture (readCode + 1). */
 internal fun MainActivity.writeAdv(readCode: Int, side: Int, reconstruire: Boolean = true, mutate: (ByteArray) -> Unit) {
-    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     val key = cfgKey(readCode, scufProfile, side)
     val p = cfg[key]
-    if (p == null || p.size < 4 || p[2].toInt() != 0) { toast("Réglage pas encore lu : appuie sur « Relire »"); return }
+    if (p == null || p.size < 4 || p[2].toInt() != 0) { toast(if (scuf.ready) "Réglage pas encore lu : appuie sur « Relire »" else "Connecte la manette une première fois : je dois lire ses réglages"); return }
     val data = p.copyOfRange(3, p.size)
     mutate(data)
     UneEcriture.capture?.let { m -> m["$readCode:$side"] = data.copyOf(); cfg[key] = p.copyOfRange(0, 3) + data; return }   // 3.599
+    if (!scuf.ready) { cfg[key] = p.copyOfRange(0, 3) + data; noterAttente("bloc:$key", Attente.hexa(data)); saveState(); if (reconstruire) rebuildKeepScroll(); return }   // 13.2
     envoiMs[key] = System.currentTimeMillis(); dernierEnvoi[key] = data.copyOf()   // 9.6 : sinon le bloc suivant était comparé à une ancienne écriture
     val args = intArrayOf(scufProfile, side) + IntArray(data.size) { data[it].toInt() and 0xFF }
     scuf.send(ScufProtocol.read(readCode + 1, *args))

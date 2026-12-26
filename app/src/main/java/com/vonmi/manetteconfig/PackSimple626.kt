@@ -50,7 +50,6 @@ internal fun MainActivity.packSimpleVues(g: JeuReglage): List<View> = listOf(
 internal fun MainActivity.changerPackSimple(g: JeuReglage, on: Boolean) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
     val actif = jeuReglageActif(g, scufProfile)
-    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     p.edit().putBoolean("packSimple_${g.id}", on).apply()
     PackSimple.lire { p.getBoolean(it, true) }

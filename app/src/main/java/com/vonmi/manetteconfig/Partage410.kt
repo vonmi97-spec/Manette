@@ -90,7 +90,6 @@ private fun MainActivity.proposerPartage(t: String?) {
 
 private fun MainActivity.appliquerPartage(g: JeuReglage, r: ReglagePartage, garder: Boolean) {
     val actif = jeuReglageActif(g, 0)
-    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); return }
     if (jeuTousEnCours || bancActif || etapesEcriture > 0) { toast("Patiente : un jeu est en train de se régler"); return }
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val avant = textePartage(g); val ed = p.edit()
     for (k in p.all.keys) if (cleReglageJeu(k, g.id)) ed.remove(k)

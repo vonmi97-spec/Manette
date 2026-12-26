@@ -77,11 +77,11 @@ internal fun MainActivity.tripleCourbeVues(g: JeuReglage): List<View> {
 
 internal fun MainActivity.changerTripleCourbe(g: JeuReglage, on: Boolean) {
     val actif = jeuReglageActif(g, scufProfile)
-    if (actif && (!scuf.ready || jeuTousEnCours)) { toast("Connecte d'abord la manette et attends la fin du réglage"); rebuildKeepScroll(); return }
+    if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     p.edit().putBoolean("tripleCourbe_${g.id}", on).apply()
     TripleCourbe.lire { p.getBoolean(it, true) }
     noterJournal("Stick gauche", "triple courbe", "${g.nom} : ${if (on) "allumée" else "coupée, courbe d'avant"}", false)
-    if (actif) demanderStick(0, regleEncoreTenue(0) ?: TripleCourbe.base(g.id), "triple courbe changée")
+    if (actif && !scuf.ready) jeuReglageAvecPack(g, packChoisi(g)) else if (actif) demanderStick(0, regleEncoreTenue(0) ?: TripleCourbe.base(g.id), "triple courbe changée")
     rebuildKeepScroll()
 }

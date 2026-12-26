@@ -119,10 +119,9 @@ private fun MainActivity.changerAngle(a: AnglesSticks.Angle, side: Int, v: Int) 
     if (v == angleStick(a, side) && !bord) return
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
     if (a !== AnglesSticks.DEPART && a !== AnglesSticks.RETOUR && degresActif(side) != null) poserDegres(side, DegresFoot.AUCUN)   // 9.0 : un angle choisi à la main remplace le préréglage
-    if (a === AnglesSticks.DEPART && !scuf.ready) { toast("Connecte d'abord la manette"); return }
     if (bord) poserAccordD(side, Symbiose.AUCUNE)   // 9.5 : choisi à la main, il sort de la symbiose
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt(AnglesSticks.cle(a, side), v).apply { if (a === AnglesSticks.DEPART) remove("centreZone_$side") }.apply()   // 10.8 : un départ choisi à la main remplace la zone mesurée
-    if (a !== AnglesSticks.DEPART) ecrireCourseGachettes()
+    if (a !== AnglesSticks.DEPART || !scuf.ready) ecrireCourseGachettes()
     ecrireZonesDepart()
     noterJournal(nomStick(side), "angle : ${a.nom.lowercase()}", if (v == 0) "normale" else CourseSticks.texteDegres(v), false)
     toast("${nomStick(side)}, ${a.nom.lowercase()} : ${if (v == 0) "normale" else CourseSticks.texteDegres(v)}")

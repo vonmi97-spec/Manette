@@ -66,7 +66,6 @@ internal fun MainActivity.departOrVues(g: JeuReglage): List<View> {
 internal fun MainActivity.changerDepartOr(g: JeuReglage, mode: Int) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
     val actif = jeuReglageActif(g, scufProfile)
-    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); p.edit().putInt("departOr_${g.id}", mode).apply()
     DepartOr.lire { p.getInt(it, DepartOr.RAPIDE) }; oublierTramesPretes()
     noterJournal("Stick gauche", "courbe d'or", "${g.nom} : ${listOf("éteinte", "départs rapides", "tout le temps")[mode]}", false)

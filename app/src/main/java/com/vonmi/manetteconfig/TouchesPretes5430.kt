@@ -71,9 +71,8 @@ internal fun MainActivity.boutonsTouchesPretes(g: Int, jeu: JeuReglage): List<Vi
     return v }
 
 private fun MainActivity.installerTouchesPretes(g: Int, jeu: JeuReglage, l: List<TouchePrete>) { val nom = nomG(g); val stick = ToucheL2.estStick(g); val tenu = TouchesPretes.TENUS[jeu.id to g]; val complet = !stick && jeu.id in TouchesPretes.COMPLETS
-    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     if (ToucheL2.enPlace || tpP().contains("toucheL2Sale")) { toast("Lâche L2 et R2, attends 2 secondes et recommence"); return }
-    val t = entreesBoutons(Miroir.remapLu[scufProfile]); if (t == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return }
+    val t = entreesBoutons(Miroir.remapLu[scufProfile]); if (t == null) { lireBoutonsDesProfils(); toast(texteLecture()); return }
     val x = TouchesPretes.preparer(l, physMap(), l.mapNotNull { p -> stdCode(p.action)?.let { p.action to it } }.toMap(), t.associate { it.entree to (if (it.etat == 1) it.sortie else null) })
     if (x.regles.isEmpty()) { dialogue().setTitle(jeu.nom).setMessage(if (x.manque.isEmpty()) "Tes palettes font déjà tout ça." else "Je ne connais pas encore tes palettes : identifie-les d'abord sur cet écran.").setPositiveButton("OK", null).show(); return }
     val lignes = x.pose.joinToString("\n") { "• ${nomSlot(it.touche)} : ${if (tenu != null) "$tenu + " else ""}${it.action}${if (it.sens.isEmpty()) "" else " (${it.sens})"}" } + (if (x.deja.isEmpty()) "" else "\n\nDéjà en place, je n'y touche pas :\n" + x.deja.joinToString("\n") { "• ${nomSlot(it.touche)} : ${it.action}" })

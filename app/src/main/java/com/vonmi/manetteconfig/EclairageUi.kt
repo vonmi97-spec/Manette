@@ -80,8 +80,8 @@ internal fun MainActivity.eclairageCard(): View {
 
 /** Envoie l'éclairage [e] au profil affiché (activé avant, comme le fait l'appli officielle), puis relit pour vérifier. */
 internal fun MainActivity.envoyerEclairage(e: Eclairage) {
-    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     val p = scufProfile
+    if (!scuf.ready) { eclairageEtat[p] = e; noterAttente("eclairage:$p", Attente.hexa(Eclairages.ecriture(p, e))); rebuildKeepScroll(); return }   // 13.2
     activerProfilManette(p)
     eclairageDemande = p to e
     eclairageEtat[p] = e

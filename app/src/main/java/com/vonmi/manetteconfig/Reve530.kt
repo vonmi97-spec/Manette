@@ -167,13 +167,11 @@ internal fun MainActivity.courbeRevee(cle: String) = reveP().contains("reveAvant
 
 private fun MainActivity.essayerReve(c: CibleMesure, r: ReveTrouve) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
-    if (jeuReglageActif(JEUX_REGLAGE.first { it.id == c.jeu }, 0) && !scuf.ready) { toast("Connecte d'abord la manette"); return }
     val p = reveP(); if (!courbeRevee(c.cle)) p.edit().putString("reveAvant_${c.cle}", pointsAcceptes(c.jeu, c.cle.substringAfter(":"))?.let { Reve.pts(it) } ?: "").apply()
     retirerReve(r, false); noterJournal("Rêve", c.nom, "essayé : ${r.gain} % plus calme, ${r.msAvant} → ${r.msApres} ms", false); choisirSurMesure(c, r.points)
 }
 private fun MainActivity.reveilReve(c: CibleMesure) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
-    if (jeuReglageActif(JEUX_REGLAGE.first { it.id == c.jeu }, 0) && !scuf.ready) { toast("Connecte d'abord la manette"); return }
     val a = reveP().getString("reveAvant_${c.cle}", "").orEmpty(); reveP().edit().remove("reveAvant_${c.cle}").apply(); noterJournal("Rêve", c.nom, "courbe d'avant remise", false); choisirSurMesure(c, Reve.lirePts(a))
 }
 internal fun MainActivity.texteReve(): String { val p = reveP(); val a = p.getLong("reveA", 0L)

@@ -74,7 +74,6 @@ internal fun MainActivity.arretNetVues(g: JeuReglage): List<View> = listOf<View>
 internal fun MainActivity.changerArretNet(g: JeuReglage, side: Int, on: Boolean) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
     val actif = jeuReglageActif(g, scufProfile)
-    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     p.edit().putBoolean("${if (side == 0) "arretNet" else "cameraNette"}_${g.id}", on).apply()
     ArretNet.lire { p.getBoolean(it, true) }
@@ -86,7 +85,6 @@ internal fun MainActivity.changerArretNet(g: JeuReglage, side: Int, on: Boolean)
 internal fun MainActivity.changerArretVif(g: JeuReglage, on: Boolean) {
     if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); rebuildKeepScroll(); return }
     val actif = jeuReglageActif(g, scufProfile)
-    if (actif && !scuf.ready) { toast("Connecte d'abord la manette"); rebuildKeepScroll(); return }
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     p.edit().putBoolean(ArretNet.PREF_VIF, on).apply()
     ArretNet.lire { p.getBoolean(it, true) }

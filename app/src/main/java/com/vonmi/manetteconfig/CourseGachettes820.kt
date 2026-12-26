@@ -72,7 +72,7 @@ internal fun MainActivity.suiviCourseGachette(side: Int, b: Int) {
 /** Renvoie les courbes des gâchettes à la manette. */
 internal fun MainActivity.ecrireCourseGachettes() {
     oublierTramesPretes()
-    if (!scuf.ready) return
+    if (!scuf.ready) { if (Attente.jeu() == null) noterAttente(Attente.COURSES); return }   // 13.2
     restaurerMiroir("course des gâchettes changée")
     if (layersReady(false)) applyLayers()
     reecrireRepos("course des gâchettes")

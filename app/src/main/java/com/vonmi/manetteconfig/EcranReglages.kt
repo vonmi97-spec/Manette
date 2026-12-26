@@ -142,7 +142,7 @@ internal fun MainActivity.buildPollingSection() {
         label("Réglage actuel : $actuel"),
         label("Taux actif"),
         chipRow(listOf("125 Hz", "250 Hz", "500 Hz", "1000 Hz"), if (pollingIdx != null && pollingIdx in 0..3) pollingIdx!! else -1, ACCENT2) { idx ->
-            if (!scuf.ready) { toast("Connecte d'abord la manette"); return@chipRow }
+            if (!scuf.ready) { pollingIdx = idx; noterAttente("poll", "$idx"); saveState(); rebuildKeepScroll(); return@chipRow }   // 13.2
             scuf.send(ScufProtocol.read(ScufProtocol.WRITE_POLLING, idx))
             scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
         },

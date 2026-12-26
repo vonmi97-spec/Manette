@@ -1,5 +1,6 @@
 package com.vonmi.manetteconfig
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -3419,5 +3420,29 @@ class RebondGachettes1280Test {
             for (k in x.PIEDS[s] + 3..100) assertTrue("$j ${a.id} $s $n à $k : $p / $c", Math.abs(CurvePoints.at(c, k) - CurvePoints.at(p, k)) <= 4) }
         val net = listOf(0 to 0, 2 to 100, 100 to 100); assertTrue(x.pied(net, 17) === net); val av = IntArray(2) { x.niveaux.get(it) }
         try { x.niveaux.set(0, 2); assertTrue("le frein de la F1 ne change pas", !x.dansLeJeu(0, "f1") && !x.dansLeJeu(0, null) && x.dansLeJeu(0, "fc24")); assertEquals("|rg", x.signature(0, "fc24")); x.niveaux.set(0, 1); assertEquals("", x.signature(0, "fc24")) } finally { for (i in 0..1) x.niveaux.set(i, av[i]) }
+    }
+}
+
+class Attente1320Test {
+    private val x = Attente
+    @Test
+    fun lesNotesSeGardentDansLOrdre() {
+        var m = emptyMap<String, String>(); for ((k, v) in listOf("pack" to "fc24", "bloc:17:0:0" to "0006", "touche:0:22" to "3", "touche:0:22" to "4", "eclairage:0" to "84")) m = x.ajouter(m, k, v)
+        assertEquals(m, x.lire(x.ecrire(m))); assertEquals("la dernière valeur gagne", "4", m["touche:0:22"]); assertTrue(x.lire(null).isEmpty() && x.lire("").isEmpty() && x.lire("abc").isEmpty())
+        val n = x.ajouter(m, "jeu", "nba2k26:1"); assertEquals("un jeu refait ses courbes, pas les touches", setOf("touche:0:22", "eclairage:0", "jeu"), n.keys)
+        val o = x.ajouter(n, "courses", "1"); val ordre = ArrayList<String>(); var r = o; while (true) { val k = x.prochaine(r) ?: break; ordre.add(k); r = r - k }; assertEquals(listOf("touche:0:22", "eclairage:0", "jeu", "courses"), ordre)
+    }
+    @Test
+    fun leJeuNoteCompteDeja() {
+        val m = mapOf("jeu" to "fc24:1"); assertTrue(x.actif("fc24", false, m)); assertFalse("l'ancien jeu ne compte plus", x.actif("nba2k26", true, m)); assertTrue(x.actif("f1", true, emptyMap())); assertFalse(x.actif("f1", false, emptyMap()))
+        val r = mapOf("jeu" to "fc24:0"); assertFalse(x.actif("fc24", true, r)); assertTrue(x.actif("f1", true, r)); assertEquals(null, x.jeu(mapOf("jeu" to "abc")))
+        assertEquals(listOf("Jeu : FC", "Courbes, degrés et zones", "2 touches"), x.resume(mapOf("touche:0:22" to "1", "touche:1:22" to "1", "touche:0:21" to "0", "jeu" to "fc24:1", "courses" to "1")) { "FC" })
+    }
+    @Test
+    fun laTableSuitLaTouche() {
+        val t = "19 00 00 4c 00 01 4c 00 04 01 01 01 16 00 17 01 03 1d 01 0f".split(" ").map { it.toInt(16).toByte() }.toByteArray(); assertEquals(4, entreesBoutons(t)!!.size)
+        fun lu(b: ByteArray) = entreesBoutons(b)!!.associate { it.entree to it.sortie }
+        assertEquals(mapOf(1 to 1, 0x16 to 4, 0x17 to 3, 0x1d to 0x0f), lu(x.tableAvec(t, 0x16, 4))); assertEquals(mapOf(1 to 1, 0x16 to null, 0x17 to null, 0x1d to 0x0f), lu(x.tableAvec(t, 0x17, 0))); assertTrue("touche absente : intacte", x.tableAvec(t, 0x05, 4) === t)
+        assertArrayEquals(t, x.deHexa(x.hexa(t))); assertEquals(null, x.deHexa("abc")); assertEquals(null, x.deHexa("zz"))
     }
 }

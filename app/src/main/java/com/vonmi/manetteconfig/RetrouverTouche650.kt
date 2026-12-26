@@ -78,7 +78,7 @@ internal fun MainActivity.carteRetrouverTouche(): View { val v = arrayListOf<Vie
 private fun MainActivity.preparerScuf() { val x = RetrouverTouche; if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     if (PalettesJeu.enCours || ToucheL2.enPlace || rtP().contains("toucheL2Sale")) { toast("Lâche L2 et R2, attends 2 secondes et recommence"); return }
     if (rtP().contains(NOTE_ESSAI)) { identRemettre(); toast("Je remets les touches : réessaie dans 3 secondes"); return }
-    val pr = scufActive ?: scufProfile; val t = entreesBoutons(Miroir.remapLu[pr])?.associateBy { it.entree }; if (t == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return }
+    val pr = scufActive ?: scufProfile; val t = entreesBoutons(Miroir.remapLu[pr])?.associateBy { it.entree }; if (t == null) { lireBoutonsDesProfils(); toast(texteLecture()); return }
     val sorties = FLECHES.mapNotNull { stdCode(it) }; if (sorties.size < 4 || x.PALETTES.any { t[it]?.etat !in 0..1 }) { toast("Touches illisibles : reconnecte la manette"); return }
     dialogue().setTitle("Avec l'appli SCUF").setMessage("1. Touche « C'est parti » : je mets une flèche différente sur chaque palette et je libère la manette.\n2. Ouvre l'appli SCUF, profil ${pr + 1}, page « Retour ».\n3. Fais une capture d'écran, ne change rien.\n4. Ferme l'appli SCUF et reviens ici : je te demande ce que tu as vu, et je remets tes touches.").setPositiveButton("C'est parti") { _, _ ->
         rtP().edit().putString(NOTE_ESSAI, "$pr|" + x.PALETTES.joinToString(",") { c -> "$c:${t[c]?.takeIf { it.etat == 1 }?.sortie ?: Identifier.ETEINTE}" }).putBoolean(PHOTO, true).apply()
@@ -96,7 +96,7 @@ private fun MainActivity.poserOrdre(m: Map<String, Int>) { val avant = physMap()
 private fun MainActivity.verifierPalettes() { val x = RetrouverTouche; if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     if (PalettesJeu.enCours || ToucheL2.enPlace || rtP().contains("toucheL2Sale")) { toast("Lâche L2 et R2, attends 2 secondes et recommence"); return }
     if (rtP().contains(NOTE_ESSAI)) { identRemettre(); toast("Je remets les touches : réessaie dans 3 secondes"); return }
-    val pr = scufActive ?: scufProfile; val t = entreesBoutons(Miroir.remapLu[pr])?.associateBy { it.entree }; if (t == null) { lireBoutonsDesProfils(); toast("Je lis les touches : réessaie dans 3 secondes"); return }
+    val pr = scufActive ?: scufProfile; val t = entreesBoutons(Miroir.remapLu[pr])?.associateBy { it.entree }; if (t == null) { lireBoutonsDesProfils(); toast(texteLecture()); return }
     val noms = listOf("Haut", "Droite", "Bas", "Gauche"); val sorties = noms.mapNotNull { stdCode(it) }; if (sorties.size < 4 || x.PALETTES.any { t[it]?.etat !in 0..1 }) { toast("Touches illisibles : reconnecte la manette"); return }
     dialogue().setTitle("Un appui par palette").setMessage("Sur la PS5, ouvre un menu où le curseur va dans les quatre sens, par exemple la bibliothèque de jeux.\n\nPlace-toi au milieu avant chaque appui : au bord, le curseur ne bouge pas.\n\nJe remets tout comme avant à la fin.").setPositiveButton("Je suis prêt") { _, _ ->
         rtP().edit().putString(NOTE_ESSAI, "$pr|" + x.PALETTES.joinToString(",") { c -> "$c:${t[c]?.takeIf { it.etat == 1 }?.sortie ?: Identifier.ETEINTE}" }).apply()

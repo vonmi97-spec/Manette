@@ -101,7 +101,7 @@ internal fun MainActivity.saisirPlus(kind: String, zone: Int, nom: String) {
         .setPositiveButton("Appliquer") { _, _ ->
             val x = et.text.toString().toIntOrNull()
             if (x == null || x !in 0..65535) { toast("Entre un nombre de 0 à 65535"); return@setPositiveButton }
-            if (!layersReady()) return@setPositiveButton
+            if (!reglable()) return@setPositiveButton
             getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("zonePlus_${pr}_${kind}_$zone", x).apply()
             applyLayers()
         }.setNegativeButton("Annuler", null).show()
@@ -116,7 +116,6 @@ internal fun MainActivity.memoriserZones() {
 
 internal fun MainActivity.remettreMesZones() {
     if (BLOCS_ZONES.all { (c, sd) -> memoDe(scufProfile, c, sd) == null }) { toast("Rien de mémorisé : mémorise d'abord tes zones"); return }
-    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     if (BLOCS_ZONES.any { advByte(it.first, it.second, 1) == null }) { toast("Lis d'abord les réglages : touche « Relire »"); return }
     for ((c, sd) in BLOCS_ZONES) {
         val m = memoDe(scufProfile, c, sd) ?: continue
@@ -180,7 +179,7 @@ internal fun MainActivity.ecrireZone16(code: Int, side: Int, hi: Int, x: Int) {
     val key = cfgKey(code, scufProfile, side)
     writeAdv(code, side, false) { it[hi] = (x shr 8).toByte(); it[hi + 1] = (x and 0xFF).toByte() }
     memoBloc(code, side)
-    if (UneEcriture.capture != null) return   // 3.600
+    if (UneEcriture.capture != null || !scuf.ready) return   // 3.600, 13.2
     val envoye = cfg[key]
     main.postDelayed({
         val h = advByte(code, side, hi); val l = advByte(code, side, hi + 1)

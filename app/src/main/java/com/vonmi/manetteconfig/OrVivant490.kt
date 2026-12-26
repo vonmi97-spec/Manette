@@ -78,7 +78,6 @@ internal fun MainActivity.carteOrVivant(g: JeuReglage): View? {
 }
 
 private fun MainActivity.choisirOr(g: JeuReglage, pts: List<Pair<Int, Int>>?) {
-    if (!scuf.ready) { toast("Connecte d'abord la manette"); return }
     if (jeuTousEnCours || bancActif) { toast("Patiente : un jeu est en train de se régler"); return }
     val ed = getSharedPreferences("etat", Context.MODE_PRIVATE).edit(); if (pts == null) ed.remove(OrVivant.cle(g.id)) else ed.putString(OrVivant.cle(g.id), ptsToStr(pts)); ed.apply()
     oublierTramesPretes(); OrVivant.resultat = null

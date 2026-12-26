@@ -170,7 +170,7 @@ internal fun MainActivity.dualCurveCard(stick: Boolean): View {
             if (stick) majDiagonale(side)
             // Réglage fait à la main : la gâchette n'est plus rattachée à une action prédéfinie
             if (!stick) prefs.edit().remove("actionGachette_${pr}_$side").apply()
-            if (!layersReady()) return
+            if (!reglable()) return
             val pts = courbeFinale()
             if (stick) saveStickPreset(side, pts) else saveTrigPreset(side, pts)
             applyLayers()
