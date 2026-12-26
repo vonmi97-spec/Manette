@@ -139,6 +139,8 @@ internal fun MainActivity.partieEnregistree(jeu: String): Partie? {
     return synchronized(rejeu) { rejeu.toByteArray() }.let { lirePartie(it) }
 }
 /** Lecture du format décrit en tête de fichier (fonction pure, testée). */
+/** Partie enregistrée : temps, stick gauche, stick droit. */
+internal class Partie(val t: LongArray, val g: FloatArray, val d: FloatArray)
 internal fun lirePartie(b: ByteArray): Partie {
     val t = ArrayList<Long>(); val g = ArrayList<Float>(); val d = ArrayList<Float>(); var i = 0; var x = 0L
     while (i + 3 < b.size) { x += (b[i + 1].toInt() and 0xFF) or ((b[i + 2].toInt() and 0xFF) shl 8)

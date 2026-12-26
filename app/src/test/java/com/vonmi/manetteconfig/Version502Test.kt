@@ -1364,242 +1364,23 @@ class Version410Test {
     }
 }
 
-class Version420Test {
-    private val alea = java.util.Random(7)
-    /** Décor de 360 degrés, lissé à plusieurs échelles. */
-    private fun decor(): Array<FloatArray> = Array(24) { val f = FloatArray(3600); for ((pas, force) in listOf(8 to 25f, 24 to 30f, 80 to 35f)) { val n = FloatArray(3600 / pas) { (alea.nextFloat() - 0.5f) * force }
-        for (x in f.indices) { val u = x.toFloat() / pas; val i = u.toInt(); val k = u - i; f[x] += n[i % n.size] * (1 - k) + n[(i + 1) % n.size] * k } }; FloatArray(3600) { x -> 120f + f[x] } }
-    private fun image(d: Array<FloatArray>, cap: Double, bruit: Float): FloatArray = FloatArray(OEIL_L * OEIL_H) { k -> val x = k % OEIL_L; val y = k / OEIL_L
-        val v = if (x !in 45..274 || y !in 55..184) 15f else if (x in 140..179 && y in 100..184) 60f else {
-            val u = (x - 160) / 115.0 * Math.tan(Math.toRadians(40.0)); val p = ((Math.toDegrees(Math.atan(u)) + cap) * 10 % 3600 + 3600) % 3600; val i = p.toInt(); val f = (p - i).toFloat(); val l = d[(y - 55) / 6]; l[i % 3600] * (1 - f) + l[(i + 1) % 3600] * f }
-        v + alea.nextGaussian().toFloat() * bruit }
-
-    @Test
-    fun laVitesseDeLaCameraSeLitDansLImage() {
-        val r = HashMap<Int, Float>()
-        for (v in listOf(0, 3, 8, 20, 50, 90)) { val m = ArrayList<Float>(); repeat(2) { val d = decor(); val o = VitesseImage(); for (i in 0 until 24) { val s = o.ajouter(i / 30.0, image(d, v * i / 30.0, 3f)); if (i > 9 && s != null) m.add(Math.abs(s)) } }
-            assertTrue("$v : ${m.size} images lues", m.size >= 14); r[v] = m.sorted()[m.size / 2] }
-        assertTrue("$r", r[0]!! < 0.5f); val base = r[50]!! / 50f
-        for (v in listOf(3, 8, 20, 90)) assertEquals("$v dans $r", 1f, r[v]!! / v / base, 0.2f)
-        val vide = VitesseImage(); for (i in 0 until 12) assertNull("mur uni", vide.ajouter(i / 30.0, FloatArray(OEIL_L * OEIL_H) { 100f }))
-    }
-
-    @Test
-    fun laCorrectionRendLeJeuFideleALaCourbeVoulue() {
-        for ((z, exposant) in listOf(0.15f to 1.6f, 0.10f to 1f, 0.22f to 0.7f)) {
-            fun jeu(s: Float) = if (s <= z) 0f else Math.pow(((s - z) / (1 - z)).toDouble(), exposant.toDouble()).toFloat()
-            val m = ReponseJeu(); for (i in 0..200) repeat(2) { m.noter(i / 200f, jeu(i / 200f) * 240f * (1f + (alea.nextFloat() - 0.5f) * 0.1f)) }
-            assertTrue(m.complete()); val p = m.points(); val zone = CalculOeil.zone(p)!!; assertTrue("zone $zone au lieu de $z", Math.abs(zone - z * 100) <= 4f)
-            val voulue = pointsPlaces(listOf(Curve.CAMERA_LARGE), 0); val c = CalculOeil.courbe(p, zone, voulue)!!; val envoyee = NeutreJeu.compenser(c, zone)
-            var pire = 0f; var pireAvant = 0f
-            for (x in 5..100 step 5) { pire = maxOf(pire, Math.abs(jeu(interpoler(envoyee, x) / 100f) * 100f - interpoler(voulue, x))); pireAvant = maxOf(pireAvant, Math.abs(jeu(interpoler(voulue, x) / 100f) * 100f - interpoler(voulue, x))) }
-            assertTrue("jeu $z $exposant : écart $pire au lieu de $pireAvant", pire <= 7f && pire < pireAvant)
-            assertEquals(p.map { it.first }, lireOeil(ecrireOeil(p))!!.map { it.first })
-        }
-        assertNull(CalculOeil.zone(listOf(20 to 0.1f, 40 to 0.3f, 60 to 0.6f))); assertTrue(ReponseJeu().points().isEmpty()); assertNull(lireOeil("1:2,x"))
-    }
-
-    @Test
-    fun leChronoRetrouveLeRetard() {
-        for (vrai in listOf(60, 110)) { val c = ChronoTele(); var t = 0.0; var geste = -1.0; val calme = FloatArray(OEIL_L * OEIL_H) { 80f }; val autre = calme.copyOf().also { for (y in 80 until 110) for (x in 90 until 220) it[y * OEIL_L + x] = 150f }; var etat = calme
-            var n = 0; while (t < 60 && c.mesures.size < 12) { t += 1 / 30.0 
-                if (geste < 0 && c.pret(t) && n++ > 4) { geste = t + alea.nextFloat() / 30.0; c.geste(geste); n = 0 }
-                if (geste > 0 && t >= geste + vrai / 1000.0) { etat = if (etat === calme) autre else calme; geste = -1.0 }
-                c.image(t, FloatArray(etat.size) { etat[it] + alea.nextGaussian().toFloat() * 3f }) }
-            val r = c.resultat()!!; assertTrue("$vrai ms vu à ${r.first}", Math.abs(r.first - vrai) <= 15); assertTrue(r.second <= 15) }
-        assertNull(ChronoTele().resultat())
-    }
-
-    @Test
-    fun lImageEstRemiseDroite() {
-        assertEquals(0 to 0, pointCapteur(0f, 0f, 640, 480, 0)); assertEquals(639 to 479, pointCapteur(0f, 0f, 640, 480, 180)); assertEquals(0 to 479, pointCapteur(0f, 0f, 640, 480, 90)); assertEquals(639 to 0, pointCapteur(0f, 0f, 640, 480, 270))
-        assertEquals("Chrono télé", TITRES[ONGLET_CHRONO]); assertEquals("L'œil", TITRES[ONGLET_OEIL])
-    }
-}
 
 class Version430Test {
-    private fun message(id: Int, taille: Int, format: Int = 2025, voiture: Int = 3, f: (java.nio.ByteBuffer) -> Unit): ByteArray { val b = java.nio.ByteBuffer.allocate(taille).order(java.nio.ByteOrder.LITTLE_ENDIAN); b.putShort(0, format.toShort()); b.put(6, id.toByte()); b.put(27, voiture.toByte()); f(b); return b.array() }
-    private fun EtudeF1.r(b: ByteArray, frein: Float = 0f, accel: Float = 0f) = recu(b, b.size, frein, accel)
-    private fun tour(n: Int, dernier: Int, ms: Int, m: Float, annule: Int = 0) = message(2, 1285) { b -> val o = 29 + 3 * 57; b.putInt(o, dernier); b.putInt(o + 4, ms); b.putFloat(o + 20, m); b.put(o + 33, n.toByte()); b.put(o + 37, annule.toByte()) }
-    private fun commandes(v: Int, accel: Float, frein: Float) = message(6, 1352) { b -> val o = 29 + 3 * 60; b.putShort(o, v.toShort()); b.putFloat(o + 2, accel); b.putFloat(o + 10, frein) }
-    private fun roues(avant: Float, arriere: Float) = message(13, 273) { b -> for (i in 0..3) b.putFloat(29 + 64 + i * 4, if (i < 2) arriere else avant) }
-
     @Test
-    fun lesDonneesDeF1SontComprises() {
-        val e = EtudeF1(); assertNull(e.pneusPluie)
-        e.r(message(7, 1239) { b -> val o = 29 + 3 * 55; b.put(o, 1); b.put(o + 1, 0); b.put(o + 26, 7) }); assertEquals(true, e.pneusPluie); assertEquals(0, e.abs); assertEquals(1, e.antipatinage)
-        e.r(message(7, 1239) { b -> b.put(29 + 3 * 55 + 26, 16) }); assertEquals(false, e.pneusPluie)
-        e.r(message(1, 753) { b -> b.put(29 + 7, 10) }); assertTrue(e.texte(), e.texte().contains("Spa"))
-        e.r(tour(1, 0, 20_000, 1210f)); e.r(commandes(210, 0f, 0.8f)); repeat(4) { e.r(roues(-0.6f, 0f), frein = 0.62f) }
-        assertEquals("un seul blocage par freinage", 1, e.blocages.size); assertEquals(1210, e.blocages[0].metre); assertEquals(1, e.positions(e.blocages)[6])
-        e.r(commandes(210, 0f, 0f)); e.r(roues(0f, 0f)); e.r(commandes(200, 0f, 0.5f)); e.r(roues(-0.6f, 0f), frein = 0.5f); e.r(roues(0.02f, 0f), frein = 0.5f); assertEquals("une image isolée ne compte pas", 1, e.blocages.size); assertEquals(2, e.freinages)
-        e.r(commandes(120, 0.7f, 0f)); repeat(3) { e.r(roues(0f, 0.5f), accel = 0.7f) }; assertEquals(1, e.patinages.size)
-        val avant = e.messages; e.r(message(6, 1352, format = 2026) { }); assertEquals(1, e.formatInconnu); assertEquals(avant, e.messages); e.r(ByteArray(5)); e.r(message(2, 40) { }); e.r(message(2, 1285, voiture = 200) { })
+    fun laLectureDeLaPartie() {
+        val b = byteArrayOf(0, 16, 0, 127, 0, 0, 127, 0, 0, 1, 10, 0, 2, 65, 66, 0, 44, 1, 0, 0, 0, 0, 0, 0); val p = lirePartie(b); assertEquals(listOf(16L, 326L), p.t.toList()); assertEquals(1f, p.g[0], 0.01f); assertEquals(0f, p.g[1], 0f)
     }
 
     @Test
-    fun leTempsPerduEstTrouveAuBonEndroit() {
-        val e = EtudeF1(); var dernier = 0
-        for (n in 1..5) { var ms = 0; var m = 0f; while (m < 5000f) { e.r(tour(n, dernier, ms, m, if (n == 4 && m > 3000f) 1 else 0)); m += 10f; ms += if (n != 2 && m in 2000f..2200f) 175 else 150 }; dernier = ms }
-        e.r(tour(6, dernier, 0, 0f)); assertEquals("le tour annulé ne compte pas", 4, e.tours.size)
-        val p = e.pertes(); assertEquals("$p", 1, p.size); assertEquals(2000, p[0].first); assertTrue("$p", p[0].second in 440..510); assertTrue(e.texte(), e.texte().contains("vers 2000 m"))
-    }
-
-    @Test
-    fun larbitreMesureLeGesteEtVoitLeVert() {
-        for (vert in listOf(true, false)) { val a = ArbitreTirs(); var r: TirVu? = null
-            for (i in 0..400) { val t = 1.0 + i * 0.01; val y = if (t in 2.0..2.56) 1f else if (t in 2.56..2.58) 0.5f else 0f; a.stick(t, 0f, y); if (i % 3 == 0) a.image(t, 0.010f + (i % 4) * 0.0003f + if (vert && t in 2.8..3.2) 0.02f else 0f)?.let { r = it } }
-            assertEquals("y positif : vers le haut", 0, r!!.direction); assertTrue("${r!!.duree}", r!!.duree in 545..580); assertEquals(vert, r!!.vert) }
-        val court = ArbitreTirs(); court.stick(1.0, 0f, 1f); court.stick(1.1, 0f, 0f); assertNull("coup rapide", court.attente)
-        val l = List(8) { TirVu(1, 550 + it, true, 0.02f) } + List(8) { TirVu(1, 580 + it, false, 0f) } + TirVu(0, 500, true, 0.01f); val c = conseilsTirs(l)
-        assertTrue("$c", c[0].contains("pas encore assez") && c[1].contains("lâche plus tôt")); assertEquals(l.map { it.texte() }, lireTirs(l.joinToString(";") { it.texte() }).map { it.texte() })
-        val y = FloatArray(COUL_L * COUL_H) { 150f }; val z = FloatArray(COUL_L * COUL_H); assertEquals(0f, partVerte(y, z, z), 0f); val u = z.copyOf(); val v = z.copyOf(); for (k in 2400..2440) { u[k] = -60f; v[k] = -70f }; assertTrue(partVerte(y, u, v) > ArbitreTirs.SEUIL_VERT)
-    }
-
-    @Test
-    fun ilReconnaitLaSituationMontree() {
-        val h = java.util.Random(3); val decor = Array(2) { FloatArray(REGARD_N) { h.nextFloat() * 120f + 60f } }
-        // La moitié basse de l'écran (compteurs) est propre à chaque situation, le reste change tout le temps
-        fun vue(c: Int) = FloatArray(REGARD_N) { i -> if (i > REGARD_N * 3 / 4) decor[c][i] + h.nextGaussian().toFloat() * 6f else 120f + h.nextGaussian().toFloat() * 40f }
-        val a = List(100) { vue(0) }; val b = List(100) { vue(1) }; assertTrue(ModeleRegard.fiabilite(a, b) >= 95); assertTrue("deux fois la même scène : refusé", ModeleRegard.fiabilite(a, List(100) { vue(0) }) < 85)
-        val m = ModeleRegard.lire(ModeleRegard.apprendre(a, b).texte())!!; assertEquals(0, m.situation(vue(0))); assertEquals(1, m.situation(vue(1))); assertNull(ModeleRegard.lire("1,2|3"))
-        val l = Lisseur(); var n = 0; repeat(11) { if (l.ajouter(0)) n++ }; assertEquals(0, n); assertTrue(l.ajouter(0)); assertFalse(l.ajouter(1)); assertEquals(0, l.retenue); assertEquals(REGARD_N, resumeImage(FloatArray(COUL_L * COUL_H), FloatArray(COUL_L * COUL_H), FloatArray(COUL_L * COUL_H)).size)
-    }
-
-    /** Joueur simulé : à fond [tenue] ms puis lâche, et une fois sur trois revient doser après [court] ms à fond. */
-    private fun partie(tenue: Int, court: Int): Partie { val t = ArrayList<Long>(); val g = ArrayList<Float>(); var x = 0L; fun p(v: Float, ms: Int) { repeat(ms / 10) { x += 10; t.add(x); g.add(v) } }
-        repeat(120) { i -> p(0.02f, 300); p(0.5f, 20); if (i % 3 == 0) { p(0.97f, court); p(0.5f, 700) } else p(0.97f, tenue); p(0.4f, 20) }; return Partie(t.toLongArray(), g.toFloatArray(), g.toFloatArray()) }
-
-    @Test
-    fun leDoubleTrouveUnDelaiQuiSuitLePouce() {
-        val r = Double430.chercher(partie(300, 140), 0.90f, 300L)!!; assertTrue("${r.delai} ${r.avant.texte()} / ${r.apres.texte()}", r.mieux && r.delai in 140L..240L); assertEquals(0, r.apres.genes); assertEquals(r.apres.arrets, r.apres.prets)
-        val deja = Double430.chercher(partie(300, 140), r.seuil, r.delai)!!; assertFalse("déjà bon", deja.mieux); assertNull(Double430.chercher(Partie(LongArray(10), FloatArray(10), FloatArray(10)), 0.9f, 200L))
+    fun leReglagePersoDeLArretNet() {
         assertEquals(0.92f to 160L, DoubleLarge.lirePerso("92,160")); assertNull(DoubleLarge.lirePerso("50,10"))
         try { DoubleLarge.perso = mapOf("fc24" to (0.92f to 160L)); assertTrue(DoubleLarge.poser("fc24", 1000L, 1160L)); assertEquals(0.90f, DoubleLarge.seuil("got"), 0f) } finally { DoubleLarge.perso = emptyMap() }
     }
-
-    @Test
-    fun leDuelEtLaLectureDeLaPartie() {
-        val b = byteArrayOf(0, 16, 0, 127, 0, 0, 127, 0, 0, 1, 10, 0, 2, 65, 66, 0, 44, 1, 0, 0, 0, 0, 0, 0); val p = lirePartie(b); assertEquals(listOf(16L, 326L), p.t.toList()); assertEquals(1f, p.g[0], 0.01f); assertEquals(0f, p.g[1], 0f)
-        val a = Double430.Carte("Léo<b>", "fc24", 60, 70, 20, 500); val c = Double430.lire(Double430.ecrire(a))!!; assertEquals("Léob", c.nom); assertNull(Double430.lire("{}")); assertNull(Double430.lire(Double430.ecrire(Double430.Carte("x", "autre", 60, 70, 20, 5)))); assertNull(Double430.lire(null))
-        assertEquals(listOf(-1, 0, 1), Double430.duel(a, Double430.Carte("B", "fc24", 80, 72, 10, 9)).map { it.second }); assertNull(Double430.carte("x", "fc24", Partie(LongArray(2), FloatArray(2), FloatArray(2))))
-        for ((o, n) in listOf(ONGLET_LABO to "Labo", ONGLET_TELEMETRIE to "Le jeu vous parle", ONGLET_ARBITRE to "Arbitre des tirs", ONGLET_REGARD to "Il regarde le jeu", ONGLET_DOUBLE to "Votre double", ONGLET_DUEL to "Duel d'amis")) assertEquals(n, TITRES[o])
-    }
 }
 
-class Version440Test {
-    private fun m(id: Int, taille: Int, f: (java.nio.ByteBuffer) -> Unit): ByteArray { val b = java.nio.ByteBuffer.allocate(taille).order(java.nio.ByteOrder.LITTLE_ENDIAN); b.putShort(0, 2025); b.put(6, id.toByte()); b.put(27, 0); f(b); return b.array() }
-    private fun EtudeF1.r(b: ByteArray) = recu(b, b.size, 0.5f, 0.5f)
-    private fun pos(n: Int, dernier: Int, ms: Int, d: Float) = m(2, 1285) { b -> b.putInt(29, dernier); b.putInt(33, ms); b.putFloat(49, d); b.put(61, 4); b.put(62, n.toByte()) }
-    private fun cde(v: Int, a: Float, f: Float) = m(6, 1352) { b -> b.putShort(29, v.toShort()); b.putFloat(31, a); b.putFloat(39, f); b.put(44, 5) }
 
-    /** Tours de 4 km, un virage vers 2000 m ; [freine] : mètre du freinage de chaque tour. Rend l'étude et tout ce que dit l'ingénieur. */
-    private fun course(freine: List<Int>, bloque: Boolean = false): Pair<EtudeF1, List<Pair<Int, String>>> {
-        val e = EtudeF1(); val g = Ingenieur(); val dits = ArrayList<Pair<Int, String>>(); var dernier = 0; var t = 100_000L
-        for ((k, fm) in (freine + freine.last()).withIndex()) { var ms = 0; var d = 0f
-            while (d < 4000f) { val f = d >= fm && d < 2050f; val lent = d >= fm && d < 2150f; val v = if (lent) 120 else 280; e.r(pos(k + 1, dernier, ms, d)); e.r(cde(v, if (lent) 0f else 1f, if (f) 0.8f else 0f))
-                if (f && bloque && k > 0) repeat(2) { e.r(m(13, 273) { b -> b.putFloat(29 + 64 + 8, 0.7f) }) } else e.r(m(13, 273) { })
-                g.suite(e, t)?.let { dits.add(d.toInt() to it) }; d += 5f; val pas = (5000f / (v / 3.6f)).toInt(); ms += pas; t += pas }
-            dernier = ms; if (k == freine.size) break }
-        return e to dits
-    }
 
-    @Test
-    fun lIngenieurDitQuoiChangerAvantLeVirage() {
-        val (e, d) = course(listOf(1900, 1700, 1700)); assertEquals("${e.tours.size}", 3, e.tours.size)
-        val c = d.filter { "mètres" in it.second }; assertTrue("$d", c.isNotEmpty() && c.all { "plus tard" in it.second && it.first in 1300..1850 }); assertTrue("un seul par tour : $c", c.size <= 2)
-        assertTrue("$d", d.any { "de ton meilleur" in it.second }); val (_, b) = course(listOf(1900, 1700, 1700, 1700), bloque = true); assertTrue("$b", b.any { "roues bloquent" in it.second })
-        val (_, rien) = course(listOf(1900, 1900, 1900)); assertTrue("$rien", rien.none { "mètres" in it.second })
-    }
 
-    @Test
-    fun lEcartEtLesEtatsSontJustes() {
-        val (e, _) = course(listOf(1900, 1700)); val best = e.meilleur!!; e.r(pos(4, 0, 0, 0f)); e.r(pos(4, 0, best.temps[20] + 300, 1000f)); assertEquals(300f, e.ecart()!!.toFloat(), 25f); assertNull(EtudeF1().ecart())
-        e.r(m(10, 1041) { b -> for (i in 0..3) b.putFloat(29 + i * 4, 10f * i) }); assertEquals(30f, e.usure[3], 0f); assertEquals(4, e.position); assertEquals(5, e.rapport)
-        val x = EtudeF1(); val g = Ingenieur(); x.r(m(1, 753) { b -> b.put(29, 0) }); assertNull(g.suite(x, 10_000L)); x.r(m(1, 753) { b -> b.put(29, 3) }); assertEquals("Il commence à pleuvoir.", g.suite(x, 20_000L)); assertNull("pas deux fois", g.suite(x, 30_000L))
-        x.r(m(7, 1239) { b -> b.put(29 + 28, 3) }); assertNull("5 s entre deux phrases", g.suite(x, 22_000L)); assertEquals("Drapeau jaune, prudence.", g.suite(x, 40_000L))
-    }
-
-    @Test
-    fun lesNombresSeDisentBien() {
-        assertEquals("2 dixièmes", Ingenieur.dixiemes(210)); assertEquals("un dixième", Ingenieur.dixiemes(90)); assertEquals("1 seconde 3", Ingenieur.dixiemes(1300)); assertEquals("moins d'un dixième", Ingenieur.dixiemes(20))
-        assertEquals("1 minute 20 secondes 3", Ingenieur.tempsDit(80_310)); assertEquals("1:20.3", chronoDit(80_310)); assertEquals("R", rapportDit(-1)); assertEquals("N", rapportDit(0)); assertEquals("7", rapportDit(7))
-    }
-}
-
-class Version450Test {
-    private fun suite(g: Guetteur, debut: Long, ms: Int, autres: List<Pair<Float, Float>>, v: Int = 200): List<String> = (0 until ms step 16).mapNotNull { g.voir(autres, v, debut + it) }
-
-    @Test
-    fun leGuetteurDitLeBonCoteUneSeuleFois() {
-        val g = Guetteur(); assertEquals(emptyList<String>(), suite(g, 1000, 500, listOf(12f to -3f)))
-        assertEquals(listOf(Guetteur.GAUCHE), suite(g, 2000, 1000, listOf(2f to -3f))); assertTrue(g.gauche && !g.droite)
-        assertEquals("un peu plus loin : toujours là", emptyList<String>(), suite(g, 3000, 500, listOf(7f to -3f)))
-        assertEquals(listOf(Guetteur.DEUX), suite(g, 3600, 500, listOf(2f to -3f, 0f to 3f))); assertEquals(listOf("Encore à droite"), suite(g, 4200, 500, listOf(0f to 3f)))
-        assertEquals(listOf(Guetteur.LIBRE), suite(g, 5000, 1500, emptyList())); assertEquals(emptyList<String>(), suite(g, 7000, 48, listOf(0f to 3f)))
-        assertEquals("devant dans la même ligne", emptyList<String>(), suite(g, 8000, 500, listOf(5f to 0.4f))); assertEquals("à l'arrêt", emptyList<String>(), suite(g, 9000, 500, listOf(1f to 3f), 20))
-        g.inverse = true; assertEquals(listOf(Guetteur.DROITE), suite(g, 10_000, 500, listOf(1f to -3f))); assertEquals(-1f, Guetteur.oreille(Guetteur.GAUCHE), 0f); assertEquals(1f, Guetteur.oreille("Encore à droite"), 0f); assertEquals(0f, Guetteur.oreille(Guetteur.DEUX), 0f)
-    }
-
-    @Test
-    fun lesPositionsDuJeuDeviennentDevantEtACote() {
-        val b = java.nio.ByteBuffer.allocate(1349).order(java.nio.ByteOrder.LITTLE_ENDIAN); b.putShort(0, 2025); b.put(6, 0); b.put(27, 2)
-        fun auto(c: Int, x: Float, y: Float, z: Float) { b.putFloat(29 + c * 60, x); b.putFloat(29 + c * 60 + 4, y); b.putFloat(29 + c * 60 + 8, z) }
-        // La mienne avance vers +x ; sa droite est vers −z
-        auto(2, 500f, 10f, 100f); b.putShort(29 + 120 + 24, 32767); b.putShort(29 + 120 + 34, -32767); auto(5, 502f, 10f, 97f); auto(6, 498f, 10f, 103f); auto(7, 501f, 20f, 97f); auto(8, 900f, 10f, 100f)
-        val e = EtudeF1(); e.recu(b.array(), 1349, 0f, 0f); assertEquals("sous un pont et au loin : ignorées", 2, e.voisines.size)
-        assertEquals(2f, e.voisines[0].first, 0.01f); assertEquals(3f, e.voisines[0].second, 0.01f); assertEquals(-2f, e.voisines[1].first, 0.01f); assertEquals(-3f, e.voisines[1].second, 0.01f)
-        val s = java.nio.ByteBuffer.allocate(753).order(java.nio.ByteOrder.LITTLE_ENDIAN); s.putShort(0, 2025); s.put(6, 1); s.put(29 + 6, 18); e.recu(s.array(), 753, 0f, 0f); assertTrue(e.contreLaMontre)
-    }
-}
-
-class Version460Test {
-    private var t = 1000L
-    private fun Lisible.tenir(ms: Int, lx: Float, ly: Float, rx: Float, ry: Float): Pair<Int, Int>? { var r: Pair<Int, Int>? = null; repeat(ms / 10) { t += 10; voir(t, lx, ly, rx, ry)?.let { r = it } }; return r }
-    /** Court vers le haut, geste rapide, puis part dans la direction donnée. */
-    private fun Lisible.action(cote: Float, dx: Float, dy: Float): Pair<Int, Int>? { tenir(300, 0f, 1f, 0f, 0f); tenir(80, 0f, 1f, cote, 0f); val a = tenir(60, 0f, 0.3f, 0f, 0f); return tenir(300, dx, dy, 0f, 0f) ?: a }
-
-    @Test
-    fun lesHabitudesSontVuesDuBonCote() {
-        val l = Lisible(); repeat(18) { l.action(0.9f, 1f, 0f) }; repeat(6) { l.action(-0.9f, -1f, 0f) }; repeat(4) { l.action(0.9f, 0f, 1f) }; repeat(2) { l.action(0.9f, 0f, -1f) }
-        assertEquals(listOf(6, 24), l.cotes[0].toList()); assertEquals(listOf(6, 18), l.cotes[2].toList()); assertEquals(4, l.toutDroit); assertEquals(2, l.demiTour); assertEquals(30, l.suites[0])
-        val h = l.habitudes("nba2k26"); assertTrue("$h", "à droite" in h[0].first && h[0].second == 80 && h[1].second == -1 && h[2].second == 75 && "tu pars 10 fois sur 10" in h[3].first)
-        assertTrue(l.conseil("nba2k26")!!.contains("geste rapide à gauche")); assertNull(Lisible().conseil("fc24")); val c = Lisible(); c.charger(l.texte()); assertEquals(l.texte(), c.texte()); c.charger("1,2"); assertEquals(l.texte(), c.texte())
-    }
-
-    @Test
-    fun laVoixNePrevientQueDUneVraieHabitude() {
-        val l = Lisible(); var n = 0; repeat(30) { if (l.action(0.9f, if (it % 2 == 0) 1f else -1f, 0f) != null) n++ }; assertEquals("une seule fois en 3 minutes", 1, n)
-        val m = Lisible(); repeat(40) { assertNull(m.action(if (it % 2 == 0) 0.9f else -0.9f, if (it % 2 == 0) 1f else -1f, 0f)) }
-        val tir = Lisible(); repeat(9) { tir.tenir(400, 0f, 0f, 1f, 0f); assertNull(tir.tenir(100, 0f, 0f, 0f, 0f)) }; tir.tenir(400, 0f, 0f, 1f, 0f); assertEquals(1 to 1, tir.tenir(100, 0f, 0f, 0f, 0f)); assertEquals(listOf(0, 10), tir.cotes[1].toList())
-        assertTrue(Lisible.alerteDite(1 to 1, "nba2k26").contains("tires toujours à droite")); assertEquals("Ce que l'adversaire sait", TITRES[ONGLET_LISIBLE])
-    }
-}
-
-class Version470Test {
-    @Test
-    fun leDePencheVersLeCoteOublieSansEnFaireTrop() {
-        assertEquals(0.5f, De.partGauche(2, 9), 0f); assertEquals(0.75f, De.partGauche(5, 95), 0f); assertEquals(0.25f, De.partGauche(95, 5), 0f); assertEquals(0.6f, De.partGauche(40, 60), 1e-4f)
-        val d = De(java.util.Random(5)); val n = IntArray(3); var t = 0L; val quand = ArrayList<Long>()
-        while (n.sum() < 1500) { t += 50; d.voir(t, false, 0.9f, 0f, 38, 117)?.let { n[it]++; quand.add(t) } }
-        val part = n[0] * 100 / (n[0] + n[1]); assertTrue("$part", part in 70..80); assertTrue("${n[2]}", n[2] in 240..360)
-        val e = quand.zipWithNext { a, b -> b - a }; assertTrue("${e.min()} ${e.max()}", e.min() >= 14_000L && e.max() <= 26_100L && e.max() - e.min() > 8_000L)
-    }
-
-    @Test
-    fun leDeSeTaitQuandIlGenerait() {
-        fun compte(f: (De, Long) -> Int?): Int { val d = De(java.util.Random(1)); var n = 0; var t = 0L; repeat(6000) { t += 20; if (f(d, t) != null) n++ }; return n }
-        assertTrue(compte { d, t -> d.voir(t, false, 0.9f, 0f, 0, 0) } in 4..9); assertEquals("défense", 0, compte { d, t -> d.voir(t, true, 0.9f, 0f, 0, 0) }); assertEquals("menu", 0, compte { d, t -> d.voir(t, false, 0f, 0f, 0, 0) }); assertEquals("en plein geste", 0, compte { d, t -> d.voir(t, false, 0.9f, 0.8f, 0, 0) })
-    }
-
-    @Test
-    fun onSaitSiLaConsigneEstSuivie() {
-        val d = De(java.util.Random(2)); var t = 0L; fun attendre(): Int { while (true) { t += 50; d.voir(t, false, 0.9f, 0f, 0, 0)?.let { return it } } }
-        var n = 0; repeat(30) { val c = attendre(); if (c == 2) { d.geste(0, 1, t + 500); assertEquals(2, d.consigne); d.geste(1, -1, t + 900) } else d.geste(2, c, t + 900); n++; assertEquals(n, d.suivies); assertEquals(-1, d.consigne) }
-        var c = attendre(); while (c == 2) c = attendre(); d.geste(0, 1 - c, t + 500); assertEquals("mauvais côté", n, d.suivies); d.geste(0, c, t + 900); assertEquals("trop tard : le premier geste décide", n, d.suivies)
-        assertEquals("Tire", De.dit(2, "nba2k26")); assertEquals("Passe", De.dit(2, "fc24")); assertEquals(-1f, Guetteur.oreille("Gauche"), 0f)
-    }
-}
 
 class Version480Test {
     /** Pousse de 0 à [cible] en [ms] ; rend les ordres reçus, la courbe étant posée 54 ms après l'ordre. */
@@ -1718,7 +1499,7 @@ class Version510Test {
     fun chaquePhraseAUnEnregistrement() {
         assertEquals(LIVRE_NBA.map { it.id }.toSet(), Annonces.PHRASES.keys)
         val d = listOf(java.io.File("src/main/assets/voix"), java.io.File("app/src/main/assets/voix")).first { it.exists() }
-        for (p in VoixNaturelle.PHRASES + listOf(0, 1, 2).map { De.dit(it, "nba2k26") }) { val f = java.io.File(d, VoixNaturelle.cle(p) + ".ogg"); assertTrue("$p : ${f.name}", f.length() > 2000) }
+        for (p in VoixNaturelle.PHRASES) { val f = java.io.File(d, VoixNaturelle.cle(p) + ".ogg"); assertTrue("$p : ${f.name}", f.length() > 2000) }
         assertEquals(VoixNaturelle.PHRASES.size, VoixNaturelle.PHRASES.map { VoixNaturelle.cle(it) }.toSet().size); assertEquals("euro_step_lache_r2", VoixNaturelle.cle("Euro step. Lâche R2 !"))
     }
 }
@@ -1922,7 +1703,7 @@ class Tsushima580Test {
     @Test
     fun uneEtapeSeCocheAvecSonTrophee() {
         val e = ETAPES.getValue("got").getValue("Haunting Precision").etapes; assertEquals(setOf(0), etapesProuvees(e, setOf("Leader of the People"))); assertTrue(etapesProuvees(e, emptySet()).isEmpty()); assertTrue(texteEtape(e[0]).startsWith("Obtiens")); assertEquals("abc", texteEtape("§ abc"))
-        assertEquals(0, principalDe(ONGLET_TROPHEES)); assertEquals(0, principalDe(ONGLET_LIVRE)); assertEquals(ONGLET_AVANCE, principalDe(ONGLET_LABO))
+        assertEquals(0, principalDe(ONGLET_TROPHEES)); assertEquals(0, principalDe(ONGLET_LIVRE))
     }
 }
 
@@ -2039,7 +1820,7 @@ class Confidentialite5120Test {
     fun laSauvegardeGoogleNeContientQueLesReglages() {
         val a = racine().resolve("res/xml/regles_extraction.xml").readText(); val nuage = a.substringAfter("<cloud-backup>").substringBefore("</cloud-backup>"); val b = racine().resolve("res/xml/regles_sauvegarde.xml").readText()
         for (t in listOf(nuage, b)) assertEquals(setOf("etat.xml", "profiles.xml", "scuf.xml"), Regex("<include domain=\"sharedpref\" path=\"([^\"]+)\"").findAll(t).map { it.groupValues[1] }.toSet()); assertTrue("psn.xml" in a.substringAfter("<device-transfer>"))
-        assertFalse(cleSauvegardee("iaCle")); assertEquals("Confidentialité", TITRES[ONGLET_CONFIDENTIALITE]); assertTrue(REGLES_CONFIDENTIALITE.size >= 7)
+        assertFalse(cleSauvegardee("iaCle")); assertEquals("Confidentialité", TITRES[ONGLET_CONFIDENTIALITE]); assertTrue(REGLES_CONFIDENTIALITE.size >= 6)
     }
 
     @Test
@@ -3587,5 +3368,16 @@ class Altitude1480Test {
             for (n in x.NOMS.indices) { val c = AnglesSticks.parAngles(d, n); assertTrue("$j ${q.id} $n $c", c.size == 11 && c.first() == (0 to 0) && c.last() == (100 to 100) && c.zipWithNext().all { (p, o) -> o.first > p.first && o.second >= p.second })
                 val quart = normale.first { it.second == 25 }.first; for (y in listOf(25, 50, 75, 98)) assertEquals("$j ${q.id} $n $y", normale.first { it.second == y }.first, c.first { it.second == y }.first)
                 val m = maxOf(1, quart / 2); val k = c.indexOfFirst { it.first >= m }; val (p, o) = c[k - 1] to c[k]; val force = p.second + (o.second - p.second) * (m - p.first) / (o.first - p.first); assertTrue("$j ${q.id} $n $c", force >= avant); avant = force } }
+    }
+}
+
+/** 14.9 : le Labo est retiré, avec la caméra, l'écoute de F1 et leurs données. */
+class SansLabo1490Test {
+    @Test
+    fun rienNeResteDuLabo() {
+        val r = listOf(java.io.File("src/main"), java.io.File("app/src/main")).first { it.exists() }; val m = r.resolve("AndroidManifest.xml").readText()
+        assertFalse("permission.CAMERA" in m); assertFalse("ACCESS_WIFI_STATE" in m); assertTrue(r.resolve("java").walkTopDown().filter { it.extension == "kt" }.none { "ONGLET_LABO" in it.readText() || "CameraDevice" in it.readText() })
+        for (k in listOf("ecouteF1", "voixF1Tout", "bilanF1", "lisible_fc24", "tirsVus", "regardModele_w3", "oeil_got", "duelMoi_fc24", "deOreille", "chronoTele")) assertTrue(k, cleDuLabo(k))
+        for (k in listOf("doublePerso_fc24", "zoneJeu_got_1", "voixLivre", "fermete_0", "tq_duel", "altitude_0", "depart_0", "duel")) assertFalse(k, cleDuLabo(k))
     }
 }

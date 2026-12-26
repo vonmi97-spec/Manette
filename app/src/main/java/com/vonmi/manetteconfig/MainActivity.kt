@@ -175,7 +175,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (requestCode == DEMANDE_SAUVEGARDE && resultCode == RESULT_OK) data?.data?.let { sauvegardeVers(it) }
         if (requestCode == DEMANDE_IMPORT && resultCode == RESULT_OK) data?.data?.let { importDepuis(it) }
         if (requestCode == DEMANDE_PARTAGE && resultCode == RESULT_OK) data?.data?.let { partageVers(it) }   // 4.1
-        if (requestCode == DEMANDE_IMAGES_TIRS && resultCode == RESULT_OK) data?.data?.let { imagesTirsVers(it) }   // 4.3
         if (requestCode == DEMANDE_PHOTO_JEU && resultCode == RESULT_OK) data?.let { photosJeuDepuis(it) }   // 5.10
         if (requestCode == DEMANDE_RECEVOIR && resultCode == RESULT_OK) data?.data?.let { partageDepuis(it) }
     }
@@ -193,7 +192,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onDestroy() {
         super.onDestroy()
         BoutonsRapides.recevoir = null   // 4.1
-        EcouteF1.prise?.let { EcouteF1.prise = null; it.close() }; try { EcouteF1.verrou?.release() } catch (_: Throwable) { }; EcouteF1.verrou = null   // 4.3
         fermerVoix()   // 4.4
         arreterSondeJeu()
         try { stopService(android.content.Intent(this, SuiviService::class.java)) } catch (_: Throwable) { }
@@ -208,7 +206,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { sauverRejeu(); sauverCoches(); preparerReve() } catch (_: Throwable) { }   // 3.543, 5.3
         super.onPause()
         auPremierPlan = false
-        arreterSante(); arreterOeil()   // 4.1, 4.2
+        arreterSante()   // 4.1, 4.2
         Livre.comptes?.let { getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("livre_nba2k26", Livre.ecrire(it)).apply() }   // 5.0
         setStreams((if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0))
         saveState()
@@ -223,7 +221,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     internal fun refreshHeader() {
         majWidget()
-        try { majEcouteF1() } catch (_: Throwable) { }   // 4.3
+        try { nettoyerLabo() } catch (_: Throwable) { }   // 14.9
         try { majBoutonsRapides(BoutonsRapides.texte.takeIf { BoutonsRapides.titre != null && it.startsWith("Lâche") }) } catch (_: Throwable) { }   // 4.1
         if (!::headerState.isInitialized) return
         if (scuf.ready) {
@@ -288,7 +286,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onStream(payload: ByteArray) {
         if (payload.size < 2) return
         bancEcartFlux()
-        if (santeRecoit(payload) || Oeil.recoit(payload)) { noterFlux(); return }   // 4.1 : pendant la mesure, aucun changement automatique
+        if (santeRecoit(payload)) { noterFlux(); return }   // 4.1 : pendant la mesure, aucun changement automatique
         when (payload[0].toInt()) {
             8 -> if (payload.size >= 18) {
                 fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f
@@ -310,7 +308,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 suiviTripleCourbe()   // 3.619
                 suiviDepartOr(kotlin.math.hypot(v(0), v(1)))   // 4.8
                 suiviSurMesure(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5)))   // 4.0
-                suiviLisible(v(0), v(1), v(4), v(5))   // 4.6
                 suiviLivre(v(4), v(5), kotlin.math.hypot(v(6), v(7)), kotlin.math.hypot(v(0), v(1)))   // 5.0
                 suiviFiche(v(0), v(1), v(4), v(5))   // 5.2
                 suiviCoche(v(0), v(1), v(4), v(5))   // 5.6

@@ -95,12 +95,12 @@ internal fun MainActivity.suiviAnnonces(t: Long, gauche: Float, droit: Float) {
     val s = SuiviAnnonces; val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     if (t - s.luA > 2000L) { s.luA = t; s.actif = annoncesActives() && Livre.exercice == null && LivreJeux.exercice == null; s.pas = p.getInt("annoncesPas", 30).coerceIn(20, 120); if (s.actif) s.liste = techniquesAnnoncees() }
     if (!s.actif) return
-    if (s.a.voir(t, gachetteVal[0] > 0.2f, gauche, droit, s.pas)) s.a.annoncer(t, s.liste)?.let { k -> val m = Annonces.PHRASES.getValue(k.id); crier(m, essai = true); s.ecran?.invoke(k, ""); noterJournal("Annonce", "avant l'attaque", k.nom, false) }
+    if (s.a.voir(t, gachetteVal[0] > 0.2f, gauche, droit, s.pas)) s.a.annoncer(t, s.liste)?.let { k -> val m = Annonces.PHRASES.getValue(k.id); crier(m); s.ecran?.invoke(k, ""); noterJournal("Annonce", "avant l'attaque", k.nom, false) }
 }
 internal fun MainActivity.jugerAnnonce(g: Geste, avant: Geste?) {
     val s = SuiviAnnonces; if (!s.actif) return
     val k = s.a.attendue; val m = s.a.geste(g, avant, Livre.sortieLue) ?: return
-    noterJournal("Annonce", k?.nom ?: "", m, false); s.ecran?.invoke(k, m); main.postDelayed({ crier(m, essai = true) }, 700L)   // après l'action
+    noterJournal("Annonce", k?.nom ?: "", m, false); s.ecran?.invoke(k, m); main.postDelayed({ crier(m) }, 700L)   // après l'action
 }
 internal fun MainActivity.texteAnnonces() = "Annonces : ${SuiviAnnonces.a.dites}, gestes réussis juste après : ${SuiviAnnonces.a.reussies}"
 
@@ -110,7 +110,7 @@ internal fun MainActivity.carteAnnonces(): View {
         body((if (objectifsLivre().isEmpty()) "Aucun objectif choisi : je prends les techniques que tu n'as pas encore faites." else "Dans l'ordre : ${l.joinToString(", ") { it.nom }}.") + " La même revient jusqu'à ce que tu la réussisses, 3 fois au plus."))
     if (on) { v.add(liveSlider("Au moins, entre deux annonces", 20, 120, p.getInt("annoncesPas", 30), "s") { x -> p.edit().putInt("annoncesPas", x).apply(); s.luA = 0L }); if (s.a.dites > 0) v.add(label(texteAnnonces())) }
     v.add(body("Je parle après ta défense, quand tu lâches L2. Je ne vois pas le ballon : il m'arrive de parler au mauvais moment. « Bien » veut dire que ton geste est bon, pas que le jeu a joué la technique."))
-    v.add(twoButtons("Écouter", { l.randomOrNull()?.let { crier(Annonces.PHRASES.getValue(it.id), essai = true) } }, "Grand écran", { ouvrirEcranAnnonces() }))
+    v.add(twoButtons("Écouter", { l.randomOrNull()?.let { crier(Annonces.PHRASES.getValue(it.id)) } }, "Grand écran", { ouvrirEcranAnnonces() }))
     return card(*v.toTypedArray())
 }
 

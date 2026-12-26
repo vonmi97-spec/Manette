@@ -52,7 +52,6 @@ internal fun MainActivity.reculer(): Boolean {
     else if (currentTab == ONGLET_JEUX_PSN) { if (JeuxPsn.ouvert != null) fermerJeuPsn() else showTab(0) }   // 5.11
     else if (currentTab == ONGLET_TROPHEES) { if (Trophees.ouvert != null) fermerTrophee() else showTab(0) }   // 5.4
     else if (currentTab == ONGLET_CONFIDENTIALITE) showTab(ONGLET_AVANCE)   // 5.12
-    else if (currentTab in listOf(ONGLET_OEIL, ONGLET_CHRONO) || currentTab > ONGLET_LABO) showTab(ONGLET_LABO)
     else if (principalDe(currentTab) != currentTab) showTab(ONGLET_AVANCE)
     else if (currentTab != 0) showTab(0)
     else return false
@@ -128,7 +127,7 @@ internal fun MainActivity.profilDemandeVerifier(lu: Int) {
 }
 
 internal fun MainActivity.showTab(i: Int) {
-    if (Oeil.mode != 0 && i != listOf(ONGLET_OEIL, ONGLET_CHRONO, ONGLET_ARBITRE, ONGLET_REGARD)[Oeil.mode - 1]) { currentTab = i; arreterOeil(); return }   // 4.2
+    if (i in 14..22) { showTab(ONGLET_AVANCE); return }   // 14.9 : anciens écrans du Labo
     if (i != ONGLET_LIVRE) { Livre.exercice = null; Livre.vue = null; LivreJeux.fermer(); LivreJeux.jeu = null }
     if (i != ONGLET_TROPHEES) { Trophees.ouvert = null; Trophees.montrees.clear() }   // 5.5   // 5.0
     if (SanteSticks.actif && i != ONGLET_SANTE) { currentTab = i; arreterSante(); return }   // 4.1 : elle redessine l'écran choisi
@@ -153,15 +152,6 @@ internal fun MainActivity.showTab(i: Int) {
             ONGLET_BILAN, ONGLET_JOURNAL -> buildBilan()
             ONGLET_ZONES -> buildZones()
             ONGLET_SANTE -> buildSante()
-            ONGLET_OEIL -> buildOeil()
-            ONGLET_CHRONO -> buildChrono()
-            ONGLET_LABO -> buildLabo()
-            ONGLET_TELEMETRIE -> buildTelemetrie()
-            ONGLET_ARBITRE -> buildArbitre()
-            ONGLET_REGARD -> buildRegard()
-            ONGLET_DOUBLE -> buildDouble()
-            ONGLET_DUEL -> buildDuel()
-            ONGLET_LISIBLE -> buildLisible()
             ONGLET_LIVRE -> buildLivre()
             ONGLET_SESSION -> buildSession()   // 5.9
             ONGLET_JEUX_PSN -> buildJeuxPsn()   // 5.11

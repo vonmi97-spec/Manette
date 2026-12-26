@@ -155,7 +155,7 @@ private fun MainActivity.resultatFiche(f: Fiche, r: String) {
     val l = LivreJeux
     if (r.startsWith(Livre.ETAPE)) { l.message = r; l.vue?.text = l.texte(); return }
     l.essais++; if (r.isEmpty()) { l.reussis++; l.vus.clear(); val n = ficheFaite(f) + 1; etatP().edit().putInt(cleFiche(f), n.coerceAtMost(999)).apply(); l.message = if (n >= LivreJeux.ACQUIS) "Acquis ! Bien joué." else "Réussi !" } else l.message = r
-    l.vue?.text = l.texte(); if (r.isEmpty() && etatP().getBoolean("voixLivre", false)) crier("Bon", essai = true)
+    l.vue?.text = l.texte(); if (r.isEmpty() && etatP().getBoolean("voixLivre", false)) crier("Bon")
 }
 /** À chaque trame des sticks. */
 internal fun MainActivity.suiviFiche(gx: Float, gy: Float, x: Float, y: Float) {

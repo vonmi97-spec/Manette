@@ -15,13 +15,6 @@ internal const val ONGLET_BILAN = 10
 internal const val ONGLET_AVANCE = 11
 internal const val ONGLET_ZONES = 12
 internal const val ONGLET_SANTE = 13   // 4.1
-internal const val ONGLET_LABO = 16   // 4.3
-internal const val ONGLET_TELEMETRIE = 17
-internal const val ONGLET_ARBITRE = 18
-internal const val ONGLET_REGARD = 19
-internal const val ONGLET_DOUBLE = 20
-internal const val ONGLET_DUEL = 21
-internal const val ONGLET_LISIBLE = 22   // 4.6
 
 internal class Principal(val onglet: Int, val icone: String, val nom: String)
 internal val PRINCIPAUX = listOf(Principal(0, "🎮", "Jouer"), Principal(ONGLET_JEUX, "🕹️", "Mes jeux"), Principal(ONGLET_COURBES, "📈", "Courbes"), Principal(ONGLET_BILAN, "📊", "Bilan"), Principal(ONGLET_AVANCE, "⚙️", "Avancé"))
@@ -150,7 +143,6 @@ internal fun MainActivity.buildBilan() {
 
 /** Avancé : tout ce qui ne sert pas à chaque partie. */
 internal fun MainActivity.buildAvance() {
-    content.addView(ligne("🧪", "Labo", "F1 qui parle, arbitre des tirs, votre double, duel, caméra") { showTab(ONGLET_LABO) })
     content.addView(ligne("🩺", "Santé des sticks", "Centre, bords, plus petite zone morte sûre") { showTab(ONGLET_SANTE) })
     content.addView(ligne("🔌", "Connexion et sauvegardes", "Manette, sauvegarde, éclairage, notification") { showTab(5) })
     content.addView(ligne("🕹️", "Joysticks", "Zones mortes, sensibilité, anti-dérive") { stickSub = 0; showTab(2) })
@@ -173,16 +165,4 @@ internal fun MainActivity.ligne(icone: String, nom: String, resume: String, acti
     addView(texte("›", 22f, MUTED))
     setOnClickListener { action() }
     layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
-}
-
-/** Labo : les essais les plus fous, chacun dans son écran. */
-internal fun MainActivity.buildLabo() {
-    content.addView(ligne("🔮", "Ce que l'adversaire sait de toi", "NBA et FC 24 : tes habitudes, et le dé dans l'oreille") { showTab(ONGLET_LISIBLE) })
-    content.addView(ligne("🏎️", "F1 : ingénieur, guetteur, tableau de bord", "Le jeu vous parle : voix, voitures autour, temps perdu") { showTab(ONGLET_TELEMETRIE) })
-    content.addView(ligne("🏀", "Arbitre des tirs (essai)", "NBA 2K26 : tes tirs verts et la durée de ton geste") { showTab(ONGLET_ARBITRE) })
-    content.addView(ligne("🧠", "Il regarde le jeu (essai)", "Aventure : reconnaît à pied, en voiture, à cheval") { showTab(ONGLET_REGARD) })
-    content.addView(ligne("🌙", "Votre double", "Rejoue ta partie avec des centaines de réglages") { showTab(ONGLET_DOUBLE) })
-    content.addView(ligne("🥊", "Duel d'amis", "Vos gestes face à face") { showTab(ONGLET_DUEL) })
-    content.addView(ligne("👁️", "L'œil (essai)", "Le téléphone filme la télé et mesure la caméra du jeu") { showTab(ONGLET_OEIL) })
-    content.addView(ligne("⏱️", "Chrono télé (essai)", "Le retard entre ton pouce et l'image") { showTab(ONGLET_CHRONO) })
 }

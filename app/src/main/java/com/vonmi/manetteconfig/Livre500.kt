@@ -137,7 +137,7 @@ internal fun MainActivity.suiviLivre(x: Float, y: Float, sortie: Float, gauche: 
     if (ex != null) {   // l'entraînement ne compte pas comme du jeu
         val e = Livre.erreur(ex, g, l.sortieLue, avant); if (e != null && e.startsWith(Livre.ETAPE)) { l.message = e; l.vue?.text = texteExercice(); return }
         l.essais++; if (e == null) l.reussis++; l.message = e ?: if (l.reussis >= 5) "Acquis ! ${l.reussis} réussis." else "Réussi !"
-        l.vue?.text = texteExercice(); if (getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("voixLivre", false)) crier(if (e == null) "Bon" else e.substringBefore(":").substringBefore(",").trim().removeSuffix("."), essai = true); return
+        l.vue?.text = texteExercice(); if (getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("voixLivre", false)) crier(if (e == null) "Bon" else e.substringBefore(":").substringBefore(",").trim().removeSuffix(".")); return
     }
     jugerAnnonce(g, avant)   // 5.1
     if (g.type == "C") return

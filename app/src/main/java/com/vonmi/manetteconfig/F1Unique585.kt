@@ -52,7 +52,7 @@ internal fun MainActivity.reglagesF1Vues(g: JeuReglage): List<View> {
     val aides = sansAidesF1()
     return listOf<View>(
         switchRow("🌧️ Piste mouillée", EtatF1.pluie) { c -> changerPluieF1(g, c); rebuildKeepScroll() },
-        body("Direction, frein et accélérateur prennent les techniques de pluie, plus douces. Avancé, Labo, « Le jeu vous parle » le fait seul d'après tes pneus."),
+        body("Direction, frein et accélérateur prennent les techniques de pluie, plus douces."),
         switchRow("Pluie ou sec au stick droit (gauche = pluie, droite = sec)", prefs.getBoolean("raccourciF1", false)) { c ->
             prefs.edit().putBoolean("raccourciF1", c).apply(); setStreams(modeFor(currentTab))
         },
