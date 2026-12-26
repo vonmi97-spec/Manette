@@ -157,6 +157,7 @@ internal fun MainActivity.buildAvance() {
     content.addView(ligne("🎚️", "Modes et zones du jeu", "Modes du profil, zone morte du jeu") { showTab(ONGLET_ZONES) })
     content.addView(ligne("⚡", "Automatismes", "Caches, évolution du pack, coup rapide, vitesse") { showTab(ONGLET_IA) })
     content.addView(carteMaj())   // 5.28
+    content.addView(carteDongle())   // 14.3
     content.addView(ligne("🔒", "Confidentialité", "Les règles, et effacer mes données") { showTab(ONGLET_CONFIDENTIALITE) })   // 5.12
     content.addView(ligne("📘", "Guide", "Les premiers pas") { montrerGuide() })
 }

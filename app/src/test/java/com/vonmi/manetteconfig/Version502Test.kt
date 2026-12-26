@@ -3534,3 +3534,15 @@ class ArtsWoLong1400Test {
         assertEquals("SAX gauche revient dans les autres jeux", mapOf(0x12 to 0x0e, 0x17 to 7), PalettesJeu.completer(mapOf(0x17 to 7), mapOf(0x12 to 0x0e, 0x17 to 0)))
     }
 }
+
+/** 14.3 : test du dongle. */
+class TestDongle1430Test {
+    private fun o(s: String) = s.split(" ").map { it.toInt(16).toByte() }.toByteArray()
+    @Test
+    fun laFicheDuDongleEstBienLue() {
+        val x = TestDongle; val jeu = x.lire(o("05 01 09 05 a1 01 85 01 75 08 95 04 81 02 c0")); val prive = x.lire(o("06 42 ff 09 01 a1 01 85 02 75 08 95 40 81 02 09 02 91 02 c0"))
+        assertEquals(listOf(TestDongle.Message(0, 1, 1, 4)), jeu); assertEquals(listOf(TestDongle.Message(0, 0xFF42, 2, 64), TestDongle.Message(1, 0xFF42, 2, 64)), prive)
+        assertTrue(x.conclusion(prive, false, 0).startsWith("🟡")); assertTrue(x.conclusion(jeu, false, 0).startsWith("🔴")); assertTrue(x.conclusion(jeu, false, 1).startsWith("⚪")); assertTrue(x.conclusion(jeu, true, 0).startsWith("🟡"))
+        assertTrue("fiche coupée : pas de plantage", x.lire(o("06 42")).isEmpty()); assertTrue(x.lire(ByteArray(0)).isEmpty())
+    }
+}
