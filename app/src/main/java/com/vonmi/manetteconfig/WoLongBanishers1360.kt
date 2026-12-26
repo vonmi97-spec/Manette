@@ -11,16 +11,20 @@ internal object TechniquesWoLong : CatalogueTechniques("wolong", "🐅 Technique
     const val MOUV = "Attaques et déplacements"; const val DEFENSE = "Parade et esprit"; const val SORTS = "Lancer un sort, changer d'arme"; const val ARTS = "Arts martiaux et alliés : les touches"; const val VISEE = "Tir et cible"; const val BETE = "Bêtes divines"
     const val SABRES = "Arts : sabres et épée"; const val LANCES = "Arts : lances, hallebardes, bâton"; const val MARTEAUX = "Arts : marteau et hache"; const val DOUBLES = "Arts : armes doubles"; const val EXTENSIONS = "Arts : cestes, épée longue, fouet"
     const val BOIS = "Sorts du bois"; const val FEU = "Sorts du feu"; const val TERRE = "Sorts de la terre"; const val METAL = "Sorts du métal"; const val EAU = "Sorts de l'eau"
+    /** 13.9 : L2 fait L1, R2 fait R1, la palette fait le troisième bouton. */
+    const val TROIS = "Trois touches en un appui"; private val L1R1 = setOf("L1", "R1")
     private val LISTES_SORTS = listOf(BOIS, FEU, TERRE, METAL, EAU); private val LISTES_ARTS = listOf(SABRES, LANCES, MARTEAUX, DOUBLES, EXTENSIONS)
-    override val GROUPES = listOf(MOUV, DEFENSE, ARTS, SORTS, VISEE, BETE) + LISTES_ARTS + LISTES_SORTS
+    override val GROUPES = listOf(TROIS, MOUV, DEFENSE, ARTS, SORTS, VISEE, BETE) + LISTES_ARTS + LISTES_SORTS
     override val defense = DEFENSE
     override val PACK = listOf(PackFc(PlaceFc(1), listOf("Carré", "Triangle", "Croix", "Rond", "Haut", "Droite")), PackFc(PlaceFc(0), listOf("R1", "R3")))
     override val PLACES = PLACES_BASE + mapOf("Haut" to "SAXG", "Droite" to "SAXD", "Bas" to "G1", "Gauche" to "G5", "R1" to "SAXG", "R3" to "SAXD")
     override val perteL2 = "L2 seule ne vise plus"; override val perteR2 = "R2 seule ne lance plus de sort et n'interagit plus"; override val gardeR2 = "R2 garde les sorts et le tir"; override val perteDeux = "pas de sort ni de tir pendant ce temps"
-    override fun conseilDe(t: TechniqueFc) = when (t.groupe) { SORTS -> "Garde R2 appuyée, puis le bouton. Tu as deux séries de quatre sorts : range-les dans le menu du personnage."; ARTS -> "Un art martial coûte de l'esprit : garde de quoi parer."
+    override fun conseilDe(t: TechniqueFc) = when (t.groupe) { TROIS -> "Le jeu reçoit les trois boutons ensemble : tu gardes la garde pendant que tu lances l'action. L2 seule et R2 seule ne changent pas."; SORTS -> "Garde R2 appuyée, puis le bouton. Tu as deux séries de quatre sorts : range-les dans le menu du personnage."; ARTS -> "Un art martial coûte de l'esprit : garde de quoi parer."
         BETE -> "La jauge de la bête doit être pleine. Une seule bête équipée à la fois."; in LISTES_ARTS -> "C'est ton arme qui décide de ses arts martiaux, tirés au hasard : regarde dans le menu lequel est sur Carré, Triangle ou Croix. Les armes à 5 étoiles ont une deuxième série."
         in LISTES_SORTS -> "Apprends-le avec le niveau de vertu indiqué, range-le sur un bouton, et monte ton moral au rang demandé avant de le lancer."; else -> "" }
     override val TOUTES: List<TechniqueFc> = listOf(
+        t(TROIS, "Garde et art martial 1", "L1 + R1 + Carré", L1R1, "Carré"), t(TROIS, "Garde et art martial 2", "L1 + R1 + Triangle", L1R1, "Triangle"), t(TROIS, "Garde et art martial 3", "L1 + R1 + Croix", L1R1, "Croix"), t(TROIS, "Garde et contre avec changement d'arme", "L1 + R1 + Rond", L1R1, "Rond"),
+        t(TROIS, "Garde et encourager l'allié 1", "L1 + R1 + Haut", L1R1, "Haut"), t(TROIS, "Garde et encourager l'allié 2", "L1 + R1 + Bas", L1R1, "Bas"),
         t(MOUV, "Attaque normale : remplit ton esprit", "Carré"), t(MOUV, "Attaque d'esprit : plus lente, vide l'esprit ennemi", "Triangle"), t(MOUV, "Courir", "L3 en marchant"), t(MOUV, "Sauter", "Croix"), t(MOUV, "Deuxième saut ou rebond sur un ennemi", "Croix, puis Croix en l'air"),
         t(MOUV, "Grimper à un mur", "Croix vers le mur, puis garde le stick gauche vers lui"), t(MOUV, "Interagir, se reposer au drapeau", "R2"), t(MOUV, "Utiliser l'objet", "Haut"), t(MOUV, "Changer d'objet", "Gauche ou Droite"),
         t(DEFENSE, "Contre avec changement d'arme", "R1 + Rond", R1, "Rond"), t(DEFENSE, "Garde", "L1 tenu"), t(DEFENSE, "Parade", "Rond juste avant l'impact"), t(DEFENSE, "Parade dirigée", "Rond et stick gauche, juste avant l'impact"), t(DEFENSE, "Parade en gardant la garde", "L1 tenu, puis Rond juste avant l'impact"),

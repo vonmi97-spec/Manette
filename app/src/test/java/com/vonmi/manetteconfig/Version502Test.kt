@@ -3519,7 +3519,7 @@ class WoLongComplet1380Test {
     fun rienNeManque() {
         val x = TechniquesWoLong; fun n(vararg g: String) = x.TOUTES.count { it.groupe in g }
         assertEquals("70 sorts", 70, n(x.BOIS, x.FEU, x.TERRE, x.METAL, x.EAU)); for (g in listOf(x.BOIS, x.FEU, x.TERRE, x.METAL, x.EAU)) assertEquals(g, 14, n(g)); assertEquals(10, n(x.BETE)); assertEquals("arts martiaux", 113, n(x.SABRES, x.LANCES, x.MARTEAUX, x.DOUBLES, x.EXTENSIONS))
-        assertEquals("art martial 3", x.sens(setOf("R1"), "Croix")); assertEquals("changer de série d'arts martiaux", x.sens(setOf("L2"), "R1")); println("WOLONG ${x.TOUTES.size}")
+        for (t in x.TOUTES.filter { it.groupe == x.TROIS }) { assertEquals(t.nom, listOf(PlaceFc(2, "L1", "R1")), x.places(t.tenir)); assertTrue(t.aPoser && t.boutons.size == 1); assertNotNull(x.sens(t.tenir, t.boutons[0])) }; assertEquals("art martial 3", x.sens(setOf("R1"), "Croix")); assertEquals("changer de série d'arts martiaux", x.sens(setOf("L2"), "R1")); println("WOLONG ${x.TOUTES.size}")
         val f = LivreJeux.du("wolong"); assertEquals(f.size, f.map { it.id }.toSet().size); for (t in x.TOUTES) assertTrue(t.nom, f.any { it.nom == t.nom.substringBefore(" : ") })
     }
 }
