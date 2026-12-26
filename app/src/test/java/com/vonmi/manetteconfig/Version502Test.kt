@@ -3512,3 +3512,14 @@ class Regulier1370Test {
         for (j in p.JEUX) assertEquals(j, j == "dav", p.tous(j, 0).any { p.regulier(it.id) }); assertEquals("regulier", Symbiose.de("dav")[1].id); assertFalse(p.regulier(p.tous("dav", 0)[0].id))
     }
 }
+
+/** 13.8 : toutes les techniques de Wo Long. */
+class WoLongComplet1380Test {
+    @Test
+    fun rienNeManque() {
+        val x = TechniquesWoLong; fun n(vararg g: String) = x.TOUTES.count { it.groupe in g }
+        assertEquals("70 sorts", 70, n(x.BOIS, x.FEU, x.TERRE, x.METAL, x.EAU)); for (g in listOf(x.BOIS, x.FEU, x.TERRE, x.METAL, x.EAU)) assertEquals(g, 14, n(g)); assertEquals(10, n(x.BETE)); assertEquals("arts martiaux", 113, n(x.SABRES, x.LANCES, x.MARTEAUX, x.DOUBLES, x.EXTENSIONS))
+        assertEquals("art martial 3", x.sens(setOf("R1"), "Croix")); assertEquals("changer de série d'arts martiaux", x.sens(setOf("L2"), "R1")); println("WOLONG ${x.TOUTES.size}")
+        val f = LivreJeux.du("wolong"); assertEquals(f.size, f.map { it.id }.toSet().size); for (t in x.TOUTES) assertTrue(t.nom, f.any { it.nom == t.nom.substringBefore(" : ") })
+    }
+}

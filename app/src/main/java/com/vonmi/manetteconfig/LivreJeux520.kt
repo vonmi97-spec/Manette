@@ -131,6 +131,7 @@ internal object LivreJeux {
         for (a in ActionsFc24.ACTIONS) { val (n, c) = couper(a.nom); l.add(Fiche("fc24", a.id, n, c, "Jouer avec les coéquipiers", 1, "")) }
         for (t in TECHNIQUES_JEUX) { val (n, c) = couper(t.nom); val f = FLECHES.entries.filter { it.key in t.nom }
             l.add(Fiche(t.jeu, "${t.element}_${t.id}", n, c, ELEMENTS[t.element], t.element, if (t.element >= 2) motifGachette(t) else if (t.element == 1 && f.size == 1) "!" + f[0].value else if (t.element == 1 && f.map { it.value }.toSet() == setOf("G", "D")) "!S" else "")) }
+        for (t in TechniquesWoLong.TOUTES) l.add(Fiche("wolong", "c_" + CorrespondanceJeu.normaliser(t.nom.substringBefore(" : ")).replace(' ', '_'), t.nom.substringBefore(" : "), t.touches + (if (" : " in t.nom) " · " + t.nom.substringAfter(" : ") else ""), t.groupe, 0, ""))   // 13.8
         for ((side, x) in listOf(0 to Techniques2K26.GAUCHE, 1 to Techniques2K26.DROIT)) for ((id, nom, fam) in x) if (id !in DEJA) { val (n, c) = couper(nom); l.add(Fiche("nba2k26", id, n, c, when (fam) { "triple" -> "Triple menace"; "poste" -> "Au poste"; "contre", "defense", "defensevive" -> "Défense"; "dribble" -> "Autres dribbles"; else -> "Déplacements et jeu sans ballon" }, side, "")) }
         for ((id, nom) in TirInfiniPrecis.TECHNIQUES) if (id !in DEJA && id !in REGLAGES) { val (n, c) = couper(nom); l.add(Fiche("nba2k26", id, n, c, "Autres tirs et feintes", 1, "")) }
         l
