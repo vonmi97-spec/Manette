@@ -21,7 +21,9 @@ internal object QuartCercle {
     fun actif(choix: Int, l2: Boolean, r2: Boolean) = (choix and 1 != 0 && l2) || (choix and 2 != 0 && r2)
     /** Où revenir : la règle de la gâchette encore tenue, la base du pack, le réglage d'avant, celui du jeu (fonction pure, testée). */
     fun retour(tenue: String?, base: String?, avant: String?, jeu: String?): String? = listOf(tenue, base, avant, jeu).firstOrNull { it != null && !est(it) }
-    var avant: String? = null; var enPlace = false
+    var avant: String? = null; var enPlace = false; var jeton = 0
+    /** 12.8 : gardé 8 s après le lâcher : R2 est souvent reprise avant, et le stick droit changeait deux fois par appui (108 écritures sur 337 en 9 min). */
+    const val GARDE_MS = 8000L
 }
 /** À fond dès 55 % de course ; le centre reste doux pour ne pas partir tout seul. */
 internal val COURBE_QUART = CourbeParPoints(0f to 0f, 0.1f to 0.05f, 0.2f to 0.18f, 0.3f to 0.42f, 0.4f to 0.74f, 0.5f to 0.96f, 0.55f to 1f, 1f to 1f)
@@ -33,13 +35,15 @@ private fun MainActivity.qcP() = getSharedPreferences("etat", Context.MODE_PRIVA
 private fun MainActivity.quartJeu(): String? = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, scufProfile) }?.id?.takeIf { it in QuartCercle.JEUX }
 /** Le réglage à garder tant que la gâchette choisie est tenue, sinon null. */
 internal fun MainActivity.quartTenu(): String? { if (!gachetteTenue[0] && !gachetteTenue[1] || modePrudent()) return null; val j = quartJeu() ?: return null; return if (QuartCercle.actif(qcP().getInt("quart_$j", 0), gachetteTenue[0], gachetteTenue[1])) QuartCercle.regle(j, qcP().getInt("quartDiag_$j", QuartCercle.FORME)) else null }
-internal fun MainActivity.quartAppui() { val r = quartTenu() ?: return; val x = QuartCercle; if (!x.enPlace) { x.enPlace = true; x.avant = qcP().getString("valeurStick_${scufProfile}_1", null)?.takeIf { !x.est(it) } }; demanderStick(1, r, "quarts de cercle") }
+internal fun MainActivity.quartAppui() { val r = quartTenu() ?: return; val x = QuartCercle; x.jeton++; if (x.enPlace && x.est(qcP().getString("valeurStick_${scufProfile}_1", null)) && qcP().getString("valeurStick_${scufProfile}_1", null) == r) return   // 12.8 : encore en place, rien à écrire
+    if (!x.enPlace) { x.enPlace = true; x.avant = qcP().getString("valeurStick_${scufProfile}_1", null)?.takeIf { !x.est(it) } }; demanderStick(1, r, "quarts de cercle") }
 /** Gâchette lâchée : le stick droit reprend son réglage. */
-internal fun MainActivity.quartLache(essai: Int = 0) { main.postDelayed({ val x = QuartCercle; if (!x.enPlace || quartTenu() != null) return@postDelayed
-    if (coupEnCours() && essai < 10) { quartLache(essai + 1); return@postDelayed }
+internal fun MainActivity.quartLache(essai: Int = 0) { val x = QuartCercle; val j = if (essai == 0) ++x.jeton else x.jeton; main.postDelayed({ if (j != x.jeton || !x.enPlace || quartTenu() != null) return@postDelayed
+    if ((coupEnCours() || stickAmplitude[1] > 0.2f) && essai < 10) { quartLache(essai + 1); return@postDelayed }
     val p = qcP(); val pr = scufProfile; val autre = (0..1).firstOrNull { gachetteTenue[it] }; x.enPlace = false
+    if (!x.est(p.getString("valeurStick_${pr}_1", null))) return@postDelayed   // une autre technique a déjà pris la place
     val r = QuartCercle.retour(autre?.let { p.getString("sTient_${pr}_${it}_1", null) }, p.getString("sRetour_${pr}_1", null), x.avant, quartJeu()?.let { "$it:base" }) ?: return@postDelayed
-    demanderStick(1, r, "fin des quarts de cercle") }, if (essai == 0) 30L else 300L) }
+    demanderStick(1, r, "fin des quarts de cercle") }, if (essai == 0) x.GARDE_MS else 300L) }
 
 internal fun MainActivity.carteQuartCercle(): View { val t = title("🌀 Quarts de cercle plus faciles").apply { tag = "fixe" }; val j = quartJeu(); val g = JEUX_REGLAGE.firstOrNull { it.id == j } ?: return card(t, body("Choisis d'abord ton jeu sur l'écran Jouer. Pas prévu pour F1."))
     val c = qcP().getInt("quart_$j", 0); fun garder(cle: String, v: Int) { if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche L2 et R2 d'abord"); rebuildKeepScroll(); return }; qcP().edit().putInt(cle, v).apply(); rebuildKeepScroll() }

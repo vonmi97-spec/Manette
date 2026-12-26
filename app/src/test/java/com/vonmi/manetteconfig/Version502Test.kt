@@ -2961,8 +2961,8 @@ class CourseCourte830Test {
         assertTrue("111 forcé en course courte ne compte pas", !appui(d, 111, 0, 400) && !d.longue)
         assertTrue(appui(d, 244, 1000, 400)); assertTrue(d.longue)
         assertTrue("un effleurement ne compte pas", !appui(d, 12, 2000, 80) && !appui(d, 12, 3000, 80) && !appui(d, 12, 4000, 80)); assertTrue(d.longue)
-        assertTrue(!appui(d, 9, 5000, 400)); assertTrue(appui(d, 9, 6000, 400)); assertTrue(!d.longue)
-        assertTrue(appui(d, 200, 7000, 400)); assertTrue(!appui(d, 9, 8000, 400)); assertTrue("un vrai appui remet à zéro", !appui(d, 90, 9000, 400) && !appui(d, 9, 10000, 400)); assertTrue(d.longue)
+        for (k in 0..3) assertTrue("12.8 : quatre petits appuis ne suffisent pas", !appui(d, 9, 5000L + k * 450, 400)); assertTrue(d.longue); assertTrue(appui(d, 9, 6900, 80 + 300)); assertTrue(!d.longue)
+        assertTrue(appui(d, 200, 7400, 400)); assertTrue(!appui(d, 9, 8000, 400)); assertTrue("un vrai appui remet à zéro", !appui(d, 90, 9000, 400) && !appui(d, 9, 10000, 400)); assertTrue(d.longue)
     }
 }
 
@@ -3419,5 +3419,23 @@ class Passage1250Test {
         val h = HauteurSticks; for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 207, 324)) for (n in 0..4) { val r = Fermete.adapter(h.adapter(q.demis, 160, t, h.GESTE), n)
             for (p in listOf(or(), (0..10).map { it * 10 to Math.round(COURBE_OR_NBA.y(it / 10f) * 100) })) { val c = x.transporter(p, q.demis, r); assertTrue("$j ${q.id} $t $n $c", c.size == 11 && c.first() == (0 to 0) && c.last() == (100 to 100) && c.zipWithNext().all { (u, v) -> v.first > u.first && v.second >= u.second }) }
             for (a in listOf(30, 32, 35)) assertTrue("$j ${q.id} $t $n : l'arrêt reste sous le maximum", a >= q.demis.getValue(98) || x.angle(a, q.demis, r) <= r.getValue(98)) }
+    }
+}
+
+class RebondGachettes1280Test {
+    @Test
+    fun laPetiteRemonteeEstIgnoreeEtLeVraiAppuiPasse() {
+        val f = FiltreRebondG(); assertEquals("premier appui, même léger", 0.2f, f.suivre(0.2f, 1000)); assertEquals(0.9f, f.suivre(0.9f, 1050)); assertEquals("lâcher immédiat", 0f, f.suivre(0f, 2000))
+        assertEquals("rebond", 0f, f.suivre(0.33f, 2030)); assertTrue(f.attend); assertEquals(0f, f.suivre(0f, 2060)); assertEquals(1, f.ignores); assertEquals("vrai appui, tout de suite", 0.5f, f.suivre(0.5f, 2100)); assertEquals("doser ensuite reste possible", 0.2f, f.suivre(0.2f, 2200))
+        assertEquals(0f, f.suivre(0f, 3000)); assertEquals(0f, f.suivre(0.3f, 3050)); assertEquals("petit appui tenu : il compte", 0.3f, f.suivre(0.3f, 3200)); assertEquals(0f, f.suivre(0f, 4000)); assertEquals("plus tard, un appui léger compte", 0.2f, f.suivre(0.2f, 4300))
+    }
+    @Test
+    fun leDebutPlatNeToucheARienPlusLoin() {
+        val x = RebondG; for (j in DegresFoot.JEUX) for (a in Symbiose.de(j)) for (s in 0..1) for (n in 0..4) { val p = AnglesGachettes.retarder(FermeteG.longue(AnglesSticks.parAngles(Symbiose.enPourcent(a.gachette(s))), n), 3); val c = x.pied(p, x.PIEDS[s])
+            assertTrue("$j ${a.id} $s $n $c", c.size == 11 && c.first() == (0 to 0) && c.last() == (100 to 100) && c.zipWithNext().all { (u, v) -> v.first > u.first && v.second >= u.second }); if (c === p) continue
+            assertEquals(0, CurvePoints.at(c, x.PIEDS[s])); val m = Math.round(AnglesSticks.position(p, 98)); assertTrue("maximum au même endroit", CurvePoints.at(c, m) >= 98)
+            for (k in x.PIEDS[s] + 3..100) assertTrue("$j ${a.id} $s $n à $k : $p / $c", Math.abs(CurvePoints.at(c, k) - CurvePoints.at(p, k)) <= 4) }
+        val net = listOf(0 to 0, 2 to 100, 100 to 100); assertTrue(x.pied(net, 17) === net); val av = IntArray(2) { x.niveaux.get(it) }
+        try { x.niveaux.set(0, 2); assertTrue("le frein de la F1 ne change pas", !x.dansLeJeu(0, "f1") && !x.dansLeJeu(0, null) && x.dansLeJeu(0, "fc24")); assertEquals("|rg", x.signature(0, "fc24")); x.niveaux.set(0, 1); assertEquals("", x.signature(0, "fc24")) } finally { for (i in 0..1) x.niveaux.set(i, av[i]) }
     }
 }

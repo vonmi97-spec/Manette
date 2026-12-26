@@ -19,7 +19,7 @@ private fun MainActivity.frP() = getSharedPreferences("etat", Context.MODE_PRIVA
 /** À la connexion. 12.7, une seule fois : les réglages préparés avec l'ancienne zone sont oubliés, et la fermeté de L2 et de R2 revient à la normale (les blocages ont commencé avec elle). */
 internal fun MainActivity.rebondConnexion() { val p = frP()
     if (!p.contains("rebond1270")) { p.edit().putBoolean("rebond1270", true).remove("antiRebondSale_0").remove("antiRebondSale_1").remove("fermeteG_0").remove("fermeteG_1").apply(); oublierTramesPretes(); noterJournal("L2 et R2", "fermeté", "remise à la normale (12.7)", false) }
-    lireFermete(); lireFermeteG() }
+    lireFermete(); lireFermeteG(); lireRebondG() }
 
 /** Fermeté : le même effet dans le jeu demande un peu plus de pouce, surtout au début, comme un ressort plus dur. Le maximum ne recule presque pas. */
 internal object Fermete {
@@ -31,9 +31,9 @@ internal object Fermete {
         v[2] = maxOf(d.getValue(75), minOf(v[2], x - 3)); v[1] = maxOf(d.getValue(50), minOf(v[1], v[2] - 3)); v[0] = maxOf(d.getValue(25), minOf(v[0], v[1] - 3)); return mapOf(25 to v[0], 50 to v[1], 75 to v[2], 98 to x) }
 }
 internal fun MainActivity.lireFermete() { val p = frP(); for (s in 0..1) Fermete.niveaux[s] = p.getInt("fermete_$s", 0).coerceIn(0, Fermete.NOMS.size - 1); for (s in 0..1) AntiRebond.regler(s, p.getInt("rebond_$s", if (p.getBoolean("antiRebond", true)) 2 else 0).coerceIn(0, AntiRebond.ZONES.size - 1)) }
-internal fun detailFermete(): String = listOf(0 to "Gauche", 1 to "Droit").joinToString("\n") { (s, n) -> "$n : ${Fermete.NOMS[Fermete.niveaux[s]]}, anti-rebond ${AntiRebond.NOMS[AntiRebond.niveaux.get(s)]}" } + "\n" + detailFermeteG()
+internal fun detailFermete(): String = listOf(0 to "Gauche", 1 to "Droit").joinToString("\n") { (s, n) -> "$n : ${Fermete.NOMS[Fermete.niveaux[s]]}, anti-rebond ${AntiRebond.NOMS[AntiRebond.niveaux.get(s)]}" } + "\n" + detailFermeteG() + "\n" + detailRebondG()
 internal fun MainActivity.choisirFermete() { val f = Fermete; val r = AntiRebond
-    dialogue().setTitle("Fermeté et rebond").setItems(arrayOf("Stick gauche, fermeté : ${f.NOMS[f.niveaux[0]]}", "Stick droit, fermeté : ${f.NOMS[f.niveaux[1]]}", "Stick gauche, anti-rebond : ${r.NOMS[r.niveaux.get(0)]}", "Stick droit, anti-rebond : ${r.NOMS[r.niveaux.get(1)]}", "L2, fermeté : ${f.NOMS[FermeteG.niveaux[0]]}", "R2, fermeté : ${f.NOMS[FermeteG.niveaux[1]]}")) { _, i -> if (i < 2) choisirNiveau(i) else if (i < 4) choisirRebond(i - 2) else choisirFermeteG(i - 4) }.setNegativeButton("Fermer", null).show() }
+    dialogue().setTitle("Fermeté et rebond").setItems(arrayOf("Stick gauche, fermeté : ${f.NOMS[f.niveaux[0]]}", "Stick droit, fermeté : ${f.NOMS[f.niveaux[1]]}", "Stick gauche, anti-rebond : ${r.NOMS[r.niveaux.get(0)]}", "Stick droit, anti-rebond : ${r.NOMS[r.niveaux.get(1)]}", "L2, fermeté : ${f.NOMS[FermeteG.niveaux[0]]}", "R2, fermeté : ${f.NOMS[FermeteG.niveaux[1]]}", "L2, anti-rebond : ${RebondG.NOMS[RebondG.niveaux.get(0)]}", "R2, anti-rebond : ${RebondG.NOMS[RebondG.niveaux.get(1)]}")) { _, i -> if (i < 2) choisirNiveau(i) else if (i < 4) choisirRebond(i - 2) else if (i < 6) choisirFermeteG(i - 4) else choisirRebondG(i - 6) }.setNegativeButton("Fermer", null).show() }
 /** Part des dépassements cachés et retard au départ en ms, calculés sur ses parties, par niveau. */
 private val CACHES = listOf(listOf(73, 75, 77, 80, 83), listOf(87, 89, 92, 94, 96)); private val RETARDS = listOf(listOf(0, 7, 13, 22, 30), listOf(0, 4, 8, 14, 19))
 private fun MainActivity.choisirRebond(s: Int) { val x = AntiRebond; val cote = if (s == 0) "gauche" else "droit"

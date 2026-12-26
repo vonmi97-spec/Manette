@@ -33,7 +33,7 @@ internal object CourseGachettes {
 
 /**
  * 8.3 : interrupteur au dos sur course courte, une gâchette à fond n'envoie que 8 à 22 sur 255 (journaux du 22 au 25/12/2026) : étirer la courbe la rendrait presque muette.
- * Longue dès qu'un appui dépasse 150 ; courte après deux appuis tenus 0,25 s sans dépasser 40 (pur, testé). Tant que rien n'est sûr, rien n'est étiré.
+ * Longue dès qu'un appui dépasse 150 ; courte après deux appuis tenus 0,25 s sans dépasser 40, cinq de suite si elle était longue (12.8 : deux petits appuis en plein match la faisaient passer pour courte ; pur, testé). Tant que rien n'est sûr, rien n'est étiré.
  */
 internal class DetecteurCourse(var longue: Boolean) {
     private var pic = 0; private var debut = 0L; private var courts = 0
@@ -51,7 +51,7 @@ internal class DetecteurCourse(var longue: Boolean) {
         if (pic >= COURSE_COURTE_MAX) courts = 0 else if (pic >= GACHETTE_APPUI_MIN && t - debut >= 250L) courts++
         pic = 0
         if (courts >= 2) vue = true
-        if (longue && courts >= 2) { longue = false; courts = 0; return true }
+        if (longue && courts >= 5) { longue = false; courts = 0; return true }
         return false
     }
 }
