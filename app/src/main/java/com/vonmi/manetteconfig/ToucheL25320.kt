@@ -62,6 +62,8 @@ internal object ToucheL2 {
     fun ajouter(l: List<RegleL2>, r: RegleL2): List<RegleL2> = if (l.any { it.palette == r.palette }) l.map { if (it.palette == r.palette) r else it } else if (l.size >= MAX) l else l + r
     /** Ce qu'il faudra remettre : une touche déjà dans la note garde son origine notée, celles qui ne servent plus y restent (fonction pure, testée). */
     fun fusion(nouvelles: List<RemiseL2>, note: List<RemiseL2>): List<RemiseL2> = nouvelles.map { n -> note.firstOrNull { it.palette == n.palette } ?: n } + note.filter { v -> nouvelles.none { it.palette == v.palette } }
+    /** 15.1 : le joueur vient de choisir l'action normale d'une touche : c'est elle qui revient au lâcher, plus l'ancienne (fonction pure, testée). */
+    fun changerOrigine(l: List<RemiseL2>, touche: Int, profils: Collection<Int>, action: Int): List<RemiseL2> = l.map { r -> if (r.palette != touche) r else RemiseL2(touche, r.origines.mapIndexed { p, o -> if (p in profils) action else o }) }
     /** Toutes les écritures : (profil, touche, valeur), toutes les touches du profil joué d'abord (fonction pure, testée). */
     fun ecritures(actif: Int, l: List<RemiseL2>): List<Triple<Int, Int, Int>> = (listOf(actif) + (0..2).filter { it != actif }).flatMap { p -> l.mapNotNull { r -> r.origines.getOrNull(p)?.let { Triple(p, r.palette, it) } } }
     /** Actions d'origine lues dans les 3 tables ; une table lue pendant que L2 était tenue montre déjà la nouvelle action : [connues] sert alors (fonction pure, testée). */

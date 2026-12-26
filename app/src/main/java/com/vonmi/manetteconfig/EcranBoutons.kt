@@ -206,8 +206,19 @@ internal fun MainActivity.onSlotTap(s: Slot) {
 
 /** 6.6 : une touche choisie sur le dessin ; les autres profils suivent s'ils avaient les mêmes touches (le jeu tourne souvent sur l'un d'eux). [code] 0 : désactivée. */
 private fun MainActivity.ecrireTouche(profile: Int, input: Int, code: Int) { val profils = listOf(profile) + (0..2).filter { it != profile && Miroir.remapLu[it] != null && Miroir.remapLu[profile] != null && assignationsIdentiques(Miroir.remapLu[profile], Miroir.remapLu[it]) }
+    oublierAncienneAction(profils, input, code)   // 15.1
     if (!scuf.ready) { noterTouche(profils, input, code); return }   // 13.2
-    for (p in profils) { scuf.send(if (code == 0) ScufProtocol.writeRemapOff(p, input) else ScufProtocol.writeRemap(p, input, code)); scuf.send(ScufProtocol.readRemap(p)) } }
+    for (p in profils) { scuf.send(if (code == 0) ScufProtocol.writeRemapOff(p, input) else ScufProtocol.writeRemap(p, input, code)); scuf.send(ScufProtocol.readRemap(p)) }
+    main.postDelayed({ verifierTouche(profile, input, code) }, 2500L) }
+
+/** 15.1 : une règle « avec L2 ou R2 » gardait l'ancienne action de la touche et la remettait au lâcher : le choix du joueur était effacé. */
+private fun MainActivity.oublierAncienneAction(profils: List<Int>, input: Int, code: Int) { val x = ToucheL2; val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
+    x.connues.remove(input); ReparerTouches.repos = ReparerTouches.repos.filter { it.palette != input }; for (i in 0..2) x.ecrit.remove(ToucheL2.Place(i, input))
+    p.getString("toucheL2Sale", null)?.let { p.edit().putString("toucheL2Sale", x.ecrireRemises(x.changerOrigine(x.lireRemises(it), input, profils, code))).apply() } }
+/** Relu dans la manette : dit clairement si la touche est prise. */
+private fun MainActivity.verifierTouche(profile: Int, input: Int, code: Int) { if (!scuf.ready || ToucheL2.enPlace) return
+    val e = entreesBoutons(Miroir.remapLu[profile])?.firstOrNull { it.entree == input } ?: return; val ok = if (code == 0) e.etat == 0 else e.etat == 1 && e.sortie == code
+    noterJournal("Boutons", "touche choisie", "profil ${profile + 1} : ${nomTouche(input)} = ${if (code == 0) "rien" else outName(code)}, ${if (ok) "prise par la manette" else "pas prise par la manette"}", ok); toast(if (ok) "C'est dans la manette ✔" else "La manette ne l'a pas pris : recommence") }
 
 /** Choix de l'action d'un bouton : groupes, couleurs de l'appli, action actuelle mise en évidence. */
 internal fun MainActivity.chooseAction(slot: Slot, input: Int) {

@@ -3352,3 +3352,13 @@ class SansLabo1490Test {
         for (k in listOf("doublePerso_fc24", "zoneJeu_got_1", "voixLivre", "fermete_0", "tq_duel", "altitude_0", "depart_0", "duel")) assertFalse(k, cleDuLabo(k))
     }
 }
+
+/** 15.1 : L1 mis en R1 pour de bon, alors qu'une règle « L1 = R1 avec R2 » existe. */
+class ToucheChoisie1510Test {
+    @Test
+    fun leChoixDuJoueurNEstPlusEfface() {
+        val x = ToucheL2; val note = listOf(RemiseL2(0x09, listOf(0x09, 0x09, 0x09)), RemiseL2(0x11, listOf(5, 5, 5)))
+        val r = x.changerOrigine(note, 0x09, listOf(0, 1), 0x0c); assertEquals(listOf(0x0c, 0x0c, 0x09), r[0].origines); assertEquals(listOf(5, 5, 5), r[1].origines)
+        assertTrue("rien à remettre à L1", x.lireRemises(x.ecrireRemises(r)).first { it.palette == 0x09 }.origines[0] == 0x0c)
+    }
+}
