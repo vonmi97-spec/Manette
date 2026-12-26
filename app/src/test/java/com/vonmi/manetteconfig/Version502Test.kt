@@ -3440,19 +3440,21 @@ class RebondGachettes1280Test {
     }
 }
 
-class DeuxBoutons1290Test {
-    private val x = DeuxBoutons
+class TroisAuChoix1300Test {
+    private val x = TroisAuChoix
     @Test
-    fun lesDeuxBoutonsSortentAvecChaqueGachette() {
-        assertEquals(listOf(0, 1), x.gachettes(2)); assertEquals(listOf(1), x.gachettes(1)); val deja = listOf(RegleL2(0x12, 1))
+    fun lesTroisBoutonsSortentAvecChaqueGachette() {
+        assertEquals(listOf(0, 1), x.gachettes(2)); assertEquals(listOf(1), x.gachettes(1)); val deja = listOf(RegleL2(0x12, 1)); val b = listOf(6, 3, 2)
         for (g in x.gachettes(2)) { val code = ToucheL2.gachette(g)
-            val une = ToucheL2.voulu(listOf(g), mapOf(g to ToucheL2.avecTenus(x.regles(deja, 6, 3, 0x15, null)!!, x.role(6, null), 0, g))); assertEquals("une palette : la gâchette fait le premier", mapOf(0x12 to 1, 0x15 to 3, code to 6), une.toMap())
-            val deux = ToucheL2.voulu(listOf(g), mapOf(g to ToucheL2.avecTenus(x.regles(deja, 6, 3, 0x15, 0x14)!!, x.role(6, 0x14), 0, g))); assertEquals("deux palettes : la gâchette reste elle-même", mapOf(0x12 to 1, 0x15 to 6, 0x14 to 3), deux.toMap())
-            assertEquals("tout revient au lâcher", une.keys, ToucheL2.changements(une, emptyMap()).second.toSet()) }
+            fun pose(t: List<Int>) = ToucheL2.voulu(listOf(g), mapOf(g to ToucheL2.avecTenus(x.regles(deja, b, t)!!, x.role(b, t), 0, g)))
+            val deux = pose(listOf(0x15, 0x14)); assertEquals("deux palettes : la gâchette fait le premier", mapOf(0x12 to 1, 0x15 to 3, 0x14 to 2, code to 6), deux.toMap())
+            assertEquals("trois palettes : la gâchette reste elle-même", mapOf(0x12 to 1, 0x15 to 6, 0x14 to 3, 0x17 to 2), pose(listOf(0x15, 0x14, 0x17)).toMap())
+            assertEquals("tout revient au lâcher", deux.keys, ToucheL2.changements(deux, emptyMap()).second.toSet()) }
     }
     @Test
     fun lesChoix() {
-        assertTrue(x.valide(1, 2) && !x.valide(1, 1) && !x.valide(0x0a, 2) && !x.valide(2, 0x0d)); assertEquals(14, x.PRETS.toSet().size); assertTrue(x.PRETS.all { it.first != it.second && it.first in TroisBoutons.BOUTONS && it.second in TroisBoutons.BOUTONS })
-        val plein = (1..ToucheL2.MAX).map { RegleL2(it, 1) }; assertEquals(null, x.regles(plein, 6, 3, 0x15, null)); assertEquals(null, x.regles(plein.drop(1), 6, 3, 0x15, 0x14)); assertEquals("deux fois la même palette", null, x.regles(emptyList(), 6, 3, 0x15, 0x15))
+        assertTrue(x.valide(listOf(1, 2, 3)) && !x.valide(listOf(1, 1, 2)) && !x.valide(listOf(0x0a, 2, 3)) && !x.valide(listOf(1, 2))); assertEquals(12, x.PRETS.toSet().size); assertTrue(x.PRETS.all { it.toSet().size == 3 && it.all { b -> b in TroisBoutons.BOUTONS } })
+        val b = listOf(6, 3, 2); assertEquals("une seule palette ne suffit pas", null, x.regles(emptyList(), b, listOf(0x15))); assertEquals("deux fois la même", null, x.regles(emptyList(), b, listOf(0x15, 0x15)))
+        val presque = (1 until ToucheL2.MAX).map { RegleL2(it, 1) }; assertEquals("plus de place", null, x.regles(presque, b, listOf(0x15, 0x14)))
     }
 }
