@@ -437,13 +437,7 @@ internal class ChoixItem(val complet: String, val groupe: String, val court: Str
  * Fenêtre de dialogue sûre (3.463) : elle ne s'ouvre que si l'appli est à l'écran et toujours vivante. Une vérification ou un message qui arrive
  * pendant que tu joues (appli en arrière-plan) ne fait plus planter l'appli ; son résultat reste visible dans l'appli.
  */
-internal fun MainActivity.dialogue(): AlertDialog.Builder = object : AlertDialog.Builder(this) {
-    override fun show(): AlertDialog {
-        val d = create()
-        if (auPremierPlan && !isFinishing && !isDestroyed) try { d.show() } catch (_: android.view.WindowManager.BadTokenException) { } catch (_: IllegalStateException) { }
-        return d
-    }
-}
+internal fun MainActivity.dialogue(): AlertDialog.Builder = MenuDialogue(this) { auPremierPlan && !isFinishing && !isDestroyed }   // 12.0
 
 
 /** Durée affichée en secondes (3.474) : 1500 ms → « 1,5 s », 350 ms → « 0,35 s ». */

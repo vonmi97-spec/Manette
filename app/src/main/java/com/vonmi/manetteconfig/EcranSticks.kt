@@ -237,7 +237,7 @@ internal fun MainActivity.dualCurveCard(stick: Boolean): View {
             val couches = (0..3).filter { allumees[it] }.map { Curve.values()[formes[it]].label.substringBefore(" (") }
             val nomDefaut = "$cote : " + couches.ifEmpty { listOf("Linéaire") }.joinToString(" + ")
             val et = EditText(this@dualCurveCard).apply { hint = "Nom du préréglage"; setText(nomDefaut) }
-            AlertDialog.Builder(this@dualCurveCard).setTitle("Enregistrer ce préréglage").setView(et)
+            dialogue().setTitle("Enregistrer ce préréglage").setView(et)
                 .setPositiveButton("Enregistrer") { _, _ ->
                     val n = et.text.toString().trim().ifEmpty { nomDefaut }
                     val liste = savedPresets(stick); liste.removeAll { it.first == n }

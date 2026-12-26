@@ -11,8 +11,8 @@ android {
         applicationId = "com.vonmi.manetteconfig"
         minSdk = 26
         targetSdk = 34
-        versionCode = 996
-        versionName = "11.3"
+        versionCode = 997
+        versionName = "12.0"
         resValue("integer", "numero_apk", System.getenv("GITHUB_RUN_NUMBER") ?: "0")   // 5.28 : numéro de la version publiée
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // 5.10 : lecture du texte des photos
     }
@@ -45,6 +45,7 @@ android {
         abortOnError = false
         checkReleaseBuilds = false
     }
+    testOptions { unitTests { isIncludeAndroidResources = true; all { it.testLogging.showStandardStreams = true } } }
     kotlinOptions {
         jvmTarget = "17"
     }
@@ -57,4 +58,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Vraie lecture du JSON dans les tests (celle d'Android n'existe pas hors du téléphone) ; jamais dans l'APK
     testImplementation("org.json:json:20231013")
+    // 12.0 : les sous-menus sont vraiment ouverts et touchés pendant les tests ; jamais dans l'APK
+    testImplementation("org.robolectric:robolectric:4.13")
 }

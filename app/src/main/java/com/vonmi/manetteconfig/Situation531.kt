@@ -1,6 +1,5 @@
 package com.vonmi.manetteconfig
 
-import android.app.AlertDialog
 import android.content.Context
 
 /*
@@ -53,8 +52,8 @@ internal fun MainActivity.alignerBoutons(source: Int) {
     val plan = cibles.associateWith { c -> copieBoutons(s, entreesBoutons(Miroir.remapLu[c])!!) }
     fun nom(code: Int) = physMap().entries.firstOrNull { it.value == code }?.let { nomSlot(it.key) } ?: inName(code).removePrefix("Bouton ")
     val texte = cibles.joinToString("\n") { c -> val w = plan[c]; "Profil ${c + 1} : " + when { w == null -> "une touche de clavier bloque la copie, retire-la dans l'appli SCUF"; w.nombre == 0 -> "déjà identique"; else -> "${w.nombre} touche${if (w.nombre > 1) "s" else ""} à changer" + if (w.eteindre.isEmpty()) "" else ", dont ${w.eteindre.joinToString(", ") { nom(it) }} à désactiver" } }
-    if (plan.values.all { it == null || it.nombre == 0 }) { AlertDialog.Builder(this).setTitle("Rien à copier").setMessage(texte).setPositiveButton("OK", null).show(); return }
-    AlertDialog.Builder(this).setTitle("Copier les touches du profil ${source + 1}").setMessage("$texte\n\nLes touches des autres profils seront remplacées.")
+    if (plan.values.all { it == null || it.nombre == 0 }) { dialogue().setTitle("Rien à copier").setMessage(texte).setPositiveButton("OK", null).show(); return }
+    dialogue().setTitle("Copier les touches du profil ${source + 1}").setMessage("$texte\n\nLes touches des autres profils seront remplacées.")
         .setPositiveButton("Copier") { _, _ ->
             for ((c, w) in plan) { for ((e, o) in w?.poser.orEmpty()) scuf.send(ScufProtocol.writeRemap(c, e, o)); for (e in w?.eteindre.orEmpty()) scuf.send(ScufProtocol.writeRemapOff(c, e)) }
             toast("Copie en cours…"); for (c in cibles) Miroir.remapLu.remove(c); main.postDelayed({ lireBoutonsDesProfils() }, 1500L); main.postDelayed({ verifierCopie(source) }, 4000L)
@@ -64,7 +63,7 @@ internal fun MainActivity.alignerBoutons(source: Int) {
 private fun MainActivity.verifierCopie(source: Int) {
     val s = entreesBoutons(Miroir.remapLu[source]); val rates = (0..2).filter { it != source }.filter { c -> val t = entreesBoutons(Miroir.remapLu[c]); s == null || t == null || copieBoutons(s, t)?.nombre != 0 }
     noterJournal("Boutons", "touches du profil ${source + 1} copiées", if (rates.isEmpty()) "vérifié : les 3 profils sont identiques" else "pas confirmé sur : ${rates.joinToString(", ") { "profil ${it + 1}" }}\n${texteBoutonsBruts()}", rates.isEmpty())
-    if (rates.isEmpty()) toast("Les 3 profils ont les mêmes touches ✔") else AlertDialog.Builder(this).setTitle("Copie incomplète").setMessage("${rates.joinToString(", ") { "Profil ${it + 1}" }} : la manette n'a pas tout pris. Réessaie ; si ça recommence, envoie-moi le journal.").setPositiveButton("OK", null).show()
+    if (rates.isEmpty()) toast("Les 3 profils ont les mêmes touches ✔") else dialogue().setTitle("Copie incomplète").setMessage("${rates.joinToString(", ") { "Profil ${it + 1}" }} : la manette n'a pas tout pris. Réessaie ; si ça recommence, envoie-moi le journal.").setPositiveButton("OK", null).show()
     rebuildKeepScroll()
 }
 
