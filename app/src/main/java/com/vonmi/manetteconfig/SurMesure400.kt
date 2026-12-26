@@ -175,7 +175,7 @@ internal fun MainActivity.carteSurMesure(c: CibleMesure): View {
     val v = ArrayList<View>()
     v.add(title(c.nom + if (enPlace != null) " — sur mesure" else ""))
     v.add(CourbeApercu(this).apply { pts = enPlace ?: defaut; couleur = if (enPlace != null) CouleursSections.JEUX else ACCENT; lisse = false })
-    else if (n < SurMesure.MIN_MESURES) {
+    if (n < SurMesure.MIN_MESURES) {
         v.add(body("Mesure de ton pouce : $n sur ${SurMesure.MIN_MESURES}. Joue normalement, l'appli te proposera une courbe quand elle en saura assez."))
     } else {
         val nouvelle = SurMesure.courbe(h, c.courbe, c.fixe); val gain = SurMesure.gain(h, c.courbe, c.fixe)
