@@ -56,7 +56,17 @@ internal object DegresFoot {
      * (58 à 72, 61 à 72, 49 à 69 %).
      */
     val POUCE: Map<String, Prereglage> = mapOf("fc24" to d(11, 23, 37, 40), "nba2k26" to d(14, 21, 34, 38), "dav" to d(12, 21, 35, 39)).mapValues { Prereglage("pouce", "Mon pouce", "calculé sur tes parties", it.value) }
-    fun tous(jeu: String, side: Int): List<Prereglage> = listOfNotNull(if (side == 0) pouce(jeu) else null) + listes(jeu, side)
+    fun tous(jeu: String, side: Int): List<Prereglage> = listOfNotNull(if (side == 0) pouce(jeu) else null) + listes(jeu, side) + reguliers(jeu, side)
+    /**
+     * 13.7 : « régulier ». Hauteur et fermeté s'additionnent et laissaient un à-coup juste avant le maximum. Le point des trois quarts se place au milieu entre la moitié et le maximum ; départ, moitié et maximum ne bougent pas.
+     * Calculé sur ses parties de Dragon Age (190 min) avec ses réglages, chaque moitié à part : 9 à 13 % de variation en moins là où il dose. Dans FC 24 et NBA 2K26, 0 à 5 % avec ses préréglages : pas ajouté.
+     */
+    const val REG = "_reg"
+    fun regulier(id: String) = id.endsWith(REG)
+    fun lisser(d: Map<Int, Int>): Map<Int, Int> { if (d.size != 4) return d; val m = d.getValue(50); val x = d.getValue(98); return d + (75 to maxOf(m + 3, minOf(x - 3, (m + x + 1) / 2))) }
+    fun estPouce(id: String?) = id == "pouce" || id == "pouce$REG"
+    private fun reguliers(jeu: String, side: Int): List<Prereglage> = if (jeu != "dav") emptyList() else if (side == 1) listOf(Prereglage("auto$REG", "Automatique régulier", "chaque geste prend le sien, sans à-coup avant le maximum", emptyMap()))
+        else listOfNotNull(pouce(jeu)?.let { Prereglage("pouce$REG", "Mon pouce régulier", "sans à-coup avant le maximum", it.demis) })
     /** 10.1 : les degrés calculés dans le téléphone et acceptés passent avant ceux de la 10.0. */
     fun pouce(jeu: String): Prereglage? = MonPouce.sticks[jeu]?.let { Prereglage("pouce", "Mon pouce", "calculé sur tes parties", it) } ?: POUCE[jeu]
     private fun listes(jeu: String, side: Int): List<Prereglage> = when (jeu) {
@@ -128,7 +138,7 @@ internal fun MainActivity.choisirDegres(side: Int) {
 /** Le préréglage à écrire pour la technique en place ; null : la courbe reste telle quelle. */
 internal fun MainActivity.degresPourRegle(jeu: String, side: Int, regle: String): DegresFoot.Prereglage? {
     val p = degresJeu(jeu, side) ?: return null
-    return if (p.demis.isNotEmpty()) p else (if (jeu == "nba2k26") DegresFoot.pourTechnique(regle) else DegresFoot.pourClasse(jeu, side, regle, regleStickDe(regle, side)?.action))?.let { HauteurSticks.regler(it, jeu, side) }
+    return if (p.demis.isNotEmpty()) p else (if (jeu == "nba2k26") DegresFoot.pourTechnique(regle) else DegresFoot.pourClasse(jeu, side, regle, regleStickDe(regle, side)?.action))?.let { HauteurSticks.regler(it, jeu, side, DegresFoot.regulier(p.id)) }
 }
 /** Automatique, en clair : les préréglages entre lesquels l'appli choisit. */
 internal fun MainActivity.resumeAuto(side: Int): String = jeuADegres()?.let { DegresFoot.tous(it, side).filter { p -> p.demis.isNotEmpty() }.joinToString(", ") { p -> p.nom.lowercase() } + ", selon le geste" } ?: ""

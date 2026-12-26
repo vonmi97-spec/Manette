@@ -119,7 +119,7 @@ private fun MainActivity.suiviMaximum(jeu: String, m: MesureDegres) {
     if (x.jeuBaisse != jeu) { x.jeuBaisse = jeu; m.recent.fill(0L); if (x.baisse != 0) { x.baisse = 0; main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 1000L) } }
     if (m.recent.sum() < 300_000L) return
     val p = degresJeu(jeu, 0)
-    val b = if (p?.id != "pouce" || modePrudent() || !suiviMaximumActif()) 0 else x.baisse(m.recent, p.demis.getValue(98))
+    val b = if (!DegresFoot.estPouce(p?.id) || p == null || modePrudent() || !suiviMaximumActif()) 0 else x.baisse(m.recent, p.demis.getValue(98))
     m.recent.fill(0L)
     if (b == x.baisse) return
     x.baisse = b
@@ -127,7 +127,7 @@ private fun MainActivity.suiviMaximum(jeu: String, m: MesureDegres) {
     main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 1000L)
 }
 internal fun MainActivity.suiviMaximumActif(): Boolean = poP().getBoolean("maximumSuit", true)
-internal fun baisseDe(p: DegresFoot.Prereglage?, side: Int): Int = if (side == 0 && p?.id == "pouce") MonPouce.baisse else 0
+internal fun baisseDe(p: DegresFoot.Prereglage?, side: Int): Int = if (side == 0 && DegresFoot.estPouce(p?.id)) MonPouce.baisse else 0
 
 /** Ce que l'appli propose pour cet élément, ou null : pas prêt, pareil, ou déjà refusé. */
 private fun MainActivity.proposition(jeu: String, e: Int): List<Int>? {

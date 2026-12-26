@@ -3500,3 +3500,15 @@ class WoLongBanishers1360Test {
         assertEquals("sort du Rond", TouchesPretes.sens("wolong", 1, "Rond")); assertEquals("sort du Rond", TechniquesWoLong.sens(setOf("R2"), "Rond"))
     }
 }
+
+/** 13.7 : Dragon Age sans à-coup avant le maximum. */
+class Regulier1370Test {
+    @Test
+    fun seulLePointDesTroisQuartsBouge() {
+        val h = HauteurSticks; val p = DegresFoot
+        assertEquals("ses réglages, stick gauche", mapOf(25 to 9, 50 to 15, 75 to 21, 98 to 27), p.lisser(Fermete.adapter(h.adapter(p.trouver("pouce_reg", "dav", 0)!!.demis, 220, 324, h.GESTE), 1).also { assertEquals(24, it.getValue(75)) }))
+        for (j in p.JEUX) for (s in 0..1) for (q in p.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 220, 324)) for (f in 0..4) for (n in Latitude.NOMS.indices) { val a = Latitude.adapter(Fermete.adapter(h.adapter(q.demis, 220, t, h.GESTE), f), n, j); val b = p.lisser(a)
+            for (k in listOf(25, 50, 98)) assertEquals("$j ${q.id} $k", a.getValue(k), b.getValue(k)); assertTrue("$j ${q.id} $b", b.getValue(50) < b.getValue(75) && (a.getValue(98) - a.getValue(50) < 6 || b.getValue(75) < b.getValue(98))) }
+        for (j in p.JEUX) assertEquals(j, j == "dav", p.tous(j, 0).any { p.regulier(it.id) }); assertEquals("regulier", Symbiose.de("dav")[1].id); assertFalse(p.regulier(p.tous("dav", 0)[0].id))
+    }
+}
