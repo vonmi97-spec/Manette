@@ -18,7 +18,7 @@ internal object Latitude {
         val c = if (pas > 0) d.getValue(75) else minOf(d.getValue(75), x - 3); val b = minOf(d.getValue(50), c - 3).let { if (pas > 0) d.getValue(50) else it }; val a = if (pas > 0) d.getValue(25) else minOf(d.getValue(25), b - 3)
         return mapOf(25 to a, 50 to b, 75 to c, 98 to x) }
     /** Course qui reste après le maximum, en demi-degrés (fonction pure, testée). */
-    fun reste(d: Map<Int, Int>): Int = maxOf(0, CourseSticks.ANGLE_MAX * 2 - d.getValue(98))
+    fun reste(d: Map<Int, Int>): Int = maxOf(0, (CourseSticks.ANGLE_MAX * 2).toInt() - d.getValue(98))
     fun signature(side: Int) = if (niveaux.get(side) == NORMALE) "" else "|lt${niveaux.get(side)}"
 }
 private fun MainActivity.laP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
