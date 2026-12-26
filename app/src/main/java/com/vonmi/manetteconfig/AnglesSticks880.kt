@@ -33,9 +33,9 @@ internal object AnglesSticks {
      * 9.6 : courbe entièrement donnée par ses angles (préréglages et symbioses), la même quelle que soit la technique. Avant, chaque technique gardait de petites différences
      * entre deux angles : la manette recevait une nouvelle courbe presque pareille à chaque geste (fonction pure, testée).
      */
-    fun parAngles(voulus: Map<Int, Int>): List<Pair<Int, Int>> {
+    fun parAngles(voulus: Map<Int, Int>, altitude: Int = Altitude.NORMALE): List<Pair<Int, Int>> {   // 14.8 : altitude, la force au départ
         val l = voulus.toSortedMap().entries.map { it.key to it.value }.toMutableList(); ecarter(l)
-        val ancres = listOf(0 to 0) + l.map { (y, x) -> x to y } + (100 to 100)
+        val ancres = listOf(0 to 0) + (l.firstOrNull()?.takeIf { it.first == 25 }?.let { Altitude.points(it.second, altitude) } ?: emptyList()) + l.map { (y, x) -> x to y } + (100 to 100)
         val xs = sortedSetOf<Int>(); xs.addAll(ancres.map { it.first })
         while (xs.size < 11) { val (a, b) = xs.zipWithNext().maxByOrNull { (a, b) -> b - a } ?: break; xs.add((a + b) / 2) }
         return xs.map { x -> x to CurvePoints.atLisse(ancres, x) }
@@ -82,7 +82,7 @@ internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, In
     val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_$side", null)
     val jeu = DegresFoot.jeuDe(regle)
     if (DegresFoot.gardeSaCourbe(regle)) return if (jeu == null || regle == null) p else gardeAdaptee(jeu, side, regle, p)   // 9.9, 12.5 : départ rapide et quart de cercle, le temps du geste
-    if (jeu != null && regle != null && degresJeu(jeu, side) != null) return degresPourRegle(jeu, side, regle)?.let { DegresFoot.appliquer(it, baisseDe(it, side)) } ?: p
+    if (jeu != null && regle != null && degresJeu(jeu, side) != null) return degresPourRegle(jeu, side, regle)?.let { DegresFoot.appliquer(it, baisseDe(it, side), Altitude.pour(side, jeu)) } ?: p
     val voulus = AnglesSticks.COURBE.mapNotNull { a -> angleStick(a, side).takeIf { it > 0 }?.let { a.sortie to CourseSticks.pourcent(it) } }.toMap()
     return AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseStick(side)), voulus)
 }

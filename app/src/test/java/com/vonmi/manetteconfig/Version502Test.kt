@@ -3571,3 +3571,21 @@ class Longitude1470Test {
                 val c = AnglesSticks.parAngles(r.mapValues { CourseSticks.pourcent(it.value) }); assertTrue("$c", c.size == 11 && c.zipWithNext().all { (p, o) -> o.first > p.first && o.second >= p.second }) } }
     }
 }
+
+/** 14.8 : altitude des sticks. */
+class Altitude1480Test {
+    private val x = Altitude
+    @Test
+    fun seulLeDepartChange() {
+        assertTrue(x.points(20, x.NORMALE).isEmpty()); assertEquals(listOf(10 to 4), x.points(20, 0)); assertEquals(listOf(1 to 14, 10 to 19), x.points(20, 4)); assertTrue("pas de place", x.points(3, 4).isEmpty())
+        assertEquals("", x.signature(1)); try { x.niveaux.set(1, 3); assertEquals("|al3", x.signature(1)); assertEquals(3, x.pour(1, "dav")); assertEquals(x.NORMALE, x.pour(1, "f1")); assertEquals(x.NORMALE, x.pour(1, null)) } finally { x.niveaux.set(1, x.NORMALE) }
+    }
+    @Test
+    fun toujoursUneCourbeValable() {
+        val h = HauteurSticks; for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 324)) for (f in 0..4) for (l in Latitude.NOMS.indices) for (g in Longitude.NOMS.indices) {
+            val d = Longitude.adapter(Latitude.adapter(Fermete.adapter(h.adapter(q.demis, 160, t, h.GESTE), f), l, j), g, j).mapValues { CourseSticks.pourcent(it.value) }; val normale = AnglesSticks.parAngles(d); var avant = -1
+            for (n in x.NOMS.indices) { val c = AnglesSticks.parAngles(d, n); assertTrue("$j ${q.id} $n $c", c.size == 11 && c.first() == (0 to 0) && c.last() == (100 to 100) && c.zipWithNext().all { (p, o) -> o.first > p.first && o.second >= p.second })
+                val quart = normale.first { it.second == 25 }.first; for (y in listOf(25, 50, 75, 98)) assertEquals("$j ${q.id} $n $y", normale.first { it.second == y }.first, c.first { it.second == y }.first)
+                val force = CurvePoints.atLisse(c, maxOf(1, quart / 2)); assertTrue("$j ${q.id} $n $c", force >= avant); avant = force } }
+    }
+}

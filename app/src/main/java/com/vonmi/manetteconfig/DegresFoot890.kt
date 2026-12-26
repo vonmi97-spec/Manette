@@ -102,7 +102,7 @@ internal object DegresFoot {
     fun gardeSaCourbe(regle: String?): Boolean = regle != null && jeuDe(regle) != null && regle.substringAfter(":").substringBefore("__").let { it == "tq_or" || it.startsWith("tq_quart") }
     /** Jeu à préréglages de cette règle, ou null. */
     fun jeuDe(regle: String?): String? = regle?.takeIf { ":" in it }?.substringBefore(":")?.takeIf { it in JEUX }
-    fun appliquer(p: Prereglage, baisse: Int = 0): List<Pair<Int, Int>> = AnglesSticks.parAngles(MonPouce.avancer(p.demis, baisse).mapValues { CourseSticks.pourcent(it.value) })
+    fun appliquer(p: Prereglage, baisse: Int = 0, altitude: Int = Altitude.NORMALE): List<Pair<Int, Int>> = AnglesSticks.parAngles(MonPouce.avancer(p.demis, baisse).mapValues { CourseSticks.pourcent(it.value) }, altitude)
 }
 
 /** 11.0 : adapté à la hauteur du stick monté. */
