@@ -45,7 +45,7 @@ android {
         abortOnError = false
         checkReleaseBuilds = false
     }
-    testOptions { unitTests { isIncludeAndroidResources = true; all { it.testLogging.showStandardStreams = true } } }
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     kotlinOptions {
         jvmTarget = "17"
     }
