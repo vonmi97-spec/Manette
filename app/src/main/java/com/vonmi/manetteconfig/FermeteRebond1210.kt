@@ -79,9 +79,9 @@ internal object Fermete {
         v[2] = maxOf(d.getValue(75), minOf(v[2], x - 3)); v[1] = maxOf(d.getValue(50), minOf(v[1], v[2] - 3)); v[0] = maxOf(d.getValue(25), minOf(v[0], v[1] - 3)); return mapOf(25 to v[0], 50 to v[1], 75 to v[2], 98 to x) }
 }
 internal fun MainActivity.lireFermete() { val p = frP(); for (s in 0..1) Fermete.niveaux[s] = p.getInt("fermete_$s", 0).coerceIn(0, Fermete.NOMS.size - 1); for (s in 0..1) AntiRebond.regler(s, p.getInt("rebond_$s", if (p.getBoolean("antiRebond", true)) 2 else 0).coerceIn(0, AntiRebond.ZONES.size - 1)) }
-internal fun detailFermete(): String = listOf(0 to "Gauche", 1 to "Droit").joinToString("\n") { (s, n) -> "$n : ${Fermete.NOMS[Fermete.niveaux[s]]}, anti-rebond ${AntiRebond.NOMS[AntiRebond.niveaux.get(s)]}" }
+internal fun detailFermete(): String = listOf(0 to "Gauche", 1 to "Droit").joinToString("\n") { (s, n) -> "$n : ${Fermete.NOMS[Fermete.niveaux[s]]}, anti-rebond ${AntiRebond.NOMS[AntiRebond.niveaux.get(s)]}" } + "\n" + detailFermeteG()
 internal fun MainActivity.choisirFermete() { val f = Fermete; val r = AntiRebond
-    dialogue().setTitle("Fermeté et rebond des sticks").setItems(arrayOf("Stick gauche, fermeté : ${f.NOMS[f.niveaux[0]]}", "Stick droit, fermeté : ${f.NOMS[f.niveaux[1]]}", "Stick gauche, anti-rebond : ${r.NOMS[r.niveaux.get(0)]}", "Stick droit, anti-rebond : ${r.NOMS[r.niveaux.get(1)]}")) { _, i -> if (i < 2) choisirNiveau(i) else choisirRebond(i - 2) }.setNegativeButton("Fermer", null).show() }
+    dialogue().setTitle("Fermeté et rebond").setItems(arrayOf("Stick gauche, fermeté : ${f.NOMS[f.niveaux[0]]}", "Stick droit, fermeté : ${f.NOMS[f.niveaux[1]]}", "Stick gauche, anti-rebond : ${r.NOMS[r.niveaux.get(0)]}", "Stick droit, anti-rebond : ${r.NOMS[r.niveaux.get(1)]}", "L2, fermeté : ${f.NOMS[FermeteG.niveaux[0]]}", "R2, fermeté : ${f.NOMS[FermeteG.niveaux[1]]}")) { _, i -> if (i < 2) choisirNiveau(i) else if (i < 4) choisirRebond(i - 2) else choisirFermeteG(i - 4) }.setNegativeButton("Fermer", null).show() }
 /** Part des dépassements cachés, calculée sur ses parties, par niveau. */
 private val CACHES = listOf(listOf(52, 80, 92, 97, 99), listOf(36, 66, 84, 93, 98))
 private fun MainActivity.choisirRebond(s: Int) { val x = AntiRebond; val cote = if (s == 0) "gauche" else "droit"

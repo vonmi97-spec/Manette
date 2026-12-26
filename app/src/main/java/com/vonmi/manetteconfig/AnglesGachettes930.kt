@@ -46,28 +46,29 @@ internal fun MainActivity.bordG(a: AnglesSticks.Angle, jeu: String?, side: Int):
     accordD(jeu, side + 2)?.let { if (a === AnglesGachettes.DEPART) Symbiose.depart(jeu!!, it, side + 2) else Symbiose.retour(it, side + 2) } ?: angleGachette(a, side)
 
 internal fun MainActivity.signatureAnglesG(side: Int, id: String): String { val j = DegresFoot.jeuDe(id); val a = accordG(j, side)
-    if (!gachetteEstLongue(side)) return if (a == null) "" else "|sc${a.id}"
-    return (a?.let { "|sy${it.id}${it.gachette(side).values}" } ?: "") + "|bd${bordG(AnglesGachettes.DEPART, j, side)},${bordG(AnglesGachettes.RETOUR, j, side)}" +
+    if (!gachetteEstLongue(side)) return (if (a == null) "" else "|sc${a.id}") + FermeteG.signature(side)
+    return FermeteG.signature(side) + (a?.let { "|sy${it.id}${it.gachette(side).values}" } ?: "") + "|bd${bordG(AnglesGachettes.DEPART, j, side)},${bordG(AnglesGachettes.RETOUR, j, side)}" +
         AnglesGachettes.tous(side).map { angleGachette(it, side) }.let { l -> if (l.all { it == 0 }) "" else "|ag" + l.joinToString(",") } }
 
 /** Courbe finale d'une gâchette : son maximum (8.2), puis ses autres angles (9.3). */
 internal fun MainActivity.anglesDeGachette(pr: Int, side: Int, p: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
     val g = AnglesGachettes; val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurGachette_${pr}_$side", null); val jeu = DegresFoot.jeuDe(regle); val accord = accordG(jeu, side)
-    if (!gachetteEstLongue(side)) return if (accord != null && regle != null) courbeCourteDe(accord, side, regle) else p   // 9.5
+    if (!gachetteEstLongue(side)) return FermeteG.courte(if (accord != null && regle != null) courbeCourteDe(accord, side, regle) else p, FermeteG.niveaux[side])   // 9.5, 12.4
     if (regle?.endsWith(":" + FlecheNette.REGLAGE) == true) {
         val r = if (side == 1) bordG(g.RETOUR, jeu, 1) else 0
         return if (r > 0) AnglesSticks.deplacer(p, mapOf(98 to g.pourcent(r))) else p
     }
     // 9.4 : la symbiose passe avant les angles de la gâchette
     val debut = g.pourcent(bordG(g.DEPART, jeu, side))
-    if (accord != null && regle != null) return g.retarder(AnglesSticks.parAngles(Symbiose.enPourcent(degresGachette(accord, side, regle))), debut)
+    if (accord != null && regle != null) return g.retarder(FermeteG.longue(AnglesSticks.parAngles(Symbiose.enPourcent(degresGachette(accord, side, regle))), FermeteG.niveaux[side]), debut)
     val voulus = g.COURBE.mapNotNull { a -> angleGachette(a, side).takeIf { it > 0 }?.let { a.sortie to g.pourcent(it) } }.toMap()
-    return g.retarder(AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseGachettes(side)), voulus), debut)
+    return g.retarder(FermeteG.longue(AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseGachettes(side)), voulus), FermeteG.niveaux[side]), debut)
 }
 
 private fun nomGachette930(side: Int) = if (side == 0) "L2" else "R2"
 
-internal fun MainActivity.resumeAnglesG(side: Int): String {
+internal fun MainActivity.resumeAnglesG(side: Int): String = resumeAnglesGSans(side) + (if (FermeteG.niveaux[side] == 0) "" else "\nFermeté : ${Fermete.NOMS[FermeteG.niveaux[side]]}")   // 12.4
+private fun MainActivity.resumeAnglesGSans(side: Int): String {
     val l = AnglesGachettes.tous(side).filter { angleEffectifG(it, side) > 0 }.map { "${it.nom.lowercase()} ${CourseSticks.texteDegres(angleEffectifG(it, side))}" }
     return if (!gachetteEstLongue(side) && accordG(jeuADegres(), side) != null) (if (interrupteurVu(side)) "Course courte : réglage court de la symbiose" else "Appuie une fois à fond : l'appli doit voir si la course est longue ou courte") else if (l.isEmpty()) "Tout est normal" else if (!gachetteEstLongue(side)) "En attente : interrupteur au dos sur course courte, ou pas encore vu" else l.joinToString(" · ")
 }

@@ -3399,3 +3399,19 @@ class FermeteRebond1210Test {
             val c = DegresFoot.appliquer(DegresFoot.Prereglage(q.id, "", "", v)); assertTrue("$c", c.zipWithNext().all { (u, w) -> w.first > u.first && w.second >= u.second }) }
     }
 }
+
+class FermeteGachettes1240Test {
+    private val x = FermeteG
+    @Test
+    fun enCourseLongueLeMaximumNeBougePas() {
+        for (j in DegresFoot.JEUX) for (a in Symbiose.de(j)) for (s in 0..1) { val q = Symbiose.enPourcent(a.gachette(s)); val p = AnglesSticks.parAngles(q); assertTrue(x.longue(p, 0) === p); val max = p.first { it.second >= 98 }.first; var avant = p
+            for (n in 1..4) { val c = x.longue(p, n); assertTrue("$j ${a.id} $s $n $c", c.size == 11 && c.first() == (0 to 0) && c.last() == (100 to 100) && c.zipWithNext().all { (u, v) -> v.first > u.first && v.second >= u.second }); assertTrue("maximum gardé $c", CurvePoints.at(c, max) >= 98)
+                for (k in listOf(max / 4, max / 2, max * 3 / 4)) assertTrue("$j ${a.id} $n plus dur à $k : $avant / $c", CurvePoints.at(c, k) <= CurvePoints.at(avant, k) + 1); assertTrue(CurvePoints.at(c, max / 2) < CurvePoints.at(p, max / 2)); avant = c } }
+        val instant = listOf(0 to 0, 2 to 100, 100 to 100); assertEquals("tout ou rien : intact", instant, x.longue(instant, 4)); assertEquals(50.0, x.course(50.0, 50.0, 4), 0.01); assertTrue(x.course(12.5, 50.0, 4) > 25)
+    }
+    @Test
+    fun enCourseCourteLeDernierPasResteEntier() {
+        for (s in 0..1) for (m in listOf(Symbiose.VIVE, Symbiose.SOUPLE, Symbiose.FINE)) { val p = Symbiose.courbeCourte(s, m, null); for (n in 1..4) { val c = x.courte(p, n); assertEquals(p.map { it.first }, c.map { it.first }); assertEquals("100 % au même endroit", p.indexOfFirst { it.second == 100 }, c.indexOfFirst { it.second == 100 }); assertTrue("$c", c.zipWithNext().all { (u, v) -> v.second >= u.second } && c[1].second < p[1].second && c[1].second > 0) } }
+        assertEquals("", x.signature(0)); x.niveaux[0] = 3; assertEquals("|fm3", x.signature(0)); x.niveaux[0] = 0
+    }
+}
