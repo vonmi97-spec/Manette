@@ -1213,6 +1213,7 @@ private fun MainActivity.apresEnvoiDirect(debut: Long, action: () -> Unit) {
 }
 
 internal fun MainActivity.appliquerVoulues() {
+    if (EnLigne.actif) { fileAuto.vider(); return }   // 13.5
     if (fileAuto.estVide()) return
     if (calculEnAttente) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 5L); return }
     // 3.517 : pendant la préchauffe du pack ou le banc d'essai, les changements attendent (ils partent juste après)

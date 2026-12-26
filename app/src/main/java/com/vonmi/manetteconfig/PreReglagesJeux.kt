@@ -137,6 +137,7 @@ internal fun MainActivity.jeuSurTousProfils(g: JeuReglage, on: Boolean, garderPa
     if (!scuf.ready) { if (on) oublierChoixPacks(g); noterAttente(Attente.JEU, "${g.id}:${if (on) 1 else 0}"); refreshHeader(); rebuildKeepScroll(); return }   // 13.2
     if (jeuTousEnCours) { toast("Un jeu est déjà en train de se régler"); rebuildKeepScroll(); return }
     if (!layersReady()) { rebuildKeepScroll(); return }
+    quitterEnLigne("${g.nom} choisi")   // 13.5
     jeuTousEnCours = true
     if (on) marquerReglesAJour(g.id)   // 3.618
     // 3.447 : à la sélection, chaque profil reprend le pack de son profil (PACKS_PAR_PROFIL) ; un pack choisi à la main avant est oublié pour ce jeu

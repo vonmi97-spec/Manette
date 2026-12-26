@@ -168,6 +168,7 @@ internal fun MainActivity.courbeModes(pr: Int, code: Int, side: Int): List<Pair<
 /** Recalcule et écrit les réglages du profil courant selon les modes actifs. */
 internal fun MainActivity.applyLayers() {
     if (!scuf.ready && UneEcriture.capture == null) { noterAttente(Attente.COUCHES); return }   // 13.2
+    if (EnLigne.actif && UneEcriture.capture == null) { refaireEnLigne(); return }   // 13.5
     val pr = scufProfile
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val base = baseMap(pr)

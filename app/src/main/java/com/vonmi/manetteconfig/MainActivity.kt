@@ -99,6 +99,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scuf.filDedie = getSharedPreferences("etat", MODE_PRIVATE).let { it.getBoolean("filDedie", true) && !it.getBoolean("modePrudent", false) }
         loadNames()
         try { loadState() } catch (e: Throwable) { Erreurs.noter(e) }   // 6.0 : une seule valeur illisible effaçait tous les réglages
+        try { lireEnLigne() } catch (e: Throwable) { Erreurs.noter(e) }   // 13.5
         try { lireAttente() } catch (e: Throwable) { Erreurs.noter(e) }   // 13.2
         try { creerPreReglagesGachettesUneFois() } catch (_: Throwable) { }
         try { packDefense2k26UneFois() } catch (_: Throwable) { }
@@ -296,6 +297,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 liveL?.set(v(0), v(1), v(2), v(3), 0)
                 liveR?.set(v(4), v(5), v(6), v(7), 0)
                 stickX[0] = v(0); stickY[0] = v(1); stickX[1] = v(4); stickY[1] = v(5)
+                if (EnLigne.actif) {   // 13.5 : réglage en ligne, aucun geste n'est suivi, donc rien ne change
+                    noterFlux(); stickAmplitude[0] = kotlin.math.hypot(v(0), v(1)); stickAmplitude[1] = kotlin.math.hypot(v(4), v(5))
+                    degresEnDirect?.let { it.mettre(0, kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(2), v(3))); it.mettre(1, kotlin.math.hypot(v(4), v(5)), kotlin.math.hypot(v(6), v(7))) }
+                    return
+                }
                 suiviFinition()   // 3.572
                 enregistrerEchantillon(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1])   // 3.540 : rejeu
                 coachObserver(v(4), v(5))   // 3.547 : coach de tir
@@ -318,6 +324,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             7 -> if (payload.size >= 6) {
                 val b = IntArray(4) { payload[2 + it].toInt() and 0xFF }
                 for (i in 0..3) if (b[i] > trigMax[i]) trigMax[i] = b[i]
+                if (EnLigne.actif) { dernierSignal = System.currentTimeMillis(); degresEnDirect?.let { it.mettre(2, b[0] / 255f, b[1] / 255f); it.mettre(3, b[2] / 255f, b[3] / 255f) }; return }   // 13.5
                 // Suivi tenue / lâchée : position réelle de chaque gâchette (octets 0 et 2), échelle d'après les appuis récents
                 gachetteVal[0] = sansRebondG(0, echellesGachettes[0].valeur(b[0]))   // 3.572 : course courte
                 gachetteVal[1] = sansRebondG(1, echellesGachettes[1].valeur(b[2])); LacherNet.course = b[2] * 100 / 255   // 3.614
@@ -340,6 +347,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     internal var stickSub = 0
 
     /** 8.3 : la course a changé : les courbes partent dès que les gâchettes et les sticks sont lâchés. */
+    internal val refaireEnLigneR: Runnable = object : Runnable { override fun run() { if (!EnLigne.actif || !scuf.ready || EnLigne.enCours) return; if (bancActif || !manetteFinie()) main.postDelayed(this, 400L) else poserEnLigne(EnLigne.version, true) } }   // 13.5
     internal val courseAEcrire: Runnable = object : Runnable {
         override fun run() { if (gachetteTenue[0] || gachetteTenue[1] || coupEnCours() || bancActif) main.postDelayed(this, 300L) else { ecrireCourseGachettes(); ecrireZonesDepart(); rebuildKeepScroll() } }
     }

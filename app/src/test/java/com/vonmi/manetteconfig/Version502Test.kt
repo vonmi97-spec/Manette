@@ -3476,3 +3476,14 @@ class Latitude1340Test {
             assertTrue("$j ${q.id} $t $f $n $a $v", v[0] >= 1 && v.zipWithNext().all { (p, k) -> k > p } && v[3] <= 46); val c = AnglesSticks.parAngles(r.mapValues { CourseSticks.pourcent(it.value) }); assertTrue("$c", c.size == 11 && c.zipWithNext().all { (p, k) -> k.first > p.first && k.second >= p.second }) }
     }
 }
+
+class EnLigne1350Test {
+    private val x = EnLigne
+    @Test
+    fun lesCourbesFixesSontValables() {
+        for (v in 0..1) for (s in 0..1) for (f in 0..4) for (l in Latitude.NOMS.indices) { val c = x.courbe(v, s, f, l); val d = listOf(25, 50, 75, 98).map { x.regles(v, s, f, l).getValue(it) }
+            assertTrue("$v $s $f $l $d $c", d.zipWithNext().all { (a, b) -> b > a } && c.size == 11 && c.first() == (0 to 0) && c.last() == (100 to 100) && c.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second })
+            val o = x.octets(c); assertEquals(23, o.size); assertEquals(11, o[0].toInt()); assertTrue(x.enPlace(o, byteArrayOf(0x63, 0, 0) + o)); assertFalse(x.enPlace(o, byteArrayOf(0x63, 0, 0) + o.copyOf(10))); assertFalse(x.enPlace(o, null)) }
+        for (s in 0..1) assertTrue("vif : maximum plus tôt", x.degres(1, s).getValue(98) < x.degres(0, s).getValue(98))
+    }
+}

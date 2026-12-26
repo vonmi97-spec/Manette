@@ -21,7 +21,7 @@ internal fun MainActivity.basculerModePrudent(actif: Boolean) {
 }
 
 /** Réglages de repos voulus maintenant (sticks et gâchettes). */
-private fun MainActivity.ciblesRepos(): List<CiblePrechauffe> {
+internal fun MainActivity.ciblesRepos(): List<CiblePrechauffe> {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
     return listOf(true to 0, true to 1, false to 0, false to 1).mapNotNull { (st, s) ->
         val v = (if (st) retourStick(s) else retourGachette(s)) ?: p.getString(if (st) "valeurStick_${pr}_$s" else "valeurGachette_${pr}_$s", null)
@@ -31,7 +31,7 @@ private fun MainActivity.ciblesRepos(): List<CiblePrechauffe> {
 
 /** Réécrit les réglages de repos : seuls les blocs différents de ce que la manette contient partent ; renvoie le nombre de blocs envoyés. */
 internal fun MainActivity.reecrireRepos(raison: String): Int {
-    if (!scuf.ready) return 0
+    if (!scuf.ready || EnLigne.actif) return 0
     val avant = envoisCompteur
     for (c in ciblesRepos()) appliquerCible(c, raison)
     return envoisCompteur - avant
@@ -60,6 +60,7 @@ private fun MainActivity.verificationDemarrage(essai: Int) {
     identRemettre()   // 5.33
     miroirAuDemarrage()   // 3.526
     ecrireZonesDepart()   // 9.5
+    if (EnLigne.actif) { connexionEnLigne(); return }   // 13.5
     val avant = HashMap(envoiMs)
     val n = reecrireRepos("vérification au démarrage")
     val noms = envoiMs.filter { (k, t) -> avant[k] != t }.keys.mapNotNull { k -> k.split(":").takeIf { it.size == 3 }?.let { nomBlocEnvoi(it[0].toInt(), it[2].toInt()) } }.joinToString(", ")   // 3.601
@@ -78,7 +79,7 @@ private fun MainActivity.planifierControleRepos() {
     tick()
 }
 private fun MainActivity.controleRepos() {
-    if (!scuf.ready || prechauffeEnCours || bancActif || coupEnCours()) return
+    if (!scuf.ready || EnLigne.actif || prechauffeEnCours || bancActif || coupEnCours()) return
     miroirMettreAJour(); if (MiroirFond.slot == null) construireMiroirFond(); if (MiroirOracle.slot == null) construireMiroirOracle()   // 3.526, 3.541, 3.555
     if (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1]) return
     val pr = scufProfile; val t = System.currentTimeMillis()

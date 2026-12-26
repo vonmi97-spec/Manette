@@ -88,6 +88,7 @@ internal fun MainActivity.buildJouer() {
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
     content.addView(ligne(if (touchesEnPause()) "▶️" else "⏸", if (touchesEnPause()) "Touches de L2 et R2 en pause" else "Mettre L2 et R2 en pause", if (touchesEnPause()) "Tout est normal. Touche ici pour les remettre." else "L2 et R2 redeviennent normales, tes réglages sont gardés") { pauseTouches() })   // 8.1
     content.addView(ligne("🔧", "Réparer les touches", "L2, R2 ou les palettes ne répondent plus ? Un appui, sans débrancher.") { reparerTouches() })   // 10.6
+    vueEnLigne(g.id)?.let { content.addView(it) }   // 13.5
     content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
     cartesMonPouce(g.id).forEach { content.addView(it) }   // 10.1
     cartesCentre(g.id).forEach { content.addView(it) }; detailCentre(g.id)?.let { d -> content.addView(ligne("🎯", "Centre des sticks", d) { choisirCentre(g.id) }) }   // 10.8

@@ -139,6 +139,7 @@ internal fun MainActivity.signatureFond(src: Int, regle: String?): String? {
 }
 
 internal fun MainActivity.construireMiroirFond() {
+    if (EnLigne.actif) return   // 13.5
     if (cacheGachettesJeu()) { construireCacheGachettes(); return }   // 3.587
     val m = MiroirFond
     if (IaFigee.active || !miroirFondAutorise() || m.slot != null || !scuf.ready || bancActif || prechauffeEnCours) return

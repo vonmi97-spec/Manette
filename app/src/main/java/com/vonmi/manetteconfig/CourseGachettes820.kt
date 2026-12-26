@@ -73,6 +73,7 @@ internal fun MainActivity.suiviCourseGachette(side: Int, b: Int) {
 internal fun MainActivity.ecrireCourseGachettes() {
     oublierTramesPretes()
     if (!scuf.ready) { if (Attente.jeu() == null) noterAttente(Attente.COURSES); return }   // 13.2
+    if (EnLigne.actif) { refaireEnLigne(); return }   // 13.5
     restaurerMiroir("course des gâchettes changée")
     if (layersReady(false)) applyLayers()
     reecrireRepos("course des gâchettes")
