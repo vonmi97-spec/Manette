@@ -3369,3 +3369,29 @@ class SymbioseHauteur1130Test {
         for (j in DegresFoot.JEUX) for ((i, s) in Symbiose.de(j).withIndex()) degresSymbiose(j, s, i == 0)
     }
 }
+
+class FermeteRebond1210Test {
+    private val x = AntiRebond
+    @Test
+    fun laZoneSAgranditAFondEtRevient() {
+        val s = SuiviRebond(); assertEquals(0, s.suivre(1f, 1000)); assertEquals(0, s.suivre(1f, 1050)); assertEquals(1, s.suivre(1f, 1060)); assertEquals("une seule fois", 0, s.suivre(1f, 1500))
+        assertEquals(0, s.suivre(0.4f, 1520)); assertEquals(0, s.suivre(0.02f, 1540)); assertEquals("rebond", 0, s.suivre(0.10f, 1570)); assertEquals(0, s.suivre(0.01f, 1600)); assertEquals("calmé", 2, s.suivre(0.01f, 1700)); assertTrue(!s.pose)
+        s.suivre(1f, 2000); assertEquals(1, s.suivre(1f, 2070)); assertEquals(0, s.suivre(0.5f, 2100)); assertEquals("il dose", 2, s.suivre(0.5f, 2510)); assertEquals("une pointe brève ne fait rien", 0, SuiviRebond().let { it.suivre(1f, 10); it.suivre(0.5f, 40) })
+    }
+    @Test
+    fun seuleLaZoneDuStickAFondEstChangee() {
+        val zone = ScufProtocol.read(0x12, 0, 1, 0, 4, 0, 2); val autre = ScufProtocol.read(0x12, 0, 0, 0, 4, 0, 2); val courbe = ScufProtocol.read(0x64, 0, 1, 2, 0, 0, 100, 100)
+        assertTrue("rien d'agrandi", x.sortie(zone) === zone)
+        try { x.profil.set(1, 0); val p = ScufProtocol.parse(x.sortie(zone))!!.second.map { it.toInt() }; assertEquals(listOf(0x12, 0, 0, 1, 0, 12, 0, 2), p); assertEquals(null, ScufProtocol.refus(x.sortie(zone))); assertTrue(x.sortie(autre) === autre); assertTrue(x.sortie(courbe) === courbe); assertEquals(4, x.normale.get(1))
+            val profil2 = ScufProtocol.read(0x12, 1, 1, 0, 4, 0, 2); assertTrue(x.sortie(profil2) === profil2)
+            val lu = byteArrayOf(0x11, 0, 0, 0, 12, 0, 2); val dem = byteArrayOf(0x11, 0, 0, 1); assertEquals("relue comme la normale", listOf(0x11, 0, 0, 0, 4, 0, 2), x.entree(lu, dem, 5000).map { it.toInt() }); assertTrue(x.entree(lu, byteArrayOf(0x11, 0, 0, 0), 5000) === lu)
+            x.profil.set(1, -1); x.renduA[1] = 0; assertTrue("une vraie zone de 12 % reste", x.entree(lu, dem, 5000) === lu)
+        } finally { x.profil.set(1, -1) }
+    }
+    @Test
+    fun laFermeteGardeDesDegresValables() {
+        val f = Fermete; val p = mapOf(25 to 14, 50 to 27, 75 to 37, 98 to 42); assertEquals(p, f.adapter(p, 0)); assertEquals(mapOf(25 to 16, 50 to 30, 75 to 38, 98 to 43), f.adapter(p, 1)); assertEquals(mapOf(25 to 18, 50 to 32, 75 to 39, 98 to 43), f.adapter(p, 2))
+        val h = HauteurSticks; for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 239, 324)) for (n in 1..2) { val b = h.adapter(q.demis, 160, t, h.GESTE); val v = f.adapter(b, n); val l = v.values.toList(); assertTrue("$j ${q.id} $t $n $l", l.zipWithNext().all { (u, w) -> w > u } && l[3] <= maxOf(43, b.getValue(98)) && b.all { (k, d) -> v.getValue(k) >= d })
+            val c = DegresFoot.appliquer(DegresFoot.Prereglage(q.id, "", "", v)); assertTrue("$c", c.zipWithNext().all { (u, w) -> w.first > u.first && w.second >= u.second }) }
+    }
+}

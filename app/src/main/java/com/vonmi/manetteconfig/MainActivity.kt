@@ -312,6 +312,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 suiviRaccourciF1(v(4), v(5))
                 suiviMonPouce(0, kotlin.math.hypot(v(0), v(1)))   // 10.1
                 suiviCentre(0, v(0), v(1)); suiviCentre(1, v(4), v(5))   // 10.8
+                suiviRebond(0, kotlin.math.hypot(v(0), v(1))); suiviRebond(1, kotlin.math.hypot(v(4), v(5)))   // 12.1
                 degresEnDirect?.let { it.mettre(0, kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(2), v(3))); it.mettre(1, kotlin.math.hypot(v(4), v(5)), kotlin.math.hypot(v(6), v(7))) }
             }
             7 -> if (payload.size >= 6) {
@@ -451,7 +452,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scheduleRefresh()
     }
 
-    override fun onPayload(payload: ByteArray, request: ByteArray?) {
+    override fun onPayload(recu: ByteArray, request: ByteArray?) {
+        val payload = AntiRebond.entree(recu, request, System.currentTimeMillis())   // 12.1
         val code = payload[0].toInt() and 0xFF
         val ok = payload.size > 2 && payload[2].toInt() == 0
         if (bancReponse(code, payload)) return   // 3.517 : réponse réservée au banc d'essai

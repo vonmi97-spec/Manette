@@ -40,7 +40,9 @@ internal object HauteurSticks {
     /** L'angle de retour de l'arrêt net suit le maximum : sinon il couperait la force d'un stick poussé à fond (fonction pure, testée). */
     fun adapterRetour(demi: Int, avant: Int, monte: Int, mode: Int): Int = if (demi <= 0 || avant == monte) demi else un(demi, minOf(1.0, facteur(avant, monte, mode, 42)))
     fun retour(side: Int, demi: Int) = adapterRetour(demi, habitude[side], de(side), mode[side])
-    fun regler(p: DegresFoot.Prereglage, jeu: String, side: Int): DegresFoot.Prereglage { val avant = (if (side == 0 && p.id == "pouce" && MonPouce.sticks[jeu] != null) pouce[jeu] else null) ?: habitude[side]
+    /** 12.1 : la hauteur, puis la fermeté. */
+    fun regler(p: DegresFoot.Prereglage, jeu: String, side: Int): DegresFoot.Prereglage { val h = selonHauteur(p, jeu, side); val d = Fermete.adapter(h.demis, Fermete.niveaux[side]); return if (d == h.demis) h else DegresFoot.Prereglage(h.id, h.nom, h.aide, d) }
+    fun selonHauteur(p: DegresFoot.Prereglage, jeu: String, side: Int): DegresFoot.Prereglage { val avant = (if (side == 0 && p.id == "pouce" && MonPouce.sticks[jeu] != null) pouce[jeu] else null) ?: habitude[side]
         val d = adapter(p.demis, avant, de(side), mode[side]); return if (d === p.demis || d == p.demis) p else DegresFoot.Prereglage(p.id, p.nom, p.aide, d) }
     fun nomMode(h: Int, avant: Int, mode: Int): String = if (h == avant) "degrés d'origine" else when (mode) { DEGRES -> "mêmes degrés, rien ne change"; MILIEU -> "entre les deux"; else -> "même geste du pouce" }
     /** Chemin du haut du stick pour cet angle (fonction pure, testée). */
@@ -63,7 +65,7 @@ internal fun texteHauteursActives(symbiose: Boolean): String { val x = HauteurSt
 internal fun degresSymbiose(jeu: String, a: Symbiose.Accord, premiere: Boolean): String { val x = HauteurSticks
     return (0..1).mapNotNull { s -> val id = if (s == 0) (if (premiere && DegresFoot.pouce(jeu) != null) "pouce" else a.gauche) else a.droit; val p = DegresFoot.trouver(id, jeu, s)?.takeIf { it.demis.isNotEmpty() } ?: return@mapNotNull null
         val avant = (if (s == 0 && id == "pouce" && MonPouce.sticks[jeu] != null) x.pouce[jeu] else null) ?: x.habitude[s]
-        "${nomCote(s)} " + x.adapter(p.demis, avant, x.de(s), modePourSymbiose(x.de(s), x.habitude[s], x.mode[s])).values.joinToString(" · ") { CourseSticks.texteDegres(it) } }.joinToString("\n") }
+        "${nomCote(s)} " + Fermete.adapter(x.adapter(p.demis, avant, x.de(s), modePourSymbiose(x.de(s), x.habitude[s], x.mode[s])), Fermete.niveaux[s]).values.joinToString(" · ") { CourseSticks.texteDegres(it) } }.joinToString("\n") }
 /** Ce que la hauteur change en ce moment aux degrés de ce stick, en clair ; vide si rien. */
 internal fun MainActivity.texteAdapte(side: Int): String { val x = HauteurSticks; if (x.de(side) == 0 || x.de(side) == x.habitude[side] || x.mode[side] == x.DEGRES) return ""
     val brut = jeuADegres()?.let { degresBrut(it, side) } ?: return ""

@@ -92,6 +92,7 @@ internal fun MainActivity.buildJouer() {
     cartesCentre(g.id).forEach { content.addView(it) }; detailCentre(g.id)?.let { d -> content.addView(ligne("🎯", "Centre des sticks", d) { choisirCentre(g.id) }) }   // 10.8
     for (i in NOMS_COURSES.indices) content.addView(ligne(if (i < 2) "🎚️" else "🕹️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
     content.addView(ligne("👁️", "Mes degrés en direct", "Mon pouce : ${avancePouce(g.id)}") { ouvrirDegresEnDirect() })   // 10.1
+    content.addView(ligne("🧱", "Fermeté et rebond des sticks", detailFermete()) { choisirFermete() })   // 12.1
     content.addView(ligne("📏", "Hauteur des sticks", detailHauteurs()) { choisirHauteurs() })   // 10.9
     if (photoScufEnCours()) content.addView(carteRetrouverTouche()) else cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9, 8.1
     content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8
