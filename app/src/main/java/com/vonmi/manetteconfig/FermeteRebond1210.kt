@@ -53,7 +53,7 @@ private fun MainActivity.agrandirZone(s: Int) { val x = AntiRebond; val pr = scu
     if (d == null || d.size < 4 || miroirActif() || miroirEnConstruction()) { x.suivis[s].vider(); return }
     val z = (d[0].toInt() and 0xFF) * 256 + (d[1].toInt() and 0xFF); if (z >= x.ZONE) return
     x.normale.set(s, z); x.profil.set(s, pr); x.poses++; frP().edit().putInt("${SALE}_$s", pr * 1000 + z).apply()
-    scuf.send(ScufProtocol.read(0x12, pr, s, *IntArray(d.size) { d[it].toInt() and 0xFF }), sansReponse = envoiSansReponse(), enTete = true) }
+    scuf.send(ScufProtocol.read(0x12, pr, s, *IntArray(d.size) { d[it].toInt() and 0xFF }), enTete = true) }
 
 private fun MainActivity.rendreZone(s: Int) { val x = AntiRebond; val pr = x.profil.getAndSet(s, -1); if (pr < 0 || !scuf.ready) return; x.renduA[s] = System.currentTimeMillis()
     val d = donneesBloc(0x11, pr, s) ?: return; scuf.send(ScufProtocol.read(0x12, pr, s, *IntArray(d.size) { d[it].toInt() and 0xFF }), enTete = true)
