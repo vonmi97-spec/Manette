@@ -55,6 +55,9 @@ internal fun MainActivity.profilPretQuitte(m: EtatMiroir) { val x = PalettesPret
 /** L'autre gâchette arrive pendant la tenue : il n'y a pas de quatrième profil, tout repasse par le profil joué. Rend la première gâchette, ou -1. */
 internal fun MainActivity.quitterPourLesDeux(g: Int): Int { val x = PalettesPretes; val a = x.sur; if (a < 0 || a == g) return -1; x.sur = -1; x.quittees++; retourMiroir("gâchette : L2 et R2 ensemble", cacheDe(a)); return a }
 
+/** 18.2 : les palettes vont être écrites comme avant, y compris sur les profils prêts : plus rien n'y est sûr, tout sera reposé au repos. */
+internal fun palettesPretesPerdues() { val x = PalettesPretes; x.sures.clear(); x.attente.clear(); POSES.clear() }
+
 /** Table reçue : gardée telle quelle ici, montrée au reste de l'appli sans les palettes d'avance. */
 internal fun MainActivity.tableSansAvance(p: Int, t: ByteArray): ByteArray { val x = PalettesPretes; if (x.note.isEmpty() || p !in 0..2 || ToucheL2.enPlace || entreesBoutons(t) == null) return t.copyOf()
     x.brutes[p] = t.copyOf(); val e = entreesBoutons(t)!!.associateBy { it.entree }
@@ -62,7 +65,7 @@ internal fun MainActivity.tableSansAvance(p: Int, t: ByteArray): ByteArray { val
     return x.masquer(p, t, if (p == scufProfile) null else Miroir.remapLu[scufProfile], x.note) }
 /** Réponse de la manette à une palette d'avance ; vrai : elle était pour nous. */
 internal fun MainActivity.palettePreteReponse(demande: ByteArray?, ok: Boolean): Boolean { val x = PalettesPretes; if (demande == null) return false; val pl = x.attente.keys.firstOrNull { memeEcriture(demande, it.profil, it.touche) } ?: return false; val v = x.attente.remove(pl)!!
-    if (!ok) x.refus++ else { x.refus = 0; if (x.note[pl]?.action == v && pl in x.aPoser) x.sures.add(pl) else { x.note.remove(pl); x.sures.remove(pl) }; garderNote() }
+    if (!ok) x.refus++ else { if (x.refus < 3) x.refus = 0; if (x.note[pl]?.action == v && pl in x.aPoser) x.sures.add(pl) else { x.note.remove(pl); x.sures.remove(pl) }; garderNote() }
     x.aPoser.remove(pl); return true }
 private val PalettesPretes.aPoser: HashSet<ToucheL2.Place> get() = POSES
 private val POSES = HashSet<ToucheL2.Place>()
@@ -70,7 +73,7 @@ private val POSES = HashSet<ToucheL2.Place>()
 /** Toutes les 2 s, rien de tenu : pose ce qui manque, enlève ce qui ne sert plus. */
 private fun MainActivity.tourPalettesPretes() { val x = PalettesPretes; if (!scuf.ready) { x.boucle = false; x.attente.clear(); POSES.clear(); return }
     main.postDelayed({ tourPalettesPretes() }, 2000L)
-    if (!x.actif && x.note.isEmpty()) return
+    if ((!x.actif && x.note.isEmpty()) || x.refus >= 8) return
     if (x.attente.isNotEmpty()) { if (System.currentTimeMillis() - x.attenteA < 3000L) return; x.attente.clear(); POSES.clear(); x.refus++ }
     if (!auReposMiroir() || miroirActif() || miroirEnConstruction() || touchesOccupees() || PalettesJeu.enCours || bancActif || prechauffeEnCours || jeuTousEnCours || ReparerTouches.enCours || !scuf.inactif() || x.sur >= 0) return
     val src = Miroir.remapLu[scufProfile]?.let { entreesBoutons(it) }?.associateBy { it.entree } ?: return

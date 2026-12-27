@@ -190,6 +190,7 @@ private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = 
     for (n in note) if (ancienne.none { it.palette == n.palette }) for (p in 0..2) n.origines.getOrNull(p)?.let { x.ecrit[ToucheL2.Place(p, n.palette)] = it }
     val joues = setOf(actif, scufProfile); for (pl in x.aForcer(note, l.map { it.first })) if (pl.profil in joues) x.ecrit.remove(pl)   // 7.7
     t2P().edit().putString(SALE, x.ecrireRemises(note)).apply(); x.tenues.removeAll { it == g }; x.tenues.add(g); x.valides[g] = l.map { it.first }; x.enPlace = true; s.poses++; x.rates = 0
+    palettesPretesPerdues()   // 18.2
     x.gT = g; x.t0 = SystemClock.uptimeMillis(); changerL2(); verifierL2(g) }
 
 /** Les gâchettes tenues ont changé. */

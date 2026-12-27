@@ -3841,3 +3841,12 @@ class PalettesPretes1810Test {
         assertEquals("une palette retirée de la carte", listOf(pl(1, 0x15)), x.plan(true, mapOf(pl(1, 0x14) to 3), n, n.keys, 0).remettre)
     }
 }
+
+/** 18.2 : après une écriture comme avant (L2 et R2 ensemble), les palettes d'avance sont toutes reposées. */
+class PalettesPretes1820Test {
+    @Test
+    fun plusRienNEstSurApresUneEcritureNormale() {
+        val x = PalettesPretes; val p = ToucheL2.Place(1, 0x14); val v = mapOf(p to 3); val n = mapOf(p to PalettesPretes.Avance(3, 6))
+        try { x.sures.add(p); assertTrue(x.plan(true, v, n, x.sures, 0).poser.isEmpty()); palettesPretesPerdues(); assertEquals(v, x.plan(true, v, n, x.sures, 0).poser) } finally { x.sures.clear() }
+    }
+}
