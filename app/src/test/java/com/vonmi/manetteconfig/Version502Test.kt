@@ -3536,3 +3536,13 @@ class VolantAPart1590Test {
         } finally { x.niveau = x.ETEINT; x.gachettes = 0 }
     }
 }
+
+/** 16.0 : la visée de L2 n'a plus besoin d'un profil prêt. */
+class CacheL21600Test {
+    @Test
+    fun seuleLaViseeDeL2SEnPasse() {
+        fun r(v: String, stick: Boolean = true, side: Int = 1) = Triple(stick, side, v); val v = r("wolong:tq_camvisee")
+        assertTrue(cacheL2Inutile(listOf(v), 0, true)); assertFalse(cacheL2Inutile(listOf(v), 0, false)); assertFalse(cacheL2Inutile(emptyList(), 0, true))
+        assertFalse(cacheL2Inutile(listOf(r("dav:tq_camvisee")), 1, true)); assertFalse(cacheL2Inutile(listOf(r("dav:tq_roue__complet")), 0, true)); assertFalse(cacheL2Inutile(listOf(v, r("wolong:tq_furtif", side = 0)), 0, true))
+    }
+}
