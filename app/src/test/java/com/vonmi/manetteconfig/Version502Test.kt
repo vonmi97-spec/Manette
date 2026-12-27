@@ -3547,3 +3547,14 @@ class CacheL21600Test {
         assertFalse(cacheL2Inutile(listOf(r("dav:tq_camvisee")), 1, true)); assertFalse(cacheL2Inutile(listOf(r("dav:tq_roue__complet")), 0, true)); assertFalse(cacheL2Inutile(listOf(v, r("wolong:tq_furtif", side = 0)), 0, true))
     }
 }
+
+/** 16.1 : « Tir extérieur du pied » mettait Rond sur les quatre palettes. */
+class UneSeulePalette1610Test {
+    @Test
+    fun laPaletteGaucheBasseResteSeule() {
+        val m = mapOf("P1" to 0x17, "P2" to 0x16, "P3" to 0x15, "P4" to 0x14); val p = m.values.toList()
+        for (c in p) { val l = listOf(RegleL2(c, 7)); assertEquals("%02x".format(c), l, ToucheL2.partout(l, p, p, ToucheL2.confirmees(m))) }
+        assertEquals(listOf(0x16, 0x15), ToucheL2.confirmees(mapOf("P1" to 0x17, "P2" to 0x16, "P3" to 0x15)))
+        assertEquals(listOf(0x16, 0x15, 0x14), ToucheL2.confirmees(mapOf("P1" to 0x14, "P2" to 0x16, "P3" to 0x15, "P4" to 0x14)))
+    }
+}
