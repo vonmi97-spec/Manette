@@ -3579,3 +3579,15 @@ class InverserPalettes1620Test {
         assertEquals(mapOf(0x17 to 0, 0x16 to 5, 0x15 to 8, 0x14 to 7, 0x18 to 3), x.normales(n, x.vers(phys, x.COTES)))
     }
 }
+
+/** 16.4 : le tir en deux temps. */
+class TirDeuxTemps1640Test {
+    @Test
+    fun lePalierRalentitAToutSeuil() {
+        val x = TirAPart; val c = x.COURBE_DEUX; assertEquals(11, c.size); assertTrue(c.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }); assertEquals(0 to 0, c.first()); assertEquals(100 to 100, c.last())
+        for (s in listOf(40, 50, 60, 80)) assertTrue("$s ${x.tempo(c, s)}", x.tempo(c, s) in 74..86)
+        val lent = DegresFoot.appliquer(x.degres(x.LENT)!!); assertTrue(x.tempo(c, 50) > x.tempo(lent, 50) + 15); assertTrue(CurvePoints.atLisse(c, 87) >= 99)
+        try { x.niveau = x.DEUX; assertEquals(c, x.points(x.REGLE)); assertNull(x.points("nba2k26:tir_suspension")); assertNull(x.points(null)); assertEquals("|ta4", x.signature(1)); x.niveau = x.LENT; assertNull(x.points(x.REGLE)) } finally { x.niveau = x.ETEINT }
+        assertEquals(5, x.NOMS.size)
+    }
+}

@@ -74,6 +74,7 @@ internal fun MainActivity.signatureAngles(side: Int, jeu: String?): String = Ang
 
 /** Courbe finale du stick : son maximum (8.5), puis ses autres angles (8.8). */
 internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
+    if (side == 1) TirAPart.points(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_1", null))?.let { return it }   // 16.4
     if (stickAFond(pr, side)) {
         val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_$side", null)
         val r = bordStick(AnglesSticks.RETOUR, DegresFoot.jeuDe(regle), side)
