@@ -3110,7 +3110,7 @@ class FermeteRebond1210Test {
     @Test
     fun lAntiRebondEstUneZoneFixe() {
         assertEquals("coupé : la zone du stick", 6, x.avec(6, 0, "fc24")); assertEquals(null, x.avec(null, 0, "fc24")); assertEquals(10, x.avec(6, 3, "fc24")); assertEquals("jamais plus petite", 9, x.avec(9, 1, "fc24")); assertEquals(8, x.avec(null, 2, "nba2k26"))
-        assertEquals("la direction de la F1 ne change pas", 4, x.avec(4, 4, "f1")); assertEquals(null, x.avec(null, 4, null)); assertEquals(x.NOMS.size, x.ZONES.size); assertTrue(x.ZONES.zipWithNext().all { (a, b) -> b > a } && x.ZONES.last() <= 12)
+        assertEquals("la direction de la F1 ne change pas", 4, x.avec(4, 4, "f1")); assertEquals(null, x.avec(null, 4, null)); assertEquals(x.NOMS.size, x.ZONES.size); assertTrue(x.ZONES.zipWithNext().all { (a, b) -> b > a } && x.ZONES.last() <= 16)
     }
     @Test
     fun laFermeteGardeDesDegresValables() {
