@@ -3687,3 +3687,12 @@ class TestTouches1710Test {
         assertEquals(listOf("Flèche gauche"), TestTouches.fleches(-1f, 0f).filter { it.value }.keys.toList()); assertTrue(TestTouches.fleches(0f, 0f).none { it.value })
     }
 }
+
+/** 17.2 : pendant une pause, L2 et R2 gardent la règle du stick relâché. */
+class MoinsMessages1720Test {
+    @Test
+    fun laPauseNeDefaitPlusLaRegle() {
+        val base = "fc24:c_fc24postes"; val jockey = "fc24:tq_jockey__fc24postes"; val x = MoinsMessages
+        assertEquals("éteint : comme avant", base, x.pause(false, base, jockey)); assertEquals(jockey, x.pause(true, base, jockey)); assertEquals("aucune règle : la base", base, x.pause(true, base, null))
+    }
+}

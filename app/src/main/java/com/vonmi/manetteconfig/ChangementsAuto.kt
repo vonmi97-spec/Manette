@@ -1832,7 +1832,7 @@ private fun MainActivity.verifierInactivite() {
     val dejaArme = estArme()
     for (st in 0..1) prefs.getString("sRetour_${pr}_$st", null)?.let { b -> if (st == 1 && dejaArme) return@let
         val arme = if (st == 1) regleArmement()?.takeIf { stickAmplitude[1] < 0.2f } else null; demanderStick(st, arme ?: b, if (arme != null) "$sec (coup armé)" else sec) }
-    for (c in 0..1) prefs.getString("gRetour_${pr}_$c", null)?.let { demanderAction(c, it, sec) }
+    for (c in 0..1) prefs.getString("gRetour_${pr}_$c", null)?.let { demanderAction(c, reglePause(c, it), sec) }   // 17.2
 }
 
 

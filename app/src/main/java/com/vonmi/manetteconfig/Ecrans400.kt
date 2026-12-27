@@ -130,6 +130,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
 internal fun MainActivity.buildMesGachettes() { if (sansJeu()) return
     for (i in 0..1) content.addView(ligne("🎚️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteG() + "\n" + detailRebondG()) { choisirFermete(4..7) })   // 12.4, 12.8
+    content.addView(ligne("📡", "Moins de messages à la manette", detailMoinsMessages()) { basculerMoinsMessages() })   // 17.2
 }
 
 private fun MainActivity.grilleJeux(): View = LinearLayout(this).apply {
