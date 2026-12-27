@@ -3504,3 +3504,35 @@ class ViseeTir1580Test {
         val x = ViseeTir; assertTrue(x.l2Directe(0, "fc24.fc24postes")); assertTrue(x.l2Directe(0, "nba2k26.nbapostes")); assertFalse(x.l2Directe(1, "fc24.fc24postes")); assertFalse(x.l2Directe(0, "wolong.complet")); assertFalse(x.l2Directe(0, "f1.complet"))
     }
 }
+
+/** 15.9 : le volant à part, et le tir à part avec une gâchette. */
+class VolantAPart1590Test {
+    @Test
+    fun ilRouleApresUneSeconde() {
+        val x = VolantAPart
+        try {
+            x.oublier(); assertFalse(x.roule(false, true, 1000L)); assertFalse(x.roule(false, true, 1900L)); assertTrue(x.roule(false, true, 2000L)); x.pose = true
+            assertTrue(volantGarde(0, "swo:tq_arretlarge")); assertFalse(volantGarde(0, x.regle("swo"))); assertFalse(volantGarde(1, "swo:tq_camvisee"))
+            assertTrue(x.roule(true, false, 4000L)); assertFalse(x.roule(false, false, 5000L))
+            x.oublier(); assertFalse(volantGarde(0, "swo:tq_arretlarge")); assertFalse(x.roule(false, true, 1000L)); assertFalse(x.roule(false, false, 1500L)); assertFalse(x.roule(false, true, 2100L))   // coup par coup
+            x.oublier(); assertFalse(x.roule(true, true, 1000L)); assertFalse(x.roule(true, true, 3000L)); assertFalse(x.roule(false, true, 3500L))   // tir en visant
+        } finally { x.oublier() }
+        assertEquals(x.JEUX.map { x.regle(it) }, reglagesVolantAPart().map { "${it.jeu}:${it.id}" }); assertNull(Visee.pour(0, "cp2077", "cp2077:tq_conduite"))
+    }
+    @Test
+    fun plusDouxQuaPied() {
+        val x = VolantAPart; val h = HauteurSticks
+        for (f in 0..4) for (la in 1..4) for (t in listOf(220, 324)) {
+            fun c(d: Map<Int, Int>, n: Trio.Niveaux) = DegresFoot.appliquer(DegresFoot.Prereglage("x", "x", "", Longitude.adapter(Latitude.adapter(Fermete.adapter(h.adapter(d, 220, t, h.GESTE), f), n.latitude, "swo"), n.longitude, "swo")), 0, n.altitude).also { p -> assertTrue("$p", p.size == 11 && p.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }) }
+            val l = listOf(c(mapOf(25 to 11, 50 to 22, 75 to 32, 98 to 40), Trio.Niveaux(2, 2, la)), c(x.DEGRES.demis, x.niveaux(1)), c(x.DEGRES.demis, x.niveaux(2)))
+            for (g in listOf(10, 14, 18)) { val v = l.map { CurvePoints.atLisse(it, CourseSticks.pourcent(g)) }; assertTrue("$f $la $t $g $v", v[1] <= v[0] + 1 && v[2] <= v[1] + 1) }
+        }
+    }
+    @Test
+    fun leTirAvecUneGachette() {
+        val x = TirAPart
+        try { x.niveau = x.NORMAL
+            for (m in 0..3) { x.gachettes = m; assertTrue(x.geste("nba2k26", 1, false, false)); assertEquals(m and 1 != 0, x.geste("nba2k26", 1, false, true)); assertEquals(m and 2 != 0, x.geste("nba2k26", 1, true, false)); assertEquals(m == 3, x.geste("nba2k26", 1, true, true)); assertFalse(x.geste("nba2k26", 2, false, true)) }
+        } finally { x.niveau = x.ETEINT; x.gachettes = 0 }
+    }
+}

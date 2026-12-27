@@ -57,6 +57,10 @@ internal fun MainActivity.ciblesPrechauffe(): List<CiblePrechauffe> {
         val v = ViseeTir.regle(jeu); val cle = cleTrames(true, 1, v + suffixeBord(v), pr)
         if (!tramesPretesPour(cle)) l[cle] = CiblePrechauffe(true, 1, v)
     }
+    if (VolantAPart.actif(jeu)) {   // 15.9
+        val v = VolantAPart.regle(jeu); val cle = cleTrames(true, 0, v, pr)
+        if (!tramesPretesPour(cle)) l[cle] = CiblePrechauffe(true, 0, v)
+    }
     return l.values.toList()
 }
 

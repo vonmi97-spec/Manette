@@ -17,8 +17,11 @@ internal object TirAPart {
     /** Tir reconnu ; vaut seulement tant que le stick droit est « à fond ». */
     var pris = false
     fun actif(jeu: String): Boolean = niveau != ETEINT && jeu.substringBefore(".") == JEU
-    /** Ce geste est-il un tir ? Vers le bas, sans gâchette (fonction pure, testée). */
-    fun geste(jeu: String, secteur: Int, l2: Boolean, r2: Boolean): Boolean = actif(jeu) && secteur == 1 && !l2 && !r2
+    /** 15.9 : gâchettes permises pendant le tir : 1 R2, 2 L2. */
+    @Volatile var gachettes = 0
+    val NOMS_GACHETTES = listOf("sans gâchette seulement", "aussi en course (R2)", "aussi au poste (L2)", "aussi avec R2 et L2")
+    /** Ce geste est-il un tir ? Vers le bas, avec les gâchettes permises (fonction pure, testée). */
+    fun geste(jeu: String, secteur: Int, l2: Boolean, r2: Boolean): Boolean = actif(jeu) && secteur == 1 && (!r2 || gachettes and 1 != 0) && (!l2 || gachettes and 2 != 0)
     /** Le tempo lent demande presque toute la course : ses degrés sont déjà ceux de la manette, hauteur et fermeté ne les changent pas. */
     private val DEGRES_LENT = DegresFoot.Prereglage("tempolent", "Tempo plus lent", "le stick reste longtemps entre le bas et le haut", mapOf(25 to 13, 50 to 25, 75 to 37, 98 to 43))
     fun fixe(n: Int): Boolean = n == LENT

@@ -793,6 +793,7 @@ internal fun MainActivity.retourGachette(c: Int): String? {
 internal fun MainActivity.suiviGachettes() {
     suiviGachettesSeules()
     suiviViseeTir()   // 15.8
+    suiviVolantAPart()   // 15.9
     // L2 + R2 ensemble : chaque stick passe à sa règle « sDeux_ » ; quand l'une est lâchée, il reprend celle de la gâchette encore tenue (ou sa base)
     val deux = gachetteTenue[0] && gachetteTenue[1]
     if (deux == deuxGachettesTenues) return
@@ -1084,6 +1085,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 internal fun MainActivity.demanderStick(side: Int, demande: String, raison: String) {
     val voulu = if (side == 1) quartTenu() ?: demande else demande   // 5.48 : quarts de cercle, gâchette tenue
     val id = if (side == 0) TripleCourbe.choisir(voulu, stickAmplitude[0]) else voulu   // 3.619
+    if (volantGarde(side, demande)) return   // 15.9
     if (side == 1 && tirAPartEnCours() && id != TirAPart.REGLE) return   // 15.7
     if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id)) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
     if (stickAFond[side] && ArretNet.garde(jeuAnticipation().substringBefore("."), side, id, raison)) return   // 3.617
