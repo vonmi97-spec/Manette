@@ -17,7 +17,8 @@ internal fun MainActivity.oublierVoulues() { coP().edit().remove(ControleTouches
 /** Ce que la manette ne fait pas comme choisi : touche → ce qu'elle fait ; null : pas lisible maintenant. */
 private fun MainActivity.ecartsTouches(): Map<Int, Int>? { if (!scuf.ready || ToucheL2.enPlace || ToucheL2.luPendant || PalettesJeu.enCours || coP().contains("toucheL2Sale") || coP().contains("identTouches")) return null
     return PalettesJeu.changees(entreesBoutons(Miroir.remapLu[scufProfile]) ?: return null, touchesVoulues()) }
-private fun MainActivity.dire(m: Map<Int, Int>): String { val v = touchesVoulues(); fun n(a: Int?) = if (a == null || a == 0) "rien" else outName(a); return m.entries.joinToString("\n") { (t, a) -> "${nomTouche(t)} : ${n(a)} (tu avais choisi : ${n(v[t])})" } }
+private fun MainActivity.dire(m: Map<Int, Int>): String { val v = touchesVoulues(); fun n(a: Int?) = if (a == null || a == 0) "rien" else outName(a)
+    return m.entries.joinToString("\n") { (t, a) -> "${nomTouche(t)} : ${n(a)} (tu avais choisi : ${n(v[t])})" } }
 /** Après chaque relecture : prévient une seule fois par écart. */
 internal fun MainActivity.controlerTouches() { val m = ecartsTouches() ?: return; val s = ControleTouches.ecrire(m); if (s == ControleTouches.dit) return; ControleTouches.dit = s; if (m.isEmpty()) return
     noterJournal("Boutons", "contrôle des touches", dire(m).replace("\n", " ; "), false); toast("⚠️ Une touche n'est pas comme tu l'as choisie : regarde l'écran Jouer"); if (currentTab == 0) rebuildKeepScroll() }
