@@ -3588,7 +3588,7 @@ class TirDeuxTemps1640Test {
         for (s in listOf(40, 50, 60, 80)) assertTrue("$s ${x.tempo(c, s)}", x.tempo(c, s) in 74..86)
         val lent = DegresFoot.appliquer(x.degres(x.LENT)!!); assertTrue(x.tempo(c, 50) > x.tempo(lent, 50) + 15); assertTrue(CurvePoints.atLisse(c, 87) >= 99)
         try { x.niveau = x.DEUX; assertEquals(c, x.points(x.REGLE)); assertNull(x.points("nba2k26:tir_suspension")); assertNull(x.points(null)); assertEquals("|ta4", x.signature(1)); x.niveau = x.LENT; assertNull(x.points(x.REGLE)) } finally { x.niveau = x.ETEINT }
-        assertEquals(5, x.NOMS.size)
+        assertEquals(6, x.NOMS.size)
     }
 }
 
@@ -3601,5 +3601,24 @@ class DribbleDeux1650Test {
         try { assertFalse(x.pour("nba2k26:nba_crossover", null, false)); x.actif = true; val b = "nba2k26:tir_suspension"
             assertTrue(x.pour("nba2k26:nba_crossover", b, false)); assertTrue(x.pour(b, b, true)); assertFalse(x.pour("nba2k26:tir_flotteur", b, true)); assertFalse(x.pour(TirAPart.REGLE, b, false)); assertFalse(x.pour("fc24:geste_roulette", b, false)); assertFalse(x.pour(null, b, false))
             assertEquals("|dd", x.signature(1)); assertEquals("", x.signature(0)) } finally { x.actif = false }
+    }
+}
+
+/** 16.6 : le tir en quatre temps. */
+class TirQuatreTemps1660Test {
+    @Test
+    fun lesMarchesRetiennentLeLacher() {
+        val x = TirAPart; val c = x.COURBE_QUATRE; assertEquals(11, c.size); assertTrue(c.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }); assertEquals(100, c.last().second)
+        for (s in listOf(30, 50, 80)) assertTrue("$s", x.tempo(c, s) < x.tempo(x.COURBE_DEUX, s) - 7)   // la force tient jusqu'à plus près du centre
+        assertTrue(CurvePoints.atLisse(c, 42) >= 99)
+    }
+    @Test
+    fun laCourbeSuitLeGeste() {
+        val x = TirAPart; val garde = x.derniers.toList()
+        try { x.derniers.clear(); x.niveau = x.QUATRE; assertEquals(x.COURBE_QUATRE, x.points(x.REGLE)); assertEquals("|ta5", x.signature(1)); assertNull(x.points("nba2k26:tir_suspension"))
+            for (i in 1..3) x.noter(true); assertFalse(x.pousseur()); x.noter(true); assertTrue(x.pousseur()); assertEquals(x.COURBE_DEUX, x.points(x.REGLE)); assertEquals("|ta5p", x.signature(1))
+            for (i in 1..12) x.noter(false); assertEquals(x.GARDES, x.derniers.size); assertFalse(x.pousseur()); assertFalse(x.pousseur(listOf(true, true, false, false)))
+            x.derniers.clear(); x.fin(); assertTrue(x.derniers.isEmpty())
+        } finally { x.niveau = x.ETEINT; x.derniers.clear(); x.derniers.addAll(garde) }
     }
 }

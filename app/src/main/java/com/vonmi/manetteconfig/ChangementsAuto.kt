@@ -991,7 +991,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         if (a < FOND_SORTIE) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
         if (stickAFond[s] && (if (dbl) DoubleLarge.rendre(a, DoubleLarge.incline, maintenant) else if (imm) DoubleLarge.rendre(a, GesteImmediat.incline, maintenant) else sortieFond(a, sousFondDepuis[s], maintenant) || (a < 0.2f && !(s == 1 && TirAPart.pris)))) {   // 3.532 : stick revenu au centre : sortie tout de suite
             stickAFond[s] = false
-            if (s == 1) TirAPart.fin()   // 15.7
+            if (s == 1) finTirAPart()   // 15.7, 16.6
             if (s == 1) noterFondFin(a)   // 3.527 : diagnostic
             val fondM = if (s == 1) miroirFondActif() else null
             if (fondM != null) { ++jetonGachetteStickPublic[1]; retourMiroir("fin du tir", fondM) }   // 3.541 : rien à écrire au retour ; 3.552 : les demandes mises en attente partent maintenant
