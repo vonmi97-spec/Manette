@@ -3541,7 +3541,8 @@ class VolantAPart1590Test {
 class CacheL21600Test {
     @Test
     fun seuleLaViseeDeL2SEnPasse() {
-        fun r(v: String, stick: Boolean = true, side: Int = 1) = Triple(stick, side, v); val v = r("wolong:tq_camvisee")
+        fun r(v: String, stick: Boolean = true, side: Int = 1) = Triple(stick, side, v)
+        val v = r("wolong:tq_camvisee")
         assertTrue(cacheL2Inutile(listOf(v), 0, true)); assertFalse(cacheL2Inutile(listOf(v), 0, false)); assertFalse(cacheL2Inutile(emptyList(), 0, true))
         assertFalse(cacheL2Inutile(listOf(r("dav:tq_camvisee")), 1, true)); assertFalse(cacheL2Inutile(listOf(r("dav:tq_roue__complet")), 0, true)); assertFalse(cacheL2Inutile(listOf(v, r("wolong:tq_furtif", side = 0)), 0, true))
     }
