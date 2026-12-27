@@ -3675,3 +3675,15 @@ class RebondGExtreme1700Test {
         val g = FiltreRebondG(); g.suivre(0.9f, 1000); g.suivre(0f, 1100); assertEquals("niveaux d'avant : inchangé", 0.48f, g.suivre(0.48f, 1130))
     }
 }
+
+/** 17.1 : le test des touches. */
+class TestTouches1710Test {
+    @Test
+    fun unRebondNEstPasUnAppui() {
+        val c = CompteurTouches(); assertEquals("Aucune touche vue pour l'instant", c.texte())
+        c.appui("Croix", 1000); c.lache("Croix", 1080); c.appui("Croix", 1092); c.lache("Croix", 1100); assertEquals(1, c.touches["Croix"]!!.appuis); assertEquals(1, c.touches["Croix"]!!.rebonds); assertEquals(12L, c.touches["Croix"]!!.plusCourt)
+        c.appui("Croix", 1180); c.appui("Croix", 1190); c.lache("Croix", 1250); assertEquals("double appui rapide du pouce : un vrai appui", 2, c.touches["Croix"]!!.appuis); assertEquals(1, c.touches["Croix"]!!.rebonds)
+        c.appui("Rond", 1255); c.lache("Rond", 1300); assertEquals(3, c.total); assertTrue(c.texte(), c.texte().contains("Rond : 1 appuis, aucun rebond"))
+        assertEquals(listOf("Flèche gauche"), TestTouches.fleches(-1f, 0f).filter { it.value }.keys.toList()); assertTrue(TestTouches.fleches(0f, 0f).none { it.value })
+    }
+}

@@ -835,7 +835,11 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     // ---------- Entrées manette ----------
 
+    /** 17.1 : pendant le test des touches seulement. */
+    override fun dispatchKeyEvent(ev: android.view.KeyEvent): Boolean = TestTouches.touche(ev) || super.dispatchKeyEvent(ev)
+
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        TestTouches.axes(ev)
         if (isFromController(ev.source) && ev.action == MotionEvent.ACTION_MOVE) {
             handleMotion(ev); return true
         }
