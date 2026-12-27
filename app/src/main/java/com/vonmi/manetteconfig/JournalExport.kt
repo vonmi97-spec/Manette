@@ -69,7 +69,7 @@ internal fun MainActivity.texteExportJournal(): String {
     if (TestDongle.texte.isNotEmpty()) sb.append("\n--- Test du dongle ---\n").append(TestDongle.texte).append("\n")   // 14.3
     sb.append("Réglage en ligne : ${if (EnLigne.actif) EnLigne.NOMS[EnLigne.version].lowercase() else "non"}\n")   // 13.5
     sb.append("Latitude des sticks : gauche ${Latitude.NOMS[Latitude.niveaux.get(0)]}, droit ${Latitude.NOMS[Latitude.niveaux.get(1)]}\n")   // 13.4
-    sb.append("Visée du stick droit : ${Visee.nom(Visee.niveaux)}\n")   // 15.4
+    sb.append("Visée du stick droit : ${Visee.nom(Visee.niveaux)}${Visee.mesure()?.let { " · $it" } ?: ""}\n")   // 15.4
     sb.append("Altitude des sticks : gauche ${Altitude.NOMS[Altitude.niveaux.get(0)]}, droit ${Altitude.NOMS[Altitude.niveaux.get(1)]}\n")   // 14.8
     sb.append("Longitude des sticks : gauche ${Longitude.NOMS[Longitude.niveaux.get(0)]}, droit ${Longitude.NOMS[Longitude.niveaux.get(1)]}\n")   // 14.7
     sb.append("Réglages en attente de la manette : ${Attente.resume(Attente.notes) { it }.ifEmpty { listOf("aucun") }.joinToString(", ")}\n")   // 13.2

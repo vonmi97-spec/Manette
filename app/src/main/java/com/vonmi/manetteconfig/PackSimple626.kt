@@ -39,11 +39,14 @@ internal fun MainActivity.poserPackSimple(jeu: String) {
 /** Jeux dont les sticks et les gâchettes sont lus même sans règle dans les menus : triple courbe, et F1 (enregistrement, course courte). */
 internal fun lectureToujours(jeu: String): Boolean = jeu == "f1" || TripleCourbe.actif(jeu) || DoubleLarge.actif(jeu)
 
+/** 15.5 : la courbe large (3.628) retire la règle de L2 du stick gauche : le texte ne l'annonce plus. */
+internal fun marcheL2(jeu: String): String = if (DoubleLarge.actif(jeu)) "" else ", marche discrète avec L2"
+
 internal fun MainActivity.packSimpleVues(g: JeuReglage): List<View> = listOf(
     switchRow("🧹 Pack refait : moins de courbes, moins de changements", PackSimple.actif(g.id)) { c -> changerPackSimple(g, c) },
-    body((if (g.id == "kcd2") "Stick gauche : départ, conduite, arrêt net, marche discrète avec L2. Stick droit : directions d'attaque et visée, comme avant."
+    body((if (g.id == "kcd2") "Stick gauche : départ, conduite, arrêt net${marcheL2(g.id)}. Stick droit : directions d'attaque et visée, comme avant."
         else if (g.id == "w3") "Stick gauche : départ, conduite, arrêt net. Stick droit : exploration, L2, caméra nette."
-        else "Stick gauche : départ, conduite, arrêt net, marche discrète avec L2. Stick droit : exploration, visée, caméra nette.") +
+        else "Stick gauche : départ, conduite, arrêt net${marcheL2(g.id)}. Stick droit : exploration, visée, caméra nette.") +
         " L2 et R2 gardent un seul réglage. Éteint : l'ancien pack, avec toutes ses techniques.")
 )
 

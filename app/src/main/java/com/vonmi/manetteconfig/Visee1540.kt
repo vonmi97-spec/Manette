@@ -15,15 +15,34 @@ internal object Visee {
     fun est(regle: String?): Boolean = regle != null && ":" in regle && regle.substringAfter(":").substringBefore("__") in TECHNIQUES
     /** Les niveaux qui agissent pour cette règle, ou null : ceux de la caméra (fonction pure, testée). */
     fun pour(side: Int, jeu: String?, regle: String?): Trio.Niveaux? = if (side == 1 && jeu != null && jeu != "f1" && est(regle)) niveaux else null
+    /**
+     * 15.5 : la visée plus tôt. L2 était vue tenue à 35 % de sa force, puis, sans profil prêt, l'appli attendait encore 150 ms avant d'écrire.
+     * Sur ses parties (FC 24, NBA 2K26, Dragon Age), 15 % est atteint environ 30 ms avant 35 %, et un appui sur dix seulement dure moins de 150 ms.
+     * R2 (Dragon Age) garde l'attente : huit appuis sur dix y sont des coups brefs.
+     */
+    const val SEUIL = 0.15f
+    fun rapide(gachette: Int, regle: String?): Boolean = gachette == 0 && est(regle)
+    fun seuil(rapide: Boolean): Float = if (rapide) SEUIL else 0.35f
+    /** Temps mesurés entre l'appui vu et la fin de l'écriture. */
+    var fois = 0; var totalMs = 0L
+    fun mesure(): String? = if (fois == 0) null else "en place en ${totalMs / fois} ms ($fois fois, sans profil prêt)"
     fun signature(side: Int) = if (side != 1) "" else niveaux?.let { "|vi${it.ecrire()}" } ?: ""
     fun nom(n: Trio.Niveaux?) = when (n) { null -> "comme la caméra"; FINE -> "fine"; TRES_FINE -> "très fine"; else -> "à ta façon : ${n.texte()}" }
 }
 private fun MainActivity.viP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireVisee() { Visee.niveaux = Trio.Niveaux.lire(viP().getString("viseeDroit", null)) }
+internal fun MainActivity.viseeRapide(s: Int): Boolean = s == 0 && !modePrudent() && Visee.rapide(s, viP().getString("sTient_${scufProfile}_0_1", null))
+/** 15.5 : attend la fin de l'écriture, 1 s au plus, pour la mesurer. Rien n'est envoyé. */
+internal fun MainActivity.mesurerVisee(depuis: Long) {
+    val ecoule = System.currentTimeMillis() - depuis
+    if (ecoule > 1000L) return
+    if (ecoule > 0L && fileAuto.estVide() && !calculEnAttente && scuf.inactif()) { Visee.fois++; Visee.totalMs += ecoule; return }
+    main.postDelayed({ mesurerVisee(depuis) }, 5L)
+}
 private fun MainActivity.gachetteVisee(): Int? = jeuADegres()?.let { TripleCamera.VISEE[it] }
 /** La règle de visée est-elle posée dans ce jeu ? */
 private fun MainActivity.viseeEnPlace(): Boolean = gachetteVisee()?.let { Visee.est(viP().getString("sTient_${scufProfile}_${it}_1", null)) } == true
-internal fun MainActivity.detailVisee(): String = "Visée : ${Visee.nom(Visee.niveaux)}" + (if (viseeEnPlace()) "\nQuand tu tiens ${if (gachetteVisee() == 1) "R2" else "L2"}" else "\nCe jeu n'a pas de visée à part")
+internal fun MainActivity.detailVisee(): String = "Visée : ${Visee.nom(Visee.niveaux)}" + (if (viseeEnPlace()) "\nQuand tu tiens ${if (gachetteVisee() == 1) "R2" else "L2"}" else "\nCe jeu n'a pas de visée à part") + (Visee.mesure()?.let { "\n${it.replaceFirstChar { c -> c.uppercase() }}" } ?: "")
 
 private fun MainActivity.poserVisee(n: Trio.Niveaux?) { if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
     val e = viP().edit(); if (n == null) e.remove("viseeDroit") else e.putString("viseeDroit", n.ecrire()); e.apply(); Visee.niveaux = n; main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L)

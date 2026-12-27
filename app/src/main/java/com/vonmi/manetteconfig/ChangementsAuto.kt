@@ -834,7 +834,8 @@ private fun MainActivity.suiviGachettesSeules() {
         val brute = if (alpha >= 1f) gachetteVal[s] else mediane3(s, gachetteVal[s])
         gachetteLissee[s] = lisser(gachetteLissee[s], brute, alpha)
         val v = gachetteLissee[s]
-        val tenue = v > 0.35f
+        val vite = viseeRapide(s)   // 15.5
+        val tenue = v > Visee.seuil(vite)
         val lachee = v < 0.10f
         val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
         val pr = scufProfile
@@ -843,13 +844,15 @@ private fun MainActivity.suiviGachettesSeules() {
         if (!gachetteTenue[s]) {
             if (!tenue) continue
             gachetteTenue[s] = true
-            basculerGachette(s)   // 3.587 : tout de suite, sans attendre 150 ms
+            val bascule = basculerGachette(s)   // 3.587 : tout de suite, sans attendre 150 ms
             gachetteAppuyee(s)
             if (s == 1) apresTir()
             // 3.498 : les règles « tenue » partent seulement si la gâchette est encore tenue 0,15 s plus tard (un petit appui ne change rien)
             reglesTenueEnvoyees[s] = false
             val jeton = ++jetonTenue[s]
-            main.postDelayed({ if (gachetteTenue[s] && jetonTenue[s] == jeton) { envoyerReglesTenue(s); retourApresEcriture(s) } }, TENUE_MIN_MS)
+            // 15.5 : la visée s'écrit tout de suite quand aucun profil n'est prêt
+            if (vite && !bascule && !coupEnCours()) { envoyerReglesTenue(s); mesurerVisee(System.currentTimeMillis()) }
+            else main.postDelayed({ if (gachetteTenue[s] && jetonTenue[s] == jeton) { envoyerReglesTenue(s); retourApresEcriture(s) } }, TENUE_MIN_MS)
         } else if (lachee) {
             // 3.618 : course courte : R2 posée près du seuil retombe à 0 un instant ; elle n'est lâchée que si elle y reste
             if (echellesGachettes[s].petite) {   // 5.53 : dès le premier appui, sans attendre d'en avoir vu 5

@@ -3424,3 +3424,16 @@ class Visee1540Test {
             for (g in listOf(6, 10, 14)) { val v = l.map { CurvePoints.atLisse(it, CourseSticks.pourcent(g)) }; assertTrue("$j ${q.id} ferme $f hauteur $t à ${g / 2}° : $v", v[1] <= v[0] + 1 && v[2] <= v[1] + 1) } }
     }
 }
+
+/** 15.5 : la visée plus tôt. */
+class ViseeRapide1550Test {
+    @Test
+    fun seuleLaViseeDeL2PartPlusTot() {
+        val x = Visee
+        for ((j, g) in TripleCamera.VISEE) assertEquals(j, g == 0, x.rapide(g, TripleCamera.visee(j)))
+        for (r in listOf("wolong:tq_camexploration", "fc24:act_changement", "nba2k26:tir_poste__fin", null)) assertFalse("$r", x.rapide(0, r))
+        assertEquals(0.35f, x.seuil(false), 0f); assertEquals(0.15f, x.seuil(true), 0f)
+        assertTrue(x.seuil(true) > 0.10f)   // au-dessus du seuil du relâchement
+        try { x.fois = 0; x.totalMs = 0L; assertNull(x.mesure()); x.fois = 2; x.totalMs = 90L; assertTrue(x.mesure()!!.startsWith("en place en 45 ms")) } finally { x.fois = 0; x.totalMs = 0L }
+    }
+}
