@@ -3777,3 +3777,15 @@ class Niveaux1770Test {
         try { x.actif = true; for (j in DegresFoot.JEUX) for (s in 0..1) for (p in DegresFoot.tous(j, s).filter { it.demis.size == 4 }) assertEquals(11, DegresFoot.appliquer(HauteurSticks.regler(p, j, s)).size) } finally { x.actif = false }
     }
 }
+
+/** 17.8 : la force tombe d'un coup au lâcher. */
+class LacherLourd1780Test {
+    @Test
+    fun plusLourdCoupePlusTot() {
+        val x = LacherLourd; val r = "fc24:tq_arretlarge"
+        assertNull(x.courbe(0, r, 0)); assertNull("stick droit : rien", x.courbe(1, r, 2)); assertNull("autre courbe : rien", x.courbe(0, "fc24:tq_large", 2)); assertNull(x.courbe(0, null, 2))
+        for ((n, a, b) in listOf(Triple(1, 62, 76), Triple(2, 68, 80))) for (j in listOf("fc24:tq_arretlarge", "nba2k26:tq_arretnet", "dav:tq_arretlarge")) { val c = x.courbe(0, j, n)!!
+            assertEquals(11, c.size); assertTrue(CurvePoints.at(c, a) <= 3); assertEquals(100, CurvePoints.at(c, b)); assertEquals("rien ne change au bord", 100, CurvePoints.at(c, 90)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())) }
+        try { x.niveau = 2; assertEquals("|ll2", x.signature(0)); assertEquals("", x.signature(1)) } finally { x.niveau = 0 }
+    }
+}

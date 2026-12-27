@@ -124,6 +124,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
     if (g.id == TirAPart.JEU && TirAPart.niveau != TirAPart.ETEINT) content.addView(ligne("🏃", "Le tir à part, avec une gâchette", TirAPart.NOMS_GACHETTES[TirAPart.gachettes].replaceFirstChar { it.uppercase() }) { choisirTirGachettes() })   // 15.9
     if (g.id == TirAPart.JEU) content.addView(ligne("⛹️", "Stick droit : les dribbles en deux temps", detailDribbleDeux()) { choisirDribbleDeux() })   // 16.5
     if (g.id in VolantAPart.JEUX) content.addView(ligne("🚗", "Stick gauche : le volant à part", detailVolantAPart()) { choisirVolantAPart() })   // 15.9
+    if (ArretNet.regle(g.id, 0) != null) content.addView(ligne("🏋️", "Stick gauche : le lâcher lourd", detailLacherLourd()) { choisirLacherLourd() })   // 17.8
     if (g.id in DegresFoot.JEUX) content.addView(ligne("🆕", "Préréglages des sticks", detailPresetsNeufs(g.id)) { choisirPresetsNeufs(g.id) })   // 17.6
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteSticks()) { choisirFermete(0..3) })   // 12.1
     detailCentre(g.id)?.let { d -> content.addView(ligne("⚪", "Centre", d) { choisirCentre(g.id) }) }   // 10.8
