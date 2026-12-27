@@ -3737,3 +3737,15 @@ class Amplitude1750Test {
         try { assertNull(x.maximum(1, "fc24")); et.niveaux[1] = 2; assertEquals(et.plein(1, et.pied(1), FermeteG.niveaux[1]), x.maximum(1, "fc24")); x.niveaux[1] = 4; assertEquals(88, x.maximum(1, "fc24")); assertNull(x.maximum(1, "f1")) } finally { et.niveaux[1] = 0; x.niveaux[1] = 0 }
     }
 }
+
+/** 17.5 : l'amplitude des sticks garde les proportions. */
+class AmplitudeSticks1750Test {
+    @Test
+    fun laDistanceChangeLesProportionsRestent() {
+        val x = AmplitudeS; val d = mapOf(25 to 20, 50 to 28, 75 to 33, 98 to 37)
+        assertEquals(d, x.adapter(d, 0, "nba2k26")); assertEquals("F1 garde ses degrés", d, x.adapter(d, 4, "f1")); assertEquals(mapOf(25 to 23, 50 to 33, 75 to 38, 98 to 43), x.adapter(d, 4, "nba2k26"))
+        for (base in listOf(d, mapOf(25 to 11, 50 to 22, 75 to 33, 98 to 41), mapOf(25 to 30, 50 to 34, 75 to 38, 98 to 43), mapOf(25 to 5, 50 to 8, 75 to 11, 98 to 14))) for (n in 1..4) { val r = x.adapter(base, n, "fc24")
+            assertEquals(x.FINS[n], r.getValue(98)); assertTrue("$base $n $r", r.getValue(25) >= 2 && r.values.zipWithNext().all { (a, b) -> b - a >= 3 })
+            assertEquals(11, AnglesSticks.parAngles(r.mapValues { CourseSticks.pourcent(it.value) }).size) }
+    }
+}

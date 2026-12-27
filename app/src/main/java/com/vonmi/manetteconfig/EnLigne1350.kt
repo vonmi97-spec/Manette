@@ -16,7 +16,7 @@ internal object EnLigne {
     private val DEGRES = listOf(listOf(listOf(6, 13, 20, 26), listOf(5, 11, 17, 24)), listOf(listOf(5, 10, 16, 21), listOf(4, 9, 14, 19)))
     fun degres(version: Int, side: Int): Map<Int, Int> = listOf(25, 50, 75, 98).zip(DEGRES[version.coerceIn(0, 1)][side]).toMap()
     /** Avec la fermeté et la latitude du joueur (fonction pure, testée). */
-    fun regles(version: Int, side: Int, fermete: Int, latitude: Int, longitude: Int = Longitude.NORMALE) = Longitude.adapter(Latitude.adapter(Fermete.adapter(degres(version, side), fermete), latitude, JEU), longitude, JEU)
+    fun regles(version: Int, side: Int, fermete: Int, latitude: Int, longitude: Int = Longitude.NORMALE) = AmplitudeS.adapter(Longitude.adapter(Latitude.adapter(Fermete.adapter(degres(version, side), fermete), latitude, JEU), longitude, JEU), AmplitudeS.niveaux.get(side), JEU)   // 17.5
     fun courbe(version: Int, side: Int, fermete: Int, latitude: Int, longitude: Int = Longitude.NORMALE, altitude: Int = Altitude.NORMALE) = AnglesSticks.parAngles(regles(version, side, fermete, latitude, longitude).mapValues { CourseSticks.pourcent(it.value) }, altitude)
     /** Le bloc de la manette : le nombre de points, puis chaque point (fonction pure, testée). */
     fun octets(p: List<Pair<Int, Int>>) = byteArrayOf(p.size.toByte()) + ByteArray(p.size * 2) { i -> (if (i % 2 == 0) p[i / 2].first else p[i / 2].second).toByte() }
