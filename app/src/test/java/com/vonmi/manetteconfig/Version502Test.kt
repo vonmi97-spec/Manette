@@ -3789,3 +3789,16 @@ class LacherLourd1780Test {
         try { x.niveau = 2; assertEquals("|ll2", x.signature(0)); assertEquals("", x.signature(1)) } finally { x.niveau = 0 }
     }
 }
+
+/** 17.9 : le lâcher lourd de la caméra et de R2. */
+class LacherLourd1790Test {
+    @Test
+    fun laCameraEtR2TombentDUnCoup() {
+        val x = LacherLourd; val cam = "dav:tq_cameranette"
+        assertNull(x.courbe(1, cam, 0)); assertNull("le geste de FC 24 garde le sien", x.courbe(1, "fc24:tq_gesteimmediat", 2)); assertNull(x.courbe(0, cam, 2))
+        for (n in 1..2) { val c = x.courbe(1, cam, n)!!; assertEquals(100, CurvePoints.at(c, 90)); assertTrue(CurvePoints.at(c, 60) <= 3)
+            val g = x.gachette(n)!!; assertEquals(11, g.size); assertEquals("posée assez enfoncée pour ne rien couper", 100, CurvePoints.at(g, x.minimumR2(n))); assertTrue(CurvePoints.at(g, 50) <= 3) }
+        assertNull(x.gachette(0)); assertEquals(0, x.minimumR2(0)); assertTrue(x.minimumR2(2) <= 88)
+        try { x.r2 = 1; x.droit = 2; assertEquals("|lr1", x.signatureG(1)); assertEquals("", x.signatureG(0)); assertEquals("|ll2", x.signature(1)); assertEquals("", x.signature(0)) } finally { x.r2 = 0; x.droit = 0 }
+    }
+}

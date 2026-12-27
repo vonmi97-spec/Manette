@@ -77,7 +77,7 @@ internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, In
     if (side == 1) TirAPart.points(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_1", null))?.let { return it }   // 16.4
     if (stickAFond(pr, side)) {
         val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${pr}_$side", null)
-        LacherLourd.courbe(side, regle, LacherLourd.niveau)?.let { return it }   // 17.8
+        LacherLourd.courbe(side, regle, LacherLourd.de(side))?.let { return it }   // 17.8
         val r = bordStick(AnglesSticks.RETOUR, DegresFoot.jeuDe(regle), side)
         return if (r > 0 && CourseSticks.nette(regle)) AnglesSticks.deplacer(p, mapOf(98 to CourseSticks.pourcent(r))) else p
     }

@@ -124,7 +124,8 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
     if (g.id == TirAPart.JEU && TirAPart.niveau != TirAPart.ETEINT) content.addView(ligne("🏃", "Le tir à part, avec une gâchette", TirAPart.NOMS_GACHETTES[TirAPart.gachettes].replaceFirstChar { it.uppercase() }) { choisirTirGachettes() })   // 15.9
     if (g.id == TirAPart.JEU) content.addView(ligne("⛹️", "Stick droit : les dribbles en deux temps", detailDribbleDeux()) { choisirDribbleDeux() })   // 16.5
     if (g.id in VolantAPart.JEUX) content.addView(ligne("🚗", "Stick gauche : le volant à part", detailVolantAPart()) { choisirVolantAPart() })   // 15.9
-    if (ArretNet.regle(g.id, 0) != null) content.addView(ligne("🏋️", "Stick gauche : le lâcher lourd", detailLacherLourd()) { choisirLacherLourd() })   // 17.8
+    if (ArretNet.regle(g.id, 0) != null) content.addView(ligne("🏋️", "Stick gauche : le lâcher lourd", detailLacherLourd(0)) { choisirLacherLourd(0) })   // 17.8
+    if (ArretNet.regle(g.id, 1)?.endsWith(ArretNet.REGLAGE_CAMERA) == true) content.addView(ligne("🏋️", "Stick droit : le lâcher lourd", detailLacherLourd(1)) { choisirLacherLourd(1) })   // 17.9
     if (g.id in DegresFoot.JEUX) content.addView(ligne("🆕", "Préréglages des sticks", detailPresetsNeufs(g.id)) { choisirPresetsNeufs(g.id) })   // 17.6
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteSticks()) { choisirFermete(0..3) })   // 12.1
     detailCentre(g.id)?.let { d -> content.addView(ligne("⚪", "Centre", d) { choisirCentre(g.id) }) }   // 10.8
@@ -134,6 +135,8 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
 internal fun MainActivity.buildMesGachettes() { if (sansJeu()) return
     for (i in 0..1) content.addView(ligne("🎚️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteG() + "\n" + detailRebondG()) { choisirFermete(4..7) })   // 12.4, 12.8
+    val jeuR2 = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.id
+    if (jeuR2 != null && FlecheNette.active(jeuR2)) content.addView(ligne("🏋️", "R2 : le lâcher lourd", detailLacherLourd(2)) { choisirLacherLourd(2) })   // 17.9
     content.addView(ligne("↔️", "Amplitude", detailAmplitude()) { choisirAmplitude() })   // 17.5
     content.addView(ligne("🪜", "Course en deux étages", detailDeuxEtages()) { choisirDeuxEtages() })   // 17.3
     content.addView(ligne("📡", "Moins de messages à la manette", detailMoinsMessages()) { basculerMoinsMessages() })   // 17.2
