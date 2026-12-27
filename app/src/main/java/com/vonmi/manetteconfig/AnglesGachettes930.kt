@@ -54,13 +54,13 @@ internal fun MainActivity.signatureAnglesG(side: Int, id: String): String { val 
 internal fun MainActivity.anglesDeGachette(pr: Int, side: Int, p: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
     val g = AnglesGachettes; val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurGachette_${pr}_$side", null); val jeu = DegresFoot.jeuDe(regle); val accord = accordG(jeu, side)
     val etages = DeuxEtages.agit(side, jeu)   // 17.3
-    if (!gachetteEstLongue(side) && etages) return DeuxEtages.courte(if (accord != null && regle != null) courbeCourteDe(accord, side, regle) else p, DeuxEtages.niveaux[side])
+    if (!gachetteEstLongue(side) && etages) return DeuxEtages.courte(if (accord != null && regle != null) courbeCourteDe(accord, side, regle) else p, DeuxEtages.niveaux[side], FermeteG.niveaux[side])
     if (!gachetteEstLongue(side)) return FermeteG.courte(if (accord != null && regle != null) courbeCourteDe(accord, side, regle) else p, FermeteG.niveaux[side])   // 9.5, 12.4
     if (regle?.endsWith(":" + FlecheNette.REGLAGE) == true) {
         val r = if (side == 1) bordG(g.RETOUR, jeu, 1) else 0
         return if (r > 0) AnglesSticks.deplacer(p, mapOf(98 to g.pourcent(r))) else p
     }
-    if (etages) DeuxEtages.longue(side, DeuxEtages.niveaux[side], DeuxEtages.pied(side))?.let { return it }   // 17.3
+    if (etages) DeuxEtages.longue(side, DeuxEtages.niveaux[side], DeuxEtages.pied(side), FermeteG.niveaux[side])?.let { return it }   // 17.3
     // 9.4 : la symbiose passe avant les angles de la gâchette
     val debut = g.pourcent(bordG(g.DEPART, jeu, side))
     if (accord != null && regle != null) return RebondG.courbe(g.retarder(FermeteG.longue(AnglesSticks.parAngles(Symbiose.enPourcent(degresGachette(accord, side, regle))), FermeteG.niveaux[side]), debut), side, jeu)   // 12.8

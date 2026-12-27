@@ -9,6 +9,8 @@ import android.content.Context
 internal object FermeteG {
     val niveaux = IntArray(2); private val GAMMA = doubleArrayOf(1.0, 1.2, 1.4, 1.7, 2.1, 2.6, 3.2)   // 16.9 : extrême et extrême +
     private fun g(n: Int) = GAMMA.getOrElse(n) { 1.0 }
+    /** 17.4 : part de l'effet déjà donnée à [part] de la montée, de 0 à 1 (fonction pure, testée). */
+    fun force(part: Double, n: Int): Double = Math.pow(part, g(n))
     /** Où il faut appuyer, en %, pour ce qui se faisait à [x], quand le maximum est à [max] (fonction pure, testée). */
     fun course(x: Double, max: Double, n: Int): Double = if (x <= 0.0 || x >= max) x else max * Math.pow(x / max, 1 / g(n))
     /** Course longue : la courbe entière (fonction pure, testée). */

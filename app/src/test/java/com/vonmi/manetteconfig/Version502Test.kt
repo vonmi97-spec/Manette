@@ -3705,7 +3705,21 @@ class DeuxEtages1730Test {
         for (s in 0..1) for (n in 1..2) for (pied in listOf(6, RebondG.PIEDS[s], RebondG.PIEDS_EXTREME[s])) { val c = x.longue(s, n, pied)!!; val b = x.debut2(s, pied)
             assertEquals(11, c.size); assertEquals("rien avant l'anti-rebond", 0, CurvePoints.at(c, pied)); assertTrue(CurvePoints.at(c, pied + 5) in x.FORCES[n]..x.FORCES[n] + 2); assertTrue(CurvePoints.at(c, b) in x.FORCES[n]..x.FORCES[n] + 2)
             assertEquals(100, CurvePoints.at(c, x.plein(s, pied))); assertTrue("plein avant 88 %", x.plein(s, pied) <= 72); assertTrue("palier assez large", b - pied >= 12) }
-        assertNull(x.longue(0, 0, 17)); val k = listOf(0 to 0, 1 to 25, 2 to 60, 3 to 100, 100 to 100); assertEquals(listOf(0, 30, 30, 100, 100), x.courte(k, 1).map { it.second }); assertEquals(k, x.courte(k, 0))
+        assertNull(x.longue(0, 0, 17)); val k = listOf(0 to 0, 1 to 25, 2 to 60, 3 to 100, 100 to 100); assertEquals(listOf(0, 30, 30, 100, 100), x.courte(listOf(0 to 0, 1 to 30, 2 to 60, 3 to 100, 100 to 100), 1).map { it.second }); assertEquals(k, x.courte(k, 0))
         try { x.niveaux[1] = 1; assertTrue(x.agit(1, "fc24")); assertFalse(x.agit(1, "f1")); assertFalse(x.agit(0, "fc24")); assertEquals("|de1", x.signature(1, "nba2k26")); assertEquals("", x.signature(1, "f1")) } finally { x.niveaux[1] = 0 }
+    }
+}
+
+/** 17.4 : les deux étages suivent la fermeté, et le palier garde l'effet. */
+class DeuxEtages1740Test {
+    @Test
+    fun lesEtagesSuiventLaFermete() {
+        val x = DeuxEtages
+        for (s in 0..1) for (n in 1..2) for (pied in listOf(6, RebondG.PIEDS[s], RebondG.PIEDS_EXTREME[s])) { var avant = 0
+            for (fm in 0..6) { val c = x.longue(s, n, pied, fm)!!; val a = x.palier(pied, fm); val b = x.debut2(s, pied, fm); val fin = x.plein(s, pied, fm)
+                assertEquals(11, c.size); assertTrue("palier large $s $pied $fm", b - a >= 8); assertTrue("le palier garde l'effet", (a..b).all { CurvePoints.at(c, it) in x.FORCES[n]..x.FORCES[n] + 2 })
+                assertEquals(100, CurvePoints.at(c, fin)); assertTrue("plein avant 88 %", fin <= 88); assertTrue("plus ferme, plus loin", fin > avant); avant = fin
+                if (fm > 0) assertTrue("plus dur au début de l'étage 1", CurvePoints.at(c, pied + 2) <= CurvePoints.at(x.longue(s, n, pied, fm - 1)!!, pied + 2)) } }
+        val k = listOf(0 to 0, 1 to 20, 2 to 45, 3 to 70, 4 to 100, 100 to 100); assertEquals(listOf(0, 4, 20, 50, 100, 100), x.courte(k, 2, 2).map { it.second }); assertEquals(k, x.courte(k, 0, 6))
     }
 }
