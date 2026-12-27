@@ -3627,7 +3627,7 @@ class TirQuatreTemps1660Test {
 class FermeteExtreme1670Test {
     @Test
     fun toujoursPlusDurEtToujoursAtteint() {
-        val f = Fermete; val h = HauteurSticks; assertEquals(7, f.NOMS.size); assertEquals(5, f.NOMS_G.size)
+        val f = Fermete; val h = HauteurSticks; assertEquals(7, f.NOMS.size); assertEquals(7, f.NOMS_G.size)
         for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 220, 324)) {
             val b = h.adapter(q.demis, 220, t, h.GESTE); val l = f.NOMS.indices.map { f.adapter(b, it) }
             for ((a, c) in l.zipWithNext()) for (k in listOf(25, 50, 75, 98)) assertTrue("$j ${q.id} $t $k $l", c.getValue(k) >= a.getValue(k) - 1)
@@ -3645,5 +3645,18 @@ class AntiRebondExtreme1680Test {
     fun deuxZonesDePlus() {
         val x = AntiRebond; assertEquals(x.ZONES.size, x.NOMS.size); assertEquals(7, x.ZONES.size); assertEquals(listOf(12, 14, 16), x.ZONES.takeLast(3)); assertTrue(x.ZONES.zipWithNext().all { (a, b) -> b > a })
         assertEquals(14, x.avec(null, 5, "fc24")); assertEquals(16, x.avec(3, 6, "nba2k26")); assertEquals(20, x.avec(20, 6, "nba2k26")); assertEquals(3, x.avec(3, 6, "f1")); assertNull(x.avec(null, 6, null))
+    }
+}
+
+/** 16.9 : L2 et R2, extrême et extrême +, en course longue et courte. */
+class FermeteGachettesExtreme1690Test {
+    @Test
+    fun plusDurEtAFondAuMemeEndroit() {
+        val x = FermeteG
+        for (j in DegresFoot.JEUX) for (a in Symbiose.de(j)) for (s in 0..1) { val p = AnglesSticks.parAngles(Symbiose.enPourcent(a.gachette(s))); val max = p.first { it.second >= 98 }.first
+            for (n in 5..6) { val c = x.longue(p, n); assertTrue("$j ${a.id} $s $n $c", c.size == 11 && c.first() == (0 to 0) && c.last() == (100 to 100) && c.zipWithNext().all { (u, v) -> v.first > u.first && v.second >= u.second }); assertTrue("maximum gardé $c", CurvePoints.at(c, max) >= 98)
+                for (k in listOf(max / 4, max / 2, max * 3 / 4)) assertTrue("$j ${a.id} $n $k $c", CurvePoints.at(c, k) <= CurvePoints.at(x.longue(p, n - 1), k) + 2) } }
+        for (s in 0..1) for (m in listOf(Symbiose.VIVE, Symbiose.SOUPLE, Symbiose.FINE)) { val p = Symbiose.courbeCourte(s, m, null); for (n in 5..6) { val c = x.courte(p, n); val b = x.courte(p, n - 1)
+            assertEquals(p.indexOfFirst { it.second == 100 }, c.indexOfFirst { it.second == 100 }); assertTrue("$c", c.drop(1).all { it.second > 0 } && c.zip(b).all { (u, v) -> u.second <= v.second }) } }
     }
 }

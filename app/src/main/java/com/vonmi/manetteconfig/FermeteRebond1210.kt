@@ -24,8 +24,8 @@ internal fun MainActivity.rebondConnexion() { val p = frP()
 /** Fermeté : le même effet dans le jeu demande un peu plus de pouce, surtout au début, comme un ressort plus dur. Le maximum ne recule presque pas. */
 internal object Fermete {
     val niveaux = IntArray(2); val NOMS = listOf("normal", "plus ferme", "très ferme", "ultra ferme", "maximum", "extrême", "extrême +")   // 12.2, 16.7 : deux niveaux de plus à chaque fois
-    /** L2 et R2 s'arrêtent à « maximum ». */
-    val NOMS_G = NOMS.take(5)
+    /** 16.9 : L2 et R2 ont les mêmes niveaux que les sticks. */
+    val NOMS_G = NOMS
     /** De combien le maximum recule, en demi-degrés. Au-delà de « maximum », les paliers se touchaient : pour durcir encore, il faut plus de course (16.7). */
     private val RECUL = intArrayOf(0, 1, 2, 3, 4, 8, 13)
     private val PARTS = listOf(null, doubleArrayOf(1.15, 1.10, 1.03), doubleArrayOf(1.30, 1.20, 1.05), doubleArrayOf(1.50, 1.28, 1.08), doubleArrayOf(1.75, 1.36, 1.10), doubleArrayOf(2.10, 1.65, 1.35), doubleArrayOf(2.50, 1.95, 1.55))
