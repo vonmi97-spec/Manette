@@ -3696,3 +3696,16 @@ class MoinsMessages1720Test {
         assertEquals("éteint : comme avant", base, x.pause(false, base, jockey)); assertEquals(jockey, x.pause(true, base, jockey)); assertEquals("aucune règle : la base", base, x.pause(true, base, null))
     }
 }
+
+/** 17.3 : L2 et R2 en deux étages. */
+class DeuxEtages1730Test {
+    @Test
+    fun unPalierPuisTout() {
+        val x = DeuxEtages
+        for (s in 0..1) for (n in 1..2) for (pied in listOf(6, RebondG.PIEDS[s], RebondG.PIEDS_EXTREME[s])) { val c = x.longue(s, n, pied)!!; val b = x.debut2(s, pied)
+            assertEquals(11, c.size); assertEquals("rien avant l'anti-rebond", 0, CurvePoints.at(c, pied)); assertTrue(CurvePoints.at(c, pied + 5) in x.FORCES[n]..x.FORCES[n] + 2); assertTrue(CurvePoints.at(c, b) in x.FORCES[n]..x.FORCES[n] + 2)
+            assertEquals(100, CurvePoints.at(c, x.plein(s, pied))); assertTrue("plein avant 88 %", x.plein(s, pied) <= 72); assertTrue("palier assez large", b - pied >= 12) }
+        assertNull(x.longue(0, 0, 17)); val k = listOf(0 to 0, 1 to 25, 2 to 60, 3 to 100, 100 to 100); assertEquals(listOf(0, 30, 30, 100, 100), x.courte(k, 1).map { it.second }); assertEquals(k, x.courte(k, 0))
+        try { x.niveaux[1] = 1; assertTrue(x.agit(1, "fc24")); assertFalse(x.agit(1, "f1")); assertFalse(x.agit(0, "fc24")); assertEquals("|de1", x.signature(1, "nba2k26")); assertEquals("", x.signature(1, "f1")) } finally { x.niveaux[1] = 0 }
+    }
+}
