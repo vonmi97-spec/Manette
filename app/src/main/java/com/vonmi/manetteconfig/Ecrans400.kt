@@ -10,6 +10,8 @@ import android.widget.TextView
  * 4.0 : quatre écrans pour jouer (Jouer, Mes jeux, Courbes, Bilan) et un cinquième, Avancé, où tout le reste est rangé.
  */
 internal const val ONGLET_JEUX = 4
+internal const val ONGLET_MES_STICKS = 30   // 15.3
+internal const val ONGLET_MES_GACHETTES = 31
 internal const val ONGLET_COURBES = 9
 internal const val ONGLET_BILAN = 10
 internal const val ONGLET_AVANCE = 11
@@ -20,7 +22,7 @@ internal class Principal(val onglet: Int, val icone: String, val nom: String)
 internal val PRINCIPAUX = listOf(Principal(0, "🎮", "Jouer"), Principal(ONGLET_JEUX, "🕹️", "Mes jeux"), Principal(ONGLET_COURBES, "📈", "Courbes"), Principal(ONGLET_BILAN, "📊", "Bilan"), Principal(ONGLET_AVANCE, "⚙️", "Avancé"))
 
 /** Écran principal auquel appartient un onglet : lui-même, ou Avancé (fonction pure, testée). */
-internal fun principalDe(onglet: Int): Int = if (PRINCIPAUX.any { it.onglet == onglet }) onglet else if (onglet == ONGLET_SOIR || onglet == ONGLET_LIVRE || onglet == ONGLET_TROPHEES || onglet == ONGLET_SESSION || onglet == ONGLET_JEUX_PSN || onglet == ONGLET_QUETES) 0 else ONGLET_AVANCE   // 5.8
+internal fun principalDe(onglet: Int): Int = if (PRINCIPAUX.any { it.onglet == onglet }) onglet else if (onglet == ONGLET_SOIR || onglet == ONGLET_LIVRE || onglet == ONGLET_TROPHEES || onglet == ONGLET_SESSION || onglet == ONGLET_JEUX_PSN || onglet == ONGLET_QUETES || surJouer(onglet)) 0 else ONGLET_AVANCE   // 5.8
 
 /** Barre du bas : les écrans principaux. */
 internal fun MainActivity.remplirBarreBas(bar: LinearLayout) {
@@ -80,23 +82,17 @@ internal fun MainActivity.buildJouer() {
     if (touchesVerifiees()) v.add(etat(true, "Tes touches choisies sont bien dans la manette"))   // 15.2
     if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
+    // 15.3 : d'abord ce qui demande une réponse, puis cinq lignes ; les réglages fins sont dans « Mes sticks » et « Mes gâchettes »
+    carteControle()?.let { content.addView(it) }; cartePalettesManquantes(g)?.let { content.addView(it) }; carteTrio()?.let { content.addView(it) }   // 15.2
+    if (photoScufEnCours()) content.addView(carteRetrouverTouche()) else cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9, 8.1
+    cartesMonPouce(g.id).forEach { content.addView(it) }; cartesCentre(g.id).forEach { content.addView(it) }   // 10.1, 10.8
+    content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
+    content.addView(ligne("🕹️", "Mes sticks", "Altitude, longitude, latitude, fermeté, hauteur, centre") { showTab(ONGLET_MES_STICKS) })
+    content.addView(ligne("🎚️", "Mes gâchettes", "L2 et R2 : course, fermeté, rebond") { showTab(ONGLET_MES_GACHETTES) })
+    content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8
     content.addView(ligne(if (touchesEnPause()) "▶️" else "⏸", if (touchesEnPause()) "Touches de L2 et R2 en pause" else "Mettre L2 et R2 en pause", if (touchesEnPause()) "Tout est normal. Touche ici pour les remettre." else "L2 et R2 redeviennent normales, tes réglages sont gardés") { pauseTouches() })   // 8.1
     content.addView(ligne("🔧", "Réparer les touches", "L2, R2 ou les palettes ne répondent plus ? Un appui, sans débrancher.") { reparerTouches() })   // 10.6
-    carteControle()?.let { content.addView(it) }; cartePalettesManquantes(g)?.let { content.addView(it) }; carteTrio()?.let { content.addView(it) }   // 15.2
     vueEnLigne(g.id)?.let { content.addView(it) }   // 13.5
-    content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
-    cartesMonPouce(g.id).forEach { content.addView(it) }   // 10.1
-    cartesCentre(g.id).forEach { content.addView(it) }; detailCentre(g.id)?.let { d -> content.addView(ligne("🎯", "Centre des sticks", d) { choisirCentre(g.id) }) }   // 10.8
-    for (i in NOMS_COURSES.indices) content.addView(ligne(if (i < 2) "🎚️" else "🕹️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
-    content.addView(ligne("👁️", "Mes degrés en direct", "Mon pouce : ${avancePouce(g.id)}") { ouvrirDegresEnDirect() })   // 10.1
-    content.addView(ligne("🧱", "Fermeté des sticks et des gâchettes, rebond", detailFermete()) { choisirFermete() })   // 12.1
-    if (g.id != "f1") content.addView(ligne("🧭", "Les trois réglages trouvés pour toi", detailTrio()) { ouvrirTrio() })   // 15.2
-    if (g.id != "f1") content.addView(ligne("⛰️", "Altitude des sticks", detailAltitude()) { choisirAltitude() })   // 14.8
-    if (g.id != "f1") content.addView(ligne("📐", "Latitude des sticks", detailLatitude()) { choisirLatitude() })   // 13.4
-    if (g.id != "f1") content.addView(ligne("🌐", "Longitude des sticks", detailLongitude()) { choisirLongitude() })   // 14.7
-    content.addView(ligne("📏", "Hauteur des sticks", detailHauteurs()) { choisirHauteurs() })   // 10.9
-    if (photoScufEnCours()) content.addView(carteRetrouverTouche()) else cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9, 8.1
-    content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8
     content.addView(carteCeSoir(g.id))
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
     if (prets.isNotEmpty() && testAveugle() == null) content.addView(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
@@ -108,6 +104,26 @@ internal fun MainActivity.buildJouer() {
     content.addView(ligne("📕", "Livre des techniques", "$acquis sur $total") { showTab(ONGLET_LIVRE) })
     content.addView(ligne("📊", "Bilan de la partie", "Tes gestes, enregistrés tout seuls") { showTab(ONGLET_BILAN) })
     content.addView(ligne("🎮", "Mon compte PlayStation", "Tous mes jeux et mon temps de jeu") { ouvrirJeuxPsn() })
+}
+
+/** 15.3 : l'accueil et ses deux écrans de réglages (fonction pure, testée). */
+internal fun surJouer(onglet: Int): Boolean = onglet == 0 || onglet == ONGLET_MES_STICKS || onglet == ONGLET_MES_GACHETTES
+private fun MainActivity.sansJeu(): Boolean { if (JEUX_REGLAGE.any { jeuReglageActif(it, 0) }) return false; content.addView(card(title("Aucun jeu actif"), body("Choisis d'abord ton jeu."), button("Mes jeux") { showTab(ONGLET_JEUX) })); return true }
+/** Tout ce qui règle les sticks, du début à la fin de la course. */
+internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX_REGLAGE.first { jeuReglageActif(it, 0) }; val f1 = g.id == "f1"
+    if (!f1) content.addView(ligne("🧭", "Les trois réglages trouvés pour toi", detailTrio()) { ouvrirTrio() })   // 15.2
+    for (i in 2..3) content.addView(ligne("🕹️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
+    if (!f1) { content.addView(ligne("⛰️", "Altitude : le début", detailAltitude()) { choisirAltitude() })   // 14.8
+        content.addView(ligne("🌐", "Longitude : le milieu", detailLongitude()) { choisirLongitude() })   // 14.7
+        content.addView(ligne("📐", "Latitude : la fin", detailLatitude()) { choisirLatitude() }) }   // 13.4
+    content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteSticks()) { choisirFermete(0..3) })   // 12.1
+    detailCentre(g.id)?.let { d -> content.addView(ligne("🎯", "Centre", d) { choisirCentre(g.id) }) }   // 10.8
+    content.addView(ligne("📏", "Hauteur", detailHauteurs()) { choisirHauteurs() })   // 10.9
+    content.addView(ligne("👁️", "Mes degrés en direct", "Mon pouce : ${avancePouce(g.id)}") { ouvrirDegresEnDirect() })   // 10.1
+}
+internal fun MainActivity.buildMesGachettes() { if (sansJeu()) return
+    for (i in 0..1) content.addView(ligne("🎚️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
+    content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteG() + "\n" + detailRebondG()) { choisirFermete(4..7) })   // 12.4, 12.8
 }
 
 private fun MainActivity.grilleJeux(): View = LinearLayout(this).apply {

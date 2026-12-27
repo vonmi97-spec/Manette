@@ -444,7 +444,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (!scuf.ready) { scufActive = null; retirerNotifProfil() }
         scuf.suivreProfil = scuf.ready   // 3.445 : toujours suivi (lecture seule), les changements automatiques suivent le profil actif
         refreshHeader()
-        if (currentTab == 0) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 200) }
+        if (surJouer(currentTab)) { main.removeCallbacks(rebuildR); main.postDelayed(rebuildR, 200) }
         if (!scuf.ready) streaming = 0
         else main.postDelayed({ setStreams(modeFor(currentTab)) }, 1200)
         majMaintien()
@@ -498,7 +498,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
             ScufProtocol.WRITE_SOCD -> toast(if (ok) "SOCD enregistré ✔" else "La manette a refusé le réglage SOCD")
             ScufProtocol.READ_POLLING -> if (payload.size > 3) {
                 pollingIdx = payload[3].toInt() and 0xFF
-                if (currentTab == 5 || currentTab == 0) rebuildKeepScroll()
+                if (currentTab == 5 || surJouer(currentTab)) rebuildKeepScroll()
             }
             ScufProtocol.WRITE_POLLING -> toast(if (ok) "Taux de réponse enregistré ✔" else "La manette a refusé le réglage")
             0x66 -> toast(if (ok) "Courbe de gâchette enregistrée ✔" else "La manette a refusé la courbe")

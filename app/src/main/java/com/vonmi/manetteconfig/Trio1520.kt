@@ -93,7 +93,7 @@ internal fun MainActivity.chercherTrio(calme: Long, tout: Boolean = false) { val
             for (s in 0..1) { val (etat, t) = r[s]; val neuf = t?.takeIf { it.niveaux.ecrire() != p.getString("trioNon_$s", null) }
                 e.putString("trioEtat_$s", etat); if (neuf == null) e.remove("trioRes_$s") else e.putString("trioRes_$s", listOf(neuf.niveaux.ecrire(), actuels[s].ecrire(), neuf.tremblement, neuf.ms, neuf.jeux.joinToString(",")).joinToString("|"))
                 noterJournal(if (s == 0) "Stick gauche" else "Stick droit", "les trois réglages", if (t != null) "${if (neuf == null) "déjà refusé" else "proposé"} : ${t.niveaux.texte()}, tremblement ${t.tremblement} %, maximum ${t.ms} ms (${t.jeux.joinToString()})" else if (etat == "peu") "pas assez de parties" else "rien de mieux", false) }
-            e.apply(); if (currentTab == 0) rebuildKeepScroll() } }.start() }
+            e.apply(); if (surJouer(currentTab)) rebuildKeepScroll() } }.start() }
 
 private class PropositionTrio(val side: Int, val n: Trio.Niveaux, val tremblement: Int, val ms: Int, val jeux: String)
 /** Seulement si les réglages n'ont pas changé depuis le calcul. */

@@ -3396,3 +3396,13 @@ class QuatreIdees1520Test {
         val t = listOf(EntreeBouton(0x09, 1, 0x09), EntreeBouton(0x11, 0, null)); assertEquals(mapOf(0x09 to 0x09), PalettesJeu.changees(t, v)); assertTrue(ControleTouches.lire(null).isEmpty()); assertTrue(ControleTouches.lire("a:b;3").isEmpty())
     }
 }
+
+/** 15.3 : l'écran Jouer rangé. */
+class JouerRange1530Test {
+    @Test
+    fun lesDeuxEcransSontDansJouer() {
+        assertEquals("Mes sticks", TITRES[ONGLET_MES_STICKS]); assertEquals("Mes gâchettes", TITRES[ONGLET_MES_GACHETTES]); assertEquals("Ce soir", TITRES[ONGLET_SOIR])
+        for (o in listOf(0, ONGLET_MES_STICKS, ONGLET_MES_GACHETTES)) { assertTrue(surJouer(o)); assertEquals(0, principalDe(o)) }; assertFalse(surJouer(ONGLET_AVANCE)); assertFalse(surJouer(ONGLET_SOIR))
+        assertFalse(detailFermeteSticks().contains("L2"))
+    }
+}
