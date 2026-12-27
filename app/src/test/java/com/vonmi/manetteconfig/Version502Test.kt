@@ -3723,3 +3723,17 @@ class DeuxEtages1740Test {
         val k = listOf(0 to 0, 1 to 20, 2 to 45, 3 to 70, 4 to 100, 100 to 100); assertEquals(listOf(0, 4, 20, 50, 100, 100), x.courte(k, 2, 2).map { it.second }); assertEquals(k, x.courte(k, 0, 6))
     }
 }
+
+/** 17.5 : l'amplitude, la distance entre le premier effet et le maximum. */
+class Amplitude1750Test {
+    @Test
+    fun laDistanceChangeLaFormeReste() {
+        val x = Amplitude; val et = DeuxEtages
+        assertEquals(listOf(58, 68, 78, 88), (1..4).map { x.fin(38, it) }); assertEquals(listOf(45, 60, 74, 88), (1..4).map { x.fin(17, it) })
+        for (s in 0..1) for (pied in listOf(6, RebondG.PIEDS[s], RebondG.PIEDS_EXTREME[s])) for (fm in 0..6) { val c = et.longue(s, 2, pied, fm)!!; val a = et.palier(pied, fm); val b = et.debut2(s, pied, fm); val m = et.plein(s, pied, fm)
+            assertEquals(c, x.etirer(c, 0)); for (n in 1..4) { val r = x.etirer(c, n); val f = x.fin(pied, n); assertEquals(11, r.size); assertEquals("le début ne bouge pas", 0, CurvePoints.at(r, pied)); assertEquals(100, CurvePoints.at(r, f)); assertTrue(CurvePoints.at(r, f - 1) < 100)
+                val milieu = Math.round(pied + ((a + b) / 2f - pied) * (f - pied) / (m - pied)); assertTrue("palier gardé $s $pied $fm $n : ${CurvePoints.at(r, milieu)}", CurvePoints.at(r, milieu) in 49..54) } }
+        val direct = listOf(0 to 0, 2 to 100) + (1..9).map { 2 + it * 98 / 9 to 100 }; assertEquals("tout ou rien : intact", direct, x.etirer(direct, 4))
+        try { assertNull(x.maximum(1, "fc24")); et.niveaux[1] = 2; assertEquals(et.plein(1, et.pied(1), FermeteG.niveaux[1]), x.maximum(1, "fc24")); x.niveaux[1] = 4; assertEquals(88, x.maximum(1, "fc24")); assertNull(x.maximum(1, "f1")) } finally { et.niveaux[1] = 0; x.niveaux[1] = 0 }
+    }
+}

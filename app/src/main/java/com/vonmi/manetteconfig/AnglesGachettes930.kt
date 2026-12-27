@@ -47,7 +47,7 @@ internal fun MainActivity.bordG(a: AnglesSticks.Angle, jeu: String?, side: Int):
 
 internal fun MainActivity.signatureAnglesG(side: Int, id: String): String { val j = DegresFoot.jeuDe(id); val a = accordG(j, side)
     if (!gachetteEstLongue(side)) return (if (a == null) "" else "|sc${a.id}") + FermeteG.signature(side) + DeuxEtages.signature(side, j)
-    return DeuxEtages.signature(side, j) + FermeteG.signature(side) + RebondG.signature(side, j) + (a?.let { "|sy${it.id}${it.gachette(side).values}" } ?: "") + "|bd${bordG(AnglesGachettes.DEPART, j, side)},${bordG(AnglesGachettes.RETOUR, j, side)}" +
+    return Amplitude.signature(side, j) + DeuxEtages.signature(side, j) + FermeteG.signature(side) + RebondG.signature(side, j) + (a?.let { "|sy${it.id}${it.gachette(side).values}" } ?: "") + "|bd${bordG(AnglesGachettes.DEPART, j, side)},${bordG(AnglesGachettes.RETOUR, j, side)}" +
         AnglesGachettes.tous(side).map { angleGachette(it, side) }.let { l -> if (l.all { it == 0 }) "" else "|ag" + l.joinToString(",") } }
 
 /** Courbe finale d'une gâchette : son maximum (8.2), puis ses autres angles (9.3). */
@@ -60,12 +60,12 @@ internal fun MainActivity.anglesDeGachette(pr: Int, side: Int, p: List<Pair<Int,
         val r = if (side == 1) bordG(g.RETOUR, jeu, 1) else 0
         return if (r > 0) AnglesSticks.deplacer(p, mapOf(98 to g.pourcent(r))) else p
     }
-    if (etages) DeuxEtages.longue(side, DeuxEtages.niveaux[side], DeuxEtages.pied(side), FermeteG.niveaux[side])?.let { return it }   // 17.3
+    if (etages) DeuxEtages.longue(side, DeuxEtages.niveaux[side], DeuxEtages.pied(side), FermeteG.niveaux[side])?.let { return if (Amplitude.agit(side, jeu)) Amplitude.etirer(it, Amplitude.niveaux[side]) else it }   // 17.3, 17.5
     // 9.4 : la symbiose passe avant les angles de la gâchette
-    val debut = g.pourcent(bordG(g.DEPART, jeu, side))
-    if (accord != null && regle != null) return RebondG.courbe(g.retarder(FermeteG.longue(AnglesSticks.parAngles(Symbiose.enPourcent(degresGachette(accord, side, regle))), FermeteG.niveaux[side]), debut), side, jeu)   // 12.8
+    val debut = g.pourcent(bordG(g.DEPART, jeu, side)); fun ampl(c: List<Pair<Int, Int>>) = if (Amplitude.agit(side, jeu)) Amplitude.etirer(c, Amplitude.niveaux[side]) else c   // 17.5
+    if (accord != null && regle != null) return ampl(RebondG.courbe(g.retarder(FermeteG.longue(AnglesSticks.parAngles(Symbiose.enPourcent(degresGachette(accord, side, regle))), FermeteG.niveaux[side]), debut), side, jeu))   // 12.8
     val voulus = g.COURBE.mapNotNull { a -> angleGachette(a, side).takeIf { it > 0 }?.let { a.sortie to g.pourcent(it) } }.toMap()
-    return RebondG.courbe(g.retarder(FermeteG.longue(AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseGachettes(side)), voulus), FermeteG.niveaux[side]), debut), side, jeu)
+    return ampl(RebondG.courbe(g.retarder(FermeteG.longue(AnglesSticks.deplacer(CourseGachettes.rallonger(p, courseGachettes(side)), voulus), FermeteG.niveaux[side]), debut), side, jeu))
 }
 
 private fun nomGachette930(side: Int) = if (side == 0) "L2" else "R2"
