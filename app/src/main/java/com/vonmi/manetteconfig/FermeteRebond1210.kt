@@ -8,7 +8,7 @@ import android.content.Context
  * La zone du niveau choisi est maintenant posée une seule fois, avec les réglages. Calculé sur ses enregistrements : au niveau fort, 80 % des rebonds cachés à gauche et 94 % à droite, départ 14 à 22 ms plus tard.
  */
 internal object AntiRebond {
-    val ZONES = listOf(0, 7, 8, 10, 12); val NOMS = listOf("coupé", "léger", "normal", "fort", "maximum"); val niveaux = java.util.concurrent.atomic.AtomicIntegerArray(intArrayOf(2, 2))
+    val ZONES = listOf(0, 7, 8, 10, 12, 14, 16); val NOMS = listOf("coupé", "léger", "normal", "fort", "maximum", "extrême", "extrême +"); val niveaux = java.util.concurrent.atomic.AtomicIntegerArray(intArrayOf(2, 2))
     fun zone(s: Int) = ZONES[niveaux.get(s)]
     fun regler(s: Int, n: Int) { niveaux.set(s, n) }
     /** Zone à poser : celle du niveau, jamais plus petite que celle du stick ; F1 et hors jeu, rien ne change (fonction pure, testée). */
@@ -40,9 +40,9 @@ internal fun detailFermeteSticks(): String = listOf(0 to "Gauche", 1 to "Droit")
 internal fun MainActivity.choisirFermete(lignes: IntRange = 0..7) { val f = Fermete; val r = AntiRebond
     dialogue().setTitle("Fermeté et rebond").setItems(listOf("Stick gauche, fermeté : ${f.NOMS[f.niveaux[0]]}", "Stick droit, fermeté : ${f.NOMS[f.niveaux[1]]}", "Stick gauche, anti-rebond : ${r.NOMS[r.niveaux.get(0)]}", "Stick droit, anti-rebond : ${r.NOMS[r.niveaux.get(1)]}", "L2, fermeté : ${f.NOMS_G[FermeteG.niveaux[0]]}", "R2, fermeté : ${f.NOMS_G[FermeteG.niveaux[1]]}", "L2, anti-rebond : ${RebondG.NOMS[RebondG.niveaux.get(0)]}", "R2, anti-rebond : ${RebondG.NOMS[RebondG.niveaux.get(1)]}").slice(lignes).toTypedArray()) { _, k -> val i = lignes.first + k; if (i < 2) choisirNiveau(i) else if (i < 4) choisirRebond(i - 2) else if (i < 6) choisirFermeteG(i - 4) else choisirRebondG(i - 6) }.setNegativeButton("Fermer", null).show() }
 /** Part des dépassements cachés et retard au départ en ms, calculés sur ses parties, par niveau. */
-private val CACHES = listOf(listOf(73, 75, 77, 80, 83), listOf(87, 89, 92, 94, 96)); private val RETARDS = listOf(listOf(0, 7, 13, 22, 30), listOf(0, 4, 8, 14, 19))
+private val CACHES = listOf(listOf(73, 75, 77, 80, 83, 85, 87), listOf(87, 89, 92, 94, 96, 97, 98)); private val RETARDS = listOf(listOf(0, 7, 13, 22, 30, 37, 43), listOf(0, 4, 8, 14, 19, 24, 29))
 private fun MainActivity.choisirRebond(s: Int) { val x = AntiRebond; val cote = if (s == 0) "gauche" else "droit"
-    dialogue().setTitle("Stick $cote : anti-rebond\nQuand tu le lâches d'un coup").setSingleChoiceItems(x.NOMS.mapIndexed { i, n -> n.replaceFirstChar { it.uppercase() } + "\nenviron ${CACHES[s][i]} % des rebonds cachés" + (if (i == 0) "" else ", départ ${RETARDS[s][i]} ms plus tard") }.toTypedArray(), x.niveaux.get(s)) { d, i -> d.dismiss()
+    dialogue().setTitle("Stick $cote : anti-rebond\nQuand tu le lâches d'un coup").setSingleChoiceItems(x.NOMS.mapIndexed { i, n -> n.replaceFirstChar { it.uppercase() } + "\nenviron ${CACHES[s][i]} % des rebonds cachés" + (if (i == 0) "" else ", départ ${RETARDS[s][i]} ms plus tard, rien ne bouge sous ${CourseSticks.texteDegres(AntiRebond.ZONES[i] * 46 / 100)}") }.toTypedArray(), x.niveaux.get(s)) { d, i -> d.dismiss()
         if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }
         x.regler(s, i); frP().edit().putInt("rebond_$s", i).apply(); oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L)
         noterJournal("Stick $cote", "anti-rebond", x.NOMS[i], false); toast("Stick $cote, anti-rebond : ${x.NOMS[i]}"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() }

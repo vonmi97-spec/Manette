@@ -3638,3 +3638,12 @@ class FermeteExtreme1670Test {
         val sien = h.adapter(mapOf(25 to 11, 50 to 22, 75 to 33, 98 to 41), 220, 324, h.GESTE); assertTrue(f.adapter(sien, 5).getValue(98) >= f.adapter(sien, 4).getValue(98) + 4); assertTrue(f.adapter(sien, 6).getValue(98) >= f.adapter(sien, 5).getValue(98) + 4)
     }
 }
+
+/** 16.8 : deux niveaux d'anti-rebond de plus. */
+class AntiRebondExtreme1680Test {
+    @Test
+    fun deuxZonesDePlus() {
+        val x = AntiRebond; assertEquals(x.ZONES.size, x.NOMS.size); assertEquals(7, x.ZONES.size); assertEquals(listOf(12, 14, 16), x.ZONES.takeLast(3)); assertTrue(x.ZONES.zipWithNext().all { (a, b) -> b > a })
+        assertEquals(14, x.avec(null, 5, "fc24")); assertEquals(16, x.avec(3, 6, "nba2k26")); assertEquals(20, x.avec(20, 6, "nba2k26")); assertEquals(3, x.avec(3, 6, "f1")); assertNull(x.avec(null, 6, null))
+    }
+}
