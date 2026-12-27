@@ -3437,3 +3437,12 @@ class ViseeRapide1550Test {
         try { x.fois = 0; x.totalMs = 0L; assertNull(x.mesure()); x.fois = 2; x.totalMs = 90L; assertTrue(x.mesure()!!.startsWith("en place en 45 ms")) } finally { x.fois = 0; x.totalMs = 0L }
     }
 }
+
+/** 15.6 : Dragon Age vise avec R2. */
+class DragonAgeR21560Test {
+    @Test
+    fun laViseeDeDragonAgeEstSurR2() {
+        assertEquals(1, TripleCamera.VISEE["dav"]); assertEquals("dav:tq_camvisee", TripleCamera.regle("dav", "sTient_1")); assertFalse(TripleCamera.regle("dav", "sTient_0") == "dav:tq_camvisee")
+        for (j in DoubleLarge.ARRET_SEUL) assertTrue(marcheL2(j).contains("L2"))   // ces jeux gardent la marche discrète
+    }
+}

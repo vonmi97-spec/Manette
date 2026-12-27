@@ -40,7 +40,7 @@ internal fun MainActivity.poserPackSimple(jeu: String) {
 internal fun lectureToujours(jeu: String): Boolean = jeu == "f1" || TripleCourbe.actif(jeu) || DoubleLarge.actif(jeu)
 
 /** 15.5 : la courbe large (3.628) retire la règle de L2 du stick gauche : le texte ne l'annonce plus. */
-internal fun marcheL2(jeu: String): String = if (DoubleLarge.actif(jeu)) "" else ", marche discrète avec L2"
+internal fun marcheL2(jeu: String): String = if (DoubleLarge.large(jeu)) "" else ", marche discrète avec L2"
 
 internal fun MainActivity.packSimpleVues(g: JeuReglage): List<View> = listOf(
     switchRow("🧹 Pack refait : moins de courbes, moins de changements", PackSimple.actif(g.id)) { c -> changerPackSimple(g, c) },
