@@ -72,6 +72,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Visée du stick droit : ${Visee.nom(Visee.niveaux)}${Visee.mesure()?.let { " · $it" } ?: ""}\n")   // 15.4
     sb.append("Visée pendant le tir : ${ViseeTir.NOMS[ViseeTir.crans]}, posée ${ViseeTir.fois} fois\n")   // 15.8
     sb.append("Volant à part : ${VolantAPart.NOMS[VolantAPart.niveau]}, posé ${VolantAPart.fois} fois · tir à part ${TirAPart.NOMS_GACHETTES[TirAPart.gachettes]}\n")   // 15.9
+    sb.append("Dribbles : ${if (DribbleDeux.actif) "en deux temps" else "comme avant"}\n")   // 16.5
     sb.append("Tir à part : ${TirAPart.NOMS[TirAPart.niveau]}${TirAPart.mesure()?.let { " · $it" } ?: ""}\n")   // 15.7
     sb.append("Altitude des sticks : gauche ${Altitude.NOMS[Altitude.niveaux.get(0)]}, droit ${Altitude.NOMS[Altitude.niveaux.get(1)]}\n")   // 14.8
     sb.append("Longitude des sticks : gauche ${Longitude.NOMS[Longitude.niveaux.get(0)]}, droit ${Longitude.NOMS[Longitude.niveaux.get(1)]}\n")   // 14.7

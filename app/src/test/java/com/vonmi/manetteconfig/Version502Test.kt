@@ -3591,3 +3591,15 @@ class TirDeuxTemps1640Test {
         assertEquals(5, x.NOMS.size)
     }
 }
+
+/** 16.5 : les dribbles en deux temps. */
+class DribbleDeux1650Test {
+    @Test
+    fun lePalierEtLesRegles() {
+        val x = DribbleDeux; val c = x.COURBE; assertEquals(11, c.size); assertTrue(c.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second })
+        assertTrue(CurvePoints.atLisse(c, 44) < 40); assertTrue(CurvePoints.atLisse(c, 56) >= 99)
+        try { assertFalse(x.pour("nba2k26:nba_crossover", null, false)); x.actif = true; val b = "nba2k26:tir_suspension"
+            assertTrue(x.pour("nba2k26:nba_crossover", b, false)); assertTrue(x.pour(b, b, true)); assertFalse(x.pour("nba2k26:tir_flotteur", b, true)); assertFalse(x.pour(TirAPart.REGLE, b, false)); assertFalse(x.pour("fc24:geste_roulette", b, false)); assertFalse(x.pour(null, b, false))
+            assertEquals("|dd", x.signature(1)); assertEquals("", x.signature(0)) } finally { x.actif = false }
+    }
+}
