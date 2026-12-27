@@ -3749,3 +3749,19 @@ class AmplitudeSticks1750Test {
             assertEquals(11, AnglesSticks.parAngles(r.mapValues { CourseSticks.pourcent(it.value) }).size) }
     }
 }
+
+/** 17.6 : les préréglages refaits pour toutes les couches. */
+class PresetsNeufs1760Test {
+    @Test
+    fun lesVifsSontVifsLeDouxNeBougePas() {
+        val x = PresetsNeufs; val h = HauteurSticks
+        assertEquals("passe", x.repere("fc24", 0)!!.id); assertEquals("placement", x.repere("nba2k26", 0)!!.id); assertEquals("lointain", x.repere("nba2k26", 1)!!.id); assertEquals("doux", x.repere("horizon", 1)!!.id)
+        val fA = Fermete.niveaux.copyOf()
+        try { for (fm in listOf(0, 4, 6)) { Fermete.niveaux[0] = fm; Fermete.niveaux[1] = fm
+            for (j in DegresFoot.JEUX) for (s in 0..1) for (p in DegresFoot.tous(j, s).filter { it.demis.size == 4 }) { x.jeux = emptySet(); val a = h.regler(p, j, s).demis; x.jeux = setOf(j); val n = h.regler(p, j, s).demis
+                assertTrue("$j ${p.id} $a $n", n.values.zipWithNext().all { (u, v) -> v - u >= 3 }); assertTrue("jamais plus lent : $j ${p.id} $a $n", n.all { (k, v) -> v <= a.getValue(k) })
+                assertEquals(11, DegresFoot.appliquer(h.regler(p, j, s)).size); if (p.id == x.repere(j, s)!!.id) assertEquals("le repère ne bouge pas", a, n) }
+            if (fm == 6) { val c = DegresFoot.CHEVILLES; x.jeux = emptySet(); val a = h.regler(c, "nba2k26", 1).demis; x.jeux = setOf("nba2k26"); assertTrue(h.regler(c, "nba2k26", 1).demis.getValue(98) < a.getValue(98)); assertEquals("|pn", x.signature("nba2k26")); assertEquals("", x.signature("fc24")) } }
+        } finally { x.jeux = emptySet(); fA.copyInto(Fermete.niveaux) }
+    }
+}

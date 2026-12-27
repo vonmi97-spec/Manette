@@ -70,7 +70,7 @@ internal fun MainActivity.angleStick(a: AnglesSticks.Angle, side: Int): Int = ge
 internal fun MainActivity.bordStick(a: AnglesSticks.Angle, jeu: String?, side: Int): Int =
     accordD(jeu, side)?.let { if (a === AnglesSticks.DEPART) Symbiose.depart(jeu!!, it, side) else retourAdapte(jeu, side, Symbiose.retour(it, side)) } ?: angleStick(a, side)
 
-internal fun MainActivity.signatureAngles(side: Int, jeu: String?): String = AnglesSticks.COURBE.joinToString(",") { "${angleStick(it, side)}" } + ",r${bordStick(AnglesSticks.RETOUR, jeu, side)}" + signatureHauteur(side)
+internal fun MainActivity.signatureAngles(side: Int, jeu: String?): String = AnglesSticks.COURBE.joinToString(",") { "${angleStick(it, side)}" } + ",r${bordStick(AnglesSticks.RETOUR, jeu, side)}" + signatureHauteur(side) + PresetsNeufs.signature(jeu)   // 17.6
 
 /** Courbe finale du stick : son maximum (8.5), puis ses autres angles (8.8). */
 internal fun MainActivity.anglesDuStick(pr: Int, side: Int, p: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
