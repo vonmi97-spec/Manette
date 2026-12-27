@@ -20,7 +20,7 @@ internal object TirAPart {
     /** Ce geste est-il un tir ? Vers le bas, sans gâchette (fonction pure, testée). */
     fun geste(jeu: String, secteur: Int, l2: Boolean, r2: Boolean): Boolean = actif(jeu) && secteur == 1 && !l2 && !r2
     /** Le tempo lent demande presque toute la course : ses degrés sont déjà ceux de la manette, hauteur et fermeté ne les changent pas. */
-    private val DEGRES_LENT = DegresFoot.Prereglage("tempolent", "Tempo plus lent", "le stick reste longtemps entre le bas et le haut", mapOf(25 to 12, 50 to 23, 75 to 34, 98 to 43))
+    private val DEGRES_LENT = DegresFoot.Prereglage("tempolent", "Tempo plus lent", "le stick reste longtemps entre le bas et le haut", mapOf(25 to 13, 50 to 25, 75 to 37, 98 to 43))
     fun fixe(n: Int): Boolean = n == LENT
     fun degres(n: Int): DegresFoot.Prereglage? = when (n) { RAPIDE -> DegresFoot.CHEVILLES; NORMAL -> DegresFoot.LOINTAIN; LENT -> DEGRES_LENT; else -> null }
     /** Pour un geste régulier de 100 ms du bas vers le haut : temps passé entre 80 % en bas et 80 % en haut, vu par le jeu (fonction pure, testée). */
