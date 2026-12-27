@@ -138,6 +138,7 @@ internal fun MainActivity.choisirDegres(side: Int) {
 /** Le préréglage à écrire pour la technique en place ; null : la courbe reste telle quelle. */
 internal fun MainActivity.degresPourRegle(jeu: String, side: Int, regle: String): DegresFoot.Prereglage? {
     val p = degresJeu(jeu, side) ?: return null
+    if (regle == TirAPart.REGLE) degresTirAPart(TirAPart.niveau)?.let { return it }   // 15.7
     Visee.pour(side, jeu, regle)?.let { n -> return degresBrutPourRegle(jeu, side, regle)?.let { HauteurSticks.regler(it, jeu, side, DegresFoot.regulier(p.id), n) } }   // 15.4
     return if (p.demis.isNotEmpty()) p else (if (jeu == "nba2k26") DegresFoot.pourTechnique(regle) else DegresFoot.pourClasse(jeu, side, regle, regleStickDe(regle, side)?.action))?.let { HauteurSticks.regler(it, jeu, side, DegresFoot.regulier(p.id)) }
 }

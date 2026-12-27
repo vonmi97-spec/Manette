@@ -93,6 +93,7 @@ internal val secteurCourant = intArrayOf(-1, -1)
 internal fun MainActivity.directionDabord(): Boolean = !modePrudent() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("tirDirectionDabord", true)
 /** Règle de la direction tenue au stick droit pendant « à fond » (elle passe avant la règle « à fond ») ; null sinon. */
 internal fun MainActivity.directionPendantFond(st: Int): String? {
+    if (st == 1 && tirAPartEnCours()) return TirAPart.REGLE   // 15.7
     if (st != 1 || !directionDabord()) return null
     if (ArretNet.regle(jeuAnticipation().substringBefore("."), 1) != null) return null   // 3.617 : à fond, la double courbe vaut pour toutes les directions
     val d = secteurCourant[st].takeIf { it in 0..3 } ?: return null

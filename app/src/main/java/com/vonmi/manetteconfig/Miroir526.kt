@@ -119,6 +119,7 @@ internal fun MainActivity.noterRegleFond(regle: String) {
 
 /** Règles « à fond » possibles du stick droit dans ce profil : celle du pack et, avec « direction d'abord », celles des directions. */
 internal fun MainActivity.reglesFondPossibles(src: Int): Set<String> {
+    if (TirAPart.actif(jeuAnticipation())) return setOf(TirAPart.REGLE)   // 15.7 : le profil prêt porte le tir à part
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE)
     val toutes = ((listOf("") + SUFFIXES_POSTES).mapNotNull { x -> p.getString("sFond${x}_${src}_1", null) } + if (directionDabord() && ArretNet.regle(jeuAnticipation().substringBefore("."), 1) == null) (0..3).flatMap { (listOf("") + SUFFIXES_POSTES).mapNotNull { x -> p.getString("sDir${x}_${src}_${it}_1", null) } } else emptyList()).toSet()
     // 3.547 : une règle déjà en place au repos (stick gauche relâché ou poussé) ne demande pas d'écriture : le miroir n'a rien à y gagner

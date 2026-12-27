@@ -267,6 +267,8 @@ private fun MainActivity.suiviCoups(brute: FloatArray) {
     for (s in 0..1) {
         val a = brute[s]
         val chute = derniereA[s] - a; derniereA[s] = a
+        // 15.7 : tir à part en cours : la poussée vers le haut n'est ni un coup rapide ni une rotation
+        if (s == 1 && tirAPartEnCours()) { TirAPart.suivre(stickY[1], maintenant); coupMax[s] = 0f; coupPic[s] = false; coupDepart[s] = maintenant; continue }
         suiviRotation(s, a, maintenant)
         if (s == 1) { suiviAnticipation(s, a, maintenant); anticiperRotation(s, maintenant) }
         // 3.502 : fin anticipée : le coup est traité dès que le stick revient vite vers le centre ; le reste du retour ne compte plus
@@ -964,12 +966,13 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         noterPosition(s, a)   // 3.537 : carte de vos positions
         // 3.528 : temps passé au sommet, mesuré pour les coups rapides
         if (a > (if (dbl) 0.95f else auFond)) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else { if (s == 1 && fondDepuis[s] != 0L) { sejourHautMs = maintenant - fondDepuis[s]; sejourHautA = maintenant }; fondDepuis[s] = 0L }
-        val tenuAssez = if (imm) GesteImmediat.poser(GesteImmediat.depuis, maintenant) else if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= delaiFond()))
+        val tenuAssez = if (imm) GesteImmediat.poser(GesteImmediat.depuis, maintenant) else if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= (if (gesteTirAPart()) minOf(delaiFond(), TirAPart.TENUE_MS) else delaiFond())))
             else if (dbl) DoubleLarge.poser(jeuDouble!!, DoubleLarge.depuis, maintenant) else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
         if (s == 1 && !stickAFond[1] && a > 0.95f && tenuAssez && dribbleEnPlace()) finirDribblePourTir()   // 3.598
         if (!stickAFond[s] && a > (if (imm) GesteImmediat.SEUIL else auFond) && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
+            if (s == 1 && gesteTirAPart()) TirAPart.debut(maintenant)   // 15.7
             if (s == 1) noterFondDebut()   // 3.527 : diagnostic
             if (s == 1) Finition.tirs[Finition.poste]++   // 3.572
             if (s == 1) noterEvenement("TIR" + (secteurCourant[1].takeIf { it in 0..3 }?.toString() ?: ""))   // 3.535
@@ -984,8 +987,9 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             }
         }
         if (a < FOND_SORTIE) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
-        if (stickAFond[s] && (if (dbl) DoubleLarge.rendre(a, DoubleLarge.incline, maintenant) else if (imm) DoubleLarge.rendre(a, GesteImmediat.incline, maintenant) else sortieFond(a, sousFondDepuis[s], maintenant) || a < 0.2f)) {   // 3.532 : stick revenu au centre : sortie tout de suite
+        if (stickAFond[s] && (if (dbl) DoubleLarge.rendre(a, DoubleLarge.incline, maintenant) else if (imm) DoubleLarge.rendre(a, GesteImmediat.incline, maintenant) else sortieFond(a, sousFondDepuis[s], maintenant) || (a < 0.2f && !(s == 1 && TirAPart.pris)))) {   // 3.532 : stick revenu au centre : sortie tout de suite
             stickAFond[s] = false
+            if (s == 1) TirAPart.fin()   // 15.7
             if (s == 1) noterFondFin(a)   // 3.527 : diagnostic
             val fondM = if (s == 1) miroirFondActif() else null
             if (fondM != null) { ++jetonGachetteStickPublic[1]; retourMiroir("fin du tir", fondM) }   // 3.541 : rien à écrire au retour ; 3.552 : les demandes mises en attente partent maintenant
@@ -1079,6 +1083,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 internal fun MainActivity.demanderStick(side: Int, demande: String, raison: String) {
     val voulu = if (side == 1) quartTenu() ?: demande else demande   // 5.48 : quarts de cercle, gâchette tenue
     val id = if (side == 0) TripleCourbe.choisir(voulu, stickAmplitude[0]) else voulu   // 3.619
+    if (side == 1 && tirAPartEnCours() && id != TirAPart.REGLE) return   // 15.7
     if (side == 1) { noterIdDemande(raison, id); if (declencheurCoupe(raison, id)) return }   // 3.549, 3.551 : déclencheur ou règle retiré par l'évolution du pack
     if (stickAFond[side] && ArretNet.garde(jeuAnticipation().substringBefore("."), side, id, raison)) return   // 3.617
     if (side == 1 && gardeTir() && prevision(raison) && !tirEnPlace(id)) { ApresFeinte.retenues++; return }   // 3.610

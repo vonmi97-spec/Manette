@@ -3446,3 +3446,37 @@ class DragonAgeR21560Test {
         for (j in DoubleLarge.ARRET_SEUL) assertTrue(marcheL2(j).contains("L2"))   // ces jeux gardent la marche discrète
     }
 }
+
+/** 15.7 : le tir à part de NBA 2K26. */
+class TirAPart1570Test {
+    @Test
+    fun seulLeStickTenuEnBasDansNba() {
+        val x = TirAPart
+        try {
+            x.niveau = x.ETEINT; assertFalse(x.geste("nba2k26.nbapostes", 1, false, false)); assertEquals("", x.signature(1))
+            x.niveau = x.NORMAL; assertTrue(x.geste("nba2k26.nbapostes", 1, false, false)); assertFalse(x.geste("fc24.fc24postes", 1, false, false))
+            for (d in listOf(-1, 0, 2, 3)) assertFalse(x.geste("nba2k26", d, false, false)); assertFalse(x.geste("nba2k26", 1, true, false)); assertFalse(x.geste("nba2k26", 1, false, true))
+            assertEquals("", x.signature(0)); assertEquals("|ta2", x.signature(1)); assertNull(x.degres(x.ETEINT))
+        } finally { x.niveau = x.ETEINT }
+        assertEquals(x.REGLE, reglagesTirAPart().single().let { "${it.jeu}:${it.id}" })
+    }
+    @Test
+    fun leTempoSuitLeChoix() {
+        val x = TirAPart; val h = HauteurSticks
+        for (f in 0..4) for (la in 0..4) for (t in listOf(220, 324)) {
+            val v = listOf(x.RAPIDE, x.NORMAL, x.LENT).map { n -> val b = x.degres(n)!!.demis
+                val d = if (x.fixe(n)) b else Latitude.adapter(Fermete.adapter(h.adapter(b, 220, t, h.GESTE), f), la, x.JEU)
+                val c = DegresFoot.appliquer(DegresFoot.Prereglage("x", "x", "", d))
+                assertTrue("$c", c.size == 11 && c.zipWithNext().all { (p, q) -> q.first > p.first && q.second >= p.second }); x.tempo(c) }
+            assertTrue("fermeté $f latitude $la hauteur $t : $v", v[0] < v[1] && v[1] < v[2])
+        }
+    }
+    @Test
+    fun laMesureSeparePousseEtLacher() {
+        val x = TirAPart
+        try { x.pousses = 0; x.laches = 0; x.pouceMs = 0L; assertNull(x.mesure())
+            x.debut(0L); x.suivre(-1f, 500L); x.suivre(0f, 550L); x.suivre(0.9f, 600L); x.suivre(1f, 700L); x.fin(); assertEquals(1, x.pousses); assertEquals(100L, x.pouceMs)
+            x.debut(0L); x.suivre(-1f, 500L); x.suivre(0f, 550L); x.fin(); assertEquals(1, x.laches); assertFalse(x.pris); x.fin(); assertEquals(1, x.laches)
+        } finally { x.pousses = 0; x.laches = 0; x.pouceMs = 0L; x.pris = false }
+    }
+}
