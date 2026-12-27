@@ -23,14 +23,14 @@ internal object FermeteG {
     fun signature(side: Int) = if (niveaux[side] == 0) "" else "|fm${niveaux[side]}"
 }
 private fun MainActivity.fgP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireFermeteG() { for (s in 0..1) FermeteG.niveaux[s] = fgP().getInt("fermeteG_$s", 0).coerceIn(0, Fermete.NOMS.size - 1) }
+internal fun MainActivity.lireFermeteG() { for (s in 0..1) FermeteG.niveaux[s] = fgP().getInt("fermeteG_$s", 0).coerceIn(0, Fermete.NOMS_G.size - 1) }
 private fun nomG1240(s: Int) = if (s == 0) "L2" else "R2"
-internal fun detailFermeteG(): String = "L2 : ${Fermete.NOMS[FermeteG.niveaux[0]]} · R2 : ${Fermete.NOMS[FermeteG.niveaux[1]]}"
+internal fun detailFermeteG(): String = "L2 : ${Fermete.NOMS_G[FermeteG.niveaux[0]]} · R2 : ${Fermete.NOMS_G[FermeteG.niveaux[1]]}"
 internal fun MainActivity.choisirFermeteG(s: Int) { val longue = gachetteEstLongue(s); val accord = accordG(jeuADegres(), s); val m = accord?.gachette(s); val x = AnglesGachettes
     val aides = listOf("comme maintenant", "un peu plus d'appui pour le même effet", "nettement plus d'appui, surtout au début", "le début est dur, la fin monte vite", "le plus dur : presque tout l'effet arrive à la fin")
     fun exemple(n: Int): String = if (m == null) "" else if (longue) { val q = Symbiose.enPourcent(m); val max = q.getValue(98).toDouble(); "\n" + q.values.joinToString(" · ") { v -> CourseSticks.texteDegres(Math.round(FermeteG.course(v.toDouble(), max, n) / 2.5).toInt()) } }
         else "\nforce : " + FermeteG.courte(Symbiose.courbeCourte(s, m, null), n).drop(1).takeWhile { it.second < 100 }.joinToString(" · ") { "${it.second}" } + " · 100 %"
-    dialogue().setTitle("${nomG1240(s)} : fermeté\n" + (if (longue) "Course longue" else "Course courte : peu de pas, l'effet est plus petit")).setSingleChoiceItems(Fermete.NOMS.mapIndexed { i, n -> "${n.replaceFirstChar { it.uppercase() }}\n${aides[i]}${exemple(i)}" }.toTypedArray(), FermeteG.niveaux[s]) { d, i -> d.dismiss()
+    dialogue().setTitle("${nomG1240(s)} : fermeté\n" + (if (longue) "Course longue" else "Course courte : peu de pas, l'effet est plus petit")).setSingleChoiceItems(Fermete.NOMS_G.mapIndexed { i, n -> "${n.replaceFirstChar { it.uppercase() }}\n${aides[i]}${exemple(i)}" }.toTypedArray(), FermeteG.niveaux[s]) { d, i -> d.dismiss()
         if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }
         fgP().edit().putInt("fermeteG_$s", i).apply(); FermeteG.niveaux[s] = i; main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L)
-        noterJournal(nomG1240(s), "fermeté", Fermete.NOMS[i], false); toast("${nomG1240(s)} : ${Fermete.NOMS[i]}"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() }
+        noterJournal(nomG1240(s), "fermeté", Fermete.NOMS_G[i], false); toast("${nomG1240(s)} : ${Fermete.NOMS_G[i]}"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() }

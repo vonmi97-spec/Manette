@@ -23,18 +23,22 @@ internal fun MainActivity.rebondConnexion() { val p = frP()
 
 /** Fermeté : le même effet dans le jeu demande un peu plus de pouce, surtout au début, comme un ressort plus dur. Le maximum ne recule presque pas. */
 internal object Fermete {
-    val niveaux = IntArray(2); val NOMS = listOf("normal", "plus ferme", "très ferme", "ultra ferme", "maximum")   // 12.2 : deux niveaux de plus
-    private val PARTS = listOf(null, doubleArrayOf(1.15, 1.10, 1.03), doubleArrayOf(1.30, 1.20, 1.05), doubleArrayOf(1.50, 1.28, 1.08), doubleArrayOf(1.75, 1.36, 1.10))
+    val niveaux = IntArray(2); val NOMS = listOf("normal", "plus ferme", "très ferme", "ultra ferme", "maximum", "extrême", "extrême +")   // 12.2, 16.7 : deux niveaux de plus à chaque fois
+    /** L2 et R2 s'arrêtent à « maximum ». */
+    val NOMS_G = NOMS.take(5)
+    /** De combien le maximum recule, en demi-degrés. Au-delà de « maximum », les paliers se touchaient : pour durcir encore, il faut plus de course (16.7). */
+    private val RECUL = intArrayOf(0, 1, 2, 3, 4, 8, 13)
+    private val PARTS = listOf(null, doubleArrayOf(1.15, 1.10, 1.03), doubleArrayOf(1.30, 1.20, 1.05), doubleArrayOf(1.50, 1.28, 1.08), doubleArrayOf(1.75, 1.36, 1.10), doubleArrayOf(2.10, 1.65, 1.35), doubleArrayOf(2.50, 1.95, 1.55))
     /** Quart, moitié, trois quarts, maximum en demi-degrés, toujours dans l'ordre (fonction pure, testée). */
     fun adapter(d: Map<Int, Int>, niveau: Int): Map<Int, Int> { val p = PARTS.getOrNull(niveau) ?: return d; if (d.size != 4) return d
-        val x = maxOf(d.getValue(98), minOf(43, d.getValue(98) + niveau)); val v = listOf(25, 50, 75).mapIndexed { i, k -> Math.round(d.getValue(k) * p[i]).toInt() }.toMutableList()
+        val x = maxOf(d.getValue(98), minOf(43, d.getValue(98) + RECUL[niveau])); val v = listOf(25, 50, 75).mapIndexed { i, k -> Math.round(d.getValue(k) * p[i]).toInt() }.toMutableList()
         v[2] = maxOf(d.getValue(75), minOf(v[2], x - 3)); v[1] = maxOf(d.getValue(50), minOf(v[1], v[2] - 3)); v[0] = maxOf(d.getValue(25), minOf(v[0], v[1] - 3)); return mapOf(25 to v[0], 50 to v[1], 75 to v[2], 98 to x) }
 }
 internal fun MainActivity.lireFermete() { val p = frP(); for (s in 0..1) Fermete.niveaux[s] = p.getInt("fermete_$s", 0).coerceIn(0, Fermete.NOMS.size - 1); for (s in 0..1) AntiRebond.regler(s, p.getInt("rebond_$s", if (p.getBoolean("antiRebond", true)) 2 else 0).coerceIn(0, AntiRebond.ZONES.size - 1)) }
 internal fun detailFermeteSticks(): String = listOf(0 to "Gauche", 1 to "Droit").joinToString("\n") { (s, n) -> "$n : ${Fermete.NOMS[Fermete.niveaux[s]]}, anti-rebond ${AntiRebond.NOMS[AntiRebond.niveaux.get(s)]}" } 
 /** [lignes] : 0 à 3 les sticks, 4 à 7 les gâchettes. */
 internal fun MainActivity.choisirFermete(lignes: IntRange = 0..7) { val f = Fermete; val r = AntiRebond
-    dialogue().setTitle("Fermeté et rebond").setItems(listOf("Stick gauche, fermeté : ${f.NOMS[f.niveaux[0]]}", "Stick droit, fermeté : ${f.NOMS[f.niveaux[1]]}", "Stick gauche, anti-rebond : ${r.NOMS[r.niveaux.get(0)]}", "Stick droit, anti-rebond : ${r.NOMS[r.niveaux.get(1)]}", "L2, fermeté : ${f.NOMS[FermeteG.niveaux[0]]}", "R2, fermeté : ${f.NOMS[FermeteG.niveaux[1]]}", "L2, anti-rebond : ${RebondG.NOMS[RebondG.niveaux.get(0)]}", "R2, anti-rebond : ${RebondG.NOMS[RebondG.niveaux.get(1)]}").slice(lignes).toTypedArray()) { _, k -> val i = lignes.first + k; if (i < 2) choisirNiveau(i) else if (i < 4) choisirRebond(i - 2) else if (i < 6) choisirFermeteG(i - 4) else choisirRebondG(i - 6) }.setNegativeButton("Fermer", null).show() }
+    dialogue().setTitle("Fermeté et rebond").setItems(listOf("Stick gauche, fermeté : ${f.NOMS[f.niveaux[0]]}", "Stick droit, fermeté : ${f.NOMS[f.niveaux[1]]}", "Stick gauche, anti-rebond : ${r.NOMS[r.niveaux.get(0)]}", "Stick droit, anti-rebond : ${r.NOMS[r.niveaux.get(1)]}", "L2, fermeté : ${f.NOMS_G[FermeteG.niveaux[0]]}", "R2, fermeté : ${f.NOMS_G[FermeteG.niveaux[1]]}", "L2, anti-rebond : ${RebondG.NOMS[RebondG.niveaux.get(0)]}", "R2, anti-rebond : ${RebondG.NOMS[RebondG.niveaux.get(1)]}").slice(lignes).toTypedArray()) { _, k -> val i = lignes.first + k; if (i < 2) choisirNiveau(i) else if (i < 4) choisirRebond(i - 2) else if (i < 6) choisirFermeteG(i - 4) else choisirRebondG(i - 6) }.setNegativeButton("Fermer", null).show() }
 /** Part des dépassements cachés et retard au départ en ms, calculés sur ses parties, par niveau. */
 private val CACHES = listOf(listOf(73, 75, 77, 80, 83), listOf(87, 89, 92, 94, 96)); private val RETARDS = listOf(listOf(0, 7, 13, 22, 30), listOf(0, 4, 8, 14, 19))
 private fun MainActivity.choisirRebond(s: Int) { val x = AntiRebond; val cote = if (s == 0) "gauche" else "droit"
@@ -44,7 +48,7 @@ private fun MainActivity.choisirRebond(s: Int) { val x = AntiRebond; val cote = 
         noterJournal("Stick $cote", "anti-rebond", x.NOMS[i], false); toast("Stick $cote, anti-rebond : ${x.NOMS[i]}"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() }
 private fun MainActivity.choisirNiveau(s: Int) { val f = Fermete; val jeu = jeuADegres(); val cote = if (s == 0) "gauche" else "droit"
     val ex = jeu?.let { j -> (degresBrut(j, s)?.takeIf { it.demis.isNotEmpty() } ?: DegresFoot.tous(j, s).firstOrNull { it.demis.isNotEmpty() })?.let { HauteurSticks.selonHauteur(it, j, s) } }
-    val aides = listOf("comme maintenant", "un peu plus de pouce pour le même effet", "nettement plus de pouce, surtout au début", "le début demande moitié plus de pouce, la fin monte plus vite", "le plus dur : presque tout l'effet arrive à la fin de la course")
+    val aides = listOf("comme maintenant", "un peu plus de pouce pour le même effet", "nettement plus de pouce, surtout au début", "le début demande moitié plus de pouce, la fin monte plus vite", "presque tout l'effet arrive à la fin de la course", "il faut aller plus loin pour être à fond", "le plus dur : il faut pousser presque jusqu'au bord")
     dialogue().setTitle("Stick $cote : fermeté" + (ex?.let { "\n${it.nom}" } ?: "")).setSingleChoiceItems(f.NOMS.mapIndexed { i, n -> "${n.replaceFirstChar { it.uppercase() }}\n${aides[i]}" + (ex?.let { p -> "\n" + f.adapter(p.demis, i).values.joinToString(" · ") { CourseSticks.texteDegres(it) } } ?: "") }.toTypedArray(), f.niveaux[s]) { d, i -> d.dismiss()
         if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }
         frP().edit().putInt("fermete_$s", i).apply(); f.niveaux[s] = i; main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L)

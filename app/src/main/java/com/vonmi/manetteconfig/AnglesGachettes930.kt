@@ -67,7 +67,7 @@ internal fun MainActivity.anglesDeGachette(pr: Int, side: Int, p: List<Pair<Int,
 
 private fun nomGachette930(side: Int) = if (side == 0) "L2" else "R2"
 
-internal fun MainActivity.resumeAnglesG(side: Int): String = resumeAnglesGSans(side) + (if (FermeteG.niveaux[side] == 0) "" else "\nFermeté : ${Fermete.NOMS[FermeteG.niveaux[side]]}")   // 12.4
+internal fun MainActivity.resumeAnglesG(side: Int): String = resumeAnglesGSans(side) + (if (FermeteG.niveaux[side] == 0) "" else "\nFermeté : ${Fermete.NOMS_G[FermeteG.niveaux[side]]}")   // 12.4
 private fun MainActivity.resumeAnglesGSans(side: Int): String {
     val l = AnglesGachettes.tous(side).filter { angleEffectifG(it, side) > 0 }.map { "${it.nom.lowercase()} ${CourseSticks.texteDegres(angleEffectifG(it, side))}" }
     return if (!gachetteEstLongue(side) && accordG(jeuADegres(), side) != null) (if (interrupteurVu(side)) "Course courte : réglage court de la symbiose" else "Appuie une fois à fond : l'appli doit voir si la course est longue ou courte") else if (l.isEmpty()) "Tout est normal" else if (!gachetteEstLongue(side)) "En attente : interrupteur au dos sur course courte, ou pas encore vu" else l.joinToString(" · ")

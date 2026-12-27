@@ -3622,3 +3622,19 @@ class TirQuatreTemps1660Test {
         } finally { x.niveau = x.ETEINT; x.derniers.clear(); x.derniers.addAll(garde) }
     }
 }
+
+/** 16.7 : deux niveaux de fermeté de plus pour les sticks. */
+class FermeteExtreme1670Test {
+    @Test
+    fun toujoursPlusDurEtToujoursAtteint() {
+        val f = Fermete; val h = HauteurSticks; assertEquals(7, f.NOMS.size); assertEquals(5, f.NOMS_G.size)
+        for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 220, 324)) {
+            val b = h.adapter(q.demis, 220, t, h.GESTE); val l = f.NOMS.indices.map { f.adapter(b, it) }
+            for ((a, c) in l.zipWithNext()) for (k in listOf(25, 50, 75, 98)) assertTrue("$j ${q.id} $t $k $l", c.getValue(k) >= a.getValue(k) - 1)
+            for (d in l) { assertTrue("$d", d.getValue(98) <= maxOf(43, b.getValue(98))); assertTrue("$d", d.getValue(25) < d.getValue(50) && d.getValue(50) < d.getValue(75) && d.getValue(75) < d.getValue(98)) }
+            for (n in 5..6) for (la in Latitude.NOMS.indices) for (lo in 0..4) for (al in 0..4) { val c = DegresFoot.appliquer(DegresFoot.Prereglage("x", "x", "", Longitude.adapter(Latitude.adapter(l[n], la, j), lo, j)), 0, al)
+                assertTrue("$j ${q.id} $n $la $lo $al $c", c.size == 11 && c.zipWithNext().all { (x, y) -> y.first > x.first && y.second >= x.second }) }
+        }
+        val sien = h.adapter(mapOf(25 to 11, 50 to 22, 75 to 33, 98 to 41), 220, 324, h.GESTE); assertTrue(f.adapter(sien, 5).getValue(98) >= f.adapter(sien, 4).getValue(98) + 4); assertTrue(f.adapter(sien, 6).getValue(98) >= f.adapter(sien, 5).getValue(98) + 4)
+    }
+}
