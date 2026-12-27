@@ -14,7 +14,7 @@ internal object Visee {
     /** Cette règle du stick droit est-elle une visée ? (fonction pure, testée) */
     fun est(regle: String?): Boolean = regle != null && ":" in regle && regle.substringAfter(":").substringBefore("__") in TECHNIQUES
     /** Les niveaux qui agissent pour cette règle, ou null : ceux de la caméra (fonction pure, testée). */
-    fun pour(side: Int, jeu: String?, regle: String?): Trio.Niveaux? = if (side == 1 && jeu != null && jeu != "f1" && est(regle)) niveaux else null
+    fun pour(side: Int, jeu: String?, regle: String?): Trio.Niveaux? = if (side == 1 && ViseeTir.est(regle)) ViseeTir.niveaux(ViseeTir.visee()) else if (side == 1 && jeu != null && jeu != "f1" && est(regle)) niveaux else null
     /**
      * 15.5 : la visée plus tôt. L2 était vue tenue à 35 % de sa force, puis, sans profil prêt, l'appli attendait encore 150 ms avant d'écrire.
      * Sur ses parties (FC 24, NBA 2K26, Dragon Age), 15 % est atteint environ 30 ms avant 35 %, et un appui sur dix seulement dure moins de 150 ms.
@@ -30,7 +30,7 @@ internal object Visee {
     fun nom(n: Trio.Niveaux?) = when (n) { null -> "comme la caméra"; FINE -> "fine"; TRES_FINE -> "très fine"; else -> "à ta façon : ${n.texte()}" }
 }
 private fun MainActivity.viP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireVisee() { Visee.niveaux = Trio.Niveaux.lire(viP().getString("viseeDroit", null)); lireTirAPart() }
+internal fun MainActivity.lireVisee() { Visee.niveaux = Trio.Niveaux.lire(viP().getString("viseeDroit", null)); lireTirAPart(); lireViseeTir() }
 internal fun MainActivity.viseeRapide(s: Int): Boolean = s == 0 && !modePrudent() && Visee.rapide(s, viP().getString("sTient_${scufProfile}_0_1", null))
 /** 15.5 : attend la fin de l'écriture, 1 s au plus, pour la mesurer. Rien n'est envoyé. */
 internal fun MainActivity.mesurerVisee(depuis: Long) {

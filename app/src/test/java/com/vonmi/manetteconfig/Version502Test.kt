@@ -3480,3 +3480,27 @@ class TirAPart1570Test {
         } finally { x.pousses = 0; x.laches = 0; x.pouceMs = 0L; x.pris = false }
     }
 }
+
+/** 15.8 : la visée pendant le tir, et L2 sans attente dans FC 24 et 2K26. */
+class ViseeTir1580Test {
+    @Test
+    fun plusCalmeQueLaVisee() {
+        val x = ViseeTir; val h = HauteurSticks; val avant = Visee.niveaux
+        try {
+            Visee.niveaux = Visee.FINE; x.crans = 0; assertFalse(x.utile("cp2077")); assertEquals("", x.signature(1))
+            x.crans = 1; assertTrue(x.utile("cp2077")); assertFalse(x.utile("wolong")); assertEquals(Trio.Niveaux(0, 4, 0), Visee.pour(1, "swo", "swo:tq_viseetir")); assertEquals(Visee.FINE, Visee.pour(1, "swo", "swo:tq_camvisee")); assertEquals("|vt1", x.signature(1)); assertEquals("", x.signature(0))
+            Visee.niveaux = Visee.TRES_FINE; assertFalse(x.utile("cp2077")); Visee.niveaux = null; assertNull(Visee.pour(1, "swo", "swo:tq_camvisee"))
+            x.posee = true; x.dernierR2 = 1000L; assertFalse(x.rendre(1400L)); assertTrue(x.rendre(1500L))
+        } finally { x.crans = 0; x.posee = false; x.dernierR2 = 0L; Visee.niveaux = avant }
+        assertFalse(x.est("dav:tq_viseetir")); assertFalse(x.est(null)); assertEquals(x.JEUX.map { x.regle(it) }, reglagesViseeTir().map { "${it.jeu}:${it.id}" })
+        for (j in x.JEUX) for (q in DegresFoot.tous(j, 1).filter { it.demis.isNotEmpty() }) for (f in 0..4) for (b in Trio.TOUS) {
+            val d = Fermete.adapter(h.adapter(q.demis, 220, 324, h.GESTE), f)
+            val v = (0..2).map { k -> val n = x.niveaux(b, k); DegresFoot.appliquer(DegresFoot.Prereglage("x", "x", "", Longitude.adapter(Latitude.adapter(d, n.latitude, j), n.longitude, j)), 0, n.altitude) }
+            for (g in listOf(6, 10, 14, 18)) { val w = v.map { CurvePoints.atLisse(it, CourseSticks.pourcent(g)) }; assertTrue("$j ${q.id} $f $b $w", w[1] <= w[0] + 2 && w[2] <= w[1] + 2) }
+        }
+    }
+    @Test
+    fun l2SansAttenteDansDeuxJeux() {
+        val x = ViseeTir; assertTrue(x.l2Directe(0, "fc24.fc24postes")); assertTrue(x.l2Directe(0, "nba2k26.nbapostes")); assertFalse(x.l2Directe(1, "fc24.fc24postes")); assertFalse(x.l2Directe(0, "wolong.complet")); assertFalse(x.l2Directe(0, "f1.complet"))
+    }
+}

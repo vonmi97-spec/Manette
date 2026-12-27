@@ -117,6 +117,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
         content.addView(ligne("🌐", "Longitude : le milieu", detailLongitude()) { choisirLongitude() })   // 14.7
         content.addView(ligne("📐", "Latitude : la fin", detailLatitude()) { choisirLatitude() }) }   // 13.4
     if (g.id in TripleCamera.VISEE) content.addView(ligne("🎯", "Stick droit : la visée à part", detailVisee()) { choisirVisee() })   // 15.4
+    if (g.id in ViseeTir.JEUX) content.addView(ligne("🔥", "Stick droit : la visée pendant le tir", detailViseeTir()) { choisirViseeTir() })   // 15.8
     if (g.id == TirAPart.JEU) content.addView(ligne("🏀", "Stick droit : le tir à part", detailTirAPart()) { choisirTirAPart() })   // 15.7
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteSticks()) { choisirFermete(0..3) })   // 12.1
     detailCentre(g.id)?.let { d -> content.addView(ligne("⚪", "Centre", d) { choisirCentre(g.id) }) }   // 10.8

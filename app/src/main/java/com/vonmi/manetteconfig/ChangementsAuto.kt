@@ -792,6 +792,7 @@ internal fun MainActivity.retourGachette(c: Int): String? {
 
 internal fun MainActivity.suiviGachettes() {
     suiviGachettesSeules()
+    suiviViseeTir()   // 15.8
     // L2 + R2 ensemble : chaque stick passe à sa règle « sDeux_ » ; quand l'une est lâchée, il reprend celle de la gâchette encore tenue (ou sa base)
     val deux = gachetteTenue[0] && gachetteTenue[1]
     if (deux == deuxGachettesTenues) return
@@ -853,7 +854,7 @@ private fun MainActivity.suiviGachettesSeules() {
             reglesTenueEnvoyees[s] = false
             val jeton = ++jetonTenue[s]
             // 15.5 : la visée s'écrit tout de suite quand aucun profil n'est prêt
-            if (vite && !bascule && !coupEnCours()) { envoyerReglesTenue(s); mesurerVisee(System.currentTimeMillis()) }
+            if ((vite || (!modePrudent() && ViseeTir.l2Directe(s, jeuAnticipation()))) && !bascule && !coupEnCours()) { envoyerReglesTenue(s); if (vite) mesurerVisee(System.currentTimeMillis()) }
             else main.postDelayed({ if (gachetteTenue[s] && jetonTenue[s] == jeton) { envoyerReglesTenue(s); retourApresEcriture(s) } }, TENUE_MIN_MS)
         } else if (lachee) {
             // 3.618 : course courte : R2 posée près du seuil retombe à 0 un instant ; elle n'est lâchée que si elle y reste
@@ -896,7 +897,7 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
             "deux" -> if (gachetteTenue[0] && gachetteTenue[1]) prefs.getString("sDeux_${pr}_$st", null) else null
             "deuxSticks" -> if (deuxSticksPousses) prefs.getString("sDeuxSticks_${pr}_$st", null) else null
             // 3.510 : stick droit, gâchette tenue dont l'habitude prévoit le coup : le coup prévu reste (la règle « tenue » ne revient pas)
-            "tient" -> (0..1).firstNotNullOfOrNull { src -> if (!gachetteTenue[src]) null else if (st == 1) (regleHabitudeGachette(src) ?: prefs.getString("sTient_${pr}_${src}_$st", null)) else prefs.getString("sTient_${pr}_${src}_$st", null) }
+            "tient" -> (if (st == 1) viseeTirEnPlace() else null) ?: (0..1).firstNotNullOfOrNull { src -> if (!gachetteTenue[src]) null else if (st == 1) (regleHabitudeGachette(src) ?: prefs.getString("sTient_${pr}_${src}_$st", null)) else prefs.getString("sTient_${pr}_${src}_$st", null) }
             "pousse" -> if (autreStickPousse[1 - st]) prefs.getString("sPousse_${pr}_$st", null) else null
             else -> null
         }

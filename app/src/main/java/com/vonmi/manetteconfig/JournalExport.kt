@@ -70,6 +70,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Réglage en ligne : ${if (EnLigne.actif) EnLigne.NOMS[EnLigne.version].lowercase() else "non"}\n")   // 13.5
     sb.append("Latitude des sticks : gauche ${Latitude.NOMS[Latitude.niveaux.get(0)]}, droit ${Latitude.NOMS[Latitude.niveaux.get(1)]}\n")   // 13.4
     sb.append("Visée du stick droit : ${Visee.nom(Visee.niveaux)}${Visee.mesure()?.let { " · $it" } ?: ""}\n")   // 15.4
+    sb.append("Visée pendant le tir : ${ViseeTir.NOMS[ViseeTir.crans]}, posée ${ViseeTir.fois} fois\n")   // 15.8
     sb.append("Tir à part : ${TirAPart.NOMS[TirAPart.niveau]}${TirAPart.mesure()?.let { " · $it" } ?: ""}\n")   // 15.7
     sb.append("Altitude des sticks : gauche ${Altitude.NOMS[Altitude.niveaux.get(0)]}, droit ${Altitude.NOMS[Altitude.niveaux.get(1)]}\n")   // 14.8
     sb.append("Longitude des sticks : gauche ${Longitude.NOMS[Longitude.niveaux.get(0)]}, droit ${Longitude.NOMS[Longitude.niveaux.get(1)]}\n")   // 14.7
