@@ -3380,10 +3380,12 @@ class QuatreIdees1520Test {
 
     @Test
     fun lesTroisReglagesSontMieuxOuRien() {
-        val x = Trio; val s = x.series(partie(700, 0.38), "dav.complet").getValue("dav"); val m = s.t.size / 2; val d = mapOf(25 to 8, 50 to 16, 75 to 22, 98 to 28); val j = Trio.Jeu("dav", x.resumer(s.t, s.g, 0, m), x.resumer(s.t, s.g, m, s.t.size), d, false)
-        assertTrue("${j.a.fenetres} ${j.a.poussees}", j.assez); val normal = Trio.Niveaux(Altitude.NORMALE, Longitude.NORMALE, Latitude.NORMALE); assertEquals(1.0, x.cout(j, j.a, normal, x.notes(j.a, j.courbe(normal)), j.courbe(normal)), 1e-9)
-        val t = x.chercher(listOf(j), normal)!!; assertTrue(t.niveaux.texte(), x.chercher(listOf(j), t.niveaux).let { it == null || it.niveaux != t.niveaux })
-        val n0 = x.notes(j.b, j.courbe(normal)); assertTrue(x.cout(j, j.b, t.niveaux, n0, j.courbe(normal)) <= 1 - Trio.GAIN)
+        // Même partie et mêmes nombres que dans le calcul fait à part (Python)
+        val o = java.io.ByteArrayOutputStream(); repeat(700) { n -> val c = 0.30 + 0.02 * (n % 11); for (v in (0..12).map { it / 12.0 } + List(5) { 0.98 } + List(3) { 0.70 } + List(6) { 0.98 } + (0 until 40).map { c + if (it % 4 < 2) 0.03 else -0.03 } + List(6) { 0.0 }) o.write(ech(17, v)) }
+        val x = Trio; val s = x.series(o.toByteArray(), "dav.complet").getValue("dav"); val m = s.t.size / 2; val d = mapOf(25 to 8, 50 to 18, 75 to 34, 98 to 40); val j = Trio.Jeu("dav", x.resumer(s.t, s.g, 0, m), x.resumer(s.t, s.g, m, s.t.size), d, false)
+        assertEquals(845, j.a.fenetres); assertEquals(350, j.a.poussees); assertEquals(845, j.b.fenetres); assertEquals(350, j.b.poussees); assertTrue(j.assez); val normal = Trio.Niveaux(Altitude.NORMALE, Longitude.NORMALE, Latitude.NORMALE)
+        val n0 = x.notes(j.b, j.courbe(normal)); for ((k, v) in listOf(5.0213, 170.0, 55.1471, 3.8462, 17.0).withIndex()) assertEquals("note $k", v, n0[k], 0.01)
+        assertEquals(1.0, x.cout(j, j.b, normal, n0, j.courbe(normal)), 1e-9); val t = x.chercher(listOf(j), normal)!!; assertEquals(Trio.Niveaux(2, 1, 3), t.niveaux); assertEquals(0.9289, x.cout(j, j.b, t.niveaux, n0, j.courbe(normal)), 0.001); assertEquals(listOf("dav"), t.jeux)
         val peu = x.series(partie(20, 0.38), "dav").getValue("dav"); assertNull(x.chercher(listOf(Trio.Jeu("dav", x.resumer(peu.t, peu.g, 0, 500), x.resumer(peu.t, peu.g, 500, peu.t.size), d, false)), normal))
         for (n in x.TOUS) { val y = j.courbe(n); assertTrue(y.toList().zipWithNext().all { (a, b) -> b >= a - 1e-9 } && y[100] == 100.0); assertEquals(n, Trio.Niveaux.lire(n.ecrire())) }; assertNull(Trio.Niveaux.lire("1,2")); assertNull(Trio.Niveaux.lire("1,2,7"))
     }
