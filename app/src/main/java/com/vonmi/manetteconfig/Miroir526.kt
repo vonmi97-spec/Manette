@@ -72,7 +72,7 @@ internal fun MainActivity.donneesBloc(code: Int, pr: Int, side: Int): ByteArray?
 internal fun MainActivity.miroirReponse(code: Int, payload: ByteArray, request: ByteArray?): Boolean {
     val pr = request?.getOrNull(2)?.toInt()
     when (code) {
-        ScufProtocol.READ_REMAP -> if (pr != null) { Miroir.remapLu[pr] = payload.copyOf(); garderTable(pr, payload); if (ToucheL2.enPlace) ToucheL2.luPendant = true; main.post { boutonsRelus() }; return (miroirs.any { it.construction } || System.currentTimeMillis() < lectureBoutonsJusqua) && pr != scufProfile }
+        ScufProtocol.READ_REMAP -> if (pr != null) { val lue = tableSansAvance(pr, payload); Miroir.remapLu[pr] = lue; garderTable(pr, lue); if (ToucheL2.enPlace) ToucheL2.luPendant = true; main.post { boutonsRelus() }; return (miroirs.any { it.construction } || System.currentTimeMillis() < lectureBoutonsJusqua) && pr != scufProfile }
         ScufProtocol.READ_LIGHTING -> if (pr != null) Miroir.eclairageLu[pr] = payload.copyOf()
         ScufProtocol.WRITE_ACTIVE_PROFILE -> if (Miroir.ackAttendus > 0) { TempsBascule.reponse(System.currentTimeMillis()); Miroir.ackAttendus--; return true }
         ScufProtocol.ACTIVE_PROFILE -> if (payload.size > 3) {
@@ -293,7 +293,7 @@ internal fun MainActivity.basculerMiroir(m: EtatMiroir = Miroir): Boolean {
     Miroir.ackAttendus++
     scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, slot), enTete = true)
     main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
-    val depuis = m.depuis; val limite = if (m === Miroir) 3000L else 10_000L
+    val depuis = m.depuis; val limite = if (m === Miroir) 3000L else if ((m === MiroirL2 || m === MiroirR2) && PalettesPretes.actif) 120_000L else 10_000L
     main.postDelayed({ if (m.actif && m.depuis == depuis) retourMiroir("sécurité : ${limite / 1000} s sur le miroir", m) }, limite)
     return true
 }
@@ -310,6 +310,7 @@ internal fun MainActivity.retourMiroir(raison: String, m: EtatMiroir = Miroir) {
     if (!raison.startsWith("fin du coup") && !raison.startsWith("fin du tir") && !raison.startsWith("gâchette")) noterJournal("Miroir", "retour sur le profil ${src + 1}", raison, true)
     // 3.541 : retour forcé pendant le tir maintenu : les règles « à fond » sont écrites normalement sur le profil joué
     if (m.porteFond() && !raison.startsWith("fin du tir") && stickAFond[1]) main.post { ecrireReglesFond("$raison : règles « à fond » écrites") }
+    profilPretQuitte(m)   // 18.1
     if (m.porteFond()) main.post { appliquerVoulues() }   // 3.552 : les demandes mises en attente pendant le tir partent
 }
 

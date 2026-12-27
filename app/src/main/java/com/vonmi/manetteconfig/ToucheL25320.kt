@@ -157,7 +157,8 @@ private fun MainActivity.verifierL2(g: Int) { val x = ToucheL2; val s = x.suivis
 /** L2 (0) ou R2 (1) vient d'être appuyée. */
 internal fun MainActivity.toucheL2Appui(g: Int) { val x = ToucheL2
     x.lacheeA[g] = 0L   // 7.8 : l'arrêt automatique « R2 disparaît » est retiré : ses parties montrent que ces reprises rapides de R2 arrivent aussi sans rien changer
-    if (gachetteTenue[1 - g]) { x.retenir = true; try { appuiL2(g); appuiL2(2) } finally { x.retenir = false }; pousserL2() } else appuiL2(g); dessinL2() }
+    if (resterSurProfilPret(g)) { dessinL2(); return }; val avant = quitterPourLesDeux(g)   // 18.1
+    if (gachetteTenue[1 - g]) { x.retenir = true; try { if (avant >= 0) appuiL2(avant); appuiL2(g); appuiL2(2) } finally { x.retenir = false }; pousserL2() } else appuiL2(g); dessinL2() }
 internal fun cleTenu(g: Int, jeu: String) = when (g) { 0 -> "tenuL2_$jeu"; 1 -> "tenuR2_$jeu"; ToucheL2.STICK -> "tenuStick_$jeu"; ToucheL2.GAUCHE -> "tenuStickG_$jeu"; else -> "tenuL2R2_$jeu" }
 /** 5.59 : ce que R2 devient quand L2 et R2 sont tenues ensemble. */
 internal fun cleTenu2(jeu: String) = "tenu2L2R2_$jeu"
@@ -169,7 +170,10 @@ private fun MainActivity.boutonTenu(g: Int): Int = jeuT2()?.let { t2P().getInt(c
 /** 8.1 : pause : L2, R2 et les palettes restent normales, les réglages sont gardés. */
 internal fun MainActivity.touchesEnPause() = t2P().getBoolean("touchesPause", false)
 internal fun MainActivity.pauseTouches() { val p = !touchesEnPause(); t2P().edit().putBoolean("touchesPause", p).apply(); if (p) { if (t2P().contains(SALE)) toucheL2Remettre() else ToucheL2.toutLacher() }; noterJournal("Boutons", "L2, R2 et touches", if (p) "en pause" else "de nouveau actives", false); toast(if (p) "En pause : L2 et R2 sont normales" else "Tes touches de L2 et R2 sont de nouveau actives"); rebuildKeepScroll() }
-private fun MainActivity.appuiL2(g: Int) { if (touchesEnPause()) return; val palettes = physMap().filterKeys { it in PalettesJeu.TOUCHES }.values; val regles = PackTechniques.parImportance(ToucheL2.avecTenus(reglesT2(g), boutonTenu(g), boutonTenu2(g), g), palettes).let { if (boutonTenu(g) > 0) ToucheL2.avecPalettes(it, palettesDuJeu(), palettes) else it }.let { l -> if (palettesSures()) l else { val jeu = palettesDuJeu(); val t = if (ToucheL2.luPendant) null else entreesBoutons(Miroir.remapLu[scufProfile])?.associateBy { it.entree }; ToucheL2.partout(l, palettes, palettes.filter { c -> jeu[c]?.let { it == 0 } ?: (t?.get(c)?.etat == 0) }, ToucheL2.confirmees(physMap())) } }; if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
+/** 18.1 : ce que cette gâchette change vraiment, copies de prudence comprises. */
+internal fun MainActivity.reglesEffectives(g: Int): List<RegleL2> { if (touchesEnPause()) return emptyList(); val palettes = physMap().filterKeys { it in PalettesJeu.TOUCHES }.values; val regles = PackTechniques.parImportance(ToucheL2.avecTenus(reglesT2(g), boutonTenu(g), boutonTenu2(g), g), palettes).let { if (boutonTenu(g) > 0) ToucheL2.avecPalettes(it, palettesDuJeu(), palettes) else it }.let { l -> if (palettesSures()) l else { val jeu = palettesDuJeu(); val t = if (ToucheL2.luPendant) null else entreesBoutons(Miroir.remapLu[scufProfile])?.associateBy { it.entree }; ToucheL2.partout(l, palettes, palettes.filter { c -> jeu[c]?.let { it == 0 } ?: (t?.get(c)?.etat == 0) }, ToucheL2.confirmees(physMap())) } }; return regles }
+internal fun MainActivity.poserPalettes(g: Int) { appuiL2(g); dessinL2() }
+private fun MainActivity.appuiL2(g: Int) { val regles = reglesEffectives(g); if (regles.isEmpty()) return; val s = ToucheL2.suivis[g]; s.vues++; s.raison = ""; toucheL2Poser(g, regles); majLignesL2() }
 private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = ToucheL2; val s = x.suivis[g]
     fun non(r: String) { s.raison = r }
     if (PalettesJeu.enCours) return non("J'écris les palettes du jeu : réessaie dans un instant."); if (t2P().contains("identTouches")) return non("Des touches de l'ancien essai PS5 restent à remettre : reconnecte la manette.")
@@ -206,7 +210,7 @@ internal fun MainActivity.toucheL2Lachee(g: Int) { val x = ToucheL2; if (g !in x
 internal fun MainActivity.toucheL2Connexion() { courseSticksConnexion(); rebondConnexion(); rangerCodes(); remettreR2Fc(); appuiStickConnexion(); val x = ToucheL2; x.enRoute.clear(); x.ecrit.clear(); if (t2P().contains(SALE)) toucheL2Remettre() else { x.connues.clear(); x.toutLacher() } }
 
 /** Réponse de la manette à une assignation ; vrai : elle était pour nous (pas de message à l'écran). */
-internal fun MainActivity.toucheL2Reponse(ok: Boolean, demande: ByteArray? = null): Boolean { val x = ToucheL2; val i = if (demande == null) 0 else x.enRoute.indexOfFirst { memeEcriture(demande, it.place.profil, it.place.touche) }
+internal fun MainActivity.toucheL2Reponse(ok: Boolean, demande: ByteArray? = null): Boolean { if (ToucheL2.enRoute.none { demande != null && memeEcriture(demande, it.place.profil, it.place.touche) } && palettePreteReponse(demande, ok)) return true; val x = ToucheL2; val i = if (demande == null) 0 else x.enRoute.indexOfFirst { memeEcriture(demande, it.place.profil, it.place.touche) }
     if (i !in x.enRoute.indices) return demande != null && x.recente(SystemClock.uptimeMillis()); val a = x.enRoute.removeAt(i)
     // Une extinction refusée ne sera jamais acceptée : dite à l'écran, elle ne retient pas les autres touches
     if (a.valeur == ToucheL2.ETEINTE) { if (ok) x.offRefusees.remove(a.place.touche) else x.offRefusees.add(a.place.touche) }

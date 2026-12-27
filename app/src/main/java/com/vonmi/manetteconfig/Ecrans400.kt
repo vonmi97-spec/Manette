@@ -138,6 +138,7 @@ internal fun MainActivity.buildMesGachettes() { if (sansJeu()) return
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteG() + "\n" + detailRebondG()) { choisirFermete(4..7) })   // 12.4, 12.8
     val jeuR2 = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.id
     if (jeuR2 != null && FlecheNette.active(jeuR2)) content.addView(ligne("🏋️", "R2 : le lâcher lourd", detailLacherLourd(2)) { choisirLacherLourd(2) })   // 17.9
+    if (jeuR2 != null && jeuR2 != "f1" && jeuR2 in JEUX_CACHE_GACHETTES) content.addView(ligne("⚡", "L2 et R2 en un seul changement", detailPalettesPretes()) { basculerPalettesPretes() })   // 18.1
     content.addView(ligne("↔️", "Amplitude", detailAmplitude()) { choisirAmplitude() })   // 17.5
     content.addView(ligne("🪜", "Course en deux étages", detailDeuxEtages()) { choisirDeuxEtages() })   // 17.3
     content.addView(ligne("📡", "Moins de messages à la manette", detailMoinsMessages()) { basculerMoinsMessages() })   // 17.2

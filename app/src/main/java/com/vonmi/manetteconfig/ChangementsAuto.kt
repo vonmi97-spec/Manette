@@ -860,7 +860,7 @@ private fun MainActivity.suiviGachettesSeules() {
         } else if (lachee) {
             // 3.618 : course courte : R2 posée près du seuil retombe à 0 un instant ; elle n'est lâchée que si elle y reste
             if (echellesGachettes[s].petite) {   // 5.53 : dès le premier appui, sans attendre d'en avoir vu 5
-                val ici = System.currentTimeMillis(); val delai = delaiLacher(s in ToucheL2.tenues || ToucheL2.gachette(s) in ToucheL2.posees)   // 5.57
+                val ici = System.currentTimeMillis(); val delai = delaiLacher(s in ToucheL2.tenues || PalettesPretes.sur == s || ToucheL2.gachette(s) in ToucheL2.posees)   // 5.57
                 if (lacheeDepuis[s] == 0L) { lacheeDepuis[s] = ici; main.postDelayed({ suiviGachettes() }, delai + 5L) }
                 if (!lacherConfirme(true, lacheeDepuis[s], ici, delai)) continue
             }

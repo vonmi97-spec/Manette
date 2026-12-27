@@ -40,7 +40,7 @@ private fun MainActivity.reglesCache(src: Int, s: Int) = getSharedPreferences("e
  * en plus de la même écriture, et environ 45 messages à chaque construction (fonction pure, testée).
  */
 internal fun cacheL2Inutile(regles: List<Triple<Boolean, Int, String>>, s: Int, sansReponse: Boolean): Boolean = s == 0 && sansReponse && regles.isNotEmpty() && regles.all { it.first && it.second == 1 && Visee.est(it.third) }
-private fun MainActivity.aPreparer(src: Int, s: Int): Boolean = reglesCache(src, s).let { it.isNotEmpty() && !cacheL2Inutile(it, s, rafalePossible() && !modePrudent()) }
+private fun MainActivity.aPreparer(src: Int, s: Int): Boolean = reglesCache(src, s).let { it.isNotEmpty() && !cacheL2Inutile(it, s, rafalePossible() && !modePrudent()) } || palettesAPreparer(s)   // 18.1
 
 private fun MainActivity.suffixeRegle(stick: Boolean, side: Int, v: String): String = if (stick) (if (side == 1) suffixeBord(v) else "") else suffixeGachette(side, v)
 
@@ -112,7 +112,7 @@ internal fun MainActivity.gachetteCacheLachee(s: Int) {
 /** Encore tenue après 150 ms : les réglages s'écrivent sur le profil joué ; quand tout est parti, retour (même contenu, rien ne change en main). */
 internal fun MainActivity.retourApresEcriture(s: Int, depuis: Long = cachesG[s].depuis) {
     val m = cachesG[s]
-    if (!m.actif || m.depuis != depuis) return
+    if (!m.actif || m.depuis != depuis || PalettesPretes.sur == s) return   // 18.1 : palettes prêtes, la manette reste sur ce profil jusqu'au lâcher
     if (fileAuto.estVide() && !calculEnAttente && scuf.inactif()) {
         StatsCacheG.retours++; StatsCacheG.ecritMs += System.currentTimeMillis() - depuis
         retourMiroir("gâchette : réglages écrits", m); return

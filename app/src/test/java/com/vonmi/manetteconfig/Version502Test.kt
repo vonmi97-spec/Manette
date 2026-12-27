@@ -3815,3 +3815,29 @@ class Sgl1800Test {
         } finally { x.actif = false; fA.copyInto(Fermete.niveaux) }
     }
 }
+
+/** 18.1 : les palettes de L2 et de R2 écrites d'avance sur leur profil. */
+class PalettesPretes1810Test {
+    private val x = PalettesPretes
+    private fun table(p: Int, vararg e: Triple<Int, Int, Int>): ByteArray = byteArrayOf(0x19, 0, 0, p.toByte(), 9, 9, 9, 9, e.size.toByte()) + e.flatMap { (t, etat, s) -> if (etat == 1) listOf(t, 1, s) else if (etat == 0) listOf(t, 0) else listOf(t, 2, 1, 2, 3, 4) }.map { it.toByte() }.toByteArray()
+    private fun pl(p: Int, t: Int) = ToucheL2.Place(p, t)
+    @Test
+    fun lesPalettesDAvanceSontInvisibles() {
+        val joue = table(0, Triple(0x14, 1, 6), Triple(0x15, 0, 0), Triple(0x16, 2, 0), Triple(0x17, 1, 7)); val pret = table(1, Triple(0x14, 1, 3), Triple(0x15, 1, 5), Triple(0x16, 2, 0), Triple(0x17, 1, 7))
+        val note = mapOf(pl(1, 0x14) to PalettesPretes.Avance(3, 6), pl(1, 0x15) to PalettesPretes.Avance(5, 0)); assertFalse(assignationsIdentiques(joue, pret))
+        assertTrue("mêmes boutons pour le reste de l'appli", assignationsIdentiques(joue, x.masquer(1, pret, joue, note))); assertTrue("sans la table du profil joué, l'origine notée", assignationsIdentiques(joue, x.masquer(1, pret, null, note)))
+        assertArrayEquals("autre profil : intact", pret, x.masquer(2, pret, joue, note)); val change = table(1, Triple(0x14, 1, 9), Triple(0x15, 0, 0), Triple(0x16, 2, 0), Triple(0x17, 1, 7)); assertArrayEquals("changée par quelqu'un d'autre : montrée telle quelle", change, x.masquer(1, change, joue, note))
+        assertEquals(note, x.lire(x.ecrire(note))); assertTrue(x.lire(null).isEmpty()); assertTrue(x.lire("9,1,2,3;abc").isEmpty())
+    }
+    @Test
+    fun onPoseCeQuiManqueEtOnRemetLeReste() {
+        val v = mapOf(pl(1, 0x14) to 3, pl(1, 0x15) to 5); val n = mapOf(pl(1, 0x14) to PalettesPretes.Avance(3, 6), pl(1, 0x15) to PalettesPretes.Avance(5, 0))
+        x.plan(true, v, emptyMap(), emptySet(), 0).let { assertEquals(v, it.poser); assertTrue(it.remettre.isEmpty()) }
+        x.plan(true, v, n, n.keys, 0).let { assertTrue("tout est prêt", it.poser.isEmpty() && it.remettre.isEmpty()) }
+        assertEquals("pas confirmée : reposée", setOf(pl(1, 0x15)), x.plan(true, v, n, setOf(pl(1, 0x14)), 0).poser.keys)
+        x.plan(false, emptyMap(), n, n.keys, 0).let { assertEquals("option éteinte : tout est remis", n.keys.toList(), it.remettre); assertTrue(it.poser.isEmpty()) }
+        assertTrue("profil pas encore reconstruit : on attend", x.plan(true, emptyMap(), n, n.keys, 0).remettre.isEmpty())
+        assertEquals("jamais sur le profil joué", n.keys.toList(), x.plan(true, emptyMap(), n, n.keys, 1).remettre); assertTrue(x.plan(true, v, emptyMap(), emptySet(), 1).poser.isEmpty())
+        assertEquals("une palette retirée de la carte", listOf(pl(1, 0x15)), x.plan(true, mapOf(pl(1, 0x14) to 3), n, n.keys, 0).remettre)
+    }
+}
