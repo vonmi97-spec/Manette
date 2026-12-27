@@ -3765,3 +3765,15 @@ class PresetsNeufs1760Test {
         } finally { x.jeux = emptySet(); fA.copyInto(Fermete.niveaux) }
     }
 }
+
+/** 17.7 : les 127 niveaux répartis régulièrement. */
+class Niveaux1770Test {
+    @Test
+    fun memePlaceEntreLeQuartEtLeMaximum() {
+        val x = NiveauxReguliers; val d = mapOf(25 to 24, 50 to 29, 75 to 32, 98 to 35)
+        assertEquals(d, x.repartir(d, false, "fc24")); assertEquals("F1 garde ses degrés", d, x.repartir(d, true, "f1")); assertEquals(mapOf(25 to 24, 50 to 28, 75 to 31, 98 to 35), x.repartir(d, true, "fc24"))
+        val serre = mapOf(25 to 27, 50 to 30, 75 to 33, 98 to 35); assertEquals("trop serré : intact", serre, x.repartir(serre, true, "dav"))
+        for (q in 4..30) for (m in q + 9..43) { val r = x.repartir(mapOf(25 to q, 50 to q + 3, 75 to q + 6, 98 to m), true, "nba2k26"); assertEquals(q, r.getValue(25)); assertEquals(m, r.getValue(98)); assertTrue(r.values.zipWithNext().all { (a, b) -> b - a >= 3 }) }
+        try { x.actif = true; for (j in DegresFoot.JEUX) for (s in 0..1) for (p in DegresFoot.tous(j, s).filter { it.demis.size == 4 }) assertEquals(11, DegresFoot.appliquer(HauteurSticks.regler(p, j, s)).size) } finally { x.actif = false }
+    }
+}

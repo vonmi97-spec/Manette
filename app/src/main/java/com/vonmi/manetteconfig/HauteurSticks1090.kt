@@ -41,8 +41,11 @@ internal object HauteurSticks {
     fun adapterRetour(demi: Int, avant: Int, monte: Int, mode: Int): Int = if (demi <= 0 || avant == monte) demi else un(demi, minOf(1.0, facteur(avant, monte, mode, 42)))
     fun retour(side: Int, demi: Int) = adapterRetour(demi, habitude[side], de(side), mode[side])
     /** 12.1 : la hauteur, puis la fermeté. */
+    /** 17.7 : la dernière étape répartit les 127 niveaux. */
+    fun regler(p: DegresFoot.Prereglage, jeu: String, side: Int, regulier: Boolean = DegresFoot.regulier(p.id), niveaux: Trio.Niveaux? = null): DegresFoot.Prereglage { val a = ecartes(p, jeu, side, regulier, niveaux)
+        val d = NiveauxReguliers.repartir(a.demis, NiveauxReguliers.actif, jeu); return if (d == a.demis) a else DegresFoot.Prereglage(a.id, a.nom, a.aide, d) }
     /** 17.6 : les couches, puis l'écart avec le préréglage le plus doux du jeu. */
-    fun regler(p: DegresFoot.Prereglage, jeu: String, side: Int, regulier: Boolean = DegresFoot.regulier(p.id), niveaux: Trio.Niveaux? = null): DegresFoot.Prereglage { val a = couches(p, jeu, side, regulier, niveaux)
+    private fun ecartes(p: DegresFoot.Prereglage, jeu: String, side: Int, regulier: Boolean, niveaux: Trio.Niveaux?): DegresFoot.Prereglage { val a = couches(p, jeu, side, regulier, niveaux)
         val n = PresetsNeufs; if (!n.concerne(jeu, side, p)) return a; val r = n.repere(jeu, side) ?: return a; if (r.id == p.id) return a
         val d = n.ecarter(a.demis, p.demis, r.demis, couches(r, jeu, side, regulier, niveaux).demis); return if (d == a.demis) a else DegresFoot.Prereglage(a.id, a.nom, a.aide, d) }
     private fun couches(p: DegresFoot.Prereglage, jeu: String, side: Int, regulier: Boolean, niveaux: Trio.Niveaux?): DegresFoot.Prereglage { val h = selonHauteur(p, jeu, side); val d = Longitude.adapter(Latitude.adapter(Fermete.adapter(h.demis, Fermete.niveaux[side]), niveaux?.latitude ?: Latitude.niveaux.get(side), jeu), niveaux?.longitude ?: Longitude.niveaux.get(side), jeu).let { if (regulier) DegresFoot.lisser(it) else it }.let { AmplitudeS.adapter(it, AmplitudeS.niveaux.get(side), jeu) }; return if (d == h.demis) h else DegresFoot.Prereglage(h.id, h.nom, h.aide, d) }
