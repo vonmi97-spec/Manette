@@ -3802,3 +3802,16 @@ class LacherLourd1790Test {
         try { x.r2 = 1; x.droit = 2; assertEquals("|lr1", x.signatureG(1)); assertEquals("", x.signatureG(0)); assertEquals("|ll2", x.signature(1)); assertEquals("", x.signature(0)) } finally { x.r2 = 0; x.droit = 0 }
     }
 }
+
+/** 18.0 : le stick à glissement limité. */
+class Sgl1800Test {
+    @Test
+    fun deuxPaliersEtLeMaximumReste() {
+        val x = Sgl; val d = mapOf(25 to 24, 50 to 29, 75 to 32, 98 to 35); val c = x.courbe(d)!!; assertEquals(11, c.size)
+        assertTrue("premier palier", (44..53).all { CurvePoints.at(c, it) in 33..37 }); assertTrue("second palier", (58..71).all { CurvePoints.at(c, it) in 63..67 }); assertTrue(CurvePoints.at(c, 78) >= 98); assertTrue("début ferme", CurvePoints.at(c, 38) <= 4)
+        val fA = Fermete.niveaux.copyOf()
+        try { for (fm in 0..6) { Fermete.niveaux[0] = fm; for (j in DegresFoot.JEUX) for (p in DegresFoot.tous(j, 0).filter { it.demis.size == 4 }) x.courbe(HauteurSticks.regler(p, j, 0).demis)?.let { k -> assertEquals(11, k.size); assertTrue("$j ${p.id} $k", k.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }) } }
+            x.actif = true; assertTrue(x.agit(0, "fc24", "fc24:tq_large")); assertFalse("droit", x.agit(1, "fc24", null)); assertFalse("volant", x.agit(0, "f1", null)); assertFalse(x.agit(0, "cp2077", VolantAPart.regle("cp2077"))) ; assertEquals("|sgl", x.signature(0)); assertEquals("", x.signature(1))
+        } finally { x.actif = false; fA.copyInto(Fermete.niveaux) }
+    }
+}

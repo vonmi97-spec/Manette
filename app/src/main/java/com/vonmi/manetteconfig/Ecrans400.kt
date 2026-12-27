@@ -124,6 +124,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
     if (g.id == TirAPart.JEU && TirAPart.niveau != TirAPart.ETEINT) content.addView(ligne("🏃", "Le tir à part, avec une gâchette", TirAPart.NOMS_GACHETTES[TirAPart.gachettes].replaceFirstChar { it.uppercase() }) { choisirTirGachettes() })   // 15.9
     if (g.id == TirAPart.JEU) content.addView(ligne("⛹️", "Stick droit : les dribbles en deux temps", detailDribbleDeux()) { choisirDribbleDeux() })   // 16.5
     if (g.id in VolantAPart.JEUX) content.addView(ligne("🚗", "Stick gauche : le volant à part", detailVolantAPart()) { choisirVolantAPart() })   // 15.9
+    if (g.id != "f1" && g.id in DegresFoot.JEUX) content.addView(ligne("🛞", "SGL : stick gauche à glissement limité", detailSgl()) { basculerSgl() })   // 18.0
     if (ArretNet.regle(g.id, 0) != null) content.addView(ligne("🏋️", "Stick gauche : le lâcher lourd", detailLacherLourd(0)) { choisirLacherLourd(0) })   // 17.8
     if (ArretNet.regle(g.id, 1)?.endsWith(ArretNet.REGLAGE_CAMERA) == true) content.addView(ligne("🏋️", "Stick droit : le lâcher lourd", detailLacherLourd(1)) { choisirLacherLourd(1) })   // 17.9
     if (g.id in DegresFoot.JEUX) content.addView(ligne("🆕", "Préréglages des sticks", detailPresetsNeufs(g.id)) { choisirPresetsNeufs(g.id) })   // 17.6

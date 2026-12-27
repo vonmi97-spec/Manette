@@ -17,7 +17,7 @@ internal object EnLigne {
     fun degres(version: Int, side: Int): Map<Int, Int> = listOf(25, 50, 75, 98).zip(DEGRES[version.coerceIn(0, 1)][side]).toMap()
     /** Avec la fermeté et la latitude du joueur (fonction pure, testée). */
     fun regles(version: Int, side: Int, fermete: Int, latitude: Int, longitude: Int = Longitude.NORMALE) = NiveauxReguliers.repartir(AmplitudeS.adapter(Longitude.adapter(Latitude.adapter(Fermete.adapter(degres(version, side), fermete), latitude, JEU), longitude, JEU), AmplitudeS.niveaux.get(side), JEU), NiveauxReguliers.actif, JEU)   // 17.5, 17.7
-    fun courbe(version: Int, side: Int, fermete: Int, latitude: Int, longitude: Int = Longitude.NORMALE, altitude: Int = Altitude.NORMALE) = AnglesSticks.parAngles(regles(version, side, fermete, latitude, longitude).mapValues { CourseSticks.pourcent(it.value) }, altitude)
+    fun courbe(version: Int, side: Int, fermete: Int, latitude: Int, longitude: Int = Longitude.NORMALE, altitude: Int = Altitude.NORMALE) = (if (Sgl.agit(side, JEU, null)) Sgl.courbe(regles(version, side, fermete, latitude, longitude)) else null) ?: AnglesSticks.parAngles(regles(version, side, fermete, latitude, longitude).mapValues { CourseSticks.pourcent(it.value) }, altitude)
     /** Le bloc de la manette : le nombre de points, puis chaque point (fonction pure, testée). */
     fun octets(p: List<Pair<Int, Int>>) = byteArrayOf(p.size.toByte()) + ByteArray(p.size * 2) { i -> (if (i % 2 == 0) p[i / 2].first else p[i / 2].second).toByte() }
     fun enPlace(voulu: ByteArray, lu: ByteArray?) = lu != null && lu.size >= voulu.size + 3 && lu.copyOfRange(3, 3 + voulu.size).contentEquals(voulu)
