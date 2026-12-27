@@ -3558,3 +3558,24 @@ class UneSeulePalette1610Test {
         assertEquals(listOf(0x16, 0x15, 0x14), ToucheL2.confirmees(mapOf("P1" to 0x14, "P2" to 0x16, "P3" to 0x15, "P4" to 0x14)))
     }
 }
+
+/** 16.2 : le bouton qui inverse les palettes. */
+class InverserPalettes1620Test {
+    private val phys = mapOf("P1" to 0x17, "P2" to 0x16, "P3" to 0x15, "P4" to 0x14, "SAXG" to 0x12)
+    @Test
+    fun chaquePaletteChangeDePlace() {
+        val x = InverserPalettes
+        assertEquals(listOf("P4", "P3", "P2", "P1"), PalettesJeu.TOUCHES.map { x.autre(it, x.COTES) })
+        assertEquals(listOf("P2", "P1", "P4", "P3"), PalettesJeu.TOUCHES.map { x.autre(it, x.HAUTEURS) })
+        assertEquals(listOf("P3", "P4", "P1", "P2"), PalettesJeu.TOUCHES.map { x.autre(it, 3) }); assertEquals("SAXG", x.autre("SAXG", 3))
+        assertTrue(x.vers(phys - "P1", 1).isEmpty()); assertEquals(phys, x.places(phys, 0)); assertEquals(0x14, x.places(phys, 1)["P1"]); assertEquals(0x12, x.places(phys, 3)["SAXG"])
+    }
+    @Test
+    fun allerRetourSansRienPerdre() {
+        val x = InverserPalettes; val l = listOf(RegleL2(0x17, 7), RegleL2(0x16, 8), RegleL2(0x15, 5), RegleL2(0x0a, 12), RegleL2(0x13, 6)); val n = mapOf(0x14 to 0, 0x15 to 5, 0x16 to 8, 0x17 to 7, 0x18 to 3)
+        for (avant in 0..3) for (apres in 0..3) { val d = x.vers(phys, avant xor apres); val r = x.regles(l, d)
+            assertEquals(l.size, r.map { it.palette }.distinct().size); assertEquals(l.map { it.action }, r.map { it.action }); assertEquals(l.map { it.palette }, x.regles(r, d).map { it.palette })
+            assertEquals(n, x.normales(x.normales(n, d), d)); assertEquals(3, x.normales(n, d)[0x18]) }
+        assertEquals(mapOf(0x17 to 0, 0x16 to 5, 0x15 to 8, 0x14 to 7, 0x18 to 3), x.normales(n, x.vers(phys, x.COTES)))
+    }
+}

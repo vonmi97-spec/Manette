@@ -42,7 +42,7 @@ private fun clePal(jeu: String) = "palettesJeu_$jeu"
 private fun MainActivity.pjP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 private fun MainActivity.nomsActions(): Map<String, Int> = BOUTONS_STANDARD.mapNotNull { n -> stdCode(n)?.let { n to it } }.toMap()
 private fun MainActivity.codesPalettes(): Map<String, Int> = physMap().filterKeys { it in PalettesJeu.TOUCHES }
-private fun MainActivity.touchesOccupees() = ToucheL2.enPlace || ToucheL2.luPendant || pjP().contains("toucheL2Sale") || pjP().contains("identTouches")
+internal fun MainActivity.touchesOccupees() = ToucheL2.enPlace || ToucheL2.luPendant || pjP().contains("toucheL2Sale") || pjP().contains("identTouches")
 
 /** Le jeu a changé, ou les touches viennent d'être lues : les palettes du jeu se mettent en place, une seule fois. */
 internal fun MainActivity.suivrePalettes(delai: Long = 0L) { val x = PalettesJeu; if (!pjP().contains(MIENNES)) return; val moi = ++x.attente; main.postDelayed({ if (moi == x.attente) try { suivrePalettesIci(moi, 0) } catch (_: Throwable) { x.enCours = false } }, delai) }
@@ -75,6 +75,14 @@ private fun MainActivity.preparerTouchesG(t: List<EntreeBouton>, miennes: Map<In
 
 /** 7.7 : ce que chaque palette fait dans ce jeu sans rien tenir. */
 internal fun MainActivity.palettesDuJeu(): Map<Int, Int> { val p = pjP(); val g = jeuT2() ?: return emptyMap(); val m = PalettesJeu.lire(p.getString(MIENNES, null)) ?: return emptyMap(); return if (p.contains(FIN) || p.getString(POUR, null) != g.id) emptyMap() else PalettesJeu.lire(p.getString(clePal(g.id), null)) ?: m }
+
+/** 16.2 : les palettes sans rien tenir, échangées dans ce jeu. Faux : la manette n'a pas encore été lue. */
+internal fun MainActivity.inverserNormales(jeu: String, vers: Map<Int, Int>): Boolean { val x = PalettesJeu; val p = pjP(); val miennes = x.lire(p.getString(MIENNES, null))
+    if (miennes != null && !p.contains(FIN)) { p.edit().putString(clePal(jeu), x.ecrire(InverserPalettes.normales(x.lire(p.getString(clePal(jeu), null)) ?: miennes, vers))).remove(POUR).apply(); suivrePalettes(300L); return true }
+    // Les palettes ne suivent pas les jeux : elles sont changées telles que la manette les donne, sur les 3 profils
+    val tables = (0..2).map { entreesBoutons(Miroir.remapLu[it]) ?: return false }; for ((i, t) in tables.withIndex()) { val ici = t.filter { it.entree in vers && it.etat != 2 }.associate { it.entree to (if (it.etat == 1) it.sortie ?: 0 else 0) }; if (ici.size < 4) continue
+        for ((c, a) in x.aEcrire(t, InverserPalettes.normales(ici, vers))) scuf.send(if (a == 0) ScufProtocol.writeRemapOff(i, c) else ScufProtocol.writeRemap(i, c, a)) }
+    main.postDelayed({ lireBoutonsDesProfils() }, 1500L); return true }
 
 /** Une palette changée à la main sur le dessin : retenue pour le jeu en cours. */
 internal fun MainActivity.noterPaletteChoisie(code: Int, action: Int) { val p = pjP(); val miennes = PalettesJeu.lire(p.getString(MIENNES, null)) ?: return; if (p.contains(FIN) || code !in miennes) return; val g = jeuT2() ?: return
