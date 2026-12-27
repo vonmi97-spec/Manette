@@ -3660,3 +3660,18 @@ class FermeteGachettesExtreme1690Test {
             assertEquals(p.indexOfFirst { it.second == 100 }, c.indexOfFirst { it.second == 100 }); assertTrue("$c", c.drop(1).all { it.second > 0 } && c.zip(b).all { (u, v) -> u.second <= v.second }) } }
     }
 }
+
+/** 17.0 : anti-rebond extrême de L2 et R2. */
+class RebondGExtreme1700Test {
+    @Test
+    fun leDebutPlatVaPlusLoinSansToucherLeMaximum() {
+        val x = RebondG; assertEquals(4, x.NOMS.size); assertEquals(17, x.plat(0, 2, 70)); assertEquals(24, x.plat(0, 3, 70)); assertEquals(46, x.plat(1, 3, 70)); assertEquals(42, x.plat(1, 3, 50)); assertEquals("jamais moins que complet", 38, x.plat(1, 3, 30))
+        for (j in DegresFoot.JEUX) for (a in Symbiose.de(j)) for (s in 0..1) for (n in 0..6) { val p = FermeteG.longue(AnglesSticks.parAngles(Symbiose.enPourcent(a.gachette(s))), n); val max = Math.round(AnglesSticks.position(p, 98)); val f = x.plat(s, 3, max); val c = x.pied(p, f)
+            assertTrue("$j ${a.id} $s $n $c", c.size == 11 && c.zipWithNext().all { (u, v) -> v.first > u.first && v.second >= u.second }); if (max >= f + 8) { assertEquals(0, CurvePoints.at(c, f)); assertTrue("$c", CurvePoints.at(c, max) >= 97) } }
+    }
+    @Test
+    fun leFiltreDeR2MonteAussi() {
+        val f = FiltreRebondG(); f.haut = RebondG.HAUT_EXTREME; f.suivre(0.9f, 1000); f.suivre(0f, 1100); assertEquals(0f, f.suivre(0.48f, 1130)); assertEquals(0f, f.suivre(0f, 1160)); assertEquals(1, f.ignores); assertEquals(0.6f, f.suivre(0.6f, 1200))
+        val g = FiltreRebondG(); g.suivre(0.9f, 1000); g.suivre(0f, 1100); assertEquals("niveaux d'avant : inchangé", 0.48f, g.suivre(0.48f, 1130))
+    }
+}
