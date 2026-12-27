@@ -3406,3 +3406,21 @@ class JouerRange1530Test {
         assertFalse(detailFermeteSticks().contains("L2"))
     }
 }
+
+/** 15.4 : la visée du stick droit à part. */
+class Visee1540Test {
+    @Test
+    fun seuleLaViseeChange() {
+        val x = Visee; for (j in TripleCamera.VISEE.keys) assertTrue(j, x.est(TripleCamera.visee(j))); for (r in listOf("wolong:tq_camexploration", "wolong:tq_cameranette", "fc24:act_changement", "nba2k26:tir_poste__fin", "tq_arc", null)) assertFalse("$r", x.est(r))
+        assertEquals("comme la caméra", x.nom(null)); assertEquals("", x.signature(1)); assertNull(x.pour(1, "dav", "dav:tq_camvisee"))
+        try { x.niveaux = x.FINE; assertEquals(x.FINE, x.pour(1, "wolong", "wolong:tq_camvisee")); assertNull(x.pour(1, "wolong", "wolong:tq_camexploration")); assertNull(x.pour(0, "wolong", "wolong:tq_camvisee")); assertNull(x.pour(1, "f1", "f1:tq_arc")); assertEquals("|vi1,3,1", x.signature(1)); assertEquals("", x.signature(0)) } finally { x.niveaux = null }
+    }
+    @Test
+    fun chaqueNiveauEstPlusFin() {
+        val h = HauteurSticks; val x = Visee
+        for (j in TripleCamera.VISEE.keys) for (q in DegresFoot.tous(j, 1).filter { it.demis.isNotEmpty() }) for (f in 0..4) for (t in listOf(160, 324)) { val d = Fermete.adapter(h.adapter(q.demis, 160, t, h.GESTE), f)
+            fun c(n: Trio.Niveaux) = Longitude.adapter(Latitude.adapter(d, n.latitude, j), n.longitude, j).let { DegresFoot.appliquer(DegresFoot.Prereglage("x", "x", "", it), 0, n.altitude) }
+            val l = listOf(Trio.Niveaux(2, 2, 3), x.FINE, x.TRES_FINE).map { n -> c(n).also { p -> assertTrue("$j ${q.id} $p", p.size == 11 && p.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }) } }
+            for (g in listOf(6, 10, 14)) { val v = l.map { CurvePoints.atLisse(it, CourseSticks.pourcent(g)) }; assertTrue("$j ${q.id} ferme $f hauteur $t à ${g / 2}° : $v", v[1] <= v[0] + 1 && v[2] <= v[1] + 1) } }
+    }
+}

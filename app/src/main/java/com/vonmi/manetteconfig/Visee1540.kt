@@ -1,0 +1,44 @@
+package com.vonmi.manetteconfig
+
+import android.content.Context
+
+/**
+ * 15.4 : le stick droit en deux. La caméra garde altitude, longitude et latitude du stick droit ; la visée (règle posée quand la gâchette de visée est tenue) peut avoir les siennes.
+ * Avant, avec un préréglage fixe, la règle de visée s'écrivait avec exactement la même courbe que la caméra. Aucun envoi de plus : c'est la courbe de cette même règle qui change.
+ */
+internal object Visee {
+    /** Null : comme la caméra. */
+    @Volatile var niveaux: Trio.Niveaux? = null
+    val FINE = Trio.Niveaux(1, 3, 1); val TRES_FINE = Trio.Niveaux(0, 4, 0)
+    private val TECHNIQUES = setOf("tq_camvisee", "tq_arc", "tq_fusil", "tq_pistolet", "tq_blaster")
+    /** Cette règle du stick droit est-elle une visée ? (fonction pure, testée) */
+    fun est(regle: String?): Boolean = regle != null && ":" in regle && regle.substringAfter(":").substringBefore("__") in TECHNIQUES
+    /** Les niveaux qui agissent pour cette règle, ou null : ceux de la caméra (fonction pure, testée). */
+    fun pour(side: Int, jeu: String?, regle: String?): Trio.Niveaux? = if (side == 1 && jeu != null && jeu != "f1" && est(regle)) niveaux else null
+    fun signature(side: Int) = if (side != 1) "" else niveaux?.let { "|vi${it.ecrire()}" } ?: ""
+    fun nom(n: Trio.Niveaux?) = when (n) { null -> "comme la caméra"; FINE -> "fine"; TRES_FINE -> "très fine"; else -> "à ta façon : ${n.texte()}" }
+}
+private fun MainActivity.viP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
+internal fun MainActivity.lireVisee() { Visee.niveaux = Trio.Niveaux.lire(viP().getString("viseeDroit", null)) }
+private fun MainActivity.gachetteVisee(): Int? = jeuADegres()?.let { TripleCamera.VISEE[it] }
+/** La règle de visée est-elle posée dans ce jeu ? */
+private fun MainActivity.viseeEnPlace(): Boolean = gachetteVisee()?.let { Visee.est(viP().getString("sTient_${scufProfile}_${it}_1", null)) } == true
+internal fun MainActivity.detailVisee(): String = "Visée : ${Visee.nom(Visee.niveaux)}" + (if (viseeEnPlace()) "\nQuand tu tiens ${if (gachetteVisee() == 1) "R2" else "L2"}" else "\nCe jeu n'a pas de visée à part")
+
+private fun MainActivity.poserVisee(n: Trio.Niveaux?) { if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }
+    val e = viP().edit(); if (n == null) e.remove("viseeDroit") else e.putString("viseeDroit", n.ecrire()); e.apply(); Visee.niveaux = n; main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L)
+    noterJournal("Stick droit", "visée à part", Visee.nom(n), false); toast("Visée : ${Visee.nom(n)}"); rebuildKeepScroll() }
+
+/** Force à 3°, 5° et 7° avec ces niveaux, pour le jeu en cours. */
+private fun MainActivity.forces(n: Trio.Niveaux?): String { val j = jeuADegres() ?: return ""; val r = viP().getString("sTient_${scufProfile}_${gachetteVisee() ?: 0}_1", null)?.takeIf { Visee.est(it) } ?: "$j:tq_camvisee"
+    val b = degresBrutPourRegle(j, 1, r)?.takeIf { it.demis.isNotEmpty() } ?: return ""; val p = HauteurSticks.regler(b, j, 1, niveaux = n); val c = DegresFoot.appliquer(p, 0, n?.altitude ?: Altitude.pour(1, j))
+    return "\nforce à 3° : ${CurvePoints.atLisse(c, CourseSticks.pourcent(6))} %, à 5° : ${CurvePoints.atLisse(c, CourseSticks.pourcent(10))} %, à 7° : ${CurvePoints.atLisse(c, CourseSticks.pourcent(14))} %" }
+
+internal fun MainActivity.choisirVisee() { val x = Visee; val l = listOf(null, x.FINE, x.TRES_FINE); val ici = x.niveaux
+    dialogue().setTitle("Stick droit : la visée\nQuand tu tiens ${if (gachetteVisee() == 1) "R2" else "L2"}").setSingleChoiceItems(arrayOf("Comme la caméra${forces(null)}", "Fine${forces(x.FINE)}", "Très fine${forces(x.TRES_FINE)}", "À ta façon\naltitude, longitude et latitude de la visée"), l.indexOf(ici).let { if (it < 0) 3 else it }) { d, i -> d.dismiss()
+        if (i < 3) poserVisee(l[i]) else viseeAMaFacon() }.setNegativeButton("Fermer", null).show() }
+private fun MainActivity.viseeAMaFacon() { val n = Visee.niveaux ?: Trio.Niveaux(Altitude.niveaux.get(1), Longitude.niveaux.get(1), Latitude.niveaux.get(1))
+    dialogue().setTitle("La visée, à ta façon").setItems(arrayOf("Altitude, le début : ${Altitude.NOMS[n.altitude]}", "Longitude, le milieu : ${Longitude.NOMS[n.longitude]}", "Latitude, la fin : ${Latitude.NOMS[n.latitude]}")) { _, q ->
+        val noms = listOf(Altitude.NOMS, Longitude.NOMS, Latitude.NOMS)[q]; fun avec(k: Int) = when (q) { 0 -> n.copy(altitude = k); 1 -> n.copy(longitude = k); else -> n.copy(latitude = k) }
+        dialogue().setTitle("Visée : ${listOf("altitude", "longitude", "latitude")[q]}").setSingleChoiceItems(noms.mapIndexed { k, t -> t.replaceFirstChar { it.uppercase() } + forces(avec(k)) }.toTypedArray(), listOf(n.altitude, n.longitude, n.latitude)[q]) { d, k -> d.dismiss(); poserVisee(avec(k)) }.setNegativeButton("Fermer", null).show()
+    }.setNegativeButton("Fermer", null).show() }

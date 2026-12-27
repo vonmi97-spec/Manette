@@ -25,7 +25,7 @@ internal val repereMax = arrayOfNulls<Int>(2)
 /** Stick au centre : le maximum du préréglage en place est relu ; il ne change plus pendant le geste. */
 internal fun MainActivity.suiviReperes(s: Int) {
     val regle = getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_$s", null); val jeu = DegresFoot.jeuDe(regle)
-    val cle = "$regle|${jeu?.let { degresJeu(it, s)?.let { p -> "${p.id}${p.demis.values}${baisseDe(p, s)}" } }}|${modePrudent()}"
+    val cle = "$regle|${jeu?.let { degresJeu(it, s)?.let { p -> "${p.id}${p.demis.values}${baisseDe(p, s)}" } }}|${modePrudent()}${Visee.signature(s)}"
     if (cle == repereCle[s]) return
     if (DegresFoot.gardeSaCourbe(regle)) return   // le repère du préréglage reste celui du geste
     repereCle[s] = cle

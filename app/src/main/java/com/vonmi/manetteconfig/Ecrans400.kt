@@ -116,8 +116,9 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
     if (!f1) { content.addView(ligne("⛰️", "Altitude : le début", detailAltitude()) { choisirAltitude() })   // 14.8
         content.addView(ligne("🌐", "Longitude : le milieu", detailLongitude()) { choisirLongitude() })   // 14.7
         content.addView(ligne("📐", "Latitude : la fin", detailLatitude()) { choisirLatitude() }) }   // 13.4
+    if (g.id in TripleCamera.VISEE) content.addView(ligne("🎯", "Stick droit : la visée à part", detailVisee()) { choisirVisee() })   // 15.4
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteSticks()) { choisirFermete(0..3) })   // 12.1
-    detailCentre(g.id)?.let { d -> content.addView(ligne("🎯", "Centre", d) { choisirCentre(g.id) }) }   // 10.8
+    detailCentre(g.id)?.let { d -> content.addView(ligne("⚪", "Centre", d) { choisirCentre(g.id) }) }   // 10.8
     content.addView(ligne("📏", "Hauteur", detailHauteurs()) { choisirHauteurs() })   // 10.9
     content.addView(ligne("👁️", "Mes degrés en direct", "Mon pouce : ${avancePouce(g.id)}") { ouvrirDegresEnDirect() })   // 10.1
 }
