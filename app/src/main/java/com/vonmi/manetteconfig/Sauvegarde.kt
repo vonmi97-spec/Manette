@@ -134,7 +134,7 @@ internal fun MainActivity.loadNames() {
             if (parts.size == 2) parts[0].toIntOrNull()?.let { into[it] = parts[1] }
         }
     }
-    load("out", outNames); load("in", inNames)
+    load("out", outNames); load("in", inNames); separerJumeaux()   // 19.8
 }
 
 internal fun MainActivity.saveNames() {

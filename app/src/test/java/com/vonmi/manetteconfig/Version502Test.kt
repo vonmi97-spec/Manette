@@ -3990,3 +3990,15 @@ class PlafondFond1960Test {
     @Test
     fun jamaisPlusDeDeuxDixiemesDansNba() { assertEquals(200L, plafondFond("nba2k26.nbapostes", 500L)); assertEquals(182L, plafondFond("nba2k26.nbapostes", 182L)); assertEquals(500L, plafondFond("horizon.complet", 500L)); assertEquals(500L, plafondFond("", 500L)) }
 }
+
+class CodesJumeaux1980Test {
+    @Test
+    fun unSeulCodeParNom() { val x = CodesJumeaux
+        val j = x.trouver(mapOf(0x81 to "R3", 0x0e to "R3", 0x0b to "L3", 0x82 to "PS")); assertEquals(mapOf(0x81 to 0x0e), j); assertTrue(x.trouver(mapOf(0x81 to "R3")).isEmpty()); assertTrue(x.trouver(mapOf(0x0e to "R3", 0x81 to "Muet")).isEmpty())
+        assertEquals("19:14;21:14;129:5", x.corriger("19:129;21:14;129:5", j)); assertEquals("", x.corriger("", j)); assertEquals(j, x.lire(x.ecrire(j)))
+        assertEquals(14, ToucheL2.lireTout(x.corriger("19:129", j)).single().action)
+        for (c in listOf("toucheL2_horizon", "toucheR2_got", "toucheL2R2_fc24", "toucheStickG_f1", "palettesMiennes", "touchesVoulues")) assertTrue(c, x.estRegle(c)); for (c in listOf("toucheL2Sale", "palettesPretesNote", "touchesPause")) assertFalse(c, x.estRegle(c))
+        for (c in listOf("tenuL2_horizon", "tenu2L2R2_fc24")) assertTrue(c, x.estRole(c)); assertFalse(x.estRole("tenue")) }
+    @Test
+    fun clicsDesSticksEteints() { assertEquals(listOf(0x0b, 0x0e), CodesJumeaux.clicsEteints(listOf(EntreeBouton(0x0b, 0, null), EntreeBouton(0x0c, 1, 0x0c), EntreeBouton(0x0e, 0, null), EntreeBouton(0x14, 0, null)))); assertTrue(CodesJumeaux.clicsEteints(listOf(EntreeBouton(0x0e, 1, 0x0e))).isEmpty()) }
+}
