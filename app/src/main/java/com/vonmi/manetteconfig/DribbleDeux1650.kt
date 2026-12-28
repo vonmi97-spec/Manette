@@ -10,6 +10,9 @@ import android.content.Context
 internal object DribbleDeux {
     const val CLE = "dribbleDeux"
     val COURBE = listOf(0 to 0, 7 to 12, 14 to 25, 22 to 26, 30 to 27, 38 to 28, 45 to 30, 48 to 51, 52 to 79, 55 to 100, 100 to 100)
+    /** 19.1 : avec la fermeté « au maximum » : les mêmes deux temps, plus loin : le dribble part à fond à 75 % de course au lieu de 55. */
+    val COURBE_DURE = listOf(0 to 0, 9 to 8, 19 to 20, 30 to 24, 41 to 26, 52 to 28, 61 to 30, 65 to 51, 70 to 79, 75 to 100, 100 to 100)
+    fun courbe() = if (Fermete.niveaux[1] == Fermete.MAX) COURBE_DURE else COURBE
     @Volatile var actif = false
     /** La base du pack (le stick au repos) et les dribbles ; pas les autres tirs, ni le tir à part, ni ce qui garde sa courbe (fonction pure, testée). */
     fun pour(regle: String?, base: String?, tir: Boolean): Boolean = actif && regle != null && regle.substringBefore(":") == TirAPart.JEU && regle != TirAPart.REGLE && (regle == base || !tir)
@@ -19,7 +22,7 @@ private fun MainActivity.ddP() = getSharedPreferences("etat", Context.MODE_PRIVA
 internal fun MainActivity.lireDribbleDeux() { DribbleDeux.actif = ddP().getBoolean(DribbleDeux.CLE, false) }
 internal fun MainActivity.pointsDribble(pr: Int, regle: String?): List<Pair<Int, Int>>? { if (!DribbleDeux.actif || DegresFoot.gardeSaCourbe(regle)) return null
     val p = ddP(); val base = p.getString("sRetour_${pr}_1", null) ?: p.getString("sRepos_${pr}_1", null)
-    return if (DribbleDeux.pour(regle, base, regle != null && courbeDuTir(regle) != null)) DribbleDeux.COURBE else null }
+    return if (DribbleDeux.pour(regle, base, regle != null && courbeDuTir(regle) != null)) DribbleDeux.courbe() else null }
 internal fun detailDribbleDeux(): String = if (DribbleDeux.actif) "En deux temps : pousse, reviens un peu, repousse" else "Éteint : tes dribbles gardent leur courbe actuelle"
 internal fun MainActivity.choisirDribbleDeux() {
     dialogue().setTitle("Stick droit : les dribbles").setSingleChoiceItems(arrayOf("Comme avant", "En deux temps\nLe dribble suivant part sans repasser par le centre"), if (DribbleDeux.actif) 1 else 0) { d, i -> d.dismiss()

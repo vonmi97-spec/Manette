@@ -3926,3 +3926,21 @@ class LacherNba1900Test {
         } finally { x.nba = a; TirAPart.niveau = n }
     }
 }
+
+/** 19.1 : le stick droit au maximum. */
+class DroitAuMaximum1910Test {
+    @Test
+    fun lePlusDurPossible() {
+        val f = Fermete; assertEquals(7, f.dernier(1)); assertEquals(6, f.dernier(0)); assertEquals(7, f.NOMS_G.size); assertEquals(f.MAX, f.NOMS.size - 1); assertEquals(f.MAX, AntiRebond.ZONES.size - 1); assertEquals(AntiRebond.ZONES.size, AntiRebond.NOMS.size)
+        val h = HauteurSticks; for (j in DegresFoot.JEUX) for (q in DegresFoot.tous(j, 1).filter { it.demis.size == 4 }) for (t in listOf(160, 220, 324)) { val d = h.adapter(q.demis, 160, t, h.GESTE); val r = f.adapter(d, f.MAX); val v = listOf(25, 50, 75, 98).map { r.getValue(it) }
+            assertTrue("$j ${q.id} $v", v.zipWithNext().all { (a, b) -> b - a >= 3 } && v[3] == 43); val e = f.adapter(d, 6); assertTrue("plus dur que extrême + : $v / $e", v[0] >= minOf(26, e.getValue(25)) && v[1] >= minOf(33, e.getValue(50))) }
+        assertEquals(mapOf(25 to 26, 50 to 33, 75 to 38, 98 to 43), f.adapter(mapOf(25 to 7, 50 to 15, 75 to 22, 98 to 28), f.MAX))
+        assertEquals(Longitude.NORMALE, f.longitude(f.MAX, 0)); assertEquals(4, f.longitude(f.MAX, 4)); assertEquals(0, f.longitude(6, 0)); assertEquals(25, AntiRebond.avec(null, f.MAX, "nba2k26")); assertNull(AntiRebond.avec(null, f.MAX, "f1"))
+    }
+    @Test
+    fun lesDribblesSuivent() {
+        val a = Fermete.niveaux[1]; val x = DribbleDeux; assertEquals(11, x.COURBE_DURE.size); assertTrue(x.COURBE_DURE.zipWithNext().all { (u, v) -> v.first > u.first && v.second >= u.second })
+        for (k in 0..100) assertTrue("jamais plus de force qu'avant à $k", CurvePoints.at(x.COURBE_DURE, k) <= CurvePoints.at(x.COURBE, k))
+        try { Fermete.niveaux[1] = 6; assertEquals(x.COURBE, x.courbe()); Fermete.niveaux[1] = Fermete.MAX; assertEquals(x.COURBE_DURE, x.courbe()) } finally { Fermete.niveaux[1] = a }
+    }
+}
