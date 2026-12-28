@@ -11,8 +11,8 @@ android {
         applicationId = "com.vonmi.manetteconfig"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1084
-        versionName = "20.7"
+        versionCode = 1085
+        versionName = "20.8"
         resValue("integer", "numero_apk", System.getenv("GITHUB_RUN_NUMBER") ?: "0")   // 5.28 : numéro de la version publiée
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // 5.10 : lecture du texte des photos
     }

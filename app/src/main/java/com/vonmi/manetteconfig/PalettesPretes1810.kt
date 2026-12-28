@@ -39,7 +39,7 @@ private fun MainActivity.ppP() = getSharedPreferences("etat", Context.MODE_PRIVA
 private fun cacheDe(g: Int) = if (g == 0) MiroirL2 else MiroirR2
 private fun MainActivity.garderNote() { val x = PalettesPretes; ppP().edit().putString(x.NOTE, x.ecrire(x.note)).apply() }
 /** L'option peut-elle servir maintenant ? Pas dans F1, les jeux de sport, ni avec le réglage en ligne. */
-private fun MainActivity.palettesPretesPossibles() = PalettesPretes.actif && PalettesPretes.refus < 3 && !EnLigne.actif && (cacheSprint() || cacheGachettesJeu() && jeuAnticipation().substringBefore(".") != "f1")
+private fun MainActivity.palettesPretesPossibles() = PalettesPretes.actif && !LacherTranquille.agit(jeuAnticipation()) && PalettesPretes.refus < 3 && !EnLigne.actif && (cacheSprint() || cacheGachettesJeu() && jeuAnticipation().substringBefore(".") != "f1")
 /** 18.4 : dans FC 24, seulement R2 ; ailleurs les deux. */
 private fun MainActivity.concernees(): List<Int> = if (jeuAnticipation().substringBefore(".") == "fc24") listOf(1) else listOf(0, 1)
 /** Cette gâchette a des palettes à mettre sur son profil : il faut alors ce profil, même si elle ne change aucune courbe. */
@@ -94,6 +94,7 @@ internal fun MainActivity.lirePalettesPretes() { val x = PalettesPretes; x.actif
     if (!x.boucle) { x.boucle = true; main.postDelayed({ tourPalettesPretes() }, 5000L) } }
 internal fun MainActivity.detailPalettesPretes(): String { val x = PalettesPretes; if (!x.actif) return "Éteint : tes palettes sont réécrites à chaque appui"
     if (x.refus >= 3) return "Arrêté : la manette a refusé, tout marche comme avant"
+    if (LacherTranquille.agit(jeuAnticipation())) return "En pause dans ce jeu : les palettes attendent que ton doigt se lève, pour ne plus rester bloquées"
     val l = concernees().filter { reglesEffectives(it).isNotEmpty() }; if (l.isEmpty()) return "Allumé, mais aucune palette ne change avec ${if (concernees().size == 1) "R2" else "L2 ou R2"} dans ce jeu"
     return "Allumé : " + l.joinToString(", ") { "${if (it == 0) "L2" else "R2"} ${if (palettesPretes(it)) "prête" else "en préparation"}" } + (if (x.fois > 0) " · servi ${x.fois} fois" else "") }
 internal fun MainActivity.basculerPalettesPretes() { val x = PalettesPretes; if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }; val on = !x.actif

@@ -155,7 +155,7 @@ private fun MainActivity.verifierL2(g: Int) { val x = ToucheL2; val s = x.suivis
             if (non.isNotEmpty() || s.verifs <= 3) noterJournal("Boutons", "${nomG(g)} et touches", if (non.isEmpty()) "relu sur le profil ${p + 1} : ${voulu.entries.joinToString(", ") { "${nomTouche(it.key)} = ${outName(it.value)}" }}" else "pas pris sur le profil ${p + 1} : ${non.joinToString { "%02x".format(it) }}\n${texteBoutonsBruts()}", false); majLignesL2() } }, 500L) } }, 700L) }
 
 /** L2 (0) ou R2 (1) vient d'être appuyée. */
-internal fun MainActivity.toucheL2Appui(g: Int) { val x = ToucheL2
+internal fun MainActivity.toucheL2Appui(g: Int) { val x = ToucheL2; LacherTranquille.jetons[g]++   // 20.8
     x.lacheeA[g] = 0L   // 7.8 : l'arrêt automatique « R2 disparaît » est retiré : ses parties montrent que ces reprises rapides de R2 arrivent aussi sans rien changer
     if (resterSurProfilPret(g)) { dessinL2(); return }; val avant = quitterPourLesDeux(g)   // 18.1
     if (gachetteTenue[1 - g]) { x.retenir = true; try { if (avant >= 0) appuiL2(avant); appuiL2(g); appuiL2(2) } finally { x.retenir = false }; pousserL2() } else appuiL2(g); dessinL2() }
@@ -207,7 +207,7 @@ private fun MainActivity.pousserL2() { val x = ToucheL2; val note = x.lireRemise
 
 /** Plus rien de tenu, réglage coupé, ou connexion après une coupure : les actions d'origine reviennent ; la note n'est effacée que si la manette a tout confirmé. */
 internal fun MainActivity.toucheL2Remettre() { ToucheL2.toutLacher(); ToucheL2.rates = 0; changerL2() }
-internal fun MainActivity.toucheL2Lachee(g: Int) { val x = ToucheL2; if (g !in x.tenues && 2 !in x.tenues) return; x.lacheeA[g] = if (x.gachette(g) in x.posees) SystemClock.uptimeMillis() else 0L; for (k in listOf(g, 2)) { x.tenues.removeAll { it == k }; x.valides.remove(k) }; x.t0 = 0L; changerL2(); dessinL2() }
+internal fun MainActivity.lacherTouches(g: Int) { val x = ToucheL2; if (g !in x.tenues && 2 !in x.tenues) return; x.lacheeA[g] = if (x.gachette(g) in x.posees) SystemClock.uptimeMillis() else 0L; for (k in listOf(g, 2)) { x.tenues.removeAll { it == k }; x.valides.remove(k) }; x.t0 = 0L; changerL2(); dessinL2() }
 internal fun MainActivity.toucheL2Connexion() { courseSticksConnexion(); rebondConnexion(); testZoneConnexion(); rebrancherConnexion(); rangerCodes(); remettreR2Fc(); appuiStickConnexion(); val x = ToucheL2; x.enRoute.clear(); x.ecrit.clear(); if (t2P().contains(SALE)) toucheL2Remettre() else { x.connues.clear(); x.toutLacher() } }
 
 /** Réponse de la manette à une assignation ; vrai : elle était pour nous (pas de message à l'écran). */

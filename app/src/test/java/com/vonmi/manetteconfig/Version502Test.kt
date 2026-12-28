@@ -4066,3 +4066,8 @@ class PoseSport2070Test {
     fun seulementApresUnVraiGeste() { val s = SuiviRetour(); var t = 0L; fun p(r: Float): Boolean { t += 17; return s.suivre(r, t) }
         for (r in listOf(0.05f, 0.4f, 0.9f, 0.4f)) assertFalse(p(r)); assertTrue(p(0.05f)); assertFalse(p(0.04f)); for (r in listOf(0.2f, 0.3f, 0.2f)) assertFalse(p(r)); assertFalse("un rebond n'en relance pas un autre", p(0.05f)) }
 }
+
+class LacherTranquille2080Test {
+    @Test
+    fun seulementEnAventure() { val x = LacherTranquille; assertTrue(x.agit("horizon.complet")); assertTrue(x.agit("dav")); for (j in listOf("fc24.fc24postes", "nba2k26", "f1", "", null)) assertFalse("$j", x.agit(j)) }
+}

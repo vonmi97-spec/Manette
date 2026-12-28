@@ -22,14 +22,20 @@ internal fun MainActivity.rebrancherSansDebrancher() { val x = Rebrancher
             rbP().edit().putInt(x.NOTE, o).commit(); vitesse(x.autre(o)); toast("Ne touche à rien 6 secondes")
             main.postDelayed({ if (j == x.jeton && scuf.ready) remettreVitesse(j, 0) }, x.ATTENTE_MS); main.postDelayed({ if (j == x.jeton) x.enCours = false }, 60_000L) }
         .setNegativeButton("Annuler", null).show() }
+/** 20.8 : après une coupure, la vitesse est lue d'abord : si elle est déjà bonne, rien n'est écrit (l'écrire recoupait la liaison). */
+private fun MainActivity.verifierVitesse(j: Int) { val x = Rebrancher; val o = rbP().getInt(x.NOTE, -1); if (j != x.jeton || o !in 0..3 || !scuf.ready) return
+    pollingIdx = null; scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING)); main.postDelayed({ if (j != x.jeton) return@postDelayed
+        if (pollingIdx == o) vitesseRemise() else remettreVitesse(j, 0) }, 1_000L) }
+private fun MainActivity.vitesseRemise() { val x = Rebrancher; val demande = x.enCours; x.enCours = false; rbP().edit().remove(x.NOTE).apply(); saveState(); noterJournal("Liaison", "rebranchée sans débrancher", "vitesse d'origine remise et relue", true); if (demande) demanderSiRevenue() }
 private fun MainActivity.remettreVitesse(j: Int, essai: Int) { val x = Rebrancher; val o = rbP().getInt(x.NOTE, -1); if (j != x.jeton || o !in 0..3 || !scuf.ready) return
     pollingIdx = null; vitesse(o); scuf.send(ScufProtocol.read(ScufProtocol.READ_POLLING))
     main.postDelayed({ if (j != x.jeton) return@postDelayed
-        if (pollingIdx == o) { val demande = x.enCours; x.enCours = false; rbP().edit().remove(x.NOTE).apply(); saveState(); noterJournal("Liaison", "rebranchée sans débrancher", "vitesse d'origine remise et relue", true); if (demande) demanderSiRevenue() }
+        if (pollingIdx == o) vitesseRemise()
+        else if (!scuf.ready) return@postDelayed   // la suite se fait à la reconnexion
         else if (scuf.ready && essai < 4) remettreVitesse(j, essai + 1)
         else { x.enCours = false; noterJournal("Liaison", "rebranchée sans débrancher", "vitesse d'origine pas confirmée, refaite à la prochaine connexion", false); toast("Vitesse pas confirmée : je la remettrai à la prochaine connexion") } }, 1_500L) }
 /** À la connexion : une vitesse d'essai restée en place est remise. */
-internal fun MainActivity.rebrancherConnexion() { val x = Rebrancher; if (rbP().contains(x.NOTE)) { val j = ++x.jeton; main.postDelayed({ remettreVitesse(j, 0) }, 2_000L); main.postDelayed({ if (j == x.jeton) x.enCours = false }, 30_000L) } }
+internal fun MainActivity.rebrancherConnexion() { val x = Rebrancher; if (rbP().contains(x.NOTE)) { val j = ++x.jeton; main.postDelayed({ verifierVitesse(j) }, 2_000L); main.postDelayed({ if (j == x.jeton) x.enCours = false }, 30_000L) } }
 /** Sa réponse va dans le journal : c'est elle qui dira où est le blocage. */
 private fun MainActivity.demanderSiRevenue() { fun dit(t: String) = noterJournal("Liaison", "touche revenue sans débrancher ?", t, false)
     try { dialogue().setTitle("Essaie ta touche dans le jeu").setMessage("Est-ce qu'elle remarche ?").setPositiveButton("Oui") { _, _ -> dit("oui") }.setNegativeButton("Non") { _, _ -> dit("non") }.setNeutralButton("Rien n'était bloqué", null).show() } catch (_: Throwable) { } }
