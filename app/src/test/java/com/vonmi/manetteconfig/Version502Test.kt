@@ -3905,7 +3905,7 @@ class TestZone1890Test {
     fun leProfilDEssaiEstNoteEtRemis() {
         val z = TestZone; assertEquals(6, z.autreZone(16)); assertEquals(16, z.autreZone(7)); val b = byteArrayOf(0, 16, 0, 2, 5); assertEquals(listOf<Byte>(0, 6, 0, 2, 5), z.avecZone(b, 6).toList()); assertEquals("l'original ne bouge pas", 16, b[1].toInt())
         val m = mapOf(0x63 to byteArrayOf(11, -1, 100), 0x11 to b); val l = z.lire(z.ecrire(2, 0, m))!!; assertEquals(2, l.first); assertEquals(0, l.second); assertArrayEquals(m[0x63], l.third[0x63]); assertArrayEquals(b, l.third[0x11])
-        for (x in listOf(null, "", "1|1|17=00", "3|0|17=00", "1|0|99=00", "1|0|17=0", "1|0|17=zz")) assertNull("$x", z.lire(x))
+        for (x in listOf(null, "", "1|1|17=00", "3|0|17=00", "1|0|98=00", "1|0|17=0", "1|0|17=zz")) assertNull("$x", z.lire(x))
         assertTrue(texteTestZone(null, false, 1500, 0, 40, listOf(6, 7, 8), listOf(20, 30, 40)).let { it.startsWith("✅") && "7 % de course, 30 ms" in it }); assertTrue(texteTestZone("bloqué", true, 12, 0, 0, emptyList(), emptyList()).startsWith("❌"))
         for (c in z.CODES) assertTrue("un code connu", (c + 1) in ScufProtocol.ECRITURES_CONNUES)
     }
