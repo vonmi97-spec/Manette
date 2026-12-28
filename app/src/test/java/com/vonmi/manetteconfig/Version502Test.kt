@@ -4100,3 +4100,11 @@ class SensGyro2120Test {
     fun laPoseReprendApresUneRelance() { val p = SuiviPose(); var t = 1000L; fun v(r: Float): Int { t += 20; return p.suivre(r, t) }
         v(0.5f); v(0.8f); v(0.5f); assertEquals(1, v(0f)); v(0.5f); assertTrue(p.pose); p.relancer(); v(0.8f); v(0.5f); assertEquals(1, v(0f)); assertEquals(2, p.calme(t + 700)) }
 }
+
+class FreinSatellite2130Test {
+    @Test
+    fun leFreinAttendLaPousseeLongue() { val p = SuiviPose(); assertEquals(0L, p.duree(1000L)); p.suivre(0.5f, 1000L); assertEquals(340L, p.duree(1340L)); p.suivre(0f, 1400L); assertEquals(0L, p.duree(1500L))
+        val e = EffetGyro; val avant = e.adapte; e.adapte = true
+        assertEquals(false, e.freine("horizon", false, 340L)); assertEquals(true, e.freine("horizon", false, 350L)); assertEquals(false, e.freine("horizon", true, 900L)); assertEquals(false, e.freine("w3", false, 900L))
+        e.adapte = false; assertEquals(false, e.freine("horizon", false, 900L)); e.adapte = avant }
+}
