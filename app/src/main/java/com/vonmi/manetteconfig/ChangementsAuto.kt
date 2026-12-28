@@ -708,7 +708,7 @@ private fun MainActivity.gachetteAppuyee(s: Int) {
     val maintenant = System.currentTimeMillis()
     val nom = if (s == 0) "L2" else "R2"
     gachetteAppui[s] = maintenant
-    if (s == 1) planifierLacherNet(maintenant)   // 3.614
+    if (s == 1) planifierLacherNet(maintenant) else planifierLacherL2(maintenant)   // 3.614, 18.8
     toucheL2Appui(s)   // 5.32
     quartAppui()   // 5.48
     noterEvenement(if (s == 0) "L2t" else "R2t")   // 3.535
@@ -748,7 +748,7 @@ private fun MainActivity.gachetteLachee(s: Int) {
     gachetteAppuiCourt[s] = !double && maintenant - gachetteAppui[s] < 300L
     gachetteLacheeA[s] = maintenant
     gachetteLongue[s] = false; gachetteDouble[s] = false
-    if (s == 1) finLacherNet()   // 3.614
+    if (s == 1) finLacherNet() else finLacherL2()   // 3.614, 18.8
     toucheL2Lachee(s)   // 5.32
     quartLache()   // 5.48
     if ((longue && prefs.contains("gLong_${pr}_$s")) || (double && prefs.contains("gDouble_${pr}_$s")))
@@ -909,7 +909,7 @@ internal fun MainActivity.regleEncoreTenue(st: Int): String? {
 
 /** Action qu'une gâchette garde parce qu'une autre source est encore active (l'autre gâchette tenue, ou un stick poussé qui a une règle pour elle) ; null si aucune. */
 internal fun MainActivity.gachetteGardee(c: Int): String? = gachetteGardeeParRegle(c).let { r ->
-    if (c == 1 && LacherNet.enPlace && (r == null || LacherNet.remplace(r))) getSharedPreferences("etat", Context.MODE_PRIVATE).getString("gNet_${scufProfile}_1", null) ?: r else r }   // 3.614
+    if (c == 0 && LacherL2.enPlace) LacherL2.regle(jeuAnticipation().substringBefore(".")) else if (c == 1 && LacherNet.enPlace && (r == null || LacherNet.remplace(r))) getSharedPreferences("etat", Context.MODE_PRIVATE).getString("gNet_${scufProfile}_1", null) ?: r else r }   // 3.614
 
 private fun MainActivity.gachetteGardeeParRegle(c: Int): String? {
     val prefs = getSharedPreferences("etat", Context.MODE_PRIVATE)
@@ -1165,6 +1165,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
 /** Demande l'action pour une gâchette : elle entre dans la file des changements automatiques, un changement part à la fois (pause selon la vitesse choisie). */
 internal fun MainActivity.demanderAction(side: Int, id: String, raison: String) {
     if (side == 1 && LacherNet.enPlace && LacherNet.remplace(id)) return   // 3.614 : R2 tenue garde son lâcher net
+    if (side == 0 && LacherL2.enPlace && !LacherL2.est(id)) return   // 18.8 : L2 aussi
     if (declencheurGachetteCoupe(side, raison)) return   // 3.559 : déclencheur de gâchette retiré par l'évolution du pack
     if (!compterRegle(raison)) return
     fileAuto.ajouter(DemandeAuto(false, side, id, raison))
@@ -1825,7 +1826,7 @@ private fun MainActivity.verifierInactivite() {
     val pr = scufProfile
     for (i in 0..1) { coupActif[i] = false; coupParBord[i] = false; coupCroise[i] = false; coupDouble[i] = false; stickDirection[i] = -1; stableActif[i] = false; apresTirActif[i] = false
         gachetteLongue[i] = false; gachetteDouble[i] = false; gachetteVite[i] = false; gachetteMi[i] = false }
-    LacherNet.enPlace = false
+    LacherNet.enPlace = false; LacherL2.enPlace = false
     val sec = "${delaiInactivite() / 1000} s sans toucher la manette : réglage de base"
     // 3.510 : le stick droit reprend le coup armé plutôt que sa base (pas de double écriture au mouvement suivant)
     // 3.525 : la règle en place porte déjà le coup armé (ou son bord, courbe mixte) : rien à écrire sur le stick droit

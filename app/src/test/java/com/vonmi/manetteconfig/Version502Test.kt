@@ -3881,3 +3881,15 @@ class RebondSelonJeu1870Test {
         } finally { x.selonJeu = on; for (i in 0..1) x.niveaux.set(i, av[i]) }
     }
 }
+
+/** 18.8 : le lâcher lourd de L2. */
+class LacherL21880Test {
+    @Test
+    fun memeForceAFondEtChuteAuLacher() {
+        val x = LacherL2; val c = x.COURBE; assertEquals(11, c.size); assertEquals("posée sans couper l'appui", 100, CurvePoints.at(c, x.minimum(null))); assertTrue(CurvePoints.at(c, 52) <= 3)
+        assertEquals(68, x.minimum(null)); assertEquals("attend le maximum du joueur", 80, x.minimum(80)); assertFalse("f1" in x.JEUX); assertEquals(11, x.JEUX.size)
+        val l = reglagesLacherL2(); assertEquals(x.JEUX.toSet(), l.map { it.jeu }.toSet()); for (r in l) { assertEquals(0, r.side); assertTrue(x.est("${r.jeu}:${r.id}")); assertTrue(REGLAGES_GACHETTES.any { it.jeu == r.jeu && it.side == 0 && it.id == r.id }) }
+        assertFalse(x.est("fc24:tq_jockey__fc24postes")); assertFalse(x.est(null))
+        val av = x.actif; try { x.actif = true; assertEquals("|l2l", x.signature(0)); assertEquals("", x.signature(1)); x.actif = false; assertEquals("", x.signature(0)) } finally { x.actif = av }
+    }
+}

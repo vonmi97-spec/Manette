@@ -47,7 +47,7 @@ internal fun MainActivity.bordG(a: AnglesSticks.Angle, jeu: String?, side: Int):
 
 internal fun MainActivity.signatureAnglesG(side: Int, id: String): String { val j = DegresFoot.jeuDe(id); val a = accordG(j, side)
     if (!gachetteEstLongue(side)) return (if (a == null) "" else "|sc${a.id}") + FermeteG.signature(side) + DeuxEtages.signature(side, j)
-    return LacherLourd.signatureG(side) + Amplitude.signature(side, j) + DeuxEtages.signature(side, j) + FermeteG.signature(side) + RebondG.signature(side, j) + (a?.let { "|sy${it.id}${it.gachette(side).values}" } ?: "") + "|bd${bordG(AnglesGachettes.DEPART, j, side)},${bordG(AnglesGachettes.RETOUR, j, side)}" +
+    return LacherL2.signature(side) + LacherLourd.signatureG(side) + Amplitude.signature(side, j) + DeuxEtages.signature(side, j) + FermeteG.signature(side) + RebondG.signature(side, j) + (a?.let { "|sy${it.id}${it.gachette(side).values}" } ?: "") + "|bd${bordG(AnglesGachettes.DEPART, j, side)},${bordG(AnglesGachettes.RETOUR, j, side)}" +
         AnglesGachettes.tous(side).map { angleGachette(it, side) }.let { l -> if (l.all { it == 0 }) "" else "|ag" + l.joinToString(",") } }
 
 /** Courbe finale d'une gâchette : son maximum (8.2), puis ses autres angles (9.3). */
@@ -56,6 +56,7 @@ internal fun MainActivity.anglesDeGachette(pr: Int, side: Int, p: List<Pair<Int,
     val etages = DeuxEtages.agit(side, jeu)   // 17.3
     if (!gachetteEstLongue(side) && etages) return DeuxEtages.courte(if (accord != null && regle != null) courbeCourteDe(accord, side, regle) else p, DeuxEtages.niveaux[side], FermeteG.niveaux[side])
     if (!gachetteEstLongue(side)) return FermeteG.courte(if (accord != null && regle != null) courbeCourteDe(accord, side, regle) else p, FermeteG.niveaux[side])   // 9.5, 12.4
+    if (side == 0 && LacherL2.est(regle)) return LacherL2.COURBE   // 18.8
     if (regle?.endsWith(":" + FlecheNette.REGLAGE) == true) {
         if (side == 1) LacherLourd.gachette(LacherLourd.r2)?.let { return it }   // 17.9
         val r = if (side == 1) bordG(g.RETOUR, jeu, 1) else 0

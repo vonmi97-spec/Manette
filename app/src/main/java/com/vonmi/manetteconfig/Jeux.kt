@@ -413,7 +413,7 @@ internal val REGLAGES_GACHETTES_BASE = listOf(
 )
 
 /** Tous les réglages de gâchette : ceux écrits à la main, puis ceux créés à partir des données de chaque jeu (reglagesGachettesPlus), calculés au premier usage. */
-internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() + reglagesGachettesCrees() + reglagesGachettesCombines() + reglagesGachettesTechniques() + reglagesGachettesTechniquesPacks() + reglagesFlecheNette() + reglagesPedalesF1() }
+internal val REGLAGES_GACHETTES: List<ReglageGachette> by lazy { REGLAGES_GACHETTES_BASE + reglagesGachettesPlus() + reglagesGachettesCrees() + reglagesGachettesCombines() + reglagesGachettesTechniques() + reglagesGachettesTechniquesPacks() + reglagesFlecheNette() + reglagesLacherL2() + reglagesPedalesF1() }
 
 /**
  * Réglages de gâchette créés à partir des données déjà là (actions nommées dans chaque jeu, préréglage et règles du jeu) : hypothèses à vérifier en jeu.

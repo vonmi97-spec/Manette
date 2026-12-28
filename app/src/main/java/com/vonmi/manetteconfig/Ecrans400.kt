@@ -137,6 +137,7 @@ internal fun MainActivity.buildMesGachettes() { if (sansJeu()) return
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteG() + "\n" + detailRebondG()) { choisirFermete(4..7) })   // 12.4, 12.8
     val jeuR2 = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.id
     // 18.3 : une ligne qui ne sert pas dans ce jeu reste visible et dit pourquoi
+    val lourdL2 = jeuR2 != null && jeuR2 in LacherL2.JEUX; content.addView(ligne("🏋️", "L2 : le lâcher lourd", if (lourdL2) detailLacherL2() else ailleurs(LacherL2.JEUX)) { if (lourdL2) basculerLacherL2() else toast(ailleurs(LacherL2.JEUX)) })   // 18.8
     val lourdR2 = jeuR2 != null && FlecheNette.active(jeuR2); content.addView(ligne("🏋️", "R2 : le lâcher lourd", if (lourdR2) detailLacherLourd(2) else ailleurs(FlecheNette.JEUX)) { if (lourdR2) choisirLacherLourd(2) else toast(ailleurs(FlecheNette.JEUX)) })   // 17.9
     val unSeul = JEUX_CACHE_GACHETTES - "f1" + "fc24"; val ici = jeuR2 != null && jeuR2 in unSeul; content.addView(ligne("⚡", "L2 et R2 en un seul changement", if (ici) detailPalettesPretes() else ailleurs(unSeul)) { if (ici) basculerPalettesPretes() else toast(ailleurs(unSeul)) })   // 18.1
     content.addView(ligne("↔️", "Amplitude", detailAmplitude()) { choisirAmplitude() })   // 17.5
