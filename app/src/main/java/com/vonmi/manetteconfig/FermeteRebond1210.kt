@@ -8,7 +8,7 @@ import android.content.Context
  * La zone du niveau choisi est maintenant posée une seule fois, avec les réglages. Calculé sur ses enregistrements : au niveau fort, 80 % des rebonds cachés à gauche et 94 % à droite, départ 14 à 22 ms plus tard.
  */
 internal object AntiRebond {
-    /** 19.1 : le dernier niveau est pour le stick droit seulement. Rebonds cachés de 16 à 25 % : 76 → 84 % (2K26), 96 → 98 (FC 24) ; départ 15 ms plus tard. */
+    /** 19.1 : un niveau de plus. Stick droit : rebonds cachés de 16 à 25 % : 76 → 84 % (2K26), 96 → 98 (FC 24) ; départ 15 ms plus tard. */
     val ZONES = listOf(0, 7, 8, 10, 12, 14, 16, 25); val NOMS = listOf("coupé", "léger", "normal", "fort", "maximum", "extrême", "extrême +", "au maximum"); val niveaux = java.util.concurrent.atomic.AtomicIntegerArray(intArrayOf(2, 2))
     fun zone(s: Int) = ZONES[niveaux.get(s)]
     fun regler(s: Int, n: Int) { niveaux.set(s, n) }
@@ -31,12 +31,15 @@ internal object Fermete {
     /** 16.9 : L2 et R2 ont les mêmes niveaux que les sticks. */
     val NOMS_G = NOMS.dropLast(1)
     /**
-     * 19.1, à sa demande, stick droit seulement : le plus dur possible, quart, moitié, trois quarts et maximum à 13, 16,5, 19 et 21,5° au moins. Plus loin, les paliers se toucheraient et le stick deviendrait un bouton.
+     * 19.1, à sa demande, le plus dur possible, quart, moitié, trois quarts et maximum à 13, 16,5, 19 et 21,5° au moins. Plus loin, les paliers se toucheraient et le stick deviendrait un bouton.
      * Calculé sur ses 302 gestes de 2K26 : 80 % de force 10 ms plus tard, 3 gestes sur 100 n'y arrivent plus. Une longitude courte rendrait ce que la fermeté prend : à ce niveau, elle compte comme normale.
      */
     const val MAX = 7; val DUR = listOf(26, 33, 38, 43)
-    /** Dernier niveau permis pour ce stick. */
-    fun dernier(side: Int) = if (side == 1) MAX else MAX - 1
+    /**
+     * Dernier niveau permis. 19.2 : le stick gauche aussi, à sa demande, éteint au départ. Calculé sur ses départs (867 dans 2K26, 872 dans FC 24, 927 dans Dragon Age) : moitié de la force 70 ms plus tard qu'avec ses réglages
+     * du 28/12, et 16, 9 et 14 départs sur 100 n'arrivent pas à 80 % de force en 0,6 s. La zone de 25 % ne coûte alors que 4 à 6 ms : rebonds cachés 87 → 93, 82 → 89 et 78 → 89 %.
+     */
+    fun dernier(@Suppress("UNUSED_PARAMETER") side: Int) = MAX
     fun longitude(niveau: Int, longitude: Int) = if (niveau == MAX) maxOf(longitude, Longitude.NORMALE) else longitude
     private fun dur(d: Map<Int, Int>): Map<Int, Int> { val x = maxOf(d.getValue(98), DUR[3]); val c = minOf(maxOf(d.getValue(75), DUR[2]), x - 3); val b = minOf(maxOf(d.getValue(50), DUR[1]), c - 3); return mapOf(25 to minOf(maxOf(d.getValue(25), DUR[0]), b - 3), 50 to b, 75 to c, 98 to x) }
     /** De combien le maximum recule, en demi-degrés. Au-delà de « maximum », les paliers se touchaient : pour durcir encore, il faut plus de course (16.7). */
@@ -53,7 +56,7 @@ internal fun detailFermeteSticks(): String = listOf(0 to "Gauche", 1 to "Droit")
 internal fun MainActivity.choisirFermete(lignes: IntRange = 0..7) { val f = Fermete; val r = AntiRebond
     dialogue().setTitle("Fermeté et rebond").setItems(listOf("Stick gauche, fermeté : ${f.NOMS[f.niveaux[0]]}", "Stick droit, fermeté : ${f.NOMS[f.niveaux[1]]}", "Stick gauche, anti-rebond : ${r.NOMS[r.niveaux.get(0)]}", "Stick droit, anti-rebond : ${r.NOMS[r.niveaux.get(1)]}", "L2, fermeté : ${f.NOMS_G[FermeteG.niveaux[0]]}", "R2, fermeté : ${f.NOMS_G[FermeteG.niveaux[1]]}", "L2, anti-rebond : ${RebondG.NOMS[RebondG.niveaux.get(0)]}", "R2, anti-rebond : ${RebondG.NOMS[RebondG.niveaux.get(1)]}").slice(lignes).toTypedArray()) { _, k -> val i = lignes.first + k; if (i < 2) choisirNiveau(i) else if (i < 4) choisirRebond(i - 2) else if (i < 6) choisirFermeteG(i - 4) else choisirRebondG(i - 6) }.setNegativeButton("Fermer", null).show() }
 /** Part des dépassements cachés et retard au départ en ms, calculés sur ses parties, par niveau. */
-private val CACHES = listOf(listOf(73, 75, 77, 80, 83, 85, 87), listOf(87, 89, 92, 94, 96, 97, 98, 99)); private val RETARDS = listOf(listOf(0, 7, 13, 22, 30, 37, 43), listOf(0, 4, 8, 14, 19, 24, 29, 45))
+private val CACHES = listOf(listOf(73, 75, 77, 80, 83, 85, 87, 91), listOf(87, 89, 92, 94, 96, 97, 98, 99)); private val RETARDS = listOf(listOf(0, 7, 13, 22, 30, 37, 43, 65), listOf(0, 4, 8, 14, 19, 24, 29, 45))
 private fun MainActivity.choisirRebond(s: Int) { val x = AntiRebond; val cote = if (s == 0) "gauche" else "droit"
     dialogue().setTitle("Stick $cote : anti-rebond\nQuand tu le lâches d'un coup").setSingleChoiceItems(x.NOMS.take(Fermete.dernier(s) + 1).mapIndexed { i, n -> n.replaceFirstChar { it.uppercase() } + "\nenviron ${CACHES[s][i]} % des rebonds cachés" + (if (i == 0) "" else ", départ ${RETARDS[s][i]} ms plus tard, rien ne bouge sous ${CourseSticks.texteDegres(AntiRebond.ZONES[i] * 46 / 100)}") }.toTypedArray(), x.niveaux.get(s)) { d, i -> d.dismiss()
         if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }
@@ -61,7 +64,7 @@ private fun MainActivity.choisirRebond(s: Int) { val x = AntiRebond; val cote = 
         noterJournal("Stick $cote", "anti-rebond", x.NOMS[i], false); toast("Stick $cote, anti-rebond : ${x.NOMS[i]}"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() }
 private fun MainActivity.choisirNiveau(s: Int) { val f = Fermete; val jeu = jeuADegres(); val cote = if (s == 0) "gauche" else "droit"
     val ex = jeu?.let { j -> (degresBrut(j, s)?.takeIf { it.demis.isNotEmpty() } ?: DegresFoot.tous(j, s).firstOrNull { it.demis.isNotEmpty() })?.let { HauteurSticks.selonHauteur(it, j, s) } }
-    val aides = listOf("comme maintenant", "un peu plus de pouce pour le même effet", "nettement plus de pouce, surtout au début", "le début demande moitié plus de pouce, la fin monte plus vite", "presque tout l'effet arrive à la fin de la course", "il faut aller plus loin pour être à fond", "très dur : il faut pousser presque jusqu'au bord", "le plus dur possible : presque rien avant la moitié, tout à la fin")
+    val aides = listOf("comme maintenant", "un peu plus de pouce pour le même effet", "nettement plus de pouce, surtout au début", "le début demande moitié plus de pouce, la fin monte plus vite", "presque tout l'effet arrive à la fin de la course", "il faut aller plus loin pour être à fond", "très dur : il faut pousser presque jusqu'au bord", "le plus dur possible : presque rien avant la moitié, tout à la fin" + if (s == 0) " ; tes départs sont nettement plus lents" else "")
     dialogue().setTitle("Stick $cote : fermeté" + (ex?.let { "\n${it.nom}" } ?: "")).setSingleChoiceItems(f.NOMS.take(f.dernier(s) + 1).mapIndexed { i, n -> "${n.replaceFirstChar { it.uppercase() }}\n${aides[i]}" + (ex?.let { p -> "\n" + f.adapter(p.demis, i).values.joinToString(" · ") { CourseSticks.texteDegres(it) } } ?: "") }.toTypedArray(), f.niveaux[s]) { d, i -> d.dismiss()
         if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }
         frP().edit().putInt("fermete_$s", i).apply(); f.niveaux[s] = i; main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L)

@@ -3110,7 +3110,7 @@ class FermeteRebond1210Test {
     @Test
     fun lAntiRebondEstUneZoneFixe() {
         assertEquals("coupé : la zone du stick", 6, x.avec(6, 0, "fc24")); assertEquals(null, x.avec(null, 0, "fc24")); assertEquals(10, x.avec(6, 3, "fc24")); assertEquals("jamais plus petite", 9, x.avec(9, 1, "fc24")); assertEquals(8, x.avec(null, 2, "nba2k26"))
-        assertEquals("la direction de la F1 ne change pas", 4, x.avec(4, 4, "f1")); assertEquals(null, x.avec(null, 4, null)); assertEquals(x.NOMS.size, x.ZONES.size); assertTrue(x.ZONES.zipWithNext().all { (a, b) -> b > a } && x.ZONES.last() <= 25 && x.ZONES[Fermete.dernier(0)] == 16)
+        assertEquals("la direction de la F1 ne change pas", 4, x.avec(4, 4, "f1")); assertEquals(null, x.avec(null, 4, null)); assertEquals(x.NOMS.size, x.ZONES.size); assertTrue(x.ZONES.zipWithNext().all { (a, b) -> b > a } && x.ZONES.last() <= 25 && x.ZONES[Fermete.MAX - 1] == 16)
     }
     @Test
     fun laFermeteGardeDesDegresValables() {
@@ -3789,7 +3789,7 @@ class Sgl1800Test {
         val x = Sgl; val d = mapOf(25 to 24, 50 to 29, 75 to 32, 98 to 35); val c = x.courbe(d)!!; assertEquals(11, c.size)
         assertTrue("premier palier", (44..53).all { CurvePoints.at(c, it) in 33..37 }); assertTrue("second palier", (58..71).all { CurvePoints.at(c, it) in 63..67 }); assertTrue(CurvePoints.at(c, 78) >= 98); assertTrue("début ferme", CurvePoints.at(c, 38) <= 4)
         val fA = Fermete.niveaux.copyOf()
-        try { for (fm in 0..6) { Fermete.niveaux[0] = fm; for (j in DegresFoot.JEUX) for (p in DegresFoot.tous(j, 0).filter { it.demis.size == 4 }) x.courbe(HauteurSticks.regler(p, j, 0).demis)?.let { k -> assertEquals(11, k.size); assertTrue("$j ${p.id} $k", k.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }) } }
+        try { for (fm in 0..7) { Fermete.niveaux[0] = fm; for (j in DegresFoot.JEUX) for (p in DegresFoot.tous(j, 0).filter { it.demis.size == 4 }) x.courbe(HauteurSticks.regler(p, j, 0).demis)?.let { k -> assertEquals(11, k.size); assertTrue("$j ${p.id} $k", k.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }) } }
             x.actif = true; assertTrue(x.agit(0, "fc24", "fc24:tq_large")); assertFalse("droit", x.agit(1, "fc24", null)); assertFalse("volant", x.agit(0, "f1", null)); assertFalse(x.agit(0, "cp2077", VolantAPart.regle("cp2077"))) ; assertEquals("|sgl", x.signature(0)); assertEquals("", x.signature(1))
         } finally { x.actif = false; fA.copyInto(Fermete.niveaux) }
     }
@@ -3931,8 +3931,8 @@ class LacherNba1900Test {
 class DroitAuMaximum1910Test {
     @Test
     fun lePlusDurPossible() {
-        val f = Fermete; assertEquals(7, f.dernier(1)); assertEquals(6, f.dernier(0)); assertEquals(7, f.NOMS_G.size); assertEquals(f.MAX, f.NOMS.size - 1); assertEquals(f.MAX, AntiRebond.ZONES.size - 1); assertEquals(AntiRebond.ZONES.size, AntiRebond.NOMS.size)
-        val h = HauteurSticks; for (j in DegresFoot.JEUX) for (q in DegresFoot.tous(j, 1).filter { it.demis.size == 4 }) for (t in listOf(160, 220, 324)) { val d = h.adapter(q.demis, 160, t, h.GESTE); val r = f.adapter(d, f.MAX); val v = listOf(25, 50, 75, 98).map { r.getValue(it) }
+        val f = Fermete; assertEquals(7, f.dernier(1)); assertEquals("19.2 : le gauche aussi", 7, f.dernier(0)); assertEquals(7, f.NOMS_G.size); assertEquals(f.MAX, f.NOMS.size - 1); assertEquals(f.MAX, AntiRebond.ZONES.size - 1); assertEquals(AntiRebond.ZONES.size, AntiRebond.NOMS.size)
+        val h = HauteurSticks; for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.size == 4 }) for (t in listOf(160, 220, 324)) { val d = h.adapter(q.demis, 160, t, h.GESTE); val r = f.adapter(d, f.MAX); val v = listOf(25, 50, 75, 98).map { r.getValue(it) }
             assertTrue("$j ${q.id} $v", v.zipWithNext().all { (a, b) -> b - a >= 3 } && v[3] >= 43); val e = f.adapter(d, 6); assertTrue("plus dur que extrême + : $v / $e", v[0] >= e.getValue(25) && v[1] >= e.getValue(50) && v[2] >= e.getValue(75)) }
         assertEquals(mapOf(25 to 26, 50 to 33, 75 to 38, 98 to 43), f.adapter(mapOf(25 to 7, 50 to 15, 75 to 22, 98 to 28), f.MAX))
         assertEquals(Longitude.NORMALE, f.longitude(f.MAX, 0)); assertEquals(4, f.longitude(f.MAX, 4)); assertEquals(0, f.longitude(6, 0)); assertEquals(25, AntiRebond.avec(null, f.MAX, "nba2k26")); assertNull(AntiRebond.avec(null, f.MAX, "f1"))
