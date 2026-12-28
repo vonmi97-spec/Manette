@@ -95,6 +95,9 @@ class ControllerView(ctx: Context, private val slots: List<Slot>, private val ba
         if (!back) {
             c.drawCircle(w * 0.42f, h * 0.60f, w * 0.045f, bodyLine)
             c.drawCircle(w * 0.58f, h * 0.60f, w * 0.045f, bodyLine)
+            // 18.5 : le pavé tactile est dessiné, mais il n'est pas dans la table des touches de la manette (codes 01 à 10 et 12 à 1d) : rien à y régler
+            val pave = RectF(w * 0.435f, h * 0.17f, w * 0.565f, h * 0.40f); c.drawRoundRect(pave, w * 0.015f, w * 0.015f, bodyLine)
+            small.color = MUTED; small.textSize = (w * 0.022f).coerceAtMost(h * 0.04f); c.drawText("Pavé tactile", pave.centerX(), pave.centerY() - small.textSize * 0.2f, small); c.drawText("pas réglable", pave.centerX(), pave.centerY() + small.textSize * 1.1f, small)
         } else {
             small.textSize = w * 0.028f
             c.drawText("gauche = ta main gauche", w * 0.5f, h * 0.2f, small)
