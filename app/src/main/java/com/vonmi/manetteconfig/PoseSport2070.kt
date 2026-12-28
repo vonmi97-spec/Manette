@@ -13,6 +13,13 @@ internal class SuiviRetour { private var en = false; private var debut = 0L; pri
         if (r > pic) pic = r; if (r >= 0.10f) return false; en = false; return pic >= 0.5f && t - debut >= 30L }
     fun vider() { en = false } }
 internal object PoseSport { const val CLE = "poseSport"; const val DUREE_MS = 600L; val JEUX = setOf("nba2k26", "fc24"); @Volatile var actif = false; var poses = 0; var boucle = false
+    /**
+     * 20.9 : le stick gauche des jeux d'aventure aussi (sa demande), gâchettes lâchées. Rejoué dans Dragon Age et Horizon : 586 vraies relances, aucune perdue ni retardée ; 145 petits rebonds affaiblis.
+     * Pas en F1 : ce stick y tient le volant, une courbe qui change ferait bouger la voiture.
+     */
+    val GAUCHE: Set<String> = JEUX + ArretNet.AVENTURE
+    /** L'effet agit-il sur ce stick, dans ce jeu, en ce moment ? (fonction pure, testée) */
+    fun agit(jeu: String?, side: Int, gachette: Boolean): Boolean = jeu != null && (jeu in JEUX || side == 0 && jeu in GAUCHE && !gachette)
     class Cote { val suivi = SuiviRetour(); var ou = -1; var source = -1; var base: ByteArray? = null; var fin = 0L; var refaites = 0 }
     val cotes = List(2) { Cote() }
     /** La même courbe, plus faible sous 50 % de force ; null : ce n'est pas une courbe (fonction pure, testée). */
@@ -23,7 +30,7 @@ private fun MainActivity.psP() = getSharedPreferences("etat", Context.MODE_PRIVA
 internal fun MainActivity.lirePoseSport() { PoseSport.actif = psP().getBoolean(PoseSport.CLE, true); for (c in PoseSport.cotes) { c.ou = -1; c.base = null; c.suivi.vider() } 
     // Les 20.5 et 20.6 pouvaient prendre une courbe provisoire pour une perte et couper l'écriture rapide : elle est rallumée une fois
     if (!psP().contains("sansReponse2070")) psP().edit().putBoolean("sansReponse2070", true).putBoolean("sansReponse", true).apply() }
-private fun MainActivity.posePossible(): Boolean = PoseSport.actif && jeuAnticipation().substringBefore(".") in PoseSport.JEUX && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif
+private fun MainActivity.posePossible(side: Int): Boolean = PoseSport.actif && PoseSport.agit(jeuAnticipation().substringBefore("."), side, gachetteTenue[0] || gachetteTenue[1]) && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif
 /** 20.7 : une courbe provisoire n'est pas une écriture perdue : la relecture en attente de ce bloc est annulée. */
 internal fun MainActivity.ecrireProvisoire(p: Int, side: Int, d: ByteArray, rapide: Boolean) { val k = cfgKey(0x63, p, side); attenteVerif.remove(k); envoiMs[k] = System.currentTimeMillis(); envoyerBlocs(p, mapOf("99:$side" to d), rapide && rafalePossible()) }
 internal fun courbeProvisoire(): Boolean = EffetGyro.ou >= 0 || PoseSport.cotes.any { it.ou >= 0 }
@@ -31,7 +38,7 @@ internal fun courbeProvisoire(): Boolean = EffetGyro.ou >= 0 || PoseSport.cotes.
 internal fun MainActivity.courbeEcrite(p: Int, side: Int): ByteArray? = miroirs.firstOrNull { it.actif && it.slot == p }?.copie?.get("99:$side") ?: if (p == scufProfile) dernierEnvoi[cfgKey(0x63, p, side)]?.copyOf() else null
 
 /** À chaque position reçue des sticks. */
-internal fun MainActivity.suiviPoseSport(side: Int, x: Float, y: Float) { val c = PoseSport.cotes[side]; if (!posePossible()) { c.suivi.vider(); return }
+internal fun MainActivity.suiviPoseSport(side: Int, x: Float, y: Float) { val c = PoseSport.cotes[side]; if (!posePossible(side)) { c.suivi.vider(); return }
     val t = System.currentTimeMillis(); if (!c.suivi.suivre(kotlin.math.hypot(x, y), t)) return
     if (side == 1 && (stickAFond[1] || tirAPartEnCours())) return
     c.fin = t; c.refaites = 0; if (c.ou < 0) poserSport(side) }
@@ -42,8 +49,8 @@ private fun MainActivity.surveillerSport() { val x = PoseSport; if (x.boucle) re
 private fun MainActivity.suiteSport(side: Int, t: Long) { val c = PoseSport.cotes[side]; val p = c.ou; val b = c.base; if (p < 0 || b == null) return
     if (!scuf.ready) { c.ou = -1; c.base = null; return }
     if (p == c.source && dernierEnvoi[cfgKey(0x63, p, side)]?.contentEquals(b) != true) { c.ou = -1; c.base = null   // une règle a pris sa place : rien à remettre
-        if (posePossible() && t - c.fin < 400L && c.refaites < 2 && !(side == 1 && (stickAFond[1] || tirAPartEnCours()))) { c.refaites++; poserSport(side) }; return }
-    if (t - c.fin < PoseSport.DUREE_MS && posePossible()) return
+        if (posePossible(side) && t - c.fin < 400L && c.refaites < 2 && !(side == 1 && (stickAFond[1] || tirAPartEnCours()))) { c.refaites++; poserSport(side) }; return }
+    if (t - c.fin < PoseSport.DUREE_MS && posePossible(side)) return
     c.ou = -1; c.base = null; ecrireProvisoire(p, side, b, false) }
-internal fun detailPoseSport() = if (PoseSport.actif) "Allumé, sur les deux sticks : juste après un geste, les petits rebonds sont affaiblis. Tes vrais gestes ne changent pas" else "Éteint"
-internal fun MainActivity.basculerPoseSport() { val on = !PoseSport.actif; psP().edit().putBoolean(PoseSport.CLE, on).apply(); PoseSport.actif = on; noterJournal("Sticks", "effet en deux temps", if (on) "allumé" else "éteint", false); toast(if (on) "Effet allumé sur les deux sticks" else "Effet éteint"); rebuildKeepScroll() }
+internal fun detailPoseSport(jeu: String) = if (PoseSport.actif && jeu !in PoseSport.JEUX) "Allumé : juste après une course ou un pas, les petits rebonds sont affaiblis. Tes vrais départs ne changent pas" else if (PoseSport.actif) "Allumé, sur les deux sticks : juste après un geste, les petits rebonds sont affaiblis. Tes vrais gestes ne changent pas" else "Éteint"
+internal fun MainActivity.basculerPoseSport() { val on = !PoseSport.actif; psP().edit().putBoolean(PoseSport.CLE, on).apply(); PoseSport.actif = on; noterJournal("Sticks", "effet en deux temps", if (on) "allumé" else "éteint", false); toast(if (on) "Effet en deux temps allumé" else "Effet éteint"); rebuildKeepScroll() }

@@ -64,7 +64,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append(texteLiaisonPlus()).append('\n')
     getSharedPreferences("etat", android.content.Context.MODE_PRIVATE).getString("bancTexte", null)?.let { sb.append(it).append('\n') }
     sb.append(comparaisonJournal()).append('\n')
-    sb.append("Effet gyroscope dans le stick : ${if (EffetGyro.actif) "allumé" else "éteint"}, ${EffetGyro.poses} poses · 2K26 et FC 24 : ${if (PoseSport.actif) "allumé" else "éteint"}, ${PoseSport.poses} poses\n")
+    sb.append("Effet gyroscope dans le stick : ${if (EffetGyro.actif) "allumé" else "éteint"}, ${EffetGyro.poses} poses · deux temps (stick gauche ; les deux dans 2K26 et FC 24) : ${if (PoseSport.actif) "allumé" else "éteint"}, ${PoseSport.poses} poses\n")
     sb.append("Visée avec le gyroscope : ${ViseeGyro.actifs.joinToString(", ") { j -> "$j (cran ${ViseeSeule.texte(j, ViseeSeule.cran(j))})" }.ifEmpty { "éteinte" }}\n")
     sb.append("Touches gardées après le lâcher de L2 et R2 : ${LacherTranquille.attentes} fois\n")
     sb.append("Mode stable : ${if (ModeStable.actif) "allumé" else "éteint"} · écritures refusées par le Bluetooth : ${scuf.ecrituresRefaites} refaites, ${scuf.ecrituresAbandonnees} abandonnées · retours de profil perdus : $retoursPerdus · liaison coupée ${scuf.coupures} fois${if (scuf.retourMs > 0L) ", revenue en ${scuf.retourMs} ms au plus" else ""} · retrouvée par la veilleuse ${scuf.veilleuses} fois\n")
