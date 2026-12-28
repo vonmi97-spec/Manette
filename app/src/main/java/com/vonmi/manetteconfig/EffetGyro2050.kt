@@ -28,11 +28,19 @@ internal object EffetGyro { const val CLE = "effetGyro"; @Volatile var actif = f
     fun agit(jeu: String?) = actif && jeu != null && jeu in JEUX && !ViseeGyro.est(jeu)
     /** La visée elle-même : approche, deux crans plus rapide que la vitesse réglée toute seule ; les autres visées ne changent pas (fonction pure, testée). */
     fun cranApproche(jeu: String?, regle: String?, cran: Int) = if (agit(jeu) && regle?.substringAfter(":")?.substringBefore("__") == "tq_camvisee") (cran - 2).coerceAtLeast(ViseeGyro.MIN) else cran
+    /**
+     * 21.0 : l'approche s'adapte à la force de la poussée. Ses premières approches dans Horizon (188) : petites et moyennes, trop courtes une fois sur deux ; grandes, dépassées 63 fois sur 100.
+     * Le bas de la courbe garde sa vitesse, le haut est retenu (à 75 % de course, 67 % de force au lieu de 76), le maximum ne bouge pas. Même geste du pouce : grandes poussées 9 % plus loin qu'avant l'effet au lieu de 16.
+     */
+    const val CLE_ADAPTE = "effetGyroAdapte"; @Volatile var adapte = false; private val FORCES = listOf(1.15, 1.05, 1.0, 1.0, 0.93, 0.87, 0.88, 1.0)
+    fun adapter(c: List<Pair<Int, Int>>): List<Pair<Int, Int>> = if (c.size != 11) c else c.mapIndexed { i, p -> if (i in 2..9) p.first to Math.round(p.second * FORCES[i - 2]).toInt() else p }
+    /** La courbe d'approche de cette règle, adaptée ou non (fonction pure, testée). */
+    fun approche(jeu: String?, regle: String?, zone: Int, cran: Int): List<Pair<Int, Int>> { val a = cranApproche(jeu, regle, cran); val c = Visee.courbe(zone, a); return if (adapte && a != cran) adapter(c) else c }
     fun cranPose(cran: Int) = (cran + 1).coerceAtMost(ViseeSeule.CRANS - 1)
-    fun signature() = if (actif) "|eg" else ""
+    fun signature() = if (!actif) "" else if (adapte) "|ega" else "|eg"
 }
 private fun MainActivity.egP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireEffetGyro() { EffetGyro.actif = egP().getBoolean(EffetGyro.CLE, true); EffetGyro.suivi.vider(); EffetGyro.ou = -1; EffetGyro.base = null }
+internal fun MainActivity.lireEffetGyro() { EffetGyro.actif = egP().getBoolean(EffetGyro.CLE, true); EffetGyro.adapte = egP().getBoolean(EffetGyro.CLE_ADAPTE, true); EffetGyro.suivi.vider(); EffetGyro.ou = -1; EffetGyro.base = null }
 private fun MainActivity.viseEnCours(jeu: String?): Boolean { if (jeu == null || !EffetGyro.agit(jeu)) return false
     val tenue = if (jeu in EffetGyro.CAMERA) !gachetteTenue[0] && !gachetteTenue[1] else gachetteTenue[TripleCamera.VISEE[jeu] ?: return false]
     return Visee.precise && tenue && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif }
@@ -59,7 +67,9 @@ private fun MainActivity.finPose() { val e = EffetGyro; e.suivi.vider(); if (e.o
 /** Un stick immobile n'envoie plus rien : le calme et la fin de la visée sont vérifiés aussi au temps. */
 private fun MainActivity.surveillerPose() { val e = EffetGyro; if (e.boucle) return; e.boucle = true
     main.postDelayed({ e.boucle = false; if (e.ou >= 0) { val jeu = jeuADegres(); if (!viseEnCours(jeu)) finPose() else { traiterPose(jeu!!, e.suivi.calme(System.currentTimeMillis())); if (e.ou >= 0) surveillerPose() } } }, 50L) }
-internal fun detailEffetGyro(jeu: String) = if (EffetGyro.actif && jeu in EffetGyro.CAMERA) "Allumé : la caméra bouge comme avant, puis devient fine pour les petites retouches. Rien à activer dans le jeu" else if (EffetGyro.actif) "Allumé : en visant, rapide pour approcher, puis fin pour poser. Rien à activer dans le jeu" else "Éteint : une seule vitesse en visant"
-internal fun MainActivity.basculerEffetGyro() { if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }; if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche L2 et R2, puis recommence"); return }
-    val on = !EffetGyro.actif; finPose(); val e = egP().edit().putBoolean(EffetGyro.CLE, on); if (on && !Visee.precise) { Visee.precise = true; e.putBoolean(Visee.CLE_PRECISE, true) }; e.apply(); EffetGyro.actif = on
-    oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L); noterJournal("Stick droit", "effet gyroscope", if (on) "allumé" else "éteint", false); toast(if (on) "Effet gyroscope allumé" else "Effet gyroscope éteint"); rebuildKeepScroll() }
+internal fun detailEffetGyro(jeu: String) = if (EffetGyro.actif && jeu in EffetGyro.CAMERA) "Allumé : la caméra bouge comme avant, puis devient fine pour les petites retouches. Rien à activer dans le jeu" else if (EffetGyro.actif) "Allumé, ${if (EffetGyro.adapte) "adapté à ta poussée : rapide sur les petites et moyennes, retenu sur les grandes" else "approche rapide partout"}, puis fin pour poser. Rien à activer dans le jeu" else "Éteint : une seule vitesse en visant"
+internal fun MainActivity.choisirEffetGyro() { val x = EffetGyro
+    dialogue().setTitle("🎯 Effet gyroscope dans le stick").setSingleChoiceItems(arrayOf("Adapté à ta poussée\npetites et moyennes poussées rapides, grandes retenues pour moins dépasser", "Rapide partout\nla version d'avant", "Éteint\nune seule vitesse en visant"), if (!x.actif) 2 else if (x.adapte) 0 else 1) { d, i -> d.dismiss(); poserEffetGyro(i < 2, i == 0) }.setNegativeButton("Fermer", null).show() }
+private fun MainActivity.poserEffetGyro(on: Boolean, adapte: Boolean) { if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }; if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche L2 et R2, puis recommence"); return }
+    finPose(); val e = egP().edit().putBoolean(EffetGyro.CLE, on); if (on) { e.putBoolean(EffetGyro.CLE_ADAPTE, adapte); EffetGyro.adapte = adapte }; if (on && !Visee.precise) { Visee.precise = true; e.putBoolean(Visee.CLE_PRECISE, true) }; e.apply(); EffetGyro.actif = on
+    val nom = if (!on) "éteint" else if (adapte) "adapté à la poussée" else "rapide partout"; oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L); noterJournal("Stick droit", "effet gyroscope", nom, false); toast("Effet gyroscope : $nom"); rebuildKeepScroll() }

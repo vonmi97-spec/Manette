@@ -120,7 +120,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
         content.addView(ligne("📐", "Latitude : la fin", detailLatitude()) { choisirLatitude() })   // 13.4
         content.addView(ligne("↔️", "Amplitude : la distance", detailAmplitudeS()) { choisirAmplitudeS() }) }   // 17.5
     if (g.id in TripleCamera.VISEE) content.addView(ligne("🎯", "Stick droit : la visée à part", detailVisee()) { choisirVisee() })   // 15.4
-    if (g.id in EffetGyro.JEUX && !ViseeGyro.est(g.id)) content.addView(ligne("🎯", "Effet gyroscope dans le stick", detailEffetGyro(g.id)) { basculerEffetGyro() })   // 20.5
+    if (g.id in EffetGyro.JEUX && !ViseeGyro.est(g.id)) content.addView(ligne("🎯", "Effet gyroscope dans le stick", detailEffetGyro(g.id)) { choisirEffetGyro() })   // 20.5
     if (g.id in PoseSport.GAUCHE) content.addView(ligne("🎯", if (g.id in PoseSport.JEUX) "Effet en deux temps, les deux sticks" else "Effet en deux temps, stick gauche", detailPoseSport(g.id)) { basculerPoseSport() })   // 20.7
     if (g.id in ViseeGyro.JEUX) content.addView(ligne("🌀", "Viser avec le vrai gyroscope", detailViseeGyro(g.id)) { basculerViseeGyro(g.id) })   // 20.4
     if (g.id in ViseeTir.JEUX) content.addView(ligne("🔥", "Stick droit : la visée pendant le tir", detailViseeTir()) { choisirViseeTir() })   // 15.8

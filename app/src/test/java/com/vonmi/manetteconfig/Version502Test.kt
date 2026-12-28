@@ -4077,3 +4077,12 @@ class LacherTranquille2080Test {
     @Test
     fun seulementEnAventure() { val x = LacherTranquille; assertTrue(x.agit("horizon.complet")); assertTrue(x.agit("dav")); for (j in listOf("fc24.fc24postes", "nba2k26", "f1", "", null)) assertFalse("$j", x.agit(j)) }
 }
+
+class ApprocheAdaptee2100Test {
+    @Test
+    fun leHautEstRetenuLeBasGardeSaVitesse() { val e = EffetGyro; val a = e.actif; val d = e.adapte; val g = ViseeGyro.actifs.toSet()
+        try { ViseeGyro.actifs.clear(); e.actif = true; for (z in AntiRebond.ZONES.filter { it >= 2 }) for (n in 0 until ViseeSeule.CRANS) { e.adapte = false; val b = e.approche("horizon", "horizon:tq_camvisee", z, n); e.adapte = true; val c = e.approche("horizon", "horizon:tq_camvisee", z, n)
+                assertTrue("$z $n", c.zipWithNext().all { (p, q) -> q.first > p.first && q.second >= p.second }); for (i in 0..5) assertTrue("bas", c[i].second >= b[i].second); for (i in 6..8) assertTrue("haut", c[i].second < b[i].second); assertEquals("à fond", b[9], c[9]); assertEquals(b[10], c[10]) }
+            val c = e.approche("horizon", "horizon:tq_camvisee", 8, 1); assertEquals(67.0, CurvePoints.at(c, 75).toDouble(), 2.0); assertEquals("les autres visées", Visee.courbe(8, 1), e.approche("horizon", "horizon:tq_arc__complet", 8, 1)); val s = e.signature(); e.adapte = false; assertTrue(s != e.signature()) }
+        finally { e.actif = a; e.adapte = d; ViseeGyro.actifs.clear(); ViseeGyro.actifs.addAll(g) } }
+}

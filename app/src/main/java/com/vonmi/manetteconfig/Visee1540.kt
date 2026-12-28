@@ -17,7 +17,7 @@ internal object Visee {
     /** [zone] : zone morte du stick, en % (fonction pure, testée). */
     fun courbe(zone: Int, cran: Int = ViseeSeule.DEPART): List<Pair<Int, Int>> { val z = zone.coerceIn(2, 30); return listOf(0 to 0, z to 1) + (1..8).map { i -> z + (FIN - z) * i / 8 to Math.round(98 * Math.pow(i / 8.0, ViseeSeule.exposant(cran))).toInt() } + (100 to 100) }
     /** La courbe précise pour cette règle, null : comme avant (fonction pure, testée). */
-    fun precisePour(jeu: String?, regle: String?): List<Pair<Int, Int>>? = if (precise && jeu != null && jeu != "f1" && est(regle)) courbe(AntiRebond.zonePour(1, jeu), EffetGyro.cranApproche(jeu, regle, ViseeSeule.cran(jeu))) else null
+    fun precisePour(jeu: String?, regle: String?): List<Pair<Int, Int>>? = if (precise && jeu != null && jeu != "f1" && est(regle)) EffetGyro.approche(jeu, regle, AntiRebond.zonePour(1, jeu), ViseeSeule.cran(jeu)) else null
     val FINE = Trio.Niveaux(1, 3, 1); val TRES_FINE = Trio.Niveaux(0, 4, 0)
     private val TECHNIQUES = setOf("tq_camvisee", "tq_arc", "tq_fusil", "tq_pistolet", "tq_blaster")
     /** Cette règle du stick droit est-elle une visée ? (fonction pure, testée) */
