@@ -4041,3 +4041,17 @@ class ViseeGyro2040Test {
             assertTrue("la courbe est réécrite", v.signature() != s0); assertEquals("les autres jeux gardent la leur", v.DEPART, v.cran("jeuInconnu")); assertEquals("3 sur 10", v.texte("horizon", v.cran("horizon"))); x.actifs.clear(); assertEquals(normal, v.cran("horizon")); assertEquals(s0, v.signature()) }
         finally { x.actifs.clear(); x.actifs.addAll(av); x.crans.clear(); x.crans.putAll(cr) } }
 }
+
+class EffetGyro2050Test {
+    @Test
+    fun approchePuisPose() { val s = SuiviPose(); var t = 1000L; fun p(r: Float): Int { t += 17; return s.suivre(r, t) }
+        assertEquals(0, p(0.05f)); assertEquals(0, p(0.4f)); assertEquals(0, p(0.6f)); assertEquals(0, p(0.3f)); assertEquals("fin de l'approche", 1, p(0.05f)); assertTrue(s.pose)
+        assertEquals(0, p(0.3f)); assertEquals(0, p(0.3f)); assertEquals(0, p(0.3f)); assertEquals("les corrections restent fines", 0, p(0.02f)); assertEquals(0, s.calme(t + 500)); assertEquals("0,6 s de calme", 2, s.calme(t + 600)); assertEquals("une seule fois", 0, s.calme(t + 700))
+        t += 700; p(0.5f); assertEquals("un sursaut ne compte pas", 0, p(0.05f)); s.vider(); assertFalse(s.pose) }
+    @Test
+    fun laPoseEstPlusFineQueLApproche() { val e = EffetGyro; val a = e.actif; val g = ViseeGyro.actifs.toSet()
+        try { e.actif = true; ViseeGyro.actifs.clear(); for (j in e.JEUX) for (n in 0 until ViseeSeule.CRANS) { val ap = Visee.courbe(8, e.cranApproche(j, "$j:tq_camvisee", n)); val po = Visee.courbe(8, e.cranPose(n)); assertTrue("$j $n", CurvePoints.at(ap, 40) > CurvePoints.at(po, 40)); assertEquals("même zone", ap[1], po[1])
+                assertNull(ScufProtocol.refus(ScufProtocol.read(0x64, 1, 1, *EnLigne.octets(po).map { it.toInt() and 0xFF }.toIntArray()))) }
+            assertEquals("les autres visées ne changent pas", 2, e.cranApproche("horizon", "horizon:tq_arc__complet", 2)); assertFalse(e.agit("kcd2")); assertFalse(e.agit("nba2k26")); ViseeGyro.actifs.add("horizon"); assertFalse("le vrai gyroscope passe devant", e.agit("horizon"))
+            e.actif = false; assertEquals(2, e.cranApproche("horizon", "horizon:tq_camvisee", 2)) } finally { e.actif = a; ViseeGyro.actifs.clear(); ViseeGyro.actifs.addAll(g) } }
+}
