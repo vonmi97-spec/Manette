@@ -3944,3 +3944,17 @@ class DroitAuMaximum1910Test {
         try { Fermete.niveaux[1] = 6; assertEquals(x.COURBE, x.courbe()); Fermete.niveaux[1] = Fermete.MAX; assertEquals(x.COURBE_DURE, x.courbe()) } finally { Fermete.niveaux[1] = a }
     }
 }
+
+/** 19.3 : la visée précise a sa propre courbe. */
+class ViseePrecise1930Test {
+    @Test
+    fun laForceMonteSansACoup() {
+        val x = Visee; for (z in AntiRebond.ZONES + 0) { val c = x.courbe(z); assertEquals(11, c.size); assertTrue("$z $c", c.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray()))
+            assertTrue("presque rien au bord de la zone", CurvePoints.at(c, maxOf(z, 2)) <= 1); assertTrue(CurvePoints.at(c, 92) >= 98); for (k in 5..95) assertTrue("jamais de saut ($z, $k)", CurvePoints.at(c, k) - CurvePoints.at(c, k - 1) <= 4) }
+    }
+    @Test
+    fun seulementPourLaVisee() {
+        val x = Visee; val a = x.precise; try { x.precise = true; for (r in listOf("horizon:tq_camvisee", "horizon:tq_arc__complet")) assertEquals(x.courbe(AntiRebond.zone(1)), x.precisePour("horizon", r)); assertNull(x.precisePour("horizon", "horizon:tq_camexploration")); assertNull(x.precisePour("f1", "f1:tq_camvisee")); assertNull(x.precisePour(null, null)); assertTrue("|vp" in x.signature(1)); assertFalse("|vp" in x.signature(0))
+            x.precise = false; assertNull(x.precisePour("horizon", "horizon:tq_camvisee")); assertFalse("|vp" in x.signature(1)) } finally { x.precise = a }
+    }
+}

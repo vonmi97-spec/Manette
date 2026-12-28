@@ -23,6 +23,7 @@ internal fun MainActivity.rebondConnexion() { val p = frP()
     if (!p.contains("r2jeu1870")) { p.edit().putBoolean("r2jeu1870", true).apply(); oublierTramesPretes() }   // 18.7 : les courbes de R2 des jeux d'aventure changent
     if (!p.contains("droitMax1910")) { p.edit().putBoolean("droitMax1910", true).putInt("fermete_1", Fermete.MAX).putInt("rebond_1", Fermete.MAX).apply(); oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 4000L)   // 19.1 : demandé par le joueur
         noterJournal("Stick droit", "fermeté et anti-rebond", "au maximum (19.1)", false) }
+    if (!p.contains("visee1930")) { p.edit().putBoolean("visee1930", true).putBoolean(Visee.CLE_PRECISE, true).apply(); oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 4000L); noterJournal("Stick droit", "visée à part", "précise (19.3)", false) }   // demandé par le joueur
     lireFermete(); lireFermeteG(); lireRebondG(); lireLatitude(); lireLongitude(); lireAltitude(); lireVisee() }
 
 /** Fermeté : le même effet dans le jeu demande un peu plus de pouce, surtout au début, comme un ressort plus dur. Le maximum ne recule presque pas. */
