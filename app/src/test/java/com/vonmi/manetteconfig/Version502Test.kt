@@ -4022,3 +4022,13 @@ class Rebrancher2020Test {
     @Test
     fun uneAutreVitessePuisLaSienne() { for (o in 0..3) { val a = Rebrancher.autre(o); assertTrue("$o", a != o && a in 0..2); assertNull(ScufProtocol.refus(ScufProtocol.read(ScufProtocol.WRITE_POLLING, a))) } }
 }
+
+class PalettesFixes2030Test {
+    private fun e(c: Int, s: Int?) = EntreeBouton(c, if (s == null) 0 else 1, s)
+    @Test
+    fun unePaletteVideGardeSaTechnique() { val x = PalettesFixes; val t = listOf(e(0x13, 0x0e), e(0x15, null), e(0x16, null), e(0x0b, null))
+        assertEquals(mapOf(0x15 to 0x0e), x.possibles(t, listOf(RegleL2(0x15, 0x0e), RegleL2(0x13, 0x09), RegleL2(0x0b, 0x0e)))); assertTrue("deux actions : au joueur de choisir", x.possibles(t, listOf(RegleL2(0x16, 1), RegleL2(0x16, 2))).isEmpty()); assertTrue(x.possibles(t, listOf(RegleL2(0x15, 0x81))).isEmpty())
+        val apres = listOf(e(0x13, 0x0e), e(0x15, 0x0e)); assertEquals(listOf(0x13), x.coupees(apres, listOf(RegleL2(0x15, 0x0e), RegleL2(0x13, 0x09))).map { it.palette }) }
+    @Test
+    fun lesProfilsSansJeuSuivent() { val x = PalettesFixes; val joue = listOf(e(0x0e, 0x0e), e(0x14, null), e(0x18, 1)); assertEquals(mapOf(0x0e to 0x0e, 0x14 to 0), x.ecarts(joue, listOf(e(0x0e, 0x81), e(0x14, 8), e(0x18, 1)))); assertEquals(emptyMap<Int, Int>(), x.ecarts(joue, joue)); assertNull(x.ecarts(joue, listOf(EntreeBouton(0x18, 2, null)))) }
+}

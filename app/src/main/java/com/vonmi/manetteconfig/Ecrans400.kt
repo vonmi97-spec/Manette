@@ -83,7 +83,7 @@ internal fun MainActivity.buildJouer() {
     if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
     // 15.3 : d'abord ce qui demande une réponse, puis cinq lignes ; les réglages fins sont dans « Mes sticks » et « Mes gâchettes »
-    carteControle()?.let { content.addView(it) }; carteClicsSticks()?.let { content.addView(it) }; cartePalettesManquantes(g)?.let { content.addView(it) }; carteTrio()?.let { content.addView(it) }   // 15.2
+    carteControle()?.let { content.addView(it) }; carteClicsSticks()?.let { content.addView(it) }; carteStable()?.let { content.addView(it) }; cartePalettesManquantes(g)?.let { content.addView(it) }; carteTrio()?.let { content.addView(it) }   // 15.2
     if (photoScufEnCours()) content.addView(carteRetrouverTouche()) else cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9, 8.1
     cartesMonPouce(g.id).forEach { content.addView(it) }; cartesCentre(g.id).forEach { content.addView(it) }   // 10.1, 10.8
     content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4

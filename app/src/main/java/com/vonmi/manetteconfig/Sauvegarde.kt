@@ -144,7 +144,7 @@ internal fun MainActivity.saveNames() {
         .apply()
 }
 
-internal fun MainActivity.allOutputs(): List<Int> = ((0x01..0x10) + listOf(0x81) + lastRemap.mapNotNull { it.second }).distinct()
+internal fun MainActivity.allOutputs(): List<Int> = ((0x01..0x10) + lastRemap.mapNotNull { it.second }).distinct()
     .sortedWith(compareBy<Int>({ OUT_CHOICES.indexOf(outNames[it]).let { i -> if (i < 0) OUT_CHOICES.size else i } }, { it }))
 
 internal fun MainActivity.nameDialog(action: Boolean) {
