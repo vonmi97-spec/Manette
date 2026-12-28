@@ -3964,14 +3964,15 @@ class ViseeSeule1940Test {
     private fun viser(m: MesureVisee, periode: Int, force: Float, ms: Long, t0: Long = 1000L) { var t = t0; while (t < t0 + ms) { val s = if ((t - t0) / periode % 2 == 0L) 1f else -1f; m.noter(s * force, 0f, t); t += 20 } }
     @Test
     fun elleJugeLePouce() {
-        val a = MesureVisee(); viser(a, 250, 0.6f, 10_000); assertNull("pas assez", a.avis()); viser(a, 250, 0.6f, 21_000, 11_000); assertEquals("il dépasse sans arrêt : plus lente", 1, a.avis())
-        val b = MesureVisee(); viser(b, 100_000, 1f, 31_000); assertEquals("collé au bord : plus rapide", -1, b.avis()); val c = MesureVisee(); viser(c, 100_000, 0.6f, 31_000); assertEquals("rien à changer", 0, c.avis())
+        val a = MesureVisee(); viser(a, 250, 0.6f, 9_000); assertNull("pas assez", a.avis()); viser(a, 250, 0.6f, 2_000, 10_000); assertEquals("il dépasse sans arrêt : plus lente", 1, a.avis())
+        val b = MesureVisee(); viser(b, 100_000, 1f, 11_000); assertEquals("collé au bord : plus rapide", -1, b.avis()); val c = MesureVisee(); viser(c, 100_000, 0.6f, 11_000); assertEquals("rien à changer", 0, c.avis())
         val d = MesureVisee(); viser(d, 250, 0.3f, 31_000); assertEquals("des rebonds ne comptent pas", 0, d.demiTours); val e = MesureVisee(); e.noter(1f, 0f, 1000); e.coupure(); e.noter(-1f, 0f, 1100); assertEquals(0, e.demiTours)
     }
     @Test
     fun chaqueCranEstPlusLent() {
         val v = ViseeSeule; for (z in AntiRebond.ZONES + 0) for (n in 0 until v.CRANS) { val c = Visee.courbe(z, n); assertEquals(11, c.size); assertTrue(c.zipWithNext().all { (p, q) -> q.first > p.first && q.second >= p.second }); assertTrue(CurvePoints.at(c, 92) >= 98)
             if (n > 0) for (k in 0..100) assertTrue("$z $n $k", CurvePoints.at(c, k) <= CurvePoints.at(Visee.courbe(z, n - 1), k)) }
+        val s = ViseeSeule.Sens(); assertTrue(s.suivre(1)); assertTrue(s.suivre(1)); assertFalse("un seul avis contraire ne suffit pas", s.suivre(-1)); assertFalse(s.suivre(0)); assertFalse("il faut deux de suite", s.suivre(-1)); assertTrue(s.suivre(-1)); assertTrue(s.suivre(-1))
         assertEquals(v.DEPART, v.cran("inconnu")); assertEquals(v.DEPART, v.cran(null)); assertTrue(v.passe(true).not()); assertTrue(v.passe(false)); assertFalse(v.passe(false))
     }
 }

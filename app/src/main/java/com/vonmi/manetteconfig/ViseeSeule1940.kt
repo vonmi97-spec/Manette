@@ -22,11 +22,16 @@ internal class MesureVisee {
         return if (parMin > ViseeSeule.TROP) 1 else if (parMin < ViseeSeule.PEU && bord > 0.45) -1 else 0 }
 }
 internal object ViseeSeule {
-    const val ASSEZ_MS = 30_000L; const val TROP = 30.0; const val PEU = 10.0; const val CRANS = 7; const val DEPART = 2; const val CLE = "viseeCran_"
+    const val ASSEZ_MS = 10_000L; const val TROP = 30.0; const val PEU = 10.0; const val CRANS = 7; const val DEPART = 2; const val CLE = "viseeCran_"
     val crans = java.util.concurrent.ConcurrentHashMap<String, Int>(); val mesures = HashMap<String, MesureVisee>(); private var vise = false
     fun cran(jeu: String?) = jeu?.let { crans[it] } ?: DEPART
     /** Pente du début : plus elle est grande, plus la visée est lente au début et au milieu ; le maximum ne bouge pas (fonction pure, testée). */
     fun exposant(cran: Int) = 1.30 + 0.15 * cran.coerceIn(0, CRANS - 1)
+    /** 19.5 : 10 s au lieu de 30, à sa demande. Un essai court se trompe plus souvent : pour repartir dans l'autre sens, il faut deux avis de suite, sinon la visée ferait des allers-retours (fonction pure, testée). */
+    class Sens { var dernier = 0; private var attente = 0
+        fun suivre(avis: Int): Boolean { if (avis == 0) { attente = 0; return false }; if (dernier == 0 || avis == dernier) { dernier = avis; attente = 0; return true }
+            attente++; if (attente < 2) return false; dernier = avis; attente = 0; return true } }
+    val sens = HashMap<String, Sens>()
     fun signature() = crans.entries.sortedBy { it.key }.joinToString("") { "${it.key}${it.value}" }
     fun passe(maintenant: Boolean): Boolean { val fini = vise && !maintenant; vise = maintenant; return fini }
 }
@@ -37,7 +42,7 @@ internal fun MainActivity.suiviViseeSeule(x: Float, y: Float) { val v = ViseeSeu
     val jeu = jeuADegres() ?: return; val g = TripleCamera.VISEE[jeu] ?: return; if (jeu == "kcd2") return
     val t = System.currentTimeMillis(); val tenue = gachetteTenue[g] && t - gachetteAppui[g] >= 300L; val m = v.mesures.getOrPut(jeu) { MesureVisee() }
     if (tenue) m.noter(x, y, t); if (v.passe(tenue)) { m.coupure(); jugerVisee(jeu, m) } }
-private fun MainActivity.jugerVisee(jeu: String, m: MesureVisee) { val v = ViseeSeule; val avis = m.avis() ?: return; v.mesures.remove(jeu); if (avis == 0) return
+private fun MainActivity.jugerVisee(jeu: String, m: MesureVisee) { val v = ViseeSeule; val avis = m.avis() ?: return; v.mesures.remove(jeu); if (!v.sens.getOrPut(jeu) { ViseeSeule.Sens() }.suivre(avis)) return
     val a = v.cran(jeu); val b = (a + avis).coerceIn(0, v.CRANS - 1); if (a == b) return
     v.crans[jeu] = b; vsP().edit().putInt(v.CLE + jeu, b).apply()
     noterJournal("Stick droit", "visée précise, réglée seule", "${m.demiTours} demi-tours en ${m.actifMs / 1000} s de visée : ${if (avis > 0) "un cran plus lente" else "un cran plus rapide"} (cran ${b + 1} sur ${v.CRANS})", false) }
