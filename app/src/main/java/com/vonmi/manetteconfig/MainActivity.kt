@@ -505,7 +505,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 pollingIdx = payload[3].toInt() and 0xFF
                 if (currentTab == 5 || surJouer(currentTab)) rebuildKeepScroll()
             }
-            ScufProtocol.WRITE_POLLING -> toast(if (ok) "Taux de réponse enregistré ✔" else "La manette a refusé le réglage")
+            ScufProtocol.WRITE_POLLING -> if (ok && (Rebrancher.enCours || getSharedPreferences("etat", MODE_PRIVATE).contains(Rebrancher.NOTE))) Unit else toast(if (ok) "Taux de réponse enregistré ✔" else "La manette a refusé le réglage")
             0x66 -> toast(if (ok) "Courbe de gâchette enregistrée ✔" else "La manette a refusé la courbe")
             in ScufProtocol.SIDE_READS -> if (request != null && request.size >= 4) {
                 val k = cfgKey(code, request[2].toInt(), request[3].toInt())

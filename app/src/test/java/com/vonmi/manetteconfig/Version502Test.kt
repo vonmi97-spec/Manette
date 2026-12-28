@@ -4017,3 +4017,8 @@ class PorteVeilleuse2010Test {
     @Test
     fun elleAttendUneHeure() { val r = Reprise; assertTrue(r.veille(0L)); assertTrue(r.veille(3_600_000L)); assertFalse(r.veille(3_600_001L)); assertEquals(500L, r.delaiVeille(false)); assertEquals(15_000L, r.delaiVeille(true)); assertFalse("elle prend le relais après les essais", r.encore(r.MAX)) }
 }
+
+class Rebrancher2020Test {
+    @Test
+    fun uneAutreVitessePuisLaSienne() { for (o in 0..3) { val a = Rebrancher.autre(o); assertTrue("$o", a != o && a in 0..2); assertNull(ScufProtocol.refus(ScufProtocol.read(ScufProtocol.WRITE_POLLING, a))) } }
+}
