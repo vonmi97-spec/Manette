@@ -33,7 +33,28 @@ internal fun MainActivity.cacheGachettesJeu(): Boolean = cacheGachettesActive() 
 internal fun reglesTenueDe(lire: (String) -> String?, pr: Int, s: Int): List<Triple<Boolean, Int, String>> =
     (0..1).mapNotNull { st -> lire("sTient_${pr}_${s}_$st")?.let { Triple(true, st, it) } } + listOfNotNull(lire("tient_${pr}_$s")?.let { Triple(false, 1 - s, it) })
 
-private fun MainActivity.reglesCache(src: Int, s: Int) = getSharedPreferences("etat", Context.MODE_PRIVATE).let { p -> reglesTenueDe({ k -> p.getString(k, null) }, src, s) }
+private fun MainActivity.reglesCache(src: Int, s: Int) = getSharedPreferences("etat", Context.MODE_PRIVATE).let { p -> val l = reglesTenueDe({ k -> p.getString(k, null) }, src, s); if (s == 1 && cacheSprint()) reglesSprint(l) { side -> p.getString("gPousse_${src}_0_$side", null) } else l }
+/** 18.4, FC 24 : le profil 3 ne servait à rien (un seul geste tenu, déjà sur le profil 2) : il porte le sprint, R2 tenue et ses palettes. */
+internal fun MainActivity.cacheSprint(): Boolean = PalettesPretes.actif && !EnLigne.actif && miroirAutorise() && jeuAnticipation().substringBefore(".") == "fc24" && reglesEffectives(1).isNotEmpty()
+/** Pendant un sprint, le stick gauche est poussé : L2 et R2 prennent les réglages de ce moment, sauf si R2 en donne déjà un (fonction pure, testée). */
+internal fun reglesSprint(l: List<Triple<Boolean, Int, String>>, pousse: (Int) -> String?): List<Triple<Boolean, Int, String>> = l + (0..1).filter { side -> l.none { !it.first && it.second == side } }.mapNotNull { side -> pousse(side)?.let { Triple(false, side, it) } }
+/** 18.4 : palettes prêtes : les courbes des sticks du profil joué bougent sans arrêt (départ, arrêt net) ; celles du profil prêt sont celles de repos, elles suffisent pendant la tenue. */
+private fun MainActivity.sticksLibres(s: Int): Set<String> = if (!palettesPretes(s)) emptySet() else STICK_CODES.flatMap { c -> if (cacheSprint()) listOf("$c:0", "$c:1") else listOf("$c:0") }.toSet()
+
+/** Après le profil du geste tenu : celui du sprint. */
+internal fun MainActivity.construireSprint() {
+    val m = MiroirR2; val src = scufProfile; val cle = "$src:${jeuAnticipation()}"
+    if (IaFigee.active || m.slot != null || !scuf.ready || bancActif || prechauffeEnCours || scufActive != src || oracleImpossiblePour == cle) return
+    if (MiroirOracle.slot != null) restaurerUn(MiroirOracle, "place laissée au sprint")
+    fun plusTard(ms: Long) { main.postDelayed({ if (cacheSprint()) construireSprint() }, ms) }
+    if (miroirEnConstruction() || !auReposMiroir() || coupEnCours()) { m.etat = "en attente : manette pas au repos"; plusTard(5000L); return }
+    val blocs = HashMap<String, ByteArray>(); val figes = HashSet<String>()
+    for ((st, side, v) in reglesCache(src, 1)) {
+        val l = tramesListe(cleTrames(st, side, v + suffixeRegle(st, side, v), src)) ?: run { m.etat = "en attente : réglages pas encore préparés"; planifierPrechauffe(3000L); plusTard(30_000L); return }
+        for (t in l) { val code = t.cle.substringBefore(":").toIntOrNull() ?: continue; blocs["$code:$side"] = t.attendu; figes.add("$code:$side") }
+    }
+    lancerConstruction(m, src, signatureCacheG(m, src), blocs, figes)
+}
 
 /**
  * 16.0 : L2 ne change que la visée, et la visée s'écrit directement (15.5) : le profil prêt ne sert plus. Il coûtait à chaque visée deux changements de profil, qui coupent un instant le flux de la manette,
@@ -85,7 +106,7 @@ internal fun MainActivity.cachePorteDeja(side: Int, id: String): Boolean {
 
 /** À l'appui : bascule sur le profil prêt. Faux = les réglages s'écrivent comme avant. */
 internal fun MainActivity.basculerGachette(s: Int): Boolean {
-    if (!cacheGachettesJeu()) return false
+    if (!cacheGachettesJeu() && !(s == 1 && cacheSprint())) return false
     val m = cachesG[s]
     if (!aPreparer(scufProfile, s)) return false   // 15.0 : cette gâchette ne change aucun réglage : rien à préparer, et ce n'est pas un refus
     val refus = when {
@@ -94,7 +115,7 @@ internal fun MainActivity.basculerGachette(s: Int): Boolean {
         gachetteTenue[1 - s] -> "autre gâchette tenue"
         coupEnCours() || coupActif[1] -> "coup rapide en cours"
         signatureCacheG(m, scufProfile) != m.coup -> "règles changées"
-        !miroirAJour(m) -> "profil pas à jour"
+        !miroirAJour(m, sticksLibres(s)) -> "profil pas à jour"
         else -> null
     }
     if (refus != null) { StatsCacheG.refus[refus] = (StatsCacheG.refus[refus] ?: 0) + 1; return false }
@@ -125,6 +146,7 @@ internal fun gesteCoupeCacheG(raison: String): Boolean = estPrioritaire(raison) 
 
 internal fun MainActivity.texteCacheGachettes(): String {
     if (!cacheGachettesActive()) return "Cache L2 / R2 : coupé"
+    if (cacheSprint()) return "Cache du sprint (R2) : ${MiroirR2.etat}, ${MiroirR2.bascules} bascules" + (if (StatsCacheG.refus.isEmpty()) "" else " · pas utilisé : " + StatsCacheG.refus.entries.joinToString(", ") { "${it.key} ${it.value} fois" })
     if (!cacheGachettesJeu()) return "Cache L2 / R2 : pas utilisé dans ce jeu"
     val st = StatsCacheG
     return "Cache L2 / R2 · L2 : ${if (MiroirL2.slot == null && !aPreparer(scufProfile, 0)) "pas besoin, écrite directement" else MiroirL2.etat}, ${MiroirL2.bascules} bascules · R2 : ${if (MiroirR2.slot == null && !aPreparer(scufProfile, 1)) "rien à préparer dans ce pack" else MiroirR2.etat}, ${MiroirR2.bascules} bascules · ${st.courts} petits appuis, ${st.coupes} coupés par un geste, ${st.gardes} gestes déjà couverts par le cache" +

@@ -39,10 +39,12 @@ private fun MainActivity.ppP() = getSharedPreferences("etat", Context.MODE_PRIVA
 private fun cacheDe(g: Int) = if (g == 0) MiroirL2 else MiroirR2
 private fun MainActivity.garderNote() { val x = PalettesPretes; ppP().edit().putString(x.NOTE, x.ecrire(x.note)).apply() }
 /** L'option peut-elle servir maintenant ? Pas dans F1, les jeux de sport, ni avec le réglage en ligne. */
-private fun MainActivity.palettesPretesPossibles() = PalettesPretes.actif && PalettesPretes.refus < 3 && !EnLigne.actif && cacheGachettesJeu() && jeuAnticipation().substringBefore(".") != "f1"
+private fun MainActivity.palettesPretesPossibles() = PalettesPretes.actif && PalettesPretes.refus < 3 && !EnLigne.actif && (cacheSprint() || cacheGachettesJeu() && jeuAnticipation().substringBefore(".") != "f1")
+/** 18.4 : dans FC 24, seulement R2 ; ailleurs les deux. */
+private fun MainActivity.concernees(): List<Int> = if (jeuAnticipation().substringBefore(".") == "fc24") listOf(1) else listOf(0, 1)
 /** Cette gâchette a des palettes à mettre sur son profil : il faut alors ce profil, même si elle ne change aucune courbe. */
-internal fun MainActivity.palettesAPreparer(g: Int): Boolean = palettesPretesPossibles() && reglesEffectives(g).isNotEmpty()
-private fun MainActivity.voulues(): Map<ToucheL2.Place, Int> = (0..1).flatMap { g -> val m = cacheDe(g); val s = m.slot; if (s == null || !m.pret || m.source != scufProfile) emptyList() else reglesEffectives(g).map { ToucheL2.Place(s, it.palette) to it.action } }.toMap()
+internal fun MainActivity.palettesAPreparer(g: Int): Boolean = g in concernees() && palettesPretesPossibles() && reglesEffectives(g).isNotEmpty()
+private fun MainActivity.voulues(): Map<ToucheL2.Place, Int> = concernees().flatMap { g -> val m = cacheDe(g); val s = m.slot; if (s == null || !m.pret || m.source != scufProfile) emptyList() else reglesEffectives(g).map { ToucheL2.Place(s, it.palette) to it.action } }.toMap()
 /** Toutes les palettes de cette gâchette sont-elles relues ou confirmées sur son profil ? */
 internal fun MainActivity.palettesPretes(g: Int): Boolean { val x = PalettesPretes; val m = cacheDe(g); val s = m.slot ?: return false; if (!m.pret || m.source != scufProfile || x.attente.isNotEmpty() || !palettesPretesPossibles()) return false
     val r = reglesEffectives(g); return r.isNotEmpty() && r.all { val p = ToucheL2.Place(s, it.palette); p in x.sures && x.note[p]?.action == it.action } && x.note.keys.filter { it.profil == s }.all { p -> r.any { it.palette == p.touche } } }
@@ -56,6 +58,8 @@ internal fun MainActivity.profilPretQuitte(m: EtatMiroir) { val x = PalettesPret
 internal fun MainActivity.quitterPourLesDeux(g: Int): Int { val x = PalettesPretes; val a = x.sur; if (a < 0 || a == g) return -1; x.sur = -1; x.quittees++; retourMiroir("gâchette : L2 et R2 ensemble", cacheDe(a)); return a }
 
 /** 18.2 : les palettes vont être écrites comme avant, y compris sur les profils prêts : plus rien n'y est sûr, tout sera reposé au repos. */
+/** 18.4 : profils prêts où l'on ne joue pas : jamais réécrits pendant une tenue, on n'y va qu'avec leur propre gâchette (fonction pure, testée). */
+internal fun profilsAEcrire(lesquels: List<Int>, prets: Set<Int>, joue: Int): List<Int> = lesquels.filter { it == joue || it !in prets }
 internal fun palettesPretesPerdues() { val x = PalettesPretes; x.sures.clear(); x.attente.clear(); POSES.clear() }
 
 /** Table reçue : gardée telle quelle ici, montrée au reste de l'appli sans les palettes d'avance. */
@@ -90,7 +94,7 @@ internal fun MainActivity.lirePalettesPretes() { val x = PalettesPretes; x.actif
     if (!x.boucle) { x.boucle = true; main.postDelayed({ tourPalettesPretes() }, 5000L) } }
 internal fun MainActivity.detailPalettesPretes(): String { val x = PalettesPretes; if (!x.actif) return "Éteint : tes palettes sont réécrites à chaque appui"
     if (x.refus >= 3) return "Arrêté : la manette a refusé, tout marche comme avant"
-    val l = (0..1).filter { reglesEffectives(it).isNotEmpty() }; if (l.isEmpty()) return "Allumé, mais aucune palette ne change avec L2 ou R2 dans ce jeu"
+    val l = concernees().filter { reglesEffectives(it).isNotEmpty() }; if (l.isEmpty()) return "Allumé, mais aucune palette ne change avec ${if (concernees().size == 1) "R2" else "L2 ou R2"} dans ce jeu"
     return "Allumé : " + l.joinToString(", ") { "${if (it == 0) "L2" else "R2"} ${if (palettesPretes(it)) "prête" else "en préparation"}" } + (if (x.fois > 0) " · servi ${x.fois} fois" else "") }
 internal fun MainActivity.basculerPalettesPretes() { val x = PalettesPretes; if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }; val on = !x.actif
     ppP().edit().putBoolean(x.CLE, on).apply(); x.actif = on; x.refus = 0; if (on && scuf.ready) planifierMiroir(1000L)

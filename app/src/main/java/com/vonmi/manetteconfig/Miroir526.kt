@@ -244,7 +244,7 @@ private fun MainActivity.miroirMettreAJour(m: EtatMiroir) {
     if (!m.pret || miroirActif() || !auRepos() || src != scufProfile) return
     if (m === MiroirOracle && reciblerOracle(src)) return   // 3.555 : la prévision a changé : le profil prépare l'autre tir
     if (m === MiroirL2 || m === MiroirR2) {   // 3.587
-        if (!cacheGachettesJeu() || signatureCacheG(m, src) != m.coup) { restaurerUn(m, "règles de la gâchette changées"); planifierMiroir(); return }
+        if ((!cacheGachettesJeu() && !(m === MiroirR2 && cacheSprint())) || signatureCacheG(m, src) != m.coup) { restaurerUn(m, "règles de la gâchette changées"); planifierMiroir(); return }
     } else if (signatureFond(src, m.coup?.substringBefore("|")) != m.coup) { restaurerUn(m, "règles « à fond » changées"); planifierMiroir(); return }
     val aEcrire = LinkedHashMap<String, ByteArray>()
     for ((code, side) in BLOCS) {
@@ -270,9 +270,9 @@ internal fun MainActivity.majCache(m: EtatMiroir, slot: Int, blocs: Map<String, 
     }
 }
 
-internal fun MainActivity.miroirAJour(m: EtatMiroir): Boolean {
+internal fun MainActivity.miroirAJour(m: EtatMiroir, libres: Set<String> = emptySet()): Boolean {
     val src = m.source ?: return false
-    return BLOCS.all { (code, side) -> cleBloc(code, side) in m.figes || donneesBloc(code, src, side)?.contentEquals(m.copie[cleBloc(code, side)]) != false }
+    return BLOCS.all { (code, side) -> cleBloc(code, side) in m.figes || cleBloc(code, side) in libres || donneesBloc(code, src, side)?.contentEquals(m.copie[cleBloc(code, side)]) != false }
 }
 
 /* ---------------- Bascule ---------------- */

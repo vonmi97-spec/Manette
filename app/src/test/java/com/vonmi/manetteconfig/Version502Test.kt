@@ -3856,3 +3856,14 @@ class Ailleurs1830Test {
     @Test
     fun laRaisonEstEcrite() { val r = ailleurs(FlecheNette.JEUX); assertTrue(r, r.startsWith("Pas dans ce jeu") && r.count { it == ',' } == 2); assertTrue(ailleurs(JEUX_CACHE_GACHETTES).contains("aventure")) }
 }
+
+/** 18.4 : FC 24, le profil 3 porte le sprint. */
+class Sprint1840Test {
+    @Test
+    fun leSprintPrendLesReglagesDuStickPousse() {
+        val p = { s: Int -> if (s == 0) "fc24:tq_jockey" else "fc24:tq_explosif" }
+        assertEquals(listOf(Triple(false, 0, "fc24:tq_jockey"), Triple(false, 1, "fc24:tq_explosif")), reglesSprint(emptyList(), p))
+        assertEquals("ce que R2 donne déjà à L2 passe avant", listOf(Triple(false, 0, "fc24:x"), Triple(false, 1, "fc24:tq_explosif")), reglesSprint(listOf(Triple(false, 0, "fc24:x")), p)); assertTrue(reglesSprint(emptyList()) { null }.isEmpty())
+        assertEquals("le profil prêt n'est pas réécrit", listOf(0, 1), profilsAEcrire(listOf(0, 1, 2), setOf(2), 0)); assertEquals("sauf si on joue dessus", listOf(0, 1, 2), profilsAEcrire(listOf(0, 1, 2), setOf(2), 2)); assertTrue(ailleurs(JEUX_CACHE_GACHETTES - "f1" + "fc24").endsWith("FC 24"))
+    }
+}

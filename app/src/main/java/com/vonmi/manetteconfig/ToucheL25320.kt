@@ -190,14 +190,14 @@ private fun MainActivity.toucheL2Poser(g: Int, regles: List<RegleL2>) { val x = 
     for (n in note) if (ancienne.none { it.palette == n.palette }) for (p in 0..2) n.origines.getOrNull(p)?.let { x.ecrit[ToucheL2.Place(p, n.palette)] = it }
     val joues = setOf(actif, scufProfile); for (pl in x.aForcer(note, l.map { it.first })) if (pl.profil in joues) x.ecrit.remove(pl)   // 7.7
     t2P().edit().putString(SALE, x.ecrireRemises(note)).apply(); x.tenues.removeAll { it == g }; x.tenues.add(g); x.valides[g] = l.map { it.first }; x.enPlace = true; s.poses++; x.rates = 0
-    palettesPretesPerdues()   // 18.2
+    if (PalettesPretes.attente.isNotEmpty() || PalettesPretes.note.keys.any { it.profil == actif }) palettesPretesPerdues()   // 18.2, 18.4
     x.gT = g; x.t0 = SystemClock.uptimeMillis(); changerL2(); verifierL2(g) }
 
 /** Les gâchettes tenues ont changé. */
 private fun MainActivity.changerL2() { val x = ToucheL2; x.posees.clear(); x.posees.putAll(x.voulu(x.tenues, x.valides)); x.enPlace = x.tenues.isNotEmpty(); x.jeton++; x.change = SystemClock.uptimeMillis(); if (!x.retenir) pousserL2() }
 /** Envoie ce qui manque, sans jamais remplir la file ; tout remis et confirmé : la note s'efface. */
 private fun MainActivity.pousserL2() { val x = ToucheL2; val note = x.lireRemises(t2P().getString(SALE, null)); if (note.isEmpty() || !scuf.ready) return
-    val joues = listOf(profilJoueL2(), scufProfile); val now = SystemClock.uptimeMillis(); val calme = now - x.change >= x.CALME_MS; val toutes = !x.enPlace || miroirs.any { it.pret || it.slot != null }; val lesquels = if (x.enPlace) miroirs.mapNotNull { it.slot }.distinct() else listOf(0, 1, 2)   // 10.6 : un profil qui ne sert à rien n'est plus écrit à chaque appui
+    val joues = listOf(profilJoueL2(), scufProfile); val now = SystemClock.uptimeMillis(); val calme = now - x.change >= x.CALME_MS; val toutes = !x.enPlace || miroirs.any { it.pret || it.slot != null }; val lesquels = profilsAEcrire(if (x.enPlace) miroirs.mapNotNull { it.slot }.distinct() else listOf(0, 1, 2), if (x.enPlace) PalettesPretes.note.keys.map { it.profil }.toSet() else emptySet(), profilJoueL2())   // 10.6 : un profil qui ne sert à rien n'est plus écrit à chaque appui
     while (x.enRoute.size < x.EN_ROUTE) { val (pl, v) = x.prochaine(note, x.posees, x.ecrit, joues, toutes && calme, lesquels) ?: break
         x.ecrit[pl] = v; x.enRoute.addLast(ToucheL2.Attente(pl, v, now)); scuf.send(if (v == ToucheL2.ETEINTE) ScufProtocol.writeRemapOff(pl.profil, pl.touche) else ScufProtocol.writeRemap(pl.profil, pl.touche, v), enTete = true) }
     if (x.enRoute.isNotEmpty()) { val premier = x.enRoute.first(); main.postDelayed({ if (x.enRoute.firstOrNull() === premier) { x.perdues++; scuf.oublierAttentes(ScufProtocol.WRITE_REMAP); for (a in x.enRoute) x.ecrit.remove(a.place); x.enRoute.clear(); if (x.perdues % 5 == 1) noterJournal("Boutons", "L2, R2 et touches", "réponse perdue (${x.perdues}) : j'écris de nouveau", false); if (++x.rates <= x.ABANDON) pousserL2() } }, x.PERDUE_MS); return }

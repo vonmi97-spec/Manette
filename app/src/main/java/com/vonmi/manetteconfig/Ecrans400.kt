@@ -139,14 +139,14 @@ internal fun MainActivity.buildMesGachettes() { if (sansJeu()) return
     val jeuR2 = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.id
     // 18.3 : une ligne qui ne sert pas dans ce jeu reste visible et dit pourquoi
     val lourdR2 = jeuR2 != null && FlecheNette.active(jeuR2); content.addView(ligne("🏋️", "R2 : le lâcher lourd", if (lourdR2) detailLacherLourd(2) else ailleurs(FlecheNette.JEUX)) { if (lourdR2) choisirLacherLourd(2) else toast(ailleurs(FlecheNette.JEUX)) })   // 17.9
-    val unSeul = JEUX_CACHE_GACHETTES - "f1"; val ici = jeuR2 != null && jeuR2 in unSeul; content.addView(ligne("⚡", "L2 et R2 en un seul changement", if (ici) detailPalettesPretes() else ailleurs(unSeul)) { if (ici) basculerPalettesPretes() else toast(ailleurs(unSeul)) })   // 18.1
+    val unSeul = JEUX_CACHE_GACHETTES - "f1" + "fc24"; val ici = jeuR2 != null && jeuR2 in unSeul; content.addView(ligne("⚡", "L2 et R2 en un seul changement", if (ici) detailPalettesPretes() else ailleurs(unSeul)) { if (ici) basculerPalettesPretes() else toast(ailleurs(unSeul)) })   // 18.1
     content.addView(ligne("↔️", "Amplitude", detailAmplitude()) { choisirAmplitude() })   // 17.5
     content.addView(ligne("🪜", "Course en deux étages", detailDeuxEtages()) { choisirDeuxEtages() })   // 17.3
     content.addView(ligne("📡", "Moins de messages à la manette", detailMoinsMessages()) { basculerMoinsMessages() })   // 17.2
 }
 
 /** « Pas dans ce jeu. Marche dans : FC 24, Horizon… » (fonction pure, testée). */
-internal fun ailleurs(jeux: Collection<String>): String = if (jeux.size > 5) "Pas dans ce jeu. Marche dans tes jeux d'aventure" else "Pas dans ce jeu. Marche dans : " + JEUX_REGLAGE.filter { it.id in jeux }.joinToString(", ") { it.nom }
+internal fun ailleurs(jeux: Collection<String>): String = if (jeux.size > 5) "Pas dans ce jeu. Marche dans tes jeux d'aventure" + (if ("fc24" in jeux) " et dans FC 24" else "") else "Pas dans ce jeu. Marche dans : " + JEUX_REGLAGE.filter { it.id in jeux }.joinToString(", ") { it.nom }
 private fun MainActivity.grilleJeux(): View = LinearLayout(this).apply {
     orientation = LinearLayout.VERTICAL
     JEUX_REGLAGE.chunked(if (paysage()) 5 else 2).forEach { rang ->
