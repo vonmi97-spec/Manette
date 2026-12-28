@@ -4133,3 +4133,12 @@ class MemoireEtCotes2150Test {
     fun lesCotesSontComptes() { val m = MesureFrein(); var t = 1000L; fun g(x: Float, ms: Long, r: Boolean) { t += 200; m.noter(x, 0f, t, r, 350L); t += ms; m.noter(0f, 0f, t, r, 350L) }
         g(-0.8f, 500, true); g(0.5f, 200, false); t += 2000; g(0.8f, 500, true); g(0.5f, 200, true); assertEquals(listOf(1, 0, 0, 1), m.cotes.toList()) }
 }
+
+class HautBas2160Test {
+    @Test
+    fun hautEtBasSontComptesApart() { val m = MesureFrein(); var t = 1000L; fun g(x: Float, y: Float, ms: Long, r: Boolean) { t += 200; m.noter(x, y, t, r, 350L); t += ms; m.noter(0f, 0f, t, r, 350L) }
+        g(0f, -0.8f, 500, true); g(0f, 0.5f, 200, false); t += 2000; g(0f, 0.8f, 500, true); g(0f, 0.5f, 200, true); assertEquals(listOf(1, 0, 0, 1), m.hautBas.toList()); assertEquals(listOf(0, 0, 0, 0), m.cotes.toList()) }
+    @Test
+    fun chaqueAxeASonEcart() { val f = FreinAppris; f.ecarts["essai"] = 1; f.ecarts[f.vertical("essai")] = -2; try { assertEquals(300L, f.moment("essai", -1)); assertEquals(350L, f.moment("essai", 1)); assertEquals(350L, f.moment("essai", -2)); assertEquals(250L, f.moment("essai", 2)); assertEquals(350L, f.moment("essai", 0)) } finally { f.ecarts.clear() }
+        val s = SuiviSens(); s.suivre(0f, -0.6f); assertEquals(-2, s.cote); s.vider(); assertEquals(0, s.cote) }
+}
