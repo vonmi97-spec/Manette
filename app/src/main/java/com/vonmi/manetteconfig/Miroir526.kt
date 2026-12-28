@@ -47,7 +47,7 @@ internal fun miroirFondActif(): EtatMiroir? = if (MiroirFond.actif) MiroirFond e
 internal fun nomMiroir(m: EtatMiroir): String = if (m === Miroir) "miroir" else if (m === MiroirFond) "miroir « à fond »" else if (m === MiroirL2) "cache L2" else if (m === MiroirR2) "cache R2" else "Oracle"
 internal var fondImpossiblePour: String? = null
 
-internal fun MainActivity.miroirAutorise(): Boolean = !modePrudent()   // 3.563 : le miroir du coup et le pack qui suit votre jeu sont retirés   // 3.533 : le pack qui suit votre jeu a besoin des 3 profils
+internal fun MainActivity.miroirAutorise(): Boolean = !modePrudent() && !ModeStable.actif   // 3.563 : le miroir du coup et le pack qui suit votre jeu sont retirés   // 3.533 : le pack qui suit votre jeu a besoin des 3 profils
 
 internal fun MainActivity.miroirFondAutorise(): Boolean = miroirAutorise() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("miroirFond", true)
 
@@ -69,6 +69,10 @@ internal fun MainActivity.donneesBloc(code: Int, pr: Int, side: Int): ByteArray?
 
 /* ---------------- Réponses de la manette ---------------- */
 /** Vrai si la réponse est réservée au miroir (l'appli ne la traite pas). */
+/** 19.9 */
+private var retoursRedemandes = 0
+internal var retoursPerdus = 0
+
 internal fun MainActivity.miroirReponse(code: Int, payload: ByteArray, request: ByteArray?): Boolean {
     val pr = request?.getOrNull(2)?.toInt()
     when (code) {
@@ -83,6 +87,13 @@ internal fun MainActivity.miroirReponse(code: Int, payload: ByteArray, request: 
             // réponse à une lecture partie juste avant notre retour : ignorée
             if (presents.any { lu == it.slot } && System.currentTimeMillis() - Miroir.retourA < 1500L) return true
             val choisi = presents.firstOrNull { lu == it.slot }
+            val source = choisi?.source
+            if (choisi == null) retoursRedemandes = 0
+            else if (source != null && Reprise.redemanderRetour(System.currentTimeMillis() - Miroir.retourA, retoursRedemandes)) {   // 19.9
+                retoursRedemandes++; retoursPerdus++; Miroir.ackAttendus++; main.postDelayed({ Miroir.ackAttendus = 0 }, 1500L)
+                scuf.send(ScufProtocol.read(ScufProtocol.WRITE_ACTIVE_PROFILE, source), enTete = true)
+                noterJournal("Miroir", "retour perdu", "profil ${source + 1} redemandé", true); return true
+            }
             if (choisi != null) {
                 // Profil emprunté choisi à la main : il reprend son contenu d'origine avant que l'appli ne le lise
                 Miroir.remises++
@@ -287,7 +298,7 @@ internal fun MainActivity.miroirPourFondDe(m: EtatMiroir): Boolean =
 
 internal fun MainActivity.basculerMiroir(m: EtatMiroir = Miroir): Boolean {
     val slot = m.slot ?: return false
-    if (!scuf.ready || quartTenu() != null) return false   // 5.48 : le profil en cache n'a pas le réglage des quarts de cercle
+    if (!scuf.ready || ModeStable.actif || quartTenu() != null) return false   // 5.48 : le profil en cache n'a pas le réglage des quarts de cercle
     if (!miroirAJour(m)) m.pasAJour++
     m.actif = true; m.depuis = System.currentTimeMillis(); TempsBascule.depart(m.depuis); m.bascules++
     Miroir.ackAttendus++

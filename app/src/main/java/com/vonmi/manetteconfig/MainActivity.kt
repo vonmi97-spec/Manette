@@ -97,6 +97,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         scuf = ScufBle(applicationContext, this)
         scuf.garder2M = getSharedPreferences("etat", MODE_PRIVATE).let { it.getBoolean("banc2M", false) && !it.getBoolean("modePrudent", false) }   // 3.571
         scuf.filDedie = getSharedPreferences("etat", MODE_PRIVATE).let { it.getBoolean("filDedie", true) && !it.getBoolean("modePrudent", false) }
+        lireModeStable()   // 19.9
         loadNames()
         try { loadState() } catch (e: Throwable) { Erreurs.noter(e) }   // 6.0 : une seule valeur illisible effaçait tous les réglages
         try { lireEnLigne() } catch (e: Throwable) { Erreurs.noter(e) }   // 13.5

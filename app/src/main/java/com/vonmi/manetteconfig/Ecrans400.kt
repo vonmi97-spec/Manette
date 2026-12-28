@@ -92,6 +92,7 @@ internal fun MainActivity.buildJouer() {
     content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8
     content.addView(ligne(if (touchesEnPause()) "▶️" else "⏸", if (touchesEnPause()) "Touches de L2 et R2 en pause" else "Mettre L2 et R2 en pause", if (touchesEnPause()) "Tout est normal. Touche ici pour les remettre." else "L2 et R2 redeviennent normales, tes réglages sont gardés") { pauseTouches() })   // 8.1
     content.addView(ligne("🔧", "Réparer les touches", "L2, R2 ou les palettes ne répondent plus ? Un appui, sans débrancher.") { reparerTouches() })   // 10.6
+    content.addView(ligne("🛡️", "Mode stable", detailModeStable()) { basculerModeStable() })   // 19.9
     vueEnLigne(g.id)?.let { content.addView(it) }   // 13.5
     content.addView(carteCeSoir(g.id))
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }

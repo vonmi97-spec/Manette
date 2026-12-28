@@ -28,6 +28,10 @@ internal object Reprise {
     fun delai(essais: Int): Long = if (essais <= 5) 2_000L else 15_000L
     /** Connexion restée « en préparation » : elle est refaite. */
     const val PREPARATION_MS = 20_000L
+    /** 19.9 : une écriture refusée est refaite deux fois (fonction pure, testée). */
+    fun refaire(fois: Int) = fois <= 2
+    /** 19.9 : la manette est restée sur le profil prêt alors qu'on l'a quitté : on redemande le retour, au plus deux fois, dans les 6 s ; après, c'est le joueur qui l'a choisi (fonction pure, testée). */
+    fun redemanderRetour(depuisRetour: Long, fois: Int) = depuisRetour in 1500L..6000L && fois < 2
     /** Envoi sans accusé d'Android : refait, et la liaison est relancée au bout de [BLOCAGES] fois. */
-    const val ENVOI_MS = 5_000L; const val BLOCAGES = 3; const val ECHECS = 50
+    const val ENVOI_MS = 2_000L; const val BLOCAGES = 3; const val ECHECS = 50
 }

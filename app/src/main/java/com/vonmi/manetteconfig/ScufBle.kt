@@ -476,11 +476,19 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     /** Bloc visé par une trame d'écriture (code, profil, côté) ; null pour une lecture ou une autre commande. */
     private fun cleBloc(f: ByteArray): String? {
         val p = ScufProtocol.parse(f)?.second ?: return null
+        if (p.size == 3 && (p[0].toInt() and 0xFF) == ScufProtocol.WRITE_ACTIVE_PROFILE) return "profil"   // 19.9 : un changement de profil dépassé ne part plus
         if (p.size < 4) return null
         val c = p[0].toInt() and 0xFF
         return if ((c - 1) in ScufProtocol.SIDE_READS) "$c:${p[2]}:${p[3]}" else null
     }
     private var enCours: ByteArray? = null
+    /** 19.9 : mode stable : chaque écriture attend la réponse, et un même réglage n'est pas réécrit trop vite. */
+    @Volatile var stable = false
+    private val derniers = HashMap<String, Long>()
+    /** 19.9 : écritures refusées par le Bluetooth : avant, elles passaient pour réussies. */
+    private var enCoursPaquet: List<ByteArray>? = null; private var enCoursLibre = false; private var rateDe: ByteArray? = null; private var rateFois = 0
+    @Volatile var ecrituresRefaites = 0; private set
+    @Volatile var ecrituresAbandonnees = 0; private set
     private var enCoursSansRep = false
     var surSuiviParti: (() -> Unit)? = null
     var surSuiviDebut: (() -> Unit)? = null
@@ -500,7 +508,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
             cleBloc(frame)?.let { if (retirerBloc(it)) remplacePrioritaire = true }
             // 3.519 : la trame qui remplace une trame prioritaire (geste) garde sa place devant
             val enTete = enTete || remplacePrioritaire
-            if (sansReponse) sansRep.add(frame)
+            if (sansReponse && !stable) sansRep.add(frame)
             if (suivi) suivis.add(frame)
             // 3.510 : les gestes anticipés passent devant tout ce qui attend (relectures, autres changements)
             // 3.516 : dans l'ordre où ils sont demandés (la courbe, calculée la première, part la première)
@@ -520,7 +528,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
 
     fun sendGroupe(demandees: List<ByteArray>, suivi: Boolean = false, enTete: Boolean = false): Boolean {
         val trames = demandees
-        if (trames.size < 2 || !sansReponsePossible() || !tientDansPaquet(trames.map { it.size }, mtuActuel)) return false
+        if (stable || trames.size < 2 || !sansReponsePossible() || !tientDansPaquet(trames.map { it.size }, mtuActuel)) return false
         if (trames.any { ScufProtocol.refus(it) != null }) return false
         fileH.post {
             var devant = enTete
@@ -604,7 +612,10 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         if (busy || lectureEnCours) return
         val g = gatt ?: return
         val c = writeChar ?: return
-        val f = queue.removeFirstOrNull() ?: return
+        val tete = queue.firstOrNull() ?: return
+        if (stable) cleBloc(tete)?.let { k -> val t = android.os.SystemClock.uptimeMillis(); val reste = ModeStable.attente(true, derniers[k], t)
+            if (reste > 0L) { fileH.postDelayed({ pumpIci() }, reste); return }; derniers[k] = t }
+        val f = queue.removeFirst()
         prioritaires.remove(f)
         // Série d'au moins 4 trames (activation d'un jeu, lecture complète) : lien rapide ; un changement isolé (2 trames) ou la lecture du profil toutes les 10 s n'en demandent pas
         if (queue.size >= 3) lienRapide()
@@ -613,9 +624,9 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         val paquet = groupes.remove(f); val demandes = (paquet ?: listOf(f)).mapNotNull { ScufProtocol.parse(it)?.second }
         synchronized(awaiting) { for (d in demandes) { awaiting.add(d); if (awaiting.size > 50) awaiting.removeAt(0) } }
         log("→ " + describe(f))
-        enCours = f
+        enCours = f; enCoursPaquet = paquet
         if (f in suivis) surSuiviDebut?.invoke()
-        val libre = sansRep.remove(f); enCoursSansRep = libre && (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
+        val libre = sansRep.remove(f); enCoursLibre = libre; enCoursSansRep = libre && (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
         val type = if (enCoursSansRep) BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         val ok = if (Build.VERSION.SDK_INT >= 33) {
             g.writeCharacteristic(c, f, type) == 0
@@ -747,6 +758,12 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
             fileH.post {
                 if (gatt !== g) return@post   // 6.0 : accusé d'une ancienne liaison
                 bloques = 0; val f = enCours; enCours = null
+                if (f != null && status != BluetoothGatt.GATT_SUCCESS) {   // 19.9
+                    val p = enCoursPaquet; for (d in (p ?: listOf(f)).mapNotNull { ScufProtocol.parse(it)?.second }) synchronized(awaiting) { val k = awaiting.indexOfLast { it.contentEquals(d) }; if (k >= 0) awaiting.removeAt(k) }
+                    rateFois = if (rateDe === f) rateFois + 1 else 1; rateDe = f
+                    if (Reprise.refaire(rateFois)) { ecrituresRefaites++; log("Écriture refusée (code $status) : refaite"); remettreEnTete(f, p, enCoursLibre); enCoursSansRep = false; busy = false; fileH.postDelayed({ pumpIci() }, 30L); return@post }
+                    ecrituresAbandonnees++; log("Écriture refusée ${rateFois} fois (code $status) : abandonnée") }
+                rateDe = null
                 if (f != null && suivis.remove(f)) surSuiviParti?.invoke()
                 mesurerTrame(); enCoursSansRep = false; busy = false; pump()
             }
