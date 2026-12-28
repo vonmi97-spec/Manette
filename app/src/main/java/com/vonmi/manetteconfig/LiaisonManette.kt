@@ -424,8 +424,8 @@ internal fun MainActivity.advByte(readCode: Int, side: Int, idx: Int): Int? {
 }
 
 internal fun MainActivity.majMaintien(demander: Boolean = false) {
-    val veut = (scuf.ready || scuf.enReprise) && (gachettesSuiviActif() || sticksSuiviActif() || notifProfilActif() || detectionJeuAutoActive())
-    val i = android.content.Intent(this, SuiviService::class.java)
+    val veut = (scuf.ready || scuf.enReprise || scuf.enVeille) && (gachettesSuiviActif() || sticksSuiviActif() || notifProfilActif() || detectionJeuAutoActive())
+    val i = android.content.Intent(this, SuiviService::class.java).putExtra("veille", scuf.enVeille)
     try {
         if (!veut) { stopService(i); return }
         startForegroundService(i)

@@ -331,6 +331,10 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private var lastDevice: BluetoothDevice? = null
     private var userClosed = false
     private var retries = 0
+    private var veilleDepuis = 0L
+    @Volatile var veilleuses = 0; private set
+    /** 20.1 : les 24 essais ont échoué, la porte veilleuse attend la manette. */
+    val enVeille: Boolean get() = !userClosed && dejaPrete && !ready && retries > Reprise.MAX && Reprise.veille(android.os.SystemClock.elapsedRealtime() - veilleDepuis)
     /** 20.0 : liaisons coupées en cours de route, et temps pour revenir. */
     @Volatile var coupures = 0; private set
     @Volatile var retourMs = 0L; private set
@@ -350,7 +354,11 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         fileH.post { bloques = 0; echecs = 0; queue.clear(); busy = false; enCours = null; sansRep.clear(); suivis.clear(); prioritaires.clear(); groupes.clear() }
         val dev = lastDevice
         if (userClosed || dev == null) { state("Non connectée"); return }
-        if (!Reprise.encore(retries)) { retries = Reprise.MAX + 1; state("Déconnectée ($raison). Appuie sur « Connecter la manette »."); return }
+        if (!Reprise.encore(retries)) {   // 20.1 : la porte veilleuse : le Bluetooth du téléphone attend la manette, sans essais répétés
+            val deja = retries > Reprise.MAX; retries = Reprise.MAX + 1
+            if (veilleDepuis == 0L) { veilleDepuis = android.os.SystemClock.elapsedRealtime(); main.postDelayed({ if (!userClosed && !ready && retries > Reprise.MAX) state(TEXTE_VEILLE) }, Reprise.VEILLE_MS + 1_000L) }
+            state(TEXTE_VEILLE)
+            main.postDelayed({ if (!userClosed && !ready && gatt == null && retries > Reprise.MAX) open(dev, true) }, Reprise.delaiVeille(deja)); return }
         retries++; val n = retries
         state("Connexion perdue ($raison), nouvelle tentative $n sur ${Reprise.MAX}…")
         main.postDelayed({ if (!userClosed && !ready && gatt == null && retries == n) open(dev) }, Reprise.delai(n))
@@ -358,13 +366,13 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
 
     fun connect(device: BluetoothDevice) {
         disconnect()
-        lastDevice = device; userClosed = false; retries = 0; dejaPrete = false; coupeeA = 0L
+        lastDevice = device; userClosed = false; retries = 0; dejaPrete = false; coupeeA = 0L; veilleDepuis = 0L
         open(device)
     }
 
-    private fun open(device: BluetoothDevice) {
-        state("Connexion à ${device.name ?: device.address}…")
-        val g = try { device.connectGatt(ctx, false, callback, BluetoothDevice.TRANSPORT_LE) } catch (e: Exception) { log("Connexion refusée par Android : ${e.message}"); null }
+    private fun open(device: BluetoothDevice, veilleuse: Boolean = false) {
+        if (!veilleuse) state("Connexion à ${device.name ?: device.address}…")
+        val g = try { device.connectGatt(ctx, veilleuse, callback, BluetoothDevice.TRANSPORT_LE) } catch (e: Exception) { log("Connexion refusée par Android : ${e.message}"); null }
         gatt = g
         if (g == null) main.post { reprendre("Bluetooth indisponible") }
     }
@@ -677,6 +685,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
+                main.post { if (gatt === g && retries > Reprise.MAX) { retries = Reprise.MAX; veilleuses++ } }   // 20.1 : la veilleuse a trouvé la manette
                 state("Connectée, préparation…")
                 main.postDelayed({ if (gatt === g && !ready && !userClosed) reprendre("préparation trop longue") }, Reprise.PREPARATION_MS)   // 6.0
                 rxBuffer.clear(); mtuActuel = 23; phyActuel = 1; phyInitial = 0; phyDemande = false
@@ -734,7 +743,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
             ready = true; dejaPrete = true
             if (coupeeA > 0L) { retourMs = maxOf(retourMs, android.os.SystemClock.elapsedRealtime() - coupeeA); coupeeA = 0L }
-            retries = 0
+            retries = 0; veilleDepuis = 0L
             state("Prête ✔")
             if (Build.VERSION.SDK_INT >= 26) try { g.readPhy() } catch (_: Throwable) { }   // 3.571
             send(ScufProtocol.handshake())

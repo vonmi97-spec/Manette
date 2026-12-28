@@ -15,11 +15,13 @@ import android.os.PowerManager
 /** Garde l'appli vivante, écran éteint, tant que la manette est connectée et qu'un changement automatique est actif. Démarré et arrêté par MainActivity. */
 class SuiviService : Service() {
     private var verrou: PowerManager.WakeLock? = null
+    private var veille = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == BoutonsRapides.ACTION) BoutonsRapides.recevoir?.invoke(intent.getIntExtra("sens", 0))   // 4.1
+        if (intent?.hasExtra("veille") == true) veille = intent.getBooleanExtra("veille", false)   // 20.1
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(NotificationChannel("suivi", "Suivi de la manette", NotificationManager.IMPORTANCE_LOW))
         val ouvrir = PendingIntent.getActivity(
@@ -29,14 +31,15 @@ class SuiviService : Service() {
         )
         val n = Notification.Builder(this, "suivi")
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-            .setContentTitle("ManetteConfig suit ta manette")
-            .setContentText("Les changements automatiques restent actifs")
+            .setContentTitle(if (veille) "ManetteConfig attend ta manette" else "ManetteConfig suit ta manette")
+            .setContentText(if (veille) "Elle se reconnectera toute seule" else "Les changements automatiques restent actifs")
             .setContentIntent(ouvrir)
             .setOngoing(true)
             .also { BoutonsRapides.ajouter(this, it) }   // 4.1
             .build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) else startForeground(7, n)
-        if (verrou?.isHeld != true) {   // 6.0 : renouvelé après 6 heures
+        if (veille) { try { verrou?.let { if (it.isHeld) it.release() } } catch (_: Throwable) { }; verrou = null }   // le processeur peut dormir
+        else if (verrou?.isHeld != true) {   // 6.0 : renouvelé après 6 heures
             verrou = (getSystemService(Context.POWER_SERVICE) as PowerManager)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "manetteconfig:suivi")
                 .apply { acquire(6 * 60 * 60 * 1000L) }

@@ -4012,3 +4012,8 @@ class ModeStable1990Test {
     fun uneEcritureRefuseeEstRefaite() { val r = Reprise; assertTrue(r.refaire(1)); assertTrue(r.refaire(2)); assertFalse(r.refaire(3))
         assertFalse("réponse partie avant le retour", r.redemanderRetour(300L, 0)); assertTrue(r.redemanderRetour(3000L, 0)); assertTrue(r.redemanderRetour(3000L, 1)); assertFalse(r.redemanderRetour(3000L, 2)); assertFalse("choisi par le joueur", r.redemanderRetour(20_000L, 0)) }
 }
+
+class PorteVeilleuse2010Test {
+    @Test
+    fun elleAttendUneHeure() { val r = Reprise; assertTrue(r.veille(0L)); assertTrue(r.veille(3_600_000L)); assertFalse(r.veille(3_600_001L)); assertEquals(500L, r.delaiVeille(false)); assertEquals(15_000L, r.delaiVeille(true)); assertFalse("elle prend le relais après les essais", r.encore(r.MAX)) }
+}

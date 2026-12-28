@@ -29,6 +29,10 @@ internal object Reprise {
     fun delai(essais: Int): Long = if (essais <= 1) 300L else if (essais == 2) 1_000L else if (essais <= 5) 2_000L else 15_000L
     /** Connexion restée « en préparation » : elle est refaite. */
     const val PREPARATION_MS = 20_000L
+    /** 20.1 : la porte veilleuse garde l'appli active une heure au plus ; rouverte au plus toutes les 15 s si Android la ferme (fonctions pures, testées). */
+    const val VEILLE_MS = 3_600_000L
+    fun veille(depuis: Long) = depuis in 0L..VEILLE_MS
+    fun delaiVeille(deja: Boolean): Long = if (deja) 15_000L else 500L
     /** 19.9 : une écriture refusée est refaite deux fois (fonction pure, testée). */
     fun refaire(fois: Int) = fois <= 2
     /** 19.9 : la manette est restée sur le profil prêt alors qu'on l'a quitté : on redemande le retour, au plus deux fois, dans les 6 s ; après, c'est le joueur qui l'a choisi (fonction pure, testée). */
@@ -36,3 +40,5 @@ internal object Reprise {
     /** Envoi sans accusé d'Android : refait, et la liaison est relancée au bout de [BLOCAGES] fois. */
     const val ENVOI_MS = 2_000L; const val BLOCAGES = 3; const val ECHECS = 50
 }
+
+internal const val TEXTE_VEILLE = "Manette absente : allume-la, elle se reconnectera toute seule."
