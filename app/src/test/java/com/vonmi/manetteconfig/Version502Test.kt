@@ -4091,3 +4091,12 @@ class LigneGyro2110Test {
     @Test
     fun tousLesJeuxOntLaLigne() { val x = LigneGyro; val m = JEUX_REGLAGE.associate { it.id to x.genre(it.id) }; assertEquals(12, m.size); assertEquals(9, m.values.count { it == LigneGyro.Genre.VISEE }); assertEquals(setOf("nba2k26", "fc24"), m.filterValues { it == LigneGyro.Genre.SPORT }.keys); assertEquals(setOf("f1"), m.filterValues { it == LigneGyro.Genre.VOLANT }.keys) }
 }
+
+class SensGyro2120Test {
+    private fun geste(s: SuiviSens, x: Float, y: Float): Boolean { val d = s.suivre(x * 0.3f, y * 0.3f); s.suivre(x, y); s.suivre(x * 0.3f, y * 0.3f); s.suivre(0f, 0f); return d }
+    @Test
+    fun memeSensSeulement() { val s = SuiviSens(); assertEquals(false, geste(s, 0.8f, 0f)); assertEquals(true, geste(s, 0.7f, 0.1f)); assertEquals(false, geste(s, -0.6f, 0f)); assertEquals(true, geste(s, -0.6f, 0f)); assertEquals(false, geste(s, 0f, 0.7f)); s.vider(); assertEquals(false, geste(s, 0f, 0.7f)) }
+    @Test
+    fun laPoseReprendApresUneRelance() { val p = SuiviPose(); var t = 1000L; fun v(r: Float): Int { t += 20; return p.suivre(r, t) }
+        v(0.5f); v(0.8f); v(0.5f); assertEquals(1, v(0f)); v(0.5f); assertTrue(p.pose); p.relancer(); v(0.8f); v(0.5f); assertEquals(1, v(0f)); assertEquals(2, p.calme(t + 700)) }
+}
