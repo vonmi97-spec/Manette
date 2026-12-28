@@ -18,8 +18,13 @@ internal class SuiviPose { private var en = false; private var debut = 0L; priva
 internal object EffetGyro { const val CLE = "effetGyro"; const val BLOC = "99:1"; @Volatile var actif = false; val suivi = SuiviPose(); var poses = 0; var boucle = false
     /** Profil où la courbe de pose est écrite, -1 : aucun ; [base] : la courbe à y remettre. */
     var ou = -1; var base: ByteArray? = null; var source = -1
-    /** Kingdom Come 2 : le stick droit y choisit la direction d'attaque. */
-    val JEUX = TripleCamera.VISEE.keys - "kcd2"
+    /**
+     * 20.6 : Kingdom Come 2 aussi (L2 y bande l'arc) : à fond, là où se choisit la direction d'attaque, la courbe est la même.
+     * The Witcher 3 : l'arbalète et les bombes se visent avec R1, que l'appli ne voit pas. L'effet est donc sur la caméra, gâchettes lâchées : grands mouvements comme avant, puis les petites retouches prennent la courbe fine de la visée.
+     */
+    val CAMERA = setOf("w3"); val JEUX = TripleCamera.VISEE.keys + CAMERA
+    /** La règle du stick droit que l'effet accompagne dans ce jeu (fonction pure, testée). */
+    fun technique(jeu: String?) = if (jeu in CAMERA) "tq_camexploration" else "tq_camvisee"
     fun agit(jeu: String?) = actif && jeu != null && jeu in JEUX && !ViseeGyro.est(jeu)
     /** La visée elle-même : approche, deux crans plus rapide que la vitesse réglée toute seule ; les autres visées ne changent pas (fonction pure, testée). */
     fun cranApproche(jeu: String?, regle: String?, cran: Int) = if (agit(jeu) && regle?.substringAfter(":")?.substringBefore("__") == "tq_camvisee") (cran - 2).coerceAtLeast(ViseeGyro.MIN) else cran
@@ -28,12 +33,13 @@ internal object EffetGyro { const val CLE = "effetGyro"; const val BLOC = "99:1"
 }
 private fun MainActivity.egP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireEffetGyro() { EffetGyro.actif = egP().getBoolean(EffetGyro.CLE, true); EffetGyro.suivi.vider(); EffetGyro.ou = -1; EffetGyro.base = null }
-private fun MainActivity.viseEnCours(jeu: String?): Boolean { val g = TripleCamera.VISEE[jeu ?: return false] ?: return false
-    return EffetGyro.agit(jeu) && Visee.precise && gachetteTenue[g] && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif }
+private fun MainActivity.viseEnCours(jeu: String?): Boolean { if (jeu == null || !EffetGyro.agit(jeu)) return false
+    val tenue = if (jeu in EffetGyro.CAMERA) !gachetteTenue[0] && !gachetteTenue[1] else gachetteTenue[TripleCamera.VISEE[jeu] ?: return false]
+    return Visee.precise && tenue && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif }
 /** Ce qui est écrit pour le stick droit sur ce profil, en ce moment. */
 private fun MainActivity.courbeDroite(p: Int): ByteArray? = miroirs.firstOrNull { it.actif && it.slot == p }?.copie?.get(EffetGyro.BLOC) ?: if (p == scufProfile) dernierEnvoi[cfgKey(0x63, p, 1)]?.copyOf() else null
 /** La règle en place est-elle la visée ? Sur le profil prêt d'une gâchette, c'est celle de cette gâchette. */
-private fun MainActivity.viseePosee(): Boolean { val r = (if (miroirActif()) TripleCamera.VISEE[jeuADegres()]?.let { egP().getString("sTient_${scufProfile}_${it}_1", null) } else egP().getString("valeurStick_${scufProfile}_1", null)); return r != null && r.substringAfter(":").substringBefore("__") == "tq_camvisee" }
+private fun MainActivity.viseePosee(): Boolean { val r = (if (miroirActif()) TripleCamera.VISEE[jeuADegres()]?.let { egP().getString("sTient_${scufProfile}_${it}_1", null) } else egP().getString("valeurStick_${scufProfile}_1", null)); return r != null && r.substringAfter(":").substringBefore("__") == EffetGyro.technique(jeuADegres()) }
 
 /** À chaque position reçue du stick droit. */
 internal fun MainActivity.suiviEffetGyro(x: Float, y: Float) { val e = EffetGyro; val jeu = jeuADegres()
@@ -53,7 +59,7 @@ private fun MainActivity.finPose() { val e = EffetGyro; e.suivi.vider(); if (e.o
 /** Un stick immobile n'envoie plus rien : le calme et la fin de la visée sont vérifiés aussi au temps. */
 private fun MainActivity.surveillerPose() { val e = EffetGyro; if (e.boucle) return; e.boucle = true
     main.postDelayed({ e.boucle = false; if (e.ou >= 0) { val jeu = jeuADegres(); if (!viseEnCours(jeu)) finPose() else { traiterPose(jeu!!, e.suivi.calme(System.currentTimeMillis())); if (e.ou >= 0) surveillerPose() } } }, 50L) }
-internal fun detailEffetGyro() = if (EffetGyro.actif) "Allumé : en visant, rapide pour approcher, puis fin pour poser. Rien à activer dans le jeu" else "Éteint : une seule vitesse en visant"
+internal fun detailEffetGyro(jeu: String) = if (EffetGyro.actif && jeu in EffetGyro.CAMERA) "Allumé : la caméra bouge comme avant, puis devient fine pour les petites retouches. Rien à activer dans le jeu" else if (EffetGyro.actif) "Allumé : en visant, rapide pour approcher, puis fin pour poser. Rien à activer dans le jeu" else "Éteint : une seule vitesse en visant"
 internal fun MainActivity.basculerEffetGyro() { if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }; if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche L2 et R2, puis recommence"); return }
     val on = !EffetGyro.actif; finPose(); val e = egP().edit().putBoolean(EffetGyro.CLE, on); if (on && !Visee.precise) { Visee.precise = true; e.putBoolean(Visee.CLE_PRECISE, true) }; e.apply(); EffetGyro.actif = on
     oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L); noterJournal("Stick droit", "effet gyroscope", if (on) "allumé" else "éteint", false); toast(if (on) "Effet gyroscope allumé" else "Effet gyroscope éteint"); rebuildKeepScroll() }
