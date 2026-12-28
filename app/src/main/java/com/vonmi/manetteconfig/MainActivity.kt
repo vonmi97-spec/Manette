@@ -287,6 +287,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         if (payload.size < 2) return
         bancEcartFlux()
         if (santeRecoit(payload)) { noterFlux(); return }   // 4.1 : pendant la mesure, aucun changement automatique
+        if (testZoneRecoit(payload)) { noterFlux(); return }   // 18.9
         when (payload[0].toInt()) {
             8 -> if (payload.size >= 18) {
                 fun v(i: Int) = ((payload[2 + i * 2].toInt() and 0xFF) or (payload[3 + i * 2].toInt() shl 8)).toShort() / 32768f

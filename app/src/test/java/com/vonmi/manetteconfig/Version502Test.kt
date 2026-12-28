@@ -3893,3 +3893,20 @@ class LacherL21880Test {
         val av = x.actif; try { x.actif = true; assertEquals("|l2l", x.signature(0)); assertEquals("", x.signature(1)); x.actif = false; assertEquals("", x.signature(0)) } finally { x.actif = av }
     }
 }
+
+/** 18.9 : le test de la zone à deux états. */
+class TestZone1890Test {
+    @Test
+    fun unStickBloqueSeVoit() {
+        val g = GardeStick(); g.noter(1f, 0f, 1f, 1000); assertFalse(g.fige(4999)); assertTrue("la même position pendant 4 s", g.fige(5000)); g.reprendre(5000); assertFalse(g.fige(5100)); g.noter(0.99f, 0.01f, 1f, 5200); assertFalse(g.fige(9000))
+        g.noter(0.01f, 0f, 0.6f, 9100); assertFalse(g.forceBloquee(9500)); assertTrue("au centre, la force sort encore", g.forceBloquee(9600)); g.noter(0.01f, 0f, 0f, 9700); assertFalse(g.forceBloquee(20000)); assertFalse("immobile au centre : normal", g.fige(20000))
+    }
+    @Test
+    fun leProfilDEssaiEstNoteEtRemis() {
+        val z = TestZone; assertEquals(6, z.autreZone(16)); assertEquals(16, z.autreZone(7)); val b = byteArrayOf(0, 16, 0, 2, 5); assertEquals(listOf<Byte>(0, 6, 0, 2, 5), z.avecZone(b, 6).toList()); assertEquals("l'original ne bouge pas", 16, b[1].toInt())
+        val m = mapOf(0x63 to byteArrayOf(11, -1, 100), 0x11 to b); val l = z.lire(z.ecrire(2, 0, m))!!; assertEquals(2, l.first); assertEquals(0, l.second); assertArrayEquals(m[0x63], l.third[0x63]); assertArrayEquals(b, l.third[0x11])
+        for (x in listOf(null, "", "1|1|17=00", "3|0|17=00", "1|0|99=00", "1|0|17=0", "1|0|17=zz")) assertNull("$x", z.lire(x))
+        assertTrue(texteTestZone(null, false, 1500, 0, 40, listOf(6, 7, 8), listOf(20, 30, 40)).let { it.startsWith("✅") && "7 % de course, 30 ms" in it }); assertTrue(texteTestZone("bloqué", true, 12, 0, 0, emptyList(), emptyList()).startsWith("❌"))
+        for (c in z.CODES) assertTrue("un code connu", (c + 1) in ScufProtocol.ECRITURES_CONNUES)
+    }
+}

@@ -128,7 +128,7 @@ internal fun bancEcartFlux() {
 internal fun bancReponse(code: Int, payload: ByteArray): Boolean {
     if (!bancActif) return false
     bancAttente?.invoke(code, payload)
-    return code in setOf(0x64, 0x12, 0x14) || (bancProfil && (code == ScufProtocol.ACTIVE_PROFILE || code == ScufProtocol.WRITE_ACTIVE_PROFILE))
+    return code in setOf(0x64, 0x12, 0x14) || ((bancProfil || TestZone.actif) && (code == ScufProtocol.ACTIVE_PROFILE || code == ScufProtocol.WRITE_ACTIVE_PROFILE))
 }
 
 internal fun mediane(l: List<Long>): Long? = if (l.isEmpty()) null else l.sorted()[l.size / 2]
