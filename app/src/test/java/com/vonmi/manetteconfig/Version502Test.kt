@@ -3910,3 +3910,19 @@ class TestZone1890Test {
         for (c in z.CODES) assertTrue("un code connu", (c + 1) in ScufProtocol.ECRITURES_CONNUES)
     }
 }
+
+/** 19.0 : le test de la zone lit les blocs courts, et le lâcher lourd du stick droit dans 2K26. */
+class LacherNba1900Test {
+    @Test
+    fun unBlocCourtEstLisible() {
+        val z = TestZone; assertEquals(listOf<Byte>(0, 16), z.donnees(0x11, byteArrayOf(0x11, 0, 0, 0, 16))!!.toList()); assertEquals(listOf<Byte>(0, 16, 0, 0), z.donnees(0x11, byteArrayOf(0x11, 0, 0, 0, 16, 0, 0))!!.toList())
+        assertEquals(1, z.donnees(0x13, byteArrayOf(0x13, 0, 0, 5))!!.size); assertNull(z.donnees(0x11, byteArrayOf(0x11, 0, 0, 0))); assertNull(z.donnees(0x13, byteArrayOf(0x13, 0, 0))); assertNull("refusé par la manette", z.donnees(0x11, byteArrayOf(0x11, 0, 1, 0, 16))); assertNull(z.donnees(0x11, null))
+    }
+    @Test
+    fun leTirVersLeBasPeutEtreLourd() {
+        val x = LacherLourd; val a = x.nba; val n = TirAPart.niveau
+        try { TirAPart.niveau = TirAPart.QUATRE; x.nba = 0; assertNull(x.tir()); assertEquals(TirAPart.quatre(), TirAPart.points(TirAPart.REGLE)); val s = TirAPart.signature(1)
+            for (k in 1..2) { x.nba = k; val c = TirAPart.points(TirAPart.REGLE)!!; assertEquals(x.tir(), c); assertEquals(11, c.size); assertEquals("à fond : toute la force", 100, CurvePoints.at(c, 85)); assertTrue(CurvePoints.at(c, 60) <= 4); assertTrue("réécrit", TirAPart.signature(1) != s); assertNull("les autres tirs ne changent pas", TirAPart.points("nba2k26:tir_stepback__fin")); assertEquals("", TirAPart.signature(0)) }
+        } finally { x.nba = a; TirAPart.niveau = n }
+    }
+}

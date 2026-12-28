@@ -125,7 +125,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
     if (g.id in VolantAPart.JEUX) content.addView(ligne("🚗", "Stick gauche : le volant à part", detailVolantAPart()) { choisirVolantAPart() })   // 15.9
     if (g.id != "f1" && g.id in DegresFoot.JEUX) content.addView(ligne("🛞", "SGL : stick gauche à glissement limité", detailSgl()) { basculerSgl() })   // 18.0
     if (ArretNet.regle(g.id, 0) != null) content.addView(ligne("🏋️", "Stick gauche : le lâcher lourd", detailLacherLourd(0)) { choisirLacherLourd(0) })   // 17.8
-    val cam = ArretNet.regle(g.id, 1)?.endsWith(ArretNet.REGLAGE_CAMERA) == true; if (!f1) content.addView(ligne("🏋️", "Stick droit : le lâcher lourd", if (cam) detailLacherLourd(1) else ailleurs(ArretNet.CAMERA)) { if (cam) choisirLacherLourd(1) else toast(ailleurs(ArretNet.CAMERA)) })   // 17.9
+    val cam = ArretNet.regle(g.id, 1)?.endsWith(ArretNet.REGLAGE_CAMERA) == true; if (g.id == TirAPart.JEU) content.addView(ligne("🏋️", "Stick droit : le lâcher lourd", detailLacherNba()) { choisirLacherNba() }) else if (!f1) content.addView(ligne("🏋️", "Stick droit : le lâcher lourd", if (cam) detailLacherLourd(1) else ailleurs(ArretNet.CAMERA)) { if (cam) choisirLacherLourd(1) else toast(ailleurs(ArretNet.CAMERA)) })   // 17.9
     if (g.id in DegresFoot.JEUX) content.addView(ligne("🆕", "Préréglages des sticks", detailPresetsNeufs(g.id)) { choisirPresetsNeufs(g.id) })   // 17.6
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteSticks()) { choisirFermete(0..3) })   // 12.1
     detailCentre(g.id)?.let { d -> content.addView(ligne("⚪", "Centre", d) { choisirCentre(g.id) }) }   // 10.8

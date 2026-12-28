@@ -29,6 +29,8 @@ internal object TestZone {
     var surPetit = false; var faits = 0; var perdus = 0; var deSuite = 0; var poussees = 0; var debut = 0L; var ordreA = 0L; var attend = false; var fondA = 0L; var calmeA = 0L; var lacherA = 0L; var recuA = 0L; var trou = 0L
     /** Départs mesurés : course où la force sort avec la petite zone, et avance sur la grande zone, en ms. */
     val courses = ArrayList<Int>(); val avances = ArrayList<Long>(); var depart = 0L; var sortiA = 0L
+    /** Contenu d'un bloc lu ; null : pas lisible. 19.0 : les blocs de zones sont courts, la 18.9 les prenait pour des lectures ratées et le test s'arrêtait là (fonction pure, testée). */
+    fun donnees(code: Int, lu: ByteArray?): ByteArray? = lu?.takeIf { it.size >= 3 + (if (code == 0x11) 2 else 1) && it[2].toInt() == 0 }?.let { it.copyOfRange(3, it.size) }
     /** L'autre zone à essayer : nettement différente de celle du stick (fonction pure, testée). */
     fun autreZone(z: Int) = if (z >= 10) 6 else 16
     /** Bloc de zones avec une autre zone de départ (fonction pure, testée). */
@@ -62,7 +64,7 @@ private fun MainActivity.attendreLibre(limite: Long, suite: (Boolean) -> Unit) {
     fun voir() { if (!TestZone.actif) return; if (!scuf.ready || System.currentTimeMillis() - t0 > limite) suite(false) else if (scuf.inactif()) suite(true) else main.postDelayed({ voir() }, 50L) }
     main.postDelayed({ voir() }, 100L) }
 private fun MainActivity.lus(pr: Int, depuis: Long) = TestZone.CODES.all { (lectureMs[cfgKey(it, pr, 0)] ?: 0L) >= depuis }
-private fun MainActivity.contenu(code: Int, pr: Int): ByteArray? = cfg[cfgKey(code, pr, 0)]?.takeIf { it.size > 7 }?.let { it.copyOfRange(3, it.size) }
+private fun MainActivity.contenu(code: Int, pr: Int): ByteArray? = TestZone.donnees(code, cfg[cfgKey(code, pr, 0)])
 private fun MainActivity.relireZ(pr: Int, essai: Int, suite: (Boolean) -> Unit) { val t0 = System.currentTimeMillis(); for (c in TestZone.CODES) scuf.send(ScufProtocol.read(c, pr, 0))
     fun voir() { if (!TestZone.actif) return; if (lus(pr, t0)) suite(true) else if (!scuf.ready || System.currentTimeMillis() - t0 > 3000L) { if (scuf.ready && essai < 1) relireZ(pr, essai + 1, suite) else suite(false) } else main.postDelayed({ voir() }, 50L) }
     main.postDelayed({ voir() }, 100L) }
@@ -70,7 +72,7 @@ private fun MainActivity.lireAutreProfil(essai: Int) { val z = TestZone
     attendreLibre(6000L) { libre -> if (!libre) { finTestZone("la manette n'a pas répondu"); return@attendreLibre }
         relireZ(z.autre, 0) { a -> if (!a) finTestZone("profil ${z.autre + 1} illisible") else relireZ(z.joue, 0) { b -> if (!b) finTestZone("profil ${z.joue + 1} illisible") else preparerAutreProfil() } } } }
 private fun MainActivity.preparerAutreProfil() { val z = TestZone; val garder = z.CODES.associateWith { contenu(it, z.autre) }; val moi = z.CODES.associateWith { contenu(it, z.joue) }
-    if (garder.values.any { it == null } || moi.values.any { it == null }) { finTestZone("réglages illisibles"); return }
+    if (garder.values.any { it == null } || moi.values.any { it == null }) { finTestZone("réglages illisibles (" + (garder.entries.map { "profil ${z.autre + 1}" to it } + moi.entries.map { "profil ${z.joue + 1}" to it }).filter { it.second.value == null }.joinToString { (p, e) -> "$p bloc ${e.key} : ${cfg[cfgKey(e.key, if (p.endsWith("${z.autre + 1}")) z.autre else z.joue, 0)]?.size ?: 0} octets" } + ")"); return }
     val bloc = moi.getValue(0x11)!!; val mienne = (bloc[0].toInt() and 0xFF) * 256 + (bloc[1].toInt() and 0xFF); val sienne = z.autreZone(mienne)
     z.petit = if (sienne < mienne) z.autre else z.joue; z.grand = if (sienne < mienne) z.joue else z.autre; z.zPetite = minOf(sienne, mienne); z.zGrande = maxOf(sienne, mienne)
     tzP().edit().putString(z.NOTE, z.ecrire(z.autre, z.joue, garder.mapValues { it.value!! })).commit()   // avant la première écriture

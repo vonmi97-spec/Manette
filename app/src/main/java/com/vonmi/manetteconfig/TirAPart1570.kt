@@ -30,7 +30,7 @@ internal object TirAPart {
      */
     val COURBE_DEUX = listOf(0 to 0, 9 to 12, 18 to 25, 32 to 26, 46 to 27, 60 to 28, 74 to 30, 78 to 53, 82 to 77, 86 to 100, 100 to 100)
     /** Points exacts de la courbe, sans hauteur, fermeté, latitude, longitude ni altitude ; null : la courbe suit les degrés. */
-    fun points(regle: String?): List<Pair<Int, Int>>? = if (regle != REGLE) null else if (niveau == DEUX) COURBE_DEUX else if (niveau == QUATRE) quatre() else null
+    fun points(regle: String?): List<Pair<Int, Int>>? = if (regle != REGLE) null else LacherLourd.tir() ?: if (niveau == DEUX) COURBE_DEUX else if (niveau == QUATRE) quatre() else null
     /**
      * 16.6 : en quatre temps. Le stick lâché redescend par quatre marches (100, 86, 60, 32 %) et le jeu le voit tenu plus longtemps. Sur ses 472 tirs, presque tous lâchés, le passage sous la moitié de la force arrive 63 ms
      * après le début du lâcher, contre 27 (plus lent) et 14 (deux temps, fait pour la poussée). En échange, l'écart d'un tir à l'autre grandit. Aucun lâcher vu par erreur pendant la tenue.
@@ -46,7 +46,7 @@ internal object TirAPart {
     fun degres(n: Int): DegresFoot.Prereglage? = when (n) { RAPIDE -> DegresFoot.CHEVILLES; NORMAL -> DegresFoot.LOINTAIN; LENT, DEUX, QUATRE -> DEGRES_LENT; else -> null }
     /** Pour un geste régulier de 100 ms du bas vers le haut : temps passé entre 80 % en bas et 80 % en haut, vu par le jeu (fonction pure, testée). */
     fun tempo(c: List<Pair<Int, Int>>, seuil: Int = 80): Int = (0..100).firstOrNull { CurvePoints.atLisse(c, it) >= seuil } ?: 100
-    fun signature(side: Int) = if (side != 1 || niveau == ETEINT) "" else "|ta$niveau" + (if (niveau == QUATRE && pousseur()) "p" else "")
+    fun signature(side: Int) = if (side != 1 || niveau == ETEINT) "" else "|ta$niveau" + (if (niveau == QUATRE && pousseur()) "p" else "") + (if (LacherLourd.nba > 0) "|tl${LacherLourd.nba}" else "")
 
     /** Mesure du pouce, par tir reconnu : poussé vers le haut, ou lâché. */
     var pousses = 0; var laches = 0; var pouceMs = 0L; private var dernierBas = 0L; private var vuHaut = false
