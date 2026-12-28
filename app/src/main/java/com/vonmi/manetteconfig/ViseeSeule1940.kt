@@ -4,25 +4,27 @@ import android.content.Context
 
 /**
  * 19.4 : la visée précise se règle seule, jeu par jeu : le joueur n'a pas à toucher la sensibilité du jeu.
- * Pendant qu'il vise, l'appli regarde son pouce. Beaucoup de demi-tours vifs : il dépasse sa cible, la visée ralentit d'un cran. Presque aucun, et le stick collé au bord : elle est trop lente, elle accélère d'un cran.
- * Un cran au plus par [ASSEZ_MS] de visée, gâchette et stick lâchés ; rien n'est écrit pour ça : la nouvelle courbe sert à la visée suivante. Les seuils sont estimés : il n'existe presque aucun enregistrement de lui en train de viser.
+ * Pendant qu'il vise, l'appli compare deux corrections de suite. En sens inverse : il avait dépassé sa cible. Dans le même sens : il était trop court. Presque toujours dépassé : un cran plus lent ; presque toujours trop court : un cran plus rapide.
+ * 19.7 : avant, elle attendait de voir le stick collé au bord pour accélérer ; il ne l'est que 1 à 4 % du temps en visant, elle ne pouvait que ralentir. Vérifié sur ses 114 visées dans Horizon : 195 dépassées, 206 trop courtes, 22 avis, tous « bien réglé ».
+ * L'avis tombe après 8 comparaisons si elles sont presque toutes pareilles, 16 sinon (10 à 20 s de visée). Gâchette et stick lâchés ; rien n'est écrit pour ça : la nouvelle courbe sert à la visée suivante.
  */
 internal class MesureVisee {
-    private var dx = 0f; private var dy = 0f; private var quand = 0L; private var avant = 0L; var demiTours = 0; private set; var actifMs = 0L; private set; private var bordMs = 0L
+    private var en = false; private var pic = 0f; private var ux = 0f; private var uy = 0f; private var debut = 0L; private var fin = 0L; private var ax = 0f; private var ay = 0f
+    var depasses = 0; private set; var courts = 0; private set
     /** Une position du stick droit pendant la visée (classe pure, testée). */
-    fun noter(x: Float, y: Float, t: Long) { val r = kotlin.math.hypot(x, y); val dt = if (avant == 0L) 0L else (t - avant).coerceIn(0L, 100L); avant = t
-        if (r >= 0.16f) actifMs += dt; if (r >= 0.90f) bordMs += dt
-        // Sous 35 %, un retour peut n'être que le rebond du stick
-        if (r < 0.35f) return
-        val ux = x / r; val uy = y / r; if (quand != 0L && t - quand <= 300L && ux * dx + uy * dy < -0.5f) demiTours++
-        dx = ux; dy = uy; quand = t }
-    fun coupure() { avant = 0L; quand = 0L }
-    /** 1 : plus lente, -1 : plus rapide, 0 : rien ; null : pas encore assez de visée. */
-    fun avis(): Int? { if (actifMs < ViseeSeule.ASSEZ_MS) return null; val parMin = demiTours * 60_000.0 / actifMs; val bord = bordMs.toDouble() / actifMs
-        return if (parMin > ViseeSeule.TROP) 1 else if (parMin < ViseeSeule.PEU && bord > 0.45) -1 else 0 }
+    fun noter(x: Float, y: Float, t: Long) { val r = kotlin.math.hypot(x, y)
+        if (!en) { if (r < 0.16f) return; en = true; pic = 0f; debut = t }
+        if (r > pic) { pic = r; ux = x / r; uy = y / r }
+        if (r >= 0.10f) return
+        en = false; if (fin != 0L && debut - fin < 600L) { val c = ux * ax + uy * ay; if (c < -0.5f) depasses++ else if (c > 0.5f) courts++ }
+        fin = t; ax = ux; ay = uy }
+    fun coupure() { en = false; fin = 0L }
+    /** 1 : plus lente, -1 : plus rapide, 0 : bien réglée ; null : pas encore assez de visée. */
+    fun avis(): Int? { val n = depasses + courts; if (n < 8) return null; val p = depasses.toDouble() / n
+        return if (n >= 16) (if (p >= 0.75) 1 else if (p <= 0.25) -1 else 0) else if (p >= 0.875) 1 else if (p <= 0.125) -1 else null }
 }
 internal object ViseeSeule {
-    const val ASSEZ_MS = 10_000L; const val TROP = 30.0; const val PEU = 10.0; const val CRANS = 7; const val DEPART = 2; const val CLE = "viseeCran_"
+    const val CRANS = 7; const val DEPART = 2; const val CLE = "viseeCran_"
     val crans = java.util.concurrent.ConcurrentHashMap<String, Int>(); val mesures = HashMap<String, MesureVisee>(); private var vise = false
     fun cran(jeu: String?) = jeu?.let { crans[it] } ?: DEPART
     /** Pente du début : plus elle est grande, plus la visée est lente au début et au milieu ; le maximum ne bouge pas (fonction pure, testée). */
@@ -45,5 +47,5 @@ internal fun MainActivity.suiviViseeSeule(x: Float, y: Float) { val v = ViseeSeu
 private fun MainActivity.jugerVisee(jeu: String, m: MesureVisee) { val v = ViseeSeule; val avis = m.avis() ?: return; v.mesures.remove(jeu); if (!v.sens.getOrPut(jeu) { ViseeSeule.Sens() }.suivre(avis)) return
     val a = v.cran(jeu); val b = (a + avis).coerceIn(0, v.CRANS - 1); if (a == b) return
     v.crans[jeu] = b; vsP().edit().putInt(v.CLE + jeu, b).apply()
-    noterJournal("Stick droit", "visée précise, réglée seule", "${m.demiTours} demi-tours en ${m.actifMs / 1000} s de visée : ${if (avis > 0) "un cran plus lente" else "un cran plus rapide"} (cran ${b + 1} sur ${v.CRANS})", false) }
+    noterJournal("Stick droit", "visée précise, réglée seule", "${m.depasses} fois dépassé, ${m.courts} fois trop court : ${if (avis > 0) "un cran plus lente" else "un cran plus rapide"} (cran ${b + 1} sur ${v.CRANS})", false) }
 internal fun MainActivity.detailViseeSeule(): String { val v = ViseeSeule; val j = jeuADegres(); return "Se règle seule en jouant : cran ${v.cran(j) + 1} sur ${v.CRANS} (1 : la plus rapide)" }

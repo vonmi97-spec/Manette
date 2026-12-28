@@ -3954,19 +3954,27 @@ class ViseePrecise1930Test {
     }
     @Test
     fun seulementPourLaVisee() {
-        val x = Visee; val a = x.precise; try { x.precise = true; for (r in listOf("horizon:tq_camvisee", "horizon:tq_arc__complet")) assertEquals(x.courbe(AntiRebond.zone(1)), x.precisePour("horizon", r)); assertNull(x.precisePour("horizon", "horizon:tq_camexploration")); assertNull(x.precisePour("f1", "f1:tq_camvisee")); assertNull(x.precisePour(null, null)); assertTrue("|vp" in x.signature(1)); assertFalse("|vp" in x.signature(0))
+        val x = Visee; val a = x.precise; try { x.precise = true; for (r in listOf("horizon:tq_camvisee", "horizon:tq_arc__complet")) assertEquals(x.courbe(AntiRebond.zonePour(1, "horizon")), x.precisePour("horizon", r)); assertNull(x.precisePour("horizon", "horizon:tq_camexploration")); assertNull(x.precisePour("f1", "f1:tq_camvisee")); assertNull(x.precisePour(null, null)); assertTrue("|vp" in x.signature(1)); assertFalse("|vp" in x.signature(0))
             x.precise = false; assertNull(x.precisePour("horizon", "horizon:tq_camvisee")); assertFalse("|vp" in x.signature(1)) } finally { x.precise = a }
     }
 }
 
 /** 19.4 : la visée se règle seule. */
 class ViseeSeule1940Test {
-    private fun viser(m: MesureVisee, periode: Int, force: Float, ms: Long, t0: Long = 1000L) { var t = t0; while (t < t0 + ms) { val s = if ((t - t0) / periode % 2 == 0L) 1f else -1f; m.noter(s * force, 0f, t); t += 20 } }
+    /** Des corrections de 0,3 s séparées de 0,2 s ; [sens] : 1 ou -1. */
+    private fun viser(m: MesureVisee, sens: List<Int>, pic: Float = 0.5f) { var t = 1000L; for (s in sens) { for (r in listOf(0.05f, 0.3f, pic, 0.3f, 0.05f)) { m.noter(s * r, 0f, t); t += 60 }; t += 200 } }
     @Test
     fun elleJugeLePouce() {
-        val a = MesureVisee(); viser(a, 250, 0.6f, 9_000); assertNull("pas assez", a.avis()); viser(a, 250, 0.6f, 2_000, 10_000); assertEquals("il dépasse sans arrêt : plus lente", 1, a.avis())
-        val b = MesureVisee(); viser(b, 100_000, 1f, 11_000); assertEquals("collé au bord : plus rapide", -1, b.avis()); val c = MesureVisee(); viser(c, 100_000, 0.6f, 11_000); assertEquals("rien à changer", 0, c.avis())
-        val d = MesureVisee(); viser(d, 250, 0.3f, 31_000); assertEquals("des rebonds ne comptent pas", 0, d.demiTours); val e = MesureVisee(); e.noter(1f, 0f, 1000); e.coupure(); e.noter(-1f, 0f, 1100); assertEquals(0, e.demiTours)
+        val a = MesureVisee(); viser(a, List(8) { if (it % 2 == 0) 1 else -1 }); assertNull("pas assez", a.avis()); val b = MesureVisee(); viser(b, List(9) { if (it % 2 == 0) 1 else -1 }); assertEquals(8, b.depasses); assertEquals("il dépasse toujours : plus lente", 1, b.avis())
+        val c = MesureVisee(); viser(c, List(9) { 1 }); assertEquals(8, c.courts); assertEquals("toujours trop court : plus rapide", -1, c.avis())
+        val d = MesureVisee(); viser(d, List(9) { if (it / 2 % 2 == 0) 1 else -1 }); assertNull("partagé : elle attend", d.avis()); val e = MesureVisee(); viser(e, List(17) { if (it / 2 % 2 == 0) 1 else -1 }); assertEquals("moitié-moitié : bien réglée", 0, e.avis())
+        val f = MesureVisee(); for (k in 0..20) f.noter(if (k % 2 == 0) 0.12f else -0.12f, 0f, 1000L + k * 60); assertEquals("trop petit pour compter", 0, f.depasses + f.courts); val g = MesureVisee(); viser(g, listOf(1)); g.coupure(); viser(g, listOf(-1)); assertEquals("deux visées ne se comparent pas", 0, g.depasses)
+    }
+    @Test
+    fun lAntiRebondDroitSuitLeJeu() {
+        val x = AntiRebond; val av = IntArray(2) { x.niveaux.get(it) }; val on = x.selonJeu
+        try { x.selonJeu = true; for (s in 0..1) x.niveaux.set(s, 6); for (j in ArretNet.AVENTURE) { assertEquals(8, x.zonePour(1, j)); assertEquals("le gauche garde le sien", 16, x.zonePour(0, j)) }; for (j in listOf("nba2k26", "fc24", null)) assertEquals(16, x.zonePour(1, j))
+            x.niveaux.set(1, 0); assertEquals("coupé reste coupé", 0, x.niveau(1, "horizon")); x.niveaux.set(1, 7); x.selonJeu = false; assertEquals(25, x.zonePour(1, "horizon")) } finally { x.selonJeu = on; for (s in 0..1) x.niveaux.set(s, av[s]) }
     }
     @Test
     fun chaqueCranEstPlusLent() {
