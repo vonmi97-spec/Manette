@@ -57,7 +57,13 @@ internal fun delaiFondAppris(sejours: List<Long>): Long? {
 }
 private fun MainActivity.sejoursCoups(): List<Long> =
     (getSharedPreferences("etat", Context.MODE_PRIVATE).getString("antSejour_${jeuAnticipation()}", "") ?: "").split(",").mapNotNull { it.toLongOrNull() }
-internal fun MainActivity.delaiFond(): Long = if (modePrudent()) tempoCoup(0).toLong() else (delaiFondAppris(sejoursCoups())?.coerceAtMost(tempoCoup(0).toLong()) ?: tempoCoup(0).toLong())
+/**
+ * 19.6 : NBA 2K26, jamais plus de 0,2 s. Le délai appris était monté de 182 à 500 ms : le relâchement net arrivait trop tard sur les tirs courts. Sur ses 842 passages à fond : à 200 ms, tous ceux de plus de 250 ms sont servis
+ * (à 500 ms, aucun de 250 à 500) ; 19 gestes brefs sur 100 reçoivent aussi le réglage, 28 à 180 ms et 46 à 150 : plus bas ne sert plus à rien (fonction pure, testée).
+ */
+internal const val FOND_MAX_NBA = 200L
+internal fun plafondFond(jeu: String, ms: Long): Long = if (jeu.substringBefore(".") == TirAPart.JEU) minOf(ms, FOND_MAX_NBA) else ms
+internal fun MainActivity.delaiFond(): Long = if (modePrudent()) tempoCoup(0).toLong() else plafondFond(jeuAnticipation(), delaiFondAppris(sejoursCoups())?.coerceAtMost(tempoCoup(0).toLong()) ?: tempoCoup(0).toLong())
 /** Coup rapide confirmé : temps passé au sommet pendant ce geste (0 s'il n'a pas dépassé 95 %). */
 internal fun MainActivity.noterSejourCoup() {
     if (!reglageAutoActif()) return

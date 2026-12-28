@@ -3976,3 +3976,9 @@ class ViseeSeule1940Test {
         assertEquals(v.DEPART, v.cran("inconnu")); assertEquals(v.DEPART, v.cran(null)); assertTrue(v.passe(true).not()); assertTrue(v.passe(false)); assertFalse(v.passe(false))
     }
 }
+
+/** 19.6 : le réglage du tir tenu n'attend plus dans 2K26. */
+class PlafondFond1960Test {
+    @Test
+    fun jamaisPlusDeDeuxDixiemesDansNba() { assertEquals(200L, plafondFond("nba2k26.nbapostes", 500L)); assertEquals(182L, plafondFond("nba2k26.nbapostes", 182L)); assertEquals(500L, plafondFond("horizon.complet", 500L)); assertEquals(500L, plafondFond("", 500L)) }
+}
