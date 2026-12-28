@@ -126,7 +126,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
     if (g.id in VolantAPart.JEUX) content.addView(ligne("🚗", "Stick gauche : le volant à part", detailVolantAPart()) { choisirVolantAPart() })   // 15.9
     if (g.id != "f1" && g.id in DegresFoot.JEUX) content.addView(ligne("🛞", "SGL : stick gauche à glissement limité", detailSgl()) { basculerSgl() })   // 18.0
     if (ArretNet.regle(g.id, 0) != null) content.addView(ligne("🏋️", "Stick gauche : le lâcher lourd", detailLacherLourd(0)) { choisirLacherLourd(0) })   // 17.8
-    if (ArretNet.regle(g.id, 1)?.endsWith(ArretNet.REGLAGE_CAMERA) == true) content.addView(ligne("🏋️", "Stick droit : le lâcher lourd", detailLacherLourd(1)) { choisirLacherLourd(1) })   // 17.9
+    val cam = ArretNet.regle(g.id, 1)?.endsWith(ArretNet.REGLAGE_CAMERA) == true; if (!f1) content.addView(ligne("🏋️", "Stick droit : le lâcher lourd", if (cam) detailLacherLourd(1) else ailleurs(ArretNet.CAMERA)) { if (cam) choisirLacherLourd(1) else toast(ailleurs(ArretNet.CAMERA)) })   // 17.9
     if (g.id in DegresFoot.JEUX) content.addView(ligne("🆕", "Préréglages des sticks", detailPresetsNeufs(g.id)) { choisirPresetsNeufs(g.id) })   // 17.6
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteSticks()) { choisirFermete(0..3) })   // 12.1
     detailCentre(g.id)?.let { d -> content.addView(ligne("⚪", "Centre", d) { choisirCentre(g.id) }) }   // 10.8
@@ -137,13 +137,16 @@ internal fun MainActivity.buildMesGachettes() { if (sansJeu()) return
     for (i in 0..1) content.addView(ligne("🎚️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteG() + "\n" + detailRebondG()) { choisirFermete(4..7) })   // 12.4, 12.8
     val jeuR2 = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.id
-    if (jeuR2 != null && FlecheNette.active(jeuR2)) content.addView(ligne("🏋️", "R2 : le lâcher lourd", detailLacherLourd(2)) { choisirLacherLourd(2) })   // 17.9
-    if (jeuR2 != null && jeuR2 != "f1" && jeuR2 in JEUX_CACHE_GACHETTES) content.addView(ligne("⚡", "L2 et R2 en un seul changement", detailPalettesPretes()) { basculerPalettesPretes() })   // 18.1
+    // 18.3 : une ligne qui ne sert pas dans ce jeu reste visible et dit pourquoi
+    val lourdR2 = jeuR2 != null && FlecheNette.active(jeuR2); content.addView(ligne("🏋️", "R2 : le lâcher lourd", if (lourdR2) detailLacherLourd(2) else ailleurs(FlecheNette.JEUX)) { if (lourdR2) choisirLacherLourd(2) else toast(ailleurs(FlecheNette.JEUX)) })   // 17.9
+    val unSeul = JEUX_CACHE_GACHETTES - "f1"; val ici = jeuR2 != null && jeuR2 in unSeul; content.addView(ligne("⚡", "L2 et R2 en un seul changement", if (ici) detailPalettesPretes() else ailleurs(unSeul)) { if (ici) basculerPalettesPretes() else toast(ailleurs(unSeul)) })   // 18.1
     content.addView(ligne("↔️", "Amplitude", detailAmplitude()) { choisirAmplitude() })   // 17.5
     content.addView(ligne("🪜", "Course en deux étages", detailDeuxEtages()) { choisirDeuxEtages() })   // 17.3
     content.addView(ligne("📡", "Moins de messages à la manette", detailMoinsMessages()) { basculerMoinsMessages() })   // 17.2
 }
 
+/** « Pas dans ce jeu. Marche dans : FC 24, Horizon… » (fonction pure, testée). */
+internal fun ailleurs(jeux: Collection<String>): String = if (jeux.size > 5) "Pas dans ce jeu. Marche dans tes jeux d'aventure" else "Pas dans ce jeu. Marche dans : " + JEUX_REGLAGE.filter { it.id in jeux }.joinToString(", ") { it.nom }
 private fun MainActivity.grilleJeux(): View = LinearLayout(this).apply {
     orientation = LinearLayout.VERTICAL
     JEUX_REGLAGE.chunked(if (paysage()) 5 else 2).forEach { rang ->

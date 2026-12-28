@@ -3850,3 +3850,9 @@ class PalettesPretes1820Test {
         try { x.sures.add(p); assertTrue(x.plan(true, v, n, x.sures, 0).poser.isEmpty()); palettesPretesPerdues(); assertEquals(v, x.plan(true, v, n, x.sures, 0).poser) } finally { x.sures.clear() }
     }
 }
+
+/** 18.3 : une fonction qui ne sert pas dans ce jeu dit où elle marche. */
+class Ailleurs1830Test {
+    @Test
+    fun laRaisonEstEcrite() { val r = ailleurs(FlecheNette.JEUX); assertTrue(r, r.startsWith("Pas dans ce jeu") && r.count { it == ',' } == 2); assertTrue(ailleurs(JEUX_CACHE_GACHETTES).contains("aventure")) }
+}
