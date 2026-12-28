@@ -2421,7 +2421,7 @@ class Stabilite600Test {
     private fun erreur() = IllegalStateException("essai")
     @Test
     fun laRepriseInsiste() {
-        assertEquals(2_000L, Reprise.delai(1)); assertEquals(15_000L, Reprise.delai(6)); assertTrue(Reprise.encore(5)); assertFalse(Reprise.encore(Reprise.MAX))
+        assertEquals(300L, Reprise.delai(1)); assertEquals(1_000L, Reprise.delai(2)); assertEquals(2_000L, Reprise.delai(3)); assertEquals(15_000L, Reprise.delai(6)); assertTrue(Reprise.encore(5)); assertFalse(Reprise.encore(Reprise.MAX))
         assertTrue("au moins 4 minutes", (1..Reprise.MAX).sumOf { Reprise.delai(it) } > 240_000L)
     }
     @Test

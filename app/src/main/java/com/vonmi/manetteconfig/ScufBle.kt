@@ -331,6 +331,10 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
     private var lastDevice: BluetoothDevice? = null
     private var userClosed = false
     private var retries = 0
+    /** 20.0 : liaisons coupées en cours de route, et temps pour revenir. */
+    @Volatile var coupures = 0; private set
+    @Volatile var retourMs = 0L; private set
+    private var coupeeA = 0L
     /** 6.0 : déjà connectée depuis le dernier choix : une coupure est alors reprise sans arrêter le suivi. */
     private var dejaPrete = false
     val enReprise: Boolean get() = !userClosed && dejaPrete && !ready && retries in 1..Reprise.MAX
@@ -338,6 +342,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
 
     /** Liaison perdue ou bloquée : tout est vidé, puis nouvel essai. Toujours sur le fil principal. */
     private fun reprendre(raison: String) {
+        if (ready && !userClosed) { coupures++; coupeeA = android.os.SystemClock.elapsedRealtime() }
         ready = false; lectureEnCours = false; aLire.clear()
         main.removeCallbacks(keepAlive); main.removeCallbacks(suiviProfil); lienRapideRaz()
         try { gatt?.disconnect() } catch (_: Throwable) { }; try { gatt?.close() } catch (_: Throwable) { }; gatt = null
@@ -353,7 +358,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
 
     fun connect(device: BluetoothDevice) {
         disconnect()
-        lastDevice = device; userClosed = false; retries = 0; dejaPrete = false
+        lastDevice = device; userClosed = false; retries = 0; dejaPrete = false; coupeeA = 0L
         open(device)
     }
 
@@ -728,6 +733,7 @@ class ScufBle(private val ctx: Context, var listener: Listener?) {
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
             ready = true; dejaPrete = true
+            if (coupeeA > 0L) { retourMs = maxOf(retourMs, android.os.SystemClock.elapsedRealtime() - coupeeA); coupeeA = 0L }
             retries = 0
             state("Prête ✔")
             if (Build.VERSION.SDK_INT >= 26) try { g.readPhy() } catch (_: Throwable) { }   // 3.571

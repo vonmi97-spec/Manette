@@ -25,7 +25,8 @@ internal class FilSur : Handler(Looper.getMainLooper()) { override fun dispatchM
 internal object Reprise {
     const val MAX = 24
     fun encore(essais: Int) = essais < MAX
-    fun delai(essais: Int): Long = if (essais <= 5) 2_000L else 15_000L
+    /** 20.0 : la deuxième porte (son idée) : la liaison coupée est rouverte tout de suite, puis à 1 s ; avant, 2 s dès le premier essai. */
+    fun delai(essais: Int): Long = if (essais <= 1) 300L else if (essais == 2) 1_000L else if (essais <= 5) 2_000L else 15_000L
     /** Connexion restée « en préparation » : elle est refaite. */
     const val PREPARATION_MS = 20_000L
     /** 19.9 : une écriture refusée est refaite deux fois (fonction pure, testée). */
