@@ -15,7 +15,7 @@ internal class SuiviPose { private var en = false; private var debut = 0L; priva
     fun calme(t: Long): Int { if (!pose || en || t - fin < CALME_MS) return 0; pose = false; return 2 }
     fun vider() { en = false; pose = false; fin = 0L }
     companion object { const val CALME_MS = 600L } }
-internal object EffetGyro { const val CLE = "effetGyro"; const val BLOC = "99:1"; @Volatile var actif = false; val suivi = SuiviPose(); var poses = 0; var boucle = false
+internal object EffetGyro { const val CLE = "effetGyro"; @Volatile var actif = false; val suivi = SuiviPose(); var poses = 0; var boucle = false
     /** Profil où la courbe de pose est écrite, -1 : aucun ; [base] : la courbe à y remettre. */
     var ou = -1; var base: ByteArray? = null; var source = -1
     /**
@@ -37,7 +37,7 @@ private fun MainActivity.viseEnCours(jeu: String?): Boolean { if (jeu == null ||
     val tenue = if (jeu in EffetGyro.CAMERA) !gachetteTenue[0] && !gachetteTenue[1] else gachetteTenue[TripleCamera.VISEE[jeu] ?: return false]
     return Visee.precise && tenue && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif }
 /** Ce qui est écrit pour le stick droit sur ce profil, en ce moment. */
-private fun MainActivity.courbeDroite(p: Int): ByteArray? = miroirs.firstOrNull { it.actif && it.slot == p }?.copie?.get(EffetGyro.BLOC) ?: if (p == scufProfile) dernierEnvoi[cfgKey(0x63, p, 1)]?.copyOf() else null
+private fun MainActivity.courbeDroite(p: Int): ByteArray? = courbeEcrite(p, 1)
 /** La règle en place est-elle la visée ? Sur le profil prêt d'une gâchette, c'est celle de cette gâchette. */
 private fun MainActivity.viseePosee(): Boolean { val r = (if (miroirActif()) TripleCamera.VISEE[jeuADegres()]?.let { egP().getString("sTient_${scufProfile}_${it}_1", null) } else egP().getString("valeurStick_${scufProfile}_1", null)); return r != null && r.substringAfter(":").substringBefore("__") == EffetGyro.technique(jeuADegres()) }
 
@@ -50,11 +50,11 @@ private fun MainActivity.traiterPose(jeu: String, etat: Int) { val e = EffetGyro
     if (etat != 1) return
     val p = miroirs.firstOrNull { it.actif }?.slot ?: scufProfile; val b = if (viseePosee()) courbeDroite(p) else null; if (b == null) { e.suivi.vider(); return }
     e.ou = p; e.source = scufProfile; e.base = b; e.poses++
-    envoyerBlocs(p, mapOf(e.BLOC to EnLigne.octets(Visee.courbe(AntiRebond.zonePour(1, jeu), e.cranPose(ViseeSeule.cran(jeu))))), rafalePossible()); surveillerPose() }
+    ecrireProvisoire(p, 1, EnLigne.octets(Visee.courbe(AntiRebond.zonePour(1, jeu), e.cranPose(ViseeSeule.cran(jeu)))), true); surveillerPose() }
 /** La courbe d'approche revient, sauf si une autre règle a déjà pris sa place. */
 private fun MainActivity.remettreApproche() { val e = EffetGyro; val p = e.ou; val b = e.base; e.ou = -1; e.base = null; if (p < 0 || b == null || !scuf.ready) return
     if (p == e.source && dernierEnvoi[cfgKey(0x63, p, 1)]?.contentEquals(b) != true) return
-    envoyerBlocs(p, mapOf(e.BLOC to b), rafalePossible()) }
+    ecrireProvisoire(p, 1, b, false) }
 private fun MainActivity.finPose() { val e = EffetGyro; e.suivi.vider(); if (e.ou >= 0) remettreApproche() }
 /** Un stick immobile n'envoie plus rien : le calme et la fin de la visée sont vérifiés aussi au temps. */
 private fun MainActivity.surveillerPose() { val e = EffetGyro; if (e.boucle) return; e.boucle = true

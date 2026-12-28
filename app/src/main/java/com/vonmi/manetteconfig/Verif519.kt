@@ -79,7 +79,7 @@ private fun MainActivity.planifierControleRepos() {
     tick()
 }
 private fun MainActivity.controleRepos() {
-    if (!scuf.ready || EnLigne.actif || prechauffeEnCours || bancActif || coupEnCours()) return
+    if (!scuf.ready || EnLigne.actif || prechauffeEnCours || bancActif || coupEnCours() || courbeProvisoire()) return
     miroirMettreAJour(); if (MiroirFond.slot == null) construireMiroirFond(); if (MiroirOracle.slot == null) construireMiroirOracle()   // 3.526, 3.541, 3.555
     if (stickAmplitude[0] > 0.2f || stickAmplitude[1] > 0.2f || gachetteTenue[0] || gachetteTenue[1]) return
     val pr = scufProfile; val t = System.currentTimeMillis()

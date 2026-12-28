@@ -4055,3 +4055,14 @@ class EffetGyro2050Test {
             assertEquals("les autres visées ne changent pas", 2, e.cranApproche("horizon", "horizon:tq_arc__complet", 2)); for (j in listOf("kcd2", "w3")) assertTrue(j, e.agit(j)); for (j in listOf("nba2k26", "fc24", "f1")) assertFalse(j, e.agit(j)); assertEquals("tq_camexploration", e.technique("w3")); assertEquals("tq_camvisee", e.technique("kcd2")); for (n in 0 until ViseeSeule.CRANS) assertTrue("à fond, pareil", CurvePoints.at(Visee.courbe(8, e.cranPose(n)), 92) >= 98); ViseeGyro.actifs.add("horizon"); assertFalse("le vrai gyroscope passe devant", e.agit("horizon"))
             e.actif = false; assertEquals(2, e.cranApproche("horizon", "horizon:tq_camvisee", 2)) } finally { e.actif = a; ViseeGyro.actifs.clear(); ViseeGyro.actifs.addAll(g) } }
 }
+
+class PoseSport2070Test {
+    @Test
+    fun seulsLesPetitsMouvementsFaiblissent() { val x = PoseSport; for (c in listOf(DribbleDeux.COURBE, DribbleDeux.COURBE_DURE, Centrifuge.COURBE)) { val b = EnLigne.octets(c); val d = x.adoucir(b)!!; assertEquals(b.size, d.size)
+            for (i in c.indices) { assertEquals("mêmes courses", b[1 + 2 * i], d[1 + 2 * i]); if (c[i].second >= 50) assertEquals(b[2 + 2 * i], d[2 + 2 * i]) else assertTrue(d[2 + 2 * i] <= b[2 + 2 * i]) }
+            assertNull(ScufProtocol.refus(ScufProtocol.read(0x64, 0, 0, *d.map { it.toInt() and 0xFF }.toIntArray()))) }
+        assertNull(x.adoucir(ByteArray(0))); assertNull(x.adoucir(byteArrayOf(11, 0))) }
+    @Test
+    fun seulementApresUnVraiGeste() { val s = SuiviRetour(); var t = 0L; fun p(r: Float): Boolean { t += 17; return s.suivre(r, t) }
+        for (r in listOf(0.05f, 0.4f, 0.9f, 0.4f)) assertFalse(p(r)); assertTrue(p(0.05f)); assertFalse(p(0.04f)); for (r in listOf(0.2f, 0.3f, 0.2f)) assertFalse(p(r)); assertFalse("un rebond n'en relance pas un autre", p(0.05f)) }
+}
