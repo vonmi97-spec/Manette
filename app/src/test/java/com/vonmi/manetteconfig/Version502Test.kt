@@ -4119,3 +4119,17 @@ class FreinAppris2140Test {
     @Test
     fun leMomentResteDansSesBornes() { val f = FreinAppris; assertEquals(300L, f.suivant(350L, 1)); assertEquals(400L, f.suivant(350L, -1)); assertEquals(200L, f.suivant(200L, 1)); assertEquals(700L, f.suivant(700L, -1)); assertEquals(350L, f.moment("jeu inconnu")); assertEquals("0,40 s", f.texte(null)); assertEquals(false, f.apprend("kcd2")); assertEquals(false, f.apprend("w3")); assertTrue(f.apprend("swo")) }
 }
+
+class MemoireEtCotes2150Test {
+    @Test
+    fun laMemoireDureUneSeconde() { val m = MemoireVisee(); assertEquals(false, m.valable(500L)); m.garder(1000L); assertEquals(true, m.valable(2000L)); assertEquals(false, m.valable(2001L)); assertEquals(false, m.active) }
+    @Test
+    fun leSensEstGardePendantLaPause() { val s = SuiviSens(); s.suivre(0.5f, 0f); s.suivre(0.9f, 0f); assertEquals(1, s.cote); s.pause(); assertEquals(true, s.suivre(0.5f, 0f)); s.pause(); assertEquals(false, s.suivre(-0.5f, 0f)); assertEquals(-1, s.cote); s.vider(); assertEquals(0, s.cote)
+        val p = SuiviPose(); p.reprendre(5000L); assertTrue(p.pose); assertEquals(0, p.calme(5500L)); assertEquals(2, p.calme(5600L)) }
+    @Test
+    fun unSeulCoteFreinePlusTot() { val f = FreinAppris; assertEquals(null, f.avisCotes(intArrayOf(19, 0, 10, 10))); assertEquals(1, f.avisCotes(intArrayOf(18, 2, 10, 10))); assertEquals(-1, f.avisCotes(intArrayOf(8, 12, 16, 4))); assertEquals(0, f.avisCotes(intArrayOf(27, 12, 34, 25)))
+        assertEquals(100L, f.avance(2, -1)); assertEquals(0L, f.avance(2, 1)); assertEquals(50L, f.avance(-1, 1)); assertEquals(0L, f.avance(-1, -1)); assertEquals(0L, f.avance(3, 0)); assertEquals(350L, f.moment("inconnu", -1)) }
+    @Test
+    fun lesCotesSontComptes() { val m = MesureFrein(); var t = 1000L; fun g(x: Float, ms: Long, r: Boolean) { t += 200; m.noter(x, 0f, t, r, 350L); t += ms; m.noter(0f, 0f, t, r, 350L) }
+        g(-0.8f, 500, true); g(0.5f, 200, false); t += 2000; g(0.8f, 500, true); g(0.5f, 200, true); assertEquals(listOf(1, 0, 0, 1), m.cotes.toList()) }
+}
