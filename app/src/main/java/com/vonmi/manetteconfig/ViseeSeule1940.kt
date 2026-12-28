@@ -48,7 +48,7 @@ internal fun MainActivity.suiviViseeSeule(x: Float, y: Float) { val v = ViseeSeu
     val t = System.currentTimeMillis(); val tenue = gachetteTenue[g] && t - gachetteAppui[g] >= 300L; val m = v.mesures.getOrPut(jeu) { MesureVisee() }
     if (tenue) m.noter(x, y, t); if (v.passe(tenue)) { m.coupure(); jugerVisee(jeu, m) } }
 private fun MainActivity.jugerVisee(jeu: String, m: MesureVisee) { val v = ViseeSeule; val avis = m.avis() ?: return; v.mesures.remove(jeu); v.totaux.getOrPut(jeu) { IntArray(2) }.let { it[0] += m.depasses; it[1] += m.courts }; if (!v.sens.getOrPut(jeu) { ViseeSeule.Sens() }.suivre(avis)) return
-    val a = v.cran(jeu); val b = (a + avis).coerceIn(v.mini(jeu), v.CRANS - 1); if (a == b) return
+    val a = v.cran(jeu); val b = (a + avis).coerceIn(v.mini(jeu), v.CRANS - 1); if (a == b) return; FreinAppris.mesures.remove(jeu)
     if (ViseeGyro.est(jeu)) { ViseeGyro.crans[jeu] = b; vsP().edit().putInt(ViseeGyro.CLE_CRAN + jeu, b).apply() } else { v.crans[jeu] = b; vsP().edit().putInt(v.CLE + jeu, b).apply() }
     noterJournal("Stick droit", "visée précise, réglée seule", "${m.depasses} fois dépassé, ${m.courts} fois trop court : ${if (avis > 0) "un cran plus lente" else "un cran plus rapide"} (cran ${v.texte(jeu, b)})", false) }
 internal fun MainActivity.detailViseeSeule(): String { val v = ViseeSeule; val j = jeuADegres(); return "Se règle seule en jouant : cran ${v.texte(j, v.cran(j))} (1 : la plus rapide)${if (ViseeGyro.est(j)) ", avec le gyroscope" else ""}" }

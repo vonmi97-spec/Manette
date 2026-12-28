@@ -4108,3 +4108,14 @@ class FreinSatellite2130Test {
         assertEquals(false, e.freine("horizon", false, 340L)); assertEquals(true, e.freine("horizon", false, 350L)); assertEquals(false, e.freine("horizon", true, 900L)); assertEquals(false, e.freine("w3", false, 900L))
         e.adapte = false; assertEquals(false, e.freine("horizon", false, 900L)); e.adapte = avant }
 }
+
+class FreinAppris2140Test {
+    private var t = 1000L
+    private fun MesureFrein.geste(x: Float, ms: Long, rapide: Boolean) { t += 200; noter(x, 0f, t, rapide, 350L); t += ms; noter(0f, 0f, t, rapide, 350L) }
+    @Test
+    fun seulesLesLonguesPousseesComptent() { val m = MesureFrein(); m.geste(0.8f, 200, true); m.geste(-0.5f, 200, false); assertEquals(0, m.depasses + m.courts)
+        repeat(12) { m.geste(0.8f, 500, true); m.geste(-0.5f, 200, false); t += 2000 }; assertEquals(12, m.depasses); assertEquals(1, m.avis())
+        val c = MesureFrein(); repeat(11) { c.geste(0.8f, 500, true); c.geste(0.5f, 200, true); t += 2000 }; assertEquals(null, c.avis()); c.geste(0.8f, 500, true); c.geste(0.5f, 200, true); assertEquals(-1, c.avis()) }
+    @Test
+    fun leMomentResteDansSesBornes() { val f = FreinAppris; assertEquals(300L, f.suivant(350L, 1)); assertEquals(400L, f.suivant(350L, -1)); assertEquals(200L, f.suivant(200L, 1)); assertEquals(700L, f.suivant(700L, -1)); assertEquals(350L, f.moment("jeu inconnu")); assertEquals("0,40 s", f.texte(null)); assertEquals(false, f.apprend("kcd2")); assertEquals(false, f.apprend("w3")); assertTrue(f.apprend("swo")) }
+}

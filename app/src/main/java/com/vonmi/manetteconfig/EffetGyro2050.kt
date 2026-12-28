@@ -35,7 +35,7 @@ internal object EffetGyro { val sens = SuiviSens(); var relances = 0; var freins
      * Rejoué sur 471 gestes dans Horizon, même mouvement du pouce : poussées de plus de 0,6 s, 72 % dépassaient de plus de 15 % avec la vitesse rapide, 44 % avec le frein. L'ordre part à 350 ms, la manette l'applique vers 400.
      */
     const val FREIN_MS = 350L
-    fun freine(jeu: String?, pose: Boolean, duree: Long) = adapte && jeu !in CAMERA && !pose && duree >= FREIN_MS
+    fun freine(jeu: String?, pose: Boolean, duree: Long) = adapte && jeu !in CAMERA && !pose && duree >= FreinAppris.moment(jeu)
      const val CLE = "effetGyro"; @Volatile var actif = false; val suivi = SuiviPose(); var poses = 0; var boucle = false
     /** Profil où la courbe de pose est écrite, -1 : aucun ; [base] : la courbe à y remettre. */
     var ou = -1; var base: ByteArray? = null; var source = -1
@@ -61,7 +61,7 @@ internal object EffetGyro { val sens = SuiviSens(); var relances = 0; var freins
     fun signature() = if (!actif) "" else if (adapte) "|ega" else "|eg"
 }
 private fun MainActivity.egP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireEffetGyro() { EffetGyro.actif = egP().getBoolean(EffetGyro.CLE, true); EffetGyro.adapte = egP().getBoolean(EffetGyro.CLE_ADAPTE, true); EffetGyro.suivi.vider(); EffetGyro.ou = -1; EffetGyro.base = null }
+internal fun MainActivity.lireEffetGyro() { EffetGyro.actif = egP().getBoolean(EffetGyro.CLE, true); EffetGyro.adapte = egP().getBoolean(EffetGyro.CLE_ADAPTE, true); EffetGyro.suivi.vider(); EffetGyro.ou = -1; EffetGyro.base = null; lireFreinAppris() }
 private fun MainActivity.viseEnCours(jeu: String?): Boolean { if (jeu == null || !EffetGyro.agit(jeu)) return false
     val tenue = if (jeu in EffetGyro.CAMERA) !gachetteTenue[0] && !gachetteTenue[1] else gachetteTenue[TripleCamera.VISEE[jeu] ?: return false]
     return Visee.precise && tenue && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif }
@@ -73,7 +73,7 @@ private fun MainActivity.viseePosee(): Boolean { val r = (if (miroirActif()) Tri
 /** À chaque position reçue du stick droit. */
 internal fun MainActivity.suiviEffetGyro(x: Float, y: Float) { val e = EffetGyro; val jeu = jeuADegres()
     if (!viseEnCours(jeu)) { finPose(); return }
-    val continue_ = e.sens.suivre(x, y); traiterPose(jeu!!, e.suivi.suivre(kotlin.math.hypot(x, y), System.currentTimeMillis()))
+    apprendreFrein(jeu!!, x, y); val continue_ = e.sens.suivre(x, y); traiterPose(jeu, e.suivi.suivre(kotlin.math.hypot(x, y), System.currentTimeMillis()))
     if (continue_ && e.adapte && e.ou >= 0 && e.suivi.pose) { e.suivi.relancer(); e.relances++; remettreApproche(true) }
     if (e.adapte && e.suivi.duree(System.currentTimeMillis()) > 0L) surveillerPose() }
 /** 21.3 : la poussée dure, la vitesse normale remplace la rapide ; la courbe d'approche est gardée pour la suite. */
@@ -90,11 +90,11 @@ private fun MainActivity.traiterPose(jeu: String, etat: Int) { val e = EffetGyro
 private fun MainActivity.remettreApproche(vite: Boolean = false) { val e = EffetGyro; val p = e.ou; val b = e.base; e.ou = -1; e.base = null; if (p < 0 || b == null || !scuf.ready) return
     if (p == e.source && dernierEnvoi[cfgKey(0x63, p, 1)]?.contentEquals(b) != true) return
     ecrireProvisoire(p, 1, b, vite) }
-private fun MainActivity.finPose() { val e = EffetGyro; e.suivi.vider(); e.sens.vider(); if (e.ou >= 0) remettreApproche() }
+private fun MainActivity.finPose() { val e = EffetGyro; e.suivi.vider(); e.sens.vider(); FreinAppris.mesures.values.forEach { it.coupure() }; if (e.ou >= 0) remettreApproche() }
 /** Un stick immobile n'envoie plus rien : le calme et la fin de la visée sont vérifiés aussi au temps. */
 private fun MainActivity.surveillerPose() { val e = EffetGyro; if (e.boucle) return; e.boucle = true
     main.postDelayed({ e.boucle = false; if (e.ou >= 0 || e.suivi.duree(System.currentTimeMillis()) > 0L) { val jeu = jeuADegres(); if (!viseEnCours(jeu)) finPose() else { traiterPose(jeu!!, e.suivi.calme(System.currentTimeMillis())); freiner(jeu); if (e.ou >= 0 || e.suivi.duree(System.currentTimeMillis()) > 0L) surveillerPose() } } }, 50L) }
-internal fun detailEffetGyro(jeu: String) = if (EffetGyro.actif && jeu in EffetGyro.CAMERA) "Allumé : la caméra bouge comme avant, puis devient fine pour les petites retouches. Rien à activer dans le jeu" else if (EffetGyro.actif) "Allumé, ${if (EffetGyro.adapte) "adapté à ta poussée : rapide sur les petites et moyennes, retenu sur les grandes" else "approche rapide partout"}, puis fin pour poser${if (EffetGyro.adapte) " ; il reste rapide si tu continues dans le même sens" else ""}. Rien à activer dans le jeu" else "Éteint : une seule vitesse en visant"
+internal fun detailEffetGyro(jeu: String) = if (EffetGyro.actif && jeu in EffetGyro.CAMERA) "Allumé : la caméra bouge comme avant, puis devient fine pour les petites retouches. Rien à activer dans le jeu" else if (EffetGyro.actif) "Allumé, ${if (EffetGyro.adapte) "adapté à ta poussée : rapide sur les petites et moyennes, retenu sur les grandes" else "approche rapide partout"}, puis fin pour poser${if (EffetGyro.adapte) " ; il reste rapide si tu continues dans le même sens, et freine à ${FreinAppris.texte(jeu)} (il apprend seul)" else ""}. Rien à activer dans le jeu" else "Éteint : une seule vitesse en visant"
 internal fun MainActivity.choisirEffetGyro() { val x = EffetGyro
     dialogue().setTitle("🎯 Effet gyroscope dans le stick").setSingleChoiceItems(arrayOf("Adapté à ta poussée\npetites et moyennes poussées rapides, grandes retenues pour moins dépasser ; elle freine quand la poussée dure ; rapide si tu continues dans le même sens, fin si tu reviens en arrière", "Rapide partout\napproche rapide, puis fin à chaque correction", "Éteint\nune seule vitesse en visant"), if (!x.actif) 2 else if (x.adapte) 0 else 1) { d, i -> d.dismiss(); poserEffetGyro(i < 2, i == 0) }.setNegativeButton("Fermer", null).show() }
 private fun MainActivity.poserEffetGyro(on: Boolean, adapte: Boolean) { if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }; if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche L2 et R2, puis recommence"); return }
