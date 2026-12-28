@@ -4032,3 +4032,12 @@ class PalettesFixes2030Test {
     @Test
     fun lesProfilsSansJeuSuivent() { val x = PalettesFixes; val joue = listOf(e(0x0e, 0x0e), e(0x14, null), e(0x18, 1)); assertEquals(mapOf(0x0e to 0x0e, 0x14 to 0), x.ecarts(joue, listOf(e(0x0e, 0x81), e(0x14, 8), e(0x18, 1)))); assertEquals(emptyMap<Int, Int>(), x.ecarts(joue, joue)); assertNull(x.ecarts(joue, listOf(EntreeBouton(0x18, 2, null)))) }
 }
+
+class ViseeGyro2040Test {
+    @Test
+    fun leStickEstPlusRapideEtLaViseeNormaleNeBougePas() { val x = ViseeGyro; val v = ViseeSeule; val av = x.actifs.toSet(); val cr = HashMap(x.crans)
+        try { x.actifs.clear(); x.crans.clear(); val normal = v.cran("horizon"); val a = Visee.courbe(8, normal); val s0 = v.signature(); x.actifs.add("horizon"); val b = Visee.courbe(8, v.cran("horizon"))
+            assertEquals(1.15, v.exposant(v.cran("horizon")), 0.001); for (r in listOf(20, 35, 50, 70)) assertTrue("$r %", CurvePoints.at(b, r) > CurvePoints.at(a, r)); assertEquals("même zone", a[1], b[1]); assertEquals("même maximum", a.last(), b.last()); assertTrue(b.zipWithNext().all { (p, q) -> q.first > p.first && q.second >= p.second })
+            assertTrue("la courbe est réécrite", v.signature() != s0); assertEquals("les autres jeux gardent la leur", v.DEPART, v.cran("jeuInconnu")); assertEquals("3 sur 10", v.texte("horizon", v.cran("horizon"))); x.actifs.clear(); assertEquals(normal, v.cran("horizon")); assertEquals(s0, v.signature()) }
+        finally { x.actifs.clear(); x.actifs.addAll(av); x.crans.clear(); x.crans.putAll(cr) } }
+}
