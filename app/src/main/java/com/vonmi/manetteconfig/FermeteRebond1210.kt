@@ -38,12 +38,12 @@ internal object Fermete {
     /** Dernier niveau permis pour ce stick. */
     fun dernier(side: Int) = if (side == 1) MAX else MAX - 1
     fun longitude(niveau: Int, longitude: Int) = if (niveau == MAX) maxOf(longitude, Longitude.NORMALE) else longitude
-    private fun dur(d: Map<Int, Int>): Map<Int, Int> { val x = DUR[3]; val c = minOf(maxOf(d.getValue(75), DUR[2]), x - 3); val b = minOf(maxOf(d.getValue(50), DUR[1]), c - 3); return mapOf(25 to minOf(maxOf(d.getValue(25), DUR[0]), b - 3), 50 to b, 75 to c, 98 to x) }
+    private fun dur(d: Map<Int, Int>): Map<Int, Int> { val x = maxOf(d.getValue(98), DUR[3]); val c = minOf(maxOf(d.getValue(75), DUR[2]), x - 3); val b = minOf(maxOf(d.getValue(50), DUR[1]), c - 3); return mapOf(25 to minOf(maxOf(d.getValue(25), DUR[0]), b - 3), 50 to b, 75 to c, 98 to x) }
     /** De combien le maximum recule, en demi-degrés. Au-delà de « maximum », les paliers se touchaient : pour durcir encore, il faut plus de course (16.7). */
     private val RECUL = intArrayOf(0, 1, 2, 3, 4, 8, 13)
     private val PARTS = listOf(null, doubleArrayOf(1.15, 1.10, 1.03), doubleArrayOf(1.30, 1.20, 1.05), doubleArrayOf(1.50, 1.28, 1.08), doubleArrayOf(1.75, 1.36, 1.10), doubleArrayOf(2.10, 1.65, 1.35), doubleArrayOf(2.50, 1.95, 1.55))
     /** Quart, moitié, trois quarts, maximum en demi-degrés, toujours dans l'ordre (fonction pure, testée). */
-    fun adapter(d: Map<Int, Int>, niveau: Int): Map<Int, Int> { if (niveau == MAX && d.size == 4) return dur(d); val p = PARTS.getOrNull(niveau) ?: return d; if (d.size != 4) return d
+    fun adapter(d: Map<Int, Int>, niveau: Int): Map<Int, Int> { if (niveau == MAX && d.size == 4) return dur(adapter(d, MAX - 1)); val p = PARTS.getOrNull(niveau) ?: return d; if (d.size != 4) return d
         val x = maxOf(d.getValue(98), minOf(43, d.getValue(98) + RECUL[niveau])); val v = listOf(25, 50, 75).mapIndexed { i, k -> Math.round(d.getValue(k) * p[i]).toInt() }.toMutableList()
         v[2] = maxOf(d.getValue(75), minOf(v[2], x - 3)); v[1] = maxOf(d.getValue(50), minOf(v[1], v[2] - 3)); v[0] = maxOf(d.getValue(25), minOf(v[0], v[1] - 3)); return mapOf(25 to v[0], 50 to v[1], 75 to v[2], 98 to x) }
 }

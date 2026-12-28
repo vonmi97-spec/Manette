@@ -3110,7 +3110,7 @@ class FermeteRebond1210Test {
     @Test
     fun lAntiRebondEstUneZoneFixe() {
         assertEquals("coupé : la zone du stick", 6, x.avec(6, 0, "fc24")); assertEquals(null, x.avec(null, 0, "fc24")); assertEquals(10, x.avec(6, 3, "fc24")); assertEquals("jamais plus petite", 9, x.avec(9, 1, "fc24")); assertEquals(8, x.avec(null, 2, "nba2k26"))
-        assertEquals("la direction de la F1 ne change pas", 4, x.avec(4, 4, "f1")); assertEquals(null, x.avec(null, 4, null)); assertEquals(x.NOMS.size, x.ZONES.size); assertTrue(x.ZONES.zipWithNext().all { (a, b) -> b > a } && x.ZONES.last() <= 16)
+        assertEquals("la direction de la F1 ne change pas", 4, x.avec(4, 4, "f1")); assertEquals(null, x.avec(null, 4, null)); assertEquals(x.NOMS.size, x.ZONES.size); assertTrue(x.ZONES.zipWithNext().all { (a, b) -> b > a } && x.ZONES.last() <= 25 && x.ZONES[Fermete.dernier(0)] == 16)
     }
     @Test
     fun laFermeteGardeDesDegresValables() {
@@ -3627,12 +3627,12 @@ class TirQuatreTemps1660Test {
 class FermeteExtreme1670Test {
     @Test
     fun toujoursPlusDurEtToujoursAtteint() {
-        val f = Fermete; val h = HauteurSticks; assertEquals(7, f.NOMS.size); assertEquals(7, f.NOMS_G.size)
+        val f = Fermete; val h = HauteurSticks; assertEquals(8, f.NOMS.size); assertEquals(7, f.NOMS_G.size)
         for (j in DegresFoot.JEUX) for (s in 0..1) for (q in DegresFoot.tous(j, s).filter { it.demis.isNotEmpty() }) for (t in listOf(160, 220, 324)) {
             val b = h.adapter(q.demis, 220, t, h.GESTE); val l = f.NOMS.indices.map { f.adapter(b, it) }
             for ((a, c) in l.zipWithNext()) for (k in listOf(25, 50, 75, 98)) assertTrue("$j ${q.id} $t $k $l", c.getValue(k) >= a.getValue(k) - 1)
             for (d in l) { assertTrue("$d", d.getValue(98) <= maxOf(43, b.getValue(98))); assertTrue("$d", d.getValue(25) < d.getValue(50) && d.getValue(50) < d.getValue(75) && d.getValue(75) < d.getValue(98)) }
-            for (n in 5..6) for (la in Latitude.NOMS.indices) for (lo in 0..4) for (al in 0..4) { val c = DegresFoot.appliquer(DegresFoot.Prereglage("x", "x", "", Longitude.adapter(Latitude.adapter(l[n], la, j), lo, j)), 0, al)
+            for (n in 5..7) for (la in Latitude.NOMS.indices) for (lo in 0..4) for (al in 0..4) { val c = DegresFoot.appliquer(DegresFoot.Prereglage("x", "x", "", Longitude.adapter(Latitude.adapter(l[n], la, j), lo, j)), 0, al)
                 assertTrue("$j ${q.id} $n $la $lo $al $c", c.size == 11 && c.zipWithNext().all { (x, y) -> y.first > x.first && y.second >= x.second }) }
         }
         val sien = h.adapter(mapOf(25 to 11, 50 to 22, 75 to 33, 98 to 41), 220, 324, h.GESTE); assertTrue(f.adapter(sien, 5).getValue(98) >= f.adapter(sien, 4).getValue(98) + 4); assertTrue(f.adapter(sien, 6).getValue(98) >= f.adapter(sien, 5).getValue(98) + 4)
@@ -3643,7 +3643,7 @@ class FermeteExtreme1670Test {
 class AntiRebondExtreme1680Test {
     @Test
     fun deuxZonesDePlus() {
-        val x = AntiRebond; assertEquals(x.ZONES.size, x.NOMS.size); assertEquals(7, x.ZONES.size); assertEquals(listOf(12, 14, 16), x.ZONES.takeLast(3)); assertTrue(x.ZONES.zipWithNext().all { (a, b) -> b > a })
+        val x = AntiRebond; assertEquals(x.ZONES.size, x.NOMS.size); assertEquals(8, x.ZONES.size); assertEquals(listOf(12, 14, 16, 25), x.ZONES.takeLast(4)); assertTrue(x.ZONES.zipWithNext().all { (a, b) -> b > a })
         assertEquals(14, x.avec(null, 5, "fc24")); assertEquals(16, x.avec(3, 6, "nba2k26")); assertEquals(20, x.avec(20, 6, "nba2k26")); assertEquals(3, x.avec(3, 6, "f1")); assertNull(x.avec(null, 6, null))
     }
 }
@@ -3933,7 +3933,7 @@ class DroitAuMaximum1910Test {
     fun lePlusDurPossible() {
         val f = Fermete; assertEquals(7, f.dernier(1)); assertEquals(6, f.dernier(0)); assertEquals(7, f.NOMS_G.size); assertEquals(f.MAX, f.NOMS.size - 1); assertEquals(f.MAX, AntiRebond.ZONES.size - 1); assertEquals(AntiRebond.ZONES.size, AntiRebond.NOMS.size)
         val h = HauteurSticks; for (j in DegresFoot.JEUX) for (q in DegresFoot.tous(j, 1).filter { it.demis.size == 4 }) for (t in listOf(160, 220, 324)) { val d = h.adapter(q.demis, 160, t, h.GESTE); val r = f.adapter(d, f.MAX); val v = listOf(25, 50, 75, 98).map { r.getValue(it) }
-            assertTrue("$j ${q.id} $v", v.zipWithNext().all { (a, b) -> b - a >= 3 } && v[3] == 43); val e = f.adapter(d, 6); assertTrue("plus dur que extrême + : $v / $e", v[0] >= minOf(26, e.getValue(25)) && v[1] >= minOf(33, e.getValue(50))) }
+            assertTrue("$j ${q.id} $v", v.zipWithNext().all { (a, b) -> b - a >= 3 } && v[3] >= 43); val e = f.adapter(d, 6); assertTrue("plus dur que extrême + : $v / $e", v[0] >= e.getValue(25) && v[1] >= e.getValue(50) && v[2] >= e.getValue(75)) }
         assertEquals(mapOf(25 to 26, 50 to 33, 75 to 38, 98 to 43), f.adapter(mapOf(25 to 7, 50 to 15, 75 to 22, 98 to 28), f.MAX))
         assertEquals(Longitude.NORMALE, f.longitude(f.MAX, 0)); assertEquals(4, f.longitude(f.MAX, 4)); assertEquals(0, f.longitude(6, 0)); assertEquals(25, AntiRebond.avec(null, f.MAX, "nba2k26")); assertNull(AntiRebond.avec(null, f.MAX, "f1"))
     }
