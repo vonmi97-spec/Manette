@@ -307,6 +307,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 noterFlux()
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
                 suiviCentrifuge(v(0), v(1))   // 18.6
+                suiviViseeSeule(v(4), v(5))   // 19.4
                 suiviTripleCourbe()   // 3.619
                 suiviDepartOr(kotlin.math.hypot(v(0), v(1)))   // 4.8
                 suiviSurMesure(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5)))   // 4.0

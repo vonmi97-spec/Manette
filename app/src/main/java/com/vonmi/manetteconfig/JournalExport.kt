@@ -76,7 +76,7 @@ internal fun MainActivity.texteExportJournal(): String {
     if (TestDongle.texte.isNotEmpty()) sb.append("\n--- Test du dongle ---\n").append(TestDongle.texte).append("\n")   // 14.3
     sb.append("Réglage en ligne : ${if (EnLigne.actif) EnLigne.NOMS[EnLigne.version].lowercase() else "non"}\n")   // 13.5
     sb.append("Latitude des sticks : gauche ${Latitude.NOMS[Latitude.niveaux.get(0)]}, droit ${Latitude.NOMS[Latitude.niveaux.get(1)]}\n")   // 13.4
-    sb.append("Visée du stick droit : ${(if (Visee.precise) "précise" else Visee.nom(Visee.niveaux))}${Visee.mesure()?.let { " · $it" } ?: ""}\n")   // 15.4
+    sb.append("Visée du stick droit : ${(if (Visee.precise) "précise, crans " + ViseeSeule.signature().ifEmpty { "de départ" } + ViseeSeule.mesures.entries.joinToString("") { (j, m) -> " · $j : ${m.demiTours} demi-tours en ${m.actifMs / 1000} s" } else Visee.nom(Visee.niveaux))}${Visee.mesure()?.let { " · $it" } ?: ""}\n")   // 15.4
     sb.append("Visée pendant le tir : ${ViseeTir.NOMS[ViseeTir.crans]}, posée ${ViseeTir.fois} fois\n")   // 15.8
     sb.append("Volant à part : ${VolantAPart.NOMS[VolantAPart.niveau]}, posé ${VolantAPart.fois} fois · tir à part ${TirAPart.NOMS_GACHETTES[TirAPart.gachettes]}\n")   // 15.9
     sb.append("Dribbles : ${if (DribbleDeux.actif) "en deux temps" else "comme avant"}\n")   // 16.5

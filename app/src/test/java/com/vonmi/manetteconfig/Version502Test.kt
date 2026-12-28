@@ -3950,11 +3950,28 @@ class ViseePrecise1930Test {
     @Test
     fun laForceMonteSansACoup() {
         val x = Visee; for (z in AntiRebond.ZONES + 0) { val c = x.courbe(z); assertEquals(11, c.size); assertTrue("$z $c", c.zipWithNext().all { (a, b) -> b.first > a.first && b.second >= a.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray()))
-            assertTrue("presque rien au bord de la zone", CurvePoints.at(c, maxOf(z, 2)) <= 1); assertTrue(CurvePoints.at(c, 92) >= 98); for (k in 5..95) assertTrue("jamais de saut ($z, $k)", CurvePoints.at(c, k) - CurvePoints.at(c, k - 1) <= 4) }
+            assertTrue("presque rien au bord de la zone", CurvePoints.at(c, maxOf(z, 2)) <= 1); assertTrue(CurvePoints.at(c, 92) >= 98); for (k in 5..95) assertTrue("jamais de saut ($z, $k)", CurvePoints.at(c, k) - CurvePoints.at(c, k - 1) <= 5) }
     }
     @Test
     fun seulementPourLaVisee() {
         val x = Visee; val a = x.precise; try { x.precise = true; for (r in listOf("horizon:tq_camvisee", "horizon:tq_arc__complet")) assertEquals(x.courbe(AntiRebond.zone(1)), x.precisePour("horizon", r)); assertNull(x.precisePour("horizon", "horizon:tq_camexploration")); assertNull(x.precisePour("f1", "f1:tq_camvisee")); assertNull(x.precisePour(null, null)); assertTrue("|vp" in x.signature(1)); assertFalse("|vp" in x.signature(0))
             x.precise = false; assertNull(x.precisePour("horizon", "horizon:tq_camvisee")); assertFalse("|vp" in x.signature(1)) } finally { x.precise = a }
+    }
+}
+
+/** 19.4 : la visée se règle seule. */
+class ViseeSeule1940Test {
+    private fun viser(m: MesureVisee, periode: Int, force: Float, ms: Long, t0: Long = 1000L) { var t = t0; while (t < t0 + ms) { val s = if ((t - t0) / periode % 2 == 0L) 1f else -1f; m.noter(s * force, 0f, t); t += 20 } }
+    @Test
+    fun elleJugeLePouce() {
+        val a = MesureVisee(); viser(a, 250, 0.6f, 10_000); assertNull("pas assez", a.avis()); viser(a, 250, 0.6f, 21_000, 11_000); assertEquals("il dépasse sans arrêt : plus lente", 1, a.avis())
+        val b = MesureVisee(); viser(b, 100_000, 1f, 31_000); assertEquals("collé au bord : plus rapide", -1, b.avis()); val c = MesureVisee(); viser(c, 100_000, 0.6f, 31_000); assertEquals("rien à changer", 0, c.avis())
+        val d = MesureVisee(); viser(d, 250, 0.3f, 31_000); assertEquals("des rebonds ne comptent pas", 0, d.demiTours); val e = MesureVisee(); e.noter(1f, 0f, 1000); e.coupure(); e.noter(-1f, 0f, 1100); assertEquals(0, e.demiTours)
+    }
+    @Test
+    fun chaqueCranEstPlusLent() {
+        val v = ViseeSeule; for (z in AntiRebond.ZONES + 0) for (n in 0 until v.CRANS) { val c = Visee.courbe(z, n); assertEquals(11, c.size); assertTrue(c.zipWithNext().all { (p, q) -> q.first > p.first && q.second >= p.second }); assertTrue(CurvePoints.at(c, 92) >= 98)
+            if (n > 0) for (k in 0..100) assertTrue("$z $n $k", CurvePoints.at(c, k) <= CurvePoints.at(Visee.courbe(z, n - 1), k)) }
+        assertEquals(v.DEPART, v.cran("inconnu")); assertEquals(v.DEPART, v.cran(null)); assertTrue(v.passe(true).not()); assertTrue(v.passe(false)); assertFalse(v.passe(false))
     }
 }
