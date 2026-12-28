@@ -4086,3 +4086,8 @@ class ApprocheAdaptee2100Test {
             val c = e.approche("horizon", "horizon:tq_camvisee", 8, 1); assertEquals(67.0, CurvePoints.at(c, 75).toDouble(), 2.0); assertEquals("les autres visées", Visee.courbe(8, 1), e.approche("horizon", "horizon:tq_arc__complet", 8, 1)); val s = e.signature(); e.adapte = false; assertTrue(s != e.signature()) }
         finally { e.actif = a; e.adapte = d; ViseeGyro.actifs.clear(); ViseeGyro.actifs.addAll(g) } }
 }
+
+class LigneGyro2110Test {
+    @Test
+    fun tousLesJeuxOntLaLigne() { val x = LigneGyro; val m = JEUX_REGLAGE.associate { it.id to x.genre(it.id) }; assertEquals(12, m.size); assertEquals(9, m.values.count { it == LigneGyro.Genre.VISEE }); assertEquals(setOf("nba2k26", "fc24"), m.filterValues { it == LigneGyro.Genre.SPORT }.keys); assertEquals(setOf("f1"), m.filterValues { it == LigneGyro.Genre.VOLANT }.keys) }
+}
