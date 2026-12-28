@@ -19,7 +19,7 @@ internal object CourseSticks {
     fun texte(v: Int): String = "${texteDegres(demiDe(v))} (${pourcent(demiDe(v))} %)"
     val CHOIX: List<Int> = listOf(0) + DEMIS.map { pourcent(it) }
     fun nom(v: Int): String = if (v == 0) "normale" else "maximum à " + texte(v)
-    private val NETTES = listOf(ArretNet.REGLAGE, ArretNet.REGLAGE_VIF, ArretNet.REGLAGE_CAMERA, ArretNet.REGLAGE_GESTE, "tq_arretlarge")
+    private val NETTES = listOf(ArretNet.REGLAGE, ArretNet.REGLAGE_VIF, ArretNet.REGLAGE_CAMERA, ArretNet.REGLAGE_GESTE, "tq_arretlarge", Centrifuge.REGLAGE)
     /** Vrai si cette technique se pose stick à fond : elle garde sa course (fonction pure, testée). */
     fun aFond(regle: String?, posees: Collection<String>): Boolean = regle != null && (regle in posees || nette(regle))
     /** Courbe d'arrêt ou de geste net. */

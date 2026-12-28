@@ -1209,7 +1209,7 @@ internal const val REGROUPEMENT_MS = 50L
 internal var demandesApresTir = 0   // 3.552 : demandes mises en attente pendant un tir sur le miroir « à fond »
 private fun nomCible(d: DemandeAuto) = if (d.stick) (if (d.side == 0) "Stick gauche" else "Stick droit") else (if (d.side == 0) "L2" else "R2")
 
-internal val RAISONS_ECLAIR = listOf("coup rapide anticipé", "coup prévu", "enchaînement prévu", "armement", "coup anticipé corrigé en vol", "rotation anticipée", "rythme", "stick droit à fond", "stick droit plus à fond")
+internal val RAISONS_ECLAIR = listOf("coup rapide anticipé", "coup prévu", "enchaînement prévu", "armement", "coup anticipé corrigé en vol", "rotation anticipée", "rythme", "stick droit à fond", "stick droit plus à fond", Centrifuge.RAISON)
 
 /*
  * 3.516 : après une écriture directe, le calcul complet du réglage attend que les trames directes soient parties (au plus 100 ms) :
@@ -1662,7 +1662,7 @@ internal fun MainActivity.signatureStick(side: Int, action: String, jeuId: Strin
     val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
     val r = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
     val formes = r?.formes ?: profilStick(jeu?.id ?: "", side, action)
-    return "$action|${formes?.joinToString(",") { it.name }}|${r?.ajuste ?: 0}|${ajusteHauteur(scufProfile, side)}|${r?.forme ?: formePour(action, side)}" + suffixeSurMesure(jeu?.id, reglageId) + "|cs${courseStick(side)},${signatureAngles(side, jeuId)}" + (if (jeuId != null && jeuId in DegresFoot.JEUX) "|df${degresJeu(jeuId, side)?.let { "${it.id}${it.demis.values}${baisseDe(it, side)}" }}" else "")   // 8.5, 8.8, 8.9
+    return "$action|${formes?.joinToString(",") { it.name }}|${r?.ajuste ?: 0}|${ajusteHauteur(scufProfile, side)}|${r?.forme ?: formePour(action, side)}" + Centrifuge.signature(reglageId) + suffixeSurMesure(jeu?.id, reglageId) + "|cs${courseStick(side)},${signatureAngles(side, jeuId)}" + (if (jeuId != null && jeuId in DegresFoot.JEUX) "|df${degresJeu(jeuId, side)?.let { "${it.id}${it.demis.values}${baisseDe(it, side)}" }}" else "")   // 8.5, 8.8, 8.9
 }
 
 internal fun MainActivity.signatureGachette(side: Int, action: String, jeuId: String?, reglageId: String?): String {

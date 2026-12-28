@@ -3867,3 +3867,25 @@ class Sprint1840Test {
         assertEquals("le profil prêt n'est pas réécrit", listOf(0, 1), profilsAEcrire(listOf(0, 1, 2), setOf(2), 0)); assertEquals("sauf si on joue dessus", listOf(0, 1, 2), profilsAEcrire(listOf(0, 1, 2), setOf(2), 2)); assertTrue(ailleurs(JEUX_CACHE_GACHETTES - "f1" + "fc24").endsWith("FC 24"))
     }
 }
+
+/** 18.6 : la force centrifuge du stick gauche. */
+class Centrifuge1860Test {
+    private fun x(a: Double, r: Double = 1.0) = (r * Math.cos(Math.toRadians(a))).toFloat()
+    private fun y(a: Double, r: Double = 1.0) = (r * Math.sin(Math.toRadians(a))).toFloat()
+    @Test
+    fun unVirageNEstPasUnLacher() {
+        val s = SuiviVirage(); var t = 1000L; for (k in 0..9) { assertEquals(0, s.suivre(x(178.0), y(178.0), true, t)); t += 16 }
+        var debut = 0; for (k in 1..4) { if (s.suivre(x(178.0 + 6 * k), y(178.0 + 6 * k), true, t) == 1) debut++; t += 16 }; assertEquals("il passe par 180° sans se tromper", 1, debut); assertTrue(s.actif)
+        assertEquals("stick immobile : pas encore", 0, s.fin(s.dernier + 199)); assertEquals(2, s.fin(s.dernier + 200)); assertEquals(0, s.fin(s.dernier + 400))
+        s.vider(); for (r in listOf(1.0, 0.9, 0.75, 0.62, 0.4, 0.1)) { assertEquals("retour tout droit", 0, s.suivre(x(30.0, r), y(30.0, r), true, t)); t += 16 }
+        s.vider(); s.suivre(x(0.0), y(0.0), true, t); assertEquals("après un trou, on ne compare pas", 0, s.suivre(x(90.0), y(90.0), true, t + 200)); assertEquals("pas à fond : rien", 0, s.suivre(x(120.0), y(120.0), false, t + 216)); assertFalse(s.actif)
+    }
+    @Test
+    fun laCourbeEtSaRegle() {
+        val c = Centrifuge; assertEquals(11, c.COURBE.size); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0, 11) + c.COURBE.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())); assertTrue(CurvePoints.at(c.COURBE, 57) >= 98)
+        for (n in 1..2) { val l = LacherLourd.courbe(0, "fc24:tq_arretlarge", n)!!; for (k in 0..100) assertTrue("jamais moins de force qu'avec le lâcher lourd ($n, $k)", CurvePoints.at(c.COURBE, k) >= CurvePoints.at(l, k) - 1) }
+        val l = reglagesCentrifuge(); assertEquals(DoubleLarge.JEUX.toSet(), l.map { it.jeu }.toSet()); assertFalse(l.any { it.jeu == "f1" }); for (r in l) assertTrue(CourseSticks.aFond("${r.jeu}:${r.id}", emptyList()))
+        assertTrue(c.possible("fc24:tq_arretlarge", 1)); assertFalse("sans lâcher lourd", c.possible("fc24:tq_arretlarge", 0)); assertFalse(c.possible("fc24:tq_large", 1)); assertFalse(c.possible(null, 1))
+        assertEquals("|cg", c.signature(c.REGLAGE)); assertEquals("", c.signature("tq_arretlarge")); assertTrue(estPrioritaire(c.RAISON)); assertFalse(estPrioritaire("fin de virage"))
+    }
+}

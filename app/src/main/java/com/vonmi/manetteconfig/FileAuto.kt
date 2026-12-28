@@ -65,4 +65,4 @@ internal class FileDemandesAuto(private val max: Int = 8) {
 internal fun estPrioritaire(raison: String): Boolean =
     raison.startsWith("feinte de tir") || raison.startsWith("coup rapide") || raison.startsWith("armement") || raison.startsWith("rotation anticipée") || raison.startsWith("coup prévu") ||
         raison.startsWith("coup anticipé corrigé en vol") || raison.startsWith("rythme") || raison.startsWith("double coup") ||
-        raison.startsWith("stick droit à fond") || raison.startsWith("stick droit plus à fond")   // 3.529 : le tir maintenu passe devant
+        raison.startsWith("stick droit à fond") || raison.startsWith("stick droit plus à fond") || raison.startsWith(Centrifuge.RAISON)   // 3.529 : le tir maintenu passe devant
