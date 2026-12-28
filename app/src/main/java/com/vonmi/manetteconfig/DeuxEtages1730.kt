@@ -28,7 +28,7 @@ internal object DeuxEtages {
     fun courte(p: List<Pair<Int, Int>>, niveau: Int, ferme: Int = 0): List<Pair<Int, Int>> { val f = FORCES.getOrElse(niveau) { 0 }; if (f == 0) return p
         val dernier = p.indexOfLast { it.second in 1..99 }; return FermeteG.courte(p, ferme).mapIndexed { i, (x, y) -> x to if (i == dernier) f else if (y in 1..99) minOf(f, y) else y } }
     fun agit(side: Int, jeu: String?) = niveaux[side] > 0 && jeu != null && jeu != "f1"
-    fun pied(side: Int): Int = when (RebondG.niveaux.get(side)) { 3 -> RebondG.PIEDS_EXTREME[side]; 2 -> RebondG.PIEDS[side]; else -> 6 }
+    fun pied(side: Int, jeu: String? = null): Int = when (RebondG.niveau(side, jeu)) { 3 -> RebondG.PIEDS_EXTREME[side]; 2 -> RebondG.PIEDS[side]; else -> 6 }
     fun signature(side: Int, jeu: String?) = if (agit(side, jeu)) "|de${niveaux[side]}" else ""
 }
 private fun MainActivity.deP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
@@ -36,7 +36,7 @@ internal fun MainActivity.lireDeuxEtages() { for (s in 0..1) DeuxEtages.niveaux[
 internal fun detailDeuxEtages(): String = "L2 : ${DeuxEtages.NOMS[DeuxEtages.niveaux[0]]} · R2 : ${DeuxEtages.NOMS[DeuxEtages.niveaux[1]]}"
 internal fun MainActivity.choisirDeuxEtages() {
     dialogue().setTitle("Course en deux étages").setItems(Array(2) { s -> "${if (s == 0) "L2" else "R2"} : ${DeuxEtages.NOMS[DeuxEtages.niveaux[s]]}" }) { _, s -> choisirDeuxEtages(s) }.setNegativeButton("Fermer", null).show() }
-private fun MainActivity.choisirDeuxEtages(s: Int) { val x = DeuxEtages; val nom = if (s == 0) "L2" else "R2"; val p = x.pied(s); val fin = CourseSticks.texteDegres(Math.round(x.debut2(s, p, FermeteG.niveaux[s]) / 2.5f))
+private fun MainActivity.choisirDeuxEtages(s: Int) { val x = DeuxEtages; val nom = if (s == 0) "L2" else "R2"; val p = x.pied(s, jeuADegres()); val fin = CourseSticks.texteDegres(Math.round(x.debut2(s, p, FermeteG.niveaux[s]) / 2.5f))
     val aide = if (gachetteEstLongue(s)) "l'étage 2 commence à $fin" else "l'étage 2 est tout au bout"
     dialogue().setTitle("$nom : deux étages\nSuit ta fermeté : ${Fermete.NOMS_G[FermeteG.niveaux[s]]}").setSingleChoiceItems(arrayOf("Éteint\ncomme avant", "Premier étage léger\n30 % de force, puis tout ; $aide", "Premier étage moyen\n50 % de force, puis tout ; $aide"), x.niveaux[s]) { d, i -> d.dismiss()
         if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }

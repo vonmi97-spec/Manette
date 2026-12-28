@@ -30,7 +30,7 @@ internal object Visee {
     fun nom(n: Trio.Niveaux?) = when (n) { null -> "comme la caméra"; FINE -> "fine"; TRES_FINE -> "très fine"; else -> "à ta façon : ${n.texte()}" }
 }
 private fun MainActivity.viP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireVisee() { Visee.niveaux = Trio.Niveaux.lire(viP().getString("viseeDroit", null)); lireTirAPart(); lireDribbleDeux(); lireDeuxEtages(); lireAmplitude(); lirePresetsNeufs(); lireNiveaux(); lireLacherLourd(); lireSgl(); lirePalettesPretes(); lireViseeTir(); lireVolantAPart() }
+internal fun MainActivity.lireVisee() { Visee.niveaux = Trio.Niveaux.lire(viP().getString("viseeDroit", null)); lireTirAPart(); lireDribbleDeux(); lireDeuxEtages(); lireAmplitude(); lirePresetsNeufs(); lireLacherLourd(); lireSgl(); lirePalettesPretes(); lireViseeTir(); lireVolantAPart() }
 internal fun MainActivity.viseeRapide(s: Int): Boolean = s == 0 && !modePrudent() && Visee.rapide(s, viP().getString("sTient_${scufProfile}_0_1", null))
 /** 15.5 : attend la fin de l'écriture, 1 s au plus, pour la mesurer. Rien n'est envoyé. */
 internal fun MainActivity.mesurerVisee(depuis: Long) {

@@ -69,11 +69,9 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Lâcher : stick gauche ${LacherLourd.NOMS[LacherLourd.niveau]}${if (Centrifuge.actif) " + force centrifuge (${Centrifuge.virages} virages)" else ""}, stick droit ${LacherLourd.NOMS[LacherLourd.droit]}, R2 ${LacherLourd.NOMS[LacherLourd.r2]}\n")   // 17.8, 17.9
     sb.append("L2 et R2 en un seul changement : ${detailPalettesPretes()} · quitté pendant la tenue ${PalettesPretes.quittees} fois, refus ${PalettesPretes.refus}, à remettre : ${PalettesPretes.ecrire(PalettesPretes.note).ifEmpty { "rien" }}\n")   // 18.1
     sb.append("SGL : ${detailSgl().substringBefore(" :").lowercase()}\n")   // 18.0
-    sb.append("127 niveaux : ${detailNiveaux().lowercase()}\n")   // 17.7
     sb.append("Préréglages : nouveaux dans ${PresetsNeufs.jeux.joinToString(", ").ifEmpty { "aucun jeu" }}\n")   // 17.6
     sb.append("Amplitude : ${detailAmplitude()} · sticks ${detailAmplitudeS().replace("\n", ", ").lowercase()}\n")   // 17.5
     sb.append("Deux étages : ${detailDeuxEtages()}\n")   // 17.3
-    sb.append("Moins de messages : ${detailMoinsMessages().substringBefore(" :").lowercase()}, remises évitées ${MoinsMessages.evites}\n")   // 17.2
     if (TestTouches.compteur.total > 0) sb.append("\n--- Test des touches ---\n").append(TestTouches.compteur.texte()).append("\n")   // 17.1
     if (TestDongle.texte.isNotEmpty()) sb.append("\n--- Test du dongle ---\n").append(TestDongle.texte).append("\n")   // 14.3
     sb.append("Réglage en ligne : ${if (EnLigne.actif) EnLigne.NOMS[EnLigne.version].lowercase() else "non"}\n")   // 13.5

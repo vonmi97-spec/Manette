@@ -3688,15 +3688,6 @@ class TestTouches1710Test {
     }
 }
 
-/** 17.2 : pendant une pause, L2 et R2 gardent la règle du stick relâché. */
-class MoinsMessages1720Test {
-    @Test
-    fun laPauseNeDefaitPlusLaRegle() {
-        val base = "fc24:c_fc24postes"; val jockey = "fc24:tq_jockey__fc24postes"; val x = MoinsMessages
-        assertEquals("éteint : comme avant", base, x.pause(false, base, jockey)); assertEquals(jockey, x.pause(true, base, jockey)); assertEquals("aucune règle : la base", base, x.pause(true, base, null))
-    }
-}
-
 /** 17.3 : L2 et R2 en deux étages. */
 class DeuxEtages1730Test {
     @Test
@@ -3763,18 +3754,6 @@ class PresetsNeufs1760Test {
                 assertEquals(11, DegresFoot.appliquer(h.regler(p, j, s)).size); if (p.id == x.repere(j, s)!!.id) assertEquals("le repère ne bouge pas", a, n) }
             if (fm == 6) { val c = DegresFoot.CHEVILLES; x.jeux = emptySet(); val a = h.regler(c, "nba2k26", 1).demis; x.jeux = setOf("nba2k26"); assertTrue(h.regler(c, "nba2k26", 1).demis.getValue(98) < a.getValue(98)); assertEquals("|pn", x.signature("nba2k26")); assertEquals("", x.signature("fc24")) } }
         } finally { x.jeux = emptySet(); fA.copyInto(Fermete.niveaux) }
-    }
-}
-
-/** 17.7 : les 127 niveaux répartis régulièrement. */
-class Niveaux1770Test {
-    @Test
-    fun memePlaceEntreLeQuartEtLeMaximum() {
-        val x = NiveauxReguliers; val d = mapOf(25 to 24, 50 to 29, 75 to 32, 98 to 35)
-        assertEquals(d, x.repartir(d, false, "fc24")); assertEquals("F1 garde ses degrés", d, x.repartir(d, true, "f1")); assertEquals(mapOf(25 to 24, 50 to 28, 75 to 31, 98 to 35), x.repartir(d, true, "fc24"))
-        val serre = mapOf(25 to 27, 50 to 30, 75 to 33, 98 to 35); assertEquals("trop serré : intact", serre, x.repartir(serre, true, "dav"))
-        for (q in 4..30) for (m in q + 9..43) { val r = x.repartir(mapOf(25 to q, 50 to q + 3, 75 to q + 6, 98 to m), true, "nba2k26"); assertEquals(q, r.getValue(25)); assertEquals(m, r.getValue(98)); assertTrue(r.values.zipWithNext().all { (a, b) -> b - a >= 3 }) }
-        try { x.actif = true; for (j in DegresFoot.JEUX) for (s in 0..1) for (p in DegresFoot.tous(j, s).filter { it.demis.size == 4 }) assertEquals(11, DegresFoot.appliquer(HauteurSticks.regler(p, j, s)).size) } finally { x.actif = false }
     }
 }
 
@@ -3887,5 +3866,18 @@ class Centrifuge1860Test {
         val l = reglagesCentrifuge(); assertEquals(DoubleLarge.JEUX.toSet(), l.map { it.jeu }.toSet()); assertFalse(l.any { it.jeu == "f1" }); for (r in l) assertTrue(CourseSticks.aFond("${r.jeu}:${r.id}", emptyList()))
         assertTrue(c.possible("fc24:tq_arretlarge", 1)); assertFalse("sans lâcher lourd", c.possible("fc24:tq_arretlarge", 0)); assertFalse(c.possible("fc24:tq_large", 1)); assertFalse(c.possible(null, 1))
         assertEquals("|cg", c.signature(c.REGLAGE)); assertEquals("", c.signature("tq_arretlarge")); assertTrue(estPrioritaire(c.RAISON)); assertFalse(estPrioritaire("fin de virage"))
+    }
+}
+
+/** 18.7 : l'anti-rebond de R2 suit le jeu. */
+class RebondSelonJeu1870Test {
+    @Test
+    fun completEnSportEtLegerEnAventure() {
+        val x = RebondG; val av = IntArray(2) { x.niveaux.get(it) }; val on = x.selonJeu
+        try { x.selonJeu = true
+            for (n in 2..3) { x.niveaux.set(0, n); x.niveaux.set(1, n); for (j in listOf("fc24", "nba2k26")) { assertEquals(n, x.niveau(1, j)); assertTrue(x.dansLeJeu(1, j)) }
+                for (j in ArretNet.AVENTURE) { assertEquals(j, 1, x.niveau(1, j)); assertFalse(x.dansLeJeu(1, j)); assertEquals("", x.signature(1, j)); assertEquals("la course en deux étages part du début", 6, DeuxEtages.pied(1, j)); assertEquals("L2 ne change pas", n, x.niveau(0, j)) } }
+            x.niveaux.set(1, 0); assertEquals("coupé reste coupé", 0, x.niveau(1, "dav")); x.niveaux.set(1, 2); x.selonJeu = false; assertEquals(2, x.niveau(1, "dav")); assertTrue(x.dansLeJeu(1, "dav")); assertFalse(x.dansLeJeu(1, "f1"))
+        } finally { x.selonJeu = on; for (i in 0..1) x.niveaux.set(i, av[i]) }
     }
 }

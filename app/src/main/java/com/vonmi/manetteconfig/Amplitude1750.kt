@@ -24,7 +24,7 @@ internal object Amplitude {
     fun agit(side: Int, jeu: String?) = niveaux[side] > 0 && jeu != null && jeu != "f1"
     fun signature(side: Int, jeu: String?) = if (agit(side, jeu)) "|am${niveaux[side]}" else ""
     /** Où arrive vraiment le maximum quand les étages ou l'amplitude agissent ; null : comme avant. Le lâcher net attend ce point (fonction pure, testée). */
-    fun maximum(side: Int, jeu: String?): Int? { val pied = DeuxEtages.pied(side)
+    fun maximum(side: Int, jeu: String?): Int? { val pied = DeuxEtages.pied(side, jeu)
         return if (agit(side, jeu)) fin(pied, niveaux[side]) else if (DeuxEtages.agit(side, jeu)) DeuxEtages.plein(side, pied, FermeteG.niveaux[side]) else null }
 }
 /**
@@ -56,7 +56,7 @@ internal fun MainActivity.lireAmplitude() { for (s in 0..1) Amplitude.niveaux[s]
 internal fun detailAmplitude(): String = "L2 : ${Amplitude.NOMS[Amplitude.niveaux[0]]} · R2 : ${Amplitude.NOMS[Amplitude.niveaux[1]]}"
 internal fun MainActivity.choisirAmplitude() {
     dialogue().setTitle("Amplitude\nLa distance entre le premier effet et le maximum").setItems(Array(2) { s -> "${if (s == 0) "L2" else "R2"} : ${Amplitude.NOMS[Amplitude.niveaux[s]]}" }) { _, s -> choisirAmplitude(s) }.setNegativeButton("Fermer", null).show() }
-private fun MainActivity.choisirAmplitude(s: Int) { val x = Amplitude; val nom = if (s == 0) "L2" else "R2"; val d = DeuxEtages.pied(s); fun deg(v: Int) = CourseSticks.texteDegres(Math.round(v / 2.5f))
+private fun MainActivity.choisirAmplitude(s: Int) { val x = Amplitude; val nom = if (s == 0) "L2" else "R2"; val d = DeuxEtages.pied(s, jeuADegres()); fun deg(v: Int) = CourseSticks.texteDegres(Math.round(v / 2.5f))
     val aides = listOf("le réglage actuel", "le plus rapide, le moins facile à doser", "un peu plus de place", "facile à doser, appuie plus loin", "toute la course : il faut presque aller au bout")
     dialogue().setTitle("$nom : amplitude\n" + (if (gachetteEstLongue(s)) "Commence à environ ${deg(d)}" else "Agit en course longue")).setSingleChoiceItems(x.NOMS.mapIndexed { i, n -> "${n.replaceFirstChar { it.uppercase() }}\n${aides[i]}" + (if (i == 0) "" else "\ndistance ${deg(x.fin(d, i) - d)}, maximum à ${deg(x.fin(d, i))}") }.toTypedArray(), x.niveaux[s]) { dlg, i -> dlg.dismiss()
         if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }

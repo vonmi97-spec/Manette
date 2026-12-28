@@ -116,8 +116,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
     if (!f1) { content.addView(ligne("⛰️", "Altitude : le début", detailAltitude()) { choisirAltitude() })   // 14.8
         content.addView(ligne("🌐", "Longitude : le milieu", detailLongitude()) { choisirLongitude() })   // 14.7
         content.addView(ligne("📐", "Latitude : la fin", detailLatitude()) { choisirLatitude() })   // 13.4
-        content.addView(ligne("↔️", "Amplitude : la distance", detailAmplitudeS()) { choisirAmplitudeS() })   // 17.5
-        content.addView(ligne("🎚️", "Les 127 niveaux de la PS5", detailNiveaux()) { basculerNiveaux() }) }   // 17.7
+        content.addView(ligne("↔️", "Amplitude : la distance", detailAmplitudeS()) { choisirAmplitudeS() }) }   // 17.5
     if (g.id in TripleCamera.VISEE) content.addView(ligne("🎯", "Stick droit : la visée à part", detailVisee()) { choisirVisee() })   // 15.4
     if (g.id in ViseeTir.JEUX) content.addView(ligne("🔥", "Stick droit : la visée pendant le tir", detailViseeTir()) { choisirViseeTir() })   // 15.8
     if (g.id == TirAPart.JEU) content.addView(ligne("🏀", "Stick droit : le tir à part", detailTirAPart()) { choisirTirAPart() })   // 15.7
@@ -142,7 +141,6 @@ internal fun MainActivity.buildMesGachettes() { if (sansJeu()) return
     val unSeul = JEUX_CACHE_GACHETTES - "f1" + "fc24"; val ici = jeuR2 != null && jeuR2 in unSeul; content.addView(ligne("⚡", "L2 et R2 en un seul changement", if (ici) detailPalettesPretes() else ailleurs(unSeul)) { if (ici) basculerPalettesPretes() else toast(ailleurs(unSeul)) })   // 18.1
     content.addView(ligne("↔️", "Amplitude", detailAmplitude()) { choisirAmplitude() })   // 17.5
     content.addView(ligne("🪜", "Course en deux étages", detailDeuxEtages()) { choisirDeuxEtages() })   // 17.3
-    content.addView(ligne("📡", "Moins de messages à la manette", detailMoinsMessages()) { basculerMoinsMessages() })   // 17.2
 }
 
 /** « Pas dans ce jeu. Marche dans : FC 24, Horizon… » (fonction pure, testée). */

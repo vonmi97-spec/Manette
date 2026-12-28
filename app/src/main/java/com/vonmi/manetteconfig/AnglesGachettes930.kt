@@ -61,7 +61,7 @@ internal fun MainActivity.anglesDeGachette(pr: Int, side: Int, p: List<Pair<Int,
         val r = if (side == 1) bordG(g.RETOUR, jeu, 1) else 0
         return if (r > 0) AnglesSticks.deplacer(p, mapOf(98 to g.pourcent(r))) else p
     }
-    if (etages) DeuxEtages.longue(side, DeuxEtages.niveaux[side], DeuxEtages.pied(side), FermeteG.niveaux[side])?.let { return if (Amplitude.agit(side, jeu)) Amplitude.etirer(it, Amplitude.niveaux[side]) else it }   // 17.3, 17.5
+    if (etages) DeuxEtages.longue(side, DeuxEtages.niveaux[side], DeuxEtages.pied(side, jeu), FermeteG.niveaux[side])?.let { return if (Amplitude.agit(side, jeu)) Amplitude.etirer(it, Amplitude.niveaux[side]) else it }   // 17.3, 17.5
     // 9.4 : la symbiose passe avant les angles de la gâchette
     val debut = g.pourcent(bordG(g.DEPART, jeu, side)); fun ampl(c: List<Pair<Int, Int>>) = if (Amplitude.agit(side, jeu)) Amplitude.etirer(c, Amplitude.niveaux[side]) else c   // 17.5
     if (accord != null && regle != null) return ampl(RebondG.courbe(g.retarder(FermeteG.longue(AnglesSticks.parAngles(Symbiose.enPourcent(degresGachette(accord, side, regle))), FermeteG.niveaux[side]), debut), side, jeu))   // 12.8
