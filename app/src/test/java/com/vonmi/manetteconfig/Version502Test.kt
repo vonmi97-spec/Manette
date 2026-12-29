@@ -4272,3 +4272,12 @@ class DeclicLacher2350Test {
     @Test
     fun seulementLesReglagesQuiCoupent() { val x = DeclicLacher; assertTrue(x.stick(0, "horizon:tq_arretlarge")); assertTrue(x.stick(1, "horizon:${ArretNet.REGLAGE_CAMERA}")); assertTrue(!x.stick(0, "horizon:${Centrifuge.REGLAGE}")); assertTrue(!x.stick(1, TirAPart.REGLE)); assertTrue(!x.stick(0, "f1:tq_arretlarge")); assertTrue(!x.stick(0, null)) }
 }
+
+class Acceleration2370Test {
+    @Test
+    fun touteLaForceDePlusEnPlusTot() { val x = Acceleration; assertNull(x.courbe(0)); val l = (1..4).map { x.courbe(it)!! }
+        for ((i, c) in l.withIndex()) { assertEquals(11, c.size); assertEquals(0 to 0, c.first()); assertEquals(100 to 100, c.last()); assertEquals(100, CurvePoints.at(c, x.COURSES[i + 1])); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x66, 0, 0, 1, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())) }
+        assertTrue(l.zipWithNext().all { (a, b) -> (0..100).all { CurvePoints.at(b, it) >= CurvePoints.at(a, it) - 1 } }) }
+    @Test
+    fun leFreinDeF1ResteDose() { val x = Acceleration; x.niveaux["f1"] = 4; x.niveaux["horizon"] = 2; try { assertEquals(0, x.de("f1")); assertEquals(0, x.de(null)); assertEquals("|ac2", x.signature("horizon", 0)); assertEquals("", x.signature("horizon", 1)) } finally { x.niveaux.clear() } }
+}
