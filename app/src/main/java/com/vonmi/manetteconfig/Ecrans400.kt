@@ -142,7 +142,7 @@ private fun MainActivity.lignePause() {
     content.addView(ligne(if (touchesEnPause()) "▶️" else "⏸", if (touchesEnPause()) "Touches de L2 et R2 en pause" else "Mettre L2 et R2 en pause", if (touchesEnPause()) "Tout est normal. Touche ici pour les remettre." else "L2 et R2 redeviennent normales, tes réglages sont gardés") { pauseTouches() })   // 8.1
 }
 internal fun MainActivity.buildMesGachettes() { if (sansJeu()) return
-    JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.let { g -> for (i in 1..2) content.addView(ligneVitesse(g.id, i)) }   // 22.7
+    JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.let { g -> for (i in 1..2) { content.addView(ligneVitesse(g.id, i)); content.addView(ligneDemiCourse(g.id, i - 1)) } }   // 22.7, 22.9
     lignePause()   // 22.3
     for (i in 0..1) content.addView(ligne("🎚️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteG() + "\n" + detailRebondG()) { choisirFermete(4..7) })   // 12.4, 12.8

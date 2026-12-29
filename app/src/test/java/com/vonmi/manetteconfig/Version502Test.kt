@@ -4220,3 +4220,13 @@ class ScoreVitesse2280Test {
     @Test
     fun laVitesseDuStickDroitLaisseLaVisee() { val x = Vitesses; assertFalse(x.droitLibre("horizon:tq_camvisee")); assertTrue(x.droitLibre("horizon:tq_camexploration")); assertFalse(x.droitLibre(TirAPart.REGLE)); assertFalse(x.droitLibre(null)); assertEquals("Caméra", x.nom("horizon", 3)); assertEquals("Dribbles et feintes", x.nom("nba2k26", 3)); assertEquals("L2", x.nom("fc24", 1)) }
 }
+
+class DemiCourse2290Test {
+    private fun bonne(c: List<Pair<Int, Int>>) { assertEquals(11, c.size); assertEquals(0, c.first().first); assertEquals(100, c.last().first); assertTrue(c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second })
+        assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x66, 0, 1, 0, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())) }
+    @Test
+    fun touteLaForceAuMilieu() { val x = DemiCourse; val droite = (0..10).map { it * 10 to it * 10 }; for (c in listOf(droite, LacherLourd.gachette(1)!!, LacherLourd.gachette(2)!!, LacherL2.COURBE, DeuxEtages.longue(1, 1, 6, 6)!!, DeuxEtages.longue(0, 2, 10, 0)!!)) { val d = x.courbe(c); bonne(d); assertTrue("$d", CurvePoints.at(d, 50) >= 98); assertTrue(x.MINIMUM > d.first { it.second >= 98 }.first) }
+        assertTrue("un doigt au milieu n'est pas coupé", CurvePoints.at(LacherLourd.gachette(2)!!, 55) < 10); assertEquals(ArcTenu.COURBE, x.courbe(ArcTenu.COURBE)) }
+    @Test
+    fun jeuParJeu() { val x = DemiCourse; x.allumees.add(x.cle("horizon", 1)); try { assertTrue(x.agit("horizon", 1)); assertFalse(x.agit("horizon", 0)); assertFalse(x.agit("f1", 1)); assertFalse(x.agit(null, 1)); assertEquals("|dc", x.signature("horizon", 1)) } finally { x.allumees.clear() } }
+}

@@ -47,7 +47,7 @@ internal fun MainActivity.bordG(a: AnglesSticks.Angle, jeu: String?, side: Int):
 
 internal fun MainActivity.signatureAnglesG(side: Int, id: String): String { val j = DegresFoot.jeuDe(id); val a = accordG(j, side)
     if (!gachetteEstLongue(side)) return Vitesses.signature(j, side + 1) + (if (a == null) "" else "|sc${a.id}") + FermeteG.signature(side) + DeuxEtages.signature(side, j)
-    return Vitesses.signature(j, side + 1) + LacherL2.signature(side) + LacherLourd.signatureG(side) + Amplitude.signature(side, j) + DeuxEtages.signature(side, j) + FermeteG.signature(side) + RebondG.signature(side, j) + (a?.let { "|sy${it.id}${it.gachette(side).values}" } ?: "") + "|bd${bordG(AnglesGachettes.DEPART, j, side)},${bordG(AnglesGachettes.RETOUR, j, side)}" +
+    return Vitesses.signature(j, side + 1) + DemiCourse.signature(j, side) + LacherL2.signature(side) + LacherLourd.signatureG(side) + Amplitude.signature(side, j) + DeuxEtages.signature(side, j) + FermeteG.signature(side) + RebondG.signature(side, j) + (a?.let { "|sy${it.id}${it.gachette(side).values}" } ?: "") + "|bd${bordG(AnglesGachettes.DEPART, j, side)},${bordG(AnglesGachettes.RETOUR, j, side)}" +
         AnglesGachettes.tous(side).map { angleGachette(it, side) }.let { l -> if (l.all { it == 0 }) "" else "|ag" + l.joinToString(",") } }
 
 /** Courbe finale d'une gâchette : son maximum (8.2), puis ses autres angles (9.3). */
