@@ -4162,3 +4162,8 @@ class Toupie2180Test {
         assertEquals(false, e.ralentit("horizon", true, 900L, 1)); assertEquals(false, e.ralentit("w3", false, 900L, 1))
         FreinAppris.moments["essai"] = 500L; try { assertEquals(false, e.ralentit("essai", false, 899L, 1)); assertEquals(true, e.ralentit("essai", false, 900L, 1)) } finally { FreinAppris.moments.clear() }; e.adapte = avant }
 }
+
+class FiletCourbes2190Test {
+    @Test
+    fun onRelitStickCalmeEtPasTropSouvent() { val f = FiletCourbes; assertEquals("trop tôt après l'écriture", false, f.pret(1000L, null, 1699L)); assertEquals(true, f.pret(1000L, null, 1700L)); assertEquals("relue il y a moins de 10 s", false, f.pret(20_000L, 15_000L, 24_999L)); assertEquals(true, f.pret(20_000L, 15_000L, 25_000L)) }
+}

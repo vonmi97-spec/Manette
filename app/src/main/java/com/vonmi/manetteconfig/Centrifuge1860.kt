@@ -28,7 +28,7 @@ internal class SuiviVirage {
 }
 internal object Centrifuge {
     const val REGLAGE = "tq_centrifuge"; const val RAISON = "virage à fond"; const val CLE = "centrifuge"
-    @Volatile var actif = false; val suivi = SuiviVirage(); var avant: String? = null; var virages = 0; var boucle = false
+    @Volatile var actif = false; val suivi = SuiviVirage(); var avant: String? = null; var virages = 0; var boucle = false; var interrompue = false
     val COURBE = listOf(0 to 0, 8 to 1, 16 to 4, 25 to 12, 35 to 25, 43 to 50, 50 to 75, 56 to 98, 60 to 100, 80 to 100, 100 to 100)
     fun est(regle: String?) = regle?.substringAfter(":")?.substringBefore("__") == REGLAGE
     /** Elle n'agit que si le lâcher lourd est vraiment sur le stick (fonction pure, testée). */
@@ -44,7 +44,9 @@ internal fun MainActivity.suiviCentrifuge(x: Float, y: Float) { val c = Centrifu
     if (!c.actif || LacherLourd.niveau == 0) return
     // Sur un profil prêt (L2 ou R2 tenue), rien : écrire obligerait à le quitter
     val libre = stickAFond[0] && scuf.ready && !modePrudent() && !jeuTousEnCours && !bancActif && !miroirActif()
-    if (!libre) { c.suivi.vider(); return }
+    // 21.9 : L2 ou R2 pressée pendant l'élan : le lâcher lourd doit revenir dès qu'elle est relâchée, sinon il manquait jusqu'à la fin de la course
+    if (!libre) { if (!stickAFond[0]) c.interrompue = false else if (c.suivi.actif) c.interrompue = true; c.suivi.vider(); return }
+    if (c.interrompue) { c.interrompue = false; if (c.est(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("valeurStick_${scufProfile}_0", null))) c.avant?.let { passeDroit = true; demanderStick(0, it, "fin de virage") } }
     suiteVirage(c.suivi.suivre(x, y, true, System.currentTimeMillis())) }
 private fun MainActivity.suiteVirage(etat: Int) { val c = Centrifuge
     val enPlace = getSharedPreferences("etat", Context.MODE_PRIVATE).takeIf { etat != 0 }?.getString("valeurStick_${scufProfile}_0", null)

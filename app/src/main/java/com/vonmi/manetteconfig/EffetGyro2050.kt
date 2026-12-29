@@ -102,7 +102,8 @@ private fun MainActivity.traiterPose(jeu: String, etat: Int) { val e = EffetGyro
     if (etat == 1) poserFin(jeu) }
 internal fun MainActivity.poserFin(jeu: String) { val e = EffetGyro
     val p = miroirs.firstOrNull { it.actif }?.slot ?: scufProfile; val b = if (viseePosee()) courbeDroite(p) else null; if (b == null) { e.suivi.vider(); return }
-    e.ou = p; e.source = scufProfile; e.base = b; e.poses++; e.marche = 0
+    val dejaFine = e.marche == 2 && e.ou == p && e.base?.contentEquals(b) == true   // 21.9 : le ralentissement a déjà posé cette courbe
+    e.ou = p; e.source = scufProfile; e.base = b; e.poses++; e.marche = 0; if (dejaFine) { surveillerPose(); return }
     ecrireProvisoire(p, 1, EnLigne.octets(Visee.courbe(AntiRebond.zonePour(1, jeu), e.cranPose(ViseeSeule.cran(jeu)))), true); surveillerPose() }
 /** La courbe d'approche revient, sauf si une autre règle a déjà pris sa place. */
 private fun MainActivity.remettreApproche(vite: Boolean = false) { val e = EffetGyro; val p = e.ou; val b = e.base; e.ou = -1; e.base = null; if (p < 0 || b == null || !scuf.ready) return

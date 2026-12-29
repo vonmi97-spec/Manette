@@ -48,7 +48,7 @@ internal fun MainActivity.secousseR2(v: Float) { val x = TirSansSecousse; val t 
 private fun MainActivity.poserSecousse(s: Int) { val x = TirSansSecousse; val e = x.episodes[s]; val p = miroirs.firstOrNull { it.actif }?.slot ?: scufProfile; val regle = courbeEcrite(p, s) ?: return
     val provisoire = (s == 1 && EffetGyro.ou == p) || PoseSport.cotes[s].ou == p; val b = (if (provisoire) x.provisoires["$p:$s"] else null) ?: regle; val d = x.adoucir(b) ?: return
     e.ou = p; e.source = scufProfile; e.regle = regle; e.retour = b; x.poses++; ecrireMoi(p, s, d) }
-private fun MainActivity.ecrireMoi(p: Int, s: Int, d: ByteArray) { TirSansSecousse.ecritMoi = true; try { ecrireProvisoire(p, s, d, true) } finally { TirSansSecousse.ecritMoi = false } }
+private fun MainActivity.ecrireMoi(p: Int, s: Int, d: ByteArray, vite: Boolean = true) { TirSansSecousse.ecritMoi = true; try { ecrireProvisoire(p, s, d, vite) } finally { TirSansSecousse.ecritMoi = false } }
 /** Une règle a-t-elle écrit sa propre courbe entre-temps ? */
 private fun MainActivity.reglePassee(s: Int): Boolean { val e = TirSansSecousse.episodes[s]; return e.ou == scufProfile && miroirs.none { it.actif } && courbeEcrite(e.ou, s)?.contentEquals(e.regle ?: return true) != true }
 private fun MainActivity.surveillerSecousse(jeu: String) { val x = TirSansSecousse; if (x.boucle) return; x.boucle = true
@@ -59,7 +59,7 @@ private fun MainActivity.suiteSecousse(jeu: String, s: Int, t: Long) { val x = T
     else if (e.ou >= 0 && !fini && e.refaites < 2 && e.ou != (miroirs.firstOrNull { it.actif }?.slot ?: scufProfile)) { rendreSecousse(s); e.refaites++; poserSecousse(s) }   // le profil a changé avec R2
     if (!fini) return
     if (e.ou >= 0) rendreSecousse(s); e.debut = 0L; compterSecousse(jeu, s, e.max) }
-private fun MainActivity.rendreSecousse(s: Int) { val e = TirSansSecousse.episodes[s]; val p = e.ou; val b = e.retour; e.ou = -1; e.retour = null; if (b != null) ecrireMoi(p, s, b) }
+private fun MainActivity.rendreSecousse(s: Int) { val e = TirSansSecousse.episodes[s]; val p = e.ou; val b = e.retour; e.ou = -1; e.retour = null; if (b != null) ecrireMoi(p, s, b, false) }
 private fun MainActivity.compterSecousse(jeu: String, s: Int, max: Float) { val x = TirSansSecousse; val k = x.cle(jeu, s); val c = x.comptes.getOrPut(k) { TirSansSecousse.Compte() }; c.n++; if (x.petit(max)) c.petits++
     if (c.n < x.LOT) return; x.comptes.remove(k); val avis = x.avis(c.n, c.petits) ?: return; if (avis == x.allume(jeu, s)) return
     x.allumes[k] = avis; tsP().edit().putBoolean("secousse_$k", avis).apply()
