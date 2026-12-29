@@ -4,7 +4,7 @@ import android.content.Context
 
 /**
  * 18.6 : force centrifuge du stick gauche (son idée), avec le lâcher lourd. Un stick qui tourne à fond est poussé vers le bord ; un stick qui revient tout droit est lâché.
- * Pendant le virage, la force reste entière jusqu'à 13° ; 0,2 s après la fin de la rotation, le lâcher lourd revient.
+ * Pendant le virage, la force reste entière jusqu'à 13° ; 1 s après la fin de la rotation (0,2 avant la 21.8), le lâcher lourd revient.
  * Calculé sur 458 min de FC 24 (3 459 virages, 2 021 lâchers après une course à fond), 40 ms de retard compris : virages où la force tombe sous 25 %, 12 % sans lâcher lourd, 21 avec, 16 avec les deux ;
  * lâcher : 98, 78 et 79 ms. En échange, environ 30 écritures de courbe de plus par minute. Jamais de zone écrite : la même zone et la même forme que l'arrêt net.
  * Stick droit : 72 virages en 246 min de caméra dans Dragon Age, à peine mieux avec elle : elle n'y est pas.
@@ -22,7 +22,9 @@ internal class SuiviVirage {
         return fin(t) }
     fun fin(t: Long): Int { if (!actif || t - dernier < TENUE_MS) return 0; actif = false; return 2 }
     fun vider() { passe.clear(); actif = false }
-    companion object { const val COURSE = 0.60f; const val FENETRE_MS = 60L; const val ANGLE = 15.0; const val TENUE_MS = 200L }
+    companion object { const val COURSE = 0.60f; const val FENETRE_MS = 60L; const val ANGLE = 15.0; 
+        /** 21.8 : l'élan de la toupie (son idée) : 1 s au lieu de 0,2. Rejoué sur 397 min de FC 24 : courses coupées sans le vouloir, 2,36 par minute au lieu de 2,68, et un tiers d'écritures en moins ; 2K26 2,44 au lieu de 2,63 ; Dragon Age 1,58 au lieu de 1,82 ; arrêt 10 ms plus tard au plus (médiane). */
+        const val TENUE_MS = 1000L }
 }
 internal object Centrifuge {
     const val REGLAGE = "tq_centrifuge"; const val RAISON = "virage à fond"; const val CLE = "centrifuge"

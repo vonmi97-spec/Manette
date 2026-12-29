@@ -3855,7 +3855,7 @@ class Centrifuge1860Test {
     fun unVirageNEstPasUnLacher() {
         val s = SuiviVirage(); var t = 1000L; for (k in 0..9) { assertEquals(0, s.suivre(x(178.0), y(178.0), true, t)); t += 16 }
         var debut = 0; for (k in 1..4) { if (s.suivre(x(178.0 + 6 * k), y(178.0 + 6 * k), true, t) == 1) debut++; t += 16 }; assertEquals("il passe par 180° sans se tromper", 1, debut); assertTrue(s.actif)
-        assertEquals("stick immobile : pas encore", 0, s.fin(s.dernier + 199)); assertEquals(2, s.fin(s.dernier + 200)); assertEquals(0, s.fin(s.dernier + 400))
+        assertEquals("stick immobile : pas encore", 0, s.fin(s.dernier + 999)); assertEquals(2, s.fin(s.dernier + 1000)); assertEquals(0, s.fin(s.dernier + 1200))
         s.vider(); for (r in listOf(1.0, 0.9, 0.75, 0.62, 0.4, 0.1)) { assertEquals("retour tout droit", 0, s.suivre(x(30.0, r), y(30.0, r), true, t)); t += 16 }
         s.vider(); s.suivre(x(0.0), y(0.0), true, t); assertEquals("après un trou, on ne compare pas", 0, s.suivre(x(90.0), y(90.0), true, t + 200)); assertEquals("pas à fond : rien", 0, s.suivre(x(120.0), y(120.0), false, t + 216)); assertFalse(s.actif)
     }
@@ -4153,4 +4153,12 @@ class TirSansSecousse2170Test {
         assertTrue(x.allume("horizon", 1)); assertEquals(false, x.allume("horizon", 0)); assertEquals(false, x.allume("nba2k26", 1)); x.allumes["f1:0"] = true; assertEquals(false, x.allume("f1", 0)); x.allumes.clear() }
     @Test
     fun uneAutreCourbeProvisoireEstAdoucieEtGardee() { val x = TirSansSecousse; val b = EnLigne.octets(Visee.courbe(8, 2)); val e = x.episodes[1]; e.ou = 1; try { assertTrue(x.filtrer(1, 1, b).contentEquals(x.adoucir(b)!!)); assertTrue(e.retour!!.contentEquals(b)); assertTrue(x.filtrer(2, 1, b).contentEquals(b)) } finally { e.ou = -1; e.retour = null; x.provisoires.clear() } }
+}
+
+class Toupie2180Test {
+    @Test
+    fun laDeuxiemeMarcheVientApresLeFrein() { val e = EffetGyro; val avant = e.adapte; e.adapte = true
+        assertEquals(false, e.ralentit("horizon", false, 749L, 1)); assertEquals(true, e.ralentit("horizon", false, 750L, 1)); assertEquals("pas avant le frein", false, e.ralentit("horizon", false, 900L, 0)); assertEquals("une seule fois", false, e.ralentit("horizon", false, 900L, 2))
+        assertEquals(false, e.ralentit("horizon", true, 900L, 1)); assertEquals(false, e.ralentit("w3", false, 900L, 1))
+        FreinAppris.moments["essai"] = 500L; try { assertEquals(false, e.ralentit("essai", false, 899L, 1)); assertEquals(true, e.ralentit("essai", false, 900L, 1)) } finally { FreinAppris.moments.clear() }; e.adapte = avant }
 }
