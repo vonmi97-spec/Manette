@@ -4142,3 +4142,15 @@ class HautBas2160Test {
     fun chaqueAxeASonEcart() { val f = FreinAppris; f.ecarts["essai"] = 1; f.ecarts[f.vertical("essai")] = -2; try { assertEquals(300L, f.moment("essai", -1)); assertEquals(350L, f.moment("essai", 1)); assertEquals(350L, f.moment("essai", -2)); assertEquals(250L, f.moment("essai", 2)); assertEquals(350L, f.moment("essai", 0)) } finally { f.ecarts.clear() }
         val s = SuiviSens(); s.suivre(0f, -0.6f); assertEquals(-2, s.cote); s.vider(); assertEquals(0, s.cote) }
 }
+
+class TirSansSecousse2170Test {
+    @Test
+    fun leDebutDevientMuetLeResteNeChangePas() { val x = TirSansSecousse; for (cran in 0..6) { val c = Visee.courbe(8, cran); val b = EnLigne.octets(c); val d = x.adoucir(b)!!; val p = (0 until d[0].toInt()).map { (d[1 + 2 * it].toInt() and 0xFF) to (d[2 + 2 * it].toInt() and 0xFF) }
+            assertEquals(c.size, p.size); assertTrue(p.zipWithNext().all { (a, z) -> a.first < z.first && a.second <= z.second }); assertTrue(p.filter { it.first <= 20 }.all { it.second <= 1 }); assertEquals(c.filter { it.first >= 32 }, p.filter { it.first >= 32 }) }
+        assertEquals(null, x.adoucir(byteArrayOf(1, 0, 0))) }
+    @Test
+    fun ilSAllumeLaOuIlYADesSecousses() { val x = TirSansSecousse; assertEquals(null, x.avis(39, 39)); assertEquals(true, x.avis(40, 6)); assertEquals(null, x.avis(40, 5)); assertEquals(false, x.avis(40, 3)); assertEquals(false, x.petit(0.05f)); assertEquals(true, x.petit(0.2f)); assertEquals(false, x.petit(0.25f))
+        assertTrue(x.allume("horizon", 1)); assertEquals(false, x.allume("horizon", 0)); assertEquals(false, x.allume("nba2k26", 1)); x.allumes["f1:0"] = true; assertEquals(false, x.allume("f1", 0)); x.allumes.clear() }
+    @Test
+    fun uneAutreCourbeProvisoireEstAdoucieEtGardee() { val x = TirSansSecousse; val b = EnLigne.octets(Visee.courbe(8, 2)); val e = x.episodes[1]; e.ou = 1; try { assertTrue(x.filtrer(1, 1, b).contentEquals(x.adoucir(b)!!)); assertTrue(e.retour!!.contentEquals(b)); assertTrue(x.filtrer(2, 1, b).contentEquals(b)) } finally { e.ou = -1; e.retour = null; x.provisoires.clear() } }
+}

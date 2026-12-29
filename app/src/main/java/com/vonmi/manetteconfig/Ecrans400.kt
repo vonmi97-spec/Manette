@@ -89,6 +89,7 @@ internal fun MainActivity.buildJouer() {
     content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
     content.addView(ligne("🕹️", "Mes sticks", "Altitude, longitude, latitude, fermeté, hauteur, centre") { showTab(ONGLET_MES_STICKS) })
     content.addView(ligneEffetGyro(g.id))   // 21.1
+    content.addView(ligneSansSecousse(g.id))   // 21.7
     content.addView(ligne("🎚️", "Mes gâchettes", "L2 et R2 : course, fermeté, rebond") { showTab(ONGLET_MES_GACHETTES) })
     content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8
     content.addView(ligne(if (touchesEnPause()) "▶️" else "⏸", if (touchesEnPause()) "Touches de L2 et R2 en pause" else "Mettre L2 et R2 en pause", if (touchesEnPause()) "Tout est normal. Touche ici pour les remettre." else "L2 et R2 redeviennent normales, tes réglages sont gardés") { pauseTouches() })   // 8.1
@@ -122,6 +123,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
         content.addView(ligne("↔️", "Amplitude : la distance", detailAmplitudeS()) { choisirAmplitudeS() }) }   // 17.5
     if (g.id in TripleCamera.VISEE) content.addView(ligne("🎯", "Stick droit : la visée à part", detailVisee()) { choisirVisee() })   // 15.4
     content.addView(ligneEffetGyro(g.id))   // 20.5, 21.1
+    content.addView(ligneSansSecousse(g.id))   // 21.7
     if (g.id in PoseSport.GAUCHE && g.id !in PoseSport.JEUX) content.addView(ligne("🎯", "Effet en deux temps, stick gauche", detailPoseSport(g.id)) { basculerPoseSport() })   // 20.7
     if (g.id in ViseeGyro.JEUX) content.addView(ligne("🌀", "Viser avec le vrai gyroscope", detailViseeGyro(g.id)) { basculerViseeGyro(g.id) })   // 20.4
     if (g.id in ViseeTir.JEUX) content.addView(ligne("🔥", "Stick droit : la visée pendant le tir", detailViseeTir()) { choisirViseeTir() })   // 15.8

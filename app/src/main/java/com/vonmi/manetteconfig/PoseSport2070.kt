@@ -27,13 +27,13 @@ internal object PoseSport { const val CLE = "poseSport"; const val DUREE_MS = 60
         return b.copyOf().also { for (i in 0 until n) { val y = it[2 + 2 * i].toInt() and 0xFF; if (y < 50) it[2 + 2 * i] = (y * y / 50).toByte() } } }
 }
 private fun MainActivity.psP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lirePoseSport() { PoseSport.actif = psP().getBoolean(PoseSport.CLE, true); for (c in PoseSport.cotes) { c.ou = -1; c.base = null; c.suivi.vider() } 
+internal fun MainActivity.lirePoseSport() { lireSansSecousse(); PoseSport.actif = psP().getBoolean(PoseSport.CLE, true); for (c in PoseSport.cotes) { c.ou = -1; c.base = null; c.suivi.vider() } 
     // Les 20.5 et 20.6 pouvaient prendre une courbe provisoire pour une perte et couper l'écriture rapide : elle est rallumée une fois
     if (!psP().contains("sansReponse2070")) psP().edit().putBoolean("sansReponse2070", true).putBoolean("sansReponse", true).apply() }
 private fun MainActivity.posePossible(side: Int): Boolean = PoseSport.actif && PoseSport.agit(jeuAnticipation().substringBefore("."), side, gachetteTenue[0] || gachetteTenue[1]) && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif
 /** 20.7 : une courbe provisoire n'est pas une écriture perdue : la relecture en attente de ce bloc est annulée. */
-internal fun MainActivity.ecrireProvisoire(p: Int, side: Int, d: ByteArray, rapide: Boolean) { val k = cfgKey(0x63, p, side); attenteVerif.remove(k); envoiMs[k] = System.currentTimeMillis(); envoyerBlocs(p, mapOf("99:$side" to d), rapide && rafalePossible()) }
-internal fun courbeProvisoire(): Boolean = EffetGyro.ou >= 0 || PoseSport.cotes.any { it.ou >= 0 }
+internal fun MainActivity.ecrireProvisoire(p: Int, side: Int, voulu: ByteArray, rapide: Boolean) { val d = TirSansSecousse.filtrer(p, side, voulu); val k = cfgKey(0x63, p, side); attenteVerif.remove(k); envoiMs[k] = System.currentTimeMillis(); envoyerBlocs(p, mapOf("99:$side" to d), rapide && rafalePossible()) }
+internal fun courbeProvisoire(): Boolean = EffetGyro.ou >= 0 || PoseSport.cotes.any { it.ou >= 0 } || TirSansSecousse.episodes.any { it.ou >= 0 }
 /** Ce qui est écrit pour ce stick sur ce profil, en ce moment. */
 internal fun MainActivity.courbeEcrite(p: Int, side: Int): ByteArray? = miroirs.firstOrNull { it.actif && it.slot == p }?.copie?.get("99:$side") ?: if (p == scufProfile) dernierEnvoi[cfgKey(0x63, p, side)]?.copyOf() else null
 
