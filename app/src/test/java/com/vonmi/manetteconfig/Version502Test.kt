@@ -4179,3 +4179,18 @@ class ArcTenu2220Test {
     @Test
     fun seulementLesJeuxALArc() { val l = reglagesArcTenu(); assertEquals(setOf("horizon", "got", "kcd2"), l.map { it.jeu }.toSet()); for (r in l) { assertEquals(1, r.side); assertTrue(ArcTenu.est("${r.jeu}:${r.id}")); assertTrue(REGLAGES_GACHETTES.any { it.jeu == r.jeu && it.side == 1 && it.id == r.id }) } }
 }
+
+class EnvoiPartie2240Test {
+    private fun o(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
+    @Test
+    fun onNEnvoieQueLaSuite() { val jeu = "JEU:horizon.complet".toByteArray(); val b = o(0, 100, 0, 1, 1, 1, 1, 0, 0) + o(1, 50, 0, jeu.size) + jeu + o(0, 200, 0, 2, 2, 2, 2, 0, 0) + o(0, 10, 0, 3, 3, 3, 3, 0, 0)
+        val c = coupeAuTemps(b, b.size, 150L); assertEquals(9 + 4 + jeu.size, c.place); assertEquals(150L, c.ms); assertEquals("horizon.complet", c.pack); assertEquals(0, coupeAuTemps(b, b.size, 99L).place); assertEquals(b.size, coupeAuTemps(b, b.size, 9_999L).place) }
+    @Test
+    fun unEnvoiAnnuleNePerdRien() { val x = EnvoiPartie; assertEquals(null, x.depuis(0L, 0L, 5_000_000L)); assertEquals(5_000_000L, x.depuis(5_000_000L, 1_000L, 5_000_000L + x.REPRISE_MS)); assertEquals("refait tout de suite : même début", 1_000L, x.depuis(5_000_000L, 1_000L, 5_060_000L)); assertEquals(null, x.depuis(5_000_000L, 0L, 5_060_000L))
+        assertTrue(x.NOM.matches("partie-manette-2026-12-29-0800.zip")); assertFalse(x.NOM.matches("../etat.xml")) }
+    @Test
+    fun laBatterieSeCompteDebranchee() { val b = BatteriePartie(); var t = 0L; for (i in 0..60) { b.noter(80 - i / 12, false, i % 2 == 0, t); t += 30_000L }; assertEquals(5, b.perdus); assertEquals(1_800_000L, b.ms); assertTrue(b.texte().startsWith("5 % en 30 min, soit 10,0 % par heure"))
+        b.noter(90, true, true, t); b.noter(90, false, true, t + 30_000L); assertEquals("branché : rien compté", 1_800_000L, b.ms) }
+    @Test
+    fun lArcTientAussiEnCourseCourte() { val c = ArcTenu.COURTE; assertEquals(11, c.size); assertTrue(CurvePoints.at(c, 2) == 100); assertTrue(CurvePoints.at(c, 1) <= 20); assertEquals(ArcTenu.COURBE, ArcTenu.courbe(true)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x66, 0, 1, 0, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())) }
+}

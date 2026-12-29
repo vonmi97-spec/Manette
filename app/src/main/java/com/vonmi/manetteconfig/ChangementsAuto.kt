@@ -1940,10 +1940,11 @@ internal fun MainActivity.journalViews(): List<View> {
     val lignes = if (journalAuto.isEmpty()) "Aucun changement automatique depuis l'ouverture de l'appli."
         else journalAuto.joinToString("\n") { e -> "${e.heure} · ${e.element} → ${e.cible} (${e.raison})${if (e.ecrit) "" else " · rien écrit"}" }
     fun b(t: String, action: () -> Unit) = Button(this).apply { text = t; isAllCaps = false; setOnClickListener { action() } }
-    v.add(body("Après un match, envoie ces deux fichiers pour l'analyse."))
-    v.add(b("💾 Enregistrer le journal (${journalExport.size} lignes)") { enregistrerJournal() })
-    v.add(b("🎞 Exporter l'enregistrement des sticks (${texteEnregistrementActuel().substringAfter(": ").substringBefore(",")})") { exporterRejeu() })
+    v.add(body("Un seul fichier : le journal, et ce que tu as joué depuis le dernier envoi."))
+    v.add(button("📤 Envoyer ma partie") { envoyerPartie() })   // 22.4
     v.add(rep("Autres actions", listOf(
+        b("🎞 Garder tout l'enregistrement dans un fichier (${texteEnregistrementActuel().substringAfter(": ").substringBefore(",")})") { exporterRejeu() },
+        b("💾 Garder le journal seul (${journalExport.size} lignes)") { enregistrerJournal() },
         b("📤 Envoyer le journal en texte") { partagerJournal() },
         b("📋 Copier le journal complet") { copierJournal() },
         body("Le journal garde les $JOURNAL_EXPORT_MAX derniers changements. Le texte copié est coupé vers 200 lignes : préfère le fichier."),

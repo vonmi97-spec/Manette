@@ -43,9 +43,11 @@ internal object MiseAJour {
 class FichierMaj : ContentProvider() {
     private fun f() = File(File(context!!.cacheDir, "maj"), "ManetteConfig.apk")
     override fun onCreate() = true
-    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor { if (mode != "r" || uri.path != "/ManetteConfig.apk") throw java.io.FileNotFoundException(); return ParcelFileDescriptor.open(f(), ParcelFileDescriptor.MODE_READ_ONLY) }
-    override fun getType(uri: Uri) = "application/vnd.android.package-archive"
-    override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor { val c = p ?: arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE); return MatrixCursor(c).apply { addRow(c.map { when (it) { OpenableColumns.DISPLAY_NAME -> "ManetteConfig.apk"; OpenableColumns.SIZE -> f().length(); else -> null } }) } }
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor { val p = partie(uri); if (mode != "r" || p == null && uri.path != "/ManetteConfig.apk") throw java.io.FileNotFoundException(); return ParcelFileDescriptor.open(p ?: f(), ParcelFileDescriptor.MODE_READ_ONLY) }
+    /** 22.4 : la partie à envoyer ; tout autre nom est refusé. */
+    private fun partie(uri: Uri): File? = uri.path?.removePrefix("/partie/")?.takeIf { uri.path!!.startsWith("/partie/") && EnvoiPartie.NOM.matches(it) }?.let { File(File(context!!.cacheDir, "envoi"), it) }
+    override fun getType(uri: Uri) = if (partie(uri) != null) "application/zip" else "application/vnd.android.package-archive"
+    override fun query(uri: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor { val c = p ?: arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE); return MatrixCursor(c).apply { addRow(c.map { when (it) { OpenableColumns.DISPLAY_NAME -> partie(uri)?.name ?: "ManetteConfig.apk"; OpenableColumns.SIZE -> (partie(uri) ?: f()).length(); else -> null } }) } }
     override fun insert(uri: Uri, v: ContentValues?): Uri? = null
     override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
     override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0

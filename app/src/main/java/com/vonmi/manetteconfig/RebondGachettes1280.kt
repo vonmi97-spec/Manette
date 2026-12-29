@@ -58,7 +58,6 @@ internal fun MainActivity.sansRebondG(s: Int, v: Float): Float { val x = RebondG
     if (!avant && x.filtres[s].attend) main.postDelayed({ if (x.filtres[s].attend) { gachetteVal[s] = x.filtres[s].suivre(x.brutes[s], System.currentTimeMillis()); suiviGachettes() } }, FiltreRebondG.DUREE_MS + 10L)
     return r }
 internal fun detailRebondG(): String = "Anti-rebond L2 : ${RebondG.NOMS[RebondG.niveaux.get(0)]} · R2 : ${RebondG.NOMS[RebondG.niveaux.get(1)]}" + (if (RebondG.selonJeu && RebondG.niveaux.get(1) >= 2) ", sauf en aventure : ${RebondG.NOMS[1]}" else "")
-internal fun texteRebondG(): String = detailRebondG() + " · remontées ignorées : ${RebondG.filtres[0].ignores} et ${RebondG.filtres[1].ignores}"
 internal fun MainActivity.choisirRebondG(s: Int) { val x = RebondG; val nom = if (s == 0) "L2" else "R2"
     val aides = listOf("comme avant", "une petite remontée après le lâcher ne change plus rien dans l'appli", if (s == 0) "le jeu ne la voit plus non plus" else "le jeu ne la voit presque plus ; un appui très léger ne compte plus (5 % de tes appuis)", if (s == 0) "le début plat va jusqu'à 24 % de la course" else "le début plat va jusqu'à 46 % de la course : appuie franchement")
     dialogue().setTitle("$nom : anti-rebond\n" + (if (gachetteEstLongue(s)) "Rien n'est écrit pendant le jeu" else "Agit en course longue")).setSingleChoiceItems(x.NOMS.mapIndexed { i, n -> "${n.replaceFirstChar { it.uppercase() }}\n${aides[i]}" }.toTypedArray(), x.niveaux.get(s)) { d, i -> d.dismiss()

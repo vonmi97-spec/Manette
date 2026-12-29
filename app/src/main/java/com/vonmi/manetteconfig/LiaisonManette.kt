@@ -364,17 +364,6 @@ internal fun MainActivity.ecrireGachette(side: Int) {
     toast("Réglages de ${if (side == 0) "L2" else "R2"} envoyés, vérification en cours…")
 }
 
-/** Attend la vraie réponse de la manette à la relecture (pas un délai fixe), puis dit si le réglage est gardé. */
-internal fun MainActivity.verifierEcriture(input: Int, sortie: Int?, clavier: Boolean = false) {
-    verifEnCours = Triple(input, sortie, clavier)
-    main.postDelayed({
-        if (verifEnCours != null) {   // aucune réponse reçue
-            verifEnCours = null
-            toast("⚠ Pas de réponse de la manette à la relecture : touche « Relire »")
-        }
-    }, 5000)
-}
-
 internal fun MainActivity.resultatVerification() {
     val (input, sortie, clavier) = verifEnCours ?: return
     verifEnCours = null

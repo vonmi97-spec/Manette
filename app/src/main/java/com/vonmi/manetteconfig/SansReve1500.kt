@@ -12,7 +12,7 @@ internal object PointsTexte {
 internal object JeuDuRejeu { var luA = 0L; var pack = "" }
 /** Toutes les 2 s : l'enregistrement sait quel jeu tourne. */
 internal fun MainActivity.suiviJeuRejeu() { val t = System.currentTimeMillis(); val x = JeuDuRejeu
-    if (t - x.luA > 2000L) { x.luA = t; val k = jeuAnticipation(); if (k != x.pack) { x.pack = k; enregistrerEvenementRejeu("JEU:$k") } } }
+    if (t - x.luA > 2000L) { x.luA = t; val k = jeuAnticipation(); if (k != x.pack) { x.pack = k; enregistrerEvenementRejeu("JEU:$k") }; noterVersionRejeu() } }
 
 /** Réglage ou résultat du rêve (fonction pure, testée). */
 internal fun cleDuReve(k: String): Boolean = k in setOf("reve", "reves", "reveA", "reveLues", "reveTaille", "reveCibles") || k.startsWith("reveJete_") || k.startsWith("reveAvant_")

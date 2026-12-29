@@ -40,6 +40,12 @@ internal fun coupeEnregistrement(b: ByteArray, n: Int, enlever: Int): Coupe { va
         x += (b[i + 1].toInt() and 0xFF) or ((b[i + 2].toInt() and 0xFF) shl 8)
         if (l != 9 || b[i].toInt() != 0) { val s = String(b, i + 4, l - 4, Charsets.UTF_8); if (s.startsWith("JEU:")) pack = s.substring(4) }; i += l }
     return Coupe(i, x, pack) }
+/** 22.4 : où commence la suite, [ms] après le début (fonction pure, testée). */
+internal fun coupeAuTemps(b: ByteArray, n: Int, ms: Long): Coupe { var i = 0; var x = 0L; var pack: String? = null
+    while (i + 3 < n) { val l = if (b[i].toInt() == 0) 9 else 4 + (b[i + 3].toInt() and 0xFF); if (i + l > n) break
+        val d = (b[i + 1].toInt() and 0xFF) or ((b[i + 2].toInt() and 0xFF) shl 8); if (x + d > ms) break
+        x += d; if (b[i].toInt() != 0) { val s = String(b, i + 4, l - 4, Charsets.UTF_8); if (s.startsWith("JEU:")) pack = s.substring(4) }; i += l }
+    return Coupe(i, x, pack) }
 @Volatile private var rejeuCoupe = false
 /** Plein : le quart le plus ancien s'efface, dans un fil à part ; l'ancien fichier reste en place tant que le nouveau n'est pas écrit. */
 private fun MainActivity.couperRejeu() { if (rejeuCoupe) return; rejeuCoupe = true; val app = applicationContext
@@ -136,23 +142,18 @@ internal fun MainActivity.exporterRejeu() {
     } catch (_: Throwable) { toast("Enregistrement impossible") }
 }
 
-internal fun MainActivity.rejeuEnregistreDans(uri: android.net.Uri) {
-    try {
-        val donnees = synchronized(rejeu) { rejeu.toByteArray() }
-        contentResolver.openOutputStream(uri)?.use { out ->
-            java.util.zip.ZipOutputStream(out).use { z ->
-                z.putNextEntry(java.util.zip.ZipEntry("rec.bin"))
-                z.write("MCREC1".toByteArray()); z.write(java.nio.ByteBuffer.allocate(8).putLong(rejeuDebut).array())
-                val p = rejeuPack.toByteArray(Charsets.UTF_8); z.write(p.size); z.write(p)
-                z.write(donnees); z.closeEntry()
-                // 7.8 : le journal part avec : un seul fichier à envoyer
-                try { val j = texteExportJournal().toByteArray(Charsets.UTF_8); z.putNextEntry(java.util.zip.ZipEntry("journal.txt")); z.write(j); z.closeEntry() } catch (t: Throwable) { noterJournal("Export", "journal", "pas joint : ${t.javaClass.simpleName}", false) }
-            }
-        } ?: throw IllegalStateException()
-        toast("Enregistrement et journal exportés")
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "application/zip"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }, "Envoyer l'enregistrement"))
-    } catch (_: Throwable) { toast("Export impossible") }
-}
+internal class CopieRejeu(val donnees: ByteArray, val debut: Long, val pack: String)
+/** Une copie de l'enregistrement, entier ou seulement après [depuis] (heure du téléphone). */
+internal fun MainActivity.copieRejeu(depuis: Long?): CopieRejeu { chargerRejeu(); return synchronized(rejeu) { val b = rejeu.toByteArray()
+    if (depuis == null || depuis <= rejeuDebut) CopieRejeu(b, rejeuDebut, rejeuPack) else { val c = coupeAuTemps(b, b.size, depuis - rejeuDebut); CopieRejeu(b.copyOfRange(c.place, b.size), rejeuDebut + c.ms, c.pack ?: rejeuPack) } } }
+/** Le fichier à envoyer : l'enregistrement et le journal ensemble (7.8). */
+internal fun ecrireZipRejeu(out: java.io.OutputStream, c: CopieRejeu, journal: String) { java.util.zip.ZipOutputStream(out).use { z ->
+    z.putNextEntry(java.util.zip.ZipEntry("rec.bin")); z.write("MCREC1".toByteArray()); z.write(java.nio.ByteBuffer.allocate(8).putLong(c.debut).array())
+    val p = c.pack.toByteArray(Charsets.UTF_8); z.write(p.size); z.write(p); z.write(c.donnees); z.closeEntry()
+    z.putNextEntry(java.util.zip.ZipEntry("journal.txt")); z.write(journal.toByteArray(Charsets.UTF_8)); z.closeEntry() } }
+internal fun MainActivity.rejeuEnregistreDans(uri: android.net.Uri) { val c = copieRejeu(null); val j = texteExportJournal()
+    Thread { val ok = try { (contentResolver.openOutputStream(uri) ?: throw IllegalStateException()).use { ecrireZipRejeu(it, c, j) }; true } catch (_: Throwable) { false }
+        main.post { toast(if (ok) "Enregistrement et journal gardés" else "Export impossible") } }.start() }
 
 /** 4.3 : la partie enregistrée, si elle est de ce jeu : amplitude du stick gauche et du stick droit. */
 internal fun MainActivity.partieEnregistree(jeu: String): Partie? {
