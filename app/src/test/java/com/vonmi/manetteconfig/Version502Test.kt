@@ -4342,7 +4342,7 @@ class CameraSeule2450Test {
 
 class TroisReglages2460Test {
     @Test
-    fun chaqueJeuASesTroisReglages() { val x = TroisReglages; for (g in JEUX_REGLAGE) for (t in 0..2) { val v = x.valeurs(g.id, t); assertEquals(4, v.vitesses.size); assertTrue(v.vitesses.all { it in 1..Vitesses.COMBIEN }); assertTrue(v.declic in 0..4 && v.lacher in 0..4); val m = x.ecritures(g.id, t); assertEquals(14, m.size); assertEquals(m.keys, x.ecritures(g.id, 0).keys)
+    fun chaqueJeuASesTroisReglages() { val x = TroisReglages; for (g in JEUX_REGLAGE) for (t in 0..2) { val v = x.valeurs(g.id, t); assertEquals(4, v.vitesses.size); assertTrue(v.vitesses.all { it in 1..Vitesses.COMBIEN }); assertTrue(v.declic in 0..4 && v.lacher in 0..4); val m = x.ecritures(g.id, t); assertTrue(m.size >= 14); assertEquals(m.keys, x.ecritures(g.id, 0).keys)
             if (g.id == "f1") assertFalse("jamais au volant", v.demis[2] || v.demis[3]) else assertEquals(listOf(t == 1, t == 1, t > 0, t > 0), v.demis); for (i in 0..3) assertEquals(0, m[Acceleration.cle(g.id, i)]!!.nombre) }
         for (g in JEUX_REGLAGE.filter { it.id != "f1" }) { val a = x.valeurs(g.id, 1); val b = x.valeurs(g.id, 2); assertEquals("mêmes sticks", listOf(a.vitesses[0], a.vitesses[3]), listOf(b.vitesses[0], b.vitesses[3])) } }
     @Test
@@ -4370,4 +4370,17 @@ class GyroDur2480Test {
         for (n in 1..4) { val d = x.durcir(c, n); assertEquals(c.size, d.size); assertEquals(c.first(), d.first()); assertEquals("le maximum ne bouge pas", c.last(), d.last()); assertTrue("$d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertTrue((0..100).all { CurvePoints.at(d, it) <= CurvePoints.at(avant, it) + 1 }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(d))); assertTrue(EnLigne.octets(d).contentEquals(x.octets(EnLigne.octets(c), n))); avant = d } } }
     @Test
     fun viseeEtCameraSeulement() { val x = GyroDur; val a = EffetGyro.actif; try { EffetGyro.actif = true; assertTrue(x.camera("horizon", 1, false)); assertFalse(x.camera("horizon", 1, true)); assertFalse(x.camera("horizon", 0, false)); for (j in listOf("nba2k26", "fc24", "f1")) { assertFalse(x.camera(j, 1, false)); assertEquals(0, x.de(j)) }; assertFalse("la sienne", x.camera("w3", 1, false)); assertEquals(x.DEPART, x.de("w3")); EffetGyro.actif = false; assertEquals(0, x.de("horizon")) } finally { EffetGyro.actif = a } }
+}
+
+class ToutAutomatique2490Test {
+    @Test
+    fun chaqueJeuRecoitTout() { val x = TroisReglages; for (g in JEUX_REGLAGE) for (t in 0..2) for (n in -1..1) { val m = x.ecritures(g.id, t, n); assertEquals("tout est numéro ou oui/non", 0, m.values.count { it.nombre == null && it.oui == null }); assertEquals(g.id == "f1", DepartFerme.cle(g.id, 0) !in m); assertEquals(g.id in GyroDur.JEUX, GyroDur.cle(g.id) in m)
+            if (g.id in TripleCamera.VISEE) { val c = m[ViseeSeule.CLE + g.id]!!.nombre!!; assertTrue(c in 0 until ViseeSeule.CRANS); val l = m[ViseeLente.cle(g.id)]?.nombre ?: 0; assertTrue(l in 0..ViseeLente.COMBIEN); assertEquals(x.visee(g.id, t, n), c + 1 + l); assertTrue("lente seulement après la 7", l == 0 || c == ViseeSeule.CRANS - 1) } else assertTrue(ViseeSeule.CLE + g.id !in m) }
+        assertEquals(8, x.visee("horizon", 0, 0)); assertEquals(7, x.visee("kcd2", 0, 1)); assertEquals(5, x.visee("got", 1, -1)) }
+    @Test
+    fun leDepartFermeGardeLeMaximum() { val x = DepartFerme; val e = listOf(0 to 0, 11 to 6, 22 to 25, 33 to 50, 41 to 75, 52 to 100, 60 to 100, 70 to 100, 80 to 100, 90 to 100, 100 to 100)
+        for (c in listOf(e, Vitesses.entiere(e, 1), Declic.courbe(3)!!, Vitesses.entiere(Declic.courbe(4)!!, Vitesses.MIN), Acceleration.courbe(4)!!)) { assertEquals(c, x.courbe(c, 0)); for (n in 1..4) { val d = x.courbe(c, n); assertEquals(c.map { it.second }, d.map { it.second }); val p = c.first { it.second >= 98 }; assertTrue(p in d); assertTrue("$d", d.zipWithNext().all { (a, b) -> a.first < b.first }); assertTrue((0..100).all { CurvePoints.at(d, it) <= CurvePoints.at(c, it) + 2 }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(d))) } }
+        x.niveaux[x.cle("f1", 0)] = 2; try { assertEquals(0, x.de("f1", 0)) } finally { x.niveaux.clear() } }
+    @Test
+    fun ceQuiEstGardeSAllonge() { val a = MonReglage.ecrire(mapOf("a" to 1, "b" to null)); val b = a + ";" + MonReglage.ecrire(mapOf("c" to true)); assertEquals(mapOf("a" to 1, "b" to null, "c" to true), MonReglage.lire(b)) }
 }

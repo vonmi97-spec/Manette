@@ -70,6 +70,7 @@ internal fun MainActivity.suiviCourseGachette(side: Int, b: Int) {
     getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putBoolean("courseLongueVue_$side", d.longue).apply()
     noterJournal(if (side == 0) "L2" else "R2", "interrupteur au dos", if (d.longue) "course longue" else "course courte : rien n'est étiré", false)
     main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 400L)
+    main.postDelayed({ suivreInterrupteur() }, 600L)   // 24.9
 }
 
 /** Renvoie les courbes des gâchettes à la manette. */

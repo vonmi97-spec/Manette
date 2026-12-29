@@ -9,9 +9,11 @@ import android.view.View
  * Chaque valeur vient de ses gestes : la plus rapide dont les gestes effleurés restent vers 10 sur 100 ou moins. L'accélération reste éteinte : la vitesse fait déjà ce travail, et les deux ensemble donnent du tout ou rien.
  * Horizon est mesuré ; les autres jeux d'aventure prennent ses valeurs. F1 : jamais de demi-course au volant. Visée, slow motion, tir de 2K26, fermeté et anti-rebond gardent ses choix.
  * Les symbioses de chaque jeu (« refaire tous les préréglages avec tout ce qu'on a ») les suivent : un cran plus vif pour les vives (Dribbleur, Sabre, Duel...), un cran plus lent pour les fines (Archère, Tireur, Infiltration...).
- * À la première ouverture, les jeux où il n'avait rien réglé reçoivent Nerveux, la F1 Dosage ; ceux qu'il avait réglés ne bougent pas.
+ * 24.9 : « il faut que tout soit automatique ». Un appui règle tous les jeux, chacun avec ses valeurs : aussi la visée, le déclic de visée, la dureté du gyroscope, l'altitude et la longitude durcies. La F1 ne change que depuis la F1.
+ * L'interrupteur au dos choisit aussi : L2 et R2 passées sur courte posent Éclair, revenues sur longue elles remettent le réglage d'avant. À la première ouverture, tout est posé : Nerveux, et Dosage en F1 ; ses réglages d'avant sont gardés.
+ * Le déclic de visée reste éteint : dans Horizon, 27 à 32 cibles sur 100 posées d'un geste avec lui, 33 sans.
  */
-internal object TroisReglages { const val PREPARE = "trois2460"
+internal object TroisReglages { const val PREPARE = "trois2490"; const val AVANT_COURTE = "troisAvantCourte"
     private val VIVES = setOf("attaque", "dribbleur", "finisseur", "melee", "sabre", "epee", "duel", "duo", "vaisseau", "qualif"); private val FINES = setOf("passes", "tireur", "arc", "discret", "balade", "distance", "arbalete", "fusil", "pluie")
     /** Un cran plus vif (-1), pareil (0) ou plus lent (1), d'après la symbiose du jeu (fonction pure, testée). */
     fun nuance(symbiose: String?): Int = if (symbiose in VIVES) -1 else if (symbiose in FINES) 1 else 0
@@ -36,7 +38,16 @@ internal object TroisReglages { const val PREPARE = "trois2460"
     fun ecritures(jeu: String, type: Int, nuance: Int = 0): Map<String, MonReglage.Valeur> { val v = valeurs(jeu, type, nuance); val m = LinkedHashMap<String, MonReglage.Valeur>()
         for (i in 0..3) m[Vitesses.cle(jeu, i)] = MonReglage.Valeur(v.vitesses[i] + Vitesses.MIN - 1, null)
         for (s in 0..3) m[DemiCourse.cle(jeu, s)] = MonReglage.Valeur(null, v.demis[s]); for (i in 0..3) m[Acceleration.cle(jeu, i)] = MonReglage.Valeur(Acceleration.AVANT, null)
-        m[Declic.cle(jeu)] = MonReglage.Valeur(v.declic, null); m[DeclicLacher.cle(jeu)] = MonReglage.Valeur(v.lacher, null); return m }
+        m[Declic.cle(jeu)] = MonReglage.Valeur(v.declic, null); m[DeclicLacher.cle(jeu)] = MonReglage.Valeur(v.lacher, null); val e = autres(jeu, type, nuance); m.putAll(e); return m }
+    /** La vitesse de visée, de 1 à 10 : posée en Dosage, plus vive ailleurs (fonction pure, testée). */
+    fun visee(jeu: String, type: Int, nuance: Int): Int = ((if (type == 0) 8 else 6) + nuance).coerceAtMost(if (DeclicVisee.possible(jeu)) 10 else 7)
+    /** Tout le reste : départ ferme, gyroscope, visée. */
+    private fun autres(jeu: String, type: Int, nuance: Int): Map<String, MonReglage.Valeur> { val m = LinkedHashMap<String, MonReglage.Valeur>(); if (jeu == "f1") return m
+        for (s in 0..1) m[DepartFerme.cle(jeu, s)] = MonReglage.Valeur(if (type != 0) 0 else if (s == 0) 2 else 1, null)
+        if (jeu in GyroDur.JEUX) m[GyroDur.cle(jeu)] = MonReglage.Valeur(GyroDur.DEPART, null)
+        if (jeu in TripleCamera.VISEE) { val v = visee(jeu, type, nuance); m[ViseeSeule.CLE + jeu] = MonReglage.Valeur(minOf(v, ViseeSeule.CRANS) - 1, null); m["viseeAuto_$jeu"] = MonReglage.Valeur(null, false)
+            if (DeclicVisee.possible(jeu)) { m[ViseeLente.cle(jeu)] = MonReglage.Valeur(maxOf(0, v - ViseeSeule.CRANS), null); m[DeclicVisee.cle(jeu)] = MonReglage.Valeur(0, null) } }
+        return m }
     /** Le réglage en place dans ce jeu, ou null si une valeur a été changée à la main. */
     fun enPlace(jeu: String): Int? = (0..2).firstOrNull { t -> listOf(0, -1, 1).any { n -> val v = valeurs(jeu, t, n); (0..3).all { Vitesses.numero(Vitesses.de(jeu, it)) == v.vitesses[it] && DemiCourse.agit(jeu, it) == v.demis[it] && Acceleration.de(jeu, it) == Acceleration.AVANT } && Declic.de(jeu) == v.declic && DeclicLacher.de(jeu) == v.lacher } }
     /** L'interrupteur au dos à changer, ou null si tout va bien (fonction pure, testée). */
@@ -46,29 +57,34 @@ private fun MainActivity.trP() = getSharedPreferences("etat", Context.MODE_PRIVA
 private fun MainActivity.conseilTrois(t: Int): String? = TroisReglages.interrupteur(t, gachetteEstLongue(0), gachetteEstLongue(1))
 /** Ce que dit la notification. */
 internal fun MainActivity.texteTrois(jeu: String): Pair<String, String> { val x = TroisReglages; val t = x.enPlace(jeu); return (if (t == null) "Mes réglages" else "${x.EMOJIS[t]} ${x.NOMS[t]}") to (if (t == null) "Choisis un réglage" else conseilTrois(t) ?: "En place") }
-/** Un appui, depuis l'appli ou la notification : attend que L2 et R2 soient lâchées, puis pose tout. */
-internal fun MainActivity.poserTrois(type: Int, essai: Int = 0, jeton: Int = ++BoutonsRapides.jeton) { val x = TroisReglages; if (type !in 0..2 || jeton != BoutonsRapides.jeton) return; val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) } ?: return
-    if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { if (essai == 0) majBoutonsRapides("Lâche L2 et R2 : le réglage part"); if (essai < 900) main.postDelayed({ poserTrois(type, essai + 1, jeton) }, 200L) else majBoutonsRapides("Pas encore posé : touche encore le bouton"); return }
-    ranger(g.id, type); finTrois(); noterJournal("Réglage", "réglage en une touche", "${g.nom} : ${x.NOMS[type]}", false)
+/** Un appui, depuis l'appli ou la notification : attend que L2 et R2 soient lâchées, puis pose tout, dans tous les jeux. [auto] : l'interrupteur au dos a choisi. */
+internal fun MainActivity.poserTrois(type: Int, essai: Int = 0, jeton: Int = ++BoutonsRapides.jeton, auto: Boolean = false) { val x = TroisReglages; if (type !in 0..2 || jeton != BoutonsRapides.jeton) return; val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) } ?: return
+    if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { if (essai == 0) majBoutonsRapides("Lâche L2 et R2 : le réglage part"); if (essai < 900) main.postDelayed({ poserTrois(type, essai + 1, jeton, auto) }, 200L) else majBoutonsRapides("Pas encore posé : touche encore le bouton"); return }
+    val jeux = if (g.id == "f1") listOf("f1") else JEUX_REGLAGE.map { it.id }.filter { it != "f1" }
+    if (!auto) trP().edit().remove(x.AVANT_COURTE).apply(); for (j in jeux) ranger(j, type); finTrois()
+    noterJournal("Réglage", if (auto) "réglage choisi par l'interrupteur au dos" else "réglage en une touche", "${x.NOMS[type]}, ${if (jeux.size == 1) "F1" else "${jeux.size} jeux"}", false)
     val c = conseilTrois(type); toast("${x.EMOJIS[type]} ${x.NOMS[type]}" + (if (c != null) ". $c" else "")); majBoutonsRapides(); rebuildKeepScroll() }
-/** Range un réglage pour un jeu, sans rien écrire dans la manette. */
-private fun MainActivity.ranger(jeu: String, type: Int) { val x = TroisReglages; val m = x.ecritures(jeu, type, x.nuance(accordD(jeu, 0)?.id)); val tout = trP().all; val e = trP().edit()
-    if (x.enPlace(jeu) == null) e.putString(x.AVANT + jeu, MonReglage.ecrire(m.keys.associateWith { tout[it] }))   // ses réglages à lui, jamais un des trois
+/** L'interrupteur au dos vient d'être reconnu : les deux gâchettes courtes posent Éclair, les deux longues remettent le réglage d'avant. */
+internal fun MainActivity.suivreInterrupteur() { val x = TroisReglages; val j = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.id ?: return; if (j == "f1") return; val t = x.enPlace(j) ?: return; val a = gachetteEstLongue(0); val b = gachetteEstLongue(1)
+    if (!a && !b && t != 2) { trP().edit().putInt(x.AVANT_COURTE, t).apply(); poserTrois(2, auto = true) }
+    else if (a && b && t == 2 && trP().contains(x.AVANT_COURTE)) { val r = trP().getInt(x.AVANT_COURTE, 1).coerceIn(0, 1); trP().edit().remove(x.AVANT_COURTE).apply(); poserTrois(r, auto = true) } }
+/** Range un réglage pour un jeu, sans rien écrire dans la manette. Ses réglages à lui sont gardés une fois ; une nouveauté s'ajoute à ce qui est gardé. */
+private fun MainActivity.ranger(jeu: String, type: Int) { val x = TroisReglages; val m = x.ecritures(jeu, type, x.nuance(accordD(jeu, 0)?.id)); val tout = trP().all; val e = trP().edit(); val garde = trP().getString(x.AVANT + jeu, null)
+    if (x.enPlace(jeu) == null) e.putString(x.AVANT + jeu, MonReglage.ecrire(m.keys.associateWith { tout[it] }))
+    else if (garde != null) { val deja = MonReglage.lire(garde).keys; val neuf = m.keys.filter { it !in deja }; if (neuf.isNotEmpty()) e.putString(x.AVANT + jeu, garde + ";" + MonReglage.ecrire(neuf.associateWith { tout[it] })) }
     for ((k, v) in m) if (v.nombre != null) e.putInt(k, v.nombre) else e.putBoolean(k, v.oui == true)
     e.apply() }
-/** Une fois : les jeux jamais réglés à la main reçoivent un des trois. */
-internal fun MainActivity.preparerTrois() { val x = TroisReglages; if (trP().getBoolean(x.PREPARE, false)) return; val p = trP()
-    val vides = JEUX_REGLAGE.map { it.id }.filter { j -> x.ecritures(j, 0).keys.none { p.contains(it) } }; for (j in vides) ranger(j, x.pourTous(j, 1))
-    val e = p.edit(); for (j in vides) e.remove(x.AVANT + j); e.putBoolean(x.PREPARE, true).apply() }
+/** Une fois : tous les jeux reçoivent leurs valeurs ; un réglage déjà choisi reste le même, avec les nouveautés. */
+internal fun MainActivity.preparerTout() { val x = TroisReglages; if (trP().getBoolean(x.PREPARE, false)) return
+    for (g in JEUX_REGLAGE) ranger(g.id, x.enPlace(g.id) ?: x.pourTous(g.id, 1)); trP().edit().putBoolean(x.PREPARE, true).apply(); lireTrois() }
+private fun MainActivity.lireTrois() { lireViseeSeule(); lireDeclicVisee(); lireGyroDur() }
 /** La symbiose du jeu vient de changer : le réglage en place la suit. */
 internal fun MainActivity.suivreSymbiose(jeu: String) { val t = TroisReglages.enPlace(jeu) ?: return; ranger(jeu, t); finTrois() }
-private fun MainActivity.poserPartout(type: Int) { val x = TroisReglages; if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); return }
-    for (g in JEUX_REGLAGE) ranger(g.id, x.pourTous(g.id, type)); finTrois(); noterJournal("Réglage", "réglage en une touche", "${x.NOMS[type]} dans tous les jeux, la F1 en Dosage", false); toast("${x.EMOJIS[type]} ${x.NOMS[type]} dans tous tes jeux"); majBoutonsRapides(); rebuildKeepScroll() }
-private fun MainActivity.finTrois() { LacherNet.enPlace = false; LacherL2.enPlace = false; relireReglages() }
-private fun MainActivity.reprendreMiens(jeu: String) { val x = TroisReglages; if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); return }; val s = trP().getString(x.AVANT + jeu, null) ?: return; val e = trP().edit()
-    for ((k, v) in MonReglage.lire(s)) when (v) { is Int -> e.putInt(k, v); is Boolean -> e.putBoolean(k, v); else -> e.remove(k) }
+private fun MainActivity.finTrois() { LacherNet.enPlace = false; LacherL2.enPlace = false; lireTrois(); relireReglages() }
+private fun MainActivity.reprendreMiens() { val x = TroisReglages; if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); return }; val e = trP().edit().remove(x.AVANT_COURTE)
+    for (g in JEUX_REGLAGE) for ((k, v) in MonReglage.lire(trP().getString(x.AVANT + g.id, null) ?: continue)) when (v) { is Int -> e.putInt(k, v); is Boolean -> e.putBoolean(k, v); else -> e.remove(k) }
     e.apply(); ++BoutonsRapides.jeton; finTrois(); noterJournal("Réglage", "réglage en une touche", "ses réglages à lui, remis", false); toast("↩ Tes réglages à toi sont remis"); majBoutonsRapides(); rebuildKeepScroll() }
 /** En haut de Jouer. */
 internal fun MainActivity.carteTroisReglages(g: JeuReglage): View { val x = TroisReglages; val t = x.enPlace(g.id); val garde = trP().contains(x.AVANT + g.id)
-    val v = arrayListOf<View>(title("Réglage en une touche"), chipRow(List(3) { "${x.EMOJIS[it]} ${x.NOMS[it]}" }, t ?: -1, ACCENT2) { poserTrois(it) }, body(if (t == null) "En place : tes réglages à toi. Les trois boutons sont aussi dans la notification du téléphone" else if (g.id == "f1" && t == 2) "Les pédales courtes ne se dosent presque plus : garde plutôt Dosage en F1" else x.AIDES[t]))
-    if (t != null) conseilTrois(t)?.let { v.add(body("⚠ $it")) }; if (t != null && g.id != "f1") v.add(button("🎮 Mettre ${x.NOMS[t]} dans tous mes jeux") { poserPartout(t) }); if (t != null && garde) v.add(button("↩ Remettre mes réglages à moi") { reprendreMiens(g.id) }); return card(*v.toTypedArray()) }
+    val v = arrayListOf<View>(title("Réglage en une touche"), chipRow(List(3) { "${x.EMOJIS[it]} ${x.NOMS[it]}" }, t ?: -1, ACCENT2) { poserTrois(it) }, body(if (t == null) "En place : tes réglages à toi. Un appui règle tout, dans tous tes jeux" else if (g.id == "f1" && t == 2) "Les pédales courtes ne se dosent presque plus : garde plutôt Dosage en F1" else x.AIDES[t] + (if (g.id == "f1") "" else ". Tout est réglé, dans tous tes jeux")))
+    if (t != null) conseilTrois(t)?.let { v.add(body("⚠ $it")) }; if (t != null && garde) v.add(button("↩ Remettre mes réglages à moi") { reprendreMiens() }); return card(*v.toTypedArray()) }
