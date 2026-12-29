@@ -4263,3 +4263,13 @@ class VitesseTir2340Test {
     fun laTroisEstSonLacherTresLourd() { val x = VitesseTir; val avant = LacherLourd.nba; LacherLourd.nba = 2; try { assertEquals(LacherLourd.tir(), x.courbe(2)); assertNull(x.niveau); assertEquals(LacherLourd.tir(), TirAPart.points(TirAPart.REGLE)); x.niveau = 5; assertEquals(x.courbe(5), TirAPart.points(TirAPart.REGLE)); assertNull(TirAPart.points("nba2k26:autre")) } finally { LacherLourd.nba = avant; x.niveau = null }
         assertEquals(2, x.enPlace(null, 2)); assertEquals(null, x.enPlace(null, 0)); assertEquals(6, x.enPlace(6, 2)) }
 }
+
+class DeclicLacher2350Test {
+    @Test
+    fun laForceTombeDePlusEnPlusTot() { val x = DeclicLacher; assertNull(x.courbe(0)); val l = (1..4).map { x.courbe(it)!! }
+        for (c in l) { assertEquals(11, c.size); assertEquals(0 to 0, c.first()); assertEquals(100, c.last().first); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertEquals(100, CurvePoints.at(c, 80)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())) }
+        assertTrue(l.zipWithNext().all { (a, b) -> (0..100).all { CurvePoints.at(b, it) <= CurvePoints.at(a, it) + 1 } })
+        assertEquals(DemiCourse.MINIMUM, x.minimum(0)); for (n in 1..4) assertTrue(CurvePoints.at(x.courbe(n)!!, x.minimum(n)) >= 99) }
+    @Test
+    fun seulementLesReglagesQuiCoupent() { val x = DeclicLacher; assertTrue(x.stick(0, "horizon:tq_arretlarge")); assertTrue(x.stick(1, "horizon:${ArretNet.REGLAGE_CAMERA}")); assertTrue(!x.stick(0, "horizon:${Centrifuge.REGLAGE}")); assertTrue(!x.stick(1, TirAPart.REGLE)); assertTrue(!x.stick(0, "f1:tq_arretlarge")); assertTrue(!x.stick(0, null)) }
+}
