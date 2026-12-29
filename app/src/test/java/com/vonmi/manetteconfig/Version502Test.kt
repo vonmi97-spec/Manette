@@ -4358,3 +4358,8 @@ class TroisReglages2460Test {
     @Test
     fun linterrupteurAuDos() { val x = TroisReglages; assertNull(x.interrupteur(0, true, true)); assertNull(x.interrupteur(2, false, false)); assertTrue(x.interrupteur(1, false, true)!!.contains("L2 sur longue")); assertTrue(x.interrupteur(2, true, true)!!.contains("L2 et R2 sur courte")) }
 }
+
+class JouerRange2470Test {
+    @Test
+    fun leTitreAnnonceCeQuiAttend() { assertEquals("🎛️ Affiner mes réglages", titreFins(0)); assertTrue(titreFins(1).endsWith("1 proposition")); assertTrue(titreFins(3).endsWith("3 propositions")) }
+}

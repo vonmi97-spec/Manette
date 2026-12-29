@@ -83,33 +83,37 @@ internal fun MainActivity.buildJouer() {
     if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
     content.addView(carteTroisReglages(g))   // 24.6
-    // 15.3 : d'abord ce qui demande une réponse, puis cinq lignes ; les réglages fins sont dans « Mes sticks » et « Mes gâchettes »
+    // 24.7 : le jeu, les trois boutons, ce qui demande une réponse ; tout le reste est replié en trois rubriques
     carteControle()?.let { content.addView(it) }; carteClicsSticks()?.let { content.addView(it) }; cartePalettesManquantes(g)?.let { content.addView(it) }; carteTrio()?.let { content.addView(it) }   // 15.2
     if (photoScufEnCours()) content.addView(carteRetrouverTouche()) else cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9, 8.1
-    cartesMonPouce(g.id).forEach { content.addView(it) }; cartesCentre(g.id).forEach { content.addView(it) }   // 10.1, 10.8
-    content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
-    content.addView(ligne("🕹️", "Mes sticks", "Altitude, longitude, latitude, fermeté, hauteur, centre") { showTab(ONGLET_MES_STICKS) })
-    content.addView(ligneMesVitesses(g.id))   // 22.7
-    if ((0..3).any { DemiCourse.agit(g.id, it) }) { content.addView(ligneDeclic(g.id)); if (DemiCourse.agit(g.id, 2) || DemiCourse.agit(g.id, 3)) content.addView(ligneDeclicLacher(g.id)) }   // 23.3, 23.5
-    if (DeclicVisee.possible(g.id)) content.addView(ligneDeclicVisee(g.id))   // 24.2
-    if (g.id in SlowMotion.JEUX) content.addView(ligneSlowMotion(g.id))   // 24.3
-    if (Acceleration.possible(g.id)) content.addView(ligneAcceleration(g.id))   // 23.7
-    content.addView(ligneEffetGyro(g.id))   // 21.1 ; 22.3 : le tir sans secousse reste dans « Mes sticks »
-    content.addView(ligne("🎚️", "Mes gâchettes", "L2 et R2 : course, fermeté, rebond") { showTab(ONGLET_MES_GACHETTES) })
-    content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8
-    if (touchesEnPause()) lignePause()   // 22.3 : sinon dans « Mes gâchettes »
-    content.addView(ligne("🔧", "Réparer les touches", "L2, R2 ou les palettes ne répondent plus ? Un appui. Si ça ne suffit pas : Avancé, Rebrancher sans débrancher") { reparerTouches() })   // 10.6
-    if (EnLigne.actif) vueEnLigne(g.id)?.let { content.addView(it) }   // 13.5 ; 22.3 : éteint, il est dans Avancé
-    content.addView(carteCeSoir(g.id))
-    val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
-    if (prets.isNotEmpty() && testAveugle() == null) content.addView(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
     val test = testAveugle()   // 5.3
     if (test != null) content.addView(card(title("🎰 Test à l'aveugle en cours"), body(if (test.fini) "Le résultat est prêt." else "Manche ${test.notes.size + 1} sur ${test.ordre.length}. Joue, puis note-la."), button(if (test.fini) "Voir le résultat" else "Noter la manche") { showTab(ONGLET_COURBES) }))
-    val (acquis, total) = avanceLivre(g.id)   // 5.2
-    content.addView(ligne("🏆", "Mes trophées", resumeTrophees(g.id)) { Trophees.jeu = null; showTab(ONGLET_TROPHEES) })
-    if (g.id in Quetes.JEUX) content.addView(ligne("📜", "Quêtes secondaires", "${avanceQuetes(g.id)} cochées") { ouvrirQuetes(g.id) })
-    content.addView(ligne("📕", "Livre des techniques", "$acquis sur $total") { showTab(ONGLET_LIVRE) })
+    if (EnLigne.actif) vueEnLigne(g.id)?.let { content.addView(it) }   // 13.5 ; 22.3 : éteint, il est dans Avancé
+    if (touchesEnPause()) lignePause()   // 22.3 : sinon dans « Mes gâchettes »
+    val propositions = ArrayList<View>(cartesMonPouce(g.id)); propositions.addAll(cartesCentre(g.id))   // 10.1, 10.8
+    val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
+    if (prets.isNotEmpty() && test == null) propositions.add(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
+    val fins = ArrayList<View>(propositions)
+    fins.add(ligneMesVitesses(g.id))   // 22.7
+    if ((0..3).any { DemiCourse.agit(g.id, it) }) { fins.add(ligneDeclic(g.id)); if (DemiCourse.agit(g.id, 2) || DemiCourse.agit(g.id, 3)) fins.add(ligneDeclicLacher(g.id)) }   // 23.3, 23.5
+    if (Acceleration.possible(g.id)) fins.add(ligneAcceleration(g.id))   // 23.7
+    if (DeclicVisee.possible(g.id)) fins.add(ligneDeclicVisee(g.id))   // 24.2
+    if (g.id in SlowMotion.JEUX) fins.add(ligneSlowMotion(g.id))   // 24.3
+    fins.add(ligneEffetGyro(g.id))   // 21.1 ; 22.3 : le tir sans secousse reste dans « Mes sticks »
+    fins.add(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
+    fins.add(ligne("🕹️", "Mes sticks", "Altitude, longitude, latitude, fermeté, hauteur, centre") { showTab(ONGLET_MES_STICKS) })
+    fins.add(ligne("🎚️", "Mes gâchettes", "L2 et R2 : course, fermeté, rebond") { showTab(ONGLET_MES_GACHETTES) })
+    content.addView(repliable(titreFins(propositions.size), fins, false, cle = "jouer_fins"))
+    content.addView(repliable("🔀 Mes touches", listOf(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) },   // 6.8
+        ligne("🔧", "Réparer les touches", "L2, R2 ou les palettes ne répondent plus ? Un appui. Si ça ne suffit pas : Avancé, Rebrancher sans débrancher") { reparerTouches() }), false, cle = "jouer_touches"))   // 10.6
+    val (acquis, total) = avanceLivre(g.id); val suite = arrayListOf<View>(carteCeSoir(g.id))   // 5.2
+    suite.add(ligne("🏆", "Mes trophées", resumeTrophees(g.id)) { Trophees.jeu = null; showTab(ONGLET_TROPHEES) })
+    if (g.id in Quetes.JEUX) suite.add(ligne("📜", "Quêtes secondaires", "${avanceQuetes(g.id)} cochées") { ouvrirQuetes(g.id) })
+    suite.add(ligne("📕", "Livre des techniques", "$acquis sur $total") { showTab(ONGLET_LIVRE) })
+    content.addView(repliable(if (g.id in Quetes.JEUX) "🏆 Ce soir, trophées et quêtes" else "🏆 Ce soir et trophées", suite, false, cle = "jouer_suite"))
 }
+/** 24.7 : le titre de la rubrique repliée annonce ce qui attend dedans (fonction pure, testée). */
+internal fun titreFins(propositions: Int): String = "🎛️ Affiner mes réglages" + (if (propositions == 0) "" else if (propositions == 1) " · 1 proposition" else " · $propositions propositions")
 
 /** 15.3 : l'accueil et ses deux écrans de réglages (fonction pure, testée). */
 internal fun surJouer(onglet: Int): Boolean = onglet == 0 || onglet == ONGLET_MES_STICKS || onglet == ONGLET_MES_GACHETTES
