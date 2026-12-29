@@ -62,9 +62,12 @@ internal fun MainActivity.viseeAuto(jeu: String): Boolean = vsP().getBoolean("vi
 internal fun MainActivity.ligneVitesseVisee(jeu: String): android.view.View { val v = ViseeSeule; val t = v.totaux[jeu]
     return ligne("🏹", "Vitesse de visée : ${v.texte(jeu, v.cran(jeu))}", (if (viseeAuto(jeu)) "Se règle seule en jouant" else "Choisie par toi") + ". 1 : la plus rapide" + (if (t == null || t[0] + t[1] < 20) "" else "\nDepuis l'ouverture : ${t[0]} fois dépassé, ${t[1]} fois trop court")) { choisirVitesseVisee(jeu) } }
 /** Le nom de chaque vitesse (fonction pure, testée). */
-internal fun nomVitesse(i: Int, n: Int): String = "${i + 1}" + (if (i == 0) " · la plus rapide" else if (i == n - 1) " · la plus fine, la plus lente" else "")
+internal fun nomVitesse(i: Int, n: Int): String = "${i + 1} · " + (if (i == 0) "la plus rapide" else VITESSES.getOrElse(i - (n - 7)) { "très rapide, pour le vrai gyroscope" })
+private val VITESSES = listOf("très vive", "rapide", "équilibrée", "posée", "fine", "très fine", "la plus lente")
+/** 22.6 : à quoi elle sert (fonction pure, testée). */
+internal fun aideVitesse(i: Int, n: Int, moitie: Int): String = listOf("tu arrives vite, tu dépasses plus facilement", "pour les cibles qui bougent", "un peu de tout, le réglage de départ", "pour prendre ton temps", "pour les cibles loin et petites", "tout petits gestes seulement", "il faut pousser loin pour tourner").getOrElse(i - (n - 7)) { "avec le poignet pour finir" } + "\nStick à moitié : $moitie % de la vitesse"
 private fun MainActivity.choisirVitesseVisee(jeu: String) { val v = ViseeSeule; val mini = v.mini(jeu); val n = v.CRANS - mini; val auto = viseeAuto(jeu)
-    dialogue().setTitle("Vitesse de visée").setSingleChoiceItems((List(n) { nomVitesse(it, n) } + "L'appli choisit en jouant").toTypedArray(), if (auto) n else v.cran(jeu) - mini) { d, i -> d.dismiss()
+    dialogue().setTitle("Vitesse de visée").setSingleChoiceItems((List(n) { nomVitesse(it, n) + "\n" + aideVitesse(it, n, CurvePoints.at(Visee.courbe(AntiRebond.zonePour(1, jeu), it + mini), 50)) } + "L'appli choisit en jouant\nelle change la vitesse selon tes gestes").toTypedArray(), if (auto) n else v.cran(jeu) - mini) { d, i -> d.dismiss()
         if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }; if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche L2 et R2, puis recommence"); return@setSingleChoiceItems }
         val e = vsP().edit().putBoolean("viseeAuto_$jeu", i == n); if (i < n) { val c = i + mini; if (ViseeGyro.est(jeu)) { ViseeGyro.crans[jeu] = c; e.putInt(ViseeGyro.CLE_CRAN + jeu, c) } else { v.crans[jeu] = c; e.putInt(v.CLE + jeu, c) } }; e.apply()
         v.mesures.remove(jeu); v.totaux.remove(jeu); v.sens.remove(jeu); FreinAppris.mesures.remove(jeu); oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L)

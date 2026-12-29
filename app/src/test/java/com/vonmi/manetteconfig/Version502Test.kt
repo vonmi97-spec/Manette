@@ -4197,5 +4197,5 @@ class EnvoiPartie2240Test {
 
 class VitesseChoisie2250Test {
     @Test
-    fun chaqueVitesseASonNumero() { assertEquals("1 · la plus rapide", nomVitesse(0, 7)); assertEquals("2", nomVitesse(1, 7)); assertEquals("7 · la plus fine, la plus lente", nomVitesse(6, 7)); assertEquals("5 sur 7", ViseeSeule.texte("horizon", 4)); assertEquals("2 sur 7", ViseeSeule.texte("horizon", 1)) }
+    fun chaqueVitesseASonNumero() { assertEquals("1 · la plus rapide", nomVitesse(0, 7)); assertEquals("2 · rapide", nomVitesse(1, 7)); assertEquals("7 · la plus lente", nomVitesse(6, 7)); assertEquals("1 · la plus rapide", nomVitesse(0, 10)); assertEquals("5 · rapide", nomVitesse(4, 10)); assertEquals("10 · la plus lente", nomVitesse(9, 10)); assertTrue(aideVitesse(2, 7, 27).endsWith("27 % de la vitesse")); val m = (0..6).map { CurvePoints.at(Visee.courbe(8, it), 50) }; assertTrue(m.zipWithNext().all { (a, b) -> a > b }); assertEquals("5 sur 7", ViseeSeule.texte("horizon", 4)); assertEquals("2 sur 7", ViseeSeule.texte("horizon", 1)) }
 }
