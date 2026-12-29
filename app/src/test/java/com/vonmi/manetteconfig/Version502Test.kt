@@ -4282,3 +4282,14 @@ class Acceleration2370Test {
     fun chacunSonCranSaufF1() { val x = Acceleration; x.niveaux[x.cle("f1", 0)] = 4; x.niveaux[x.cle("horizon", 1)] = 2; x.niveaux[x.cle("horizon", 3)] = 3; try { assertEquals(0, x.de("f1", 0)); assertEquals(0, x.de(null, 0)); assertEquals("|ac2", x.signature("horizon", 1)); assertEquals("", x.signature("horizon", 0))
         assertEquals(x.courbe(3), x.stick(1, "horizon:tq_camexploration")); assertNull(x.stick(1, "horizon:tq_camvisee")); assertNull(x.stick(1, TirAPart.REGLE)); assertNull(x.stick(0, "horizon:tq_arretlarge")); assertNull(x.stick(1, null)); assertNull(x.gachette(1, LacherL2.regle("horizon"))); assertNull(x.gachette(1, "horizon:${FlecheNette.REGLAGE}")) } finally { x.niveaux.clear() } }
 }
+
+class Vitesses2400Test {
+    private val base = listOf(LacherLourd.gachette(1)!!, Declic.courbe(3)!!, Declic.courbe(4)!!, Acceleration.courbe(4)!!, DemiCourse.courbe((0..10).map { it * 10 to it * 10 }), (0..10).map { it * 10 to it * 10 })
+    @Test
+    fun chaqueNiveauDeplaceLeMaximum() { val x = Vitesses; for (c in base) { assertEquals(c, x.entiere(c, x.NORMALE)); val pleins = (0..6).map { n -> val d = x.entiere(c, n); assertEquals("$c $n $d", 11, d.size); assertEquals(0 to 0, d.first()); assertEquals(100, d.last().first); assertTrue("$d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second })
+            assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1, 11) + d.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())); d.first { it.second >= 98 }.first }
+        assertTrue("$pleins", pleins.zipWithNext().all { (a, b) -> a <= b }); assertTrue("$pleins", pleins.first() >= x.PLUS_TOT) }
+        assertEquals(listOf(30, 36, 43, 50, 56, 63, 70), (0..6).map { n -> x.entiere(Declic.courbe(3)!!, n).first { it.second >= 98 }.first }) }
+    @Test
+    fun laTenueAttendLeMaximum() { val x = Vitesses; x.niveaux[x.cle("horizon", 2)] = 6; x.niveaux[x.cle("fc24", 2)] = 0; try { assertEquals(74, x.seuil("horizon", 2, 53)); assertEquals(95, x.seuil("horizon", 2, 75)); assertEquals(53, x.seuil("fc24", 2, 53)); assertEquals(53, x.seuil("f1", 2, 53)); assertEquals(53, x.seuil(null, 2, 53)) } finally { x.niveaux.clear() } }
+}

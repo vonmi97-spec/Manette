@@ -31,7 +31,7 @@ private fun MainActivity.poserLacherL2(appui: Long) { val x = LacherL2
     if (!x.actif || !gachetteTenue[0] || gachetteAppui[0] != appui || x.enPlace || !scuf.ready || !gachetteEstLongue(0)) return
     val jeu = jeuL2() ?: return; val voulue = gachetteGardee(0) ?: l2P().getString("gRetour_${scufProfile}_0", null)
     val fin = if (voulue == null) null else Amplitude.maximum(0, jeu) ?: accordG(jeu, 0)?.let { Symbiose.enPourcent(degresGachette(it, 0, voulue))[98] }
-    if (voulue == null || x.course < (if (DemiCourse.agit(jeu, 0)) DemiCourse.MINIMUM else x.minimum(fin)) || miroirActif()) { main.postDelayed({ poserLacherL2(appui) }, 100L); return }
+    if (voulue == null || x.course < Vitesses.seuil(jeu, 1, if (DemiCourse.agit(jeu, 0)) DemiCourse.MINIMUM else x.minimum(fin)) || miroirActif()) { main.postDelayed({ poserLacherL2(appui) }, 100L); return }
     x.enPlace = true; x.poses++
     fileAuto.ajouter(DemandeAuto(false, 0, x.regle(jeu), "L2 tenue : lâcher lourd")); appliquerVoulues() }
 /** L2 lâchée : son réglage revient. */
