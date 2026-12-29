@@ -4419,3 +4419,13 @@ class ArretNetRemis2530Test {
         val on = x.actif; val a = DemiCourse.allumees.toSet(); val d = Declic.niveaux.toMap(); try { x.actif = true; for (j in listOf("horizon", "fc24", "nba2k26")) { Declic.niveaux[j] = 3; DemiCourse.allumees.add(DemiCourse.cle(j, 2)); assertNull(j, x.signatureStick(j, 0, "$j:tq_arretlarge")); assertEquals("sprint et marche : la même", x.signatureStick(j, 0, "$j:tq_sprint__complet"), x.signatureStick(j, 0, "$j:autre")) } }
         finally { x.actif = on; DemiCourse.allumees.clear(); DemiCourse.allumees.addAll(a); Declic.niveaux.clear(); Declic.niveaux.putAll(d) } }
 }
+
+class ArretAuto2540Test {
+    private fun tenue(m: MesureArret, t0: Long, creux: Float?): Float? { m.suivre(1f, t0); m.suivre(1f, t0 + 400); if (creux != null) { m.suivre(creux, t0 + 450); m.suivre(0.97f, t0 + 500) }; m.suivre(1f, t0 + 600); m.suivre(0.4f, t0 + 640); return m.suivre(0.05f, t0 + 680) }
+    @Test
+    fun leLacherNEstPasUnCreux() { val m = MesureArret(); assertEquals(1f, tenue(m, 1000, null)); assertEquals(0.6f, tenue(m, 3000, 0.6f)); m.suivre(1f, 6000); assertNull("trop court", m.suivre(0f, 6100)); assertNull(m.suivre(0f, 6200)) }
+    @Test
+    fun ilTrouveSonCran() { val x = ArretAuto; val mou = ArretAuto.Compte(); repeat(240) { x.noter(mou, if (it % 5 == 0) 0.52f else 1f) }; assertEquals("il mollit souvent : prudent", 1, mou.cran); val sur = ArretAuto.Compte(); repeat(60) { x.noter(sur, 1f) }; assertEquals("il tient bien : net", 4, sur.cran)
+        val lui = ArretAuto.Compte(); var fois = 0; repeat(1200) { if (x.noter(lui, if (it % 25 < 2) 0.6f else if (it % 25 == 2) 0.67f else 1f)) fois++ }; assertTrue("il ne saute pas sans arrêt : $fois", fois <= 1); val tour = ArretAuto.Compte(); repeat(60) { x.noter(tour, 0.2f) }; assertEquals("changer de sens n'est pas mollir", 0, tour.coupes.sum())
+        val c = ArretAuto.lire(x.ecrire(lui))!!; assertEquals(x.ecrire(lui), x.ecrire(c)); assertNull(x.lire("9,1,1,1,1,1,1")); assertNull(x.lire("a")); assertNull(x.lire(null)) }
+}

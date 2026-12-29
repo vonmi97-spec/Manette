@@ -19,7 +19,7 @@ internal object DeclicLacher { const val AVANT = 0; val niveaux = java.util.conc
     fun courbe(n: Int): List<Pair<Int, Int>>? = COUPES.getOrNull(n)?.let { LacherLourd.coupe(it.first, it.second) }
     /** Seulement les réglages de tenue qui coupent déjà la force (fonction pure, testée). */
     fun stick(side: Int, regle: String?): Boolean = regle != null && DegresFoot.jeuDe(regle) != "f1" && regle != TirAPart.REGLE && !Centrifuge.est(regle) && (CourseSticks.nette(regle) || LacherLourd.courbe(side, regle, 2) != null)
-    fun signature(jeu: String?, side: Int) = if (de(jeu) != AVANT && DemiCourse.agit(jeu, side)) "|dl${de(jeu)}" else "" }
+    fun signature(jeu: String?, side: Int) = if (de(jeu) != AVANT && DemiCourse.agit(jeu, side)) "|dl${if (side == 2) ArretAuto.cran(jeu) else de(jeu)}" else "" }
 private fun MainActivity.dlP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireDeclicLacher() { val x = DeclicLacher; x.niveaux.clear(); for (g in JEUX_REGLAGE) if (dlP().contains(x.cle(g.id))) x.niveaux[g.id] = dlP().getInt(x.cle(g.id), x.AVANT).coerceIn(0, 4) }
 internal fun MainActivity.ligneDeclicLacher(jeu: String): View { val x = DeclicLacher; val n = x.de(jeu)
@@ -27,5 +27,5 @@ internal fun MainActivity.ligneDeclicLacher(jeu: String): View { val x = DeclicL
 private fun MainActivity.choisirDeclicLacher(jeu: String) { val x = DeclicLacher
     dialogue().setTitle("💨 Déclic du lâcher, sticks").setSingleChoiceItems(Array(5) { "${it + 1} · ${x.TITRES[it]}\n${x.AIDES[it]}" }, x.de(jeu)) { d, n -> d.dismiss()
         if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }; if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche L2 et R2, puis recommence"); return@setSingleChoiceItems }
-        x.niveaux[jeu] = n; dlP().edit().putInt(x.cle(jeu), n).apply(); oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L)
+        x.niveaux[jeu] = n; oublierArretAuto(jeu, n); dlP().edit().putInt(x.cle(jeu), n).apply(); oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L)
         noterJournal("Demi-course", "déclic du lâcher, choisi", "${n + 1} sur 5", false); toast("Déclic du lâcher : ${n + 1}, ${x.TITRES[n]}"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() }

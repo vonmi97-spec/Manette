@@ -311,7 +311,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 suiviCentrifuge(v(0), v(1))   // 18.6
                 suiviViseeSeule(v(4), v(5))   // 19.4
                 suiviEffetGyro(v(4), v(5))   // 20.5
-                suiviPoseSport(0, v(0), v(1)); suiviPoseSport(1, v(4), v(5))   // 20.7
+                suiviArretAuto(v(0), v(1)); suiviPoseSport(0, v(0), v(1)); suiviPoseSport(1, v(4), v(5))   // 20.7
                 suiviTripleCourbe()   // 3.619
                 suiviDepartOr(kotlin.math.hypot(v(0), v(1)))   // 4.8
                 suiviSurMesure(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5)))   // 4.0
