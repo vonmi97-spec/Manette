@@ -4384,3 +4384,12 @@ class ToutAutomatique2490Test {
     @Test
     fun ceQuiEstGardeSAllonge() { val a = MonReglage.ecrire(mapOf("a" to 1, "b" to null)); val b = a + ";" + MonReglage.ecrire(mapOf("c" to true)); assertEquals(mapOf("a" to 1, "b" to null, "c" to true), MonReglage.lire(b)) }
 }
+
+class NuanceTechnique2500Test {
+    @Test
+    fun uneVitesseParTechnique() { val x = NuanceTechnique; assertEquals(1, x.de("precis")); assertEquals(-1, x.de("reactif")); assertEquals(-1, x.de("fond")); assertEquals(0, x.de("equilibre")); assertEquals(0, x.de(null)); for (n in Vitesses.MIN..Vitesses.MAX) for (o in listOf("precis", "reactif", "equilibre")) assertTrue(x.vitesse(n, o) in Vitesses.MIN..Vitesses.MAX)
+        assertTrue(x.camera("horizon:tq_camexploration")); assertFalse(x.camera("horizon:tq_sprint__complet")); assertFalse(x.camera(null))
+        val c = Declic.courbe(3)!!; val l = listOf("reactif", "equilibre", "precis").map { o -> Vitesses.entiere(c, x.vitesse(0, o)).first { it.second >= 98 }.first }; assertTrue("$l", l[0] < l[1] && l[1] < l[2]) }
+    @Test
+    fun lesDeuxTempsAMiCourse() { for (c in listOf(DribbleDeux.COURBE, DribbleDeux.COURBE_DURE)) { val d = DemiCourse.courbe(c); assertEquals(11, d.size); assertTrue("$d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertTrue("à fond avant la moitié", CurvePoints.at(d, 50) >= 98); assertTrue("le palier reste", (0..50).count { CurvePoints.at(d, it) in 20..32 } >= 8); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(d))) } }
+}
