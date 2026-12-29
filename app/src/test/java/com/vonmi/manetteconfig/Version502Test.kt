@@ -4230,3 +4230,10 @@ class DemiCourse2290Test {
     @Test
     fun jeuParJeu() { val x = DemiCourse; x.allumees.add(x.cle("horizon", 1)); try { assertTrue(x.agit("horizon", 1)); assertFalse(x.agit("horizon", 0)); assertFalse(x.agit("f1", 1)); assertFalse(x.agit(null, 1)); assertEquals("|dc", x.signature("horizon", 1)) } finally { x.allumees.clear() } }
 }
+
+class DemiStick2300Test {
+    @Test
+    fun lesCourbesDesSticksAussi() { val x = DemiCourse; for (c in listOf(Centrifuge.COURBE, LacherLourd.courbe(0, "fc24:tq_arretlarge", 1)!!, LacherLourd.courbe(0, "fc24:tq_arretlarge", 2)!!, Visee.courbe(8, 2), Visee.courbe(25, 0))) { val d = x.courbe(c); assertEquals(11, d.size); assertEquals(0, d.first().first); assertEquals(100, d.last().first); assertTrue("$d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertTrue(CurvePoints.at(d, 50) >= 98) } }
+    @Test
+    fun laViseeGardeSaCourse() { val x = DemiCourse; assertFalse(x.stickLibre(1, "horizon:tq_camvisee")); assertTrue(x.stickLibre(1, "horizon:tq_camexploration")); assertFalse(x.stickLibre(1, TirAPart.REGLE)); assertTrue(x.stickLibre(0, null)) }
+}

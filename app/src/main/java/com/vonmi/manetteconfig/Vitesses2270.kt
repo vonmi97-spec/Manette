@@ -27,10 +27,8 @@ internal object Vitesses { const val NORMALE = 3; val NOMS = listOf("Stick gauch
 private fun MainActivity.vtP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireVitesses() { lireDemiCourse(); val x = Vitesses; x.niveaux.clear(); for (g in JEUX_REGLAGE) for (i in 0..3) x.cle(g.id, i).let { k -> if (vtP().contains(k)) x.niveaux[k] = vtP().getInt(k, x.NORMALE).coerceIn(0, 6) } }
 /** Dernière étape de chaque courbe. */
-internal fun MainActivity.vitesseChoisie(pr: Int, stick: Boolean, side: Int, p: List<Pair<Int, Int>>): List<Pair<Int, Int>> { if (stick && stickAFond(pr, side)) return p
-    val regle = vtP().getString(if (stick) "valeurStick_${pr}_$side" else "valeurGachette_${pr}_$side", null) ?: return p; if (!stick) return demiCourse(side, regle, p).let { if (Vitesses.gachetteLibre(regle)) Vitesses.courbe(it, Vitesses.de(DegresFoot.jeuDe(regle), side + 1)) else it }
-    if (side == 1 && !Vitesses.droitLibre(regle)) return p
-    return Vitesses.courbe(p, Vitesses.de(DegresFoot.jeuDe(regle), if (side == 0) 0 else 3)) }
+internal fun MainActivity.vitesseChoisie(pr: Int, stick: Boolean, side: Int, p: List<Pair<Int, Int>>): List<Pair<Int, Int>> { val regle = vtP().getString(if (stick) "valeurStick_${pr}_$side" else "valeurGachette_${pr}_$side", null) ?: return p; if (stick) demiStick(side, regle, p).let { d -> if (stickAFond(pr, side) || side == 1 && !Vitesses.droitLibre(regle)) return d; return Vitesses.courbe(d, Vitesses.de(DegresFoot.jeuDe(regle), if (side == 0) 0 else 3)) }
+    return demiCourse(side, regle, p).let { if (Vitesses.gachetteLibre(regle)) Vitesses.courbe(it, Vitesses.de(DegresFoot.jeuDe(regle), side + 1)) else it } }
 internal fun MainActivity.ligneVitesse(jeu: String, i: Int): View { val n = Vitesses.de(jeu, i); return ligne(if (i == 0) "🕹️" else if (i == 3) "🎥" else "🎚️", "Vitesse, ${Vitesses.nom(jeu, i).replaceFirstChar { if (i in 1..2) it else it.lowercaseChar() }} : ${n + 1} sur 7", Vitesses.TITRES[n].replaceFirstChar { it.uppercase() } + ", " + Vitesses.aide(n)) { choisirVitesse(jeu, i) } }
 private fun MainActivity.choisirVitesse(jeu: String, i: Int) { val x = Vitesses; val quoi = x.nom(jeu, i)
     dialogue().setTitle("Vitesse : $quoi").setSingleChoiceItems(Array(7) { "${it + 1} · ${x.TITRES[it]}\n${x.aide(it)}" }, x.de(jeu, i)) { d, n -> d.dismiss()
@@ -41,5 +39,5 @@ private val ORDRE = listOf(3, 0, 1, 2)
 /** Jouer : une seule ligne pour toutes les vitesses. */
 internal fun MainActivity.ligneMesVitesses(jeu: String): View { val x = Vitesses; val visee = jeu in TripleCamera.VISEE
     val dit = (if (visee) "Visée ${ViseeSeule.texte(jeu, ViseeSeule.cran(jeu)).substringBefore(" ")} · " else "") + ORDRE.joinToString(" · ") { "${x.nom(jeu, it).let { s -> if (it in 1..2) s else s.lowercase() }} ${x.de(jeu, it) + 1}" }
-    return ligne("🏹", "Mes vitesses", "$dit\n1 : la plus rapide, 7 : la plus lente") { val l = (if (visee) listOf("Visée") else emptyList()) + ORDRE.map { x.nom(jeu, it) } + (0..1).map { "Demi-course ${if (it == 0) "L2" else "R2"} : ${if (DemiCourse.agit(jeu, it)) "allumée" else "éteinte"}" }
-        dialogue().setTitle("Mes vitesses").setItems(l.toTypedArray()) { _, k -> if (k >= l.size - 2) basculerDemiCourse(jeu, k - (l.size - 2)) else if (visee && k == 0) choisirVitesseVisee(jeu) else choisirVitesse(jeu, ORDRE[if (visee) k - 1 else k]) }.setNegativeButton("Fermer", null).show() } }
+    return ligne("🏹", "Mes vitesses", "$dit\n1 : la plus rapide, 7 : la plus lente") { val l = (if (visee) listOf("Visée") else emptyList()) + ORDRE.map { x.nom(jeu, it) } + (0..3).map { "Demi-course ${DemiCourse.NOMS[it]} : ${if (DemiCourse.agit(jeu, it)) "allumée" else "éteinte"}" }
+        dialogue().setTitle("Mes vitesses").setItems(l.toTypedArray()) { _, k -> if (k >= l.size - 4) basculerDemiCourse(jeu, k - (l.size - 4)) else if (visee && k == 0) choisirVitesseVisee(jeu) else choisirVitesse(jeu, ORDRE[if (visee) k - 1 else k]) }.setNegativeButton("Fermer", null).show() } }
