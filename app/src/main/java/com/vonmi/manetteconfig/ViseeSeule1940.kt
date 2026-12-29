@@ -41,7 +41,7 @@ internal object ViseeSeule {
     fun passe(maintenant: Boolean): Boolean { val fini = vise && !maintenant; vise = maintenant; return fini }
 }
 private fun MainActivity.vsP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireViseeSeule() { val x = ViseeSeule; lireViseeGyro(); x.crans.clear(); for ((j, _) in TripleCamera.VISEE) if (vsP().contains(x.CLE + j)) x.crans[j] = vsP().getInt(x.CLE + j, x.DEPART).coerceIn(0, x.CRANS - 1) }
+internal fun MainActivity.lireViseeSeule() { val x = ViseeSeule; lireViseeGyro(); lireVitesses(); x.crans.clear(); for ((j, _) in TripleCamera.VISEE) if (vsP().contains(x.CLE + j)) x.crans[j] = vsP().getInt(x.CLE + j, x.DEPART).coerceIn(0, x.CRANS - 1) }
 /** À chaque position reçue du stick droit. Kingdom Come 2 n'y est pas : son stick droit y choisit la direction d'attaque. */
 internal fun MainActivity.suiviViseeSeule(x: Float, y: Float) { val v = ViseeSeule; if (!Visee.precise || modePrudent() || EnLigne.actif) return
     val jeu = jeuADegres() ?: return; val g = TripleCamera.VISEE[jeu] ?: return; if (jeu == "kcd2") return
@@ -66,7 +66,7 @@ internal fun nomVitesse(i: Int, n: Int): String = "${i + 1} · " + (if (i == 0) 
 private val VITESSES = listOf("très vive", "rapide", "équilibrée", "posée", "fine", "très fine", "la plus lente")
 /** 22.6 : à quoi elle sert (fonction pure, testée). */
 internal fun aideVitesse(i: Int, n: Int, moitie: Int): String = listOf("tu arrives vite, tu dépasses plus facilement", "pour les cibles qui bougent", "un peu de tout, le réglage de départ", "pour prendre ton temps", "pour les cibles loin et petites", "tout petits gestes seulement", "il faut pousser loin pour tourner").getOrElse(i - (n - 7)) { "avec le poignet pour finir" } + "\nStick à moitié : $moitie % de la vitesse"
-private fun MainActivity.choisirVitesseVisee(jeu: String) { val v = ViseeSeule; val mini = v.mini(jeu); val n = v.CRANS - mini; val auto = viseeAuto(jeu)
+internal fun MainActivity.choisirVitesseVisee(jeu: String) { val v = ViseeSeule; val mini = v.mini(jeu); val n = v.CRANS - mini; val auto = viseeAuto(jeu)
     dialogue().setTitle("Vitesse de visée").setSingleChoiceItems((List(n) { nomVitesse(it, n) + "\n" + aideVitesse(it, n, CurvePoints.at(Visee.courbe(AntiRebond.zonePour(1, jeu), it + mini), 50)) } + "L'appli choisit en jouant\nelle change la vitesse selon tes gestes").toTypedArray(), if (auto) n else v.cran(jeu) - mini) { d, i -> d.dismiss()
         if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }; if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche L2 et R2, puis recommence"); return@setSingleChoiceItems }
         val e = vsP().edit().putBoolean("viseeAuto_$jeu", i == n); if (i < n) { val c = i + mini; if (ViseeGyro.est(jeu)) { ViseeGyro.crans[jeu] = c; e.putInt(ViseeGyro.CLE_CRAN + jeu, c) } else { v.crans[jeu] = c; e.putInt(v.CLE + jeu, c) } }; e.apply()

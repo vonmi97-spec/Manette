@@ -88,7 +88,7 @@ internal fun MainActivity.buildJouer() {
     cartesMonPouce(g.id).forEach { content.addView(it) }; cartesCentre(g.id).forEach { content.addView(it) }   // 10.1, 10.8
     content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
     content.addView(ligne("🕹️", "Mes sticks", "Altitude, longitude, latitude, fermeté, hauteur, centre") { showTab(ONGLET_MES_STICKS) })
-    if (g.id in TripleCamera.VISEE) content.addView(ligneVitesseVisee(g.id))   // 22.5
+    content.addView(ligneMesVitesses(g.id))   // 22.7
     content.addView(ligneEffetGyro(g.id))   // 21.1 ; 22.3 : le tir sans secousse reste dans « Mes sticks »
     content.addView(ligne("🎚️", "Mes gâchettes", "L2 et R2 : course, fermeté, rebond") { showTab(ONGLET_MES_GACHETTES) })
     content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8
@@ -118,6 +118,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
         content.addView(ligne("📐", "Latitude : la fin", detailLatitude()) { choisirLatitude() })   // 13.4
         content.addView(ligne("↔️", "Amplitude : la distance", detailAmplitudeS()) { choisirAmplitudeS() }) }   // 17.5
     if (g.id in TripleCamera.VISEE) content.addView(ligne("🎯", "Stick droit : la visée à part", detailVisee()) { choisirVisee() })   // 15.4
+    content.addView(ligneVitesse(g.id, 0))   // 22.7
     if (g.id in TripleCamera.VISEE) content.addView(ligneVitesseVisee(g.id))   // 22.5
     content.addView(ligneEffetGyro(g.id))   // 20.5, 21.1
     content.addView(ligneSansSecousse(g.id))   // 21.7
@@ -141,6 +142,7 @@ private fun MainActivity.lignePause() {
     content.addView(ligne(if (touchesEnPause()) "▶️" else "⏸", if (touchesEnPause()) "Touches de L2 et R2 en pause" else "Mettre L2 et R2 en pause", if (touchesEnPause()) "Tout est normal. Touche ici pour les remettre." else "L2 et R2 redeviennent normales, tes réglages sont gardés") { pauseTouches() })   // 8.1
 }
 internal fun MainActivity.buildMesGachettes() { if (sansJeu()) return
+    JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.let { g -> for (i in 1..2) content.addView(ligneVitesse(g.id, i)) }   // 22.7
     lignePause()   // 22.3
     for (i in 0..1) content.addView(ligne("🎚️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteG() + "\n" + detailRebondG()) { choisirFermete(4..7) })   // 12.4, 12.8

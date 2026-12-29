@@ -4199,3 +4199,12 @@ class VitesseChoisie2250Test {
     @Test
     fun chaqueVitesseASonNumero() { assertEquals("1 · la plus rapide", nomVitesse(0, 7)); assertEquals("2 · rapide", nomVitesse(1, 7)); assertEquals("7 · la plus lente", nomVitesse(6, 7)); assertEquals("1 · la plus rapide", nomVitesse(0, 10)); assertEquals("5 · rapide", nomVitesse(4, 10)); assertEquals("10 · la plus lente", nomVitesse(9, 10)); assertTrue(aideVitesse(2, 7, 27).endsWith("27 % de la vitesse")); val m = (0..6).map { CurvePoints.at(Visee.courbe(8, it), 50) }; assertTrue(m.zipWithNext().all { (a, b) -> a > b }); assertEquals("5 sur 7", ViseeSeule.texte("horizon", 4)); assertEquals("2 sur 7", ViseeSeule.texte("horizon", 1)) }
 }
+
+class Vitesses2270Test {
+    @Test
+    fun laQuatreNeChangeRien() { val x = Vitesses; for (c in listOf(Centrifuge.COURBE, Visee.courbe(8, 2), LacherLourd.gachette(1)!!)) { assertEquals(c, x.courbe(c, x.NORMALE))
+            for (n in 0..6) { val d = x.courbe(c, n); assertEquals(c.map { it.first }, d.map { it.first }); assertTrue("$n", d.zipWithNext().all { (a, b) -> a.second <= b.second }); for ((a, b) in c.zip(d)) { if (a.second <= 3 || a.second >= 98) assertEquals(a, b); if (n < 3) assertTrue(b.second >= a.second) else assertTrue(b.second <= a.second) } } }
+        assertEquals(listOf(66, 61, 55, 50, 44, 37, 30), (0..6).map { x.force(50, it) }) }
+    @Test
+    fun lesCourbesQuiCoupentRestent() { val x = Vitesses; assertFalse(x.gachetteLibre(ArcTenu.regle("horizon"))); assertFalse(x.gachetteLibre(LacherL2.regle("fc24"))); assertFalse(x.gachetteLibre("horizon:" + FlecheNette.REGLAGE)); assertTrue(x.gachetteLibre("horizon:tq_arc")); assertEquals("", x.signature("horizon", 1)); assertEquals(x.NORMALE, x.de(null, 0)) }
+}
