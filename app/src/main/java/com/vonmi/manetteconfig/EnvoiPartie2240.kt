@@ -28,7 +28,7 @@ internal fun MainActivity.envoyerPartie() { val x = EnvoiPartie; if (x.enCours) 
 internal object NoteVersion { var derniere = ""; var version = "" }
 internal fun MainActivity.noterVersionRejeu() { val n = NoteVersion; if (n.version.isEmpty()) n.version = versionInstallee(); val j = jeuADegres()
     fun b(v: Boolean) = if (v) 1 else 0
-    val s = "VER:${n.version} eg${if (!EffetGyro.actif) 0 else if (EffetGyro.adapte) 2 else 1} cr${ViseeSeule.cran(j)} fr${FreinAppris.moment(j)} ss${b(TirSansSecousse.actif)} dt${b(PoseSport.actif)} cg${b(Centrifuge.actif)} L2${if (gachetteEstLongue(0)) "l" else "c"} R2${if (gachetteEstLongue(1)) "l" else "c"} v${(0..2).joinToString("") { "${Vitesses.de(j, it) + 1}" }}"
+    val s = "VER:${n.version} eg${if (!EffetGyro.actif) 0 else if (EffetGyro.adapte) 2 else 1} cr${ViseeSeule.cran(j)} fr${FreinAppris.moment(j)} ss${b(TirSansSecousse.actif)} dt${b(PoseSport.actif)} cg${b(Centrifuge.actif)} L2${if (gachetteEstLongue(0)) "l" else "c"} R2${if (gachetteEstLongue(1)) "l" else "c"} v${(0..3).joinToString("") { "${Vitesses.de(j, it) + 1}" }}"
     if (s != n.derniere) { n.derniere = s; enregistrerEvenementRejeu(s) } }
 
 /** 22.4 : ce que l'appli coûte à la batterie du téléphone, mesuré manette connectée et téléphone débranché (classe pure, testée). */

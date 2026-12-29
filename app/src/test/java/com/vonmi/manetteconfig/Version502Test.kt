@@ -4208,3 +4208,15 @@ class Vitesses2270Test {
     @Test
     fun lesCourbesQuiCoupentRestent() { val x = Vitesses; assertFalse(x.gachetteLibre(ArcTenu.regle("horizon"))); assertFalse(x.gachetteLibre(LacherL2.regle("fc24"))); assertFalse(x.gachetteLibre("horizon:" + FlecheNette.REGLAGE)); assertTrue(x.gachetteLibre("horizon:tq_arc")); assertEquals("", x.signature("horizon", 1)); assertEquals(x.NORMALE, x.de(null, 0)) }
 }
+
+class ScoreVitesse2280Test {
+    private var t = 1000L
+    private fun MesureScore.geste(ms: Long, pause: Long) { noter(0.5f, t); t += ms; noter(0f, t); t += pause }
+    @Test
+    fun poseeDUnCoupOuEnPlusieurs() { val m = MesureScore(); m.geste(200, 1000); m.geste(200, 300); m.geste(200, 1000); m.geste(200, 100); m.coupure(t); assertEquals(3 to 2, m.prendre()); assertEquals(0 to 0, m.prendre())
+        m.noter(0.5f, t); t += 100; m.coupure(t); assertEquals("L2 lâchée en plein geste", 1 to 1, m.prendre()); m.geste(10, 700); m.coupure(t); assertEquals("trop court pour un geste", 0 to 0, m.prendre()) }
+    @Test
+    fun leScoreAttendQuaranteCibles() { val x = ScoreVitesse; assertEquals("", x.texte(null)); assertTrue(x.texte(39 to 20).contains("39 cibles sur 40")); assertTrue(x.texte(60 to 25).contains("42 % des cibles posées d'un coup, sur 60")); assertEquals(205 to 100, x.ajouter(400 to 195, 10 to 5)); assertEquals(null, x.lire("3,9")); assertEquals(9 to 3, x.lire("9,3")) }
+    @Test
+    fun laVitesseDuStickDroitLaisseLaVisee() { val x = Vitesses; assertFalse(x.droitLibre("horizon:tq_camvisee")); assertTrue(x.droitLibre("horizon:tq_camexploration")); assertFalse(x.droitLibre(TirAPart.REGLE)); assertFalse(x.droitLibre(null)); assertEquals("Caméra", x.nom("horizon", 3)); assertEquals("Dribbles et feintes", x.nom("nba2k26", 3)); assertEquals("L2", x.nom("fc24", 1)) }
+}
