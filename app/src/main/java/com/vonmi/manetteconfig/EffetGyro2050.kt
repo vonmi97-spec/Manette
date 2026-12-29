@@ -76,7 +76,7 @@ internal object EffetGyro { val sens = SuiviSens(); var relances = 0; var marche
 }
 private fun MainActivity.egP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireEffetGyro() { EffetGyro.actif = egP().getBoolean(EffetGyro.CLE, true); EffetGyro.adapte = egP().getBoolean(EffetGyro.CLE_ADAPTE, true); EffetGyro.suivi.vider(); EffetGyro.ou = -1; EffetGyro.base = null; lireFreinAppris(); lireGyroDur() }
-private fun MainActivity.viseEnCours(jeu: String?): Boolean { if (jeu == null || SlowMotion.actif || !EffetGyro.agit(jeu)) return false
+private fun MainActivity.viseEnCours(jeu: String?): Boolean { if (jeu == null || SlowMotion.actif || DeclicSeul.stick(jeu, 1) || !EffetGyro.agit(jeu)) return false
     val tenue = if (jeu in EffetGyro.CAMERA) !gachetteTenue[0] && !gachetteTenue[1] else gachetteTenue[TripleCamera.VISEE[jeu] ?: return false]
     return Visee.precise && tenue && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif }
 /** Ce qui est écrit pour le stick droit sur ce profil, en ce moment. */

@@ -4393,3 +4393,14 @@ class NuanceTechnique2500Test {
     @Test
     fun lesDeuxTempsAMiCourse() { for (c in listOf(DribbleDeux.COURBE, DribbleDeux.COURBE_DURE)) { val d = DemiCourse.courbe(c); assertEquals(11, d.size); assertTrue("$d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertTrue("à fond avant la moitié", CurvePoints.at(d, 50) >= 98); assertTrue("le palier reste", (0..50).count { CurvePoints.at(d, it) in 20..32 } >= 8); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(d))) } }
 }
+
+class DeclicSeul2510Test {
+    private fun ok(d: List<Pair<Int, Int>>) { assertEquals(11, d.size); assertEquals(0 to 0, d.first()); assertEquals(100 to 100, d.last()); assertTrue("$d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(d))) }
+    @Test
+    fun finPuisDeclic() { val x = DeclicSeul; for (f in 1..10) for (n in Vitesses.MIN..Vitesses.MAX) ok(x.etages(f, Vitesses.part(n) / Vitesses.part(2))); val c = x.etages(6, 1f); assertTrue(CurvePoints.at(c, 30) in 6..13); assertTrue(CurvePoints.at(c, 45) in 16..20); assertEquals(100, CurvePoints.at(c, 60)); assertTrue(CurvePoints.at(x.etages(10, 1f), 40) < CurvePoints.at(x.etages(1, 1f), 40)); assertEquals(6, x.FINESSES.indexOf(15)) }
+    @Test
+    fun uneSeuleCourbeDansLesJeuxDAventure() { val x = DeclicSeul; val on = x.actif; val a = DemiCourse.allumees.toSet(); val d = Declic.niveaux.toMap(); try { x.actif = true; for (g in JEUX_REGLAGE) { Declic.niveaux[g.id] = 3; for (s in 0..3) DemiCourse.allumees.add(DemiCourse.cle(g.id, s)) }
+            for (g in JEUX_REGLAGE) for (s in 0..1) { val v = g.id in TripleCamera.EXPLORATION; assertEquals(g.id, v, x.stick(g.id, s)); assertEquals(v, x.signatureStick(g.id, s) != null); if (v) { ok(x.courbeStick(g.id, s)); ok(x.courbeGachette(g.id, s)) } }
+            for (j in listOf("nba2k26", "fc24", "f1", "kcd2")) assertFalse(j, x.stick(j, 1)); assertFalse("gâchette courte", x.gachette("horizon", 0, false)); DemiCourse.allumees.clear(); assertFalse("en Dosage, comme avant", x.stick("horizon", 0)); x.actif = false; assertNull(x.signatureStick("horizon", 0)) }
+        finally { x.actif = on; DemiCourse.allumees.clear(); DemiCourse.allumees.addAll(a); Declic.niveaux.clear(); Declic.niveaux.putAll(d) } }
+}

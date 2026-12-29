@@ -41,7 +41,7 @@ internal fun MainActivity.secousseStick(side: Int, r: Float) { val x = TirSansSe
 internal fun MainActivity.secousseR2(v: Float) { val x = TirSansSecousse; val t = System.currentTimeMillis()
     if (v <= 0.05f) { if (x.tenue) { x.tenue = false; x.lachee = t }; return }; if (x.tenue) return; x.tenue = true; if (t - x.lachee < 300L || !secoussePossible()) return
     val jeu = jeuAnticipation().substringBefore(".")
-    for (s in 0..1) { val e = x.episodes[s]; if (!x.permis(jeu, s) || e.debut != 0L || stickAmplitude[s] >= 0.08f || t - x.bouge[s] < x.CALME_MS) continue
+    for (s in 0..1) { val e = x.episodes[s]; if (!x.permis(jeu, s) || DeclicSeul.stick(jeu, s) || e.debut != 0L || stickAmplitude[s] >= 0.08f || t - x.bouge[s] < x.CALME_MS) continue
         if (s == 1 && jeu in x.DEPART && !gachetteTenue[0]) continue   // la visée seule : sans L2, R2 est un coup de lance
         e.debut = t; e.max = stickAmplitude[s]; e.refaites = 0; e.agit = x.allume(jeu, s); if (e.agit) poserSecousse(s) }
     if (x.episodes.any { it.debut != 0L }) surveillerSecousse(jeu) }

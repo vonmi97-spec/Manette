@@ -70,6 +70,7 @@ internal fun MainActivity.couvertureGachette(side: Int, id: String): CouvertureG
 }
 
 internal fun MainActivity.suffixeGachette(side: Int, id: String): String {
+    if (DeclicSeul.gachette(DegresFoot.jeuDe(id), side, gachetteEstLongue(side))) return ""   // 25.1
     val c = couvertureGachette(side, id)
     return (if (c.mi == null && c.vite == null) "" else "|gm:${c.mi}@${seuilRegle(2)}-${seuilRegle(3)}|gv:${c.vite}") + signatureAnglesG(side, id)   // 8.2, 9.3
 }

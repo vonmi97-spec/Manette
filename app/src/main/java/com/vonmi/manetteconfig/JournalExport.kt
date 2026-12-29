@@ -75,6 +75,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Caméra seule sans la gâchette de visée : ${if (CameraSeule.actif(getSharedPreferences("etat", android.content.Context.MODE_PRIVATE), scufProfile, 1)) "oui" else "pas dans ce jeu"}\n")   // 24.5
     sb.append("Réglage en une touche : ${JEUX_REGLAGE.mapNotNull { g -> TroisReglages.enPlace(g.id)?.let { "${g.id} ${TroisReglages.NOMS[it]}" } }.joinToString(", ").ifEmpty { "aucun, ses réglages à lui" }}\n")   // 24.6
     sb.append("Nuance des techniques en demi-course : oui, un cran au plus\n")   // 25.0
+    sb.append("Déclic seul : ${if (DeclicSeul.actif) "allumé" else "éteint"}, en place dans ${JEUX_REGLAGE.filter { DeclicSeul.stick(it.id, 0) || DeclicSeul.stick(it.id, 1) }.joinToString(", ") { it.id }.ifEmpty { "aucun jeu" }}\n")   // 25.1
     sb.append("Départ ferme : ${DepartFerme.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key.removePrefix("departFerme_")} ${it.value}" }.ifEmpty { "non" }}\n")   // 24.9
     sb.append("Dureté du gyroscope : ${GyroDur.JEUX.sorted().joinToString(", ") { "$it ${GyroDur.de(it) + 1}" }}\n")   // 24.8
     sb.append("Slow motion : ${SlowMotion.MODES[SlowMotion.mode]}, ${SlowMotion.NOMS[SlowMotion.force]}, ${SlowMotion.fois} fois\n")   // 24.3
