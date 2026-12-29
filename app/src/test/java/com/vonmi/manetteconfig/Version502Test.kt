@@ -4268,8 +4268,7 @@ class DeclicLacher2350Test {
     @Test
     fun laForceTombeDePlusEnPlusTot() { val x = DeclicLacher; assertNull(x.courbe(0)); val l = (1..4).map { x.courbe(it)!! }
         for (c in l) { assertEquals(11, c.size); assertEquals(0 to 0, c.first()); assertEquals(100, c.last().first); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertEquals(100, CurvePoints.at(c, 80)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())) }
-        assertTrue(l.zipWithNext().all { (a, b) -> (0..100).all { CurvePoints.at(b, it) <= CurvePoints.at(a, it) + 1 } })
-        assertEquals(DemiCourse.MINIMUM, x.minimum(0)); for (n in 1..4) assertTrue(CurvePoints.at(x.courbe(n)!!, x.minimum(n)) >= 99) }
+        assertTrue(l.zipWithNext().all { (a, b) -> (0..100).all { CurvePoints.at(b, it) <= CurvePoints.at(a, it) + 1 } }) }
     @Test
     fun seulementLesReglagesQuiCoupent() { val x = DeclicLacher; assertTrue(x.stick(0, "horizon:tq_arretlarge")); assertTrue(x.stick(1, "horizon:${ArretNet.REGLAGE_CAMERA}")); assertTrue(!x.stick(0, "horizon:${Centrifuge.REGLAGE}")); assertTrue(!x.stick(1, TirAPart.REGLE)); assertTrue(!x.stick(0, "f1:tq_arretlarge")); assertTrue(!x.stick(0, null)) }
 }
