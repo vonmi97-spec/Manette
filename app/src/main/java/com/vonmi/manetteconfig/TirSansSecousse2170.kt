@@ -34,7 +34,7 @@ internal object TirSansSecousse { const val CLE = "sansSecousse"; const val DURE
 private fun MainActivity.tsP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireSansSecousse() { val x = TirSansSecousse; x.actif = tsP().getBoolean(x.CLE, true); x.comptes.clear(); x.allumes.clear(); x.provisoires.clear(); for (e in x.episodes) { e.debut = 0L; e.ou = -1 }
     for ((k, v) in tsP().all) if (k.startsWith("secousse_") && v is Boolean) x.allumes[k.removePrefix("secousse_")] = v }
-private fun MainActivity.secoussePossible() = TirSansSecousse.actif && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif
+private fun MainActivity.secoussePossible() = !SlowMotion.actif && TirSansSecousse.actif && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif
 /** À chaque position des sticks. */
 internal fun MainActivity.secousseStick(side: Int, r: Float) { val x = TirSansSecousse; val e = x.episodes[side]; if (r >= 0.08f) x.bouge[side] = System.currentTimeMillis(); if (e.debut != 0L && r > e.max) e.max = r }
 /** À chaque position de R2 : l'épisode part dès le premier mouvement, sur chaque stick calme. */

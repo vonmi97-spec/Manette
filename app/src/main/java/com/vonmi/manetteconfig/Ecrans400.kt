@@ -91,6 +91,7 @@ internal fun MainActivity.buildJouer() {
     content.addView(ligneMesVitesses(g.id))   // 22.7
     if ((0..3).any { DemiCourse.agit(g.id, it) }) { content.addView(ligneDeclic(g.id)); if (DemiCourse.agit(g.id, 2) || DemiCourse.agit(g.id, 3)) content.addView(ligneDeclicLacher(g.id)) }   // 23.3, 23.5
     if (DeclicVisee.possible(g.id)) content.addView(ligneDeclicVisee(g.id))   // 24.2
+    if (g.id in SlowMotion.JEUX) content.addView(ligneSlowMotion(g.id))   // 24.3
     if (Acceleration.possible(g.id)) content.addView(ligneAcceleration(g.id))   // 23.7
     content.addView(ligneEffetGyro(g.id))   // 21.1 ; 22.3 : le tir sans secousse reste dans « Mes sticks »
     content.addView(ligne("🎚️", "Mes gâchettes", "L2 et R2 : course, fermeté, rebond") { showTab(ONGLET_MES_GACHETTES) })

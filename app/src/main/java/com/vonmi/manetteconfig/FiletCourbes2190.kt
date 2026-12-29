@@ -10,7 +10,7 @@ internal object FiletCourbes { const val CALME_MS = 700L; const val ECART_MS = 1
     /** Le moment de relire cette courbe est-il venu ? (fonction pure, testée) */
     fun pret(ecrite: Long, relue: Long?, maintenant: Long) = maintenant - ecrite >= CALME_MS && (relue == null || maintenant - relue >= ECART_MS)
     fun vider() { ecrites.clear(); relues.clear(); enCours = false } }
-private fun provisoireSur(p: Int, side: Int) = side == 1 && EffetGyro.ou == p || PoseSport.cotes[side].ou == p || TirSansSecousse.episodes[side].ou == p
+private fun provisoireSur(p: Int, side: Int) = SlowMotion.ou[side] == p || side == 1 && EffetGyro.ou == p || PoseSport.cotes[side].ou == p || TirSansSecousse.episodes[side].ou == p
 /** La courbe que ce profil doit porter, effets finis. */
 private fun MainActivity.courbeVoulue(p: Int, side: Int): ByteArray? = miroirs.firstOrNull { it.slot == p }?.copie?.get("99:$side") ?: courbeEcrite(p, side)
 internal fun MainActivity.noterFilet(p: Int, side: Int) { FiletCourbes.ecrites["$p:$side"] = System.currentTimeMillis(); surveillerFilet() }

@@ -333,7 +333,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 gachetteVal[0] = sansRebondG(0, echellesGachettes[0].valeur(b[0]))   // 3.572 : course courte
                 LacherL2.course = b[0] * 100 / 255   // 18.8
                 gachetteVal[1] = sansRebondG(1, echellesGachettes[1].valeur(b[2])); LacherNet.course = b[2] * 100 / 255   // 3.614
-                suiviCourseGachette(0, b[0]); suiviCourseGachette(1, b[2])   // 8.3
+                suiviSlowMotion(b[0] / 255f); suiviCourseGachette(0, b[0]); suiviCourseGachette(1, b[2])   // 8.3
                 suiviMonPouce(2, b[0] / 255f); suiviMonPouce(3, b[2] / 255f)   // 10.1
                 degresEnDirect?.let { it.mettre(2, b[0] / 255f, b[1] / 255f); it.mettre(3, b[2] / 255f, b[3] / 255f) }
                 dernierSignal = System.currentTimeMillis()

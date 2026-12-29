@@ -23,7 +23,7 @@ internal object DeclicVisee { const val DEPART = 2; val niveaux = java.util.conc
     fun pour(c: List<Pair<Int, Int>>, jeu: String?) = courbe(c, de(jeu))
     fun signature() = niveaux.entries.sortedBy { it.key }.joinToString("", "|dv") { "${it.key}${it.value}" } }
 private fun MainActivity.dvP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireDeclicVisee() { val x = DeclicVisee; x.niveaux.clear(); for (j in TripleCamera.VISEE.keys) if (dvP().contains(x.cle(j))) x.niveaux[j] = dvP().getInt(x.cle(j), x.DEPART).coerceIn(0, 4) }
+internal fun MainActivity.lireDeclicVisee() { lireSlowMotion(); val x = DeclicVisee; x.niveaux.clear(); for (j in TripleCamera.VISEE.keys) if (dvP().contains(x.cle(j))) x.niveaux[j] = dvP().getInt(x.cle(j), x.DEPART).coerceIn(0, 4) }
 internal fun MainActivity.ligneDeclicVisee(jeu: String): View { val x = DeclicVisee; val n = x.de(jeu)
     return ligne("🎯", "Déclic de visée : ${n + 1} sur 5, ${x.TITRES[n]}", if (!Visee.precise) "Il faut d'abord la visée « Précise », dans Mes sticks" else (if (n == 0) "La visée d'avant" else "Fin au début, puis ${x.AIDES[n]}")) { if (Visee.precise) choisirDeclicVisee(jeu) else choisirVisee() } }
 private fun MainActivity.choisirDeclicVisee(jeu: String) { val x = DeclicVisee

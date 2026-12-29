@@ -4312,3 +4312,14 @@ class DeclicVisee2420Test {
     @Test
     fun seulementLesJeuxQuiVisent() { val x = DeclicVisee; assertEquals(x.DEPART, x.de("horizon")); assertEquals(0, x.de("kcd2")); assertEquals(0, x.de("f1")); assertEquals(0, x.de("nba2k26")); assertEquals(0, x.de(null)); x.niveaux["horizon"] = 0; try { assertEquals(0, x.de("horizon")); assertTrue("horizon0" in x.signature()) } finally { x.niveaux.clear() } }
 }
+
+class SlowMotion2430Test {
+    @Test
+    fun relacherUnPeuPuisRenfoncer() { val s = SuiviSlow(); assertEquals("l'appui monte, rien", 0, s.suivre(0.55f, 0)); assertEquals(0, s.suivre(0.55f, 400)); assertEquals(0, s.suivre(1f, 500)); assertEquals(0, s.suivre(0.55f, 1000)); assertEquals(0, s.verifier(1100)); assertEquals(1, s.verifier(1145)); assertEquals("une seule fois", 0, s.verifier(1300)); assertEquals(0, s.suivre(0.65f, 1400)); assertEquals(2, s.suivre(0.8f, 1500)); assertFalse(s.en)
+        assertEquals(0, s.suivre(0.9f, 1600)); assertEquals(0, s.suivre(0.5f, 2000)); assertEquals("lâchée d'un coup", 0, s.suivre(0.1f, 2060)); assertEquals(0, s.verifier(2300)); assertEquals("pas repassée à fond", 0, s.suivre(0.5f, 2400)); assertEquals(0, s.verifier(2700))
+        s.suivre(1f, 3000); s.suivre(0.5f, 3100); assertEquals(1, s.suivre(0.5f, 3300)); assertEquals("L2 lâchée", 2, s.suivre(0f, 3400)) }
+    @Test
+    fun toutesLesForcesBaissent() { val x = SlowMotion; for (c in listOf(Visee.courbe(8, 6), DeclicVisee.courbe(Visee.courbe(8, 6), 2), Acceleration.courbe(3)!!)) for (n in 0..3) for (s in 0..1) { val b = EnLigne.octets(c); val d = x.ralentir(b, x.part(s, n))!!; assertEquals(b.size, d.size); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, s.toByte()) + d)); assertEquals(x.part(s, n), d.last().toInt())
+            for (i in 0 until 11) { assertEquals(b[1 + 2 * i], d[1 + 2 * i]); assertTrue(d[2 + 2 * i] <= b[2 + 2 * i]); if (i > 0) assertTrue(d[2 + 2 * i] >= d[2 * i]) } }
+        assertEquals(40, x.part(0, 3)); assertEquals(15, x.part(1, 3)); assertNull(x.ralentir(byteArrayOf(), 50)); assertFalse("kcd2" in x.JEUX); assertFalse("dav" in x.JEUX); assertTrue("horizon" in x.JEUX) }
+}
