@@ -24,7 +24,8 @@ import java.security.MessageDigest
 internal class VersionDispo(val numero: Int, val nom: String, val quoi: String, val url: String, val taille: Long, val empreinte: String)
 
 internal object MiseAJour {
-    const val LISTE = "https://api.github.com/repos/vonmi97-spec/Manette/releases?per_page=10"
+    /** 23.1 : GitHub range les versions d'un même jour par nom : apk-1000 passait derrière apk-999, au rang 14. Dix lignes ne suffisaient plus. */
+    const val LISTE = "https://api.github.com/repos/vonmi97-spec/Manette/releases?per_page=80"
     private const val DEPOT = "https://github.com/vonmi97-spec/Manette/releases/download/"
     /** La plus récente au-dessus de [actuel] ; null : rien de neuf ou liste illisible (fonction pure, testée). Sans empreinte, on n'y touche pas. */
     fun plusRecente(json: String, actuel: Int): VersionDispo? { val a = try { JSONArray(json) } catch (_: Exception) { return null }
