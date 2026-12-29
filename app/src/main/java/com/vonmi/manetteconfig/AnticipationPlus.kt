@@ -321,6 +321,7 @@ internal fun MainActivity.retenirCoup(regle: String?, l2: Boolean, r2: Boolean, 
     if (double || !(doubleFrequent(doubles, total) || (prepOk && doubleFrequent(doubles, total, DOUBLE_PART_BAS)))) return
     // 3.525 : après un coup couvert par le bord, pas de préparation tant que les doubles coups restent sous 30 %
     if (coupParBord[1] && !doubleFrequent(doubles, total)) return
+    if (CameraSeule.actif(p, scufProfile, 1)) return   // 24.5
     val r2Double = p.getString("sCoup2_${scufProfile}_1", null) ?: return
     if (r2Double == regle) return
     doublePrepareEnCours = true

@@ -135,17 +135,19 @@ internal val stickX = FloatArray(2)
 internal val stickY = FloatArray(2)
 
 /** Règle du coup rapide d'un stick : celle de sa direction (sCoupDir_), sinon le coup rapide simple (sCoup_). */
-internal fun MainActivity.regleCoup(prefs: android.content.SharedPreferences, pr: Int, st: Int): String? =
+internal fun MainActivity.regleCoup(prefs: android.content.SharedPreferences, pr: Int, st: Int): String? = if (CameraSeule.actif(prefs, pr, st)) null else   // 24.5
     (if (rotationCourante[st] >= 0) regleRotation(prefs, pr, rotationCourante[st], st) else null)
         ?: (if (coupDouble[st]) prefs.getString("sCoup2_${pr}_$st", null) else null)
         ?: (if (gachetteTenue[0]) prefs.getString("sCoupL2_${pr}_$st", null) else null) ?: coupDiagonale[st].takeIf { it >= 4 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) }
         ?: coupSecteur[st].takeIf { it >= 0 }?.let { prefs.getString("sCoupDir_${pr}_${it}_$st", null) } ?: prefs.getString("sCoup_${pr}_$st", null)
 
 /** 3.502 : rotation avec L2 tenue (jongles de FC 24) : sa règle propre si elle existe, sinon la rotation simple. */
-internal fun MainActivity.regleRotation(prefs: android.content.SharedPreferences, pr: Int, k: Int, st: Int): String? =
+internal fun MainActivity.regleRotation(prefs: android.content.SharedPreferences, pr: Int, k: Int, st: Int): String? = if (CameraSeule.actif(prefs, pr, st)) null else   // 24.5
     (if (gachetteTenue[0]) prefs.getString("sRotL2_${pr}_${k}_$st", null) else null) ?: prefs.getString("sRot_${pr}_${k}_$st", null)
 
-internal fun aUnCoupRapide(prefs: android.content.SharedPreferences, pr: Int, st: Int): Boolean =
+internal fun aUnCoupRapide(prefs: android.content.SharedPreferences, pr: Int, st: Int): Boolean = !CameraSeule.actif(prefs, pr, st) && coupsRanges(prefs, pr, st)   // 24.5
+/** Des coups rapides sont rangés dans ce profil, qu'ils posent une courbe ou non. */
+internal fun coupsRanges(prefs: android.content.SharedPreferences, pr: Int, st: Int): Boolean =
     prefs.contains("sCoup_${pr}_$st") || prefs.contains("sCoup2_${pr}_$st") || (0..3).any { prefs.contains("sRot_${pr}_${it}_$st") || prefs.contains("sRotL2_${pr}_${it}_$st") } || prefs.contains("sCoupL2_${pr}_$st") || (0..7).any { prefs.contains("sCoupDir_${pr}_${it}_$st") }
 internal val gachetteLongue = BooleanArray(2)
 internal val gachetteDouble = BooleanArray(2)
@@ -968,7 +970,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         noterPosition(s, a)   // 3.537 : carte de vos positions
         // 3.528 : temps passé au sommet, mesuré pour les coups rapides
         if (a > (if (dbl) 0.95f else auFond)) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else { if (s == 1 && fondDepuis[s] != 0L) { sejourHautMs = maintenant - fondDepuis[s]; sejourHautA = maintenant }; fondDepuis[s] = 0L }
-        val tenuAssez = if (imm) GesteImmediat.poser(GesteImmediat.depuis, maintenant) else if (s == 1) (!aUnCoupRapide(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= (if (gesteTirAPart()) minOf(delaiFond(), TirAPart.TENUE_MS) else delaiFond())))
+        val tenuAssez = if (imm) GesteImmediat.poser(GesteImmediat.depuis, maintenant) else if (s == 1) (!coupsRanges(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= (if (gesteTirAPart()) minOf(delaiFond(), TirAPart.TENUE_MS) else delaiFond())))
             else if (dbl) DoubleLarge.poser(jeuDouble!!, DoubleLarge.depuis, maintenant) else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
         if (s == 1 && !stickAFond[1] && a > 0.95f && tenuAssez && dribbleEnPlace()) finirDribblePourTir()   // 3.598
         if (!stickAFond[s] && a > (if (imm) GesteImmediat.SEUIL else auFond) && tenuAssez && !(s == 1 && coupEnCours())) {
@@ -1064,7 +1066,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
         val delais = delaisSticksMs()
         val nba = src == 0 && JEUX_REGLAGE.firstOrNull { it.id == "nba2k26" }?.let { jeuReglageActif(it, pr) } == true
         // 3.494 : le stick droit qui a des coups rapides ne compte comme « poussé » qu'au-delà de la durée d'un geste (un coup rapide est déjà revenu)
-        val geste = src == 1 && !autreStickPousse[src] && aUnCoupRapide(prefs, pr, 1)
+        val geste = src == 1 && !autreStickPousse[src] && coupsRanges(prefs, pr, 1)
         val attente = maxOf(if (nba) NBA_SUIVI_GAUCHE_MS else if (autreStickPousse[src]) delais.second else delais.first, if (geste) coupGesteMs() else 0L)
         if (maintenant - autreStickDepuis[src] < attente) continue
         autreStickDepuis[src] = 0L
@@ -1779,6 +1781,7 @@ private fun MainActivity.apresTir() {
     val pr = scufProfile
     for (st in 0..1) {
         val regle = prefs.getString("sApresTir_${pr}_$st", null) ?: continue
+        if (st == 1 && !CameraSeule.apresTir(prefs.getString("sRetour_${pr}_1", null), gachetteTenue[0])) continue   // 24.5
         apresTirActif[st] = true
         val jeton = ++apresTirJeton
         demanderStick(st, regle, "après un tir (R2)")

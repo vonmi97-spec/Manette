@@ -4332,3 +4332,10 @@ class ViseeLente2440Test {
     fun apresLaSept() { val x = ViseeLente; val v = ViseeSeule; val c = v.crans["horizon"]; val g = ViseeGyro.actifs.toSet(); ViseeGyro.actifs.clear(); try { v.crans["horizon"] = 6; assertEquals("7 sur 10", x.texte("horizon")); x.niveaux["horizon"] = 2; assertEquals("9 sur 10", x.texte("horizon")); assertEquals(2, x.de("horizon")); v.crans["horizon"] = 3; assertEquals("seulement après la 7", 0, x.de("horizon")); assertEquals("4 sur 10", x.texte("horizon")); assertEquals(0, x.de("kcd2")); assertTrue(x.texte("kcd2").endsWith("sur 7")) }
         finally { x.niveaux.clear(); if (c == null) v.crans.remove("horizon") else v.crans["horizon"] = c; ViseeGyro.actifs.addAll(g) } }
 }
+
+class CameraSeule2450Test {
+    @Test
+    fun laCameraResteLaCamera() { val x = CameraSeule; for (j in TripleCamera.EXPLORATION) assertTrue(j, x.est("$j:tq_camexploration")); assertTrue(x.est("horizon:tq_camexploration__complet")); for (r in listOf(null, "", "nba2k26:tir_x", "fc24:tq_camexploration", "kcd2:tq_camexploration", "horizon:tq_arc__complet", "tq_camexploration")) assertFalse("$r", x.est(r)) }
+    @Test
+    fun apresUnTirSeulementEnVisant() { val x = CameraSeule; assertTrue(x.apresTir("horizon:tq_camexploration", true)); assertFalse(x.apresTir("horizon:tq_camexploration", false)); assertTrue("Dragon Age vise avec R2", x.apresTir("dav:tq_camexploration", false)); assertTrue(x.apresTir("nba2k26:tir_x", false)); assertTrue(x.apresTir(null, false)) }
+}
