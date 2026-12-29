@@ -16,7 +16,8 @@ internal object TroisReglages { const val PREPARE = "trois2460"
     /** Un cran plus vif (-1), pareil (0) ou plus lent (1), d'après la symbiose du jeu (fonction pure, testée). */
     fun nuance(symbiose: String?): Int = if (symbiose in VIVES) -1 else if (symbiose in FINES) 1 else 0
     /** Dans tous les jeux d'un coup, la F1 garde Dosage : ses pédales se dosent. */
-    fun pourTous(jeu: String, type: Int): Int = if (jeu == "f1") 0 else type const val PREMIER = 100; const val AVANT = "avantTrois_"
+    fun pourTous(jeu: String, type: Int): Int = if (jeu == "f1") 0 else type
+    const val PREMIER = 100; const val AVANT = "avantTrois_"
     val NOMS = listOf("Dosage", "Nerveux", "Éclair"); val EMOJIS = listOf("🎯", "🔥", "⚡")
     val AIDES = listOf("Gâchettes longues, sticks entiers : tu doses tout", "Demi-gâchettes et demi-sticks : la force arrive à mi-course", "Gâchettes courtes et demi-sticks : le plus court partout")
     /** [vitesses] affichées : stick gauche, L2, R2, stick droit ; [demis] : L2, R2, stick gauche, stick droit ; déclics de 0 à 4. */
