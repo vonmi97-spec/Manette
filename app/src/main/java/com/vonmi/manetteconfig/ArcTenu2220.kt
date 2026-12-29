@@ -8,7 +8,7 @@ import android.content.Context
  * L2 et R2 tenues dans un jeu à l'arc : à la place du lâcher net, une courbe qui garde toute la force jusqu'à 44 % de course et la lâche vers 30. Au lâcher, le réglage de R2 revient, comme avant.
  */
 internal object ArcTenu { const val REGLAGE = "tq_arctenu"; val JEUX: Set<String> get() = ArcBande.JEUX; @Volatile var enPlace = false; var poses = 0
-    val COURBE = CurvePoints.clean(listOf(0 to 0, 8 to 1, 15 to 1, 22 to 2, 30 to 3, 37 to 51, 44 to 100, 58 to 100, 72 to 100, 86 to 100, 100 to 100))
+    val COURBE = CurvePoints.clean(listOf(0 to 0, 8 to 1, 15 to 1, 22 to 2, 30 to 3, 37 to 51, 44 to 100, 58 to 100, 72 to 100, 86 to 100, 100 to 100))!!
     fun regle(jeu: String) = "$jeu:$REGLAGE"
     fun est(regle: String?) = regle?.endsWith(":$REGLAGE") == true }
 internal fun reglagesArcTenu(): List<ReglageGachette> = ArcTenu.JEUX.map { j -> val soi = ArcTenu.regle(j)
