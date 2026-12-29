@@ -4369,7 +4369,7 @@ class GyroDur2480Test {
     fun plusLeCranMontePlusLeStickResiste() { val x = GyroDur; for (c in listOf(Visee.courbe(8, 6), Visee.courbe(2, 0), DeclicVisee.courbe(Visee.courbe(8, 6), 2), ViseeLente.courbe(Visee.courbe(8, 6), 2), Declic.courbe(3)!!, Vitesses.entiere(Declic.courbe(4)!!, Vitesses.MIN), Acceleration.courbe(4)!!)) { assertEquals(c, x.durcir(c, 0)); var avant = c
         for (n in 1..4) { val d = x.durcir(c, n); assertEquals(c.size, d.size); assertEquals(c.first(), d.first()); assertEquals("le maximum ne bouge pas", c.last(), d.last()); assertTrue("$d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertTrue((0..100).all { CurvePoints.at(d, it) <= CurvePoints.at(avant, it) + 1 }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(d))); assertTrue(EnLigne.octets(d).contentEquals(x.octets(EnLigne.octets(c), n))); avant = d } } }
     @Test
-    fun viseeEtCameraSeulement() { val x = GyroDur; val a = EffetGyro.actif; try { EffetGyro.actif = true; assertTrue(x.camera("horizon", 1, false)); assertFalse(x.camera("horizon", 1, true)); assertFalse(x.camera("horizon", 0, false)); for (j in listOf("nba2k26", "fc24", "f1")) { assertFalse(x.camera(j, 1, false)); assertEquals(0, x.de(j)) }; assertFalse("la sienne", x.camera("w3", 1, false)); assertEquals(x.DEPART, x.de("w3")); EffetGyro.actif = false; assertEquals(0, x.de("horizon")) } finally { EffetGyro.actif = a } }
+    fun viseeEtCameraSeulement() { val x = GyroDur; val a = EffetGyro.actif; try { EffetGyro.actif = true; assertTrue(x.camera("horizon", 1, false)); assertFalse(x.camera("horizon", 1, true)); assertFalse(x.camera("horizon", 0, false)); for (j in listOf("nba2k26", "fc24", "f1")) assertFalse(x.camera(j, 1, false)); assertEquals(0, x.de("f1")); assertFalse("la sienne", x.camera("w3", 1, false)); assertEquals(x.DEPART, x.de("w3")); EffetGyro.actif = false; assertEquals(0, x.de("horizon")) } finally { EffetGyro.actif = a } }
 }
 
 class ToutAutomatique2490Test {
@@ -4450,4 +4450,11 @@ class GyroDansLeDeclic2610Test {
     fun laDureteFaitLePremierEtage() { val x = GyroDur; val a = EffetGyro.actif; val n = x.niveaux.toMap(); try { EffetGyro.actif = true; x.niveaux.clear(); assertEquals("au départ, rien ne change", 1f, x.etage("horizon")); assertEquals(1f, x.etage("nba2k26")); assertEquals(1f, x.etage(null)); val f = (0..4).map { x.niveaux["horizon"] = it; x.etage("horizon") }; assertTrue("$f", f.zipWithNext().all { (p, q) -> p > q }); EffetGyro.actif = false; assertEquals(1f, x.etage("horizon"))
             for (d in f) for (v in 1..10) { val c = DeclicSeul.etages(v, 1f, 1f, d); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(100, CurvePoints.at(c, 60)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(c))) } }
         finally { EffetGyro.actif = a; x.niveaux.clear(); x.niveaux.putAll(n) } }
+}
+
+class GyroPartout2620Test {
+    @Test
+    fun deuxKEtFcAussi() { for (g in JEUX_REGLAGE) assertEquals(g.id, g.id != "f1", g.id in GyroDur.JEUX)
+        for (d in listOf(1.25f, 1f, 0.75f, 0.5f, 0.3f)) { for (n in 0..6) { val c = DeclicSeul.dribbleEtTir(VitesseTir.coupe(n), true, d); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); val b = DeclicSeul.dribbleEtTir(VitesseTir.coupe(n), true); assertEquals("le tir ne bouge pas", (0..100).first { CurvePoints.at(b, it) >= 51 }, (0..100).first { CurvePoints.at(c, it) >= 51 }) }
+            for (v in Vitesses.MIN..Vitesses.MAX) { val c = DeclicSeul.etages(6, 0.6f * Vitesses.part(v) / Vitesses.part(0), 1f, d); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }) } } }
 }

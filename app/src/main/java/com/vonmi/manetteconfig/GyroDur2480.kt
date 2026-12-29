@@ -15,7 +15,7 @@ internal object GyroDur { const val DEPART = 1; val niveaux = java.util.concurre
     private val FORCES = listOf(1.25f, 1f, 0.75f, 0.5f, 0.3f)
     val AIDES_ETAGE = listOf("le début du stick droit réagit un quart de plus", "le début du stick droit reste fin, comme au départ", "le début réagit un quart de moins", "le début réagit deux fois moins", "le début bouge à peine, il faut aller au déclic")
     fun etage(jeu: String?): Float = if (jeu == null || jeu !in JEUX || !EffetGyro.actif) 1f else FORCES[de(jeu)]
-    val JEUX: Set<String> = EffetGyro.JEUX + TripleCamera.EXPLORATION
+    val JEUX: Set<String> = EffetGyro.JEUX + TripleCamera.EXPLORATION + PoseSport.JEUX   // 26.2 : 2K26 et FC 24 aussi, dans le premier étage du déclic
     fun cle(jeu: String) = "gyroDur_$jeu"
     fun de(jeu: String?) = if (jeu == null || jeu !in JEUX || !EffetGyro.actif) 0 else niveaux[jeu] ?: DEPART
     /** La même courbe décalée vers le bord ; ses deux bouts ne bougent pas (fonction pure, testée). */
@@ -27,7 +27,7 @@ internal object GyroDur { const val DEPART = 1; val niveaux = java.util.concurre
 private fun MainActivity.gdP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireGyroDur() { val x = GyroDur; x.niveaux.clear(); for (j in x.JEUX) if (gdP().contains(x.cle(j))) x.niveaux[j] = gdP().getInt(x.cle(j), x.DEPART).coerceIn(0, 4) }
 internal fun MainActivity.ligneGyroDur(jeu: String): View { val x = GyroDur; val n = x.de(jeu)
-    return ligne("🪨", "Dureté du gyroscope : ${n + 1} sur 5, ${x.TITRES[n]}", if (!EffetGyro.actif) "Allume d'abord l'effet gyroscope" else if (DeclicSeul.stick(jeu, 1)) "Dans le déclic : ${x.AIDES_ETAGE[n]}" else "Juste après un geste : ${x.AIDES[n]}") { if (EffetGyro.actif) choisirGyroDur(jeu) else choisirEffetGyro() } }
+    return ligne("🪨", "Gyroscope : dureté ${n + 1} sur 5, ${x.TITRES[n]}", if (!EffetGyro.actif) "Allume d'abord l'effet gyroscope" else if (jeu in PoseSport.JEUX && !DeclicSeul.stick(jeu, 1)) "Sa dureté agit en Nerveux et en Éclair" else if (DeclicSeul.stick(jeu, 1)) "Dans le déclic : ${x.AIDES_ETAGE[n]}" else "Juste après un geste : ${x.AIDES[n]}") { if (EffetGyro.actif) choisirGyroDur(jeu) else choisirEffetGyro() } }
 private fun MainActivity.choisirGyroDur(jeu: String) { val x = GyroDur
     dialogue().setTitle("🪨 Dureté du gyroscope").setSingleChoiceItems(Array(5) { "${it + 1} · ${x.TITRES[it]}\n${if (DeclicSeul.stick(jeu, 1)) x.AIDES_ETAGE[it] else x.AIDES[it]}" }, x.de(jeu)) { d, n -> d.dismiss(); x.niveaux[jeu] = n; gdP().edit().putInt(x.cle(jeu), n).apply()
         if (DeclicSeul.stick(jeu, 1)) { oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L) }

@@ -7,7 +7,7 @@ internal object LigneGyro { enum class Genre { VISEE, SPORT, VOLANT }
     /** Ce que l'effet est dans ce jeu (fonction pure, testée). */
     fun genre(jeu: String): Genre = if (jeu in EffetGyro.JEUX) Genre.VISEE else if (jeu in PoseSport.JEUX) Genre.SPORT else Genre.VOLANT }
 internal fun MainActivity.ligneEffetGyro(jeu: String): View = ligne("🎯", "Effet gyroscope dans le stick", detailLigneGyro(jeu)) { ouvrirEffetGyro(jeu) }
-private fun detailLigneGyro(jeu: String): String = if (DeclicSeul.stick(jeu, 1)) (if (jeu == "fc24") "Remplacé par le déclic dans ce jeu" else if (jeu == "nba2k26") "Dans le déclic : le premier étage du dribble" else if (EffetGyro.actif) "Dans le déclic : le premier étage du stick droit, toujours fin" else "Éteint") else when (LigneGyro.genre(jeu)) {
+private fun detailLigneGyro(jeu: String): String = if (DeclicSeul.stick(jeu, 1)) (if (EffetGyro.actif) "Dans le déclic : le premier étage du stick droit, toujours fin" else "Éteint") else when (LigneGyro.genre(jeu)) {
     LigneGyro.Genre.VISEE -> if (ViseeGyro.est(jeu)) "En pause : le vrai gyroscope est allumé dans ce jeu" else detailEffetGyro(jeu)
     LigneGyro.Genre.SPORT -> detailPoseSport(jeu)
     LigneGyro.Genre.VOLANT -> if (VolantF1.actif) "Déjà dans ton volant : fin au centre, progressif dans les virages, ample au bord" else "Ton volant en trois zones est éteint" }

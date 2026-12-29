@@ -22,8 +22,8 @@ internal object DeclicTechnique { const val PALIER = 30
     fun gauche(jeu: String, n: Int): List<Pair<Int, Int>> { val l = DeclicsEnsemble.largeur(jeu); return if (jeu == "fc24" || jeu == "nba2k26") franc(part(jeu, n), l) else marcheCourse(part(jeu, n), l) }
     /** Ce que fait chaque étage : stick gauche, stick droit, L2, R2 ; chacun, premier étage puis déclic. */
     val ETAGES: Map<String, List<Pair<String, String>>> = mapOf(
-        "fc24" to listOf("rien, l'arrêt est plus franc" to "course", "conduite et petits crochets" to "feinte", "rien" to "protection, face à face", "rien" to "sprint"),
-        "nba2k26" to listOf("rien, l'arrêt est plus franc" to "course", "relance du dribble" to "dribble à fond et tir", "rien" to "poste, garde", "rien" to "sprint"),
+        "fc24" to listOf("rien, l'arrêt est plus franc" to "course", "petits crochets, gyroscope" to "feinte", "rien" to "protection, face à face", "rien" to "sprint"),
+        "nba2k26" to listOf("rien, l'arrêt est plus franc" to "course", "relance du dribble, gyroscope" to "dribble à fond et tir", "rien" to "poste, garde", "rien" to "sprint"),
         "horizon" to listOf("marche, hautes herbes" to "course, planeur", "visée, gyroscope et slow motion" to "caméra", "rien" to "visée à l'arc", "rien" to "corde, lance"),
         "got" to listOf("marche, infiltration" to "course, esquive", "visée, gyroscope et slow motion" to "caméra", "rien" to "visée à l'arc", "rien" to "tir"),
         "cp2077" to listOf("marche, discrétion" to "course", "visée, gyroscope et slow motion" to "caméra", "rien" to "visée", "rien" to "tir"),
