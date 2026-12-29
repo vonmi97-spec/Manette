@@ -89,6 +89,7 @@ internal fun MainActivity.buildJouer() {
     content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
     content.addView(ligne("🕹️", "Mes sticks", "Altitude, longitude, latitude, fermeté, hauteur, centre") { showTab(ONGLET_MES_STICKS) })
     content.addView(ligneMesVitesses(g.id))   // 22.7
+    content.addView(ligneMonReglage(g.id))   // 23.2
     content.addView(ligneEffetGyro(g.id))   // 21.1 ; 22.3 : le tir sans secousse reste dans « Mes sticks »
     content.addView(ligne("🎚️", "Mes gâchettes", "L2 et R2 : course, fermeté, rebond") { showTab(ONGLET_MES_GACHETTES) })
     content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8

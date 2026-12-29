@@ -4237,3 +4237,13 @@ class DemiStick2300Test {
     @Test
     fun laViseeGardeSaCourse() { val x = DemiCourse; assertFalse(x.stickLibre(1, "horizon:tq_camvisee")); assertTrue(x.stickLibre(1, "horizon:tq_camexploration")); assertFalse(x.stickLibre(1, TirAPart.REGLE)); assertTrue(x.stickLibre(0, null)) }
 }
+
+class MonReglage2320Test {
+    @Test
+    fun laF1GardeSonVolant() { val x = MonReglage; val c = x.copie("f1", listOf(0, 1, 2, 3), listOf(true, true, true, true), 2); assertFalse(Vitesses.cle("f1", 0) in c); assertFalse(DemiCourse.cle("f1", 2) in c); assertEquals(1, c.getValue(Vitesses.cle("f1", 1)).nombre); assertEquals(6, c.size)
+        assertFalse("f1" in x.cibles("horizon", false)); assertTrue("f1" in x.cibles("horizon", true)); assertFalse("horizon" in x.cibles("horizon", true)); assertEquals(10, x.cibles("horizon", false).size) }
+    @Test
+    fun laViseeSeulementSiDemandee() { val x = MonReglage; assertEquals(8, x.copie("swo", listOf(0, 0, 0, 0), listOf(true, true, true, false), null).size); assertEquals(6, x.copie("swo", listOf(0, 0, 0, 0), listOf(true, true, true, false), 6).getValue(ViseeSeule.CLE + "swo").nombre); assertEquals(8, x.copie("fc24", listOf(0, 0, 0, 0), listOf(true, true, true, false), 6).size) }
+    @Test
+    fun onRevientEnArriere() { val x = MonReglage; val m = linkedMapOf<String, Any?>("a" to 3, "b" to true, "c" to false, "d" to null); assertEquals(m, x.lire(x.ecrire(m))); assertTrue(x.lire("").isEmpty()) }
+}
