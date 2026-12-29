@@ -71,6 +71,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Vitesse du tir 2K26 : ${titreVitesseTir()}\n")   // 23.4
     sb.append("Déclic du lâcher : ${DeclicLacher.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key} ${it.value + 1}" }.ifEmpty { "1 partout" }}\n")   // 23.5
     sb.append("Accélération (0 L2, 1 R2, 2 gauche, 3 droit) : ${Acceleration.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key.removePrefix("accel_")} ${it.value + 1}" }.ifEmpty { "éteinte" }}\n")   // 23.7
+    sb.append("Visée ralentie : ${ViseeLente.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key} ${ViseeLente.PARTS[it.value]} %" }.ifEmpty { "non" }}\n")   // 24.4
     sb.append("Slow motion : ${SlowMotion.MODES[SlowMotion.mode]}, ${SlowMotion.NOMS[SlowMotion.force]}, ${SlowMotion.fois} fois\n")   // 24.3
     sb.append("Déclic de visée : ${TripleCamera.VISEE.keys.filter { DeclicVisee.possible(it) }.joinToString(", ") { "$it ${DeclicVisee.de(it) + 1}" }}\n")   // 24.2
     sb.append("Déclic : ${Declic.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key} ${it.value + 1}" }.ifEmpty { "1 partout" }}\n")   // 23.3

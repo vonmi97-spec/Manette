@@ -57,7 +57,7 @@ private fun MainActivity.choisirVitesse(jeu: String, i: Int) { val x = Vitesses;
 private val ORDRE = listOf(3, 0, 1, 2)
 /** Jouer : une seule ligne pour toutes les vitesses. */
 internal fun MainActivity.ligneMesVitesses(jeu: String): View { val x = Vitesses; val visee = jeu in TripleCamera.VISEE; val tir = jeu == TirAPart.JEU
-    val dit = (if (visee) "Visée ${ViseeSeule.texte(jeu, ViseeSeule.cran(jeu)).substringBefore(" ")} · " else "") + (if (tir) "Tir ${titreVitesseTir().substringBefore(" sur")} · " else "") + ORDRE.joinToString(" · ") { "${x.nom(jeu, it).let { s -> if (it in 1..2) s else s.lowercase() }} ${x.numero(x.de(jeu, it))}" }
+    val dit = (if (visee) "Visée ${ViseeLente.texte(jeu).substringBefore(" ")} · " else "") + (if (tir) "Tir ${titreVitesseTir().substringBefore(" sur")} · " else "") + ORDRE.joinToString(" · ") { "${x.nom(jeu, it).let { s -> if (it in 1..2) s else s.lowercase() }} ${x.numero(x.de(jeu, it))}" }
     return ligne("🏹", "Mes vitesses", "$dit\n1 : la plus rapide, puis de plus en plus lent") { val l = ArrayList<Pair<String, () -> Unit>>()
         if (visee) l.add("Visée" to { choisirVitesseVisee(jeu) }); if (tir) l.add("Tir" to { choisirVitesseTir() }); for (i in ORDRE) l.add(x.nom(jeu, i) to { choisirVitesse(jeu, i) })
         for (s in 0..3) l.add("Demi-course ${DemiCourse.NOMS[s]} : ${if (DemiCourse.agit(jeu, s)) "allumée" else "éteinte"}" to { basculerDemiCourse(jeu, s) })

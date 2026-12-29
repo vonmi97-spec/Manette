@@ -35,7 +35,7 @@ internal object Visee {
     /** Temps mesurés entre l'appui vu et la fin de l'écriture. */
     var fois = 0; var totalMs = 0L
     fun mesure(): String? = if (fois == 0) null else "en place en ${totalMs / fois} ms ($fois fois, sans profil prêt)"
-    fun signature(side: Int) = if (side != 1) "" else (niveaux?.let { "|vi${it.ecrire()}" } ?: "") + (if (precise) "|vp${AntiRebond.zone(1)}${if (AntiRebond.selonJeu) "j" else ""}${ViseeSeule.signature()}${EffetGyro.signature()}${DeclicVisee.signature()}" else "")
+    fun signature(side: Int) = if (side != 1) "" else (niveaux?.let { "|vi${it.ecrire()}" } ?: "") + (if (precise) "|vp${AntiRebond.zone(1)}${if (AntiRebond.selonJeu) "j" else ""}${ViseeSeule.signature()}${EffetGyro.signature()}${DeclicVisee.signature()}${ViseeLente.signature()}" else "")
     fun nom(n: Trio.Niveaux?) = when (n) { null -> "comme la caméra"; FINE -> "fine"; TRES_FINE -> "très fine"; else -> "à ta façon : ${n.texte()}" }
 }
 private fun MainActivity.viP() = getSharedPreferences("etat", Context.MODE_PRIVATE)

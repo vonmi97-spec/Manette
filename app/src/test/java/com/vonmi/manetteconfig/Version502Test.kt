@@ -4323,3 +4323,12 @@ class SlowMotion2430Test {
             for (i in 0 until 11) { assertEquals(b[1 + 2 * i], d[1 + 2 * i]); assertTrue(d[2 + 2 * i] <= b[2 + 2 * i]); if (i > 0) assertTrue(d[2 + 2 * i] >= d[2 * i]) } }
         assertEquals(40, x.part(0, 3)); assertEquals(15, x.part(1, 3)); assertNull(x.ralentir(byteArrayOf(), 50)); assertFalse("kcd2" in x.JEUX); assertFalse("dav" in x.JEUX); assertTrue("horizon" in x.JEUX) }
 }
+
+class ViseeLente2440Test {
+    @Test
+    fun touteLaCourseRalentit() { val x = ViseeLente; assertEquals(x.COMBIEN + 1, x.PARTS.size); for (z in AntiRebond.ZONES.filter { it >= 2 }) for (dv in 0..4) { val c = DeclicVisee.courbe(Visee.courbe(z, ViseeSeule.CRANS - 1), dv); assertEquals(c, x.courbe(c, 0)); var avant = c
+        for (n in 1..3) { val d = x.courbe(c, n); assertEquals(x.PARTS[n], d.last().second); assertEquals(0 to 0, d.first()); assertTrue(d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertTrue((0..100).all { CurvePoints.at(d, it) <= CurvePoints.at(avant, it) }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(d))); avant = d } } }
+    @Test
+    fun apresLaSept() { val x = ViseeLente; val v = ViseeSeule; val c = v.crans["horizon"]; val g = ViseeGyro.actifs.toSet(); ViseeGyro.actifs.clear(); try { v.crans["horizon"] = 6; assertEquals("7 sur 10", x.texte("horizon")); x.niveaux["horizon"] = 2; assertEquals("9 sur 10", x.texte("horizon")); assertEquals(2, x.de("horizon")); v.crans["horizon"] = 3; assertEquals("seulement après la 7", 0, x.de("horizon")); assertEquals("4 sur 10", x.texte("horizon")); assertEquals(0, x.de("kcd2")); assertTrue(x.texte("kcd2").endsWith("sur 7")) }
+        finally { x.niveaux.clear(); if (c == null) v.crans.remove("horizon") else v.crans["horizon"] = c; ViseeGyro.actifs.addAll(g) } }
+}
