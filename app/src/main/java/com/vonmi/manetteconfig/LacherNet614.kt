@@ -65,7 +65,7 @@ private fun MainActivity.poserLacherNet(appui: Long) {
  * (37 fois en 7 minutes avec « Jeu de passes », journal du 25/12/2026).
  */
 internal fun netMinimum(maximum: Int?): Int = maxOf(NET_COURSE_MIN, minOf(maximum ?: 0, 90))
-private fun MainActivity.netDes(regle: String?): Int =
+internal fun MainActivity.netDes(regle: String?): Int =
     maxOf(LacherLourd.minimumR2(LacherLourd.r2), netMinimum(if (regle == null || !gachetteEstLongue(1)) null else Amplitude.maximum(1, DegresFoot.jeuDe(regle)) ?: accordG(DegresFoot.jeuDe(regle), 1)?.let { Symbiose.enPourcent(degresGachette(it, 1, regle))[98] }))   // 17.9
 
 /** R2 lâchée : son réglage vif revient. */

@@ -56,6 +56,7 @@ internal fun MainActivity.anglesDeGachette(pr: Int, side: Int, p: List<Pair<Int,
     val etages = DeuxEtages.agit(side, jeu)   // 17.3
     if (!gachetteEstLongue(side) && etages) return DeuxEtages.courte(if (accord != null && regle != null) courbeCourteDe(accord, side, regle) else p, DeuxEtages.niveaux[side], FermeteG.niveaux[side])
     if (!gachetteEstLongue(side)) return FermeteG.courte(if (accord != null && regle != null) courbeCourteDe(accord, side, regle) else p, FermeteG.niveaux[side])   // 9.5, 12.4
+    if (side == 1 && ArcTenu.est(regle)) return ArcTenu.COURBE   // 22.2
     if (side == 0 && LacherL2.est(regle)) return LacherL2.COURBE   // 18.8
     if (regle?.endsWith(":" + FlecheNette.REGLAGE) == true) {
         if (side == 1) LacherLourd.gachette(LacherLourd.r2)?.let { return it }   // 17.9

@@ -4175,3 +4175,11 @@ class ArcBande2200Test {
     @Test
     fun laPoseResteTantQueLArcEstBande() { val p = SuiviPose(); p.reprendre(1000L); p.retenue = true; assertEquals(0, p.calme(5000L)); assertTrue(p.pose); p.retenue = false; assertEquals(2, p.calme(5000L)) }
 }
+
+class ArcTenu2220Test {
+    @Test
+    fun laForceTientSousLaMoitie() { val x = ArcTenu; val c = x.COURBE; assertEquals(11, c.size); for (k in 44..100) assertEquals("$k", 100, CurvePoints.at(c, k)); assertTrue(CurvePoints.at(c, 30) <= 4); for (n in 1..2) assertTrue("le lâcher lourd avait déjà coupé", CurvePoints.at(LacherLourd.gachette(n)!!, 50) <= 5)
+        assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x66, 0, 1, 0, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())) }
+    @Test
+    fun seulementLesJeuxALArc() { val l = reglagesArcTenu(); assertEquals(setOf("horizon", "got", "kcd2"), l.map { it.jeu }.toSet()); for (r in l) { assertEquals(1, r.side); assertTrue(ArcTenu.est("${r.jeu}:${r.id}")); assertTrue(REGLAGES_GACHETTES.any { it.jeu == r.jeu && it.side == 1 && it.id == r.id }) } }
+}
