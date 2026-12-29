@@ -83,20 +83,17 @@ internal fun MainActivity.buildJouer() {
     if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
     // 15.3 : d'abord ce qui demande une réponse, puis cinq lignes ; les réglages fins sont dans « Mes sticks » et « Mes gâchettes »
-    carteControle()?.let { content.addView(it) }; carteClicsSticks()?.let { content.addView(it) }; carteStable()?.let { content.addView(it) }; cartePalettesManquantes(g)?.let { content.addView(it) }; carteTrio()?.let { content.addView(it) }   // 15.2
+    carteControle()?.let { content.addView(it) }; carteClicsSticks()?.let { content.addView(it) }; cartePalettesManquantes(g)?.let { content.addView(it) }; carteTrio()?.let { content.addView(it) }   // 15.2
     if (photoScufEnCours()) content.addView(carteRetrouverTouche()) else cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9, 8.1
     cartesMonPouce(g.id).forEach { content.addView(it) }; cartesCentre(g.id).forEach { content.addView(it) }   // 10.1, 10.8
     content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
     content.addView(ligne("🕹️", "Mes sticks", "Altitude, longitude, latitude, fermeté, hauteur, centre") { showTab(ONGLET_MES_STICKS) })
-    content.addView(ligneEffetGyro(g.id))   // 21.1
-    content.addView(ligneSansSecousse(g.id))   // 21.7
+    content.addView(ligneEffetGyro(g.id))   // 21.1 ; 22.3 : le tir sans secousse reste dans « Mes sticks »
     content.addView(ligne("🎚️", "Mes gâchettes", "L2 et R2 : course, fermeté, rebond") { showTab(ONGLET_MES_GACHETTES) })
     content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8
-    content.addView(ligne(if (touchesEnPause()) "▶️" else "⏸", if (touchesEnPause()) "Touches de L2 et R2 en pause" else "Mettre L2 et R2 en pause", if (touchesEnPause()) "Tout est normal. Touche ici pour les remettre." else "L2 et R2 redeviennent normales, tes réglages sont gardés") { pauseTouches() })   // 8.1
-    content.addView(ligne("🔧", "Réparer les touches", "L2, R2 ou les palettes ne répondent plus ? Un appui, sans débrancher.") { reparerTouches() })   // 10.6
-    content.addView(ligne("🔌", "Rebrancher sans débrancher", "« Réparer les touches » ne suffit pas ? La manette se relance en 6 secondes") { rebrancherSansDebrancher() })   // 20.2
-    content.addView(ligne("🛡️", "Mode stable", detailModeStable()) { basculerModeStable() })   // 19.9
-    vueEnLigne(g.id)?.let { content.addView(it) }   // 13.5
+    if (touchesEnPause()) lignePause()   // 22.3 : sinon dans « Mes gâchettes »
+    content.addView(ligne("🔧", "Réparer les touches", "L2, R2 ou les palettes ne répondent plus ? Un appui. Si ça ne suffit pas : Avancé, Rebrancher sans débrancher") { reparerTouches() })   // 10.6
+    if (EnLigne.actif) vueEnLigne(g.id)?.let { content.addView(it) }   // 13.5 ; 22.3 : éteint, il est dans Avancé
     content.addView(carteCeSoir(g.id))
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
     if (prets.isNotEmpty() && testAveugle() == null) content.addView(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
@@ -106,8 +103,6 @@ internal fun MainActivity.buildJouer() {
     content.addView(ligne("🏆", "Mes trophées", resumeTrophees(g.id)) { Trophees.jeu = null; showTab(ONGLET_TROPHEES) })
     if (g.id in Quetes.JEUX) content.addView(ligne("📜", "Quêtes secondaires", "${avanceQuetes(g.id)} cochées") { ouvrirQuetes(g.id) })
     content.addView(ligne("📕", "Livre des techniques", "$acquis sur $total") { showTab(ONGLET_LIVRE) })
-    content.addView(ligne("📊", "Bilan de la partie", "Tes gestes, enregistrés tout seuls") { showTab(ONGLET_BILAN) })
-    content.addView(ligne("🎮", "Mon compte PlayStation", "Tous mes jeux et mon temps de jeu") { ouvrirJeuxPsn() })
 }
 
 /** 15.3 : l'accueil et ses deux écrans de réglages (fonction pure, testée). */
@@ -140,7 +135,11 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
     content.addView(ligne("📏", "Hauteur", detailHauteurs()) { choisirHauteurs() })   // 10.9
     content.addView(ligne("👁️", "Mes degrés en direct", "Mon pouce : ${avancePouce(g.id)}") { ouvrirDegresEnDirect() })   // 10.1
 }
+private fun MainActivity.lignePause() {
+    content.addView(ligne(if (touchesEnPause()) "▶️" else "⏸", if (touchesEnPause()) "Touches de L2 et R2 en pause" else "Mettre L2 et R2 en pause", if (touchesEnPause()) "Tout est normal. Touche ici pour les remettre." else "L2 et R2 redeviennent normales, tes réglages sont gardés") { pauseTouches() })   // 8.1
+}
 internal fun MainActivity.buildMesGachettes() { if (sansJeu()) return
+    lignePause()   // 22.3
     for (i in 0..1) content.addView(ligne("🎚️", titreCourse(i), detailCourse(i)) { choisirCourse(i) })   // 8.6
     content.addView(ligne("🧱", "Fermeté et rebond", detailFermeteG() + "\n" + detailRebondG()) { choisirFermete(4..7) })   // 12.4, 12.8
     val jeuR2 = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.id
@@ -189,6 +188,9 @@ internal fun MainActivity.buildBilan() {
 
 /** Avancé : tout ce qui ne sert pas à chaque partie. */
 internal fun MainActivity.buildAvance() {
+    content.addView(ligne("🔌", "Rebrancher sans débrancher", "« Réparer les touches » ne suffit pas ? La manette se relance en 6 secondes") { rebrancherSansDebrancher() })   // 20.2
+    JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.let { g -> if (!EnLigne.actif) vueEnLigne(g.id)?.let { content.addView(it) } }   // 22.3
+    content.addView(ligne("🎮", "Mon compte PlayStation", "Tous mes jeux et mon temps de jeu") { ouvrirJeuxPsn() })   // 22.3
     content.addView(ligne("🩺", "Santé des sticks", "Centre, bords, plus petite zone morte sûre") { showTab(ONGLET_SANTE) })
     content.addView(ligne("🔌", "Connexion et sauvegardes", "Manette, sauvegarde, éclairage, notification") { showTab(5) })
     content.addView(ligne("🕹️", "Joysticks", "Zones mortes, sensibilité, anti-dérive") { stickSub = 0; showTab(2) })

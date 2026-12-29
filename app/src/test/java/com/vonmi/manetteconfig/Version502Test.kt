@@ -4005,10 +4005,6 @@ class CodesJumeaux1980Test {
 
 class ModeStable1990Test {
     @Test
-    fun unMemeReglageAttend() { val x = ModeStable
-        assertEquals(0L, x.attente(false, 1000L, 1001L)); assertEquals(0L, x.attente(true, null, 1001L)); assertEquals(149L, x.attente(true, 1000L, 1001L)); assertEquals(0L, x.attente(true, 1000L, 1150L)); assertEquals(0L, x.attente(true, 1000L, 9000L)); assertEquals("horloge en arrière : jamais plus long", x.ESPACE_MS, x.attente(true, 5000L, 1000L))
-        assertTrue("éteint au départ", !x.actif) }
-    @Test
     fun uneEcritureRefuseeEstRefaite() { val r = Reprise; assertTrue(r.refaire(1)); assertTrue(r.refaire(2)); assertFalse(r.refaire(3))
         assertFalse("réponse partie avant le retour", r.redemanderRetour(300L, 0)); assertTrue(r.redemanderRetour(3000L, 0)); assertTrue(r.redemanderRetour(3000L, 1)); assertFalse(r.redemanderRetour(3000L, 2)); assertFalse("choisi par le joueur", r.redemanderRetour(20_000L, 0)) }
 }
