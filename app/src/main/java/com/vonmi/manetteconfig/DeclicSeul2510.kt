@@ -26,7 +26,9 @@ internal object DeclicSeul { const val CLE = "declicSeul"; @Volatile var actif =
         val r = arrayListOf(0 to 0); for ((x, y) in listOf(minOf(8, a / 3) to 1, Math.round(a * 0.55f) to maxOf(2, Math.round(lo * 0.4f)), a to lo, (a + b) / 2 to (lo + 100) / 2, b to 100)) r.add(maxOf(x, r.last().first + 1) to y)
         val d = r.last().first; for (k in 1..5) r.add(d + (100 - d) * k / 5 to 100); return r }
     /** Dribbles et tir de 2K26 : un palier à 30 %, puis toute la force ; la force passe la moitié au même endroit que la courbe du tir [coupe] (fonction pure, testée). */
-    fun dribbleEtTir(coupe: Pair<Int, Int>, deuxTemps: Boolean, dur: Float = 1f): List<Pair<Int, Int>> { fun p(y: Int) = Math.round(y * dur).coerceAtLeast(1); val b = coupe.second.coerceIn(24, 92); val m = ((coupe.first + coupe.second) / 2).coerceIn(16, b - 4); if (!deuxTemps) LacherLourd.coupe(coupe.first, coupe.second)?.let { return it }
+    fun dribbleEtTir(coupe: Pair<Int, Int>, deuxTemps: Boolean, dur: Float = 1f): List<Pair<Int, Int>> {
+        fun p(y: Int): Int = Math.round(y * dur).coerceAtLeast(1)
+        val b = coupe.second.coerceIn(24, 92); val m = ((coupe.first + coupe.second) / 2).coerceIn(16, b - 4); if (!deuxTemps) LacherLourd.coupe(coupe.first, coupe.second)?.let { return it }
         val r = arrayListOf(0 to 0); for ((x, y) in listOf(Math.round(m * 0.14f) to p(8), Math.round(m * 0.29f) to p(20), Math.round(m * 0.63f) to p(26), m - 3 to p(30), m to 51, (m + b) / 2 to 79, b to 100)) r.add(maxOf(x, r.last().first + 1) to y)
         val d = r.last().first; val k = 11 - r.size; for (i in 1..k) r.add(d + (100 - d) * i / k to 100); return r }
     /** Où se lâche son tir : la vitesse du tir choisie, sinon le lâcher très lourd. */
