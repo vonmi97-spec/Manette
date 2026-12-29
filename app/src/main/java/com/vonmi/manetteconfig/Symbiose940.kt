@@ -136,6 +136,7 @@ internal fun MainActivity.choisirSymbiose() {
             poserDegres(0, if (un && DegresFoot.pouce(j) != null) "pouce" else a?.gauche ?: DegresFoot.AUCUN); poserDegres(1, a?.droit ?: DegresFoot.AUCUN)
             for (s in 0..1) poserAccordG(s, if (un && MonPouce.doigts["${j}_$s"] != null) Symbiose.DOIGT else a?.id ?: Symbiose.AUCUNE)
             for (k in 0..3) poserAccordD(k, a?.id ?: Symbiose.AUCUNE)
+            suivreSymbiose(j)   // 24.6
             noterJournal("Symbiose", j, (a?.nom ?: "aucune") + texteHauteursActives(false).let { if (a == null || it.isEmpty()) "" else ", adaptée à la hauteur : $it" }, false)
             ecrireCourseGachettes(); ecrireZonesDepart(); toast(conseilsCourse(j).firstOrNull() ?: titreSymbiose()); rebuildKeepScroll()
         }.setNegativeButton("Fermer", null).show()

@@ -4349,8 +4349,12 @@ class TroisReglages2460Test {
     fun celuiQuiEstEnPlaceEstReconnu() { val x = TroisReglages; val v = Vitesses.niveaux.toMap(); val d = DemiCourse.allumees.toSet(); val c = Declic.niveaux.toMap(); val l = DeclicLacher.niveaux.toMap(); val a = Acceleration.niveaux.toMap()
         try { for (g in JEUX_REGLAGE) for (t in 0..2) { Vitesses.niveaux.clear(); DemiCourse.allumees.clear(); Declic.niveaux.clear(); DeclicLacher.niveaux.clear(); Acceleration.niveaux.clear(); val r = x.valeurs(g.id, t)
                 for (i in 0..3) { Vitesses.niveaux[Vitesses.cle(g.id, i)] = r.vitesses[i] + Vitesses.MIN - 1; if (r.demis[i]) DemiCourse.allumees.add(DemiCourse.cle(g.id, i)) }; Declic.niveaux[g.id] = r.declic; DeclicLacher.niveaux[g.id] = r.lacher
-                assertEquals("${g.id} $t", if (g.id == "f1" && t == 2) 0 else t, x.enPlace(g.id)); Declic.niveaux[g.id] = 1; assertNull(x.enPlace(g.id)) } }
+                assertEquals("${g.id} $t", t, x.enPlace(g.id)); Declic.niveaux[g.id] = 4; assertNull(x.enPlace(g.id)) } }
         finally { Vitesses.niveaux.clear(); Vitesses.niveaux.putAll(v); DemiCourse.allumees.clear(); DemiCourse.allumees.addAll(d); Declic.niveaux.clear(); Declic.niveaux.putAll(c); DeclicLacher.niveaux.clear(); DeclicLacher.niveaux.putAll(l); Acceleration.niveaux.clear(); Acceleration.niveaux.putAll(a) } }
+    @Test
+    fun lesSymbiosesSuivent() { val x = TroisReglages; assertEquals(-1, x.nuance("sabre")); assertEquals(1, x.nuance("arc")); assertEquals(0, x.nuance("complet")); assertEquals(0, x.nuance(null)); assertEquals(0, x.pourTous("f1", 2)); assertEquals(2, x.pourTous("got", 2))
+        for ((j, l) in Symbiose.JEUX) for (a in l) for (t in 0..2) { val v = x.valeurs(j, t, x.nuance(a.id)); val b = x.valeurs(j, t); assertTrue(v.vitesses.all { it in 1..Vitesses.COMBIEN }); assertEquals(b.demis, v.demis); if (t == 2) assertEquals("gâchettes courtes", b.vitesses.subList(1, 3), v.vitesses.subList(1, 3)) }
+        assertTrue("deux nuances au moins presque partout", Symbiose.JEUX.values.all { l -> l.map { x.nuance(it.id) }.toSet().size >= 2 }) }
     @Test
     fun linterrupteurAuDos() { val x = TroisReglages; assertNull(x.interrupteur(0, true, true)); assertNull(x.interrupteur(2, false, false)); assertTrue(x.interrupteur(1, false, true)!!.contains("L2 sur longue")); assertTrue(x.interrupteur(2, true, true)!!.contains("L2 et R2 sur courte")) }
 }
