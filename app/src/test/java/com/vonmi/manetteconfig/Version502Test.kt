@@ -4412,3 +4412,10 @@ class DribbleEtTir2520Test {
             assertEquals("vitesse $n", moitie(VitesseTir.courbe(n)!!).toDouble(), moitie(c).toDouble(), 2.0); assertTrue(CurvePoints.at(c, 95) == 100) }
         val c = x.dribbleEtTir(VitesseTir.coupe(2), true); assertTrue("le palier", CurvePoints.at(c, 50) in 24..32 && CurvePoints.at(c, 65) in 26..32) }
 }
+
+class ArretNetRemis2530Test {
+    @Test
+    fun seulLArretDuStickGauche() { val x = DeclicSeul; assertTrue(x.arret("horizon:tq_arretlarge", 0)); assertTrue(x.arret("fc24:tq_arretlarge", 0)); assertTrue(x.arret("horizon:${Centrifuge.REGLAGE}", 0)); assertFalse(x.arret("horizon:tq_arretlarge", 1)); assertFalse(x.arret("horizon:tq_sprint__complet", 0)); assertFalse(x.arret(null, 0))
+        val on = x.actif; val a = DemiCourse.allumees.toSet(); val d = Declic.niveaux.toMap(); try { x.actif = true; for (j in listOf("horizon", "fc24", "nba2k26")) { Declic.niveaux[j] = 3; DemiCourse.allumees.add(DemiCourse.cle(j, 2)); assertNull(j, x.signatureStick(j, 0, "$j:tq_arretlarge")); assertEquals("sprint et marche : la même", x.signatureStick(j, 0, "$j:tq_sprint__complet"), x.signatureStick(j, 0, "$j:autre")) } }
+        finally { x.actif = on; DemiCourse.allumees.clear(); DemiCourse.allumees.addAll(a); Declic.niveaux.clear(); Declic.niveaux.putAll(d) } }
+}

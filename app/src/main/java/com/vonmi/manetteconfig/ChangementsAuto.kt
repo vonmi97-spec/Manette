@@ -1663,7 +1663,7 @@ internal fun MainActivity.ecrireReglesPlusGachette(ed: android.content.SharedPre
  * (ex. tous les tirs de 2K26, tous les gestes de FC 24) donnent exactement la même chose en main : le changement automatique de l'un à l'autre n'écrit rien.
  */
 internal fun MainActivity.signatureStick(side: Int, action: String, jeuId: String?, reglageId: String?): String {
-    DeclicSeul.signatureStick(jeuId, side)?.let { return it }   // 25.1
+    DeclicSeul.signatureStick(jeuId, side, "$jeuId:$reglageId")?.let { return it }   // 25.1
     val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
     val r = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
     val formes = r?.formes ?: profilStick(jeu?.id ?: "", side, action)
