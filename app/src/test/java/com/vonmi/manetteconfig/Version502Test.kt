@@ -4444,3 +4444,10 @@ class DeclicTechnique2600Test {
     @Test
     fun chaqueJeuALeSien() { val x = DeclicTechnique; for (g in JEUX_REGLAGE) { assertTrue(x.texte(g.id).isNotEmpty()); assertEquals(g.id, g.id != "f1", g.id in x.ETAGES); x.ETAGES[g.id]?.let { assertEquals(4, it.size) }; assertEquals(g.id in x.ETAGES, g.id in DeclicSeul.JEUX) } }
 }
+
+class GyroDansLeDeclic2610Test {
+    @Test
+    fun laDureteFaitLePremierEtage() { val x = GyroDur; val a = EffetGyro.actif; val n = x.niveaux.toMap(); try { EffetGyro.actif = true; x.niveaux.clear(); assertEquals("au départ, rien ne change", 1f, x.etage("horizon")); assertEquals(1f, x.etage("nba2k26")); assertEquals(1f, x.etage(null)); val f = (0..4).map { x.niveaux["horizon"] = it; x.etage("horizon") }; assertTrue("$f", f.zipWithNext().all { (p, q) -> p > q }); EffetGyro.actif = false; assertEquals(1f, x.etage("horizon"))
+            for (d in f) for (v in 1..10) { val c = DeclicSeul.etages(v, 1f, 1f, d); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(100, CurvePoints.at(c, 60)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(c))) } }
+        finally { EffetGyro.actif = a; x.niveaux.clear(); x.niveaux.putAll(n) } }
+}

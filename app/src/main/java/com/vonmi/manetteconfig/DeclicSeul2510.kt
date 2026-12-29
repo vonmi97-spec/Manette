@@ -22,7 +22,7 @@ internal object DeclicSeul { const val CLE = "declicSeul"; @Volatile var actif =
     fun stick(jeu: String?, side: Int) = libre(jeu) && DemiCourse.agit(jeu, side + 2)
     fun gachette(jeu: String?, side: Int, longue: Boolean) = libre(jeu) && longue && DemiCourse.agit(jeu, side)
     /** La courbe à étages : fine jusqu'aux trois quarts du chemin, puis toute la force d'un coup ; [part] : la vitesse de caméra (fonction pure, testée). */
-    fun etages(finesse: Int, part: Float, largeur: Float = 1f): List<Pair<Int, Int>> { val lo = FINESSES[finesse.coerceIn(1, 10) - 1]; val b = Math.round(60 * part).coerceIn(24, 88); val a = Math.round(b * (1f - 0.25f * largeur))
+    fun etages(finesse: Int, part: Float, largeur: Float = 1f, dur: Float = 1f): List<Pair<Int, Int>> { val lo = Math.round(FINESSES[finesse.coerceIn(1, 10) - 1] * dur).coerceAtLeast(4); val b = Math.round(60 * part).coerceIn(24, 88); val a = Math.round(b * (1f - 0.25f * largeur))
         val r = arrayListOf(0 to 0); for ((x, y) in listOf(minOf(8, a / 3) to 1, Math.round(a * 0.55f) to maxOf(2, Math.round(lo * 0.4f)), a to lo, (a + b) / 2 to (lo + 100) / 2, b to 100)) r.add(maxOf(x, r.last().first + 1) to y)
         val d = r.last().first; for (k in 1..5) r.add(d + (100 - d) * k / 5 to 100); return r }
     /** Dribbles et tir de 2K26 : un palier à 30 %, puis toute la force ; la force passe la moitié au même endroit que la courbe du tir [coupe] (fonction pure, testée). */
@@ -33,7 +33,7 @@ internal object DeclicSeul { const val CLE = "declicSeul"; @Volatile var actif =
     private fun coupeTir() = VitesseTir.coupe(VitesseTir.niveau ?: 2)
     private fun finesse(jeu: String) = if (jeu in TripleCamera.VISEE) (ViseeSeule.cran(jeu).coerceAtLeast(0) + 1 + ViseeLente.de(jeu)).coerceIn(1, 10) else 6
     fun courbeStick(jeu: String, side: Int): List<Pair<Int, Int>> { val n = Vitesses.de(jeu, if (side == 0) 0 else 3)
-        return if (side == 1 && jeu == TirAPart.JEU) dribbleEtTir(DeclicsEnsemble.resserrer(coupeTir(), DeclicsEnsemble.largeur(jeu)), DribbleDeux.actif) else if (side == 1 && jeu != "fc24") etages(finesse(jeu), Vitesses.part(n) / Vitesses.part(2), DeclicsEnsemble.largeur(jeu)) else if (side == 0 && Acceleration.de(jeu, 2) == 0) DeclicTechnique.gauche(jeu, n) else Vitesses.entiere(Acceleration.courbe(Acceleration.de(jeu, side + 2)) ?: Declic.courbe(Declic.de(jeu))!!, n) }
+        return if (side == 1 && jeu == TirAPart.JEU) dribbleEtTir(DeclicsEnsemble.resserrer(coupeTir(), DeclicsEnsemble.largeur(jeu)), DribbleDeux.actif) else if (side == 1 && jeu != "fc24") etages(finesse(jeu), Vitesses.part(n) / Vitesses.part(2), DeclicsEnsemble.largeur(jeu), GyroDur.etage(jeu)) else if (side == 0 && Acceleration.de(jeu, 2) == 0) DeclicTechnique.gauche(jeu, n) else Vitesses.entiere(Acceleration.courbe(Acceleration.de(jeu, side + 2)) ?: Declic.courbe(Declic.de(jeu))!!, n) }
     fun courbeGachette(jeu: String, side: Int): List<Pair<Int, Int>> = Vitesses.entiere(Acceleration.courbe(Acceleration.de(jeu, side)) ?: Declic.courbe(Declic.de(jeu))!!, Vitesses.de(jeu, side + 1))
     /** Toujours la même tant que les réglages ne changent pas : l'appli voit que rien n'est à écrire. */
     fun signatureStick(jeu: String?, side: Int): String? = if (stick(jeu, side)) "seul26:$jeu:$side:" + courbeStick(jeu!!, side).joinToString(",") { "${it.first}-${it.second}" } else null

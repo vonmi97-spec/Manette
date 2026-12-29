@@ -24,14 +24,14 @@ internal object DeclicTechnique { const val PALIER = 30
     val ETAGES: Map<String, List<Pair<String, String>>> = mapOf(
         "fc24" to listOf("rien, l'arrêt est plus franc" to "course", "conduite et petits crochets" to "feinte", "rien" to "protection, face à face", "rien" to "sprint"),
         "nba2k26" to listOf("rien, l'arrêt est plus franc" to "course", "relance du dribble" to "dribble à fond et tir", "rien" to "poste, garde", "rien" to "sprint"),
-        "horizon" to listOf("marche, hautes herbes" to "course, planeur", "visée et slow motion" to "caméra", "rien" to "visée à l'arc", "rien" to "corde, lance"),
-        "got" to listOf("marche, infiltration" to "course, esquive", "visée et slow motion" to "caméra", "rien" to "visée à l'arc", "rien" to "tir"),
-        "cp2077" to listOf("marche, discrétion" to "course", "visée et slow motion" to "caméra", "rien" to "visée", "rien" to "tir"),
-        "swo" to listOf("marche, infiltration" to "course", "visée et slow motion" to "caméra", "rien" to "visée au blaster", "rien" to "tir"),
-        "w3" to listOf("marche, enquête" to "course, esquive", "regard fin" to "caméra", "rien" to "roue des signes, garde", "rien" to "signe"),
-        "dav" to listOf("marche" to "course, esquive", "visée et slow motion" to "caméra", "rien" to "roue des pouvoirs", "rien" to "visée"),
-        "wolong" to listOf("déplacement en garde" to "course", "visée et slow motion" to "caméra", "rien" to "visée", "rien" to "sorts"),
-        "banishers" to listOf("marche, enquête" to "course, esquive", "visée et slow motion" to "caméra", "rien" to "visée au fusil", "rien" to "tir"),
+        "horizon" to listOf("marche, hautes herbes" to "course, planeur", "visée, gyroscope et slow motion" to "caméra", "rien" to "visée à l'arc", "rien" to "corde, lance"),
+        "got" to listOf("marche, infiltration" to "course, esquive", "visée, gyroscope et slow motion" to "caméra", "rien" to "visée à l'arc", "rien" to "tir"),
+        "cp2077" to listOf("marche, discrétion" to "course", "visée, gyroscope et slow motion" to "caméra", "rien" to "visée", "rien" to "tir"),
+        "swo" to listOf("marche, infiltration" to "course", "visée, gyroscope et slow motion" to "caméra", "rien" to "visée au blaster", "rien" to "tir"),
+        "w3" to listOf("marche, enquête" to "course, esquive", "regard fin" to "caméra", "rien" to "garde", "rien" to "signe"),
+        "dav" to listOf("marche" to "course, esquive", "visée, gyroscope et slow motion" to "caméra", "rien" to "roue des pouvoirs", "rien" to "visée"),
+        "wolong" to listOf("déplacement en garde" to "course", "visée, gyroscope et slow motion" to "caméra", "rien" to "visée", "rien" to "sorts"),
+        "banishers" to listOf("marche, enquête" to "course, esquive", "visée, gyroscope et slow motion" to "caméra", "rien" to "visée au fusil", "rien" to "tir"),
         "kcd2" to listOf("marche, discrétion" to "course", "visée" to "direction d'attaque, caméra", "rien" to "visée à l'arc", "rien" to "attaque"))
     fun texte(jeu: String): String = ETAGES[jeu]?.let { l -> listOf("🕹️ Stick gauche", "🎥 Stick droit", "L2", "R2").mapIndexed { i, n -> val (a, b) = l[i]; if (a.startsWith("rien")) "$n\ndéclic : $b" else "$n\n1er étage : $a\ndéclic : $b" }.joinToString("\n\n") } ?: "La F1 garde son volant et ses pédales : un déclic les rendrait impossibles à doser." }
 internal fun MainActivity.ligneDeclicTechnique(jeu: String): View = ligne("🎓", "Déclic technique", if (DeclicSeul.stick(jeu, 0)) "Chaque étage de ta course est une technique" else "Agit en Nerveux et en Éclair") {
