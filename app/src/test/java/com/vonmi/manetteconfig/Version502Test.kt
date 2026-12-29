@@ -2714,7 +2714,7 @@ class CourseCourte830Test {
         assertTrue("111 forcé en course courte ne compte pas", !appui(d, 111, 0, 400) && !d.longue)
         assertTrue(appui(d, 244, 1000, 400)); assertTrue(d.longue)
         assertTrue("un effleurement ne compte pas", !appui(d, 12, 2000, 80) && !appui(d, 12, 3000, 80) && !appui(d, 12, 4000, 80)); assertTrue(d.longue)
-        for (k in 0..3) assertTrue("12.8 : quatre petits appuis ne suffisent pas", !appui(d, 9, 5000L + k * 450, 400)); assertTrue(d.longue); assertTrue(appui(d, 9, 6900, 80 + 300)); assertTrue(!d.longue)
+        for (k in 0..1) assertTrue("23.9 : deux petits appuis ne suffisent pas", !appui(d, 9, 5000L + k * 450, 100)); assertTrue(d.longue); assertTrue(appui(d, 9, 6900, 80 + 300)); assertTrue(!d.longue)
         assertTrue(appui(d, 200, 7400, 400)); assertTrue(!appui(d, 9, 8000, 400)); assertTrue("un vrai appui remet à zéro", !appui(d, 90, 9000, 400) && !appui(d, 9, 10000, 400)); assertTrue(d.longue)
     }
 }

@@ -34,6 +34,8 @@ internal object CourseGachettes {
 /**
  * 8.3 : interrupteur au dos sur course courte, une gâchette à fond n'envoie que 8 à 22 sur 255 (journaux du 22 au 25/12/2026) : étirer la courbe la rendrait presque muette.
  * Longue dès qu'un appui dépasse 150 ; courte après deux appuis tenus 0,25 s sans dépasser 40, cinq de suite si elle était longue (12.8 : deux petits appuis en plein match la faisaient passer pour courte ; pur, testé). Tant que rien n'est sûr, rien n'est étiré.
+ * 23.9 : trois appuis de 0,1 s au lieu de cinq de 0,25. Ses appuis courts sont brefs : il fallait 25 s (médiane), jusqu'à 150, pour voir l'interrupteur changé en plein jeu, et pendant ce temps la gâchette restait presque muette ; 4 s et 34 maintenant.
+ * Fausses alertes en course longue : 3 sur 2 310 appuis de R2, 0 sur 1 653 de L2, au lieu de 1 et 0 ; un appui normal remet tout de suite longue.
  */
 internal class DetecteurCourse(var longue: Boolean) {
     private var pic = 0; private var debut = 0L; private var courts = 0
@@ -48,12 +50,13 @@ internal class DetecteurCourse(var longue: Boolean) {
             if (!longue && b > 150) { longue = true; courts = 0; return true }
             return false
         }
-        if (pic >= COURSE_COURTE_MAX) courts = 0 else if (pic >= GACHETTE_APPUI_MIN && t - debut >= 250L) courts++
+        if (pic >= COURSE_COURTE_MAX) courts = 0 else if (pic >= GACHETTE_APPUI_MIN && t - debut >= APPUI_MS) courts++
         pic = 0
         if (courts >= 2) vue = true
-        if (longue && courts >= 5) { longue = false; courts = 0; return true }
+        if (longue && courts >= COURTS) { longue = false; courts = 0; return true }
         return false
     }
+    companion object { const val APPUI_MS = 100L; const val COURTS = 3 }
 }
 private var detecteurs: Array<DetecteurCourse>? = null
 private fun MainActivity.detecteursCourse(): Array<DetecteurCourse> = detecteurs ?: getSharedPreferences("etat", Context.MODE_PRIVATE).let { p -> Array(2) { DetecteurCourse(p.getBoolean("courseLongueVue_$it", false)) } }.also { detecteurs = it }
