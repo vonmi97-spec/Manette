@@ -4,6 +4,7 @@ package com.vonmi.manetteconfig
  * 22.0 : l'arc bandé. À l'arc, il garde R2 environ 2,2 s et la flèche part au lâcher (255 tirs dans Horizon). Après 1 s de R2, ses gestes ratés dépassent la cible 64 fois sur 100, contre 49 avant.
  * Or l'effet gyroscope redevenait rapide après 0,6 s de calme, juste avant le tir. R2 tenue 1 s en visant : la visée reste fine jusqu'à 0,4 s après le lâcher, le temps que la flèche parte.
  * Seulement les jeux où l'on vise à l'arc avec L2 et R2 : avec une arme à feu, tenir R2, c'est tirer en rafale. Classe pure, testée.
+ * 22.1 : R2 en course courte retombe à 0 un court instant quand le doigt se relâche un peu ; le compte d'une seconde repartait de zéro. Il suit maintenant la tenue confirmée (3.618), plus la valeur brute.
  */
 internal class ArcBande { private var depuis = 0L; private var jusqua = 0L
     /** Vrai quand R2 vient d'être pressée. */

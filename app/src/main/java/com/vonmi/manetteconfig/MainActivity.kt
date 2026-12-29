@@ -337,7 +337,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 suiviMonPouce(2, b[0] / 255f); suiviMonPouce(3, b[2] / 255f)   // 10.1
                 degresEnDirect?.let { it.mettre(2, b[0] / 255f, b[1] / 255f); it.mettre(3, b[2] / 255f, b[3] / 255f) }
                 dernierSignal = System.currentTimeMillis()
-                suiviGachettes(); secousseR2(gachetteVal[1]); suiviArc(gachetteVal[1]); suiviFicheGachette(); suiviCocheGachettes(); suiviSousPack(); majInfoSuivi()
+                suiviGachettes(); secousseR2(gachetteVal[1]); suiviArc(if (gachetteTenue[1]) 1f else 0f); suiviFicheGachette(); suiviCocheGachettes(); suiviSousPack(); majInfoSuivi()
                 if (liveT.size != 2) return
                 // Échelle ajustée à l'amplitude reçue (format des gâchettes pas encore confirmé)
                 fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1)
