@@ -4167,3 +4167,11 @@ class FiletCourbes2190Test {
     @Test
     fun onRelitStickCalmeEtPasTropSouvent() { val f = FiletCourbes; assertEquals("trop tôt après l'écriture", false, f.pret(1000L, null, 1699L)); assertEquals(true, f.pret(1000L, null, 1700L)); assertEquals("relue il y a moins de 10 s", false, f.pret(20_000L, 15_000L, 24_999L)); assertEquals(true, f.pret(20_000L, 15_000L, 25_000L)) }
 }
+
+class ArcBande2200Test {
+    @Test
+    fun ilFautUneSecondeEtCaDureJusquAuTir() { val a = ArcBande(); assertEquals(true, a.suivre(0.5f, 1000L)); assertEquals(false, a.suivre(1f, 1100L)); assertEquals(false, a.bande(1999L)); assertEquals(true, a.bande(2000L)); a.suivre(0f, 3000L); assertEquals("la flèche part", true, a.bande(3399L)); assertEquals(false, a.bande(3400L))
+        a.suivre(1f, 5000L); a.suivre(0f, 5500L); assertEquals("un tir bref ne compte pas", false, a.bande(5600L)); a.suivre(1f, 6000L); a.vider(); assertEquals(false, a.bande(9000L)) }
+    @Test
+    fun laPoseResteTantQueLArcEstBande() { val p = SuiviPose(); p.reprendre(1000L); p.retenue = true; assertEquals(0, p.calme(5000L)); assertTrue(p.pose); p.retenue = false; assertEquals(2, p.calme(5000L)) }
+}
