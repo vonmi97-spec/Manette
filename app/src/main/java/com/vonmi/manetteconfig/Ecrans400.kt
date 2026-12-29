@@ -99,6 +99,7 @@ internal fun MainActivity.buildJouer() {
     if (Acceleration.possible(g.id)) fins.add(ligneAcceleration(g.id))   // 23.7
     if (DeclicVisee.possible(g.id)) fins.add(ligneDeclicVisee(g.id))   // 24.2
     if (g.id in SlowMotion.JEUX) fins.add(ligneSlowMotion(g.id))   // 24.3
+    if (g.id in GyroDur.JEUX) fins.add(ligneGyroDur(g.id))   // 24.8
     fins.add(ligneEffetGyro(g.id))   // 21.1 ; 22.3 : le tir sans secousse reste dans « Mes sticks »
     fins.add(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
     fins.add(ligne("🕹️", "Mes sticks", "Altitude, longitude, latitude, fermeté, hauteur, centre") { showTab(ONGLET_MES_STICKS) })

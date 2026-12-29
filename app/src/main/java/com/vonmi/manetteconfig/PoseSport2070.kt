@@ -30,7 +30,7 @@ private fun MainActivity.psP() = getSharedPreferences("etat", Context.MODE_PRIVA
 internal fun MainActivity.lirePoseSport() { lireSansSecousse(); PoseSport.actif = psP().getBoolean(PoseSport.CLE, true); for (c in PoseSport.cotes) { c.ou = -1; c.base = null; c.suivi.vider() } 
     // Les 20.5 et 20.6 pouvaient prendre une courbe provisoire pour une perte et couper l'écriture rapide : elle est rallumée une fois
     if (!psP().contains("sansReponse2070")) psP().edit().putBoolean("sansReponse2070", true).putBoolean("sansReponse", true).apply() }
-private fun MainActivity.posePossible(side: Int): Boolean = !SlowMotion.actif && PoseSport.actif && PoseSport.agit(jeuAnticipation().substringBefore("."), side, gachetteTenue[0] || gachetteTenue[1]) && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif
+private fun MainActivity.posePossible(side: Int): Boolean = !SlowMotion.actif && jeuAnticipation().substringBefore(".").let { j -> val g = gachetteTenue[0] || gachetteTenue[1]; PoseSport.actif && PoseSport.agit(j, side, g) || GyroDur.camera(j, side, g) } && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif
 /** 20.7 : une courbe provisoire n'est pas une écriture perdue : la relecture en attente de ce bloc est annulée. */
 internal fun MainActivity.ecrireProvisoire(p: Int, side: Int, voulu: ByteArray, rapide: Boolean) { val d = TirSansSecousse.filtrer(p, side, voulu); val k = cfgKey(0x63, p, side); attenteVerif.remove(k); envoiMs[k] = System.currentTimeMillis(); envoyerBlocs(p, mapOf("99:$side" to d), rapide && rafalePossible()); noterFilet(p, side) }
 internal fun courbeProvisoire(): Boolean = SlowMotion.actif || EffetGyro.ou >= 0 || PoseSport.cotes.any { it.ou >= 0 } || TirSansSecousse.episodes.any { it.ou >= 0 }
@@ -42,7 +42,7 @@ internal fun MainActivity.suiviPoseSport(side: Int, x: Float, y: Float) { val c 
     val t = System.currentTimeMillis(); if (!c.suivi.suivre(kotlin.math.hypot(x, y), t)) return
     if (side == 1 && (stickAFond[1] || tirAPartEnCours())) return
     c.fin = t; c.refaites = 0; if (c.ou < 0) poserSport(side) }
-private fun MainActivity.poserSport(side: Int) { val c = PoseSport.cotes[side]; val p = miroirs.firstOrNull { it.actif }?.slot ?: scufProfile; val b = courbeEcrite(p, side) ?: return; val d = PoseSport.adoucir(b)?.takeIf { !it.contentEquals(b) } ?: return
+private fun MainActivity.poserSport(side: Int) { val c = PoseSport.cotes[side]; val p = miroirs.firstOrNull { it.actif }?.slot ?: scufProfile; val b = courbeEcrite(p, side) ?: return; val j = jeuAnticipation().substringBefore("."); val d = (if (GyroDur.camera(j, side, false)) GyroDur.octets(b, GyroDur.de(j)) else PoseSport.adoucir(b))?.takeIf { !it.contentEquals(b) } ?: return
     c.ou = p; c.source = scufProfile; c.base = b; PoseSport.poses++; ecrireProvisoire(p, side, d, true); surveillerSport() }
 private fun MainActivity.surveillerSport() { val x = PoseSport; if (x.boucle) return; x.boucle = true
     main.postDelayed({ x.boucle = false; val t = System.currentTimeMillis(); for (s in 0..1) suiteSport(s, t); if (x.cotes.any { it.ou >= 0 }) surveillerSport() }, 50L) }

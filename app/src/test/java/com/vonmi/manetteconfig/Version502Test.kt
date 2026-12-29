@@ -4363,3 +4363,11 @@ class JouerRange2470Test {
     @Test
     fun leTitreAnnonceCeQuiAttend() { assertEquals("🎛️ Affiner mes réglages", titreFins(0)); assertTrue(titreFins(1).endsWith("1 proposition")); assertTrue(titreFins(3).endsWith("3 propositions")) }
 }
+
+class GyroDur2480Test {
+    @Test
+    fun plusLeCranMontePlusLeStickResiste() { val x = GyroDur; for (c in listOf(Visee.courbe(8, 6), Visee.courbe(2, 0), DeclicVisee.courbe(Visee.courbe(8, 6), 2), ViseeLente.courbe(Visee.courbe(8, 6), 2), Declic.courbe(3)!!, Vitesses.entiere(Declic.courbe(4)!!, Vitesses.MIN), Acceleration.courbe(4)!!)) { assertEquals(c, x.durcir(c, 0)); var avant = c
+        for (n in 1..4) { val d = x.durcir(c, n); assertEquals(c.size, d.size); assertEquals(c.first(), d.first()); assertEquals("le maximum ne bouge pas", c.last(), d.last()); assertTrue("$d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertTrue((0..100).all { CurvePoints.at(d, it) <= CurvePoints.at(avant, it) + 1 }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(d))); assertTrue(EnLigne.octets(d).contentEquals(x.octets(EnLigne.octets(c), n))); avant = d } } }
+    @Test
+    fun viseeEtCameraSeulement() { val x = GyroDur; val a = EffetGyro.actif; try { EffetGyro.actif = true; assertTrue(x.camera("horizon", 1, false)); assertFalse(x.camera("horizon", 1, true)); assertFalse(x.camera("horizon", 0, false)); for (j in listOf("nba2k26", "fc24", "f1")) { assertFalse(x.camera(j, 1, false)); assertEquals(0, x.de(j)) }; assertFalse("la sienne", x.camera("w3", 1, false)); assertEquals(x.DEPART, x.de("w3")); EffetGyro.actif = false; assertEquals(0, x.de("horizon")) } finally { EffetGyro.actif = a } }
+}

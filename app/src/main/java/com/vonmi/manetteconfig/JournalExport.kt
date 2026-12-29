@@ -74,6 +74,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Visée ralentie : ${ViseeLente.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key} ${ViseeLente.PARTS[it.value]} %" }.ifEmpty { "non" }}\n")   // 24.4
     sb.append("Caméra seule sans la gâchette de visée : ${if (CameraSeule.actif(getSharedPreferences("etat", android.content.Context.MODE_PRIVATE), scufProfile, 1)) "oui" else "pas dans ce jeu"}\n")   // 24.5
     sb.append("Réglage en une touche : ${JEUX_REGLAGE.mapNotNull { g -> TroisReglages.enPlace(g.id)?.let { "${g.id} ${TroisReglages.NOMS[it]}" } }.joinToString(", ").ifEmpty { "aucun, ses réglages à lui" }}\n")   // 24.6
+    sb.append("Dureté du gyroscope : ${GyroDur.JEUX.sorted().joinToString(", ") { "$it ${GyroDur.de(it) + 1}" }}\n")   // 24.8
     sb.append("Slow motion : ${SlowMotion.MODES[SlowMotion.mode]}, ${SlowMotion.NOMS[SlowMotion.force]}, ${SlowMotion.fois} fois\n")   // 24.3
     sb.append("Déclic de visée : ${TripleCamera.VISEE.keys.filter { DeclicVisee.possible(it) }.joinToString(", ") { "$it ${DeclicVisee.de(it) + 1}" }}\n")   // 24.2
     sb.append("Déclic : ${Declic.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key} ${it.value + 1}" }.ifEmpty { "1 partout" }}\n")   // 23.3
