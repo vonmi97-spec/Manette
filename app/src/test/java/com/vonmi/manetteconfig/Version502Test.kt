@@ -4293,3 +4293,13 @@ class Vitesses2400Test {
     @Test
     fun laTenueAttendLeMaximum() { val x = Vitesses; x.niveaux[x.cle("horizon", 2)] = 6; x.niveaux[x.cle("fc24", 2)] = 0; try { assertEquals(74, x.seuil("horizon", 2, 53)); assertEquals(95, x.seuil("horizon", 2, 75)); assertEquals(53, x.seuil("fc24", 2, 53)); assertEquals(53, x.seuil("f1", 2, 53)); assertEquals(53, x.seuil(null, 2, 53)) } finally { x.niveaux.clear() } }
 }
+
+class Vitesses2410Test {
+    @Test
+    fun dixNiveauxTousDifferents() { val x = Vitesses; assertEquals(x.COMBIEN, x.TITRES.size); assertEquals(x.COMBIEN, x.COURSES.size); assertEquals(x.COMBIEN, x.TITRES.toSet().size); assertEquals((1..10).toList(), (x.MIN..x.MAX).map { x.numero(it) }); assertEquals(7, x.numero(x.NORMALE)); assertEquals("normale", x.titre(x.NORMALE))
+        val pleins = (x.MIN..x.MAX).map { n -> val d = x.entiere(Declic.courbe(3)!!, n); assertEquals(11, d.size); assertEquals(100, d.last().first); assertTrue("$d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1, 11) + d.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())); d.first { it.second >= 98 }.first }
+        assertTrue("$pleins", pleins.zipWithNext().all { (a, b) -> a < b }); assertTrue(pleins.first() >= x.PLUS_TOT)
+        for (n in x.MIN until x.MAX) assertTrue(x.force(50, n) > x.force(50, n + 1)); assertTrue(x.aide(x.MIN).contains("75 % plus tôt")) }
+    @Test
+    fun lesVitessesRapidesPassentPartout() { val x = Vitesses; for (c in listOf(LacherLourd.gachette(1)!!, Acceleration.courbe(4)!!, Acceleration.courbe(1)!!, (0..10).map { it * 10 to it * 10 })) for (n in x.MIN..x.MAX) { val d = x.entiere(c, n); assertEquals(11, d.size); assertTrue("$n $d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }) } }
+}

@@ -22,7 +22,7 @@ internal object MonReglage { const val AVANT = "monReglageAvant"
     fun lire(s: String): Map<String, Any?> = s.split(";").mapNotNull { e -> val k = e.substringBefore("=", ""); val v = e.substringAfter("=", ""); if (k.isEmpty()) null else if (v == "-") k to null else if (v == "o") k to true else if (v == "x") k to false else v.removePrefix("n").toIntOrNull()?.let { k to it } }.toMap() }
 private fun MainActivity.mrP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 private fun MainActivity.recette(jeu: String): String { val d = (0..3).filter { DemiCourse.agit(jeu, it) }.joinToString(", ") { DemiCourse.NOMS[it] }
-    return "Demi-course : ${d.ifEmpty { "aucune" }}\nVitesses : gauche ${Vitesses.de(jeu, 0) + 1}, ${Vitesses.nom(jeu, 3).lowercase()} ${Vitesses.de(jeu, 3) + 1}, L2 ${Vitesses.de(jeu, 1) + 1}, R2 ${Vitesses.de(jeu, 2) + 1}" }
+    return "Demi-course : ${d.ifEmpty { "aucune" }}\nVitesses : gauche ${Vitesses.numero(Vitesses.de(jeu, 0))}, ${Vitesses.nom(jeu, 3).lowercase()} ${Vitesses.numero(Vitesses.de(jeu, 3))}, L2 ${Vitesses.numero(Vitesses.de(jeu, 1))}, R2 ${Vitesses.numero(Vitesses.de(jeu, 2))}" }
 internal fun MainActivity.ligneMonReglage(jeu: String): View = ligne("⭐", "Mon réglage", recette(jeu) + "\nTouche pour le copier dans tes autres jeux") { ouvrirMonReglage(jeu) }
 private fun MainActivity.ouvrirMonReglage(jeu: String) { if (jeu == "f1") { toast("Choisis d'abord un autre jeu : la F1 a son réglage à part"); return }
     val visee = jeu in TripleCamera.VISEE; val l = ArrayList<Pair<String, () -> Unit>>()
