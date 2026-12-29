@@ -37,7 +37,9 @@ private fun MainActivity.choisirVitesse(jeu: String, i: Int) { val x = Vitesses;
         noterJournal(quoi, "vitesse, choisie", "${n + 1} sur 7", false); toast("$quoi : vitesse ${n + 1}"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() }
 private val ORDRE = listOf(3, 0, 1, 2)
 /** Jouer : une seule ligne pour toutes les vitesses. */
-internal fun MainActivity.ligneMesVitesses(jeu: String): View { val x = Vitesses; val visee = jeu in TripleCamera.VISEE
-    val dit = (if (visee) "Visée ${ViseeSeule.texte(jeu, ViseeSeule.cran(jeu)).substringBefore(" ")} · " else "") + ORDRE.joinToString(" · ") { "${x.nom(jeu, it).let { s -> if (it in 1..2) s else s.lowercase() }} ${x.de(jeu, it) + 1}" }
-    return ligne("🏹", "Mes vitesses", "$dit\n1 : la plus rapide, 7 : la plus lente") { val l = (if (visee) listOf("Visée") else emptyList()) + ORDRE.map { x.nom(jeu, it) } + (0..3).map { "Demi-course ${DemiCourse.NOMS[it]} : ${if (DemiCourse.agit(jeu, it)) "allumée" else "éteinte"}" }
-        dialogue().setTitle("Mes vitesses").setItems(l.toTypedArray()) { _, k -> if (k >= l.size - 4) basculerDemiCourse(jeu, k - (l.size - 4)) else if (visee && k == 0) choisirVitesseVisee(jeu) else choisirVitesse(jeu, ORDRE[if (visee) k - 1 else k]) }.setNegativeButton("Fermer", null).show() } }
+internal fun MainActivity.ligneMesVitesses(jeu: String): View { val x = Vitesses; val visee = jeu in TripleCamera.VISEE; val tir = jeu == TirAPart.JEU
+    val dit = (if (visee) "Visée ${ViseeSeule.texte(jeu, ViseeSeule.cran(jeu)).substringBefore(" ")} · " else "") + (if (tir) "Tir ${titreVitesseTir().substringBefore(" sur")} · " else "") + ORDRE.joinToString(" · ") { "${x.nom(jeu, it).let { s -> if (it in 1..2) s else s.lowercase() }} ${x.de(jeu, it) + 1}" }
+    return ligne("🏹", "Mes vitesses", "$dit\n1 : la plus rapide, 7 : la plus lente") { val l = ArrayList<Pair<String, () -> Unit>>()
+        if (visee) l.add("Visée" to { choisirVitesseVisee(jeu) }); if (tir) l.add("Tir" to { choisirVitesseTir() }); for (i in ORDRE) l.add(x.nom(jeu, i) to { choisirVitesse(jeu, i) })
+        for (s in 0..3) l.add("Demi-course ${DemiCourse.NOMS[s]} : ${if (DemiCourse.agit(jeu, s)) "allumée" else "éteinte"}" to { basculerDemiCourse(jeu, s) })
+        dialogue().setTitle("Mes vitesses").setItems(l.map { it.first }.toTypedArray()) { _, k -> l[k].second() }.setNegativeButton("Fermer", null).show() } }

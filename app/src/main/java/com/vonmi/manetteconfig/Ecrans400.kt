@@ -126,6 +126,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
     if (g.id in PoseSport.GAUCHE && g.id !in PoseSport.JEUX) content.addView(ligne("🎯", "Effet en deux temps, stick gauche", detailPoseSport(g.id)) { basculerPoseSport() })   // 20.7
     if (g.id in ViseeGyro.JEUX) content.addView(ligne("🌀", "Viser avec le vrai gyroscope", detailViseeGyro(g.id)) { basculerViseeGyro(g.id) })   // 20.4
     if (g.id in ViseeTir.JEUX) content.addView(ligne("🔥", "Stick droit : la visée pendant le tir", detailViseeTir()) { choisirViseeTir() })   // 15.8
+    if (g.id == TirAPart.JEU) content.addView(ligneVitesseTir())   // 23.4
     if (g.id == TirAPart.JEU) content.addView(ligne("🏀", "Stick droit : le tir à part", detailTirAPart()) { choisirTirAPart() })   // 15.7
     if (g.id == TirAPart.JEU && TirAPart.niveau != TirAPart.ETEINT) content.addView(ligne("🏃", "Le tir à part, avec une gâchette", TirAPart.NOMS_GACHETTES[TirAPart.gachettes].replaceFirstChar { it.uppercase() }) { choisirTirGachettes() })   // 15.9
     if (g.id == TirAPart.JEU) content.addView(ligne("⛹️", "Stick droit : les dribbles en deux temps", detailDribbleDeux()) { choisirDribbleDeux() })   // 16.5

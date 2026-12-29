@@ -27,7 +27,7 @@ internal object LacherLourd {
     fun gachette(niveau: Int): List<Pair<Int, Int>>? = COUPES_R2.getOrNull(niveau)?.let { coupe(it.first, it.second) }
     /** Course de R2 à partir de laquelle la courbe peut se poser sans couper l'appui (fonction pure, testée). */
     fun minimumR2(niveau: Int): Int = COUPES_R2.getOrNull(niveau)?.let { it.second + 3 } ?: 0
-    private fun coupe(a: Int, b: Int): List<Pair<Int, Int>>? { val m = (a + b) / 2; return CurvePoints.clean(listOf(0 to 0, a / 4 to 1, a / 2 to 1, a * 3 / 4 to 2, a to 3, m to 51, b to 100, b + (100 - b) / 4 to 100, b + (100 - b) / 2 to 100, b + (100 - b) * 3 / 4 to 100, 100 to 100)) }
+    internal fun coupe(a: Int, b: Int): List<Pair<Int, Int>>? { val m = (a + b) / 2; return CurvePoints.clean(listOf(0 to 0, a / 4 to 1, a / 2 to 1, a * 3 / 4 to 2, a to 3, m to 51, b to 100, b + (100 - b) / 4 to 100, b + (100 - b) / 2 to 100, b + (100 - b) * 3 / 4 to 100, 100 to 100)) }
     /**
      * 19.0, à sa demande : NBA 2K26, stick droit. Le tir tenu vers le bas (tir à part) passe au lâcher lourd ; les autres tirs tenus ont déjà plus sec, le relâchement net.
      * Calculé sur 282 tirs vers le bas : la force passe sous la moitié 19 ms après le début du lâcher (très lourd 16), contre 67 avec les quatre temps. Le tir part donc plus tôt : son moment de lâcher change.

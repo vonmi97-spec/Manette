@@ -68,6 +68,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Vitesses choisies : ${JEUX_REGLAGE.mapNotNull { g -> (0..3).map { Vitesses.de(g.id, it) + 1 }.takeIf { l -> l.any { it != 4 } }?.let { l -> "${g.id} gauche ${l[0]}, L2 ${l[1]}, R2 ${l[2]}, droit ${l[3]}" } }.joinToString(" · ").ifEmpty { "toutes normales" }}\n")   // 22.7
     sb.append("Score des vitesses de visée : ${journalScores()}\n")   // 22.8
     sb.append("Demi-course : ${DemiCourse.allumees.sorted().joinToString(", ") { it.removePrefix("demiCourse_").replace("_0", " L2").replace("_1", " R2").replace("_2", " stick gauche").replace("_3", " stick droit") }.ifEmpty { "éteinte" }}\n")   // 22.9
+    sb.append("Vitesse du tir 2K26 : ${titreVitesseTir()}\n")   // 23.4
     sb.append("Déclic : ${Declic.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key} ${it.value + 1}" }.ifEmpty { "1 partout" }}\n")   // 23.3
     sb.append("Batterie du téléphone : ${batteriePartie.texte()}\n")   // 22.4
     sb.append("Filet des courbes : ${FiletCourbes.lectures} relues après un effet, ${FiletCourbes.reparees} remises en place\n")   // 21.9

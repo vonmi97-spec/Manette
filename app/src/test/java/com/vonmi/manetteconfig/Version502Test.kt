@@ -4254,3 +4254,12 @@ class Declic2330Test {
         for (c in l) { assertEquals(11, c.size); assertEquals(100, c.last().first); assertEquals(100, CurvePoints.at(c, 50)); assertTrue(c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())) }
         assertTrue(l.zipWithNext().all { (a, b) -> (20..46).all { CurvePoints.at(a, it) >= CurvePoints.at(b, it) } }); assertEquals(5, x.TITRES.size); assertEquals(5, x.AIDES.size); assertEquals(0, x.de("horizon")); assertEquals("", x.signature("horizon", 1)) }
 }
+
+class VitesseTir2340Test {
+    @Test
+    fun plusLaVitesseMontePlusLaForceTientLongtemps() { val x = VitesseTir; val l = (0..6).map { x.courbe(it)!! }; for (c in l) { assertEquals(11, c.size); assertEquals(0, c.first().first); assertEquals(100, c.last().first); assertEquals(100, CurvePoints.at(c, 95)); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())) }
+        assertTrue(l.zipWithNext().all { (a, b) -> (0..100).all { CurvePoints.at(a, it) <= CurvePoints.at(b, it) + 1 } }); assertTrue(x.MS.zipWithNext().all { (a, b) -> a < b }) }
+    @Test
+    fun laTroisEstSonLacherTresLourd() { val x = VitesseTir; val avant = LacherLourd.nba; LacherLourd.nba = 2; try { assertEquals(LacherLourd.tir(), x.courbe(2)); assertNull(x.niveau); assertEquals(LacherLourd.tir(), TirAPart.points(TirAPart.REGLE)); x.niveau = 5; assertEquals(x.courbe(5), TirAPart.points(TirAPart.REGLE)); assertNull(TirAPart.points("nba2k26:autre")) } finally { LacherLourd.nba = avant; x.niveau = null }
+        assertEquals(2, x.enPlace(null, 2)); assertEquals(null, x.enPlace(null, 0)); assertEquals(6, x.enPlace(6, 2)) }
+}
