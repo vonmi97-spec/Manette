@@ -1942,8 +1942,6 @@ internal fun MainActivity.journalViews(): List<View> {
     val v = ArrayList<View>()
     fun rep(titre: String, contenu: List<View>) = repliable(titre, contenu, ouvert = false)
     // Journal
-    val lignes = if (journalAuto.isEmpty()) "Aucun changement automatique depuis l'ouverture de l'appli."
-        else journalAuto.joinToString("\n") { e -> "${e.heure} · ${e.element} → ${e.cible} (${e.raison})${if (e.ecrit) "" else " · rien écrit"}" }
     fun b(t: String, action: () -> Unit) = Button(this).apply { text = t; isAllCaps = false; setOnClickListener { action() } }
     v.add(body("Un seul fichier : le journal, et ce que tu as joué depuis le dernier envoi."))
     v.add(button("📤 Envoyer ma partie") { envoyerPartie() })   // 22.4
@@ -1956,7 +1954,6 @@ internal fun MainActivity.journalViews(): List<View> {
         b("Effacer le journal et les statistiques") { scuf.effacerMesures(); journalAuto.clear(); journalExport.clear(); effacerEnregistrement(); effacerStatsAuto(); rebuildKeepScroll() },
         b("Oublier ce que le coup anticipé a appris") { effacerApprentissageAnticipation(); rebuildKeepScroll() }
     )))
-    v.add(rep("Derniers changements automatiques (${journalAuto.size})", listOf(b("Actualiser") { rebuildKeepScroll() }, body(lignes))))
     v.add(rep("Coup anticipé : bilan par jeu", listOf(body(bilanAnticipationTexte()))))
     // Statistiques
     val tri = statsTotal.entries.sortedByDescending { it.value }.take(12)

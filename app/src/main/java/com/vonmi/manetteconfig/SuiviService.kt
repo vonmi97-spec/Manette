@@ -32,7 +32,7 @@ class SuiviService : Service() {
         val n = Notification.Builder(this, "suivi")
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle(if (veille) "ManetteConfig attend ta manette" else "ManetteConfig suit ta manette")
-            .setContentText(if (veille) "Elle se reconnectera toute seule" else "Les changements automatiques restent actifs")
+            .setContentText(if (veille) "Elle se reconnectera toute seule" else "Tes réglages sont en place")
             .setContentIntent(ouvrir)
             .setOngoing(true)
             .also { BoutonsRapides.ajouter(this, it) }   // 4.1
