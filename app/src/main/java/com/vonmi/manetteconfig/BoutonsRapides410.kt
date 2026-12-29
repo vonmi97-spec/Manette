@@ -34,7 +34,7 @@ internal object BoutonsRapides {
     fun ajouter(s: Service, b: Notification.Builder) {
         val t = titre ?: return
         b.setContentTitle(t).setContentText(texte).setVisibility(Notification.VISIBILITY_PUBLIC)
-        for ((i, x) in listOf("− Plus doux" to -1, "+ Plus vif" to 1, "Annuler" to 0).withIndex()) {
+        for ((i, x) in List(3) { "${TroisReglages.EMOJIS[it]} ${TroisReglages.NOMS[it]}" to TroisReglages.PREMIER + it }.withIndex()) {
             val pi = PendingIntent.getService(s, 410 + i, Intent(s, SuiviService::class.java).setAction(ACTION).putExtra("sens", x.second), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             b.addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, x.first, pi).build())
         }
@@ -50,18 +50,18 @@ internal fun MainActivity.niveauVif(jeu: String, element: Int): Int = getSharedP
 
 /** Texte de la notification : jeu, stick réglé et niveau. */
 internal fun MainActivity.majBoutonsRapides(etat: String? = null) {
-    val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }; val st = g?.let { stickRapide(it.id) }
+    val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }
     val avant = BoutonsRapides.titre to BoutonsRapides.texte
-    if (g == null || st == null) { BoutonsRapides.titre = null; BoutonsRapides.texte = "" }
+    if (g == null) { BoutonsRapides.titre = null; BoutonsRapides.texte = "" }
     else {
-        BoutonsRapides.titre = "${g.nom} : ${BoutonsRapides.texteNiveau(niveauVif(g.id, st))}"
-        BoutonsRapides.texte = etat ?: "Réglage du stick ${if (st == 0) "gauche" else "droit"}"
+        val (nom, conseil) = texteTrois(g.id); BoutonsRapides.titre = "${g.nom} : $nom"; BoutonsRapides.texte = etat ?: conseil   // 24.6
     }
     if (avant != BoutonsRapides.titre to BoutonsRapides.texte) majMaintien()
 }
 
 /** Appui sur un bouton : sens −1, +1, ou 0 pour revenir au niveau d'avant. */
 internal fun MainActivity.boutonRapide(sens: Int) {
+    if (sens >= TroisReglages.PREMIER) { poserTrois(sens - TroisReglages.PREMIER); return }   // 24.6
     val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) } ?: return
     val st = stickRapide(g.id) ?: return
     val n = niveauVif(g.id, st)
@@ -95,7 +95,7 @@ private fun MainActivity.poserNiveauVif(g: JeuReglage, jeton: Int, essai: Int) {
 internal fun MainActivity.carteBoutonsRapides(g: JeuReglage): View? {
     val st = stickRapide(g.id) ?: return null; val l = BoutonsRapides.sticks(g.id); val n = niveauVif(g.id, st)
     val v = arrayListOf<View>(title("🎚️ Plus vif, plus doux"),
-        body("Les mêmes boutons sont dans la notification du téléphone pendant que tu joues. Le réglage part quand tu lâches les sticks et les gâchettes. Les tirs, les gestes et l'arrêt net ne changent pas."))
+        body("Le réglage part quand tu lâches les sticks et les gâchettes. Les tirs, les gestes et l'arrêt net ne changent pas."))
     if (l.size > 1) v.add(chipRow(listOf("Stick gauche", "Stick droit"), st, ACCENT2) { i -> getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putInt("vifStick_${g.id}", i).apply(); majBoutonsRapides(); rebuildKeepScroll() })
     v.add(label("Stick ${if (st == 0) "gauche" else "droit"} : ${BoutonsRapides.texteNiveau(n)}"))
     v.add(twoButtons("− Plus doux", { choisirNiveauVif(g, st, n - 1) }, "+ Plus vif", { choisirNiveauVif(g, st, n + 1) }))

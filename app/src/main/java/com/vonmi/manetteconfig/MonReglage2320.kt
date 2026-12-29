@@ -39,4 +39,4 @@ private fun MainActivity.annulerCopie() { if (!reglageLibre()) return; val x = M
     for ((k, v) in x.lire(s)) when (v) { is Int -> e.putInt(k, v); is Boolean -> e.putBoolean(k, v); else -> e.remove(k) }
     e.remove(x.AVANT).apply(); relireReglages(); noterJournal("Réglage", "mon réglage", "remis comme avant la copie", false); toast("Tes jeux sont comme avant"); rebuildKeepScroll() }
 /** Relit tout, et réécrit la manette si le jeu en cours a changé. */
-private fun MainActivity.relireReglages() { lireViseeSeule(); oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L) }
+internal fun MainActivity.relireReglages() { lireViseeSeule(); oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L) }

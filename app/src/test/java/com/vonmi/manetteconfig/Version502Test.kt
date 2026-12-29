@@ -4339,3 +4339,18 @@ class CameraSeule2450Test {
     @Test
     fun apresUnTirSeulementEnVisant() { val x = CameraSeule; assertTrue(x.apresTir("horizon:tq_camexploration", true)); assertFalse(x.apresTir("horizon:tq_camexploration", false)); assertTrue("Dragon Age vise avec R2", x.apresTir("dav:tq_camexploration", false)); assertTrue(x.apresTir("nba2k26:tir_x", false)); assertTrue(x.apresTir(null, false)) }
 }
+
+class TroisReglages2460Test {
+    @Test
+    fun chaqueJeuASesTroisReglages() { val x = TroisReglages; for (g in JEUX_REGLAGE) for (t in 0..2) { val v = x.valeurs(g.id, t); assertEquals(4, v.vitesses.size); assertTrue(v.vitesses.all { it in 1..Vitesses.COMBIEN }); assertTrue(v.declic in 0..4 && v.lacher in 0..4); val m = x.ecritures(g.id, t); assertEquals(14, m.size); assertEquals(m.keys, x.ecritures(g.id, 0).keys)
+            if (g.id == "f1") assertFalse("jamais au volant", v.demis[2] || v.demis[3]) else assertEquals(listOf(t == 1, t == 1, t > 0, t > 0), v.demis); for (i in 0..3) assertEquals(0, m[Acceleration.cle(g.id, i)]!!.nombre) }
+        for (g in JEUX_REGLAGE.filter { it.id != "f1" }) { val a = x.valeurs(g.id, 1); val b = x.valeurs(g.id, 2); assertEquals("mêmes sticks", listOf(a.vitesses[0], a.vitesses[3]), listOf(b.vitesses[0], b.vitesses[3])) } }
+    @Test
+    fun celuiQuiEstEnPlaceEstReconnu() { val x = TroisReglages; val v = Vitesses.niveaux.toMap(); val d = DemiCourse.allumees.toSet(); val c = Declic.niveaux.toMap(); val l = DeclicLacher.niveaux.toMap(); val a = Acceleration.niveaux.toMap()
+        try { for (g in JEUX_REGLAGE) for (t in 0..2) { Vitesses.niveaux.clear(); DemiCourse.allumees.clear(); Declic.niveaux.clear(); DeclicLacher.niveaux.clear(); Acceleration.niveaux.clear(); val r = x.valeurs(g.id, t)
+                for (i in 0..3) { Vitesses.niveaux[Vitesses.cle(g.id, i)] = r.vitesses[i] + Vitesses.MIN - 1; if (r.demis[i]) DemiCourse.allumees.add(DemiCourse.cle(g.id, i)) }; Declic.niveaux[g.id] = r.declic; DeclicLacher.niveaux[g.id] = r.lacher
+                assertEquals("${g.id} $t", if (g.id == "f1" && t == 2) 0 else t, x.enPlace(g.id)); Declic.niveaux[g.id] = 1; assertNull(x.enPlace(g.id)) } }
+        finally { Vitesses.niveaux.clear(); Vitesses.niveaux.putAll(v); DemiCourse.allumees.clear(); DemiCourse.allumees.addAll(d); Declic.niveaux.clear(); Declic.niveaux.putAll(c); DeclicLacher.niveaux.clear(); DeclicLacher.niveaux.putAll(l); Acceleration.niveaux.clear(); Acceleration.niveaux.putAll(a) } }
+    @Test
+    fun linterrupteurAuDos() { val x = TroisReglages; assertNull(x.interrupteur(0, true, true)); assertNull(x.interrupteur(2, false, false)); assertTrue(x.interrupteur(1, false, true)!!.contains("L2 sur longue")); assertTrue(x.interrupteur(2, true, true)!!.contains("L2 et R2 sur courte")) }
+}

@@ -82,6 +82,7 @@ internal fun MainActivity.buildJouer() {
     if (touchesVerifiees()) v.add(etat(true, "Tes touches choisies sont bien dans la manette"))   // 15.2
     if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
+    content.addView(carteTroisReglages(g))   // 24.6
     // 15.3 : d'abord ce qui demande une réponse, puis cinq lignes ; les réglages fins sont dans « Mes sticks » et « Mes gâchettes »
     carteControle()?.let { content.addView(it) }; carteClicsSticks()?.let { content.addView(it) }; cartePalettesManquantes(g)?.let { content.addView(it) }; carteTrio()?.let { content.addView(it) }   // 15.2
     if (photoScufEnCours()) content.addView(carteRetrouverTouche()) else cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9, 8.1
