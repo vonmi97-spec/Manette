@@ -97,7 +97,7 @@ internal fun MainActivity.buildJouer() {
     fins.add(ligneMesDeclics(g.id))   // 25.5 : tous les déclics ensemble
     fins.add(ligneMesVitesses(g.id))   // 22.7
     if (Acceleration.possible(g.id)) fins.add(ligneAcceleration(g.id))   // 23.7
-    if (g.id in SlowMotion.JEUX) fins.add(ligneSlowMotion(g.id))   // 24.3
+    if (g.id in SlowMotion.JEUX && !DeclicSeul.stick(g.id, 1)) fins.add(ligneSlowMotion(g.id))   // 24.3
     if (g.id in GyroDur.JEUX) fins.add(ligneGyroDur(g.id))   // 24.8
     fins.add(ligneEffetGyro(g.id))   // 21.1 ; 22.3 : le tir sans secousse reste dans « Mes sticks »
     fins.add(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4

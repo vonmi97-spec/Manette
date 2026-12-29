@@ -4401,7 +4401,7 @@ class DeclicSeul2510Test {
     @Test
     fun uneSeuleCourbeDansLesJeuxDAventure() { val x = DeclicSeul; val on = x.actif; val a = DemiCourse.allumees.toSet(); val d = Declic.niveaux.toMap(); try { x.actif = true; for (g in JEUX_REGLAGE) { Declic.niveaux[g.id] = 3; for (s in 0..3) DemiCourse.allumees.add(DemiCourse.cle(g.id, s)) }
             for (g in JEUX_REGLAGE) for (s in 0..1) { val v = g.id in x.JEUX; assertEquals(g.id, v, x.stick(g.id, s)); assertEquals(v, x.signatureStick(g.id, s) != null); if (v) { ok(x.courbeStick(g.id, s)); ok(x.courbeGachette(g.id, s)) } }
-            for (j in listOf("f1", "kcd2")) assertFalse(j, x.stick(j, 1)); assertTrue(x.stick("fc24", 1) && x.stick("nba2k26", 1)); assertFalse("gâchette courte", x.gachette("horizon", 0, false)); DemiCourse.allumees.clear(); assertFalse("en Dosage, comme avant", x.stick("horizon", 0)); x.actif = false; assertNull(x.signatureStick("horizon", 0)) }
+            assertFalse(x.stick("f1", 1)); assertTrue(x.stick("fc24", 1) && x.stick("nba2k26", 1)); assertFalse("gâchette courte", x.gachette("horizon", 0, false)); DemiCourse.allumees.clear(); assertFalse("en Dosage, comme avant", x.stick("horizon", 0)); x.actif = false; assertNull(x.signatureStick("horizon", 0)) }
         finally { x.actif = on; DemiCourse.allumees.clear(); DemiCourse.allumees.addAll(a); Declic.niveaux.clear(); Declic.niveaux.putAll(d) } }
 }
 
@@ -4411,13 +4411,6 @@ class DribbleEtTir2520Test {
         for (n in 0..6) for (d in listOf(true, false)) { val c = x.dribbleEtTir(VitesseTir.coupe(n), d); assertEquals(11, c.size); assertEquals(0 to 0, c.first()); assertEquals(100, c.last().first); assertTrue("$n $c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(c)))
             assertEquals("vitesse $n", moitie(VitesseTir.courbe(n)!!).toDouble(), moitie(c).toDouble(), 2.0); assertTrue(CurvePoints.at(c, 95) == 100) }
         val c = x.dribbleEtTir(VitesseTir.coupe(2), true); assertTrue("le palier", CurvePoints.at(c, 50) in 24..32 && CurvePoints.at(c, 65) in 26..32) }
-}
-
-class ArretNetRemis2530Test {
-    @Test
-    fun seulLArretDuStickGauche() { val x = DeclicSeul; assertTrue(x.arret("horizon:tq_arretlarge", 0)); assertTrue(x.arret("fc24:tq_arretlarge", 0)); assertTrue(x.arret("horizon:${Centrifuge.REGLAGE}", 0)); assertFalse(x.arret("horizon:tq_arretlarge", 1)); assertFalse(x.arret("horizon:tq_sprint__complet", 0)); assertFalse(x.arret(null, 0))
-        val on = x.actif; val a = DemiCourse.allumees.toSet(); val d = Declic.niveaux.toMap(); try { x.actif = true; for (j in listOf("horizon", "fc24", "nba2k26")) { Declic.niveaux[j] = 3; DemiCourse.allumees.add(DemiCourse.cle(j, 2)); assertNull(j, x.signatureStick(j, 0, "$j:tq_arretlarge")); assertEquals("sprint et marche : la même", x.signatureStick(j, 0, "$j:tq_sprint__complet"), x.signatureStick(j, 0, "$j:autre")) } }
-        finally { x.actif = on; DemiCourse.allumees.clear(); DemiCourse.allumees.addAll(a); Declic.niveaux.clear(); Declic.niveaux.putAll(d) } }
 }
 
 class ArretAuto2540Test {
@@ -4441,4 +4434,13 @@ class DeclicsEnsemble2550Test {
         assertEquals(DeclicLacher.courbe(3), DeclicLacher.courbe(3, 1f)); val e = fs.map { DeclicSeul.etages(6, 1f, it) }.map { c -> c.first { it.second == 100 }.first - c.first { it.second == 18 }.first }; assertTrue("$e", e.zipWithNext().all { (a, b) -> a > b }) }
     @Test
     fun laLargeurSuitLaForce() { val x = DeclicsEnsemble; val a = Declic.niveaux.toMap(); try { Declic.niveaux["horizon"] = 3; assertEquals(1f, x.largeur("horizon")); Declic.niveaux["horizon"] = 4; assertTrue(x.largeur("horizon") < 1f); assertEquals(1f, x.largeur(null)) } finally { Declic.niveaux.clear(); Declic.niveaux.putAll(a) } }
+}
+
+class DeclicTechnique2600Test {
+    private fun ok(c: List<Pair<Int, Int>>) { assertEquals(11, c.size); assertEquals(0 to 0, c.first()); assertEquals(100 to 100, c.last()); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }
+    @Test
+    fun unEtageParTechnique() { val x = DeclicTechnique; for (l in listOf(1.6f, 1.3f, 1f, 0.6f)) for (n in Vitesses.MIN..Vitesses.MAX) { val p = Vitesses.part(n) / Vitesses.part(0); ok(x.marcheCourse(p, l)); ok(x.franc(p, l)) }
+        val c = x.marcheCourse(1f, 1f); for (r in 26..35) assertTrue("palier à $r", CurvePoints.at(c, r) in 28..35); assertEquals(100, CurvePoints.at(c, 46)); val f = x.franc(1f, 1f); assertTrue(CurvePoints.at(f, 32) <= 6); assertEquals(100, CurvePoints.at(f, 45)) }
+    @Test
+    fun chaqueJeuALeSien() { val x = DeclicTechnique; for (g in JEUX_REGLAGE) { assertTrue(x.texte(g.id).isNotEmpty()); assertEquals(g.id, g.id != "f1", g.id in x.ETAGES); x.ETAGES[g.id]?.let { assertEquals(4, it.size) }; assertEquals(g.id in x.ETAGES, g.id in DeclicSeul.JEUX) } }
 }

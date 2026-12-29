@@ -35,7 +35,7 @@ internal object SlowMotion { const val CLE = "slowMotion"; const val CLE_FORCE =
     fun l2Prete(jeu: String?) = DemiCourse.agit(jeu, 0) && Vitesses.de(jeu, 1) <= Vitesses.NORMALE }
 private fun MainActivity.smP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireSlowMotion() { val x = SlowMotion; x.mode = smP().getInt(x.CLE, 1).coerceIn(0, 2); x.force = smP().getInt(x.CLE_FORCE, 1).coerceIn(0, 3); x.suivi.vider(); x.ou.fill(-1) }
-private fun MainActivity.slowPossible(): Boolean { val j = jeuADegres(); return SlowMotion.mode > 0 && j != null && j in SlowMotion.JEUX && SlowMotion.l2Prete(j) && gachetteEstLongue(0) && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif }
+private fun MainActivity.slowPossible(): Boolean { val j = jeuADegres(); return SlowMotion.mode > 0 && j != null && !DeclicSeul.stick(j, 1) && j in SlowMotion.JEUX && SlowMotion.l2Prete(j) && gachetteEstLongue(0) && scuf.ready && !modePrudent() && !EnLigne.actif && !jeuTousEnCours && !bancActif }
 /** La courbe que ce profil doit porter, sans le ralenti. */
 private fun MainActivity.sansSlow(p: Int, s: Int): ByteArray? = miroirs.firstOrNull { it.slot == p }?.copie?.get("99:$s") ?: dernierEnvoi[cfgKey(0x63, p, s)]?.copyOf()
 /** À chaque position de L2. */

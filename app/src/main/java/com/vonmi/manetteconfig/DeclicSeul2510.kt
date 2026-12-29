@@ -14,14 +14,12 @@ import android.view.View
  * C'est donc le seul changement gardé, avec l'élan des virages qui l'accompagne : il s'écrit pendant que le stick est tenu à fond, bien avant le lâcher, jamais pendant un geste. Arrêt rejoué : FC 24 86 ms, 2K26 77, Horizon 84.
  * FC 24 et les sticks gauches : le déclic. Pas Kingdom Come 2, dont le stick droit choisit l'attaque. Les touches qui changent avec L2 et R2 ne sont pas concernées.
  */
-internal object DeclicSeul { const val CLE = "declicSeul"; @Volatile var actif = true; val JEUX = TripleCamera.EXPLORATION + listOf("fc24", "nba2k26")
+internal object DeclicSeul { const val CLE = "declicSeul"; @Volatile var actif = true; val JEUX = TripleCamera.EXPLORATION + listOf("fc24", "nba2k26", "kcd2")
     /** Force à la fin de l'étage fin, d'après la vitesse de visée affichée, de 1 à 10. */
     val FINESSES = listOf(40, 34, 29, 25, 21, 18, 15, 12, 9, 7)
     private fun libre(jeu: String?) = actif && jeu != null && jeu in JEUX && (Declic.de(jeu) > 0)
     /** Un stick : 0 gauche, 1 droit (fonction pure, testée). */
     fun stick(jeu: String?, side: Int) = libre(jeu) && DemiCourse.agit(jeu, side + 2)
-    /** Stick gauche tenu à fond : l'arrêt net et l'élan des virages gardent leur courbe (fonction pure, testée). */
-    fun arret(regle: String?, side: Int) = side == 0 && regle != null && (CourseSticks.nette(regle) || Centrifuge.est(regle))
     fun gachette(jeu: String?, side: Int, longue: Boolean) = libre(jeu) && longue && DemiCourse.agit(jeu, side)
     /** La courbe à étages : fine jusqu'aux trois quarts du chemin, puis toute la force d'un coup ; [part] : la vitesse de caméra (fonction pure, testée). */
     fun etages(finesse: Int, part: Float, largeur: Float = 1f): List<Pair<Int, Int>> { val lo = FINESSES[finesse.coerceIn(1, 10) - 1]; val b = Math.round(60 * part).coerceIn(24, 88); val a = Math.round(b * (1f - 0.25f * largeur))
@@ -35,14 +33,14 @@ internal object DeclicSeul { const val CLE = "declicSeul"; @Volatile var actif =
     private fun coupeTir() = VitesseTir.coupe(VitesseTir.niveau ?: 2)
     private fun finesse(jeu: String) = if (jeu in TripleCamera.VISEE) (ViseeSeule.cran(jeu).coerceAtLeast(0) + 1 + ViseeLente.de(jeu)).coerceIn(1, 10) else 6
     fun courbeStick(jeu: String, side: Int): List<Pair<Int, Int>> { val n = Vitesses.de(jeu, if (side == 0) 0 else 3)
-        return if (side == 1 && jeu == TirAPart.JEU) dribbleEtTir(DeclicsEnsemble.resserrer(coupeTir(), DeclicsEnsemble.largeur(jeu)), DribbleDeux.actif) else if (side == 1 && jeu in TripleCamera.EXPLORATION) etages(finesse(jeu), Vitesses.part(n) / Vitesses.part(2), DeclicsEnsemble.largeur(jeu)) else Vitesses.entiere(Acceleration.courbe(Acceleration.de(jeu, side + 2)) ?: Declic.courbe(Declic.de(jeu))!!, n) }
+        return if (side == 1 && jeu == TirAPart.JEU) dribbleEtTir(DeclicsEnsemble.resserrer(coupeTir(), DeclicsEnsemble.largeur(jeu)), DribbleDeux.actif) else if (side == 1 && jeu != "fc24") etages(finesse(jeu), Vitesses.part(n) / Vitesses.part(2), DeclicsEnsemble.largeur(jeu)) else if (side == 0 && Acceleration.de(jeu, 2) == 0) DeclicTechnique.gauche(jeu, n) else Vitesses.entiere(Acceleration.courbe(Acceleration.de(jeu, side + 2)) ?: Declic.courbe(Declic.de(jeu))!!, n) }
     fun courbeGachette(jeu: String, side: Int): List<Pair<Int, Int>> = Vitesses.entiere(Acceleration.courbe(Acceleration.de(jeu, side)) ?: Declic.courbe(Declic.de(jeu))!!, Vitesses.de(jeu, side + 1))
     /** Toujours la même tant que les réglages ne changent pas : l'appli voit que rien n'est à écrire. */
-    fun signatureStick(jeu: String?, side: Int, regle: String? = null): String? = if (stick(jeu, side) && !arret(regle, side)) "seul:$jeu:$side:" + courbeStick(jeu!!, side).joinToString(",") { "${it.first}-${it.second}" } else null
+    fun signatureStick(jeu: String?, side: Int): String? = if (stick(jeu, side)) "seul26:$jeu:$side:" + courbeStick(jeu!!, side).joinToString(",") { "${it.first}-${it.second}" } else null
     fun signatureGachette(jeu: String?, side: Int, longue: Boolean): String? = if (gachette(jeu, side, longue)) "seulg:$jeu:$side:" + courbeGachette(jeu!!, side).joinToString(",") { "${it.first}-${it.second}" } else null }
 private fun MainActivity.dsP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireDeclicSeul() { DeclicSeul.actif = dsP().getBoolean(DeclicSeul.CLE, true) }
 internal fun MainActivity.ligneDeclicSeul(jeu: String): View { val on = DeclicSeul.actif; val agit = DeclicSeul.stick(jeu, 0) || DeclicSeul.stick(jeu, 1)
-    return ligne("🧲", "Déclic seul : ${if (on) "allumé" else "éteint"}", if (!on) "L'appli change la courbe selon ce que tu fais" else if (agit) "Une seule courbe pour tout. Seul l'arrêt net se pose, stick gauche tenu à fond" else "Agit en Nerveux et en Éclair") {
+    return ligne("🧲", "Déclic seul : ${if (on) "allumé" else "éteint"}", if (!on) "L'appli change la courbe selon ce que tu fais" else if (agit) "Une seule courbe pour tout : rien ne change pendant que tu joues" else "Agit en Nerveux et en Éclair") {
         if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); return@ligne }; val v = !on; dsP().edit().putBoolean(DeclicSeul.CLE, v).apply(); DeclicSeul.actif = v; LacherNet.enPlace = false; LacherL2.enPlace = false
         oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L); noterJournal("Réglage", "déclic seul", if (v) "allumé" else "éteint", false); toast(if (v) "Déclic seul allumé" else "Les changements automatiques sont revenus"); rebuildKeepScroll() } }
