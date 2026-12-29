@@ -89,7 +89,7 @@ internal fun MainActivity.buildJouer() {
     content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
     content.addView(ligne("🕹️", "Mes sticks", "Altitude, longitude, latitude, fermeté, hauteur, centre") { showTab(ONGLET_MES_STICKS) })
     content.addView(ligneMesVitesses(g.id))   // 22.7
-    content.addView(ligneMonReglage(g.id))   // 23.2
+    if ((0..3).any { DemiCourse.agit(g.id, it) }) content.addView(ligneDeclic(g.id))   // 23.3
     content.addView(ligneEffetGyro(g.id))   // 21.1 ; 22.3 : le tir sans secousse reste dans « Mes sticks »
     content.addView(ligne("🎚️", "Mes gâchettes", "L2 et R2 : course, fermeté, rebond") { showTab(ONGLET_MES_GACHETTES) })
     content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8
@@ -194,7 +194,7 @@ internal fun MainActivity.buildBilan() {
 /** Avancé : tout ce qui ne sert pas à chaque partie. */
 internal fun MainActivity.buildAvance() {
     content.addView(ligne("🔌", "Rebrancher sans débrancher", "« Réparer les touches » ne suffit pas ? La manette se relance en 6 secondes") { rebrancherSansDebrancher() })   // 20.2
-    JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.let { g -> if (!EnLigne.actif) vueEnLigne(g.id)?.let { content.addView(it) } }   // 22.3
+    JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.let { g -> if (!EnLigne.actif) vueEnLigne(g.id)?.let { content.addView(it) }; content.addView(ligneMonReglage(g.id)) }   // 22.3, 23.3
     content.addView(ligne("🎮", "Mon compte PlayStation", "Tous mes jeux et mon temps de jeu") { ouvrirJeuxPsn() })   // 22.3
     content.addView(ligne("🩺", "Santé des sticks", "Centre, bords, plus petite zone morte sûre") { showTab(ONGLET_SANTE) })
     content.addView(ligne("🔌", "Connexion et sauvegardes", "Manette, sauvegarde, éclairage, notification") { showTab(5) })

@@ -4247,3 +4247,10 @@ class MonReglage2320Test {
     @Test
     fun onRevientEnArriere() { val x = MonReglage; val m = linkedMapOf<String, Any?>("a" to 3, "b" to true, "c" to false, "d" to null); assertEquals(m, x.lire(x.ecrire(m))); assertTrue(x.lire("").isEmpty()) }
 }
+
+class Declic2330Test {
+    @Test
+    fun deplusEnPlusMuetPuisToutAuMilieu() { val x = Declic; assertNull(x.courbe(0)); val l = (1..4).map { x.courbe(it)!! }
+        for (c in l) { assertEquals(11, c.size); assertEquals(100, c.last().first); assertEquals(100, CurvePoints.at(c, 50)); assertTrue(c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())) }
+        assertTrue(l.zipWithNext().all { (a, b) -> (20..46).all { CurvePoints.at(a, it) >= CurvePoints.at(b, it) } }); assertEquals(5, x.TITRES.size); assertEquals(5, x.AIDES.size); assertEquals(0, x.de("horizon")); assertEquals("", x.signature("horizon", 1)) }
+}
