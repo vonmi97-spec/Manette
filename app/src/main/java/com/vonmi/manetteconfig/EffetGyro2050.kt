@@ -95,9 +95,9 @@ internal fun MainActivity.suiviEffetGyro(x: Float, y: Float) { val e = EffetGyro
 private fun MainActivity.freiner(jeu: String) { val e = EffetGyro; if (e.ou < 0) e.marche = 0
     if (e.ou >= 0 && e.ralentit(jeu, e.suivi.pose, e.suivi.duree(System.currentTimeMillis()), e.marche, e.sens.cote)) { e.marche = 2; val p = e.ou
         if (p == e.source && dernierEnvoi[cfgKey(0x63, p, 1)]?.contentEquals(e.base ?: return) != true) return
-        e.toupies++; enregistrerEvenementRejeu("E:toupie"); ecrireProvisoire(p, 1, EnLigne.octets(Visee.courbe(AntiRebond.zonePour(1, jeu), e.cranPose(ViseeSeule.cran(jeu)))), true); return }
+        e.toupies++; enregistrerEvenementRejeu("E:toupie"); ecrireProvisoire(p, 1, EnLigne.octets(DeclicVisee.pour(Visee.courbe(AntiRebond.zonePour(1, jeu), e.cranPose(ViseeSeule.cran(jeu))), jeu)), true); return }
     if (e.ou >= 0 || !e.freine(jeu, e.suivi.pose, e.suivi.duree(System.currentTimeMillis()), e.sens.cote) || !viseePosee()) return
-    val p = miroirs.firstOrNull { it.actif }?.slot ?: scufProfile; val b = courbeDroite(p) ?: return; val d = EnLigne.octets(Visee.courbe(AntiRebond.zonePour(1, jeu), ViseeSeule.cran(jeu))); if (d.contentEquals(b)) return
+    val p = miroirs.firstOrNull { it.actif }?.slot ?: scufProfile; val b = courbeDroite(p) ?: return; val d = EnLigne.octets(DeclicVisee.pour(Visee.courbe(AntiRebond.zonePour(1, jeu), ViseeSeule.cran(jeu)), jeu)); if (d.contentEquals(b)) return
     e.ou = p; e.source = scufProfile; e.base = b; e.freins++; e.marche = 1; enregistrerEvenementRejeu("E:frein"); ecrireProvisoire(p, 1, d, true) }
 private fun MainActivity.traiterPose(jeu: String, etat: Int) { val e = EffetGyro
     if (etat == 2) { remettreApproche(); return }
@@ -106,7 +106,7 @@ internal fun MainActivity.poserFin(jeu: String) { val e = EffetGyro
     val p = miroirs.firstOrNull { it.actif }?.slot ?: scufProfile; val b = if (viseePosee()) courbeDroite(p) else null; if (b == null) { e.suivi.vider(); return }
     val dejaFine = e.marche == 2 && e.ou == p && e.base?.contentEquals(b) == true   // 21.9 : le ralentissement a déjà posé cette courbe
     e.ou = p; e.source = scufProfile; e.base = b; e.poses++; e.marche = 0; if (dejaFine) { surveillerPose(); return }
-    ecrireProvisoire(p, 1, EnLigne.octets(Visee.courbe(AntiRebond.zonePour(1, jeu), e.cranPose(ViseeSeule.cran(jeu))).let { c -> if (jeu in e.CAMERA && Acceleration.de(jeu, 3) > 0) Acceleration.courbe(Acceleration.de(jeu, 3))!! else if (jeu in e.CAMERA && DemiCourse.agit(jeu, 3)) DemiCourse.courbe(c) else c }), true); surveillerPose() }
+    ecrireProvisoire(p, 1, EnLigne.octets(Visee.courbe(AntiRebond.zonePour(1, jeu), e.cranPose(ViseeSeule.cran(jeu))).let { c -> if (jeu in e.CAMERA && Acceleration.de(jeu, 3) > 0) Acceleration.courbe(Acceleration.de(jeu, 3))!! else if (jeu in e.CAMERA && DemiCourse.agit(jeu, 3)) DemiCourse.courbe(c) else if (jeu in e.CAMERA || e.suivi.retenue) c else DeclicVisee.pour(c, jeu) }), true); surveillerPose() }
 /** 22.0 : R2 tenue depuis une seconde : la courbe fine prend la place, même au milieu d'un geste. */
 internal fun MainActivity.tendreArc() { val e = EffetGyro; val jeu = jeuADegres(); if (!arcTendu(jeu) || !viseEnCours(jeu) || !viseePosee()) return
     e.suivi.retenue = true; if (e.suivi.pose && e.ou >= 0) return; e.suivi.reprendre(System.currentTimeMillis()); e.arcs++; enregistrerEvenementRejeu("E:arc"); poserFin(jeu!!) }

@@ -3954,7 +3954,7 @@ class ViseePrecise1930Test {
     }
     @Test
     fun seulementPourLaVisee() {
-        val x = Visee; val a = x.precise; try { x.precise = true; for (r in listOf("horizon:tq_camvisee", "horizon:tq_arc__complet")) assertEquals(x.courbe(AntiRebond.zonePour(1, "horizon")), x.precisePour("horizon", r)); assertNull(x.precisePour("horizon", "horizon:tq_camexploration")); assertNull(x.precisePour("f1", "f1:tq_camvisee")); assertNull(x.precisePour(null, null)); assertTrue("|vp" in x.signature(1)); assertFalse("|vp" in x.signature(0))
+        val x = Visee; val a = x.precise; try { x.precise = true; for (r in listOf("horizon:tq_camvisee", "horizon:tq_arc__complet")) assertEquals(DeclicVisee.pour(x.courbe(AntiRebond.zonePour(1, "horizon")), "horizon"), x.precisePour("horizon", r)); assertNull(x.precisePour("horizon", "horizon:tq_camexploration")); assertNull(x.precisePour("f1", "f1:tq_camvisee")); assertNull(x.precisePour(null, null)); assertTrue("|vp" in x.signature(1)); assertFalse("|vp" in x.signature(0))
             x.precise = false; assertNull(x.precisePour("horizon", "horizon:tq_camvisee")); assertFalse("|vp" in x.signature(1)) } finally { x.precise = a }
     }
 }
@@ -4302,4 +4302,13 @@ class Vitesses2410Test {
         for (n in x.MIN until x.MAX) assertTrue(x.force(50, n) > x.force(50, n + 1)); assertTrue(x.aide(x.MIN).contains("75 % plus tôt")) }
     @Test
     fun lesVitessesRapidesPassentPartout() { val x = Vitesses; for (c in listOf(LacherLourd.gachette(1)!!, Acceleration.courbe(4)!!, Acceleration.courbe(1)!!, (0..10).map { it * 10 to it * 10 })) for (n in x.MIN..x.MAX) { val d = x.entiere(c, n); assertEquals(11, d.size); assertTrue("$n $d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }) } }
+}
+
+class DeclicVisee2420Test {
+    @Test
+    fun finAuDebutPuisToutDUnCoup() { val x = DeclicVisee; for (z in AntiRebond.ZONES.filter { it >= 2 }) for (cran in ViseeGyro.MIN until ViseeSeule.CRANS) { val c = Visee.courbe(z, cran); assertEquals(c, x.courbe(c, 0)); var avant = c
+        for (n in 1..4) { val d = x.courbe(c, n); assertEquals("$z $cran $n $d", 11, d.size); assertEquals(100 to 100, d.last()); assertTrue("$d", d.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1, 11) + d.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray()))
+            for (p in 0..40) assertEquals("$z $cran $n $p", CurvePoints.at(c, p).toDouble(), CurvePoints.at(d, p).toDouble(), 2.0); assertEquals(100, CurvePoints.at(d, 90)); assertTrue((60..95).all { CurvePoints.at(d, it) >= CurvePoints.at(avant, it) - 2 }); avant = d } } }
+    @Test
+    fun seulementLesJeuxQuiVisent() { val x = DeclicVisee; assertEquals(x.DEPART, x.de("horizon")); assertEquals(0, x.de("kcd2")); assertEquals(0, x.de("f1")); assertEquals(0, x.de("nba2k26")); assertEquals(0, x.de(null)); x.niveaux["horizon"] = 0; try { assertEquals(0, x.de("horizon")); assertTrue("horizon0" in x.signature()) } finally { x.niveaux.clear() } }
 }

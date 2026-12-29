@@ -17,7 +17,7 @@ internal object Visee {
     /** [zone] : zone morte du stick, en % (fonction pure, testée). */
     fun courbe(zone: Int, cran: Int = ViseeSeule.DEPART): List<Pair<Int, Int>> { val z = zone.coerceIn(2, 30); return listOf(0 to 0, z to 1) + (1..8).map { i -> z + (FIN - z) * i / 8 to Math.round(98 * Math.pow(i / 8.0, ViseeSeule.exposant(cran))).toInt() } + (100 to 100) }
     /** La courbe précise pour cette règle, null : comme avant (fonction pure, testée). */
-    fun precisePour(jeu: String?, regle: String?): List<Pair<Int, Int>>? = if (precise && jeu != null && jeu != "f1" && est(regle)) EffetGyro.approche(jeu, regle, AntiRebond.zonePour(1, jeu), ViseeSeule.cran(jeu)) else null
+    fun precisePour(jeu: String?, regle: String?): List<Pair<Int, Int>>? = if (precise && jeu != null && jeu != "f1" && est(regle)) DeclicVisee.pour(EffetGyro.approche(jeu, regle, AntiRebond.zonePour(1, jeu), ViseeSeule.cran(jeu)), jeu) else null
     val FINE = Trio.Niveaux(1, 3, 1); val TRES_FINE = Trio.Niveaux(0, 4, 0)
     private val TECHNIQUES = setOf("tq_camvisee", "tq_arc", "tq_fusil", "tq_pistolet", "tq_blaster")
     /** Cette règle du stick droit est-elle une visée ? (fonction pure, testée) */
@@ -35,11 +35,11 @@ internal object Visee {
     /** Temps mesurés entre l'appui vu et la fin de l'écriture. */
     var fois = 0; var totalMs = 0L
     fun mesure(): String? = if (fois == 0) null else "en place en ${totalMs / fois} ms ($fois fois, sans profil prêt)"
-    fun signature(side: Int) = if (side != 1) "" else (niveaux?.let { "|vi${it.ecrire()}" } ?: "") + (if (precise) "|vp${AntiRebond.zone(1)}${if (AntiRebond.selonJeu) "j" else ""}${ViseeSeule.signature()}${EffetGyro.signature()}" else "")
+    fun signature(side: Int) = if (side != 1) "" else (niveaux?.let { "|vi${it.ecrire()}" } ?: "") + (if (precise) "|vp${AntiRebond.zone(1)}${if (AntiRebond.selonJeu) "j" else ""}${ViseeSeule.signature()}${EffetGyro.signature()}${DeclicVisee.signature()}" else "")
     fun nom(n: Trio.Niveaux?) = when (n) { null -> "comme la caméra"; FINE -> "fine"; TRES_FINE -> "très fine"; else -> "à ta façon : ${n.texte()}" }
 }
 private fun MainActivity.viP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireVisee() { Visee.niveaux = Trio.Niveaux.lire(viP().getString("viseeDroit", null)); Visee.precise = viP().getBoolean(Visee.CLE_PRECISE, false); lireViseeSeule(); lireEffetGyro(); lirePoseSport(); lireTirAPart(); lireDribbleDeux(); lireDeuxEtages(); lireAmplitude(); lirePresetsNeufs(); lireLacherLourd(); lireLacherL2(); lireSgl(); lirePalettesPretes(); lireViseeTir(); lireVolantAPart() }
+internal fun MainActivity.lireVisee() { Visee.niveaux = Trio.Niveaux.lire(viP().getString("viseeDroit", null)); Visee.precise = viP().getBoolean(Visee.CLE_PRECISE, false); lireViseeSeule(); lireDeclicVisee(); lireEffetGyro(); lirePoseSport(); lireTirAPart(); lireDribbleDeux(); lireDeuxEtages(); lireAmplitude(); lirePresetsNeufs(); lireLacherLourd(); lireLacherL2(); lireSgl(); lirePalettesPretes(); lireViseeTir(); lireVolantAPart() }
 internal fun MainActivity.viseeRapide(s: Int): Boolean = s == 0 && !modePrudent() && Visee.rapide(s, viP().getString("sTient_${scufProfile}_0_1", null))
 /** 15.5 : attend la fin de l'écriture, 1 s au plus, pour la mesurer. Rien n'est envoyé. */
 internal fun MainActivity.mesurerVisee(depuis: Long) {
