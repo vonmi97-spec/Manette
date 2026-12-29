@@ -8,12 +8,14 @@ import android.view.View
  * Stick droit : une courbe à étages, fine au début comme la visée, puis le déclic. Stick gauche et gâchettes : le déclic. Rejoué dans Horizon :
  * 39 visées sur 100 commençaient avant que la courbe de visée soit arrivée ; caméra à 80 % en 97 ms au lieu de 75 ; grands gestes de visée 50 au lieu de 33 ; tremblement du début 1,8, comme la visée.
  * L'élan : creux du stick gauche tenu à fond, 1,1 par minute au lieu de 5 avec la courbe d'arrêt net. L'arc tenu : R2 tenue en visant, 40 creux au lieu de 433. En échange, l'arrêt vient un peu plus tard quand on lâche.
- * Pas dans 2K26 et FC 24 : le tir et les dribbles ont besoin de leurs courbes. Ni Kingdom Come 2, dont le stick droit choisit l'attaque. Les touches qui changent avec L2 et R2 ne sont pas concernées.
+ * 25.2 : 2K26 et FC 24 aussi (« trouve une solution »). 2K26, stick droit : les deux temps du dribble, avec le déclic posé exactement là où son tir se lâche. Une seule courbe pour dribbler et tirer, et le moment du lâcher ne bouge pas :
+ * sur ses 229 tirs, lâcher vu 32 ms après le départ du pouce, 30 avec la courbe du tir ; coupés en tenant, 3 des deux côtés. Dribbles : 99 sur 100 vont à fond, en 99 ms au lieu de 60 en demi-course. Le déclic suit la vitesse du tir choisie.
+ * FC 24 et les sticks gauches : le déclic. L'arrêt y vient environ 0,05 s plus tard qu'avec l'arrêt net. Pas Kingdom Come 2, dont le stick droit choisit l'attaque. Les touches qui changent avec L2 et R2 ne sont pas concernées.
  */
-internal object DeclicSeul { const val CLE = "declicSeul"; @Volatile var actif = true
+internal object DeclicSeul { const val CLE = "declicSeul"; @Volatile var actif = true; val JEUX = TripleCamera.EXPLORATION + listOf("fc24", "nba2k26")
     /** Force à la fin de l'étage fin, d'après la vitesse de visée affichée, de 1 à 10. */
     val FINESSES = listOf(40, 34, 29, 25, 21, 18, 15, 12, 9, 7)
-    private fun libre(jeu: String?) = actif && jeu != null && jeu in TripleCamera.EXPLORATION && (Declic.de(jeu) > 0)
+    private fun libre(jeu: String?) = actif && jeu != null && jeu in JEUX && (Declic.de(jeu) > 0)
     /** Un stick : 0 gauche, 1 droit (fonction pure, testée). */
     fun stick(jeu: String?, side: Int) = libre(jeu) && DemiCourse.agit(jeu, side + 2)
     fun gachette(jeu: String?, side: Int, longue: Boolean) = libre(jeu) && longue && DemiCourse.agit(jeu, side)
@@ -21,9 +23,15 @@ internal object DeclicSeul { const val CLE = "declicSeul"; @Volatile var actif =
     fun etages(finesse: Int, part: Float): List<Pair<Int, Int>> { val lo = FINESSES[finesse.coerceIn(1, 10) - 1]; val b = Math.round(60 * part).coerceIn(24, 88); val a = Math.round(b * 0.75f)
         val r = arrayListOf(0 to 0); for ((x, y) in listOf(minOf(8, a / 3) to 1, Math.round(a * 0.55f) to maxOf(2, Math.round(lo * 0.4f)), a to lo, (a + b) / 2 to (lo + 100) / 2, b to 100)) r.add(maxOf(x, r.last().first + 1) to y)
         val d = r.last().first; for (k in 1..5) r.add(d + (100 - d) * k / 5 to 100); return r }
+    /** Dribbles et tir de 2K26 : un palier à 30 %, puis toute la force ; la force passe la moitié au même endroit que la courbe du tir [coupe] (fonction pure, testée). */
+    fun dribbleEtTir(coupe: Pair<Int, Int>, deuxTemps: Boolean): List<Pair<Int, Int>> { val b = coupe.second.coerceIn(24, 92); val m = ((coupe.first + coupe.second) / 2).coerceIn(16, b - 4); if (!deuxTemps) return LacherLourd.coupe(coupe.first, coupe.second)
+        val r = arrayListOf(0 to 0); for ((x, y) in listOf(Math.round(m * 0.14f) to 8, Math.round(m * 0.29f) to 20, Math.round(m * 0.63f) to 26, m - 3 to 30, m to 51, (m + b) / 2 to 79, b to 100)) r.add(maxOf(x, r.last().first + 1) to y)
+        val d = r.last().first; val k = 11 - r.size; for (i in 1..k) r.add(d + (100 - d) * i / k to 100); return r }
+    /** Où se lâche son tir : la vitesse du tir choisie, sinon le lâcher très lourd. */
+    private fun coupeTir() = VitesseTir.coupe(VitesseTir.niveau ?: 2)
     private fun finesse(jeu: String) = if (jeu in TripleCamera.VISEE) (ViseeSeule.cran(jeu).coerceAtLeast(0) + 1 + ViseeLente.de(jeu)).coerceIn(1, 10) else 6
     fun courbeStick(jeu: String, side: Int): List<Pair<Int, Int>> { val n = Vitesses.de(jeu, if (side == 0) 0 else 3)
-        return if (side == 1) etages(finesse(jeu), Vitesses.part(n) / Vitesses.part(2)) else Vitesses.entiere(Acceleration.courbe(Acceleration.de(jeu, 2)) ?: Declic.courbe(Declic.de(jeu))!!, n) }
+        return if (side == 1 && jeu == TirAPart.JEU) dribbleEtTir(coupeTir(), DribbleDeux.actif) else if (side == 1 && jeu in TripleCamera.EXPLORATION) etages(finesse(jeu), Vitesses.part(n) / Vitesses.part(2)) else Vitesses.entiere(Acceleration.courbe(Acceleration.de(jeu, side + 2)) ?: Declic.courbe(Declic.de(jeu))!!, n) }
     fun courbeGachette(jeu: String, side: Int): List<Pair<Int, Int>> = Vitesses.entiere(Acceleration.courbe(Acceleration.de(jeu, side)) ?: Declic.courbe(Declic.de(jeu))!!, Vitesses.de(jeu, side + 1))
     /** Toujours la même tant que les réglages ne changent pas : l'appli voit que rien n'est à écrire. */
     fun signatureStick(jeu: String?, side: Int): String? = if (stick(jeu, side)) "seul:$jeu:$side:" + courbeStick(jeu!!, side).joinToString(",") { "${it.first}-${it.second}" } else null

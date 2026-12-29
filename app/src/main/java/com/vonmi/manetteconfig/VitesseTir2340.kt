@@ -12,6 +12,7 @@ internal object VitesseTir { const val CLE = "vitesseTir2340"; @Volatile var niv
     private val COUPES = listOf(84 to 93, 76 to 87, 68 to 80, 56 to 69, 44 to 57, 31 to 44, 18 to 31); val MS = listOf(15, 17, 30, 33, 45, 50, 65)
     val TITRES = listOf("la plus rapide", "très rapide", "rapide", "normale", "douce", "très douce", "la plus lente")
     fun courbe(n: Int? = niveau): List<Pair<Int, Int>>? = n?.let { COUPES.getOrNull(it) }?.let { LacherLourd.coupe(it.first, it.second) }
+    fun coupe(n: Int): Pair<Int, Int> = COUPES[n.coerceIn(0, 6)]
     /** La vitesse en place : la sienne, ou celle du lâcher très lourd ; null : un autre réglage de tir (fonction pure, testée). */
     fun enPlace(choisie: Int?, lourd: Int): Int? = choisie ?: if (lourd == 2) 2 else null
     fun signature() = niveau?.let { "|tv$it" } ?: "" }

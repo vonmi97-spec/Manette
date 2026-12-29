@@ -94,7 +94,7 @@ internal fun MainActivity.buildJouer() {
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
     if (prets.isNotEmpty() && test == null) propositions.add(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
     val fins = ArrayList<View>(propositions)
-    if (g.id in TripleCamera.EXPLORATION) fins.add(ligneDeclicSeul(g.id))   // 25.1
+    if (g.id in DeclicSeul.JEUX) fins.add(ligneDeclicSeul(g.id))   // 25.1
     fins.add(ligneMesVitesses(g.id))   // 22.7
     if ((0..3).any { DemiCourse.agit(g.id, it) }) { fins.add(ligneDeclic(g.id)); if (DemiCourse.agit(g.id, 2) || DemiCourse.agit(g.id, 3)) fins.add(ligneDeclicLacher(g.id)) }   // 23.3, 23.5
     if (Acceleration.possible(g.id)) fins.add(ligneAcceleration(g.id))   // 23.7
