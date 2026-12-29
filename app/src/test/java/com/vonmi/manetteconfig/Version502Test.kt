@@ -4194,3 +4194,8 @@ class EnvoiPartie2240Test {
     @Test
     fun lArcTientAussiEnCourseCourte() { val c = ArcTenu.COURTE; assertEquals(11, c.size); assertTrue(CurvePoints.at(c, 2) == 100); assertTrue(CurvePoints.at(c, 1) <= 20); assertEquals(ArcTenu.COURBE, ArcTenu.courbe(true)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x66, 0, 1, 0, 11) + c.flatMap { listOf(it.first.toByte(), it.second.toByte()) }.toByteArray())) }
 }
+
+class VitesseChoisie2250Test {
+    @Test
+    fun chaqueVitesseASonNumero() { assertEquals("1 · la plus rapide", nomVitesse(0, 7)); assertEquals("2", nomVitesse(1, 7)); assertEquals("7 · la plus fine, la plus lente", nomVitesse(6, 7)); assertEquals("5 sur 7", ViseeSeule.texte("horizon", 4)); assertEquals("2 sur 7", ViseeSeule.texte("horizon", 1)) }
+}

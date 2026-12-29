@@ -47,8 +47,25 @@ internal fun MainActivity.suiviViseeSeule(x: Float, y: Float) { val v = ViseeSeu
     val jeu = jeuADegres() ?: return; val g = TripleCamera.VISEE[jeu] ?: return; if (jeu == "kcd2") return
     val t = System.currentTimeMillis(); val tenue = gachetteTenue[g] && t - gachetteAppui[g] >= 300L; val m = v.mesures.getOrPut(jeu) { MesureVisee() }
     if (tenue) m.noter(x, y, t); if (v.passe(tenue)) { m.coupure(); jugerVisee(jeu, m) } }
-private fun MainActivity.jugerVisee(jeu: String, m: MesureVisee) { val v = ViseeSeule; val avis = m.avis() ?: return; v.mesures.remove(jeu); v.totaux.getOrPut(jeu) { IntArray(2) }.let { it[0] += m.depasses; it[1] += m.courts }; if (!v.sens.getOrPut(jeu) { ViseeSeule.Sens() }.suivre(avis)) return
+/** 22.5 : le réglage tout seul n'agit que si le joueur l'a choisi pour ce jeu. */
+private fun MainActivity.jugerVisee(jeu: String, m: MesureVisee) { val v = ViseeSeule; val avis = m.avis() ?: return; v.mesures.remove(jeu); v.totaux.getOrPut(jeu) { IntArray(2) }.let { it[0] += m.depasses; it[1] += m.courts }; if (!viseeAuto(jeu)) return; if (!v.sens.getOrPut(jeu) { ViseeSeule.Sens() }.suivre(avis)) return
     val a = v.cran(jeu); val b = (a + avis).coerceIn(v.mini(jeu), v.CRANS - 1); if (a == b) return; FreinAppris.mesures.remove(jeu)
     if (ViseeGyro.est(jeu)) { ViseeGyro.crans[jeu] = b; vsP().edit().putInt(ViseeGyro.CLE_CRAN + jeu, b).apply() } else { v.crans[jeu] = b; vsP().edit().putInt(v.CLE + jeu, b).apply() }
     noterJournal("Stick droit", "visée précise, réglée seule", "${m.depasses} fois dépassé, ${m.courts} fois trop court : ${if (avis > 0) "un cran plus lente" else "un cran plus rapide"} (cran ${v.texte(jeu, b)})", false) }
-internal fun MainActivity.detailViseeSeule(): String { val v = ViseeSeule; val j = jeuADegres(); return "Se règle seule en jouant : cran ${v.texte(j, v.cran(j))} (1 : la plus rapide)${if (ViseeGyro.est(j)) ", avec le gyroscope" else ""}" }
+internal fun MainActivity.detailViseeSeule(): String { val v = ViseeSeule; val j = jeuADegres(); return (if (j != null && viseeAuto(j)) "Se règle seule en jouant" else "Choisie par toi") + " : cran ${v.texte(j, v.cran(j))} (1 : la plus rapide)${if (ViseeGyro.est(j)) ", avec le gyroscope" else ""}" }
+
+/**
+ * 22.5 : « Pourquoi je choisis pas le cran moi-même ? » Il choisit, jeu par jeu ; l'appli ne bouge plus la vitesse sans son accord.
+ * Le 29/12/2026, dans Horizon, le réglage tout seul était passé de 1 à 5 sur 7 en quatre pas, deux fois deux en une minute, pendant des combats difficiles : il ne regardait que les dépassements, pas le temps perdu.
+ */
+internal fun MainActivity.viseeAuto(jeu: String): Boolean = vsP().getBoolean("viseeAuto_$jeu", false)
+internal fun MainActivity.ligneVitesseVisee(jeu: String): android.view.View { val v = ViseeSeule; val t = v.totaux[jeu]
+    return ligne("🏹", "Vitesse de visée : ${v.texte(jeu, v.cran(jeu))}", (if (viseeAuto(jeu)) "Se règle seule en jouant" else "Choisie par toi") + ". 1 : la plus rapide" + (if (t == null || t[0] + t[1] < 20) "" else "\nDepuis l'ouverture : ${t[0]} fois dépassé, ${t[1]} fois trop court")) { choisirVitesseVisee(jeu) } }
+/** Le nom de chaque vitesse (fonction pure, testée). */
+internal fun nomVitesse(i: Int, n: Int): String = "${i + 1}" + (if (i == 0) " · la plus rapide" else if (i == n - 1) " · la plus fine, la plus lente" else "")
+private fun MainActivity.choisirVitesseVisee(jeu: String) { val v = ViseeSeule; val mini = v.mini(jeu); val n = v.CRANS - mini; val auto = viseeAuto(jeu)
+    dialogue().setTitle("Vitesse de visée").setSingleChoiceItems((List(n) { nomVitesse(it, n) } + "L'appli choisit en jouant").toTypedArray(), if (auto) n else v.cran(jeu) - mini) { d, i -> d.dismiss()
+        if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return@setSingleChoiceItems }; if (gachetteTenue[0] || gachetteTenue[1]) { toast("Lâche L2 et R2, puis recommence"); return@setSingleChoiceItems }
+        val e = vsP().edit().putBoolean("viseeAuto_$jeu", i == n); if (i < n) { val c = i + mini; if (ViseeGyro.est(jeu)) { ViseeGyro.crans[jeu] = c; e.putInt(ViseeGyro.CLE_CRAN + jeu, c) } else { v.crans[jeu] = c; e.putInt(v.CLE + jeu, c) } }; e.apply()
+        v.mesures.remove(jeu); v.totaux.remove(jeu); v.sens.remove(jeu); FreinAppris.mesures.remove(jeu); oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L)
+        val dit = if (i == n) "l'appli choisit" else "${i + 1} sur $n"; noterJournal("Stick droit", "vitesse de visée, choisie", dit, false); toast("Vitesse de visée : $dit"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() }

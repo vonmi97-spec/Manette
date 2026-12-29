@@ -88,6 +88,7 @@ internal fun MainActivity.buildJouer() {
     cartesMonPouce(g.id).forEach { content.addView(it) }; cartesCentre(g.id).forEach { content.addView(it) }   // 10.1, 10.8
     content.addView(ligne("✨", titreSymbiose(), detailSymbiose()) { choisirSymbiose() })   // 9.4
     content.addView(ligne("🕹️", "Mes sticks", "Altitude, longitude, latitude, fermeté, hauteur, centre") { showTab(ONGLET_MES_STICKS) })
+    if (g.id in TripleCamera.VISEE) content.addView(ligneVitesseVisee(g.id))   // 22.5
     content.addView(ligneEffetGyro(g.id))   // 21.1 ; 22.3 : le tir sans secousse reste dans « Mes sticks »
     content.addView(ligne("🎚️", "Mes gâchettes", "L2 et R2 : course, fermeté, rebond") { showTab(ONGLET_MES_GACHETTES) })
     content.addView(ligne("🔀", "L2 et R2 : mes techniques", resumeTouches(reglesT2(0).size, reglesT2(1).size, reglesT2(2).size)) { vueTouches = 0; showTab(1) })   // 6.8
@@ -117,6 +118,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
         content.addView(ligne("📐", "Latitude : la fin", detailLatitude()) { choisirLatitude() })   // 13.4
         content.addView(ligne("↔️", "Amplitude : la distance", detailAmplitudeS()) { choisirAmplitudeS() }) }   // 17.5
     if (g.id in TripleCamera.VISEE) content.addView(ligne("🎯", "Stick droit : la visée à part", detailVisee()) { choisirVisee() })   // 15.4
+    if (g.id in TripleCamera.VISEE) content.addView(ligneVitesseVisee(g.id))   // 22.5
     content.addView(ligneEffetGyro(g.id))   // 20.5, 21.1
     content.addView(ligneSansSecousse(g.id))   // 21.7
     if (g.id in PoseSport.GAUCHE && g.id !in PoseSport.JEUX) content.addView(ligne("🎯", "Effet en deux temps, stick gauche", detailPoseSport(g.id)) { basculerPoseSport() })   // 20.7
