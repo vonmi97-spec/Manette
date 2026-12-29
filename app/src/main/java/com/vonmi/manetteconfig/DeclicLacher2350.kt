@@ -16,7 +16,7 @@ internal object DeclicLacher { const val AVANT = 0; val niveaux = java.util.conc
     private val COUPES = listOf(null, 44 to 56, 50 to 62, 56 to 69, 62 to 76)
     fun cle(jeu: String) = "declicLacher_$jeu"
     fun de(jeu: String?) = jeu?.let { niveaux[it] } ?: AVANT
-    fun courbe(n: Int): List<Pair<Int, Int>>? = COUPES.getOrNull(n)?.let { LacherLourd.coupe(it.first, it.second) }
+    fun courbe(n: Int, largeur: Float = 1f): List<Pair<Int, Int>>? = COUPES.getOrNull(n)?.let { DeclicsEnsemble.resserrer(it, largeur) }?.let { LacherLourd.coupe(it.first, it.second) }
     /** Seulement les réglages de tenue qui coupent déjà la force (fonction pure, testée). */
     fun stick(side: Int, regle: String?): Boolean = regle != null && DegresFoot.jeuDe(regle) != "f1" && regle != TirAPart.REGLE && !Centrifuge.est(regle) && (CourseSticks.nette(regle) || LacherLourd.courbe(side, regle, 2) != null)
     fun signature(jeu: String?, side: Int) = if (de(jeu) != AVANT && DemiCourse.agit(jeu, side)) "|dl${if (side == 2) ArretAuto.cran(jeu) else de(jeu)}" else "" }

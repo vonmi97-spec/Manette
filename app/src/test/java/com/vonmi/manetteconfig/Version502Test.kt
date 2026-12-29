@@ -4429,3 +4429,16 @@ class ArretAuto2540Test {
         val lui = ArretAuto.Compte(); var fois = 0; repeat(1200) { if (x.noter(lui, if (it % 25 < 2) 0.6f else if (it % 25 == 2) 0.67f else 1f)) fois++ }; assertTrue("il ne saute pas sans arrêt : $fois", fois <= 1); val tour = ArretAuto.Compte(); repeat(60) { x.noter(tour, 0.2f) }; assertEquals("changer de sens n'est pas mollir", 0, tour.coupes.sum())
         val c = ArretAuto.lire(x.ecrire(lui))!!; assertEquals(x.ecrire(lui), x.ecrire(c)); assertNull(x.lire("9,1,1,1,1,1,1")); assertNull(x.lire("a")); assertNull(x.lire(null)) }
 }
+
+class DeclicsEnsemble2550Test {
+    private fun moitie(c: List<Pair<Int, Int>>) = (0..100).first { CurvePoints.at(c, it) >= 50 }
+    private fun ok(c: List<Pair<Int, Int>>) { assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(c))) }
+    @Test
+    fun laMemeForcePartoutSansBougerLArretNiLeTir() { val x = DeclicsEnsemble; val fs = listOf(1.6f, 1.3f, 1f, 0.6f)
+        for (f in fs) { for (n in 1..4) { val c = DeclicLacher.courbe(n, f)!!; ok(c); assertEquals("arrêt $n $f", moitie(DeclicLacher.courbe(n)!!).toDouble(), moitie(c).toDouble(), 2.0) }
+            for (n in 0..6) { val c = DeclicSeul.dribbleEtTir(x.resserrer(VitesseTir.coupe(n), f), true); ok(c); assertEquals("tir $n $f", moitie(VitesseTir.courbe(n)!!).toDouble(), moitie(c).toDouble(), 2.5) }
+            for (v in 1..10) for (p in Vitesses.MIN..Vitesses.MAX) ok(DeclicSeul.etages(v, Vitesses.part(p) / Vitesses.part(2), f)) }
+        assertEquals(DeclicLacher.courbe(3), DeclicLacher.courbe(3, 1f)); val e = fs.map { DeclicSeul.etages(6, 1f, it) }.map { c -> c.first { it.second == 100 }.first - c.first { it.second == 15 }.first }; assertTrue("$e", e.zipWithNext().all { (a, b) -> a > b }) }
+    @Test
+    fun laLargeurSuitLaForce() { val x = DeclicsEnsemble; val a = Declic.niveaux.toMap(); try { Declic.niveaux["horizon"] = 3; assertEquals(1f, x.largeur("horizon")); Declic.niveaux["horizon"] = 4; assertTrue(x.largeur("horizon") < 1f); assertEquals(1f, x.largeur(null)) } finally { Declic.niveaux.clear(); Declic.niveaux.putAll(a) } }
+}
