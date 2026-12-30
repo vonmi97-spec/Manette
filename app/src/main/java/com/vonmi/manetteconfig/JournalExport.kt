@@ -78,7 +78,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Déclic seul : ${if (DeclicSeul.actif) "allumé" else "éteint"}, en place dans ${JEUX_REGLAGE.filter { DeclicSeul.stick(it.id, 0) || DeclicSeul.stick(it.id, 1) }.joinToString(", ") { it.id }.ifEmpty { "aucun jeu" }}\n")   // 25.1
     sb.append("Arrêt net tout seul : ${ArretAuto.comptes.entries.sortedBy { it.key }.joinToString(", ") { (j, c) -> "$j cran ${c.cran + 1}, ${c.n} tenues, coupées en trop ${c.coupes.drop(1).joinToString("/")}" }.ifEmpty { "pas encore de mesure" }}\n")   // 25.4
     sb.append("Départ ferme : ${DepartFerme.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key.removePrefix("departFerme_")} ${it.value}" }.ifEmpty { "non" }}\n")   // 24.9
-    sb.append("Dureté du gyroscope : ${GyroDur.JEUX.sorted().joinToString(", ") { "$it ${GyroDur.de(it) + 1}" }}\n")   // 24.8
+    sb.append("Dureté du gyroscope : ${GyroDur.JEUX.sorted().joinToString(", ") { "$it ${GyroDur.de(it) + 1} ${GyroDur.OU[GyroDur.ou(it)]}" }}\n")   // 24.8
     sb.append("Slow motion : ${SlowMotion.MODES[SlowMotion.mode]}, ${SlowMotion.NOMS[SlowMotion.force]}, ${SlowMotion.fois} fois\n")   // 24.3
     sb.append("Déclic de visée : ${TripleCamera.VISEE.keys.filter { DeclicVisee.possible(it) }.joinToString(", ") { "$it ${DeclicVisee.de(it) + 1}" }}\n")   // 24.2
     sb.append("Déclic : ${Declic.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key} ${it.value + 1}" }.ifEmpty { "1 partout" }}\n")   // 23.3

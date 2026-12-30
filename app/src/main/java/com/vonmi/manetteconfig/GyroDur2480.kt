@@ -14,7 +14,13 @@ internal object GyroDur { const val DEPART = 1; val niveaux = java.util.concurre
     /** 26.1 : avec le déclic seul, le gyroscope est le premier étage du stick droit : toujours fin, sans attendre un geste. Sa dureté en règle la force ; 2, le départ, ne change rien. */
     private val FORCES = listOf(1.25f, 1f, 0.75f, 0.5f, 0.3f)
     val AIDES_ETAGE = listOf("le début du stick droit réagit un quart de plus", "le début du stick droit reste fin, comme au départ", "le début réagit un quart de moins", "le début réagit deux fois moins", "le début bouge à peine, il faut aller au déclic")
-    fun etage(jeu: String?): Float = if (jeu == null || jeu !in JEUX || !EffetGyro.actif) 1f else FORCES[de(jeu)]
+    /** 26.5 : où durcir (sa demande) : 0 stick droit, 1 stick gauche, 2 les deux. À gauche, c'est le palier de marche des jeux d'aventure ; la course ne bouge pas. 2K26 et FC 24 n'ont pas de palier à gauche : toujours à droite. */
+    val OU = listOf("stick droit", "stick gauche", "les deux sticks"); val lieux = java.util.concurrent.ConcurrentHashMap<String, Int>(); fun cleOu(jeu: String) = "gyroOu_$jeu"
+    val AIDES_OU = listOf("le début de la visée et de la caméra", "la marche lente ; la course ne change pas", "la visée, la caméra et la marche lente")
+    fun choixOu(jeu: String?) = jeu != null && jeu in JEUX && jeu !in PoseSport.JEUX && jeu in DeclicSeul.JEUX
+    fun ou(jeu: String?): Int = if (!choixOu(jeu)) 0 else lieux[jeu!!] ?: 0
+    val AIDES_GAUCHE = listOf("tu marches un quart plus vite", "tu marches comme au départ", "tu marches un quart moins vite", "tu marches deux fois moins vite", "tu avances à peine, il faut aller au déclic")
+    fun etage(jeu: String?, side: Int = 1): Float = if (jeu == null || jeu !in JEUX || !EffetGyro.actif || ou(jeu) == 1 - side) 1f else if (side == 0 && ou(jeu) == 0) 1f else FORCES[de(jeu)]
     val JEUX: Set<String> = EffetGyro.JEUX + TripleCamera.EXPLORATION + PoseSport.JEUX   // 26.2 : 2K26 et FC 24 aussi, dans le premier étage du déclic
     fun cle(jeu: String) = "gyroDur_$jeu"
     fun de(jeu: String?) = if (jeu == null || jeu !in JEUX || !EffetGyro.actif) 0 else niveaux[jeu] ?: DEPART
@@ -25,10 +31,16 @@ internal object GyroDur { const val DEPART = 1; val niveaux = java.util.concurre
     /** La caméra des jeux d'aventure, gâchettes lâchées ; The Witcher 3 a déjà l'effet sur la sienne (fonction pure, testée). */
     fun camera(jeu: String?, side: Int, gachette: Boolean): Boolean = side == 1 && !gachette && jeu in TripleCamera.EXPLORATION && jeu !in EffetGyro.CAMERA && de(jeu) > 0 }
 private fun MainActivity.gdP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireGyroDur() { val x = GyroDur; x.niveaux.clear(); for (j in x.JEUX) if (gdP().contains(x.cle(j))) x.niveaux[j] = gdP().getInt(x.cle(j), x.DEPART).coerceIn(0, 4) }
+internal fun MainActivity.lireGyroDur() { val x = GyroDur; x.niveaux.clear(); x.lieux.clear(); for (j in x.JEUX) if (gdP().contains(x.cleOu(j))) x.lieux[j] = gdP().getInt(x.cleOu(j), 0).coerceIn(0, 2)
+    for (j in x.JEUX) if (gdP().contains(x.cle(j))) x.niveaux[j] = gdP().getInt(x.cle(j), x.DEPART).coerceIn(0, 4) }
 internal fun MainActivity.ligneGyroDur(jeu: String): View { val x = GyroDur; val n = x.de(jeu)
-    return ligne("🪨", "Gyroscope : dureté ${n + 1} sur 5, ${x.TITRES[n]}", if (!EffetGyro.actif) "Allume d'abord l'effet gyroscope" else if (jeu in PoseSport.JEUX && !DeclicSeul.stick(jeu, 1)) "Sa dureté agit en Nerveux et en Éclair" else if (DeclicSeul.stick(jeu, 1)) "Dans le déclic : ${x.AIDES_ETAGE[n]}" else "Juste après un geste : ${x.AIDES[n]}") { if (EffetGyro.actif) choisirGyroDur(jeu) else choisirEffetGyro() } }
+    return ligne("🪨", "Gyroscope : dureté ${n + 1} sur 5, ${x.TITRES[n]}" + (if (x.choixOu(jeu)) " · ${x.OU[x.ou(jeu)]}" else ""), if (!EffetGyro.actif) "Allume d'abord l'effet gyroscope" else if (jeu in PoseSport.JEUX && !DeclicSeul.stick(jeu, 1)) "Sa dureté agit en Nerveux et en Éclair" else if (DeclicSeul.stick(jeu, 1)) "Dans le déclic : ${aideGyro(jeu, n)}" else "Juste après un geste : ${x.AIDES[n]}" + (if (x.ou(jeu) == 0) "" else ". Stick gauche : agit en Nerveux et en Éclair")) { if (EffetGyro.actif) { if (x.choixOu(jeu)) choisirGyroOu(jeu) else choisirGyroDur(jeu) } else choisirEffetGyro() } }
+private fun aideGyro(jeu: String, n: Int): String { val x = GyroDur; return when (x.ou(jeu)) { 0 -> x.AIDES_ETAGE[n]; 1 -> x.AIDES_GAUCHE[n]; else -> x.AIDES_ETAGE[n] + " ; " + x.AIDES_GAUCHE[n] } }
+private fun MainActivity.choisirGyroOu(jeu: String) { val x = GyroDur
+    dialogue().setTitle("🪨 Où durcir le gyroscope ?").setSingleChoiceItems(Array(3) { "${x.OU[it].replaceFirstChar { c -> c.uppercase() }}\n${x.AIDES_OU[it]}" }, x.ou(jeu)) { d, k -> d.dismiss(); if (k != x.ou(jeu)) { x.lieux[jeu] = k; gdP().edit().putInt(x.cleOu(jeu), k).apply()
+            oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L); noterJournal("Gyroscope", "où durcir, choisi", x.OU[k], false); rebuildKeepScroll() }
+        choisirGyroDur(jeu) }.setNegativeButton("Fermer", null).show() }
 private fun MainActivity.choisirGyroDur(jeu: String) { val x = GyroDur
-    dialogue().setTitle("🪨 Dureté du gyroscope").setSingleChoiceItems(Array(5) { "${it + 1} · ${x.TITRES[it]}\n${if (DeclicSeul.stick(jeu, 1)) x.AIDES_ETAGE[it] else x.AIDES[it]}" }, x.de(jeu)) { d, n -> d.dismiss(); x.niveaux[jeu] = n; gdP().edit().putInt(x.cle(jeu), n).apply()
+    dialogue().setTitle("🪨 Dureté du gyroscope" + (if (x.choixOu(jeu)) " : ${x.OU[x.ou(jeu)]}" else "")).setSingleChoiceItems(Array(5) { "${it + 1} · ${x.TITRES[it]}\n${if (DeclicSeul.stick(jeu, 1)) aideGyro(jeu, it) else x.AIDES[it]}" }, x.de(jeu)) { d, n -> d.dismiss(); x.niveaux[jeu] = n; gdP().edit().putInt(x.cle(jeu), n).apply()
         if (DeclicSeul.stick(jeu, 1)) { oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L) }
-        noterJournal("Stick droit", "dureté du gyroscope, choisie", "${n + 1} sur 5", false); toast("Dureté du gyroscope : ${n + 1}, ${x.TITRES[n]}"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() }
+        noterJournal("Gyroscope", "dureté du gyroscope, choisie", "${n + 1} sur 5", false); toast("Dureté du gyroscope : ${n + 1}, ${x.TITRES[n]}"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() }

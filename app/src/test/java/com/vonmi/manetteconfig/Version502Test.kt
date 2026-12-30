@@ -4468,3 +4468,14 @@ class ReglageAffine2640Test {
     fun leReglageDejaAffineEstRetrouve() { val x = TroisReglages; for (g in JEUX_REGLAGE.filter { it.id != "f1" }) for (t in 0..2) for (n in -1..1) { val pose = x.simples(x.ecritures(g.id, t, n)); assertEquals("${g.id} $t", t, x.proche(g.id, n, pose)); assertEquals("${g.id} $t", t, x.proche(g.id, n, pose + mapOf(Declic.cle(g.id) to 4, DeclicLacher.cle(g.id) to 1))) }
         assertNull(x.proche("horizon", 0, emptyMap<String, Any?>())) }
 }
+
+class GyroOu2650Test {
+    @Test
+    fun ilChoisitLeStick() { val x = GyroDur; val a = EffetGyro.actif; val l = x.lieux.toMap(); val n = x.niveaux.toMap(); val j = "horizon"
+        try { EffetGyro.actif = true; x.niveaux[j] = 3; x.lieux.clear(); assertEquals("à droite au départ", 0.5f, x.etage(j)); assertEquals(1f, x.etage(j, 0)); x.lieux[j] = 1; assertEquals(1f, x.etage(j)); assertEquals(0.5f, x.etage(j, 0)); x.lieux[j] = 2; assertEquals(0.5f, x.etage(j)); assertEquals(0.5f, x.etage(j, 0))
+            for (s in listOf("fc24", "nba2k26", "f1")) { x.lieux[s] = 1; assertFalse(x.choixOu(s)); assertEquals(1f, x.etage(s, 0)) }; x.niveaux["fc24"] = 3; assertEquals(0.5f, x.etage("fc24")) }
+        finally { EffetGyro.actif = a; x.lieux.clear(); x.lieux.putAll(l); x.niveaux.clear(); x.niveaux.putAll(n) } }
+    @Test
+    fun laCourseNeBougePas() { val d = DeclicTechnique; val r = d.marcheCourse(1f, 1f); for (f in listOf(1.25f, 1f, 0.75f, 0.5f, 0.3f)) { val c = d.marcheCourse(1f, 1f, f); assertEquals(11, c.size); assertEquals("mêmes endroits", r.map { it.first }, c.map { it.first }); assertEquals("même course", r.filter { it.second >= 60 }, c.filter { it.second >= 60 })
+            assertTrue("$c", c.zipWithNext().all { (u, v) -> u.first < v.first && u.second <= v.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))); if (f < 1f) assertTrue(CurvePoints.at(c, 30) < CurvePoints.at(r, 30)) } }
+}
