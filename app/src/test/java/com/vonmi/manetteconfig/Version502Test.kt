@@ -4458,3 +4458,13 @@ class GyroPartout2620Test {
         for (d in listOf(1.25f, 1f, 0.75f, 0.5f, 0.3f)) { for (n in 0..6) { val c = DeclicSeul.dribbleEtTir(VitesseTir.coupe(n), true, d); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); val b = DeclicSeul.dribbleEtTir(VitesseTir.coupe(n), true); assertEquals("le tir ne bouge pas", (0..100).first { CurvePoints.at(b, it) >= 51 }, (0..100).first { CurvePoints.at(c, it) >= 51 }) }
             for (v in Vitesses.MIN..Vitesses.MAX) { val c = DeclicSeul.etages(6, 0.6f * Vitesses.part(v) / Vitesses.part(0), 1f, d); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }) } } }
 }
+
+class ReglageAffine2640Test {
+    @Test
+    fun affinerNEteintPasLeReglage() { val x = TroisReglages; for (g in JEUX_REGLAGE) for (t in 0..2) for (n in -1..1) { val pose = x.simples(x.ecritures(g.id, t, n)); assertEquals("aller-retour", pose, MonReglage.lire(MonReglage.ecrire(pose)))
+            assertTrue(x.retouches(pose, pose).isEmpty()); val k = Vitesses.cle(g.id, 3); val d = Declic.cle(g.id); val change = pose + mapOf(k to 5, d to 4); val r = x.retouches(pose, change)
+            assertTrue(r.keys.all { it == k || it == d }); assertEquals(4, r[d]); assertEquals("remises par-dessus", change, pose + r) } }
+    @Test
+    fun leReglageDejaAffineEstRetrouve() { val x = TroisReglages; for (g in JEUX_REGLAGE.filter { it.id != "f1" }) for (t in 0..2) for (n in -1..1) { val pose = x.simples(x.ecritures(g.id, t, n)); assertEquals("${g.id} $t", t, x.proche(g.id, n, pose)); assertEquals("${g.id} $t", t, x.proche(g.id, n, pose + mapOf(Declic.cle(g.id) to 4, DeclicLacher.cle(g.id) to 1))) }
+        assertNull(x.proche("horizon", 0, emptyMap<String, Any?>())) }
+}

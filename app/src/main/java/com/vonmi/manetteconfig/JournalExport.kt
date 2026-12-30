@@ -73,7 +73,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Accélération (0 L2, 1 R2, 2 gauche, 3 droit) : ${Acceleration.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key.removePrefix("accel_")} ${it.value + 1}" }.ifEmpty { "éteinte" }}\n")   // 23.7
     sb.append("Visée ralentie : ${ViseeLente.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key} ${ViseeLente.PARTS[it.value]} %" }.ifEmpty { "non" }}\n")   // 24.4
     sb.append("Caméra seule sans la gâchette de visée : ${if (CameraSeule.actif(getSharedPreferences("etat", android.content.Context.MODE_PRIVATE), scufProfile, 1)) "oui" else "pas dans ce jeu"}\n")   // 24.5
-    sb.append("Réglage en une touche : ${JEUX_REGLAGE.mapNotNull { g -> TroisReglages.enPlace(g.id)?.let { "${g.id} ${TroisReglages.NOMS[it]}" } }.joinToString(", ").ifEmpty { "aucun, ses réglages à lui" }}\n")   // 24.6
+    sb.append("Réglage en une touche : ${JEUX_REGLAGE.mapNotNull { g -> reglageChoisi(g.id)?.let { "${g.id} ${TroisReglages.NOMS[it]}${if (TroisReglages.enPlace(g.id) != it) " affiné" else ""}" } }.joinToString(", ").ifEmpty { "aucun, ses réglages à lui" }}\n")   // 24.6
     sb.append("Nuance des techniques en demi-course : oui, un cran au plus\n")   // 25.0
     sb.append("Déclic seul : ${if (DeclicSeul.actif) "allumé" else "éteint"}, en place dans ${JEUX_REGLAGE.filter { DeclicSeul.stick(it.id, 0) || DeclicSeul.stick(it.id, 1) }.joinToString(", ") { it.id }.ifEmpty { "aucun jeu" }}\n")   // 25.1
     sb.append("Arrêt net tout seul : ${ArretAuto.comptes.entries.sortedBy { it.key }.joinToString(", ") { (j, c) -> "$j cran ${c.cran + 1}, ${c.n} tenues, coupées en trop ${c.coupes.drop(1).joinToString("/")}" }.ifEmpty { "pas encore de mesure" }}\n")   // 25.4

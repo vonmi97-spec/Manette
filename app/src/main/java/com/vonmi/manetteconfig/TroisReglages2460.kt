@@ -50,13 +50,26 @@ internal object TroisReglages { const val PREPARE = "trois2490"; const val AVANT
         return m }
     /** Le réglage en place dans ce jeu, ou null si une valeur a été changée à la main. */
     fun enPlace(jeu: String): Int? = (0..2).firstOrNull { t -> listOf(0, -1, 1).any { n -> val v = valeurs(jeu, t, n); (0..3).all { Vitesses.numero(Vitesses.de(jeu, it)) == v.vitesses[it] && DemiCourse.agit(jeu, it) == v.demis[it] && Acceleration.de(jeu, it) == Acceleration.AVANT } && Declic.de(jeu) == v.declic && DeclicLacher.de(jeu) == v.lacher } }
+    /** 26.4 : le réglage choisi reste allumé quand il l'affine ; ses retouches sont gardées avec lui, jeu par jeu. */
+    const val CHOIX = "choixTrois_"; const val POSE = "poseTrois_"; fun cleRetouches(jeu: String, type: Int) = "retouchesTrois_${jeu}_$type"
+    /** Ce qui a été changé à la main depuis que [pose] a été écrit (fonction pure, testée). */
+    fun retouches(pose: Map<String, Any?>, tout: Map<String, *>): Map<String, Any?> = pose.keys.filter { tout[it] != pose[it] }.associateWith { tout[it] }
+    fun simples(m: Map<String, MonReglage.Valeur>): Map<String, Any?> = m.mapValues { it.value.nombre ?: it.value.oui }
+    /** Avant la 26.4 rien n'était noté : le réglage le plus ressemblant, ou null si moins des deux tiers des valeurs concordent (fonction pure, testée). */
+    fun proche(jeu: String, nuance: Int, tout: Map<String, *>): Int? { val n = (0..2).map { t -> val s = simples(ecritures(jeu, t, nuance)); (s.size - retouches(s, tout).size) to s.size }; val t = n.indices.maxByOrNull { n[it].first } ?: return null; return if (n[t].first * 3 >= n[t].second * 2) t else null }
     /** L'interrupteur au dos à changer, ou null si tout va bien (fonction pure, testée). */
     fun interrupteur(type: Int, l2Longue: Boolean, r2Longue: Boolean): String? { val voulu = type != 2; val l = listOf("L2" to l2Longue, "R2" to r2Longue).filter { it.second != voulu }.map { it.first }
         return if (l.isEmpty()) null else "Mets ${l.joinToString(" et ")} sur ${if (voulu) "longue" else "courte"} au dos de la manette" } }
 private fun MainActivity.trP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 private fun MainActivity.conseilTrois(t: Int): String? = TroisReglages.interrupteur(t, gachetteEstLongue(0), gachetteEstLongue(1))
+/** 26.4 : le réglage choisi dans ce jeu, même affiné à la main ; null : ses réglages à lui. */
+internal fun MainActivity.reglageChoisi(jeu: String): Int? = if (trP().contains(TroisReglages.CHOIX + jeu)) trP().getInt(TroisReglages.CHOIX + jeu, -1).takeIf { it in 0..2 } else TroisReglages.enPlace(jeu)
+/** Ce qu'il a changé à la main dans le réglage choisi de ce jeu. */
+private fun MainActivity.retouches(jeu: String): Map<String, Any?> = TroisReglages.retouches(MonReglage.lire(trP().getString(TroisReglages.POSE + jeu, null) ?: ""), trP().all)
+private fun MainActivity.origine(g: JeuReglage, t: Int) { val x = TroisReglages; if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); return }
+    ranger(g.id, t, origine = true); finTrois(); noterJournal("Réglage", "réglage en une touche", "${x.NOMS[t]} d'origine, ${g.id}", false); toast("${x.EMOJIS[t]} ${x.NOMS[t]} d'origine"); majBoutonsRapides(); rebuildKeepScroll() }
 /** Ce que dit la notification. */
-internal fun MainActivity.texteTrois(jeu: String): Pair<String, String> { val x = TroisReglages; val t = x.enPlace(jeu); return (if (t == null) "Mes réglages" else "${x.EMOJIS[t]} ${x.NOMS[t]}") to (if (t == null) "Choisis un réglage" else conseilTrois(t) ?: "En place") }
+internal fun MainActivity.texteTrois(jeu: String): Pair<String, String> { val x = TroisReglages; val t = reglageChoisi(jeu); return (if (t == null) "Mes réglages" else "${x.EMOJIS[t]} ${x.NOMS[t]}") to (if (t == null) "Choisis un réglage" else conseilTrois(t) ?: "En place") }
 /** Un appui, depuis l'appli ou la notification : attend que L2 et R2 soient lâchées, puis pose tout, dans tous les jeux. [auto] : l'interrupteur au dos a choisi. */
 internal fun MainActivity.poserTrois(type: Int, essai: Int = 0, jeton: Int = ++BoutonsRapides.jeton, auto: Boolean = false) { val x = TroisReglages; if (type !in 0..2 || jeton != BoutonsRapides.jeton) return; val g = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) } ?: return
     if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { if (essai == 0) majBoutonsRapides("Lâche L2 et R2 : le réglage part"); if (essai < 900) main.postDelayed({ poserTrois(type, essai + 1, jeton, auto) }, 200L) else majBoutonsRapides("Pas encore posé : touche encore le bouton"); return }
@@ -65,26 +78,41 @@ internal fun MainActivity.poserTrois(type: Int, essai: Int = 0, jeton: Int = ++B
     noterJournal("Réglage", if (auto) "réglage choisi par l'interrupteur au dos" else "réglage en une touche", "${x.NOMS[type]}, ${if (jeux.size == 1) "F1" else "${jeux.size} jeux"}", false)
     val c = conseilTrois(type); toast("${x.EMOJIS[type]} ${x.NOMS[type]}" + (if (c != null) ". $c" else "")); majBoutonsRapides(); rebuildKeepScroll() }
 /** L'interrupteur au dos vient d'être reconnu : les deux gâchettes courtes posent Éclair, les deux longues remettent le réglage d'avant. */
-internal fun MainActivity.suivreInterrupteur() { val x = TroisReglages; val j = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.id ?: return; if (j == "f1") return; val t = x.enPlace(j) ?: return; val a = gachetteEstLongue(0); val b = gachetteEstLongue(1)
+internal fun MainActivity.suivreInterrupteur() { val x = TroisReglages; val j = JEUX_REGLAGE.firstOrNull { jeuReglageActif(it, 0) }?.id ?: return; if (j == "f1") return; val t = reglageChoisi(j) ?: return; val a = gachetteEstLongue(0); val b = gachetteEstLongue(1)
     if (!a && !b && t != 2) { trP().edit().putInt(x.AVANT_COURTE, t).apply(); poserTrois(2, auto = true) }
     else if (a && b && t == 2 && trP().contains(x.AVANT_COURTE)) { val r = trP().getInt(x.AVANT_COURTE, 1).coerceIn(0, 1); trP().edit().remove(x.AVANT_COURTE).apply(); poserTrois(r, auto = true) } }
 /** Range un réglage pour un jeu, sans rien écrire dans la manette. Ses réglages à lui sont gardés une fois ; une nouveauté s'ajoute à ce qui est gardé. */
-private fun MainActivity.ranger(jeu: String, type: Int) { val x = TroisReglages; val m = x.ecritures(jeu, type, x.nuance(accordD(jeu, 0)?.id)); val tout = trP().all; val e = trP().edit(); val garde = trP().getString(x.AVANT + jeu, null)
-    if (x.enPlace(jeu) == null) e.putString(x.AVANT + jeu, MonReglage.ecrire(m.keys.associateWith { tout[it] }))
+private fun MainActivity.ranger(jeu: String, type: Int, origine: Boolean = false) { val x = TroisReglages; val m = x.ecritures(jeu, type, x.nuance(accordD(jeu, 0)?.id)); val tout = trP().all; val e = trP().edit(); val garde = trP().getString(x.AVANT + jeu, null)
+    val avant = reglageChoisi(jeu)
+    if (avant == null) e.putString(x.AVANT + jeu, MonReglage.ecrire(m.keys.associateWith { tout[it] }))
     else if (garde != null) { val deja = MonReglage.lire(garde).keys; val neuf = m.keys.filter { it !in deja }; if (neuf.isNotEmpty()) e.putString(x.AVANT + jeu, garde + ";" + MonReglage.ecrire(neuf.associateWith { tout[it] })) }
     for ((k, v) in m) if (v.nombre != null) e.putInt(k, v.nombre) else e.putBoolean(k, v.oui == true)
-    e.apply() }
+    // 26.4 : les retouches du réglage quitté sont gardées, celles du réglage posé reviennent
+    val faites = if (avant != null && trP().contains(x.POSE + jeu)) retouches(jeu) else null
+    if (faites != null && avant != null) e.putString(x.cleRetouches(jeu, avant), MonReglage.ecrire(faites))
+    val siennes: Map<String, Any?> = if (origine) emptyMap() else if (faites != null && avant == type) faites else MonReglage.lire(trP().getString(x.cleRetouches(jeu, type), null) ?: "")
+    for ((k, v) in siennes) when (v) { is Int -> e.putInt(k, v); is Boolean -> e.putBoolean(k, v); else -> e.remove(k) }
+    if (origine) e.remove(x.cleRetouches(jeu, type))
+    e.putInt(x.CHOIX + jeu, type).putString(x.POSE + jeu, MonReglage.ecrire(x.simples(m))).apply() }
+/** 26.4, une fois : note le réglage déjà choisi dans chaque jeu, même s'il l'a affiné depuis. Aucune valeur ne change. */
+private fun MainActivity.noterChoix() { val x = TroisReglages; val tout = trP().all; val e = trP().edit(); var n = 0
+    for (g in JEUX_REGLAGE) if (!trP().contains(x.CHOIX + g.id)) { val s = x.nuance(accordD(g.id, 0)?.id); val t = x.proche(g.id, s, tout); e.putInt(x.CHOIX + g.id, t ?: -1); if (t != null) e.putString(x.POSE + g.id, MonReglage.ecrire(x.simples(x.ecritures(g.id, t, s)))); n++ }
+    if (n > 0) e.apply() }
 /** Une fois : tous les jeux reçoivent leurs valeurs ; un réglage déjà choisi reste le même, avec les nouveautés. */
-internal fun MainActivity.preparerTout() { val x = TroisReglages; if (trP().getBoolean(x.PREPARE, false)) return
+internal fun MainActivity.preparerTout() { val x = TroisReglages; if (trP().getBoolean(x.PREPARE, false)) { noterChoix(); return }
     for (g in JEUX_REGLAGE) ranger(g.id, x.enPlace(g.id) ?: x.pourTous(g.id, 1)); trP().edit().putBoolean(x.PREPARE, true).apply(); lireTrois() }
 private fun MainActivity.lireTrois() { lireViseeSeule(); lireDeclicVisee(); lireGyroDur() }
 /** La symbiose du jeu vient de changer : le réglage en place la suit. */
-internal fun MainActivity.suivreSymbiose(jeu: String) { val t = TroisReglages.enPlace(jeu) ?: return; ranger(jeu, t); finTrois() }
+internal fun MainActivity.suivreSymbiose(jeu: String) { val t = reglageChoisi(jeu) ?: return; ranger(jeu, t); finTrois() }
 private fun MainActivity.finTrois() { LacherNet.enPlace = false; LacherL2.enPlace = false; lireTrois(); relireReglages() }
 private fun MainActivity.reprendreMiens() { val x = TroisReglages; if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); return }; val e = trP().edit().remove(x.AVANT_COURTE)
+    for (g in JEUX_REGLAGE) if (trP().contains(x.AVANT + g.id)) { val t = reglageChoisi(g.id); if (t != null && trP().contains(x.POSE + g.id)) e.putString(x.cleRetouches(g.id, t), MonReglage.ecrire(retouches(g.id))); e.putInt(x.CHOIX + g.id, -1) }   // 26.4
     for (g in JEUX_REGLAGE) for ((k, v) in MonReglage.lire(trP().getString(x.AVANT + g.id, null) ?: continue)) when (v) { is Int -> e.putInt(k, v); is Boolean -> e.putBoolean(k, v); else -> e.remove(k) }
     e.apply(); ++BoutonsRapides.jeton; finTrois(); noterJournal("Réglage", "réglage en une touche", "ses réglages à lui, remis", false); toast("↩ Tes réglages à toi sont remis"); majBoutonsRapides(); rebuildKeepScroll() }
 /** En haut de Jouer. */
-internal fun MainActivity.carteTroisReglages(g: JeuReglage): View { val x = TroisReglages; val t = x.enPlace(g.id); val garde = trP().contains(x.AVANT + g.id)
+internal fun MainActivity.carteTroisReglages(g: JeuReglage): View { val x = TroisReglages; val t = reglageChoisi(g.id); val garde = trP().contains(x.AVANT + g.id)
     val v = arrayListOf<View>(title("Réglage en une touche"), chipRow(List(3) { "${x.EMOJIS[it]} ${x.NOMS[it]}" }, t ?: -1, ACCENT2) { poserTrois(it) }, body(if (t == null) "En place : tes réglages à toi. Un appui règle tout, dans tous tes jeux" else if (g.id == "f1" && t == 2) "Les pédales courtes ne se dosent presque plus : garde plutôt Dosage en F1" else x.AIDES[t] + (if (g.id == "f1") "" else ". Tout est réglé, dans tous tes jeux")))
-    if (t != null) conseilTrois(t)?.let { v.add(body("⚠ $it")) }; if (t != null && garde) v.add(button("↩ Remettre mes réglages à moi") { reprendreMiens() }); return card(*v.toTypedArray()) }
+    if (t != null) conseilTrois(t)?.let { v.add(body("⚠ $it")) }
+    val n = if (t == null) 0 else retouches(g.id).size
+    if (t != null && n > 0) { v.add(body("✏ Affiné par toi dans ce jeu : ces changements restent avec ${x.NOMS[t]}")); v.add(button("↩ ${x.NOMS[t]} d'origine, dans ce jeu") { origine(g, t) }) }
+    if (t != null && garde) v.add(button("↩ Remettre mes réglages à moi") { reprendreMiens() }); return card(*v.toTypedArray()) }
