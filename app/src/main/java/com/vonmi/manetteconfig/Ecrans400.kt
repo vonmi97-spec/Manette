@@ -84,6 +84,7 @@ internal fun MainActivity.buildJouer() {
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
     content.addView(carteTroisReglages(g))   // 24.6
     if (g.id in GyroDur.JEUX) content.addView(ligneGyroDur(g.id))   // 26.2 : toujours visible
+    if (g.id == TirAPart.JEU) content.addView(carteMonTir())   // 26.8
     // 24.7 : le jeu, les trois boutons, ce qui demande une réponse ; tout le reste est replié en trois rubriques
     carteControle()?.let { content.addView(it) }; carteClicsSticks()?.let { content.addView(it) }; cartePalettesManquantes(g)?.let { content.addView(it) }; carteTrio()?.let { content.addView(it) }   // 15.2
     if (photoScufEnCours()) content.addView(carteRetrouverTouche()) else cartePalettesAilleurs()?.let { content.addView(it) }   // 6.9, 8.1

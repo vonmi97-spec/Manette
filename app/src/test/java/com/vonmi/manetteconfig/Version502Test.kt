@@ -4499,3 +4499,17 @@ class AnneauVisible2670Test {
     @Test
     fun laLigneDitToujoursOuElleEnEst() { assertTrue(texteAnneau(0, 0).first.endsWith("j'apprends")); assertTrue(texteAnneau(0, 7).second.startsWith("7 courses vues sur 16")); assertTrue(texteAnneau(0, 16).first.endsWith("non")); assertTrue(texteAnneau(65, 0).first.endsWith("oui")); assertTrue(AnneauGauche.DEPART in 50..85) }
 }
+
+class MonTir2680Test {
+    /** Un tir : tenu en bas à [haut], puis lâché en 100 ms tout droit. */
+    private fun tirer(l: LacherTir, haut: Float, t0: Long, tenue: Int = 600, y: Float = -1f): LacherTir.Tir? { var r: LacherTir.Tir? = null; var t = t0; while (t < t0 + tenue) { l.suivre(0f, y * haut, t, true, VitesseTir.milieux())?.let { r = it }; t += 10 }
+        for (k in 1..12) { l.suivre(0f, y * haut * maxOf(0f, 1f - k / 10f), t, true, VitesseTir.milieux())?.let { r = it }; t += 10 }; return r }
+    @Test
+    fun chaqueVitesseEstMesuree() { val a = MonTir.recul; try { MonTir.recul = 0; val r = tirer(LacherTir(), 1f, 1000L)!!; assertEquals(1f, r.haut); assertEquals(7, r.ms.size); assertTrue("${r.ms}", r.ms.zipWithNext().all { (u, v) -> u < v }); for ((n, m) in VitesseTir.milieux().withIndex()) assertTrue("${r.ms[n]} pour $m", kotlin.math.abs(r.ms[n] - (1f - m) * 100) <= 12)
+            assertNull("un petit geste", tirer(LacherTir(), 1f, 1000L, 100)); assertNull("vers le haut", tirer(LacherTir(), 1f, 1000L, 600, 1f)) } finally { MonTir.recul = a } }
+    @Test
+    fun lesMesuresSeGardent() { val l = List(6) { LacherTir.Tir(0.99f, List(7) { n -> 10 * n + it }) }; val r = MonTir.lire(MonTir.ecrire(l)); assertEquals(l.map { it.ms }, r.map { it.ms }); assertEquals(33 to 1, MonTir.mesure(r, 3).let { it!!.first to minOf(1, it.second) }); assertNull(MonTir.mesure(r.take(4), 3)); assertTrue(MonTir.lire(null).isEmpty() && MonTir.lire("x,y").isEmpty()); assertEquals("0,065 s", MonTir.secondes(65)) }
+    @Test
+    fun leTirReculeSeulementSiLeStickNeVaPasAuBout() { fun l(h: Float, n: Int = 10) = List(n) { LacherTir.Tir(h, List(7) { 0 }) }; assertEquals(0, MonTir.recul(l(0.99f))); assertEquals(0, MonTir.recul(l(0.70f, 5))); assertEquals(15, MonTir.recul(l(0.85f))); assertEquals(25, MonTir.recul(l(0.65f)))
+        val a = MonTir.recul; try { MonTir.recul = 15; assertTrue(MonTir.seuil(0.95f) < 0.85f); for (n in 0..6) { val c = VitesseTir.courbe(n)!!; assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))); assertEquals("tenu, rien ne coupe", 100, CurvePoints.at(c, 84)) } } finally { MonTir.recul = a } }
+}

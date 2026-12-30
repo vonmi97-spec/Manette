@@ -76,6 +76,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Réglage en une touche : ${JEUX_REGLAGE.mapNotNull { g -> reglageChoisi(g.id)?.let { "${g.id} ${TroisReglages.NOMS[it]}${if (TroisReglages.enPlace(g.id) != it) " affiné" else ""}" } }.joinToString(", ").ifEmpty { "aucun, ses réglages à lui" }}\n")   // 24.6
     sb.append("Nuance des techniques en demi-course : oui, un cran au plus\n")   // 25.0
     sb.append("Déclic seul : ${if (DeclicSeul.actif) "allumé" else "éteint"}, en place dans ${JEUX_REGLAGE.filter { DeclicSeul.stick(it.id, 0) || DeclicSeul.stick(it.id, 1) }.joinToString(", ") { it.id }.ifEmpty { "aucun jeu" }}\n")   // 25.1
+    sb.append("Mon tir 2K26 : ${if (MonTir.avec) "avec" else "sans"} l'anneau, ${MonTir.tirs.size} tirs" + ((0..6).mapNotNull { MonTir.mesure(MonTir.tirs, it) }.joinToString("") { (m, e) -> " · $m ±$e" }) + ", recul ${MonTir.recul}\n")   // 26.8
     sb.append("Anneau du stick gauche : ${if (AnneauGauche.niveau == 0) "aucun" else "le stick s'arrête vers ${AnneauGauche.niveau} %"}\n")   // 26.6
     sb.append("Arrêt net tout seul : ${ArretAuto.comptes.entries.sortedBy { it.key }.joinToString(", ") { (j, c) -> "$j cran ${c.cran + 1}, ${c.n} tenues, coupées en trop ${c.coupes.drop(1).joinToString("/")}" }.ifEmpty { "pas encore de mesure" }}\n")   // 25.4
     sb.append("Départ ferme : ${DepartFerme.niveaux.entries.sortedBy { it.key }.joinToString(", ") { "${it.key.removePrefix("departFerme_")} ${it.value}" }.ifEmpty { "non" }}\n")   // 24.9

@@ -962,7 +962,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             if (a >= DoubleLarge.CENTRE && a < TripleCourbe.INCLINE_MAX) { if (GesteImmediat.incline == 0L) GesteImmediat.incline = maintenant } else GesteImmediat.incline = 0L
         }
         val dbl = s == 0 && jeuDouble != null
-        val auFond = seuilFond(s, if (dbl) DoubleLarge.seuil(jeuDouble!!) else 0.95f)   // 9.7
+        val auFond = seuilFond(s, if (dbl) DoubleLarge.seuil(jeuDouble!!) else if (s == 1 && jeuAnticipation().startsWith(TirAPart.JEU)) MonTir.seuil(0.95f) else 0.95f)   // 9.7, 26.8
         if (dbl) {
             if (a > auFond) { if (DoubleLarge.depuis == 0L) DoubleLarge.depuis = maintenant } else DoubleLarge.depuis = 0L
             if (a >= DoubleLarge.CENTRE && a < AnneauGauche.course(TripleCourbe.INCLINE_MAX)) { if (DoubleLarge.incline == 0L) DoubleLarge.incline = maintenant } else DoubleLarge.incline = 0L
@@ -972,7 +972,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         if (a > (if (dbl) 0.95f else auFond)) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else { if (s == 1 && fondDepuis[s] != 0L) { sejourHautMs = maintenant - fondDepuis[s]; sejourHautA = maintenant }; fondDepuis[s] = 0L }
         val tenuAssez = if (imm) GesteImmediat.poser(GesteImmediat.depuis, maintenant) else if (s == 1) (!coupsRanges(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= (if (gesteTirAPart()) minOf(delaiFond(), TirAPart.TENUE_MS) else delaiFond())))
             else if (dbl) DoubleLarge.poser(jeuDouble!!, DoubleLarge.depuis, maintenant) else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
-        if (s == 1 && !stickAFond[1] && a > 0.95f && tenuAssez && dribbleEnPlace()) finirDribblePourTir()   // 3.598
+        if (s == 1 && !stickAFond[1] && a > auFond && tenuAssez && dribbleEnPlace()) finirDribblePourTir()   // 3.598
         if (!stickAFond[s] && a > (if (imm) GesteImmediat.SEUIL else auFond) && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
@@ -990,7 +990,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
             }
         }
-        val sortie = if (s == 0 && !f1) AnneauGauche.course(FOND_SORTIE) else FOND_SORTIE   // 26.6
+        val sortie = if (s == 0 && !f1) AnneauGauche.course(FOND_SORTIE) else if (s == 1 && jeuAnticipation().startsWith(TirAPart.JEU)) MonTir.seuil(FOND_SORTIE) else FOND_SORTIE   // 26.6
         if (a < sortie) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
         if (stickAFond[s] && (if (dbl) DoubleLarge.rendre(a, DoubleLarge.incline, maintenant) else if (imm) DoubleLarge.rendre(a, GesteImmediat.incline, maintenant) else sortieFond(a, sousFondDepuis[s], maintenant, sortie) || (a < 0.2f && !(s == 1 && TirAPart.pris)))) {   // 3.532 : stick revenu au centre : sortie tout de suite
             stickAFond[s] = false
