@@ -9,10 +9,10 @@ import android.view.View
  * Le cran : toute la force arrive plus tôt dans la course du stick droit, dribbles compris (l'appli ne sait pas encore si c'est un tir). Rejoué, toute la force reçue après 312 ms sans rattrapage, 187, 148, 105, 90 et 74 aux crans 1 à 5 ; sans anneau 105.
  * Le tir est reconnu dès 72 % vers le bas (26 sur 26, aucun dribble pris pour un tir), et sa courbe donne toute la force dès 66 % au plus : tenu moins loin, il n'est pas coupé. Le moment du lâcher reste celui de son pouce.
  */
-internal class TirMesure(val mi: Int, val bas: Int, val haut: Int, val tenue: Int, val retour: Int, val vu: Boolean) { val l get() = listOf(mi, bas, haut, tenue, retour, if (vu) 1 else 0) }
+internal class TirVu(val mi: Int, val bas: Int, val haut: Int, val tenue: Int, val retour: Int, val vu: Boolean) { val l get() = listOf(mi, bas, haut, tenue, retour, if (vu) 1 else 0) }
 internal class SuiviTir { private val r = ArrayList<Float>(); private val t = ArrayList<Long>(); private var en = false; private var fini = 0; private var centre = 0L
     /** À chaque position ; rend le tir quand le stick est revenu près du centre (classe pure, testée). */
-    fun suivre(x: Float, y: Float, maintenant: Long, libre: Boolean, seuil: Float, plein: Float): TirMesure? { val a = kotlin.math.hypot(x, y)
+    fun suivre(x: Float, y: Float, maintenant: Long, libre: Boolean, seuil: Float, plein: Float): TirVu? { val a = kotlin.math.hypot(x, y)
         if (!en) { if (a < CENTRE) { centre = maintenant; r.clear(); t.clear() }; r.add(a); t.add(maintenant); if (r.size > 400) { r.clear(); t.clear(); centre = 0L }
             if (a >= DEBUT) { if (-y > kotlin.math.abs(x) && libre && centre != 0L) { en = true; fini = 0; debut = r.size - 1 } else centre = 0L }; return null }
         r.add(a); t.add(maintenant); if (r.size > 6000) { pause(); return null }
@@ -21,13 +21,13 @@ internal class SuiviTir { private val r = ArrayList<Float>(); private val t = Ar
         val h = r.subList(debut, fini); val total = t[fini] - t[debut]; var c = 0L; val haut = h.indices.sortedBy { h[it] }.first { c += t[debut + it + 1] - t[debut + it]; c * 2 >= total }.let { h[it] }
         val mi = r.indexOfFirst { it >= plein }.let { if (it < 0) 600L else t[it] - centre }; val p = r.indexOfFirst { it >= 0.9f * haut }; val k = (debut until fini).last { r[it] >= 0.93f * haut }
         var d = 0L; var bord = false; for (i in debut..fini) if (r[i] > seuil) { if (d == 0L) d = t[i] } else { if (d != 0L && t[i] - d >= 200L) bord = true; d = 0L }
-        val m = TirMesure(mi.toInt(), (t[p] - centre).toInt(), Math.round(haut * 100), (t[k] - t[p]).toInt(), (maintenant - t[k]).toInt(), bord); val bon = mi in 0..600 && a < 0.20f
+        val m = TirVu(mi.toInt(), (t[p] - centre).toInt(), Math.round(haut * 100), (t[k] - t[p]).toInt(), (maintenant - t[k]).toInt(), bord); val bon = mi in 0..600 && a < 0.20f
         pause(); if (a < CENTRE) { centre = maintenant; r.add(a); t.add(maintenant) }; return if (bon) m else null }
     private var debut = 0
     fun pause() { en = false; centre = 0L; r.clear(); t.clear() }
     companion object { const val CENTRE = 0.16f; const val DEBUT = 0.60f } }
 internal object TirAnneau { const val CLE = "tirAnneauCran"; const val CLE_TIRS = "tirAnneauStats"; const val DEPART = 3; const val GARDES = 50; const val ASSEZ = 5; const val RECONNU = 0.72f; const val SORTIE = 0.55f; const val LIMITE = 66
-    @Volatile var cran = DEPART; private val PARTS = listOf(1f, 0.90f, 0.80f, 0.67f, 0.58f, 0.48f); val suivi = SuiviTir(); val tirs = ArrayDeque<TirMesure>()
+    @Volatile var cran = DEPART; private val PARTS = listOf(1f, 0.90f, 0.80f, 0.67f, 0.58f, 0.48f); val suivi = SuiviTir(); val tirs = ArrayDeque<TirVu>()
     val AIDES = listOf("pas d'anneau : le stick droit normal", "un peu plus tôt", "plus tôt", "comme sans l'anneau", "plus vif que sans l'anneau", "le plus vif : un petit geste suffit")
     /** Course où la courbe des dribbles donne toute la force, d'après la dernière calculée. */
     @Volatile var plein = 0.84f
@@ -45,11 +45,11 @@ internal object TirAnneau { const val CLE = "tirAnneauCran"; const val CLE_TIRS 
     /** Force pleine, arrivée en bas, hauteur, tenue, son écart, retour, tirs reconnus sur 100. */
     class Bilan(val n: Int, val plein: Int, val bas: Int, val haut: Int, val tenue: Int, val ecart: Int, val retour: Int, val vus: Int)
     val SANS = Bilan(129, 105, 115, 100, 714, 159, 74, 100); val AVANT = Bilan(26, 312, 257, 96, 711, 188, 84, 69)
-    fun ecrire(l: Collection<TirMesure>) = l.joinToString(";") { it.l.joinToString(",") }
-    fun lire(s: String?): List<TirMesure> = s?.split(";")?.mapNotNull { e -> val n = e.split(",").map { it.toIntOrNull() ?: return@mapNotNull null }; if (n.size != 6) null else TirMesure(n[0], n[1], n[2], n[3], n[4], n[5] == 1) } ?: emptyList()
+    fun ecrire(l: Collection<TirVu>) = l.joinToString(";") { it.l.joinToString(",") }
+    fun lire(s: String?): List<TirVu> = s?.split(";")?.mapNotNull { e -> val n = e.split(",").map { it.toIntOrNull() ?: return@mapNotNull null }; if (n.size != 6) null else TirVu(n[0], n[1], n[2], n[3], n[4], n[5] == 1) } ?: emptyList()
     private fun milieu(l: List<Int>) = l.sorted()[l.size / 2]
     /** Le bilan de ces tirs, null avant 5 (fonction pure, testée). */
-    fun bilan(l: Collection<TirMesure>): Bilan? { if (l.size < ASSEZ) return null; val m = milieu(l.map { it.tenue })
+    fun bilan(l: Collection<TirVu>): Bilan? { if (l.size < ASSEZ) return null; val m = milieu(l.map { it.tenue })
         return Bilan(l.size, milieu(l.map { it.mi }), milieu(l.map { it.bas }), milieu(l.map { it.haut }), m, milieu(l.map { kotlin.math.abs(it.tenue - m) }), milieu(l.map { it.retour }), l.count { it.vu } * 100 / l.size) }
     private fun s(ms: Int) = String.format(java.util.Locale.FRANCE, "%.2f s", ms / 1000f)
     /** Les stats, comparées à ses tirs sans l'anneau (fonction pure, testée). */

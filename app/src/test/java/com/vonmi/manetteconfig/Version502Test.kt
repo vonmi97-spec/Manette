@@ -4502,7 +4502,7 @@ class AnneauVisible2670Test {
 
 class TirAnneau2700Test {
     /** Un tir : du centre à [haut] en [aller] ms, tenu, puis lâché en 100 ms. */
-    private fun tirer(s: SuiviTir, haut: Float, aller: Int, tenue: Int, sens: Float = -1f, depart: Long = 1000L): TirMesure? { var r: TirMesure? = null; var t = depart
+    private fun tirer(s: SuiviTir, haut: Float, aller: Int, tenue: Int, sens: Float = -1f, depart: Long = 1000L): TirVu? { var r: TirVu? = null; var t = depart
         fun pos(a: Float) { s.suivre(0f, sens * a, t, true, 0.72f, 0.56f)?.let { r = it }; t += 10 }
         pos(0f); for (k in 1..aller / 10) pos(haut * k * 10 / aller); repeat(tenue / 10) { pos(haut) }; for (k in 9 downTo 0) pos(haut * k / 10); return r }
     @Test
@@ -4519,6 +4519,6 @@ class TirAnneau2700Test {
     fun leTirTenuNEstPasCoupe() { val x = TirAnneau; val a = x.cran; try { x.cran = 3; for (n in 0..6) { val c = x.courbe(VitesseTir.courbe(n)!!, true); assertEquals("vitesse $n", 100, CurvePoints.at(c, 70)); assertEquals(11, c.size); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }; assertEquals("la 7 ne bouge pas", VitesseTir.courbe(6), x.courbe(VitesseTir.courbe(6)!!, true))
             assertEquals(0.72f, x.seuil(true, 0.95f)); assertEquals(0.95f, x.seuil(false, 0.95f)); assertEquals("|tn3", x.signature(1, "nba2k26")); assertEquals("", x.signature(1, "fc24")); x.cran = 0; assertEquals(0.95f, x.seuil(true, 0.95f)) } finally { x.cran = a } }
     @Test
-    fun leBilanSeGarde() { val x = TirAnneau; val l = List(6) { TirMesure(100 + it, 200 + it, 95, 700 + 10 * it, 80, it > 2) }; val r = x.lire(x.ecrire(l)); assertEquals(l.map { it.l }, r.map { it.l }); assertNull(x.bilan(l.take(4))); val b = x.bilan(r)!!; assertEquals(6, b.n); assertEquals(50, b.vus); assertTrue(x.lire(null).isEmpty() && x.lire("x").isEmpty())
+    fun leBilanSeGarde() { val x = TirAnneau; val l = List(6) { TirVu(100 + it, 200 + it, 95, 700 + 10 * it, 80, it > 2) }; val r = x.lire(x.ecrire(l)); assertEquals(l.map { it.l }, r.map { it.l }); assertNull(x.bilan(l.take(4))); val b = x.bilan(r)!!; assertEquals(6, b.n); assertEquals(50, b.vus); assertTrue(x.lire(null).isEmpty() && x.lire("x").isEmpty())
         assertTrue(x.texte(x.AVANT).startsWith("Le jeu reçoit toute la force après 0,31 s")); assertEquals(6, x.texte(x.AVANT).lines().size); assertEquals(6, x.AIDES.size) }
 }
