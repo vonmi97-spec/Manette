@@ -4500,17 +4500,17 @@ class AnneauVisible2670Test {
     fun laLigneDitToujoursOuElleEnEst() { assertTrue(texteAnneau(0, 0).first.endsWith("j'apprends")); assertTrue(texteAnneau(0, 7).second.startsWith("7 courses vues sur 16")); assertTrue(texteAnneau(0, 16).first.endsWith("non")); assertTrue(texteAnneau(65, 0).first.endsWith("oui")); assertTrue(AnneauGauche.DEPART in 50..85) }
 }
 
-class MonTir2680Test {
-    /** Un tir : tenu en bas à [haut], puis lâché en 100 ms tout droit. */
-    private fun tirer(l: LacherTir, haut: Float, t0: Long, tenue: Int = 600, y: Float = -1f): LacherTir.Tir? { var r: LacherTir.Tir? = null; var t = t0; while (t < t0 + tenue) { l.suivre(0f, y * haut, t, true, VitesseTir.milieux())?.let { r = it }; t += 10 }
-        for (k in 1..12) { l.suivre(0f, y * haut * maxOf(0f, 1f - k / 10f), t, true, VitesseTir.milieux())?.let { r = it }; t += 10 }; return r }
+class StatsTir2690Test {
+    /** Un tir : du centre à [haut] en [aller] ms, tenu, puis lâché en 100 ms. */
+    private fun tirer(s: SuiviTir, haut: Float, aller: Int, tenue: Int, sens: Float = -1f, depart: Long = 1000L): TirMesure? { var r: TirMesure? = null; var t = depart
+        fun pos(a: Float) { s.suivre(0f, sens * a, t, true)?.let { r = it }; t += 10 }
+        pos(0f); for (k in 1..aller / 10) pos(haut * k * 10 / aller); repeat(tenue / 10) { pos(haut) }; for (k in 9 downTo 0) pos(haut * k / 10); return r }
     @Test
-    fun chaqueVitesseEstMesuree() { val a = MonTir.recul; try { MonTir.recul = 0; val r = tirer(LacherTir(), 1f, 1000L)!!; assertEquals(1f, r.haut); assertEquals(7, r.ms.size); assertTrue("${r.ms}", r.ms.zipWithNext().all { (u, v) -> u < v }); for ((n, m) in VitesseTir.milieux().withIndex()) assertTrue("${r.ms[n]} pour $m", kotlin.math.abs(r.ms[n] - (1f - m) * 100) <= 12)
-            assertNull("un petit geste", tirer(LacherTir(), 1f, 1000L, 100)); assertNull("vers le haut", tirer(LacherTir(), 1f, 1000L, 600, 1f)) } finally { MonTir.recul = a } }
+    fun leTirEstMesure() { val r = tirer(SuiviTir(), 1f, 200, 700)!!; assertEquals(100, r.haut); assertTrue("bas ${r.bas}", r.bas in 140..190); assertTrue("mi ${r.mi}", r.mi in 60..110 && r.mi < r.bas); assertTrue("tenue ${r.tenue}", r.tenue in 680..740); assertTrue("retour ${r.retour}", r.retour in 60..110); assertTrue(r.bord)
+        val m = tirer(SuiviTir(), 0.85f, 300, 700)!!; assertEquals(85, m.haut); assertFalse(m.bord); assertTrue(m.bas > r.bas); assertNull("petit geste", tirer(SuiviTir(), 1f, 100, 100)); assertNull("vers le haut", tirer(SuiviTir(), 1f, 100, 700, 1f)) }
     @Test
-    fun lesMesuresSeGardent() { val l = List(6) { LacherTir.Tir(0.99f, List(7) { n -> 10 * n + it }) }; val r = MonTir.lire(MonTir.ecrire(l)); assertEquals(l.map { it.ms }, r.map { it.ms }); assertEquals(33 to 1, MonTir.mesure(r, 3).let { it!!.first to minOf(1, it.second) }); assertNull(MonTir.mesure(r.take(4), 3)); assertTrue(MonTir.lire(null).isEmpty() && MonTir.lire("x,y").isEmpty()); assertEquals("0,065 s", MonTir.secondes(65)) }
+    fun plusieursTirsDeSuite() { val s = SuiviTir(); var n = 0; for (i in 0..5) if (tirer(s, 1f, 150, 500, -1f, 1000L + i * 5000L) != null) n++; assertEquals(6, n) }
     @Test
-    fun leTirReculeSeulementSiLeStickNeVaPasAuBout() { fun l(h: Float, n: Int = 10) = List(n) { LacherTir.Tir(h, List(7) { 0 }) }
-        assertEquals(0, MonTir.recul(l(0.99f))); assertEquals(0, MonTir.recul(l(0.70f, 5))); assertEquals(15, MonTir.recul(l(0.85f))); assertEquals(25, MonTir.recul(l(0.65f)))
-        val a = MonTir.recul; try { MonTir.recul = 15; assertTrue(MonTir.seuil(0.95f) < 0.85f); for (n in 0..6) { val c = VitesseTir.courbe(n)!!; assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))); assertEquals("tenu, rien ne coupe", 100, CurvePoints.at(c, 84)) } } finally { MonTir.recul = a } }
+    fun leBilanSeGarde() { val l = List(6) { TirMesure(80 + it, 200 + it, 95, 700 + 10 * it, 80, it > 2) }; val r = StatsTir.lire(StatsTir.ecrire(l)); assertEquals(l.map { it.l }, r.map { it.l }); assertNull(StatsTir.bilan(l.take(4))); val b = StatsTir.bilan(r)!!; assertEquals(6, b.n); assertEquals(50, b.bord); assertEquals(95, b.haut); assertTrue(StatsTir.lire(null).isEmpty() && StatsTir.lire("x").isEmpty())
+        val t = StatsTir.lignes(StatsTir.DEPART); assertEquals(6, t.size); assertTrue(t[0].second, t[0].second.startsWith("0,26 s · sans : 0,12 s (+0,14 s)")) }
 }
