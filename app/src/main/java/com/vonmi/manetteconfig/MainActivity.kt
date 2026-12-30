@@ -344,7 +344,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 if (SansAide.actif) {   // 27.3
                     for (s in 0..1) gachetteTenue[s] = SansAide.tenue(gachetteTenue[s], gachetteVal[s]); suiviCourseGachette(0, b[0]); suiviCourseGachette(1, b[2]); suiviFicheGachette(); suiviCocheGachettes()
                     degresEnDirect?.let { it.mettre(2, b[0] / 255f, b[1] / 255f); it.mettre(3, b[2] / 255f, b[3] / 255f) }; dernierSignal = System.currentTimeMillis(); if (liveT.size != 2) return
-                    fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1); liveT[0].set(n(0), n(1)); liveT[1].set(n(2), n(3)); return
+                    fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1)
+                    liveT[0].set(n(0), n(1)); liveT[1].set(n(2), n(3)); return
                 }
                 suiviSlowMotion(b[0] / 255f); suiviCourseGachette(0, b[0]); suiviCourseGachette(1, b[2])   // 8.3
                 suiviMonPouce(2, b[0] / 255f); suiviMonPouce(3, b[2] / 255f)   // 10.1

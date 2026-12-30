@@ -777,14 +777,15 @@ internal fun android.content.SharedPreferences.Editor.sansReglesPlusGachette(pr:
 /** Ce que reprend un stick quand un déclencheur se relâche : une source encore active, sinon son entrée d'origine. */
 internal fun MainActivity.retourStick(st: Int): String? {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    val r = regleEncoreTenue(st) ?: (if (st == 1) regleApresFeinte() ?: regleArmement() else null) ?: p.getString("sRetour_${pr}_$st", null) ?: p.getString("sRepos_${pr}_$st", null)
+    val r = (if (SansAide.actif) p.getString("sRetour_${pr}_$st", null)?.let { return it } else regleEncoreTenue(st)) ?: (if (st == 1 && !SansAide.actif) regleApresFeinte() ?: regleArmement() else null) ?: p.getString("sRetour_${pr}_$st", null) ?: p.getString("sRepos_${pr}_$st", null)
         ?: p.getString("sRelache_${pr}_0_$st", null) ?: p.getString("sRelache_${pr}_1_$st", null)
     // 3.510 : stick droit au repos : le coup armé plutôt que la règle du stick gauche (même objectif), après un coup, deux sticks relâchés, une annulation
-    return if (st == 1 && r != null && !gardeTir()) armementSur(r) ?: r else r
+    return if (st == 1 && r != null && !SansAide.actif && !gardeTir()) armementSur(r) ?: r else r
 }
 
 /** Ce que reprend une gâchette quand un déclencheur de stick se relâche. */
 internal fun MainActivity.retourGachette(c: Int): String? {
+    if (SansAide.actif) getSharedPreferences("etat", Context.MODE_PRIVATE).getString("gRetour_${scufProfile}_$c", null)?.let { return it }   // 27.3 : la base, jamais une règle de geste
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
     // 3.506 : un stick relâché qui a une règle « relâché » pour cette gâchette passe avant la base (avant, « plus à fond » ramenait la base du pack)
     return gachetteGardee(c) ?: (0..1).firstNotNullOfOrNull { src -> if (!autreStickPousse[src]) p.getString("gRepos_${pr}_${src}_$c", null) else null }
