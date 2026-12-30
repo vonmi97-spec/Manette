@@ -4513,8 +4513,8 @@ class TirAnneau2700Test {
     @Test
     fun leCranAvanceLaForce() { val x = TirAnneau; val a = x.cran; val l = listOf(DribbleDeux.COURBE, DribbleDeux.COURBE_DURE, Vitesses.entiere(DribbleDeux.COURBE_DURE, 4), Vitesses.entiere(DribbleDeux.COURBE_DURE, -3), Declic.courbe(3)!!, List(11) { it * 10 to it * 10 })
         try { for (c in l) { x.cran = 0; assertEquals(c, x.courbe(c, false)); var avant = c.first { it.second >= 98 }.first; for (n in 1..10) { x.cran = n; val r = x.courbe(c, false); assertEquals("$r", 11, r.size); assertEquals(100, r.last().first); assertTrue("$r", r.zipWithNext().all { (u, v) -> u.first < v.first && u.second <= v.second })
-                    assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(r))); val p = r.first { it.second >= 98 }.first; assertTrue("cran $n : $p après $avant", p <= avant); avant = p } }
-            x.cran = 6; assertEquals(56, x.courbe(Vitesses.entiere(DribbleDeux.COURBE_DURE, 4), false).first { it.second >= 98 }.first) } finally { x.cran = a } }
+                    assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(r))); val p = r.first { it.second >= 98 }.first; assertTrue("cran $n : $p après $avant", p <= maxOf(avant, 59)); avant = p } }
+            x.cran = 6; for (c in l) assertEquals("même endroit", 42, x.courbe(c, false).first { it.second >= 98 }.first); assertEquals(42, x.courbe(Vitesses.entiere(DribbleDeux.COURBE_DURE, 4), false).first { it.second >= 98 }.first) } finally { x.cran = a } }
     @Test
     fun leTirTenuNEstPasCoupe() { val x = TirAnneau; val a = x.cran; try { x.cran = 3; for (n in 0..6) { val c = x.courbe(VitesseTir.courbe(n)!!, true); assertEquals("vitesse $n", 100, CurvePoints.at(c, 70)); assertEquals(11, c.size); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }; assertEquals("la 7 ne bouge pas", VitesseTir.courbe(6), x.courbe(VitesseTir.courbe(6)!!, true))
             assertEquals(0.72f, x.seuil(true, 0.95f)); assertEquals(0.95f, x.seuil(false, 0.95f)); assertEquals("|tn3", x.signature(1, "nba2k26")); assertEquals(listOf(0, 2, 4, 6, 8, 9), (0..5).map { x.depuis5(it) }); assertEquals("", x.signature(1, "fc24")); x.cran = 0; assertEquals(0.95f, x.seuil(true, 0.95f)) } finally { x.cran = a } }
@@ -4532,4 +4532,12 @@ class PaliersDeForce2710Test {
     fun leVolantVaAuBoutAvecLAnneau() { val x = AnneauGauche; val a = x.niveau; val l = listOf(List(11) { it * 10 to it * 10 }, listOf(0 to 0, 14 to 10, 26 to 25, 40 to 40, 52 to 55, 64 to 68, 72 to 76, 80 to 85, 86 to 92, 92 to 100, 100 to 100))
         try { for (c in l) { x.niveau = 0; assertEquals(c, x.volant(c)); for (n in listOf(50, 65, 85)) { x.niveau = n; val r = x.volant(c); assertEquals("$r", 11, r.size); assertEquals(100, r.last().first); assertTrue("$r", r.zipWithNext().all { (u, v) -> u.first < v.first && u.second <= v.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(r)))
                     assertTrue("au bout", CurvePoints.at(r, n) >= 98); assertEquals("début inchangé", CurvePoints.at(c, 10), CurvePoints.at(r, 10)) } } } finally { x.niveau = a } }
+}
+
+class VersionsAnneau2720Test {
+    @Test
+    fun lesTroisReglagesOntUneVersionAnneau() { val x = TroisReglages; for (g in JEUX_REGLAGE) for (t in 0..2) for (n in -1..1) { val s = x.valeurs(g.id, t, n); val a = x.valeurs(g.id, t, n, true); assertEquals("gâchettes", s.vitesses.subList(1, 3), a.vitesses.subList(1, 3)); assertEquals(s.demis, a.demis)
+            if (g.id == "f1") assertEquals(s.vitesses, a.vitesses) else for (i in listOf(0, 3)) assertTrue("${g.id} $t", a.vitesses[i] in 1..s.vitesses[i] && s.vitesses[i] - a.vitesses[i] <= 1)
+            val e = x.ecritures(g.id, t, n); val f = x.ecritures(g.id, t, n, true); assertEquals(if (g.id == "nba2k26") e.keys + TirAnneau.CLE10 else e.keys, f.keys) }
+        assertEquals(4, x.ecritures("nba2k26", 0, 0, true)[TirAnneau.CLE10]!!.nombre); assertFalse(TirAnneau.CLE10 in x.ecritures("nba2k26", 0)); assertEquals("retouchesTrois_fc24_2", x.cleRetouches("fc24", 2)); assertEquals("retouchesTrois_fc24_2a", x.cleRetouches("fc24", 2, true)) }
 }

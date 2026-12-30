@@ -13,7 +13,11 @@ import android.view.View
  * L'interrupteur au dos choisit aussi : L2 et R2 passées sur courte posent Éclair, revenues sur longue elles remettent le réglage d'avant. À la première ouverture, tout est posé : Nerveux, et Dosage en F1 ; ses réglages d'avant sont gardés.
  * Le déclic de visée reste éteint : dans Horizon, 27 à 32 cibles sur 100 posées d'un geste avec lui, 33 sans.
  */
-internal object TroisReglages { const val PREPARE = "trois2490"; const val AVANT_COURTE = "troisAvantCourte"
+internal object TroisReglages {
+    /** 27.2 : les trois réglages, version anneau (sa demande : « avec l'anneau je joue beaucoup mieux »). Mesuré sur ses parties du 30/12 :
+     *  à gauche, le stick tenu passe sous 45 % de course 4 à 10 % du temps, contre 1 à 3 sans l'anneau ; à droite, ses gestes de visée vont à 50 % au lieu de 66, sa caméra à 80 au lieu de 99.
+     *  Donc un cran plus vif sur les deux sticks et la visée. Les gâchettes n'ont pas d'anneau : pareil. 2K26 reçoit aussi son palier de force. La F1 : son volant suit tout seul. Les retouches de chaque version sont gardées à part. */
+    const val ANNEAU = "troisAnneau"; const val POSE_ANNEAU = "poseTroisAnneau_"; val PALIERS = listOf(4, 6, 8) const val PREPARE = "trois2490"; const val AVANT_COURTE = "troisAvantCourte"
     private val VIVES = setOf("attaque", "dribbleur", "finisseur", "melee", "sabre", "epee", "duel", "duo", "vaisseau", "qualif"); private val FINES = setOf("passes", "tireur", "arc", "discret", "balade", "distance", "arbalete", "fusil", "pluie")
     /** Un cran plus vif (-1), pareil (0) ou plus lent (1), d'après la symbiose du jeu (fonction pure, testée). */
     fun nuance(symbiose: String?): Int = if (symbiose in VIVES) -1 else if (symbiose in FINES) 1 else 0
@@ -26,7 +30,7 @@ internal object TroisReglages { const val PREPARE = "trois2490"; const val AVANT
     class Valeurs(val vitesses: List<Int>, val demis: List<Boolean>, val declic: Int, val lacher: Int)
     private val AUCUN = List(4) { false }; private val TOUT = List(4) { true }; private val STICKS = listOf(false, false, true, true)
     /** Les valeurs d'un réglage dans un jeu, avec la nuance de sa symbiose (fonction pure, testée). */
-    fun valeurs(jeu: String, type: Int, nuance: Int = 0): Valeurs { val v = base(jeu, type); return if (nuance == 0) v else Valeurs(v.vitesses.mapIndexed { i, n -> if (type == 2 && i in 1..2) n else (n + nuance).coerceIn(1, Vitesses.COMBIEN) }, v.demis, v.declic, v.lacher) }
+    fun valeurs(jeu: String, type: Int, nuance: Int = 0, anneau: Boolean = false): Valeurs { val v = base(jeu, type).let { b -> if (!anneau || jeu == "f1") b else Valeurs(b.vitesses.mapIndexed { i, n -> if (i == 0 || i == 3) maxOf(1, n - 1) else n }, b.demis, b.declic, b.lacher) }; return if (nuance == 0) v else Valeurs(v.vitesses.mapIndexed { i, n -> if (type == 2 && i in 1..2) n else (n + nuance).coerceIn(1, Vitesses.COMBIEN) }, v.demis, v.declic, v.lacher) }
     private fun base(jeu: String, type: Int): Valeurs {
         if (jeu == "f1") return Valeurs(listOf(7, 7, 7, 7), if (type == 1) listOf(true, true, false, false) else AUCUN, if (type == 2) 1 else 0, 0)
         val camera = when (jeu) { "fc24", "nba2k26" -> 4; "kcd2" -> 5; else -> 6 }
@@ -35,23 +39,23 @@ internal object TroisReglages { const val PREPARE = "trois2490"; const val AVANT
         if (type == 2) return Valeurs(listOf(gauche, 7, 7, camera), STICKS, 3, 3)
         return Valeurs(when (jeu) { "fc24" -> listOf(gauche, 4, 4, camera); "nba2k26" -> listOf(gauche, 3, 3, camera); else -> listOf(gauche, 3, 2, camera) }, TOUT, 3, 3) }
     /** Tout ce qui s'écrit dans les réglages (fonction pure, testée). */
-    fun ecritures(jeu: String, type: Int, nuance: Int = 0): Map<String, MonReglage.Valeur> { val v = valeurs(jeu, type, nuance); val m = LinkedHashMap<String, MonReglage.Valeur>()
+    fun ecritures(jeu: String, type: Int, nuance: Int = 0, anneau: Boolean = false): Map<String, MonReglage.Valeur> { val v = valeurs(jeu, type, nuance, anneau); val m = LinkedHashMap<String, MonReglage.Valeur>()
         for (i in 0..3) m[Vitesses.cle(jeu, i)] = MonReglage.Valeur(v.vitesses[i] + Vitesses.MIN - 1, null)
         for (s in 0..3) m[DemiCourse.cle(jeu, s)] = MonReglage.Valeur(null, v.demis[s]); for (i in 0..3) m[Acceleration.cle(jeu, i)] = MonReglage.Valeur(Acceleration.AVANT, null)
-        m[Declic.cle(jeu)] = MonReglage.Valeur(v.declic, null); m[DeclicLacher.cle(jeu)] = MonReglage.Valeur(v.lacher, null); val e = autres(jeu, type, nuance); m.putAll(e); return m }
+        m[Declic.cle(jeu)] = MonReglage.Valeur(v.declic, null); m[DeclicLacher.cle(jeu)] = MonReglage.Valeur(v.lacher, null); val e = autres(jeu, type, nuance, anneau); m.putAll(e); if (anneau && jeu == TirAPart.JEU) m[TirAnneau.CLE10] = MonReglage.Valeur(PALIERS[type], null); return m }
     /** La vitesse de visée, de 1 à 10 : posée en Dosage, plus vive ailleurs (fonction pure, testée). */
     fun visee(jeu: String, type: Int, nuance: Int): Int = ((if (type == 0) 8 else 6) + nuance).coerceAtMost(if (DeclicVisee.possible(jeu)) 10 else 7)
     /** Tout le reste : départ ferme, gyroscope, visée. */
-    private fun autres(jeu: String, type: Int, nuance: Int): Map<String, MonReglage.Valeur> { val m = LinkedHashMap<String, MonReglage.Valeur>(); if (jeu == "f1") return m
+    private fun autres(jeu: String, type: Int, nuance: Int, anneau: Boolean): Map<String, MonReglage.Valeur> { val m = LinkedHashMap<String, MonReglage.Valeur>(); if (jeu == "f1") return m
         for (s in 0..1) m[DepartFerme.cle(jeu, s)] = MonReglage.Valeur(if (type != 0) 0 else if (s == 0) 2 else 1, null)
         if (jeu in GyroDur.JEUX) m[GyroDur.cle(jeu)] = MonReglage.Valeur(GyroDur.DEPART, null)
-        if (jeu in TripleCamera.VISEE) { val v = visee(jeu, type, nuance); m[ViseeSeule.CLE + jeu] = MonReglage.Valeur(minOf(v, ViseeSeule.CRANS) - 1, null); m["viseeAuto_$jeu"] = MonReglage.Valeur(null, false)
+        if (jeu in TripleCamera.VISEE) { val v = visee(jeu, type, nuance - (if (anneau) 1 else 0)); m[ViseeSeule.CLE + jeu] = MonReglage.Valeur(minOf(v, ViseeSeule.CRANS) - 1, null); m["viseeAuto_$jeu"] = MonReglage.Valeur(null, false)
             if (DeclicVisee.possible(jeu)) { m[ViseeLente.cle(jeu)] = MonReglage.Valeur(maxOf(0, v - ViseeSeule.CRANS), null); m[DeclicVisee.cle(jeu)] = MonReglage.Valeur(0, null) } }
         return m }
     /** Le réglage en place dans ce jeu, ou null si une valeur a été changée à la main. */
     fun enPlace(jeu: String): Int? = (0..2).firstOrNull { t -> listOf(0, -1, 1).any { n -> val v = valeurs(jeu, t, n); (0..3).all { Vitesses.numero(Vitesses.de(jeu, it)) == v.vitesses[it] && DemiCourse.agit(jeu, it) == v.demis[it] && Acceleration.de(jeu, it) == Acceleration.AVANT } && Declic.de(jeu) == v.declic && DeclicLacher.de(jeu) == v.lacher } }
     /** 26.4 : le réglage choisi reste allumé quand il l'affine ; ses retouches sont gardées avec lui, jeu par jeu. */
-    const val CHOIX = "choixTrois_"; const val POSE = "poseTrois_"; fun cleRetouches(jeu: String, type: Int) = "retouchesTrois_${jeu}_$type"
+    const val CHOIX = "choixTrois_"; const val POSE = "poseTrois_"; fun cleRetouches(jeu: String, type: Int, anneau: Boolean = false) = "retouchesTrois_${jeu}_$type" + (if (anneau) "a" else "")
     /** Ce qui a été changé à la main depuis que [pose] a été écrit (fonction pure, testée). */
     fun retouches(pose: Map<String, Any?>, tout: Map<String, *>): Map<String, Any?> = pose.keys.filter { tout[it] != pose[it] }.associateWith { tout[it] }
     fun simples(m: Map<String, MonReglage.Valeur>): Map<String, Any?> = m.mapValues { it.value.nombre ?: it.value.oui }
@@ -82,17 +86,18 @@ internal fun MainActivity.suivreInterrupteur() { val x = TroisReglages; val j = 
     if (!a && !b && t != 2) { trP().edit().putInt(x.AVANT_COURTE, t).apply(); poserTrois(2, auto = true) }
     else if (a && b && t == 2 && trP().contains(x.AVANT_COURTE)) { val r = trP().getInt(x.AVANT_COURTE, 1).coerceIn(0, 1); trP().edit().remove(x.AVANT_COURTE).apply(); poserTrois(r, auto = true) } }
 /** Range un réglage pour un jeu, sans rien écrire dans la manette. Ses réglages à lui sont gardés une fois ; une nouveauté s'ajoute à ce qui est gardé. */
-private fun MainActivity.ranger(jeu: String, type: Int, origine: Boolean = false) { val x = TroisReglages; val m = x.ecritures(jeu, type, x.nuance(accordD(jeu, 0)?.id)); val tout = trP().all; val e = trP().edit(); val garde = trP().getString(x.AVANT + jeu, null)
+private fun MainActivity.ranger(jeu: String, type: Int, origine: Boolean = false) { val x = TroisReglages; val ann = trP().getBoolean(x.ANNEAU, false); val annAvant = trP().getBoolean(x.POSE_ANNEAU + jeu, false); val m = x.ecritures(jeu, type, x.nuance(accordD(jeu, 0)?.id), ann); val tout = trP().all; val e = trP().edit(); val garde = trP().getString(x.AVANT + jeu, null)
     val avant = reglageChoisi(jeu)
     if (avant == null) e.putString(x.AVANT + jeu, MonReglage.ecrire(m.keys.associateWith { tout[it] }))
     else if (garde != null) { val deja = MonReglage.lire(garde).keys; val neuf = m.keys.filter { it !in deja }; if (neuf.isNotEmpty()) e.putString(x.AVANT + jeu, garde + ";" + MonReglage.ecrire(neuf.associateWith { tout[it] })) }
     for ((k, v) in m) if (v.nombre != null) e.putInt(k, v.nombre) else e.putBoolean(k, v.oui == true)
     // 26.4 : les retouches du réglage quitté sont gardées, celles du réglage posé reviennent
     val faites = if (avant != null && trP().contains(x.POSE + jeu)) retouches(jeu) else null
-    if (faites != null && avant != null) e.putString(x.cleRetouches(jeu, avant), MonReglage.ecrire(faites))
-    val siennes: Map<String, Any?> = if (origine) emptyMap() else if (faites != null && avant == type) faites else MonReglage.lire(trP().getString(x.cleRetouches(jeu, type), null) ?: "")
+    if (faites != null && avant != null) e.putString(x.cleRetouches(jeu, avant, annAvant), MonReglage.ecrire(faites))
+    val siennes: Map<String, Any?> = if (origine) emptyMap() else if (faites != null && avant == type && ann == annAvant) faites else MonReglage.lire(trP().getString(x.cleRetouches(jeu, type, ann), null) ?: "")
     for ((k, v) in siennes) when (v) { is Int -> e.putInt(k, v); is Boolean -> e.putBoolean(k, v); else -> e.remove(k) }
-    if (origine) e.remove(x.cleRetouches(jeu, type))
+    if (origine) e.remove(x.cleRetouches(jeu, type, ann))
+    e.putBoolean(x.POSE_ANNEAU + jeu, ann)
     e.putInt(x.CHOIX + jeu, type).putString(x.POSE + jeu, MonReglage.ecrire(x.simples(m))).apply() }
 /** 26.4, une fois : note le réglage déjà choisi dans chaque jeu, même s'il l'a affiné depuis. Aucune valeur ne change. */
 private fun MainActivity.noterChoix() { val x = TroisReglages; val tout = trP().all; val e = trP().edit(); var n = 0
@@ -101,18 +106,22 @@ private fun MainActivity.noterChoix() { val x = TroisReglages; val tout = trP().
 /** Une fois : tous les jeux reçoivent leurs valeurs ; un réglage déjà choisi reste le même, avec les nouveautés. */
 internal fun MainActivity.preparerTout() { val x = TroisReglages; if (trP().getBoolean(x.PREPARE, false)) { noterChoix(); return }
     for (g in JEUX_REGLAGE) ranger(g.id, x.enPlace(g.id) ?: x.pourTous(g.id, 1)); trP().edit().putBoolean(x.PREPARE, true).apply(); lireTrois() }
-private fun MainActivity.lireTrois() { lireViseeSeule(); lireDeclicVisee(); lireGyroDur() }
+private fun MainActivity.lireTrois() { lireViseeSeule(); lireDeclicVisee(); lireGyroDur(); lireTirAnneau() }
 /** La symbiose du jeu vient de changer : le réglage en place la suit. */
 internal fun MainActivity.suivreSymbiose(jeu: String) { val t = reglageChoisi(jeu) ?: return; ranger(jeu, t); finTrois() }
 private fun MainActivity.finTrois() { LacherNet.enPlace = false; LacherL2.enPlace = false; lireTrois(); relireReglages() }
 private fun MainActivity.reprendreMiens() { val x = TroisReglages; if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); return }; val e = trP().edit().remove(x.AVANT_COURTE)
-    for (g in JEUX_REGLAGE) if (trP().contains(x.AVANT + g.id)) { val t = reglageChoisi(g.id); if (t != null && trP().contains(x.POSE + g.id)) e.putString(x.cleRetouches(g.id, t), MonReglage.ecrire(retouches(g.id))); e.putInt(x.CHOIX + g.id, -1) }   // 26.4
+    for (g in JEUX_REGLAGE) if (trP().contains(x.AVANT + g.id)) { val t = reglageChoisi(g.id); if (t != null && trP().contains(x.POSE + g.id)) e.putString(x.cleRetouches(g.id, t, trP().getBoolean(x.POSE_ANNEAU + g.id, false)), MonReglage.ecrire(retouches(g.id))); e.putInt(x.CHOIX + g.id, -1) }   // 26.4
     for (g in JEUX_REGLAGE) for ((k, v) in MonReglage.lire(trP().getString(x.AVANT + g.id, null) ?: continue)) when (v) { is Int -> e.putInt(k, v); is Boolean -> e.putBoolean(k, v); else -> e.remove(k) }
     e.apply(); ++BoutonsRapides.jeton; finTrois(); noterJournal("Réglage", "réglage en une touche", "ses réglages à lui, remis", false); toast("↩ Tes réglages à toi sont remis"); majBoutonsRapides(); rebuildKeepScroll() }
+/** 27.2 : avec ou sans l'anneau, un appui pour tous les jeux : le réglage choisi dans chacun passe dans l'autre version. */
+private fun MainActivity.choisirAnneauTrois(avec: Boolean) { val x = TroisReglages; if (avec == trP().getBoolean(x.ANNEAU, false)) return; if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); return }
+    trP().edit().putBoolean(x.ANNEAU, avec).apply(); for (g in JEUX_REGLAGE) reglageChoisi(g.id)?.let { ranger(g.id, it) }; if (!avec) trP().edit().putInt(TirAnneau.CLE10, 0).apply(); ++BoutonsRapides.jeton; finTrois(); noterAnneau(avec)
+    noterJournal("Réglage", "réglage en une touche", if (avec) "versions avec l'anneau, tous les jeux" else "versions sans l'anneau, tous les jeux", false); toast(if (avec) "⭕ Réglages avec l'anneau, dans tous tes jeux" else "Réglages sans l'anneau, dans tous tes jeux"); majBoutonsRapides(); rebuildKeepScroll() }
 /** En haut de Jouer. */
 internal fun MainActivity.carteTroisReglages(g: JeuReglage): View { val x = TroisReglages; val t = reglageChoisi(g.id); val garde = trP().contains(x.AVANT + g.id)
-    val v = arrayListOf<View>(title("Réglage en une touche"), chipRow(List(3) { "${x.EMOJIS[it]} ${x.NOMS[it]}" }, t ?: -1, ACCENT2) { poserTrois(it) }, body(if (t == null) "En place : tes réglages à toi. Un appui règle tout, dans tous tes jeux" else if (g.id == "f1" && t == 2) "Les pédales courtes ne se dosent presque plus : garde plutôt Dosage en F1" else x.AIDES[t] + (if (g.id == "f1") "" else ". Tout est réglé, dans tous tes jeux")))
+    val v = arrayListOf<View>(title("Réglage en une touche"), chipRow(List(3) { "${x.EMOJIS[it]} ${x.NOMS[it]}" }, t ?: -1, ACCENT2) { poserTrois(it) }, chipRow(listOf("Sans anneau", "⭕ Avec l'anneau"), if (trP().getBoolean(x.ANNEAU, false)) 1 else 0, ACCENT) { choisirAnneauTrois(it == 1) }, body(if (t == null) "En place : tes réglages à toi. Un appui règle tout, dans tous tes jeux" else if (g.id == "f1" && t == 2) "Les pédales courtes ne se dosent presque plus : garde plutôt Dosage en F1" else x.AIDES[t] + (if (g.id == "f1") "" else ". Tout est réglé, dans tous tes jeux")))
     if (t != null) conseilTrois(t)?.let { v.add(body("⚠ $it")) }
     val n = if (t == null) 0 else retouches(g.id).size
-    if (t != null && n > 0) { v.add(body("✏ Affiné par toi dans ce jeu : ces changements restent avec ${x.NOMS[t]}")); v.add(button("↩ ${x.NOMS[t]} d'origine, dans ce jeu") { origine(g, t) }) }
+    if (t != null && n > 0) { v.add(body("✏ Affiné par toi dans ce jeu : ces changements restent avec ${x.NOMS[t]}${if (trP().getBoolean(x.ANNEAU, false)) ", version anneau" else ""}")); v.add(button("↩ ${x.NOMS[t]} d'origine, dans ce jeu") { origine(g, t) }) }
     if (t != null && garde) v.add(button("↩ Remettre mes réglages à moi") { reprendreMiens() }); return card(*v.toTypedArray()) }

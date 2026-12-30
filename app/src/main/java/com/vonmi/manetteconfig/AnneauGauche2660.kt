@@ -47,6 +47,8 @@ internal fun MainActivity.suiviAnneauGauche(r: Float) { val x = AnneauGauche; va
     val n = x.tenue.suivre(r, System.currentTimeMillis(), x.niveau) ?: return; changerAnneau(n) }
 private fun MainActivity.changerAnneau(n: Int) { val x = AnneauGauche; x.niveau = n; agP().edit().putInt(x.CLE, n).apply()
     noterJournal("Stick gauche", "anneau", if (n == 0) "le stick va de nouveau au bout" else "le stick s'arrête vers $n %", false); poserAnneau(0); if (auPremierPlan) rebuildKeepScroll() }
+/** 27.2 : dit par les trois réglages ; un anneau déjà reconnu garde sa mesure. */
+internal fun MainActivity.noterAnneau(avec: Boolean) { val x = AnneauGauche; if (avec == (x.niveau > 0)) return; x.tenue.vider(); changerAnneau(if (avec) x.DEPART else 0) }
 /** La nouvelle courbe s'écrit quand tout est lâché. */
 private fun MainActivity.poserAnneau(essai: Int) { if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours || stickAmplitude.any { it >= 0.1f }) { if (essai < 900) main.postDelayed({ poserAnneau(essai + 1) }, 200L); return }
     oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L) }

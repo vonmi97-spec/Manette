@@ -39,12 +39,14 @@ internal object TirAnneau { const val CLE = "tirAnneauCran"; const val CLE_TIRS 
     @Volatile var plein = 0.84f
     fun jeu(regle: String?) = regle?.substringBefore(":") == TirAPart.JEU
     /** La même courbe, toute la force arrivant à [k] fois sa course ; toujours 11 points (fonction pure, testée). */
-    fun reduire(c: List<Pair<Int, Int>>, k: Float): List<Pair<Int, Int>> { val h = c.indexOfFirst { it.second >= 98 }; if (k >= 1f || h < 1) return c; val r = ArrayList<Pair<Int, Int>>()
+    fun reduire(c: List<Pair<Int, Int>>, k: Float): List<Pair<Int, Int>> { val h = c.indexOfFirst { it.second >= 98 }; if (k == 1f || h < 1) return c; val r = ArrayList<Pair<Int, Int>>()
         for (i in 0..h) r.add((if (i == 0) c[0].first else maxOf(Math.round(c[i].first * k), r.last().first + 1)) to c[i].second); if (h == c.size - 1) r.removeAt(r.size / 2)
         val d = r.last().first; val reste = c.size - r.size; for (n in 1..reste) r.add(d + (100 - d) * n / reste to 100); return r }
     /** Une courbe posée stick tenu : toute la force à 66 % au plus (fonction pure, testée). */
     fun tenue(c: List<Pair<Int, Int>>): List<Pair<Int, Int>> { val x = c.firstOrNull { it.second >= 98 }?.first ?: return c; return if (x <= LIMITE) c else reduire(c, LIMITE / x.toFloat()) }
-    fun courbe(c: List<Pair<Int, Int>>, tenu: Boolean): List<Pair<Int, Int>> = if (cran == 0) c else if (tenu) tenue(c) else reduire(c, PARTS[cran])
+    fun courbe(c: List<Pair<Int, Int>>, tenu: Boolean): List<Pair<Int, Int>> = if (cran == 0) c else if (tenu) tenue(c) else placer(c)
+    /** 27.2 : le palier fixe l'endroit de la force pleine, quelle que soit la vitesse des dribbles : 6 = 42 % de course dans tous les réglages (fonction pure, testée). */
+    private fun placer(c: List<Pair<Int, Int>>): List<Pair<Int, Int>> { val x = c.firstOrNull { it.second >= 98 }?.first ?: return c; return if (x < 1) c else reduire(c, Math.round(62 * PARTS[cran]) / x.toFloat()) }
     fun signature(side: Int, jeu: String?) = if (side == 1 && jeu == TirAPart.JEU && cran > 0) "|tn$cran" else ""
     /** Le tir est reconnu dès cette course, vers le bas seulement. */
     fun seuil(bas: Boolean, habituel: Float) = if (cran > 0 && bas) minOf(habituel, RECONNU) else habituel
