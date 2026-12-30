@@ -96,7 +96,7 @@ internal fun MainActivity.buildJouer() {
     val prets = SurMesure.cibles(g.id).filter { c -> SurMesure.pret(mesuresDe(c.cle), c.courbe, c.fixe) && pointsAcceptes(c.jeu, c.cle.substringAfter(":")) == null }
     if (prets.isNotEmpty() && test == null) propositions.add(card(title("📈 Une courbe pour ton pouce est prête"), body(prets.joinToString("\n") { "${it.nom} : environ ${SurMesure.gain(mesuresDe(it.cle), it.courbe, it.fixe)} % de tremblement en moins" }), button("Voir") { showTab(ONGLET_COURBES) }))
     val fins = ArrayList<View>(propositions)
-    if (g.id != "f1") fins.add(ligneAnneau())   // 26.7 : toujours visible
+    fins.add(ligneAnneau())   // 26.7 : toujours visible ; 27.1 : en F1 aussi
     fins.add(ligneMesDeclics(g.id))   // 25.5 : tous les déclics ensemble
     fins.add(ligneMesVitesses(g.id))   // 22.7
     if (Acceleration.possible(g.id)) fins.add(ligneAcceleration(g.id))   // 23.7

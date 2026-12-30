@@ -34,7 +34,12 @@ internal object AnneauGauche { const val CLE = "anneauGauche"; const val DEPART 
     /** La courbe de l'arrêt net, coupée un peu plus bas que la proportion : avec l'anneau, la position bouge plus (fonction pure, testée). */
     fun courbe(c: List<Pair<Int, Int>>): List<Pair<Int, Int>> { if (niveau == 0 || c.size < 3) return c; val k = 0.82f * niveau / 100f; val r = ArrayList<Pair<Int, Int>>()
         for ((i, p) in c.withIndex()) r.add((if (i == 0) p.first else if (i == c.size - 1) 100 else maxOf(Math.round(p.first * k), r.last().first + 1)) to p.second); return r }
-    fun signature(side: Int, jeu: String?) = if (side != 0 || niveau == 0 || jeu == "f1") "" else "|an$niveau" }
+    fun signature(side: Int, jeu: String?) = if (side != 0 || niveau == 0) "" else "|an$niveau"
+    /** 27.1, F1 : avec l'anneau, le braquage maximum arrive juste avant l'endroit où son stick s'arrête. Le début, jusqu'à 25 % de course, ne bouge pas (fonction pure, testée). */
+    fun volant(c: List<Pair<Int, Int>>): List<Pair<Int, Int>> { val h = c.indexOfFirst { it.second >= 98 }; val but = niveau - 4; if (niveau == 0 || h < 1 || c[h].first <= but) return c; val f = c[h].first; val r = ArrayList<Pair<Int, Int>>()
+        for (i in 0..h) { val x = c[i].first; r.add((if (i == 0) x else maxOf(if (x <= DOUX) x else Math.round(DOUX + (x - DOUX) * (but - DOUX) / (f - DOUX).toFloat()), r.last().first + 1)) to c[i].second) }
+        if (h == c.size - 1) r.removeAt(r.size / 2); val d = r.last().first; val reste = c.size - r.size; for (n in 1..reste) r.add(d + (100 - d) * n / reste to 100); return r }
+    const val DOUX = 25 }
 private fun MainActivity.agP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireAnneauGauche() { AnneauGauche.niveau = agP().getInt(AnneauGauche.CLE, 0).let { if (it in 50..85) it else 0 } }
 /** À chaque position du stick gauche, hors F1. */
@@ -46,7 +51,7 @@ private fun MainActivity.changerAnneau(n: Int) { val x = AnneauGauche; x.niveau 
 private fun MainActivity.poserAnneau(essai: Int) { if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours || stickAmplitude.any { it >= 0.1f }) { if (essai < 900) main.postDelayed({ poserAnneau(essai + 1) }, 200L); return }
     oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L) }
 /** Affiner mes réglages : toujours là (26.7), avec ce qu'elle a déjà vu. */
-internal fun texteAnneau(niveau: Int, vues: Int): Pair<String, String> = if (niveau > 0) "Anneau du stick gauche : oui" to "Ton stick s'arrête vers $niveau %. L'arrêt net suit tout seul"
+internal fun texteAnneau(niveau: Int, vues: Int): Pair<String, String> = if (niveau > 0) "Anneau du stick gauche : oui" to "Ton stick s'arrête vers $niveau %. L'arrêt net et le volant de la F1 suivent tout seuls"
     else "Anneau du stick gauche : " + (if (vues < TenueStick.MINIMUM) "j'apprends" else "non") to (if (vues < TenueStick.MINIMUM) "$vues courses vues sur ${TenueStick.MINIMUM}. Joue, ou touche ici pour le dire tout de suite" else "Ton stick va jusqu'au bout. Touche ici si tu as mis un anneau")
 internal fun MainActivity.ligneAnneau(): View { val x = AnneauGauche; val (titre, detail) = texteAnneau(x.niveau, x.tenue.vues)
     return ligne("⭕", titre, detail) {

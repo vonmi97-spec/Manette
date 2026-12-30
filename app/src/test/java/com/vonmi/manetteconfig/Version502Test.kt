@@ -4491,7 +4491,7 @@ class AnneauGauche2660Test {
     fun larretNetSuitLAnneau() { val x = AnneauGauche; val a = x.niveau; val c = LacherLourd.coupe(62, 76)!!
         try { x.niveau = 0; assertEquals(c, x.courbe(c)); assertEquals(0.84f, x.seuil(0.84f)); assertEquals(0.75f, x.course(0.75f)); assertEquals("", x.signature(0, "fc24"))
             for (n in listOf(50, 55, 60, 65, 70, 75, 80, 85)) { x.niveau = n; val r = x.courbe(c); assertEquals(11, r.size); assertEquals(c.map { it.second }, r.map { it.second }); assertTrue("$r", r.zipWithNext().all { (u, v) -> u.first < v.first }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(r)))
-                assertEquals("toute la force avant le seuil", 100, CurvePoints.at(r, (x.seuil(0.84f) * 100).toInt())); assertTrue("rendue sous le seuil", x.course(0.75f) < x.seuil(0.84f)); assertTrue(x.signature(0, "fc24").isNotEmpty()); assertEquals("", x.signature(1, "fc24")); assertEquals("", x.signature(0, "f1")) } }
+                assertEquals("toute la force avant le seuil", 100, CurvePoints.at(r, (x.seuil(0.84f) * 100).toInt())); assertTrue("rendue sous le seuil", x.course(0.75f) < x.seuil(0.84f)); assertTrue(x.signature(0, "fc24").isNotEmpty()); assertEquals("", x.signature(1, "fc24")); assertTrue(x.signature(0, "f1").isNotEmpty()) } }
         finally { x.niveau = a } }
 }
 
@@ -4512,13 +4512,24 @@ class TirAnneau2700Test {
     fun plusieursTirsDeSuite() { val s = SuiviTir(); var n = 0; for (i in 0..5) if (tirer(s, 1f, 150, 500, -1f, 1000L + i * 5000L) != null) n++; assertEquals(6, n) }
     @Test
     fun leCranAvanceLaForce() { val x = TirAnneau; val a = x.cran; val l = listOf(DribbleDeux.COURBE, DribbleDeux.COURBE_DURE, Vitesses.entiere(DribbleDeux.COURBE_DURE, 4), Vitesses.entiere(DribbleDeux.COURBE_DURE, -3), Declic.courbe(3)!!, List(11) { it * 10 to it * 10 })
-        try { for (c in l) { x.cran = 0; assertEquals(c, x.courbe(c, false)); var avant = c.first { it.second >= 98 }.first; for (n in 1..5) { x.cran = n; val r = x.courbe(c, false); assertEquals("$r", 11, r.size); assertEquals(100, r.last().first); assertTrue("$r", r.zipWithNext().all { (u, v) -> u.first < v.first && u.second <= v.second })
-                    assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(r))); val p = r.first { it.second >= 98 }.first; assertTrue("cran $n : $p après $avant", p < avant || p <= 12); avant = p } }
-            x.cran = 3; assertEquals(56, x.courbe(Vitesses.entiere(DribbleDeux.COURBE_DURE, 4), false).first { it.second >= 98 }.first) } finally { x.cran = a } }
+        try { for (c in l) { x.cran = 0; assertEquals(c, x.courbe(c, false)); var avant = c.first { it.second >= 98 }.first; for (n in 1..10) { x.cran = n; val r = x.courbe(c, false); assertEquals("$r", 11, r.size); assertEquals(100, r.last().first); assertTrue("$r", r.zipWithNext().all { (u, v) -> u.first < v.first && u.second <= v.second })
+                    assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(r))); val p = r.first { it.second >= 98 }.first; assertTrue("cran $n : $p après $avant", p <= avant); avant = p } }
+            x.cran = 6; assertEquals(56, x.courbe(Vitesses.entiere(DribbleDeux.COURBE_DURE, 4), false).first { it.second >= 98 }.first) } finally { x.cran = a } }
     @Test
     fun leTirTenuNEstPasCoupe() { val x = TirAnneau; val a = x.cran; try { x.cran = 3; for (n in 0..6) { val c = x.courbe(VitesseTir.courbe(n)!!, true); assertEquals("vitesse $n", 100, CurvePoints.at(c, 70)); assertEquals(11, c.size); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }; assertEquals("la 7 ne bouge pas", VitesseTir.courbe(6), x.courbe(VitesseTir.courbe(6)!!, true))
-            assertEquals(0.72f, x.seuil(true, 0.95f)); assertEquals(0.95f, x.seuil(false, 0.95f)); assertEquals("|tn3", x.signature(1, "nba2k26")); assertEquals("", x.signature(1, "fc24")); x.cran = 0; assertEquals(0.95f, x.seuil(true, 0.95f)) } finally { x.cran = a } }
+            assertEquals(0.72f, x.seuil(true, 0.95f)); assertEquals(0.95f, x.seuil(false, 0.95f)); assertEquals("|tn3", x.signature(1, "nba2k26")); assertEquals(listOf(0, 2, 4, 6, 8, 9), (0..5).map { x.depuis5(it) }); assertEquals("", x.signature(1, "fc24")); x.cran = 0; assertEquals(0.95f, x.seuil(true, 0.95f)) } finally { x.cran = a } }
     @Test
     fun leBilanSeGarde() { val x = TirAnneau; val l = List(6) { TirVu(100 + it, 200 + it, 95, 700 + 10 * it, 80, it > 2) }; val r = x.lire(x.ecrire(l)); assertEquals(l.map { it.l }, r.map { it.l }); assertNull(x.bilan(l.take(4))); val b = x.bilan(r)!!; assertEquals(6, b.n); assertEquals(50, b.vus); assertTrue(x.lire(null).isEmpty() && x.lire("x").isEmpty())
-        assertTrue(x.texte(x.AVANT).startsWith("Le jeu reçoit toute la force après 0,31 s")); assertEquals(6, x.texte(x.AVANT).lines().size); assertEquals(6, x.AIDES.size) }
+        assertTrue(x.texte(x.AVANT).startsWith("Le jeu reçoit toute la force après 0,13 s")); assertEquals(6, x.texte(x.AVANT).lines().size); assertEquals(11, x.AIDES.size); assertEquals(11, x.RECU.size); assertTrue(x.RECU.zipWithNext().all { (u, w) -> u > w }) }
+}
+
+class PaliersDeForce2710Test {
+    @Test
+    fun enEclairLePalierAgitAussi() { val x = TirAnneau; val a = x.cran; try { x.cran = 0; assertNull(x.coupeSeule()); val sans = DeclicSeul.courbeStick("nba2k26", 1); var avant = 100
+            for (n in 1..10) { x.cran = n; val c = DeclicSeul.courbeStick("nba2k26", 1); assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (u, v) -> u.first < v.first && u.second <= v.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c)))
+                val p = c.first { it.second >= 98 }.first; assertTrue("palier $n : $p après $avant", p < avant && p <= 60); avant = p }; x.cran = 0; assertEquals(sans, DeclicSeul.courbeStick("nba2k26", 1)) } finally { x.cran = a } }
+    @Test
+    fun leVolantVaAuBoutAvecLAnneau() { val x = AnneauGauche; val a = x.niveau; val l = listOf(List(11) { it * 10 to it * 10 }, listOf(0 to 0, 14 to 10, 26 to 25, 40 to 40, 52 to 55, 64 to 68, 72 to 76, 80 to 85, 86 to 92, 92 to 100, 100 to 100))
+        try { for (c in l) { x.niveau = 0; assertEquals(c, x.volant(c)); for (n in listOf(50, 65, 85)) { x.niveau = n; val r = x.volant(c); assertEquals("$r", 11, r.size); assertEquals(100, r.last().first); assertTrue("$r", r.zipWithNext().all { (u, v) -> u.first < v.first && u.second <= v.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(r)))
+                    assertTrue("au bout", CurvePoints.at(r, n) >= 98); assertEquals("début inchangé", CurvePoints.at(c, 10), CurvePoints.at(r, 10)) } } } finally { x.niveau = a } }
 }
