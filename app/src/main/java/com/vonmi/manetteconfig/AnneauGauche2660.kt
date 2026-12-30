@@ -18,13 +18,15 @@ internal class TenueStick { private var en = false; private var t0 = 0L; private
         if (r >= 0.10f) return null
         en = false; val total = h.sum(); if (total < 500L) return null
         var c = 0L; val i = h.indices.first { c += h[it]; c * 2 >= total }; tenues.addLast(minOf(1f, (i + 0.5f) / 20f)); if (tenues.size > COMBIEN) tenues.removeFirst()
-        if (tenues.size < COMBIEN * 2 / 3) return null
+        if (tenues.size < MINIMUM) return null
         val m = tenues.sorted()[tenues.size / 2]; val n = if (m < (if (actuel == 0) 0.80f else 0.88f)) maxOf(50, (m * 20 + 0.01f).toInt() * 5) else 0
         return if (n == actuel || n != 0 && actuel != 0 && kotlin.math.abs(n - actuel) <= 5) null else n }
+    /** 26.7 : combien de tenues comptées, et combien il en faut. */
+    val vues: Int get() = tenues.size
     fun pause() { en = false }
     fun vider() { en = false; tenues.clear() }
-    companion object { const val DEBUT = 0.40f; const val COMBIEN = 24 } }
-internal object AnneauGauche { const val CLE = "anneauGauche"; @Volatile var niveau = 0; val tenue = TenueStick()
+    companion object { const val DEBUT = 0.40f; const val COMBIEN = 24; const val MINIMUM = COMBIEN * 2 / 3 } }
+internal object AnneauGauche { const val CLE = "anneauGauche"; const val DEPART = 65; @Volatile var niveau = 0; val tenue = TenueStick()
     /** « À fond » avec l'anneau : 85 % de la position habituelle (fonction pure, testée). */
     fun seuil(habituel: Float): Float = if (niveau == 0) habituel else minOf(habituel, 0.85f * niveau / 100f)
     /** Un repère pris sur toute la course, ramené à la course qui reste (fonction pure, testée). */
@@ -39,12 +41,14 @@ internal fun MainActivity.lireAnneauGauche() { AnneauGauche.niveau = agP().getIn
 internal fun MainActivity.suiviAnneauGauche(r: Float) { val x = AnneauGauche; val jeu = jeuAnticipation().substringBefore("."); if (jeu == "f1" || jeu.isEmpty()) { x.tenue.pause(); return }
     val n = x.tenue.suivre(r, System.currentTimeMillis(), x.niveau) ?: return; changerAnneau(n) }
 private fun MainActivity.changerAnneau(n: Int) { val x = AnneauGauche; x.niveau = n; agP().edit().putInt(x.CLE, n).apply()
-    noterJournal("Stick gauche", "anneau, reconnu tout seul", if (n == 0) "le stick va de nouveau au bout" else "le stick s'arrête vers $n %", false); poserAnneau(0) }
+    noterJournal("Stick gauche", "anneau", if (n == 0) "le stick va de nouveau au bout" else "le stick s'arrête vers $n %", false); poserAnneau(0); if (auPremierPlan) rebuildKeepScroll() }
 /** La nouvelle courbe s'écrit quand tout est lâché. */
 private fun MainActivity.poserAnneau(essai: Int) { if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours || stickAmplitude.any { it >= 0.1f }) { if (essai < 900) main.postDelayed({ poserAnneau(essai + 1) }, 200L); return }
     oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L) }
-/** Affiner mes réglages, seulement quand l'anneau est reconnu. */
-internal fun MainActivity.ligneAnneau(): View { val x = AnneauGauche
-    return ligne("⭕", "Anneau du stick gauche : reconnu", "Ton stick s'arrête vers ${x.niveau} %. L'arrêt net suit tout seul") {
-        dialogue().setTitle("⭕ Anneau du stick gauche").setMessage("Avec l'anneau, ton stick gauche s'arrête vers ${x.niveau} %. L'appli prépare l'arrêt net dès ${Math.round(x.seuil(1f) * 100)} %. Si tu enlèves l'anneau, elle le voit après une vingtaine de courses et tout revient. Pas en F1.").setPositiveButton("OK", null)
-            .setNeutralButton("Tout réapprendre") { _, _ -> x.tenue.vider(); changerAnneau(0); toast("Il recommence à apprendre"); rebuildKeepScroll() }.show() } }
+/** Affiner mes réglages : toujours là (26.7), avec ce qu'elle a déjà vu. */
+internal fun texteAnneau(niveau: Int, vues: Int): Pair<String, String> = if (niveau > 0) "Anneau du stick gauche : oui" to "Ton stick s'arrête vers $niveau %. L'arrêt net suit tout seul"
+    else "Anneau du stick gauche : " + (if (vues < TenueStick.MINIMUM) "j'apprends" else "non") to (if (vues < TenueStick.MINIMUM) "$vues courses vues sur ${TenueStick.MINIMUM}. Joue, ou touche ici pour le dire tout de suite" else "Ton stick va jusqu'au bout. Touche ici si tu as mis un anneau")
+internal fun MainActivity.ligneAnneau(): View { val x = AnneauGauche; val (titre, detail) = texteAnneau(x.niveau, x.tenue.vues)
+    return ligne("⭕", titre, detail) {
+        dialogue().setTitle("⭕ Anneau du stick gauche").setItems(arrayOf("J'ai mis un anneau\nl'arrêt net se prépare plus tôt, dès maintenant ; l'appli affine en jouant", "Je n'ai pas d'anneau\nl'arrêt net normal")) { _, i ->
+            x.tenue.vider(); changerAnneau(if (i == 0) x.DEPART else 0); toast(if (i == 0) "Anneau noté : l'arrêt net s'adapte" else "Sans anneau : arrêt net normal"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() } }

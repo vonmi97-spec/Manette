@@ -4494,3 +4494,8 @@ class AnneauGauche2660Test {
                 assertEquals("toute la force avant le seuil", 100, CurvePoints.at(r, (x.seuil(0.84f) * 100).toInt())); assertTrue("rendue sous le seuil", x.course(0.75f) < x.seuil(0.84f)); assertTrue(x.signature(0, "fc24").isNotEmpty()); assertEquals("", x.signature(1, "fc24")); assertEquals("", x.signature(0, "f1")) } }
         finally { x.niveau = a } }
 }
+
+class AnneauVisible2670Test {
+    @Test
+    fun laLigneDitToujoursOuElleEnEst() { assertTrue(texteAnneau(0, 0).first.endsWith("j'apprends")); assertTrue(texteAnneau(0, 7).second.startsWith("7 courses vues sur 16")); assertTrue(texteAnneau(0, 16).first.endsWith("non")); assertTrue(texteAnneau(65, 0).first.endsWith("oui")); assertTrue(AnneauGauche.DEPART in 50..85) }
+}
