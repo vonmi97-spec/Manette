@@ -4510,6 +4510,7 @@ class MonTir2680Test {
     @Test
     fun lesMesuresSeGardent() { val l = List(6) { LacherTir.Tir(0.99f, List(7) { n -> 10 * n + it }) }; val r = MonTir.lire(MonTir.ecrire(l)); assertEquals(l.map { it.ms }, r.map { it.ms }); assertEquals(33 to 1, MonTir.mesure(r, 3).let { it!!.first to minOf(1, it.second) }); assertNull(MonTir.mesure(r.take(4), 3)); assertTrue(MonTir.lire(null).isEmpty() && MonTir.lire("x,y").isEmpty()); assertEquals("0,065 s", MonTir.secondes(65)) }
     @Test
-    fun leTirReculeSeulementSiLeStickNeVaPasAuBout() { fun l(h: Float, n: Int = 10) = List(n) { LacherTir.Tir(h, List(7) { 0 }) }; assertEquals(0, MonTir.recul(l(0.99f))); assertEquals(0, MonTir.recul(l(0.70f, 5))); assertEquals(15, MonTir.recul(l(0.85f))); assertEquals(25, MonTir.recul(l(0.65f)))
+    fun leTirReculeSeulementSiLeStickNeVaPasAuBout() { fun l(h: Float, n: Int = 10) = List(n) { LacherTir.Tir(h, List(7) { 0 }) }
+        assertEquals(0, MonTir.recul(l(0.99f))); assertEquals(0, MonTir.recul(l(0.70f, 5))); assertEquals(15, MonTir.recul(l(0.85f))); assertEquals(25, MonTir.recul(l(0.65f)))
         val a = MonTir.recul; try { MonTir.recul = 15; assertTrue(MonTir.seuil(0.95f) < 0.85f); for (n in 0..6) { val c = VitesseTir.courbe(n)!!; assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))); assertEquals("tenu, rien ne coupe", 100, CurvePoints.at(c, 84)) } } finally { MonTir.recul = a } }
 }

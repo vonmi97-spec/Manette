@@ -15,7 +15,7 @@ internal class LacherTir { private val r = ArrayList<Float>(); private val t = A
         if (!en) { if (a >= DEBUT && -y > kotlin.math.abs(x) && libre) { en = true; r.clear(); t.clear(); fini = 0; r.add(a); t.add(maintenant) }; return null }
         r.add(a); t.add(maintenant); if (r.size > 4000) { en = false; return null }
         if (fini == 0) { if (a >= DEBUT) return null; if (maintenant - t[0] < 300L) { en = false; return null }; fini = r.size - 1 }
-        if (a > milieux.min() && maintenant - t[fini] < 400L) return null
+        if (a > milieux.min() && maintenant - t[fini] < 400L) return null   // le stick n'est pas encore assez revenu
         en = false; val total = t[fini] - t[0]; var c = 0L; val haut = (0 until fini).sortedBy { r[it] }.first { c += t[it + 1] - t[it]; c * 2 >= total }.let { r[it] }; val k = (0 until fini).last { r[it] >= 0.93f * haut }
         val ms = milieux.map { m -> val u = (k + 1 until r.size).firstOrNull { r[it] < m } ?: return null; if (r[u - 1] <= m) (t[u - 1] - t[k]).toInt() else (t[u - 1] - t[k] + (t[u] - t[u - 1]) * (r[u - 1] - m) / (r[u - 1] - r[u])).toInt() }
         return if (ms.max() > 400) null else Tir(haut, ms) }
