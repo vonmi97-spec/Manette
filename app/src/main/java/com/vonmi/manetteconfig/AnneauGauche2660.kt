@@ -55,7 +55,7 @@ private fun MainActivity.poserAnneau(essai: Int) { if (gachetteTenue[0] || gache
 /** Affiner mes réglages : toujours là (26.7), avec ce qu'elle a déjà vu. */
 internal fun texteAnneau(niveau: Int, vues: Int): Pair<String, String> = if (niveau > 0) "Anneau du stick gauche : oui" to "Ton stick s'arrête vers $niveau %. L'arrêt net et le volant de la F1 suivent tout seuls"
     else "Anneau du stick gauche : " + (if (vues < TenueStick.MINIMUM) "j'apprends" else "non") to (if (vues < TenueStick.MINIMUM) "$vues courses vues sur ${TenueStick.MINIMUM}. Joue, ou touche ici pour le dire tout de suite" else "Ton stick va jusqu'au bout. Touche ici si tu as mis un anneau")
-internal fun MainActivity.ligneAnneau(): View { val x = AnneauGauche; val (titre, detail) = texteAnneau(x.niveau, x.tenue.vues)
+internal fun MainActivity.ligneAnneau(): View { val x = AnneauGauche; val (titre, detail) = if (!SansAide.actif) texteAnneau(x.niveau, x.tenue.vues) else if (x.niveau > 0) "Anneau du stick gauche : oui" to "Le volant de la F1 va au bout avec l'anneau" else "Anneau du stick gauche : non" to "Touche ici si tu as mis un anneau"
     return ligne("⭕", titre, detail) {
         dialogue().setTitle("⭕ Anneau du stick gauche").setItems(arrayOf("J'ai mis un anneau\nl'arrêt net se prépare plus tôt, dès maintenant ; l'appli affine en jouant", "Je n'ai pas d'anneau\nl'arrêt net normal")) { _, i ->
             x.tenue.vider(); changerAnneau(if (i == 0) x.DEPART else 0); toast(if (i == 0) "Anneau noté : l'arrêt net s'adapte" else "Sans anneau : arrêt net normal"); rebuildKeepScroll() }.setNegativeButton("Fermer", null).show() } }

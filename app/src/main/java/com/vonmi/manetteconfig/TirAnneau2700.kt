@@ -61,8 +61,8 @@ internal object TirAnneau { const val CLE = "tirAnneauCran"; const val CLE_TIRS 
         return Bilan(l.size, milieu(l.map { it.mi }), milieu(l.map { it.bas }), milieu(l.map { it.haut }), m, milieu(l.map { kotlin.math.abs(it.tenue - m) }), milieu(l.map { it.retour }), l.count { it.vu } * 100 / l.size) }
     private fun s(ms: Int) = String.format(java.util.Locale.FRANCE, "%.2f s", ms / 1000f)
     /** Les stats, comparées à ses tirs sans l'anneau (fonction pure, testée). */
-    fun texte(a: Bilan, b: Bilan = SANS): String = listOf("Le jeu reçoit toute la force après ${s(a.plein)} (sans l'anneau : ${s(b.plein)})", "Ton stick arrive en bas en ${s(a.bas)} (${s(b.bas)})", "Il descend jusqu'à ${a.haut} % (${b.haut} %)",
-        "Tu le tiens ${s(a.tenue)}, à ${s(a.ecart)} près (${s(b.tenue)}, à ${s(b.ecart)} près)", "Il revient au centre en ${s(a.retour)} (${s(b.retour)})", "Tirs reconnus : ${a.vus} sur 100 (${b.vus} sur 100)").joinToString("\n") }
+    fun texte(a: Bilan, b: Bilan = SANS, reconnus: Boolean = true): String = listOfNotNull("Le jeu reçoit toute la force après ${s(a.plein)} (sans l'anneau : ${s(b.plein)})", "Ton stick arrive en bas en ${s(a.bas)} (${s(b.bas)})", "Il descend jusqu'à ${a.haut} % (${b.haut} %)",
+        "Tu le tiens ${s(a.tenue)}, à ${s(a.ecart)} près (${s(b.tenue)}, à ${s(b.ecart)} près)", "Il revient au centre en ${s(a.retour)} (${s(b.retour)})", if (reconnus) "Tirs reconnus : ${a.vus} sur 100 (${b.vus} sur 100)" else null).joinToString("\n") }
 private fun MainActivity.tnP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireTirAnneau() { val x = TirAnneau; x.cran = (if (tnP().contains(x.CLE10)) tnP().getInt(x.CLE10, x.DEPART) else if (tnP().contains(x.CLE)) x.depuis5(tnP().getInt(x.CLE, 3)) else x.DEPART).coerceIn(0, 10); x.tirs.clear(); x.tirs.addAll(x.lire(tnP().getString(x.CLE_TIRS, null))) }
 /** Dernière étape de la courbe du stick droit dans 2K26. */
@@ -79,5 +79,5 @@ private fun MainActivity.choisirCranTir(n: Int) { val x = TirAnneau; if (n == x.
 internal fun MainActivity.carteTirAnneau(): View { val x = TirAnneau; val b = x.bilan(x.tirs); val n = x.tirs.size
     val v = arrayListOf<View>(title("🏀 Tir avec l'anneau"), chipRow(listOf("Sans anneau", "Avec l'anneau"), if (x.cran == 0) 0 else 1, ACCENT2) { if (it == 0) choisirCranTir(0) else if (x.cran == 0) choisirCranTir(x.DEPART) },
         label("Palier de force"), chipRow(List(5) { "${it + 1}" }, x.cran - 1, ACCENT) { choisirCranTir(it + 1) }, chipRow(List(5) { "${it + 6}" }, x.cran - 6, ACCENT) { choisirCranTir(it + 6) }, body((if (x.cran == 0) "" else "Palier ${x.cran} : ") + x.AIDES[x.cran] + (if (x.cran == 0) "" else ". Le jeu reçoit toute la force après 0,%03d s environ. Dribbles compris".format(x.RECU[x.cran]))))
-    if (b != null) { v.add(label("📊 Tes $n derniers tirs")); v.add(body(x.texte(b))) } else { v.add(label("📊 Encore ${x.ASSEZ - n} tirs et tes nouveaux chiffres s'affichent")); v.add(body("Avant ce réglage, tes 26 tirs du 30 décembre :\n" + x.texte(x.AVANT))) }
+    if (b != null) { v.add(label("📊 Tes $n derniers tirs")); v.add(body(x.texte(b, reconnus = !SansAide.actif))) } else { v.add(label("📊 Encore ${x.ASSEZ - n} tirs et tes nouveaux chiffres s'affichent")); v.add(body("Avant ce réglage, tes 26 tirs du 30 décembre :\n" + x.texte(x.AVANT, reconnus = !SansAide.actif))) }
     return card(*v.toTypedArray()) }

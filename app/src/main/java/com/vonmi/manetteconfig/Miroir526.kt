@@ -47,7 +47,7 @@ internal fun miroirFondActif(): EtatMiroir? = if (MiroirFond.actif) MiroirFond e
 internal fun nomMiroir(m: EtatMiroir): String = if (m === Miroir) "miroir" else if (m === MiroirFond) "miroir « à fond »" else if (m === MiroirL2) "cache L2" else if (m === MiroirR2) "cache R2" else "Oracle"
 internal var fondImpossiblePour: String? = null
 
-internal fun MainActivity.miroirAutorise(): Boolean = !modePrudent()   // 3.563 : le miroir du coup et le pack qui suit votre jeu sont retirés   // 3.533 : le pack qui suit votre jeu a besoin des 3 profils
+internal fun MainActivity.miroirAutorise(): Boolean = !modePrudent() && !SansAide.actif   // 3.563 : le miroir du coup et le pack qui suit votre jeu sont retirés   // 3.533 : le pack qui suit votre jeu a besoin des 3 profils
 
 internal fun MainActivity.miroirFondAutorise(): Boolean = miroirAutorise() && getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean("miroirFond", true)
 
@@ -151,7 +151,7 @@ internal fun MainActivity.signatureFond(src: Int, regle: String?): String? {
 }
 
 internal fun MainActivity.construireMiroirFond() {
-    if (EnLigne.actif) return   // 13.5
+    if (EnLigne.actif || SansAide.actif) return   // 13.5, 27.3
     if (cacheGachettesJeu()) { construireCacheGachettes(); return }   // 3.587
     val m = MiroirFond
     if (IaFigee.active || !miroirFondAutorise() || m.slot != null || !scuf.ready || bancActif || prechauffeEnCours) return

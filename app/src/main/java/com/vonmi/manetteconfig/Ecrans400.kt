@@ -83,6 +83,7 @@ internal fun MainActivity.buildJouer() {
     if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
     content.addView(carteTroisReglages(g))   // 24.6
+    content.addView(ligneSansAide())   // 27.3
     if (g.id in GyroDur.JEUX) content.addView(ligneGyroDur(g.id))   // 26.2 : toujours visible
     if (g.id == TirAPart.JEU) content.addView(carteTirAnneau())   // 27.0
     // 24.7 : le jeu, les trois boutons, ce qui demande une réponse ; tout le reste est replié en trois rubriques

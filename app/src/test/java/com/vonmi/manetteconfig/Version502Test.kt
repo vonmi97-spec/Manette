@@ -4541,3 +4541,12 @@ class VersionsAnneau2720Test {
             val e = x.ecritures(g.id, t, n); val f = x.ecritures(g.id, t, n, true); assertEquals(if (g.id == "nba2k26") e.keys + TirAnneau.CLE10 else e.keys, f.keys) }
         assertEquals(4, x.ecritures("nba2k26", 0, 0, true)[TirAnneau.CLE10]!!.nombre); assertFalse(TirAnneau.CLE10 in x.ecritures("nba2k26", 0)); assertEquals("retouchesTrois_fc24_2", x.cleRetouches("fc24", 2)); assertEquals("retouchesTrois_fc24_2a", x.cleRetouches("fc24", 2, true)) }
 }
+
+class SansAide2730Test {
+    @Test
+    fun rienNEcritToutSeul() { assertTrue("éteinte au départ", SansAide.actif); val d = listOf(java.io.File("src/main/java/com/vonmi/manetteconfig"), java.io.File("app/src/main/java/com/vonmi/manetteconfig")).first { it.isDirectory }; val c = java.io.File(d, "ChangementsAuto.kt").readText()
+        for (f in listOf("demanderStick", "demanderAction", "appliquerVoulues")) { val i = c.indexOf("internal fun MainActivity.$f("); assertTrue(f, i >= 0); assertTrue("$f est fermée", c.substring(i).lines()[1].contains("SansAide.actif")) }
+        val m = java.io.File(d, "MainActivity.kt").readText(); assertTrue("avant tout suivi des sticks", m.indexOf("if (SansAide.actif)") in 1 until m.indexOf("suiviFinition()")); assertTrue("avant tout suivi des gâchettes", m.lastIndexOf("if (SansAide.actif)") < m.indexOf("suiviSlowMotion(b[0]")) }
+    @Test
+    fun laGachetteTenueEstVue() { assertFalse(SansAide.tenue(false, 0.2f)); assertTrue(SansAide.tenue(false, 0.4f)); assertTrue(SansAide.tenue(true, 0.2f)); assertFalse(SansAide.tenue(true, 0.05f)) }
+}

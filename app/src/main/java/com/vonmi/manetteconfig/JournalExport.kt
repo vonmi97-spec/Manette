@@ -101,6 +101,7 @@ internal fun MainActivity.texteExportJournal(): String {
     sb.append("Deux étages : ${detailDeuxEtages()}\n")   // 17.3
     if (TestTouches.compteur.total > 0) sb.append("\n--- Test des touches ---\n").append(TestTouches.compteur.texte()).append("\n")   // 17.1
     if (TestDongle.texte.isNotEmpty()) sb.append("\n--- Test du dongle ---\n").append(TestDongle.texte).append("\n")   // 14.3
+    sb.append("Aide pendant le jeu : ${if (SansAide.actif) "éteinte, rien ne s'écrit tout seul" else "allumée"}\n")   // 27.3
     sb.append("Réglage en ligne : ${if (EnLigne.actif) EnLigne.NOMS[EnLigne.version].lowercase() else "non"}\n")   // 13.5
     sb.append("Latitude des sticks : gauche ${Latitude.NOMS[Latitude.niveaux.get(0)]}, droit ${Latitude.NOMS[Latitude.niveaux.get(1)]}\n")   // 13.4
     sb.append("Visée du stick droit : ${(if (Visee.precise) "précise, crans " + ViseeSeule.signature().ifEmpty { "de départ" } + ViseeSeule.mesures.entries.joinToString("") { (j, m) -> " · $j : ${m.depasses} dépassées, ${m.courts} trop courtes" } else Visee.nom(Visee.niveaux))}${Visee.mesure()?.let { " · $it" } ?: ""}\n")   // 15.4

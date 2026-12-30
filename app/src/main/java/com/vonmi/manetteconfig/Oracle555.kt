@@ -69,7 +69,7 @@ internal fun MainActivity.noterTirOracle(regle: String?, via: String) {
 internal fun MainActivity.miroirPourOracle(): Boolean = oracleAutorise() && miroirPourFondDe(MiroirOracle)
 
 internal fun MainActivity.construireMiroirOracle() {
-    if (EnLigne.actif) return   // 13.5
+    if (EnLigne.actif || SansAide.actif) return   // 13.5, 27.3
     if (cacheGachettesJeu()) return   // 3.587 : les deux profils libres portent L2 et R2
     if (cacheSprint()) { construireSprint(); return }   // 18.4
     val m = MiroirOracle

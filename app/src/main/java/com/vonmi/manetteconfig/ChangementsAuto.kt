@@ -1087,6 +1087,7 @@ private fun MainActivity.suiviSticksAutre(amplitude: FloatArray) {
 
 /** Demande l'action d'un stick : elle entre dans la file des changements automatiques (gâchettes comprises), rien n'est écrasé. */
 internal fun MainActivity.demanderStick(side: Int, demande: String, raison: String) {
+    if (SansAide.actif) { passeDroit = false; return }   // 27.3 : seule porte des changements automatiques des sticks
     val voulu = if (side == 1) quartTenu() ?: demande else demande   // 5.48 : quarts de cercle, gâchette tenue
     val id = if (side == 0) TripleCourbe.choisir(voulu, stickAmplitude[0]) else voulu   // 3.619
     if (volantGarde(side, demande)) return   // 15.9
@@ -1168,6 +1169,7 @@ internal fun MainActivity.actionStickAppliquer(side: Int, id: String?, essai: In
 
 /** Demande l'action pour une gâchette : elle entre dans la file des changements automatiques, un changement part à la fois (pause selon la vitesse choisie). */
 internal fun MainActivity.demanderAction(side: Int, id: String, raison: String) {
+    if (SansAide.actif) return   // 27.3 : et celle des gâchettes
     if (side == 1 && LacherNet.enPlace && LacherNet.remplace(id)) return   // 3.614 : R2 tenue garde son lâcher net
     if (side == 1 && ArcTenu.enPlace && !ArcTenu.est(id)) return   // 22.2
     if (side == 0 && LacherL2.enPlace && !LacherL2.est(id)) return   // 18.8 : L2 aussi
@@ -1230,7 +1232,7 @@ private fun MainActivity.apresEnvoiDirect(debut: Long, action: () -> Unit) {
 }
 
 internal fun MainActivity.appliquerVoulues() {
-    if (EnLigne.actif) { fileAuto.vider(); return }   // 13.5
+    if (EnLigne.actif || SansAide.actif) { fileAuto.vider(); return }   // 13.5, 27.3
     if (fileAuto.estVide()) return
     if (calculEnAttente) { main.removeCallbacks(autoPlanifie); main.postDelayed(autoPlanifie, 5L); return }
     // 3.517 : pendant la préchauffe du pack ou le banc d'essai, les changements attendent (ils partent juste après)

@@ -39,7 +39,7 @@ private fun MainActivity.ppP() = getSharedPreferences("etat", Context.MODE_PRIVA
 private fun cacheDe(g: Int) = if (g == 0) MiroirL2 else MiroirR2
 private fun MainActivity.garderNote() { val x = PalettesPretes; ppP().edit().putString(x.NOTE, x.ecrire(x.note)).apply() }
 /** L'option peut-elle servir maintenant ? Pas dans F1, les jeux de sport, ni avec le réglage en ligne. */
-private fun MainActivity.palettesPretesPossibles() = PalettesPretes.actif && !LacherTranquille.agit(jeuAnticipation()) && PalettesPretes.refus < 3 && !EnLigne.actif && (cacheSprint() || cacheGachettesJeu() && jeuAnticipation().substringBefore(".") != "f1")
+private fun MainActivity.palettesPretesPossibles() = PalettesPretes.actif && !LacherTranquille.agit(jeuAnticipation()) && PalettesPretes.refus < 3 && !EnLigne.actif && !SansAide.actif && (cacheSprint() || cacheGachettesJeu() && jeuAnticipation().substringBefore(".") != "f1")
 /** 18.4 : dans FC 24, seulement R2 ; ailleurs les deux. */
 private fun MainActivity.concernees(): List<Int> = if (jeuAnticipation().substringBefore(".") == "fc24") listOf(1) else listOf(0, 1)
 /** Cette gâchette a des palettes à mettre sur son profil : il faut alors ce profil, même si elle ne change aucune courbe. */
