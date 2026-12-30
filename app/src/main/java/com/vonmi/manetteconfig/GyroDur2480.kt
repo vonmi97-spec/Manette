@@ -20,7 +20,7 @@ internal object GyroDur { const val DEPART = 1; val niveaux = java.util.concurre
     fun choixOu(jeu: String?) = jeu != null && jeu in JEUX && jeu !in PoseSport.JEUX && jeu in DeclicSeul.JEUX
     fun ou(jeu: String?): Int = if (!choixOu(jeu)) 0 else lieux[jeu!!] ?: 0
     val AIDES_GAUCHE = listOf("tu marches un quart plus vite", "tu marches comme au départ", "tu marches un quart moins vite", "tu marches deux fois moins vite", "tu avances à peine, il faut aller au déclic")
-    fun etage(jeu: String?, side: Int = 1): Float = if (jeu == null || jeu !in JEUX || !EffetGyro.actif || ou(jeu) == 1 - side) 1f else if (side == 0 && ou(jeu) == 0) 1f else FORCES[de(jeu)]
+    fun etage(jeu: String?, side: Int = 1): Float = if (jeu == null || jeu !in JEUX || !EffetGyro.actif || ou(jeu) == side) 1f else FORCES[de(jeu)]
     val JEUX: Set<String> = EffetGyro.JEUX + TripleCamera.EXPLORATION + PoseSport.JEUX   // 26.2 : 2K26 et FC 24 aussi, dans le premier étage du déclic
     fun cle(jeu: String) = "gyroDur_$jeu"
     fun de(jeu: String?) = if (jeu == null || jeu !in JEUX || !EffetGyro.actif) 0 else niveaux[jeu] ?: DEPART
