@@ -17,7 +17,8 @@ internal object TroisReglages {
     /** 27.2 : les trois réglages, version anneau (sa demande : « avec l'anneau je joue beaucoup mieux »). Mesuré sur ses parties du 30/12 :
      *  à gauche, le stick tenu passe sous 45 % de course 4 à 10 % du temps, contre 1 à 3 sans l'anneau ; à droite, ses gestes de visée vont à 50 % au lieu de 66, sa caméra à 80 au lieu de 99.
      *  Donc un cran plus vif sur les deux sticks et la visée. Les gâchettes n'ont pas d'anneau : pareil. 2K26 reçoit aussi son palier de force. La F1 : son volant suit tout seul. Les retouches de chaque version sont gardées à part. */
-    const val ANNEAU = "troisAnneau"; const val POSE_ANNEAU = "poseTroisAnneau_"; val PALIERS = listOf(4, 6, 8) const val PREPARE = "trois2490"; const val AVANT_COURTE = "troisAvantCourte"
+    const val ANNEAU = "troisAnneau"; const val POSE_ANNEAU = "poseTroisAnneau_"; val PALIERS = listOf(4, 6, 8)
+    const val PREPARE = "trois2490"; const val AVANT_COURTE = "troisAvantCourte"
     private val VIVES = setOf("attaque", "dribbleur", "finisseur", "melee", "sabre", "epee", "duel", "duo", "vaisseau", "qualif"); private val FINES = setOf("passes", "tireur", "arc", "discret", "balade", "distance", "arbalete", "fusil", "pluie")
     /** Un cran plus vif (-1), pareil (0) ou plus lent (1), d'après la symbiose du jeu (fonction pure, testée). */
     fun nuance(symbiose: String?): Int = if (symbiose in VIVES) -1 else if (symbiose in FINES) 1 else 0
