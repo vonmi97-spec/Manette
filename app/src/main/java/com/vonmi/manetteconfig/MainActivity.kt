@@ -342,7 +342,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 LacherL2.course = b[0] * 100 / 255   // 18.8
                 gachetteVal[1] = sansRebondG(1, echellesGachettes[1].valeur(b[2])); LacherNet.course = b[2] * 100 / 255   // 3.614
                 if (SansAide.actif) {   // 27.3
-                    for (s in 0..1) gachetteTenue[s] = SansAide.tenue(gachetteTenue[s], gachetteVal[s]); suiviCourseGachette(0, b[0]); suiviCourseGachette(1, b[2]); suiviFicheGachette(); suiviCocheGachettes()
+                    suiviTouchesTenues(); suiviCourseGachette(0, b[0]); suiviCourseGachette(1, b[2]); suiviFicheGachette(); suiviCocheGachettes()
                     degresEnDirect?.let { it.mettre(2, b[0] / 255f, b[1] / 255f); it.mettre(3, b[2] / 255f, b[3] / 255f) }; dernierSignal = System.currentTimeMillis(); if (liveT.size != 2) return
                     fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1)
                     liveT[0].set(n(0), n(1)); liveT[1].set(n(2), n(3)); return

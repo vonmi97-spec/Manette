@@ -4544,9 +4544,17 @@ class VersionsAnneau2720Test {
 
 class SansAide2730Test {
     @Test
-    fun rienNEcritToutSeul() { assertTrue("éteinte au départ", SansAide.actif); val d = listOf(java.io.File("src/main/java/com/vonmi/manetteconfig"), java.io.File("app/src/main/java/com/vonmi/manetteconfig")).first { it.isDirectory }; val c = java.io.File(d, "ChangementsAuto.kt").readText()
+    fun rienNEcritToutSeul() { val d = listOf(java.io.File("src/main/java/com/vonmi/manetteconfig"), java.io.File("app/src/main/java/com/vonmi/manetteconfig")).first { it.isDirectory }; val c = java.io.File(d, "ChangementsAuto.kt").readText()
         for (f in listOf("demanderStick", "demanderAction", "appliquerVoulues")) { val i = c.indexOf("internal fun MainActivity.$f("); assertTrue(f, i >= 0); assertTrue("$f est fermée", c.substring(i).lines()[1].contains("SansAide.actif")) }
         val m = java.io.File(d, "MainActivity.kt").readText(); assertTrue("avant tout suivi des sticks", m.indexOf("if (SansAide.actif)") in 1 until m.indexOf("suiviFinition()")); assertTrue("avant tout suivi des gâchettes", m.lastIndexOf("if (SansAide.actif)") < m.indexOf("suiviSlowMotion(b[0]")) }
     @Test
     fun laGachetteTenueEstVue() { assertFalse(SansAide.tenue(false, 0.2f)); assertTrue(SansAide.tenue(false, 0.4f)); assertTrue(SansAide.tenue(true, 0.2f)); assertFalse(SansAide.tenue(true, 0.05f)) }
+}
+
+class RienPerdu2740Test {
+    @Test
+    fun dosageGardeSesTechniquesSansAide() { val x = SansAide; val a = x.actif; val avant = Declic.niveaux.toMap(); try { for (g in DeclicSeul.JEUX) { Declic.niveaux[g] = 3; x.actif = false; assertEquals(g, DemiCourse.agit(g, 2), DeclicSeul.stick(g, 0)); x.actif = true; assertTrue(g, DeclicSeul.stick(g, 0) && DeclicSeul.stick(g, 1)) }; assertFalse("le volant de la F1 garde sa courbe", DeclicSeul.stick("f1", 0)) }
+        finally { x.actif = a; Declic.niveaux.clear(); Declic.niveaux.putAll(avant) } }
+    @Test
+    fun larretNetEstDansLaCourbe() { for (j in listOf("fc24", "nba2k26")) { val n = Vitesses.MIN - 1 + TroisReglages.valeurs(j, 0, 0, true).vitesses[0]; val c = DeclicTechnique.gauche(j, n); assertEquals(11, c.size); assertTrue("$c : toute la force avant l'anneau", CurvePoints.at(c, 50) == 100); assertTrue("$c : coupée dès que le pouce revient", CurvePoints.at(c, 26) < 25) } }
 }

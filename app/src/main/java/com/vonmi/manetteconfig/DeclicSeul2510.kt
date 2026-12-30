@@ -19,7 +19,7 @@ internal object DeclicSeul { const val CLE = "declicSeul"; @Volatile var actif =
     val FINESSES = listOf(40, 34, 29, 25, 21, 18, 15, 12, 9, 7)
     private fun libre(jeu: String?) = actif && jeu != null && jeu in JEUX && (Declic.de(jeu) > 0)
     /** Un stick : 0 gauche, 1 droit (fonction pure, testée). */
-    fun stick(jeu: String?, side: Int) = libre(jeu) && DemiCourse.agit(jeu, side + 2)
+    fun stick(jeu: String?, side: Int) = libre(jeu) && (DemiCourse.agit(jeu, side + 2) || SansAide.actif)   // 27.4 : en Dosage aussi
     fun gachette(jeu: String?, side: Int, longue: Boolean) = libre(jeu) && longue && DemiCourse.agit(jeu, side)
     /** La courbe à étages : fine jusqu'aux trois quarts du chemin, puis toute la force d'un coup ; [part] : la vitesse de caméra (fonction pure, testée). */
     fun etages(finesse: Int, part: Float, largeur: Float = 1f, dur: Float = 1f): List<Pair<Int, Int>> { val lo = Math.round(FINESSES[finesse.coerceIn(1, 10) - 1] * dur).coerceAtLeast(4); val b = Math.round(60 * part).coerceIn(24, 88); val a = Math.round(b * (1f - 0.25f * largeur))
