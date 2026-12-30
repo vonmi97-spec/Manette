@@ -93,8 +93,8 @@ internal const val FOND_SORTIE_MS = 300L
 private val sousFondDepuis = LongArray(2)
 
 /** Faut-il quitter « à fond » ? Le stick doit rester sous FOND_SORTIE pendant FOND_SORTIE_MS (fonction pure, testée). */
-internal fun sortieFond(amplitude: Float, sousDepuis: Long, maintenant: Long): Boolean =
-    amplitude < FOND_SORTIE && sousDepuis != 0L && maintenant - sousDepuis >= FOND_SORTIE_MS
+internal fun sortieFond(amplitude: Float, sousDepuis: Long, maintenant: Long, sortie: Float = FOND_SORTIE): Boolean =
+    amplitude < sortie && sousDepuis != 0L && maintenant - sousDepuis >= FOND_SORTIE_MS
 internal var deuxSticksPousses = false
 
 /** 3.493 : un coup rapide, un coup anticipé ou une rotation est en cours au stick droit ; les autres règles de ce stick (à fond, direction, autre stick poussé,
@@ -965,7 +965,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         val auFond = seuilFond(s, if (dbl) DoubleLarge.seuil(jeuDouble!!) else 0.95f)   // 9.7
         if (dbl) {
             if (a > auFond) { if (DoubleLarge.depuis == 0L) DoubleLarge.depuis = maintenant } else DoubleLarge.depuis = 0L
-            if (a >= DoubleLarge.CENTRE && a < TripleCourbe.INCLINE_MAX) { if (DoubleLarge.incline == 0L) DoubleLarge.incline = maintenant } else DoubleLarge.incline = 0L
+            if (a >= DoubleLarge.CENTRE && a < AnneauGauche.course(TripleCourbe.INCLINE_MAX)) { if (DoubleLarge.incline == 0L) DoubleLarge.incline = maintenant } else DoubleLarge.incline = 0L
         }
         noterPosition(s, a)   // 3.537 : carte de vos positions
         // 3.528 : temps passé au sommet, mesuré pour les coups rapides
@@ -990,8 +990,9 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
             }
         }
-        if (a < FOND_SORTIE) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
-        if (stickAFond[s] && (if (dbl) DoubleLarge.rendre(a, DoubleLarge.incline, maintenant) else if (imm) DoubleLarge.rendre(a, GesteImmediat.incline, maintenant) else sortieFond(a, sousFondDepuis[s], maintenant) || (a < 0.2f && !(s == 1 && TirAPart.pris)))) {   // 3.532 : stick revenu au centre : sortie tout de suite
+        val sortie = if (s == 0 && !f1) AnneauGauche.course(FOND_SORTIE) else FOND_SORTIE   // 26.6
+        if (a < sortie) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
+        if (stickAFond[s] && (if (dbl) DoubleLarge.rendre(a, DoubleLarge.incline, maintenant) else if (imm) DoubleLarge.rendre(a, GesteImmediat.incline, maintenant) else sortieFond(a, sousFondDepuis[s], maintenant, sortie) || (a < 0.2f && !(s == 1 && TirAPart.pris)))) {   // 3.532 : stick revenu au centre : sortie tout de suite
             stickAFond[s] = false
             if (s == 1) finTirAPart()   // 15.7, 16.6
             if (s == 1) noterFondFin(a)   // 3.527 : diagnostic
@@ -1667,7 +1668,7 @@ internal fun MainActivity.signatureStick(side: Int, action: String, jeuId: Strin
     val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
     val r = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
     val formes = r?.formes ?: profilStick(jeu?.id ?: "", side, action)
-    return "$action|${formes?.joinToString(",") { it.name }}|${r?.ajuste ?: 0}|${ajusteHauteur(scufProfile, side)}|${r?.forme ?: formePour(action, side)}" + Centrifuge.signature(reglageId) + Vitesses.signature(jeuId, if (side == 0) 0 else 3) + DemiCourse.signature(jeuId, side + 2) + Declic.signature(jeuId, side + 2) + Acceleration.signature(jeuId, side + 2) + DepartFerme.signature(jeuId, side) + DeclicLacher.signature(jeuId, side + 2) + suffixeSurMesure(jeu?.id, reglageId) + "|cs${courseStick(side)},${signatureAngles(side, jeuId)}" + (if (jeuId != null && jeuId in DegresFoot.JEUX) "|df${degresJeu(jeuId, side)?.let { "${it.id}${it.demis.values}${baisseDe(it, side)}" }}" else "")   // 8.5, 8.8, 8.9
+    return "$action|${formes?.joinToString(",") { it.name }}|${r?.ajuste ?: 0}|${ajusteHauteur(scufProfile, side)}|${r?.forme ?: formePour(action, side)}" + Centrifuge.signature(reglageId) + Vitesses.signature(jeuId, if (side == 0) 0 else 3) + DemiCourse.signature(jeuId, side + 2) + Declic.signature(jeuId, side + 2) + Acceleration.signature(jeuId, side + 2) + DepartFerme.signature(jeuId, side) + AnneauGauche.signature(side, jeuId) + DeclicLacher.signature(jeuId, side + 2) + suffixeSurMesure(jeu?.id, reglageId) + "|cs${courseStick(side)},${signatureAngles(side, jeuId)}" + (if (jeuId != null && jeuId in DegresFoot.JEUX) "|df${degresJeu(jeuId, side)?.let { "${it.id}${it.demis.values}${baisseDe(it, side)}" }}" else "")   // 8.5, 8.8, 8.9
 }
 
 internal fun MainActivity.signatureGachette(side: Int, action: String, jeuId: String?, reglageId: String?): String {

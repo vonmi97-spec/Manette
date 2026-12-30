@@ -4479,3 +4479,18 @@ class GyroOu2650Test {
     fun laCourseNeBougePas() { val d = DeclicTechnique; val r = d.marcheCourse(1f, 1f); for (f in listOf(1.25f, 1f, 0.75f, 0.5f, 0.3f)) { val c = d.marcheCourse(1f, 1f, f); assertEquals(11, c.size); assertEquals("mêmes endroits", r.map { it.first }, c.map { it.first }); assertEquals("même course", r.filter { it.second >= 60 }, c.filter { it.second >= 60 })
             assertTrue("$c", c.zipWithNext().all { (u, v) -> u.first < v.first && u.second <= v.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))); if (f < 1f) assertTrue(CurvePoints.at(c, 30) < CurvePoints.at(r, 30)) } }
 }
+
+class AnneauGauche2660Test {
+    /** Des tenues d'une seconde à cette hauteur ; rend le dernier niveau trouvé. */
+    private fun jouer(s: TenueStick, haut: Float, combien: Int, depart: Int, t0: Long): Int { var t = t0; var n = depart; repeat(combien) { for (k in 0..9) { s.suivre(haut, t, n)?.let { x -> n = x }; t += 100 }; s.suivre(0f, t, n)?.let { x -> n = x }; t += 300 }; return n }
+    @Test
+    fun lAnneauEstReconnuPuisOublie() { val s = TenueStick(); assertEquals(0, jouer(s, 0.99f, 30, 0, 1000L)); assertEquals(0, jouer(s, 0.66f, 8, 0, 100000L)); assertEquals(65, jouer(s, 0.66f, 20, 0, 200000L)); assertEquals("un peu plus haut : rien ne bouge", 65, jouer(s, 0.71f, 30, 65, 300000L)); assertEquals("anneau enlevé", 0, jouer(s, 0.99f, 24, 65, 400000L)) }
+    @Test
+    fun lesPetitsGestesNeComptentPas() { val s = TenueStick(); var t = 1000L; repeat(60) { s.suivre(0.6f, t, 0); t += 100; assertNull(s.suivre(0f, t, 0)); t += 100 } }
+    @Test
+    fun larretNetSuitLAnneau() { val x = AnneauGauche; val a = x.niveau; val c = LacherLourd.coupe(62, 76)!!
+        try { x.niveau = 0; assertEquals(c, x.courbe(c)); assertEquals(0.84f, x.seuil(0.84f)); assertEquals(0.75f, x.course(0.75f)); assertEquals("", x.signature(0, "fc24"))
+            for (n in listOf(50, 55, 60, 65, 70, 75, 80, 85)) { x.niveau = n; val r = x.courbe(c); assertEquals(11, r.size); assertEquals(c.map { it.second }, r.map { it.second }); assertTrue("$r", r.zipWithNext().all { (u, v) -> u.first < v.first }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(r)))
+                assertEquals("toute la force avant le seuil", 100, CurvePoints.at(r, (x.seuil(0.84f) * 100).toInt())); assertTrue("rendue sous le seuil", x.course(0.75f) < x.seuil(0.84f)); assertTrue(x.signature(0, "fc24").isNotEmpty()); assertEquals("", x.signature(1, "fc24")); assertEquals("", x.signature(0, "f1")) } }
+        finally { x.niveau = a } }
+}

@@ -34,7 +34,7 @@ internal fun MainActivity.suiviReperes(s: Int) {
 
 /** Seuil du stick à fond : lié au préréglage si ce qui se pose à fond est une courbe de retour. */
 internal fun MainActivity.seuilFond(s: Int, habituel: Float): Float =
-    if (CourseSticks.nette(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_$s", null))) Reperes.fond(repereMax[s], habituel) else habituel
+    if (CourseSticks.nette(getSharedPreferences("etat", Context.MODE_PRIVATE).getString("sFond_${scufProfile}_$s", null))) Reperes.fond(repereMax[s], habituel).let { if (s == 0) AnneauGauche.seuil(it) else it } else habituel   // 26.6
 
 /** Bande de mi-course de cette gâchette, en %, et la marge pour en sortir. */
 internal fun MainActivity.bandeMi(s: Int): Triple<Float, Float, Float> {

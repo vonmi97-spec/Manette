@@ -15,7 +15,7 @@ internal class SuiviVirage {
     fun suivre(x: Float, y: Float, aFond: Boolean, t: Long): Int {
         if (!aFond) { vider(); return 0 }
         val r = kotlin.math.hypot(x, y)
-        if (r < COURSE) passe.clear() else {
+        if (r < AnneauGauche.course(COURSE)) passe.clear() else {
             val a = Math.toDegrees(kotlin.math.atan2(y, x).toDouble()); passe.addLast(t to a)
             while (t - passe.first().first > FENETRE_MS) passe.removeFirst()
             val e = kotlin.math.abs(a - passe.first().second); if (minOf(e, 360 - e) >= ANGLE) { dernier = t; if (!actif) { actif = true; return 1 } } }

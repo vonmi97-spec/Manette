@@ -53,7 +53,7 @@ internal fun MainActivity.suiviTripleCourbe() {
     val jeu = jeuAnticipation().substringBefore(".")
     if (!(TripleCourbe.actif(jeu) || DoubleLarge.large(jeu)) || modePrudent() || !scuf.ready || jeuTousEnCours || bancActif) return
     val a = stickAmplitude[0]; val t = System.currentTimeMillis()
-    if (a >= TripleCourbe.CENTRE && a < TripleCourbe.INCLINE_MAX) { if (TripleCourbe.incline == 0L) TripleCourbe.incline = t } else TripleCourbe.incline = 0L
+    if (a >= TripleCourbe.CENTRE && a < AnneauGauche.course(TripleCourbe.INCLINE_MAX)) { if (TripleCourbe.incline == 0L) TripleCourbe.incline = t } else TripleCourbe.incline = 0L
     val centre = a < TripleCourbe.CENTRE
     val conduite = TripleCourbe.incline != 0L && t - TripleCourbe.incline >= TripleCourbe.INCLINE_MS
     if ((!centre && !conduite) || stickAFond[0] || t - TripleCourbe.demande < 300L) return
