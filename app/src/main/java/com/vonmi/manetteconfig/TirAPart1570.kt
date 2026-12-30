@@ -57,7 +57,7 @@ internal object TirAPart {
     fun mesure(): String? = if (pousses + laches == 0) null else "Tes tirs : $pousses poussés vers le haut" + (if (pousses > 0) " (pouce : ${pouceMs / pousses} ms en moyenne)" else "") + ", $laches lâchés"
 }
 private fun MainActivity.taP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireTirAPart() { lireVitesseTir(); lireStatsTir(); TirAPart.niveau = taP().getInt("tirAPart", TirAPart.ETEINT).coerceIn(0, 5); TirAPart.derniers.clear(); taP().getString("tirDerniers", null)?.takeLast(TirAPart.GARDES)?.forEach { TirAPart.derniers.addLast(it == '1') } }
+internal fun MainActivity.lireTirAPart() { lireVitesseTir(); lireTirAnneau(); TirAPart.niveau = taP().getInt("tirAPart", TirAPart.ETEINT).coerceIn(0, 5); TirAPart.derniers.clear(); taP().getString("tirDerniers", null)?.takeLast(TirAPart.GARDES)?.forEach { TirAPart.derniers.addLast(it == '1') } }
 /** 16.6 : un tir vient de finir : retenu, et la courbe des quatre temps change si le joueur a changé de geste. */
 internal fun MainActivity.finTirAPart() { val x = TirAPart; if (!x.pris) return; val avant = x.pousseur(); x.fin(); taP().edit().putString("tirDerniers", x.derniers.joinToString("") { if (it) "1" else "0" }).apply()
     if (x.niveau == x.QUATRE && x.pousseur() != avant) { main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 1500L); noterJournal("Stick droit", "tir en quatre temps", if (avant) "tu lâches : quatre marches" else "tu pousses vers le haut : palier", false) } }

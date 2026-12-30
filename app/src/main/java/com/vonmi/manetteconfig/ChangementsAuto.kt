@@ -962,7 +962,8 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             if (a >= DoubleLarge.CENTRE && a < TripleCourbe.INCLINE_MAX) { if (GesteImmediat.incline == 0L) GesteImmediat.incline = maintenant } else GesteImmediat.incline = 0L
         }
         val dbl = s == 0 && jeuDouble != null
-        val auFond = seuilFond(s, if (dbl) DoubleLarge.seuil(jeuDouble!!) else 0.95f)   // 9.7
+        val tirBas = s == 1 && secteurCourant[1] == 1 && jeuAnticipation().substringBefore(".") == TirAPart.JEU   // 27.0
+        val auFond = TirAnneau.seuil(tirBas, seuilFond(s, if (dbl) DoubleLarge.seuil(jeuDouble!!) else 0.95f))   // 9.7
         if (dbl) {
             if (a > auFond) { if (DoubleLarge.depuis == 0L) DoubleLarge.depuis = maintenant } else DoubleLarge.depuis = 0L
             if (a >= DoubleLarge.CENTRE && a < AnneauGauche.course(TripleCourbe.INCLINE_MAX)) { if (DoubleLarge.incline == 0L) DoubleLarge.incline = maintenant } else DoubleLarge.incline = 0L
@@ -972,7 +973,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
         if (a > (if (dbl) 0.95f else auFond)) { if (fondDepuis[s] == 0L) fondDepuis[s] = maintenant } else { if (s == 1 && fondDepuis[s] != 0L) { sejourHautMs = maintenant - fondDepuis[s]; sejourHautA = maintenant }; fondDepuis[s] = 0L }
         val tenuAssez = if (imm) GesteImmediat.poser(GesteImmediat.depuis, maintenant) else if (s == 1) (!coupsRanges(prefs, pr, 1) || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= (if (gesteTirAPart()) minOf(delaiFond(), TirAPart.TENUE_MS) else delaiFond())))
             else if (dbl) DoubleLarge.poser(jeuDouble!!, DoubleLarge.depuis, maintenant) else f1 || (fondDepuis[s] != 0L && maintenant - fondDepuis[s] >= FOND_GAUCHE_MS)
-        if (s == 1 && !stickAFond[1] && a > 0.95f && tenuAssez && dribbleEnPlace()) finirDribblePourTir()   // 3.598
+        if (s == 1 && !stickAFond[1] && a > auFond && tenuAssez && dribbleEnPlace()) finirDribblePourTir()   // 3.598
         if (!stickAFond[s] && a > (if (imm) GesteImmediat.SEUIL else auFond) && tenuAssez && !(s == 1 && coupEnCours())) {
             sousFondDepuis[s] = 0L
             stickAFond[s] = true
@@ -990,7 +991,7 @@ internal fun MainActivity.suiviSticks(brute: FloatArray) {
             gachettesPlusTard(s, f1) { for (c in 0..1) prefs.getString("gFond_${pr}_${s}_$c", null)?.let { demanderAction(c, it, "stick $nom à fond") } }
             }
         }
-        val sortie = if (s == 0 && !f1) AnneauGauche.course(FOND_SORTIE) else FOND_SORTIE   // 26.6
+        val sortie = if (s == 0 && !f1) AnneauGauche.course(FOND_SORTIE) else if (tirBas && TirAnneau.cran > 0) TirAnneau.SORTIE else FOND_SORTIE   // 26.6
         if (a < sortie) { if (sousFondDepuis[s] == 0L) sousFondDepuis[s] = maintenant } else sousFondDepuis[s] = 0L
         if (stickAFond[s] && (if (dbl) DoubleLarge.rendre(a, DoubleLarge.incline, maintenant) else if (imm) DoubleLarge.rendre(a, GesteImmediat.incline, maintenant) else sortieFond(a, sousFondDepuis[s], maintenant, sortie) || (a < 0.2f && !(s == 1 && TirAPart.pris)))) {   // 3.532 : stick revenu au centre : sortie tout de suite
             stickAFond[s] = false
@@ -1664,11 +1665,11 @@ internal fun MainActivity.ecrireReglesPlusGachette(ed: android.content.SharedPre
  * (ex. tous les tirs de 2K26, tous les gestes de FC 24) donnent exactement la même chose en main : le changement automatique de l'un à l'autre n'écrit rien.
  */
 internal fun MainActivity.signatureStick(side: Int, action: String, jeuId: String?, reglageId: String?): String {
-    DeclicSeul.signatureStick(jeuId, side)?.let { return it }   // 25.1
+    DeclicSeul.signatureStick(jeuId, side)?.let { return it + TirAnneau.signature(side, jeuId) }   // 25.1
     val jeu = (JEUX_REGLAGE + TYPES_STICK).firstOrNull { it.id == jeuId }
     val r = if (jeu != null && reglageId != null) reglageDe(jeu.id, side, reglageId) else null
     val formes = r?.formes ?: profilStick(jeu?.id ?: "", side, action)
-    return "$action|${formes?.joinToString(",") { it.name }}|${r?.ajuste ?: 0}|${ajusteHauteur(scufProfile, side)}|${r?.forme ?: formePour(action, side)}" + Centrifuge.signature(reglageId) + Vitesses.signature(jeuId, if (side == 0) 0 else 3) + DemiCourse.signature(jeuId, side + 2) + Declic.signature(jeuId, side + 2) + Acceleration.signature(jeuId, side + 2) + DepartFerme.signature(jeuId, side) + AnneauGauche.signature(side, jeuId) + DeclicLacher.signature(jeuId, side + 2) + suffixeSurMesure(jeu?.id, reglageId) + "|cs${courseStick(side)},${signatureAngles(side, jeuId)}" + (if (jeuId != null && jeuId in DegresFoot.JEUX) "|df${degresJeu(jeuId, side)?.let { "${it.id}${it.demis.values}${baisseDe(it, side)}" }}" else "")   // 8.5, 8.8, 8.9
+    return "$action|${formes?.joinToString(",") { it.name }}|${r?.ajuste ?: 0}|${ajusteHauteur(scufProfile, side)}|${r?.forme ?: formePour(action, side)}" + Centrifuge.signature(reglageId) + Vitesses.signature(jeuId, if (side == 0) 0 else 3) + DemiCourse.signature(jeuId, side + 2) + Declic.signature(jeuId, side + 2) + Acceleration.signature(jeuId, side + 2) + DepartFerme.signature(jeuId, side) + AnneauGauche.signature(side, jeuId) + TirAnneau.signature(side, jeuId) + DeclicLacher.signature(jeuId, side + 2) + suffixeSurMesure(jeu?.id, reglageId) + "|cs${courseStick(side)},${signatureAngles(side, jeuId)}" + (if (jeuId != null && jeuId in DegresFoot.JEUX) "|df${degresJeu(jeuId, side)?.let { "${it.id}${it.demis.values}${baisseDe(it, side)}" }}" else "")   // 8.5, 8.8, 8.9
 }
 
 internal fun MainActivity.signatureGachette(side: Int, action: String, jeuId: String?, reglageId: String?): String {

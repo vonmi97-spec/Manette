@@ -4500,17 +4500,25 @@ class AnneauVisible2670Test {
     fun laLigneDitToujoursOuElleEnEst() { assertTrue(texteAnneau(0, 0).first.endsWith("j'apprends")); assertTrue(texteAnneau(0, 7).second.startsWith("7 courses vues sur 16")); assertTrue(texteAnneau(0, 16).first.endsWith("non")); assertTrue(texteAnneau(65, 0).first.endsWith("oui")); assertTrue(AnneauGauche.DEPART in 50..85) }
 }
 
-class StatsTir2690Test {
+class TirAnneau2700Test {
     /** Un tir : du centre à [haut] en [aller] ms, tenu, puis lâché en 100 ms. */
     private fun tirer(s: SuiviTir, haut: Float, aller: Int, tenue: Int, sens: Float = -1f, depart: Long = 1000L): TirMesure? { var r: TirMesure? = null; var t = depart
-        fun pos(a: Float) { s.suivre(0f, sens * a, t, true)?.let { r = it }; t += 10 }
+        fun pos(a: Float) { s.suivre(0f, sens * a, t, true, 0.72f, 0.56f)?.let { r = it }; t += 10 }
         pos(0f); for (k in 1..aller / 10) pos(haut * k * 10 / aller); repeat(tenue / 10) { pos(haut) }; for (k in 9 downTo 0) pos(haut * k / 10); return r }
     @Test
-    fun leTirEstMesure() { val r = tirer(SuiviTir(), 1f, 200, 700)!!; assertEquals(100, r.haut); assertTrue("bas ${r.bas}", r.bas in 140..190); assertTrue("mi ${r.mi}", r.mi in 60..110 && r.mi < r.bas); assertTrue("tenue ${r.tenue}", r.tenue in 680..740); assertTrue("retour ${r.retour}", r.retour in 60..110); assertTrue(r.bord)
-        val m = tirer(SuiviTir(), 0.85f, 300, 700)!!; assertEquals(85, m.haut); assertFalse(m.bord); assertTrue(m.bas > r.bas); assertNull("petit geste", tirer(SuiviTir(), 1f, 100, 100)); assertNull("vers le haut", tirer(SuiviTir(), 1f, 100, 700, 1f)) }
+    fun leTirEstMesure() { val r = tirer(SuiviTir(), 1f, 200, 700)!!; assertEquals(100, r.haut); assertTrue("bas ${r.bas}", r.bas in 140..190); assertTrue("plein ${r.mi}", r.mi in 70..120 && r.mi < r.bas); assertTrue("tenue ${r.tenue}", r.tenue in 680..740); assertTrue("retour ${r.retour}", r.retour in 60..110); assertTrue(r.vu)
+        assertTrue("reconnu à 80 %", tirer(SuiviTir(), 0.80f, 300, 700)!!.vu); assertFalse(tirer(SuiviTir(), 0.68f, 300, 700)!!.vu); assertNull("petit geste", tirer(SuiviTir(), 1f, 100, 100)); assertNull("vers le haut", tirer(SuiviTir(), 1f, 100, 700, 1f)) }
     @Test
     fun plusieursTirsDeSuite() { val s = SuiviTir(); var n = 0; for (i in 0..5) if (tirer(s, 1f, 150, 500, -1f, 1000L + i * 5000L) != null) n++; assertEquals(6, n) }
     @Test
-    fun leBilanSeGarde() { val l = List(6) { TirMesure(80 + it, 200 + it, 95, 700 + 10 * it, 80, it > 2) }; val r = StatsTir.lire(StatsTir.ecrire(l)); assertEquals(l.map { it.l }, r.map { it.l }); assertNull(StatsTir.bilan(l.take(4))); val b = StatsTir.bilan(r)!!; assertEquals(6, b.n); assertEquals(50, b.bord); assertEquals(95, b.haut); assertTrue(StatsTir.lire(null).isEmpty() && StatsTir.lire("x").isEmpty())
-        val t = StatsTir.lignes(StatsTir.DEPART); assertEquals(6, t.size); assertTrue(t[0].second, t[0].second.startsWith("0,26 s · sans : 0,12 s (+0,14 s)")) }
+    fun leCranAvanceLaForce() { val x = TirAnneau; val a = x.cran; val l = listOf(DribbleDeux.COURBE, DribbleDeux.COURBE_DURE, Vitesses.entiere(DribbleDeux.COURBE_DURE, 4), Vitesses.entiere(DribbleDeux.COURBE_DURE, -3), Declic.courbe(3)!!, List(11) { it * 10 to it * 10 })
+        try { for (c in l) { x.cran = 0; assertEquals(c, x.courbe(c, false)); var avant = c.first { it.second >= 98 }.first; for (n in 1..5) { x.cran = n; val r = x.courbe(c, false); assertEquals("$r", 11, r.size); assertEquals(100, r.last().first); assertTrue("$r", r.zipWithNext().all { (u, v) -> u.first < v.first && u.second <= v.second })
+                    assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(r))); val p = r.first { it.second >= 98 }.first; assertTrue("cran $n : $p après $avant", p < avant || p <= 12); avant = p } }
+            x.cran = 3; assertEquals(56, x.courbe(Vitesses.entiere(DribbleDeux.COURBE_DURE, 4), false).first { it.second >= 98 }.first) } finally { x.cran = a } }
+    @Test
+    fun leTirTenuNEstPasCoupe() { val x = TirAnneau; val a = x.cran; try { x.cran = 3; for (n in 0..6) { val c = x.courbe(VitesseTir.courbe(n)!!, true); assertEquals("vitesse $n", 100, CurvePoints.at(c, 70)); assertEquals(11, c.size); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }; assertEquals("la 7 ne bouge pas", VitesseTir.courbe(6), x.courbe(VitesseTir.courbe(6)!!, true))
+            assertEquals(0.72f, x.seuil(true, 0.95f)); assertEquals(0.95f, x.seuil(false, 0.95f)); assertEquals("|tn3", x.signature(1, "nba2k26")); assertEquals("", x.signature(1, "fc24")); x.cran = 0; assertEquals(0.95f, x.seuil(true, 0.95f)) } finally { x.cran = a } }
+    @Test
+    fun leBilanSeGarde() { val x = TirAnneau; val l = List(6) { TirMesure(100 + it, 200 + it, 95, 700 + 10 * it, 80, it > 2) }; val r = x.lire(x.ecrire(l)); assertEquals(l.map { it.l }, r.map { it.l }); assertNull(x.bilan(l.take(4))); val b = x.bilan(r)!!; assertEquals(6, b.n); assertEquals(50, b.vus); assertTrue(x.lire(null).isEmpty() && x.lire("x").isEmpty())
+        assertTrue(x.texte(x.AVANT).startsWith("Le jeu reçoit toute la force après 0,31 s")); assertEquals(6, x.texte(x.AVANT).lines().size); assertEquals(6, x.AIDES.size) }
 }

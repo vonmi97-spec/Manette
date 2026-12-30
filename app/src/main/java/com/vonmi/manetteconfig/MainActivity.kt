@@ -308,7 +308,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 noterFlux()
                 suiviSticks(floatArrayOf(kotlin.math.hypot(v(0), v(1)), kotlin.math.hypot(v(4), v(5))))
                 secousseStick(0, kotlin.math.hypot(v(0), v(1))); secousseStick(1, kotlin.math.hypot(v(4), v(5)))   // 21.7
-                suiviCentrifuge(v(0), v(1)); suiviAnneauGauche(kotlin.math.hypot(v(0), v(1))); suiviStatsTir(v(4), v(5))   // 18.6, 26.6
+                suiviCentrifuge(v(0), v(1)); suiviAnneauGauche(kotlin.math.hypot(v(0), v(1))); suiviTirAnneau(v(4), v(5))   // 18.6, 26.6
                 suiviViseeSeule(v(4), v(5))   // 19.4
                 suiviEffetGyro(v(4), v(5))   // 20.5
                 if (!DeclicSeul.stick(jeuADegres(), 0)) suiviArretAuto(v(0), v(1)); suiviPoseSport(0, v(0), v(1)); suiviPoseSport(1, v(4), v(5))   // 20.7
