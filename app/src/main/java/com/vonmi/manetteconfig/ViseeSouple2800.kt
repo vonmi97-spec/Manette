@@ -1,0 +1,25 @@
+package com.vonmi.manetteconfig
+
+import android.content.Context
+import android.view.View
+
+/*
+ * 28.0 : « stick droit, la visée, faut l'améliorer ». Avec le déclic, la caméra passe de 18 à 100 % entre 45 et 60 % de course, et ses visées d'Horizon y passent 17 % du temps.
+ * Rejoué sur 657 visées : pouce presque immobile, la caméra saute de plus de 15 % dans 16 cas sur 100 avec le déclic, 6 en souple, 0 en très souple. Grands gestes : 106 ms, 113, 145.
+ * En échange, sous 45 % de course, le souple bouge un peu plus sous le pouce (2,5 % au lieu de 1,4). Jeux d'aventure seulement ; 2K26 garde son tir, FC 24 ses gestes.
+ */
+internal object ViseeSouple { const val CLE = "viseeSouple2800"; val NOMS = listOf("Déclic", "Souple", "Très souple"); val JEUX = TripleCamera.EXPLORATION
+    @Volatile var niveau = 1
+    val AIDES = listOf("La caméra passe d'un coup de lente à rapide. Comme avant", "Moins de sauts de caméra en visant, grands gestes presque aussi rapides", "Aucun saut : le plus facile à doser, mais les grands gestes arrivent un peu plus tard")
+    /** Même force que le déclic à la fin de l'étage fin, puis une montée régulière au lieu d'un saut (fonction pure, testée). */
+    fun courbe(niveau: Int, finesse: Int, part: Float, dur: Float = 1f): List<Pair<Int, Int>> { val lo = Math.round(DeclicSeul.FINESSES[finesse.coerceIn(1, 10) - 1] * dur).coerceIn(4, 60); val doux = niveau >= 2
+        val x = if (doux) listOf(8, 24, 40, 52, 62, 72, 80) else listOf(8, 22, 38, 46, 52, 58, 65); val k = part.coerceIn(0.4f, 95f / x.last()); val f = if (doux) listOf(0.146f, 0.415f, 0.756f, 1f) else listOf(0.195f, 0.44f, 0.73f, 1f)
+        val y = listOf(1, maxOf(2, Math.round(lo * (if (doux) 0.45f else 0.4f))), lo) + f.map { Math.round(lo + (100 - lo) * it) }
+        val r = arrayListOf(0 to 0); for (i in x.indices) r.add(maxOf(Math.round(x[i] * k), r.last().first + 1) to y[i]); val d = r.last().first; for (i in 1..3) r.add(d + (100 - d) * i / 3 to 100); return r } }
+private fun MainActivity.vsP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
+internal fun MainActivity.lireViseeSouple() { ViseeSouple.niveau = vsP().getInt(ViseeSouple.CLE, 1).coerceIn(0, 2) }
+/** Dans Jouer, pour les jeux d'aventure ; rien quand une seule courbe ne tient pas le stick droit. */
+internal fun MainActivity.carteViseeSouple(jeu: String): View? { val x = ViseeSouple; if (jeu !in x.JEUX || !DeclicSeul.stick(jeu, 1)) return null
+    return card(title("🎯 Visée du stick droit"), chipRow(x.NOMS, x.niveau, ACCENT2) { choisirViseeSouple(it) }, body(x.AIDES[x.niveau] + ". Dans tous tes jeux d'aventure")) }
+private fun MainActivity.choisirViseeSouple(n: Int) { val x = ViseeSouple; if (n == x.niveau) return; if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); return }
+    vsP().edit().putInt(x.CLE, n).apply(); x.niveau = n; oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L); noterJournal("Réglage", "visée du stick droit", x.NOMS[n], false); toast("🎯 Visée : ${x.NOMS[n]}"); rebuildKeepScroll() }

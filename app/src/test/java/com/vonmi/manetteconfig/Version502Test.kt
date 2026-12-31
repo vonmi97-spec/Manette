@@ -4610,3 +4610,13 @@ class GuideVoix2790Test {
     @Test
     fun lesEtapesDesTropheesSontPropres() { for (m in ETAPES.values) for (c in m.values) for (e in c.etapes) { val p = GuideVoix.propre(e); assertTrue(e, p.isNotEmpty() && !p.startsWith("§") && !p.startsWith("@")) } }
 }
+
+class ViseeSouple2800Test {
+    @Test
+    fun lesCourbesPassentEtMontentSansSaut() { val x = ViseeSouple; for (n in 1..2) for (f in 1..10) for (v in Vitesses.MIN..Vitesses.MAX) for (d in listOf(1f, 0.8f, 0.6f, 1.4f)) { val c = x.courbe(n, f, Vitesses.part(v) / Vitesses.part(2), d); assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertEquals(100 to 100, c.last()); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }
+        fun pente(c: List<Pair<Int, Int>>) = c.zipWithNext().maxOf { (a, b) -> (b.second - a.second).toFloat() / (b.first - a.first) }
+        val p = listOf(DeclicSeul.etages(6, 1f), x.courbe(1, 6, 1f), x.courbe(2, 6, 1f)).map { pente(it) }; assertTrue("$p", p.zipWithNext().all { (a, b) -> a > b * 1.2f }) }
+    @Test
+    fun seulsLesJeuxDAventure() { val x = ViseeSouple; val a = x.niveau; try { x.niveau = 0; val sans = listOf("nba2k26", "fc24", "kcd2", "horizon").map { DeclicSeul.courbeStick(it, 1) }; val g = DeclicSeul.courbeStick("horizon", 0); x.niveau = 2; val avec = listOf("nba2k26", "fc24", "kcd2", "horizon").map { DeclicSeul.courbeStick(it, 1) }
+            assertEquals(sans.take(3), avec.take(3)); assertNotEquals(sans[3], avec[3]); assertEquals(g, DeclicSeul.courbeStick("horizon", 0)) } finally { x.niveau = a } }
+}

@@ -83,6 +83,7 @@ internal fun MainActivity.buildJouer() {
     if (scuf.ready && conseilL2(g.id, echellesGachettes[0].longue)) v.add(body("L2 est en course longue. En course courte (interrupteur au dos), tu la lâches plus vite."))   // 5.30
     v.add(button("Changer de jeu") { showTab(ONGLET_JEUX) }); content.addView(card(*v.toTypedArray()))
     content.addView(carteTroisReglages(g))   // 24.6
+    carteViseeSouple(g.id)?.let { content.addView(it) }   // 28.0
     content.addView(ligneSansAide())   // 27.3
     if (g.id == AstucesVoix.JEU) content.addView(ligneAstucesVoix())   // 27.5
     if (g.id in GuideVoix.JEUX) content.addView(vueGuideVoix(g.id))   // 27.9
