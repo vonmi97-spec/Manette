@@ -211,7 +211,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         auPremierPlan = false
         arreterSante()   // 4.1, 4.2
         Livre.comptes?.let { getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("livre_nba2k26", Livre.ecrire(it)).apply() }   // 5.0
-        setStreams(if (astucesAgissent()) 3 else (if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0))   // 27.5 : les astuces lisent tout
+        setStreams((if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0))
         saveState()
         inputManager.unregisterInputDeviceListener(this)
         store.save()

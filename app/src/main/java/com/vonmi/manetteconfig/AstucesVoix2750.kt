@@ -88,7 +88,7 @@ private fun MainActivity.ecouterDebranchement() { val x = AstucesVoix; if (x.rec
     try { if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED) else registerReceiver(r, f); x.recepteur = r } catch (_: Throwable) { } }
 internal fun MainActivity.fermerAstucesVoix() { AstucesVoix.recepteur?.let { try { unregisterReceiver(it) } catch (_: Throwable) { } }; AstucesVoix.recepteur = null }
 private fun MainActivity.choisirAstucesVoix(on: Boolean) { val x = AstucesVoix; if (on == x.actif) return; x.actif = on; avP().edit().putBoolean(x.CLE, on).apply(); if (on) demarrerAstuces() else { main.removeCallbacks(ticAstuces); taireVoix() }
-    noterJournal("Réglage", "astuces à l'oreille", if (on) "allumées" else "éteintes", false); majMaintien(); toast(if (on) "🎧 Astuces allumées dans Horizon" else "Astuces éteintes"); rebuildKeepScroll() }
+    noterJournal("Réglage", "astuces à l'oreille", if (on) "allumées" else "éteintes", false); setStreams(modeFor(currentTab)); majMaintien(); toast(if (on) "🎧 Astuces allumées dans Horizon" else "Astuces éteintes"); rebuildKeepScroll() }
 internal fun MainActivity.astucesAgissent(): Boolean = AstucesVoix.actif && jeuADegres() == AstucesVoix.JEU
 internal fun MainActivity.suiviAstuces() { if (astucesAgissent()) AstucesVoix.moment.gachettes(System.currentTimeMillis(), gachetteVal[0], gachetteVal[1]) }
 /** Chaque seconde, seulement quand c'est allumé. */
