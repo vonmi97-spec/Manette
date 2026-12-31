@@ -4620,3 +4620,13 @@ class ViseeSouple2800Test {
     fun seulsLesJeuxDAventure() { val x = ViseeSouple; val a = x.niveau; try { x.niveau = 0; val sans = listOf("nba2k26", "fc24", "kcd2", "horizon").map { DeclicSeul.courbeStick(it, 1) }; val g = DeclicSeul.courbeStick("horizon", 0); x.niveau = 2; val avec = listOf("nba2k26", "fc24", "kcd2", "horizon").map { DeclicSeul.courbeStick(it, 1) }
             assertEquals(sans.take(3), avec.take(3)); assertTrue(sans[3] != avec[3]); assertEquals(g, DeclicSeul.courbeStick("horizon", 0)) } finally { x.niveau = a } }
 }
+
+class ViseeAPart2810Test {
+    @Test
+    fun seulementStickAuCentre() { val x = ViseeAPart; assertNull(x.voulu(false, true, 500, 0.4f, 60)); assertNull(x.voulu(false, true, 20, 0f, 60)); assertEquals(true, x.voulu(false, true, 80, 0.05f, 60)); assertNull(x.voulu(true, true, 5000, 0f, 60)); assertNull(x.voulu(true, false, 100, 0.5f, 60)); assertEquals(false, x.voulu(true, false, 0, 0.05f, 60)); assertEquals(false, x.voulu(true, false, 1600, 0.9f, 60)); assertNull(x.voulu(false, false, 0, 0f, 60)) }
+    @Test
+    fun plusDeCoursePourDoser() { val v = ViseeSouple.courbe(3, 6, 1f); val s = ViseeSouple.courbe(1, 6, 1f); fun a(c: List<Pair<Int, Int>>, y: Int) = (0..100).first { CurvePoints.at(c, it) >= y }; assertTrue("$v $s", a(v, 28) - a(v, 3) > a(s, 28) - a(s, 3) + 6); assertTrue(a(v, 100) <= 80)
+        for (f in 1..10) for (n in Vitesses.MIN..Vitesses.MAX) for (d in listOf(1f, 0.6f, 1.4f)) { val c = ViseeSouple.courbe(3, f, Vitesses.part(n) / Vitesses.part(2), d); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) } }
+    @Test
+    fun laCameraRevientPareille() { val x = ViseeAPart; try { val base = DeclicSeul.courbeStick("horizon", 1); x.enVisee = true; assertEquals("éteinte : rien", base, DeclicSeul.courbeStick("horizon", 1)); x.actif = true; assertTrue(base != DeclicSeul.courbeStick("horizon", 1)); assertEquals(DeclicSeul.courbeStick("nba2k26", 1), run { x.enVisee = false; DeclicSeul.courbeStick("nba2k26", 1) }); assertEquals(base, DeclicSeul.courbeStick("horizon", 1)) } finally { x.actif = false; x.enVisee = false } }
+}

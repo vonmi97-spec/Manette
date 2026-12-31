@@ -306,7 +306,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 }
                 if (SansAide.actif) {   // 27.3 : l'appli regarde, elle n'écrit rien
                     stickAmplitude[0] = kotlin.math.hypot(v(0), v(1)); stickAmplitude[1] = kotlin.math.hypot(v(4), v(5))
-                    enregistrerEchantillon(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1]); noterFlux(); suiviTirAnneau(v(4), v(5))
+                    enregistrerEchantillon(v(0), v(1), v(4), v(5), gachetteVal[0], gachetteVal[1]); noterFlux(); suiviTirAnneau(v(4), v(5)); suiviViseeAPart()   // 28.1
                     suiviLivre(v(4), v(5), kotlin.math.hypot(v(6), v(7)), stickAmplitude[0]); suiviFiche(v(0), v(1), v(4), v(5)); suiviCoche(v(0), v(1), v(4), v(5)); suiviJeuRejeu(); suiviCentre(0, v(0), v(1)); suiviCentre(1, v(4), v(5))
                     degresEnDirect?.let { it.mettre(0, stickAmplitude[0], kotlin.math.hypot(v(2), v(3))); it.mettre(1, stickAmplitude[1], kotlin.math.hypot(v(6), v(7))) }
                     return
@@ -344,7 +344,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 gachetteVal[1] = sansRebondG(1, echellesGachettes[1].valeur(b[2])); LacherNet.course = b[2] * 100 / 255   // 3.614
                 suiviAstuces()   // 27.5
                 if (SansAide.actif) {   // 27.3
-                    suiviTouchesTenues(); suiviCourseGachette(0, b[0]); suiviCourseGachette(1, b[2]); suiviFicheGachette(); suiviCocheGachettes()
+                    suiviTouchesTenues(); suiviViseeAPart(); suiviCourseGachette(0, b[0]); suiviCourseGachette(1, b[2]); suiviFicheGachette(); suiviCocheGachettes()
                     degresEnDirect?.let { it.mettre(2, b[0] / 255f, b[1] / 255f); it.mettre(3, b[2] / 255f, b[3] / 255f) }; dernierSignal = System.currentTimeMillis(); if (liveT.size != 2) return
                     fun n(i: Int) = b[i].toFloat() / maxOf(trigMax[i], 1)
                     liveT[0].set(n(0), n(1)); liveT[1].set(n(2), n(3)); return

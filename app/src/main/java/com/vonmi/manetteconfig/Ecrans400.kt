@@ -132,7 +132,7 @@ internal fun MainActivity.buildMesSticks() { if (sansJeu()) return; val g = JEUX
         content.addView(ligne("🌐", "Longitude : le milieu", detailLongitude()) { choisirLongitude() })   // 14.7
         content.addView(ligne("📐", "Latitude : la fin", detailLatitude()) { choisirLatitude() })   // 13.4
         content.addView(ligne("↔️", "Amplitude : la distance", detailAmplitudeS()) { choisirAmplitudeS() }) }   // 17.5
-    if (g.id in TripleCamera.VISEE) content.addView(ligne("🎯", "Stick droit : la visée à part", detailVisee()) { choisirVisee() })   // 15.4
+    if (g.id in TripleCamera.VISEE && !(SansAide.actif && DeclicSeul.stick(g.id, 1))) content.addView(ligne("🎯", "Stick droit : la visée à part", detailVisee()) { choisirVisee() })   // 15.4
     for (i in listOf(0, 3)) { content.addView(ligneVitesse(g.id, i)); content.addView(ligneDemiCourse(g.id, if (i == 0) 2 else 3)) }   // 22.7, 22.8
     if (g.id in TripleCamera.VISEE) content.addView(ligneVitesseVisee(g.id))   // 22.5
     content.addView(ligneEffetGyro(g.id))   // 20.5, 21.1
