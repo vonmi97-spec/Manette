@@ -107,6 +107,7 @@ internal fun MainActivity.suiviAstuces() { if (astucesAgissent()) AstucesVoix.mo
 internal fun MainActivity.unTicAstuces() { val x = AstucesVoix; if (!x.actif) return; if (!astucesAgissent() || !scuf.ready) return
     val combat = x.moment.tic(System.currentTimeMillis(), stickAmplitude[0], stickAmplitude[1], gachetteVal[0], gachetteVal[1]) ?: return
     val nom = if (combat) "fin de combat" else "exploration"; if (!casquePret()) { noterJournal("Astuce", nom, "muette : pas de casque relié au téléphone", false); return }
+    if (combat && EcouteMachine.permise(this) && sorties().any { AstucesVoix.bluetooth(it.type) }) { demanderMachine(casquesConnus()) { r, _, _ -> noterJournal("Question", nom, r, false) }; return }   // 27.8
     noterJournal("Astuce", nom + (niveauAstuces()?.let { ", niveau $it" } ?: ""), direAstuce(combat), false) }
 /** Null si les trophées ne sont pas lus : l'appli ne devine pas. */
 private fun MainActivity.niveauAstuces(): Int? { val l = lus(AstucesVoix.JEU) ?: return null; val p = positionDe(AstucesVoix.JEU, l) ?: return null; return AstucesHorizon.niveau(p.pos, l.filter { it.acquis }.map { it.nomEn }) }
@@ -119,7 +120,12 @@ private fun MainActivity.ecouterExemple() { val c = casquesConnus(); val s = sor
     if (casquePret()) { ecouterDebranchement(); toast("🎧 La voix arrive dans ton casque"); parlerAuCasque(AstucesHorizon.COMBAT[0], true); return }
     if (!inconnu.isNullOrEmpty()) { dialogue().setTitle("🎧 « $inconnu »").setMessage("C'est un casque ou un écouteur que toi seul entends ?").setPositiveButton("Oui") { _, _ -> avP().edit().putStringSet(AstucesVoix.CASQUES, c + inconnu).apply(); ecouterExemple() }.setNegativeButton("Non, une enceinte", null).show(); return }
     dialogue().setTitle("🔇 Pas de casque").setMessage("Relie un casque ou un écouteur au téléphone. L'appli ne parle jamais par le haut-parleur.").setPositiveButton("OK", null).show() }
+/** 27.8 : l'essai, sans jouer. */
+private fun MainActivity.essayerEcoute() { val x = EcouteMachine; if (!x.voulue(this)) { choisirEcouteMachine(); return }; if (!x.accord(this)) { requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), x.DEMANDE); return }
+    if (!casquePret() || sorties().none { AstucesVoix.bluetooth(it.type) }) { ecouterExemple(); return }; toast("🎧 Attends la question et le bip, puis dis une machine")
+    demanderMachine(casquesConnus()) { r, l, e -> noterJournal("Question", "essai", r, false); if (!auPremierPlan) return@demanderMachine
+        val b = dialogue().setTitle(if (r.startsWith("machine")) "✅ Ça marche" else "🎤 Pas encore").setMessage(r.replaceFirstChar { it.uppercase() } + "." + if (l.isEmpty()) "" else "\n\nJ'ai entendu : « ${l[0]} »").setPositiveButton("OK", null); if (e == 12 || e == 13) b.setNegativeButton("Installer le français") { _, _ -> installerFrancais() }; b.show() } }
 /** Dans Jouer, pour Horizon seulement. */
 internal fun MainActivity.ligneAstucesVoix(): View { val on = AstucesVoix.actif
     return ligne("🎧", "Astuces à l'oreille : ${if (on) "allumées" else "éteintes"}", if (on) niveauAstuces()?.let { "Choisies selon tes trophées : niveau $it environ" } ?: "Une toutes les 10 minutes au plus. Relie ton compte PlayStation pour qu'elles suivent ton avancée" else "Une voix te conseille après un combat ou pendant l'exploration") {
-        dialogue().setTitle("🎧 Astuces à l'oreille").setItems(arrayOf("Écouter un exemple", if (on) "Éteindre" else "Allumer")) { _, i -> if (i == 0) ecouterExemple() else choisirAstucesVoix(!on) }.setNegativeButton("Fermer", null).show() } }
+        dialogue().setTitle("🎧 Astuces à l'oreille").setItems(arrayOf("Écouter un exemple", if (on) "Éteindre les astuces" else "Allumer les astuces", if (EcouteMachine.voulue(this)) "🎤 Ne plus demander la machine" else "🎤 Me demander la machine", "🎤 Essayer de dire une machine")) { _, i -> when (i) { 0 -> ecouterExemple(); 1 -> choisirAstucesVoix(!on); 2 -> choisirEcouteMachine(); else -> essayerEcoute() } }.setNegativeButton("Fermer", null).show() } }

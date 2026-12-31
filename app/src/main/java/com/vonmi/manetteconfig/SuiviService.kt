@@ -16,6 +16,7 @@ import android.os.PowerManager
 class SuiviService : Service() {
     private var verrou: PowerManager.WakeLock? = null
     private var veille = false
+    private var avecMicro = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -37,7 +38,11 @@ class SuiviService : Service() {
             .setOngoing(true)
             .also { BoutonsRapides.ajouter(this, it) }   // 4.1
             .build()
-        if (Build.VERSION.SDK_INT >= 29) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) else startForeground(7, n)
+        // 27.8 : le micro n'est permis en arrière-plan que si le service l'a demandé pendant que l'appli était à l'écran
+        val appareil = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0; val micro = Build.VERSION.SDK_INT >= 30 && EcouteMachine.permise(this)
+        if (Build.VERSION.SDK_INT < 29) startForeground(7, n)
+        else if (!micro) { startForeground(7, n, appareil); avecMicro = false }
+        else try { startForeground(7, n, appareil or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE); avecMicro = true } catch (_: Exception) { if (avecMicro) nm.notify(7, n) else startForeground(7, n, appareil) }
         if (veille) { try { verrou?.let { if (it.isHeld) it.release() } } catch (_: Throwable) { }; verrou = null }   // le processeur peut dormir
         else if (verrou?.isHeld != true) {   // 6.0 : renouvelé après 6 heures
             verrou = (getSystemService(Context.POWER_SERVICE) as PowerManager)

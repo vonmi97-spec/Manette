@@ -4587,3 +4587,13 @@ class AppelAstuce2770Test {
     @Test
     fun seulementLeCasqueReconnu() { val x = AppelAstuce; val c = setOf("Bose QC35"); assertTrue(x.canal(7, "Bose QC35", c)); assertFalse(x.canal(7, "Voiture", c)); assertFalse("haut-parleur", x.canal(2, "Bose QC35", c)); assertFalse("écouteur du téléphone", x.canal(1, "Bose QC35", c)) }
 }
+
+class EcouteMachine2780Test {
+    @Test
+    fun lesNomsSontReconnus() { val x = MachinesHorizon; assertEquals(37, x.TOUTES.size); for (m in x.TOUTES) { for (t in listOf(m.nom, "un " + m.nom.lowercase(), m.nom.replace("-", " "), "c'est le ${m.nom}")) assertEquals(t, m.nom, x.reconnaitre(listOf(t))?.nom); assertTrue(m.reponse().length < 160) }
+        for ((t, n) in listOf("traqueurs" to "Traqueur", "griffes de gel" to "Griffe de gel", "griffe de feu" to "Griffe de feu", "mastodontes" to "Mastodonte", "raz optère" to "Razoptère", "gueule d'orage" to "Gueule-d'orage", "brise vague" to "Brisevague", "brise roc" to "Brise-roc")) assertEquals(n, x.reconnaitre(listOf(t))?.nom) }
+    @Test
+    fun leResteNEstPasDevine() { val x = MachinesHorizon; for (t in listOf("", "oui", "passe-moi le sel", "griffe", "je ne sais pas", "bonjour tout le monde")) assertNull(t, x.reconnaitre(listOf(t))); assertEquals("la deuxième possibilité compte", "Ravageur", x.reconnaitre(listOf("rat vache", "ravageur"))?.nom) }
+    @Test
+    fun laVoixResteSurLeTelephone() { val d = listOf(java.io.File("src/main/java/com/vonmi/manetteconfig"), java.io.File("app/src/main/java/com/vonmi/manetteconfig")).first { it.isDirectory }; for (f in d.listFiles()!!.filter { it.extension == "kt" }) assertFalse(f.name, "SpeechRecognizer.createSpeechRecognizer" in f.readText()); assertTrue(REGLES_CONFIDENTIALITE.any { "micro" in it.first }) }
+}

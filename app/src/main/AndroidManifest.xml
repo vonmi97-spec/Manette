@@ -12,6 +12,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- 27.7 : dire une astuce dans le casque Bluetooth comme un appel ; le micro n'est pas utilisé -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- 27.8 : entendre le nom d'une machine, quelques secondes, seulement après une question -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 5.28 : installer ses propres mises à jour, après confirmation -->
@@ -24,6 +28,9 @@
         <package android:name="com.scee.psxandroid" />
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 
@@ -83,6 +90,6 @@
         <service
             android:name=".SuiviService"
             android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
+            android:foregroundServiceType="connectedDevice|microphone" />
     </application>
 </manifest>

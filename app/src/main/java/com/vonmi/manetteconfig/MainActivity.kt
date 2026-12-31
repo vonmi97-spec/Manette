@@ -195,7 +195,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onDestroy() {
         super.onDestroy()
         BoutonsRapides.recevoir = null   // 4.1
-        fermerVoix(); fermerAppelAstuce(); fermerAstucesVoix()   // 4.4, 27.5, 27.7
+        fermerOreille(); fermerVoix(); fermerAppelAstuce(); fermerAstucesVoix()   // 4.4, 27.5, 27.7
         arreterSondeJeu()
         try { stopService(android.content.Intent(this, SuiviService::class.java)) } catch (_: Throwable) { }
         retirerNotifProfil()
@@ -446,6 +446,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == EcouteMachine.DEMANDE) majMaintien()   // 27.8
         if (requestCode == 42 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) pickDevice()
         else if (requestCode == 42) toast("Autorisation Bluetooth nécessaire")
         else if (requestCode == 43 || requestCode == 44) {
@@ -554,7 +555,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     internal val gachetteTenue = BooleanArray(2)
     internal val gachetteVal = FloatArray(2)
     /** 27.5 : un tic par seconde, seulement quand les astuces à l'oreille sont allumées. */
-    internal val finAppel = Runnable { taireVoix(); fermerAppelAstuce() }   // 27.7
+    internal val finAppel = Runnable { fermerOreille(); taireVoix(); fermerAppelAstuce() }   // 27.7
     internal val ticAstuces: Runnable = object : Runnable { override fun run() { try { unTicAstuces() } catch (e: Throwable) { Erreurs.noter(e) }; if (AstucesVoix.actif) main.postDelayed(this, 1000L) } }
     internal var dernierAuto = 0L
     internal var dernierSignal = 0L
