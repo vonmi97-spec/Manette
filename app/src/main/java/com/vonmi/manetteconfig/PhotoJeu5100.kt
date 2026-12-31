@@ -22,7 +22,7 @@ import java.io.File
  * L'image n'est jamais envoyée : lecture ML Kit incluse dans l'appli, envoi de statistiques retiré du manifeste, copie effacée juste après. L'appli propose, le joueur confirme.
  * Ordre des quêtes de Dragon Age relevé le 23/12/2026 (game-maps.com pour les chapitres, dragonageunivers.fr pour les noms français).
  */
-internal class LigneLue(val texte: String, val x: Int = 0, val y: Int = 0, val h: Int = 0)
+internal class LigneLue(val texte: String, val x: Int = 0, val y: Int = 0, val h: Int = 0, val w: Int = 0, val largeur: Int = 0, val hauteur: Int = 0)
 /** Une quête principale : ses noms (français, anglais) et le chapitre où elle se joue. */
 internal class QuetePhoto(val chapitre: Int, val fr: String, val en: String)
 /** Une quête annexe reconnue, et le trophée à regarder. */
@@ -116,7 +116,7 @@ private fun MainActivity.lirePhotosJeu(nombre: Int) {
 }
 /** Lit une image ou une vidéo, tout de suite (hors du fil de l'interface). [lire] est appelé pour chaque image. */
 internal fun lireFichierJeu(f: File, lecteur: TextRecognizer, avance: (Int, Int) -> Unit, lire: (List<LigneLue>) -> Unit) {
-    fun image(b: Bitmap, sens: Int) { val t = Tasks.await(lecteur.process(InputImage.fromBitmap(b, sens))); lire(t.textBlocks.flatMap { it.lines }.map { l -> val r = l.boundingBox; LigneLue(l.text, r?.left ?: 0, r?.centerY() ?: 0, r?.height() ?: 0) }) }
+    fun image(b: Bitmap, sens: Int) { val t = Tasks.await(lecteur.process(InputImage.fromBitmap(b, sens))); lire(t.textBlocks.flatMap { it.lines }.map { l -> val r = l.boundingBox; LigneLue(l.text, r?.left ?: 0, r?.centerY() ?: 0, r?.height() ?: 0, r?.width() ?: 0, if (sens % 180 == 0) b.width else b.height, if (sens % 180 == 0) b.height else b.width) }) }
     val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o)
     if (o.outWidth <= 0) { lireVideo(f, avance) { image(it, 0) }; return }
     var e = 1; while (maxOf(o.outWidth, o.outHeight) / (e * 2) >= 2000) e *= 2

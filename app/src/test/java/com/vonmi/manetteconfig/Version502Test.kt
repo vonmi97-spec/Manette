@@ -4656,3 +4656,14 @@ class BoiteVitesses2850Test {
     @Test
     fun laVitesseTientDansUnCran() { val c = ViseeSouple.courbe(ViseeSouple.BOITE, 6, 1f); for ((a, b) in listOf(9 to 23, 28 to 39, 44 to 55, 61 to 99)) assertTrue("$c", CurvePoints.at(c, b) - CurvePoints.at(c, a) <= 2); assertTrue(CurvePoints.at(c, 16) in 5..8); assertTrue(CurvePoints.at(c, 34) in 16..19); assertTrue(CurvePoints.at(c, 50) in 38..46) }
 }
+
+class OuJeSuis2860Test {
+    private fun l(t: String, x: Int, y: Int) = LigneLue(t, x, y, 30, 200, 1920, 1080)
+    private val connus = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
+    @Test
+    fun leLieuLePlusProcheDuCentre() { val x = OuJeSuis; assertEquals(10, connus.size); val r = x.reponse(listOf(l("Cagnard", 100, 100), l("Mélopée", 900, 560), l("Niveau 22", 1700, 40)), connus, "Une quête" to null); assertTrue(r, r.startsWith("Tu es près de Mélopée. ") && "Weald" in r); assertTrue(x.reponse(listOf(l("Lance Ardente", 800, 500)), connus, null).startsWith("Tu es près de Lance-Ardente")) }
+    @Test
+    fun sinonLaQuetePuisLEtiquette() { val x = OuJeSuis; assertEquals("Je vois la quête Le Pillard. Petite course.", x.reponse(listOf(l("Autre chose", 900, 540)), connus, "Le Pillard" to "Petite course.")); assertTrue("Toshara" in x.reponse(listOf(l("Toshara", 860, 520), l("12 450", 950, 545), l("Options", 1700, 1050)), emptyList(), null)); assertTrue(x.reponse(listOf(l("Options", 1700, 1050)), emptyList(), null).startsWith("J'ai reçu")) }
+    @Test
+    fun lesPhrasesRestentCourtes() { for (c in connus) assertTrue(c.nom, "Tu es près de ${c.nom}. ${c.dit}".length < 190) }
+}
