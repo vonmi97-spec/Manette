@@ -101,6 +101,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         loadNames()
         try { loadState() } catch (e: Throwable) { Erreurs.noter(e) }   // 6.0 : une seule valeur illisible effaçait tous les réglages
         try { lireSansAide() } catch (e: Throwable) { Erreurs.noter(e) }   // 27.3
+        try { lireAstucesVoix() } catch (e: Throwable) { Erreurs.noter(e) }   // 27.5
         try { lireEnLigne() } catch (e: Throwable) { Erreurs.noter(e) }   // 13.5
         try { lireAttente() } catch (e: Throwable) { Erreurs.noter(e) }   // 13.2
         try { creerPreReglagesGachettesUneFois() } catch (_: Throwable) { }
@@ -194,7 +195,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     override fun onDestroy() {
         super.onDestroy()
         BoutonsRapides.recevoir = null   // 4.1
-        fermerVoix()   // 4.4
+        fermerVoix(); fermerAstucesVoix()   // 4.4, 27.5
         arreterSondeJeu()
         try { stopService(android.content.Intent(this, SuiviService::class.java)) } catch (_: Throwable) { }
         retirerNotifProfil()
@@ -210,7 +211,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         auPremierPlan = false
         arreterSante()   // 4.1, 4.2
         Livre.comptes?.let { getSharedPreferences("etat", Context.MODE_PRIVATE).edit().putString("livre_nba2k26", Livre.ecrire(it)).apply() }   // 5.0
-        setStreams((if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0))
+        setStreams(if (astucesAgissent()) 3 else (if (gachettesSuiviActif()) 2 else 0) or (if (sticksSuiviActif()) 1 else 0))   // 27.5 : les astuces lisent tout
         saveState()
         inputManager.unregisterInputDeviceListener(this)
         store.save()
@@ -341,6 +342,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
                 gachetteVal[0] = sansRebondG(0, echellesGachettes[0].valeur(b[0]))   // 3.572 : course courte
                 LacherL2.course = b[0] * 100 / 255   // 18.8
                 gachetteVal[1] = sansRebondG(1, echellesGachettes[1].valeur(b[2])); LacherNet.course = b[2] * 100 / 255   // 3.614
+                suiviAstuces()   // 27.5
                 if (SansAide.actif) {   // 27.3
                     suiviTouchesTenues(); suiviCourseGachette(0, b[0]); suiviCourseGachette(1, b[2]); suiviFicheGachette(); suiviCocheGachettes()
                     degresEnDirect?.let { it.mettre(2, b[0] / 255f, b[1] / 255f); it.mettre(3, b[2] / 255f, b[3] / 255f) }; dernierSignal = System.currentTimeMillis(); if (liveT.size != 2) return
@@ -551,6 +553,8 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
 
     internal val gachetteTenue = BooleanArray(2)
     internal val gachetteVal = FloatArray(2)
+    /** 27.5 : un tic par seconde, seulement quand les astuces à l'oreille sont allumées. */
+    internal val ticAstuces: Runnable = object : Runnable { override fun run() { try { unTicAstuces() } catch (e: Throwable) { Erreurs.noter(e) }; if (AstucesVoix.actif) main.postDelayed(this, 1000L) } }
     internal var dernierAuto = 0L
     internal var dernierSignal = 0L
     internal var infoMaj = 0L

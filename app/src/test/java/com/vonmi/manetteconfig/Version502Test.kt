@@ -4558,3 +4558,17 @@ class RienPerdu2740Test {
     @Test
     fun larretNetEstDansLaCourbe() { for (j in listOf("fc24", "nba2k26")) { val n = Vitesses.MIN - 1 + TroisReglages.valeurs(j, 0, 0, true).vitesses[0]; val c = DeclicTechnique.gauche(j, n); assertEquals(11, c.size); assertTrue("$c : toute la force avant l'anneau", CurvePoints.at(c, 50) == 100); assertTrue("$c : coupée dès que le pouce revient", CurvePoints.at(c, 26) < 25) } }
 }
+
+class AstucesVoix2750Test {
+    @Test
+    fun leCombatPuisLesMainsPosees() { val m = MomentJeu(); var t = 1_000_000L; for (i in 1..6) { m.gachettes(t, 1f, 1f); m.gachettes(t + 200, 1f, 0f); assertNull(m.tic(t, 0.5f, 0.5f, 1f, 0f)); t += 2000 }
+        assertNull("les mains bougent encore", m.tic(t, 0.9f, 0f, 0f, 0f)); assertNull(m.tic(t + 3000, 0f, 0f, 0f, 0f)); assertEquals(true, m.tic(t + 4000, 0f, 0f, 0f, 0f)); assertNull("une seule astuce", m.tic(t + 9000, 0f, 0f, 0f, 0f)) }
+    @Test
+    fun cinqTirsNeSuffisentPas() { val m = MomentJeu(); var t = 1_000_000L; for (i in 1..5) { m.gachettes(t, 1f, 1f); m.gachettes(t + 200, 1f, 0f); t += 2000 }; for (i in 1..20) assertNull(m.tic(t + i * 1000, 0f, 0f, 0f, 0f)) }
+    @Test
+    fun laLongueCourseEtLEcart() { val m = MomentJeu(); var t = 1_000_000L; val vues = ArrayList<Long>(); repeat(1300) { if (m.tic(t, 1f, 0f, 0f, 0f) == false) vues.add(t); t += 1000 }; assertEquals(3, vues.size); assertTrue(vues.zipWithNext().all { (a, b) -> b - a >= 600_000L }) }
+    @Test
+    fun jamaisParLeHautParleur() { val x = AstucesVoix; for (n in listOf("", "Bose QC35")) { assertFalse(x.permis(2, n, setOf("Bose QC35"))); assertFalse(x.permis(1, n, setOf("Bose QC35"))) }; assertTrue(x.permis(3, "", emptySet())); assertFalse(x.permis(8, "Enceinte", setOf("Bose QC35"))); assertTrue(x.permis(8, "Bose QC35", setOf("Bose QC35"))) }
+    @Test
+    fun toutesLesAstucesPassentAvantDeRecommencer() { for (c in listOf(true, false)) { val l = AstucesHorizon.liste(c); var d = emptySet<Int>(); val s = ArrayList<Int>(); repeat(l.size) { val (i, e) = AstucesVoix.suivante(l, d) { n -> n / 2 }; s.add(i); d = e }; assertEquals(l.indices.toSet(), s.toSet()); assertEquals(1, AstucesVoix.suivante(l, d) { 0 }.second.size); assertTrue(l.all { it.length < 150 }) } }
+}

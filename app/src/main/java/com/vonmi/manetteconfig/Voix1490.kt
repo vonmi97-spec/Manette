@@ -8,6 +8,7 @@ import java.util.Locale
 /* 14.9 : ce qui reste après le retrait du Labo : la voix du livre et des annonces, et le nettoyage de ses données. */
 private var voix: TextToSpeech? = null
 private var voixPrete = false
+internal fun taireVoix() { VoixNaturelle.taire(); try { voix?.stop() } catch (_: Throwable) { } }   // 27.5
 internal fun fermerVoix() { VoixNaturelle.taire(); try { voix?.shutdown() } catch (_: Throwable) { }; voix = null; voixPrete = false }
 
 /** Dit une phrase tout de suite : l'enregistrement s'il existe, sinon la voix du téléphone, préparée la première fois. */
