@@ -4635,9 +4635,17 @@ class ViseeFoot2820Test {
     @Test
     fun unPetitCoupSeulement() { val x = ViseeFoot; for (s in x.DUREES) try { x.duree = s; val u = s * 1000L; x.vider(); var t = 1_000_000L; x.l2(t, 1f); x.l2(t + 900, 0f); assertNull("protection de balle", x.voulu(t + 950, 0.6f, 56)); t += 5000; x.l2(t, 1f); x.l2(t + 180, 0f); assertEquals(true, x.voulu(t + 200, 0.6f, 56)); x.pose = true
             assertNull(x.voulu(t + u - 500, 0f, 56)); assertNull("il place le viseur", x.voulu(t + u + 500, 0.3f, 56)); assertEquals(false, x.voulu(t + u + 500, 0.6f, 56)); assertEquals(false, x.voulu(t + u + 500, 0f, 56)); assertEquals(false, x.voulu(t + u + 2300, 0.3f, 56))
-            x.l2(t + 2000, 1f); x.l2(t + 2150, 0f); assertNull("un autre coup repart de zéro", x.voulu(t + u + 1000, 0f, 56)) } finally { x.vider(); x.duree = 6 } }
+            x.l2(t + 2000, 1f); x.l2(t + 2150, 0f); assertNull("un autre coup repart de zéro", x.voulu(t + u + 1000, 0f, 56)) } finally { x.vider(); x.duree = 4 } }
     @Test
     fun aFondIlCourtPareil() { val x = ViseeFoot; for (n in listOf(0, 50, 55, 65, 75, 85)) { val f = x.fond(n); val c = x.courbe(f); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))); if (n > 0) assertTrue(f < n); assertEquals(100, CurvePoints.at(c, f)) } }
     @Test
     fun laCourseRevientPareille() { val x = ViseeFoot; try { x.vider(); val base = DeclicSeul.courbeStick("fc24", 0); x.pose = true; assertEquals(base, DeclicSeul.courbeStick("fc24", 0)); x.actif = true; assertTrue(base != DeclicSeul.courbeStick("fc24", 0)); val h = DeclicSeul.courbeStick("horizon", 0); x.vider(); assertEquals(h, DeclicSeul.courbeStick("horizon", 0)); assertEquals(base, DeclicSeul.courbeStick("fc24", 0)) } finally { x.actif = false; x.vider() } }
+}
+
+class ViseeFootForce2840Test {
+    @Test
+    fun laForceEstLimiteeMemeAFond() { val x = ViseeFoot; for (n in listOf(0, 55, 65, 85)) for (p in x.FORCES) { val c = x.courbe(x.fond(n), p); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertEquals(p, c.maxOf { it.second }); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))) } }
+    @Test
+    fun leSprintRendLaCourse() { val x = ViseeFoot; try { x.vider(); x.sprint(0L, 0f); val t = 1_000_000L; x.l2(t, 1f); x.l2(t + 150, 0f); x.pose = true; x.sprint(t + 1000, 0f); assertNull(x.voulu(t + 1000, 0.6f, 56)); x.sprint(t + 1100, 1f); assertEquals(false, x.voulu(t + 1100, 0.6f, 56))
+            x.vider(); x.l2(t + 5000, 1f); x.l2(t + 5150, 0f); x.pose = true; x.sprint(t + 6000, 1f); assertNull("R2 déjà tenue avant le coup", x.voulu(t + 6000, 0.6f, 56)) } finally { x.sprint(0L, 0f); x.vider() } }
 }
