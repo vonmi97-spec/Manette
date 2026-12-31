@@ -36,7 +36,7 @@ import org.json.JSONObject
 
 internal fun MainActivity.gachettesSuiviActif(): Boolean {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    return ViseeAPart.actif || astucesAgissent() || sousPackActif() || (0..1).any { p.contains("tient_${pr}_$it") || p.contains("relache_${pr}_$it") || p.contains("gLong_${pr}_$it") || p.contains("gDouble_${pr}_$it") ||
+    return ViseeAPart.actif || ViseeFoot.actif || astucesAgissent() || sousPackActif() || (0..1).any { p.contains("tient_${pr}_$it") || p.contains("relache_${pr}_$it") || p.contains("gLong_${pr}_$it") || p.contains("gDouble_${pr}_$it") ||
         p.contains("gVite_${pr}_$it") || p.contains("gMi_${pr}_$it") || p.contains("sStable_${pr}_$it") || p.contains("sApresTir_${pr}_$it") ||
         (0..1).any { st -> p.contains("sLong_${pr}_${it}_$st") } ||
         (0..1).any { st -> p.contains("sTient_${pr}_${it}_$st") || p.contains("sRelache_${pr}_${it}_$st") } || p.contains("sDeux_${pr}_$it") }
@@ -45,7 +45,7 @@ internal fun MainActivity.gachettesSuiviActif(): Boolean {
 /** Vrai tant qu'un stick a un réglage « quand l'autre stick est poussé ou relâché » : le flux des sticks est alors demandé. */
 internal fun MainActivity.sticksSuiviActif(): Boolean {
     val p = getSharedPreferences("etat", Context.MODE_PRIVATE); val pr = scufProfile
-    return ViseeAPart.actif || astucesAgissent() || calibrageCoup || raccourciF1Actif() || (0..1).any { p.contains("sPousse_${pr}_$it") || p.contains("sRepos_${pr}_$it") || p.contains("sFond_${pr}_$it") || p.contains("sDeuxSticks_${pr}_$it") ||
+    return ViseeAPart.actif || ViseeFoot.actif || astucesAgissent() || calibrageCoup || raccourciF1Actif() || (0..1).any { p.contains("sPousse_${pr}_$it") || p.contains("sRepos_${pr}_$it") || p.contains("sFond_${pr}_$it") || p.contains("sDeuxSticks_${pr}_$it") ||
         p.contains("sCoup_${pr}_$it") || p.contains("sCoup2_${pr}_$it") || p.contains("sCoupL2_${pr}_$it") || (0..3).any { d -> p.contains("sRot_${pr}_${d}_$it") || p.contains("sRotL2_${pr}_${d}_$it") } || p.contains("sCoupAutre_${pr}_$it") || p.contains("sStable_${pr}_$it") || (0..3).any { d -> p.contains("sDir_${pr}_${d}_$it") } || (0..7).any { d -> p.contains("sCoupDir_${pr}_${d}_$it") } ||
         p.contains("gDeuxSticks_${pr}_$it") || (0..1).any { c -> p.contains("gFond_${pr}_${it}_$c") } ||
         (0..1).any { c -> p.contains("gPousse_${pr}_${it}_$c") || p.contains("gRepos_${pr}_${it}_$c") } }

@@ -17,7 +17,7 @@ internal object SansAide { const val CLE = "sansAide2730"; @Volatile var actif =
 private fun MainActivity.saP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireSansAide() { SansAide.actif = saP().getBoolean(SansAide.CLE, true) }
 private fun MainActivity.choisirSansAide(on: Boolean) { if (on == SansAide.actif) return; if (jeuTousEnCours) { toast("Patiente : un jeu est en train de se régler"); return }; if (gachetteTenue[0] || gachetteTenue[1] || stickAmplitude.any { it > 0.2f }) { toast("Lâche les gâchettes et les sticks, puis recommence"); return }
-    ViseeAPart.enVisee = false; SansAide.actif = on; saP().edit().putBoolean(SansAide.CLE, on).apply(); fileAuto.vider(); for (s in 0..1) { stickAFond[s] = false; coupActif[s] = false }
+    ViseeAPart.enVisee = false; ViseeFoot.vider(); SansAide.actif = on; saP().edit().putBoolean(SansAide.CLE, on).apply(); fileAuto.vider(); for (s in 0..1) { stickAFond[s] = false; coupActif[s] = false }
     noterJournal("Réglage", "aide pendant le jeu", if (on) "éteinte : rien ne s'écrit tout seul" else "allumée", false); relireReglages()
     toast(if (on) "🔒 Rien ne change plus pendant le jeu" else "L'appli suit de nouveau tes gestes"); rebuildKeepScroll() }
 /** Dans Jouer, sous les trois réglages. */

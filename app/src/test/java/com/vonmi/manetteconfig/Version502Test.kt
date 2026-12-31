@@ -4630,3 +4630,13 @@ class ViseeAPart2810Test {
     @Test
     fun laCameraRevientPareille() { val x = ViseeAPart; try { val base = DeclicSeul.courbeStick("horizon", 1); x.enVisee = true; assertEquals("éteinte : rien", base, DeclicSeul.courbeStick("horizon", 1)); x.actif = true; assertTrue(base != DeclicSeul.courbeStick("horizon", 1)); assertEquals(DeclicSeul.courbeStick("nba2k26", 1), run { x.enVisee = false; DeclicSeul.courbeStick("nba2k26", 1) }); assertEquals(base, DeclicSeul.courbeStick("horizon", 1)) } finally { x.actif = false; x.enVisee = false } }
 }
+
+class ViseeFoot2820Test {
+    @Test
+    fun unPetitCoupSeulement() { val x = ViseeFoot; try { x.vider(); var t = 1_000_000L; x.l2(t, 1f); x.l2(t + 900, 0f); assertNull("protection de balle", x.voulu(t + 950, 0.6f, 56)); t += 5000; x.l2(t, 1f); x.l2(t + 180, 0f); assertEquals(true, x.voulu(t + 200, 0.6f, 56)); x.pose = true
+            assertNull(x.voulu(t + 2000, 0f, 56)); assertNull("il place le viseur", x.voulu(t + 3500, 0.3f, 56)); assertEquals(false, x.voulu(t + 3500, 0.6f, 56)); assertEquals(false, x.voulu(t + 3500, 0f, 56)); assertEquals(false, x.voulu(t + 5300, 0.3f, 56)) } finally { x.vider() } }
+    @Test
+    fun aFondIlCourtPareil() { val x = ViseeFoot; for (n in listOf(0, 50, 55, 65, 75, 85)) { val f = x.fond(n); val c = x.courbe(f); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))); if (n > 0) assertTrue(f < n); assertEquals(100, CurvePoints.at(c, f)) } }
+    @Test
+    fun laCourseRevientPareille() { val x = ViseeFoot; try { x.vider(); val base = DeclicSeul.courbeStick("fc24", 0); x.pose = true; assertEquals(base, DeclicSeul.courbeStick("fc24", 0)); x.actif = true; assertTrue(base != DeclicSeul.courbeStick("fc24", 0)); val h = DeclicSeul.courbeStick("horizon", 0); x.vider(); assertEquals(h, DeclicSeul.courbeStick("horizon", 0)); assertEquals(base, DeclicSeul.courbeStick("fc24", 0)) } finally { x.actif = false; x.vider() } }
+}
