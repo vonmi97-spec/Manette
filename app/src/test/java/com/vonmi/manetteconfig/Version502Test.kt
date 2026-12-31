@@ -4597,3 +4597,16 @@ class EcouteMachine2780Test {
     @Test
     fun laVoixResteSurLeTelephone() { val d = listOf(java.io.File("src/main/java/com/vonmi/manetteconfig"), java.io.File("app/src/main/java/com/vonmi/manetteconfig")).first { it.isDirectory }; for (f in d.listFiles()!!.filter { it.extension == "kt" }) assertFalse(f.name, "SpeechRecognizer.createSpeechRecognizer" in f.readText()); assertTrue(REGLES_CONFIDENTIALITE.any { "micro" in it.first }) }
 }
+
+class GuideVoix2790Test {
+    private fun guides() = GuideVoix.lire(java.io.File("src/main/assets/guides/horizon.txt").readText())
+    @Test
+    fun lesNeufRuines() { val (lien, l) = guides(); assertTrue(lien!!.startsWith("https://guidejv.com/")); assertEquals(9, l.size); assertTrue(l.all { it.etapes.size in 4..10 && it.etapes.all { e -> e.length <= 210 } })
+        for ((n, c) in listOf("Couards" to "1, 7, 0, 5", "Nul Homme" to "2, 2, 0, 4", "Weald" to "1, 9, 2, 3", "aiguilles" to "2, 1, 0, 9, 1, 0, 9", "Stemmur" to "7, 3, 9, 1, 3, 5")) assertTrue(n, l.first { n in it.nom }.etapes.any { c in it }) }
+    @Test
+    fun lesReponses() { val x = GuideVoix; for ((t, r) in listOf("oui" to 'O', "La suite" to 'O', "vas-y" to 'O', "c'est fait" to 'O', "répète" to 'R', "encore" to 'R', "pas encore" to 'N', "non" to 'N', "retour" to 'P', "stop" to 'S', "arrête" to 'S')) assertEquals(t, r, x.reponse(listOf(t))); assertNull(x.reponse(listOf("passe le pain"))); assertEquals('O', x.reponse(listOf("huit", "oui"))) }
+    @Test
+    fun laQuestionAttendQuIlRejoue() { val x = GuideVoix; var t = 1_000_000L; x.occupe = false; x.dit(t); repeat(60) { t += 1000; assertFalse(x.tic(t, false)) }; repeat(5) { t += 1000; assertFalse(x.tic(t, true)) }; repeat(6) { t += 1000; assertFalse(x.tic(t, false)) }; assertTrue(x.tic(t + 1000, false)); x.dit(t); assertFalse(x.tic(t + 1000, false)) }
+    @Test
+    fun lesEtapesDesTropheesSontPropres() { for (m in ETAPES.values) for (c in m.values) for (e in c.etapes) { val p = GuideVoix.propre(e); assertTrue(e, p.isNotEmpty() && !p.startsWith("§") && !p.startsWith("@")) } }
+}

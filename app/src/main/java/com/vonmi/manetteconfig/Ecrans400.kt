@@ -85,6 +85,7 @@ internal fun MainActivity.buildJouer() {
     content.addView(carteTroisReglages(g))   // 24.6
     content.addView(ligneSansAide())   // 27.3
     if (g.id == AstucesVoix.JEU) content.addView(ligneAstucesVoix())   // 27.5
+    if (g.id in GuideVoix.JEUX) content.addView(vueGuideVoix(g.id))   // 27.9
     if (g.id in GyroDur.JEUX) content.addView(ligneGyroDur(g.id))   // 26.2 : toujours visible
     if (g.id == TirAPart.JEU) content.addView(carteTirAnneau())   // 27.0
     // 24.7 : le jeu, les trois boutons, ce qui demande une réponse ; tout le reste est replié en trois rubriques

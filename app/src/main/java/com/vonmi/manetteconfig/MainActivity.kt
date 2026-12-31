@@ -556,7 +556,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     internal val gachetteVal = FloatArray(2)
     /** 27.5 : un tic par seconde, seulement quand les astuces à l'oreille sont allumées. */
     internal val finAppel = Runnable { fermerOreille(); taireVoix(); fermerAppelAstuce() }   // 27.7
-    internal val ticAstuces: Runnable = object : Runnable { override fun run() { try { unTicAstuces() } catch (e: Throwable) { Erreurs.noter(e) }; if (AstucesVoix.actif) main.postDelayed(this, 1000L) } }
+    internal val ticAstuces: Runnable = object : Runnable { override fun run() { try { unTicAstuces() } catch (e: Throwable) { Erreurs.noter(e) }; if (AstucesVoix.actif || GuideVoix.actif) main.postDelayed(this, 1000L) } }
     internal var dernierAuto = 0L
     internal var dernierSignal = 0L
     internal var infoMaj = 0L

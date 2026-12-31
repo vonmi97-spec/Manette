@@ -14,7 +14,7 @@ internal val REGLES_CONFIDENTIALITE: List<Pair<String, String>> = listOf(
     "🔑 Ton mot de passe n'est jamais demandé" to "Le jeton que tu copies sert une fois et n'est pas gardé. L'accès donné par Sony reste dans l'espace privé de l'appli. Il n'entre dans aucune sauvegarde.",
     "👀 Ton compte est seulement lu" to "L'appli lit tes jeux, ton temps de jeu, tes trophées, le jeu lancé et, si le scan est allumé, les captures de tes jeux d'aventure. Elle ne change rien sur ton compte.",
     "📷 Tes photos restent ici" to "Une photo ou une vidéo du jeu est lue sur le téléphone, puis sa copie est effacée. Pareil pour une capture de la PS5. L'original n'est pas touché.",
-    "🎤 Le micro" to "Éteint au départ. Si tu l'allumes pour les astuces d'Horizon, il s'ouvre quelques secondes, seulement après la question « Quelle machine ? ». Ta voix est reconnue sur le téléphone. L'appli ne la garde pas et ne l'envoie nulle part : elle note seulement la machine reconnue.",
+    "🎤 Le micro" to "Éteint au départ. Si tu l'allumes pour les astuces d'Horizon ou un guide à la voix, il s'ouvre quelques secondes, seulement après une question comme « Quelle machine ? » ou « La suite ? ». Ta voix est reconnue sur le téléphone. L'appli ne la garde pas et ne l'envoie nulle part : elle note seulement la machine reconnue ou l'étape du guide.",
     "📤 Rien ne part sans toi" to "Journal, enregistrement, sauvegarde ou réglage : c'est toi qui les partages, et tu choisis avec qui.",
     "☁️ La sauvegarde Google" to "Si elle est active sur ton téléphone, elle contient seulement tes réglages et ce que l'appli a appris de tes gestes. Pas tes parties enregistrées, ni tes images, ni ton compte PlayStation, ni tes trophées.")
 

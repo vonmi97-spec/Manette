@@ -89,8 +89,9 @@ private fun MainActivity.audio() = getSystemService(Context.AUDIO_SERVICE) as Au
 private val PAROLE = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
 /** Les sorties par où le son passerait maintenant. Avant Android 13, le téléphone ne dit pas laquelle : toute enceinte Bluetooth présente fait taire l'appli. */
 private fun MainActivity.sorties(): List<AudioDeviceInfo> = try { if (Build.VERSION.SDK_INT >= 33) audio().getAudioDevicesForAttributes(PAROLE) else { val l = audio().getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList(); val b = l.filter { AstucesVoix.bluetooth(it.type) }; b.ifEmpty { l.filter { AstucesVoix.permis(it.type, "", emptySet()) } } } } catch (_: Throwable) { emptyList() }
-private fun MainActivity.casquesConnus(): Set<String> = avP().getStringSet(AstucesVoix.CASQUES, null).orEmpty().toSet()
-private fun MainActivity.casquePret(): Boolean { val c = casquesConnus(); val s = sorties(); return s.isNotEmpty() && s.all { AstucesVoix.permis(it.type, it.productName?.toString().orEmpty(), c) } }
+internal fun MainActivity.casqueSansFil() = sorties().any { AstucesVoix.bluetooth(it.type) }
+internal fun MainActivity.casquesConnus(): Set<String> = avP().getStringSet(AstucesVoix.CASQUES, null).orEmpty().toSet()
+internal fun MainActivity.casquePret(): Boolean { val c = casquesConnus(); val s = sorties(); return s.isNotEmpty() && s.all { AstucesVoix.permis(it.type, it.productName?.toString().orEmpty(), c) } }
 
 internal fun MainActivity.lireAstucesVoix() { AstucesVoix.actif = avP().getBoolean(AstucesVoix.CLE, false); if (AstucesVoix.actif) demarrerAstuces() }
 private fun MainActivity.demarrerAstuces() { val x = AstucesVoix; x.moment = MomentJeu(); main.removeCallbacks(ticAstuces); main.postDelayed(ticAstuces, 1000L); ecouterDebranchement() }
@@ -101,20 +102,20 @@ private fun MainActivity.ecouterDebranchement() { val x = AstucesVoix; if (x.rec
 internal fun MainActivity.fermerAstucesVoix() { AstucesVoix.recepteur?.let { try { unregisterReceiver(it) } catch (_: Throwable) { } }; AstucesVoix.recepteur = null }
 private fun MainActivity.choisirAstucesVoix(on: Boolean) { val x = AstucesVoix; if (on == x.actif) return; x.actif = on; avP().edit().putBoolean(x.CLE, on).apply(); if (on) demarrerAstuces() else { main.removeCallbacks(ticAstuces); taireVoix() }
     noterJournal("Réglage", "astuces à l'oreille", if (on) "allumées" else "éteintes", false); setStreams(modeFor(currentTab)); majMaintien(); toast(if (on) "🎧 Astuces allumées dans Horizon" else "Astuces éteintes"); rebuildKeepScroll() }
-internal fun MainActivity.astucesAgissent(): Boolean = AstucesVoix.actif && jeuADegres() == AstucesVoix.JEU
+internal fun MainActivity.astucesAgissent(): Boolean = GuideVoix.actif || AstucesVoix.actif && jeuADegres() == AstucesVoix.JEU
 internal fun MainActivity.suiviAstuces() { if (astucesAgissent()) AstucesVoix.moment.gachettes(System.currentTimeMillis(), gachetteVal[0], gachetteVal[1]) }
 /** Chaque seconde, seulement quand c'est allumé. */
-internal fun MainActivity.unTicAstuces() { val x = AstucesVoix; if (!x.actif) return; if (!astucesAgissent() || !scuf.ready) return
+internal fun MainActivity.unTicAstuces() { if (GuideVoix.actif) { unTicGuide(); return }; val x = AstucesVoix; if (!x.actif) return; if (!astucesAgissent() || !scuf.ready) return
     val combat = x.moment.tic(System.currentTimeMillis(), stickAmplitude[0], stickAmplitude[1], gachetteVal[0], gachetteVal[1]) ?: return
     val nom = if (combat) "fin de combat" else "exploration"; if (!casquePret()) { noterJournal("Astuce", nom, "muette : pas de casque relié au téléphone", false); return }
-    if (combat && EcouteMachine.permise(this) && sorties().any { AstucesVoix.bluetooth(it.type) }) { demanderMachine(casquesConnus()) { r, _, _ -> noterJournal("Question", nom, r, false) }; return }   // 27.8
+    if (combat && EcouteMachine.voulue(this) && EcouteMachine.permise(this) && sorties().any { AstucesVoix.bluetooth(it.type) }) { demanderMachine(casquesConnus()) { r, _, _ -> noterJournal("Question", nom, r, false) }; return }   // 27.8
     noterJournal("Astuce", nom + (niveauAstuces()?.let { ", niveau $it" } ?: ""), direAstuce(combat), false) }
 /** Null si les trophées ne sont pas lus : l'appli ne devine pas. */
 private fun MainActivity.niveauAstuces(): Int? { val l = lus(AstucesVoix.JEU) ?: return null; val p = positionDe(AstucesVoix.JEU, l) ?: return null; return AstucesHorizon.niveau(p.pos, l.filter { it.acquis }.map { it.nomEn }) }
 private fun MainActivity.direAstuce(combat: Boolean): String { val cle = "astucesDites_" + if (combat) "c" else "e"; val l = AstucesHorizon.liste(combat); val dites = avP().getStringSet(cle, null).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
     val tr = lus(AstucesVoix.JEU); val (m, p) = AstucesHorizon.choix(combat, niveauAstuces(), tr.orEmpty().filter { it.acquis }.map { it.nomEn }); val (i, d) = AstucesVoix.suivante(m, p, dites) { n -> (0 until n).random() }; avP().edit().putStringSet(cle, d.map { "$it" }.toSet()).apply(); parlerAuCasque(l[i]); return l[i] }
 /** En Bluetooth, par le canal des appels, pour passer devant le son de la PS5 (27.7) ; par câble, normalement. */
-private fun MainActivity.parlerAuCasque(t: String, montrer: Boolean = false) { if (sorties().none { AstucesVoix.bluetooth(it.type) }) { crier(t); return }
+internal fun MainActivity.parlerAuCasque(t: String, montrer: Boolean = false) { if (sorties().none { AstucesVoix.bluetooth(it.type) }) { crier(t); return }
     direParAppel(t, casquesConnus()) { r -> noterJournal("Voix", "casque Bluetooth", r, false); if (montrer && !r.startsWith("dite")) dialogue().setTitle("🎧 La voix n'est pas partie").setMessage(r.replaceFirstChar { it.uppercase() } + ".").setPositiveButton("OK", null).show() } }
 private fun MainActivity.ecouterExemple() { val c = casquesConnus(); val s = sorties(); val inconnu = s.firstOrNull { AstucesVoix.bluetooth(it.type) && it.productName?.toString().orEmpty() !in c }?.productName?.toString()
     if (casquePret()) { ecouterDebranchement(); toast("🎧 La voix arrive dans ton casque"); parlerAuCasque(AstucesHorizon.COMBAT[0], true); return }

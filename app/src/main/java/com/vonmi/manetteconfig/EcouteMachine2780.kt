@@ -38,13 +38,13 @@ internal object MachinesHorizon {
 }
 
 internal object EcouteMachine { const val CLE = "ecouteMachine2780"; const val DEMANDE = 44; const val DUREE_MS = 6000L
-    var oreille: SpeechRecognizer? = null
+    var oreille: SpeechRecognizer? = null; var attendus: List<String> = emptyList()
     fun voulue(c: Context) = c.getSharedPreferences("etat", Context.MODE_PRIVATE).getBoolean(CLE, false)
-    fun permise(c: Context) = voulue(c) && accord(c)
+    fun permise(c: Context) = (voulue(c) || GuideVoix.actif) && accord(c)
     fun accord(c: Context) = c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     fun possible(c: Context) = Build.VERSION.SDK_INT >= 31 && try { SpeechRecognizer.isOnDeviceRecognitionAvailable(c) } catch (_: Throwable) { false }
     fun demande(): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR").putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5).putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-        .also { if (Build.VERSION.SDK_INT >= 33) it.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(MachinesHorizon.TOUTES.map { m -> m.nom })) } }
+        .also { if (Build.VERSION.SDK_INT >= 33) it.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(attendus)) } }
 
 internal fun MainActivity.fermerOreille() { try { EcouteMachine.oreille?.destroy() } catch (_: Throwable) { }; EcouteMachine.oreille = null }
 /** Écoute quelques secondes. Rend les phrases possibles, ou le numéro de l'erreur. */
@@ -57,12 +57,16 @@ private fun MainActivity.ecouterUnMot(rendre: (List<String>, Int) -> Unit) { val
     try { o.startListening(x.demande()) } catch (_: Throwable) { fin(emptyList(), -1); return }
     main.postDelayed({ if (!fait) try { o.stopListening() } catch (_: Throwable) { } }, x.DUREE_MS); main.postDelayed({ fin(emptyList(), SpeechRecognizer.ERROR_SPEECH_TIMEOUT) }, x.DUREE_MS + 4000L) }
 private fun raisonOreille(e: Int) = when (e) { SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "je n'ai rien entendu"; SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "le téléphone refuse le micro"; SpeechRecognizer.ERROR_AUDIO -> "le micro est occupé ou bloqué"; 12, 13 -> "le français n'est pas installé pour la reconnaissance sur le téléphone"; else -> "la reconnaissance du téléphone a échoué (code $e)" }
-/** La question, le bip, l'écoute et la réponse, puis le canal est rendu. [suite] : ce qui s'est passé, et ce qui a été entendu (montré à l'essai seulement, jamais noté). */
-internal fun MainActivity.demanderMachine(connus: Set<String>, suite: (String, List<String>, Int) -> Unit) {
+/** La question, le bip, l'écoute et la réponse, puis le canal est rendu. [repondre] reçoit ce qui a été entendu et rend la phrase à dire. [suite] : ce qui s'est passé, et ce qui a été entendu (montré à l'essai seulement, jamais noté). */
+internal fun MainActivity.demanderVoix(question: String, mots: List<String>, connus: Set<String>, repondre: (List<String>) -> String, suite: (String, List<String>, Int) -> Unit) {
     fun clore(v: TextToSpeech, m: String, l: List<String> = emptyList(), e: Int = 0) { fermerOreille(); finirAppel(v) { suite(m, l, e) } }
-    direParAppel("Quelle machine ?", connus, { v -> val bip = try { ToneGenerator(AudioManager.STREAM_VOICE_CALL, 70) } catch (_: Throwable) { null }; try { bip?.startTone(ToneGenerator.TONE_PROP_BEEP, 150) } catch (_: Throwable) { }
-        main.postDelayed({ try { bip?.release() } catch (_: Throwable) { }; if (AppelAstuce.ouvert) ecouterUnMot { l, e -> if (!AppelAstuce.ouvert) { suite("coupée", l, e); return@ecouterUnMot }; val m = MachinesHorizon.reconnaitre(l)
-            if (l.isEmpty()) clore(v, raisonOreille(e), l, e) else direDansLeCanal(v, m?.reponse() ?: "Je n'ai pas compris.") { clore(v, m?.let { "machine : ${it.nom}" } ?: "nom pas reconnu", l) } } else suite("coupée", emptyList(), 0) }, 300L) }) { r -> suite(r, emptyList(), 0) } }
+    EcouteMachine.attendus = mots
+    direParAppel(question, connus, { v -> val bip = try { ToneGenerator(AudioManager.STREAM_VOICE_CALL, 70) } catch (_: Throwable) { null }; try { bip?.startTone(ToneGenerator.TONE_PROP_BEEP, 150) } catch (_: Throwable) { }
+        main.postDelayed({ try { bip?.release() } catch (_: Throwable) { }
+            if (!AppelAstuce.ouvert) suite("coupée", emptyList(), 0)
+            else ecouterUnMot { l, e -> if (!AppelAstuce.ouvert) suite("coupée", l, e) else if (l.isEmpty()) clore(v, raisonOreille(e), l, e) else direDansLeCanal(v, repondre(l)) { clore(v, "réponse dite", l) } } }, 300L) }) { r -> suite(r, emptyList(), 0) } }
+internal fun MainActivity.demanderMachine(connus: Set<String>, suite: (String, List<String>, Int) -> Unit) { var m: MachinesHorizon.Machine? = null
+    demanderVoix("Quelle machine ?", MachinesHorizon.TOUTES.map { it.nom }, connus, { l -> m = MachinesHorizon.reconnaitre(l); m?.reponse() ?: "Je n'ai pas compris." }) { r, l, e -> suite(if (r != "réponse dite") r else m?.let { "machine : ${it.nom}" } ?: "nom pas reconnu", l, e) } }
 /** Le bouton d'essai et l'interrupteur, dans le menu des astuces. */
 internal fun MainActivity.choisirEcouteMachine() { val x = EcouteMachine; val p = getSharedPreferences("etat", Context.MODE_PRIVATE); if (x.voulue(this)) { p.edit().putBoolean(x.CLE, false).apply(); fermerOreille(); majMaintien(); toast("🎤 L'appli n'écoute plus"); rebuildKeepScroll(); return }
     if (!x.possible(this)) { dialogue().setTitle("🎤 Pas possible ici").setMessage("Ton téléphone ne sait pas reconnaître la voix sans Internet. L'appli n'enverra pas ta voix ailleurs, donc elle n'écoute pas.").setPositiveButton("OK", null).show(); return }

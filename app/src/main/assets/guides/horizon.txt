@@ -1,0 +1,82 @@
+! https://guidejv.com/horizon-forbidden-west-toutes-les-ruines-de-reliques-solution-emplacements-ornements/
+# Ruine : Les Couards
+Entre dans le bâtiment. Avec l'attracteur, tire la caisse et mets-la contre le mur à prises jaunes. Monte à l'étage.
+À l'étage, passe à gauche de la porte rouge, puis descends dans la pièce d'à côté.
+Fais tomber la caisse qui est en hauteur avec l'attracteur. Arrache aussi la grille du conduit et la poutre juste à côté.
+Pousse la caisse sous le conduit, grimpe dessus et rampe. De l'autre côté, casse le mur abîmé avec l'attracteur.
+Descends dans le trou et va au bout du couloir. Fais tomber le plafond avec l'attracteur.
+Remonte et pousse la caisse dans le trou. Amène-la au bout du couloir, contre le mur à prises jaunes.
+Grimpe jusqu'en haut et passe sur le balcon de gauche. La clé est là.
+Retourne à la porte rouge. Mets la clé et tape le code 1, 7, 0, 5. L'ornement est derrière.
+# Ruine : Terre de Nul Homme
+Il te faut l'igniteur, que donne l'histoire à la cinquième quête principale. Sans lui, reviens plus tard.
+Mets la caisse sous les prises jaunes et monte sur le toit. Brûle la flammegemme, puis descends dans la salle inondée.
+Casse le mur sous l'eau avec l'attracteur et passe. Brûle la deuxième flammegemme, sur la droite.
+Derrière, prends la batterie vide. Porte-la au chargeur de la salle inondée et attends qu'elle soit pleine.
+Monte au-dessus du chargeur. Fais tomber la caisse dans la salle avec l'attracteur.
+Pose la batterie sur la caisse et pousse la caisse de l'autre côté de l'eau. Mets la batterie dans la prise de la porte.
+Regarde à droite de cette prise : la clé doit être par là.
+Pousse la caisse sous les prises jaunes et grimpe à la porte rouge. Tape le code 2, 2, 0, 4. L'ornement est derrière.
+# Ruine : Weald Tempétueuse
+Il te faut l'igniteur. Dehors, pousse le wagon jusqu'au bout des rails, loin du bâtiment.
+Change l'aiguillage avec le levier jaune. Ramène le wagon vers le bâtiment jusqu'à ce qu'il bloque.
+Monte sur le wagon, puis sur le bâtiment. Traverse la corde jaune : la clé est de l'autre côté.
+Tire une flèche sur l'échelle jaune pour la faire descendre. Grimpe jusqu'à la porte rouge.
+Mets la clé et tape le code 1, 9, 2, 3.
+Prends la tyrolienne. Brûle la flammegemme sur le mur du fond : ça ouvre un passage.
+Ressors. Repousse le wagon au bout, change l'aiguillage, puis fais entrer le wagon par le nouveau passage.
+Monte sur le wagon et suis les prises. L'ornement est en haut.
+# Ruine : Séchegorge
+Il te faut le coupe-lianes et l'igniteur. Entre par l'est. La fleur de métal est à gauche : coupe-la, une caisse est cachée derrière.
+Tire la caisse, puis pousse-la jusqu'au fond, sous la plateforme. Monte dessus.
+Tourne la manivelle pour ouvrir la grande porte. Passe vite dessous avant qu'elle se referme.
+Fais tomber les trois poutres avec l'attracteur. Casse aussi le mur abîmé : un wagon est derrière.
+Tire le wagon jusqu'à la grande porte. Monte dessus, grimpe, et saute de poutre en poutre jusqu'à la clé.
+Ouvre la porte rouge avec la clé, sans code. Arrache la grille du conduit, passe, et brûle la flammegemme.
+Tourne encore la manivelle. Cale vite la grande porte avec le wagon pour qu'elle reste ouverte.
+Grimpe sur la grande porte. En haut, casse le dernier mur avec l'attracteur et suis le chemin jusqu'à l'ornement.
+# Ruine : Les Morisables
+Il te faut le masque de plongée, que donne la quête principale du désert, et l'igniteur. Descends en rappel dans la ruine.
+Monte l'escalier et pousse la caisse en bas. Amène-la près de la flammegemme.
+Brûle la flammegemme et pousse la caisse par l'ouverture.
+Monte sur la caisse, puis sur la plateforme. Tourne la valve.
+Redescends et pousse la caisse sur la grille d'évacuation. L'eau monte.
+Nage jusqu'à l'escalier, hors de la petite salle. La clé est dessus.
+Ouvre la porte rouge avec la clé, sans code. Tire la nouvelle caisse dans l'eau.
+Amène cette caisse au mur sud, près de la lumière verte. Si elle ne passe pas, coupe l'eau avec la valve, déplace-la, puis remets l'eau.
+Monte sur la caisse et grimpe aux prises jaunes. L'ornement est tout en haut.
+# Ruine : Course sauvage
+Il te faut l'igniteur. Avec l'attracteur, casse le mur abîmé et fais descendre la caisse en hauteur. Monte aux prises jaunes.
+Brûle la flammegemme. Une autre caisse est derrière : amène-la.
+Casse le mur qui gêne avec l'attracteur. Pousse la caisse au bout du couloir et grimpe jusqu'au toit.
+Sur le toit, pousse la caisse dans le vide, vers la zone de départ.
+Empile une caisse sur l'autre. Si une caisse se coince, recharge ta dernière sauvegarde.
+Pousse les deux caisses empilées sous l'arche, dans la tour. Grimpe : la clé est en haut.
+Ouvre la porte rouge avec la clé, sans code. À l'intérieur, casse le mur et fais passer la caisse du dessus.
+Pousse cette caisse en haut de la rampe, au pied de la tour. Grimpe jusqu'à l'ornement.
+# Ruine : La longue côte
+Il te faut l'igniteur. Suis les prises jaunes jusqu'à la flammegemme et brûle-la.
+Regarde dans le trou du mur abîmé. Tire le levier avec l'attracteur, puis rejoins la plateforme du dessus avec le grappin.
+Fais tomber la caisse dans l'eau. Amène-la jusqu'à l'ascenseur éteint et mets-la dedans.
+Cherche la batterie près de l'escalier : utilise le Focus. Mets-la dans la prise de l'ascenseur.
+Monte avec la caisse et sors-la en haut. Laisse-la là.
+Grimpe en haut de la tour. Plane jusqu'à une autre caisse, seule, plus bas.
+Brûle la flammegemme à côté. Pousse cette caisse dans le trou, jusqu'à la salle de l'ascenseur.
+Fais descendre l'ascenseur et mets la caisse dedans. Remonte à pied et pousse la première caisse sur le toit de l'ascenseur.
+Monte avec l'ascenseur et sors la caisse. Sers-t'en pour grimper sur le toit, puis sur l'autre caisse, jusqu'à l'ornement.
+# Ruine : Île aux aiguilles
+Il te faut l'igniteur et le coupe-lianes. Grimpe sur le côté du bâtiment et entre. Passe devant les ascenseurs éteints.
+Cherche une grille au plafond avec le Focus. Arrache-la avec l'attracteur et rampe dans le conduit.
+Descends dans la pièce et brûle la flammegemme.
+Prends la batterie vide, tout près, et recharge-la au chargeur.
+Porte-la à la prise des ascenseurs et descends avec l'ascenseur.
+En bas, sors la caisse de l'eau. Pousse-la de l'autre côté des ascenseurs, dans l'autre bassin.
+Nage jusqu'à la fleur de métal et coupe-la.
+Tire la caisse et monte dessus. Par le trou du mur, tire une flèche sur l'échelle pour la faire tomber.
+Passe par l'ouverture des lianes, nage jusqu'à l'échelle et grimpe. La clé est dans la pièce.
+Va à la porte rouge de la grande salle inondée. Mets la clé et tape le code 2, 1, 0, 9, 1, 0, 9. En cas d'erreur, scanne la note à côté.
+# Quête de Stemmur : les Nuits de lumière
+Parle à Stemmur, dans le désert, au-dessus des ruines souterraines. Prends l'ascenseur à côté.
+En bas, suis le repère de la quête jusqu'à la porte rouge. Un ennemi peut t'attendre.
+À la console, tape le code 7, 3, 9, 1, 3, 5. L'ornement est derrière.
+Rapporte-le à Stemmur.
