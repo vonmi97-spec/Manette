@@ -4665,5 +4665,15 @@ class OuJeSuis2860Test {
     @Test
     fun sinonLaQuetePuisLEtiquette() { val x = OuJeSuis; assertEquals("Je vois la quête Le Pillard. Petite course.", x.reponse(listOf(l("Autre chose", 900, 540)), connus, "Le Pillard" to "Petite course.")); assertTrue("Toshara" in x.reponse(listOf(l("Toshara", 860, 520), l("12 450", 950, 545), l("Options", 1700, 1050)), emptyList(), null)); assertTrue(x.reponse(listOf(l("Options", 1700, 1050)), emptyList(), null).startsWith("J'ai reçu")) }
     @Test
-    fun lesPhrasesRestentCourtes() { for (c in connus) assertTrue(c.nom, "Tu es près de ${c.nom}. ${c.dit}".length < 190) }
+    fun lesPhrasesRestentCourtes() { for (c in connus) assertTrue(c.nom, OuJeSuis.phrase(c, emptySet(), emptyList()).length < 330) }
+}
+
+class CeQuiReste2870Test {
+    private val lieux = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
+    @Test
+    fun lesComptes() { val t = lieux.flatMap { it.aFaire }.distinctBy { it.cle }; assertEquals(6, t.count { it.genre == 'G' }); assertEquals(4, t.count { it.genre == 'C' }); assertEquals(8, t.count { it.genre == 'R' }); assertTrue(lieux.all { it.aFaire.isNotEmpty() }) }
+    @Test
+    fun seulementCeQuiManque() { val x = OuJeSuis; val m = lieux.first { it.nom == "Mélopée" }; assertTrue("Weald" in x.phrase(m, emptySet(), emptyList())); val p = x.phrase(m, setOf("C:mu"), listOf("Completed 3 Relic Ruins")); assertEquals("Tu es près de Mélopée. Il te reste le Grand-cou des Sables du Cinabre, au sud-est.", p); assertTrue("ne te manque plus" in x.phrase(m, setOf("C:mu", "G:cinabre", "R:weald"), emptyList())) }
+    @Test
+    fun chaqueRuineASonGuide() { val g = GuideVoix.lire(java.io.File("src/main/assets/guides/horizon.txt").readText()).second.map { it.nom.substringAfter(": ") }; for (r in lieux.flatMap { it.aFaire }.filter { it.genre == 'R' }) assertTrue(r.nom, g.any { r.nom.endsWith(it) }) }
 }

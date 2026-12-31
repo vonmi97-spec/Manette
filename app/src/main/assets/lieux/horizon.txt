@@ -1,10 +1,10 @@
-Mélopée|Plainsong|La ruine Weald Tempétueuse est au nord-ouest. Le creuset Mu est au sud, et un Grand-cou au sud-est.
-Cagnard|Barren Light|La ruine Terre de Nul Homme est au sud-ouest. Un Grand-cou est à l'ouest, près d'une grande parabole.
-Lance-Ardente|Scalding Spear|La ruine Séchegorge est à l'est. Le creuset Iota est au nord. Un Grand-cou est au sud, mais il faut une monture volante.
-Marépine|Thornmarsh|La ruine La longue côte est au nord, avec un Grand-cou. Le creuset Chi est au sud-est.
-Viveterre|Legacy's Landfall|La ruine Île aux aiguilles est à l'ouest, sur son île. Un Grand-cou est au sud.
-Bosquet de la Mémoire|Memorial Grove|La ruine Course sauvage est au nord.
-Cavidunes|Dunehollow;Hidden Ember;Cavidune|C'est ici que Stemmur donne la quête des Nuits de lumière. La ruine Les Morisables est au nord.
-Camp Paumé|Camp Nowhere|Le Grand-cou des Morisables est au sud.
-The Bulwark|Bulwark|Le creuset Kappa est à l'ouest. La ruine Course sauvage est au sud-est.
-Chainscrape|Chainscrape|La ruine Les Couards est au sud.
+Mélopée|Plainsong|R:weald:la ruine Weald Tempétueuse:au nord-ouest;C:mu:le creuset Mu:au sud;G:cinabre:le Grand-cou des Sables du Cinabre:au sud-est
+Cagnard|Barren Light|R:nulhomme:la ruine Terre de Nul Homme:au sud-ouest;G:cinabre:le Grand-cou des Sables du Cinabre:à l'ouest, près d'une grande parabole
+Lance-Ardente|Scalding Spear|R:sechegorge:la ruine Séchegorge:à l'est;C:iota:le creuset Iota:au nord;G:iota:le Grand-cou caché dans le creuset Iota:au nord;G:etincelantes:le Grand-cou des Terres étincelantes:au sud, avec une monture volante
+Marépine|Thornmarsh|R:cote:la ruine La longue côte:au nord;G:sentinelles:le Grand-cou des Sentinelles:au nord;C:chi:le creuset Chi:au sud-est
+Viveterre|Legacy's Landfall|R:aiguilles:la ruine Île aux aiguilles:à l'ouest, sur son île;G:viveterre:le Grand-cou de Viveterre:au sud
+Bosquet de la Mémoire|Memorial Grove|R:course:la ruine Course sauvage:au nord
+Cavidunes|Dunehollow;Hidden Ember;Cavidune|R:morisables:la ruine Les Morisables:au nord
+Camp Paumé|Camp Nowhere|G:morisables:le Grand-cou des Morisables:au sud
+The Bulwark|Bulwark|C:kappa:le creuset Kappa:à l'ouest;R:course:la ruine Course sauvage:au sud-est
+Chainscrape|Chainscrape|R:couards:la ruine Les Couards:au sud

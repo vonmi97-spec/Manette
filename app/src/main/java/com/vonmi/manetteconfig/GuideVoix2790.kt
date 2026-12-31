@@ -45,7 +45,7 @@ private fun MainActivity.commencerGuide(jeu: String, g: GuideAudio) { val x = Gu
     main.removeCallbacks(ticAstuces); main.postDelayed(ticAstuces, 1000L); setStreams(modeFor(currentTab)); noterJournal("Guide", g.nom, "commencé", false)
     if (EcouteMachine.possible(this) && !EcouteMachine.accord(this)) requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), EcouteMachine.DEMANDE) else majMaintien()
     direEtape(); rebuildKeepScroll() }
-internal fun MainActivity.arreterGuide(mot: String = "arrêté") { val x = GuideVoix; if (!x.actif) return; x.actif = false; x.occupe = false; noterJournal("Guide", x.nom, "$mot à l'étape ${x.i + 1} sur ${x.etapes.size}", false); setStreams(modeFor(currentTab)); majMaintien(); if (auPremierPlan) rebuildKeepScroll() }
+internal fun MainActivity.arreterGuide(mot: String = "arrêté") { val x = GuideVoix; if (!x.actif) return; x.actif = false; x.occupe = false; if (mot == "fini") guideDeLieuFini(x.jeu, x.nom); noterJournal("Guide", x.nom, "$mot à l'étape ${x.i + 1} sur ${x.etapes.size}", false); setStreams(modeFor(currentTab)); majMaintien(); if (auPremierPlan) rebuildKeepScroll() }
 /** L'étape en cours, dans le casque s'il y en a un. */
 private fun MainActivity.direEtape() { val x = GuideVoix; x.dit(System.currentTimeMillis()); val t = x.etapes.getOrNull(x.i) ?: return; if (casquePret()) parlerAuCasque(t) }
 private fun MainActivity.avancerGuide(de: Int) { val x = GuideVoix; val n = x.i + de; if (n >= x.etapes.size) { arreterGuide("fini"); return }; x.i = n.coerceAtLeast(0); direEtape(); rebuildKeepScroll() }
@@ -54,10 +54,10 @@ private fun MainActivity.avancerGuide(de: Int) { val x = GuideVoix; val n = x.i 
 internal fun MainActivity.unTicGuide() { val x = GuideVoix; val t = System.currentTimeMillis(); if (!scuf.ready) return
     val mains = stickAmplitude[0] > 0.12f || stickAmplitude[1] > 0.12f || gachetteVal[0] > 0.1f || gachetteVal[1] > 0.1f; if (!x.tic(t, mains)) return
     if (!casquePret() || !oreillePrete()) return
-    x.occupe = true; val derniere = x.i == x.etapes.size - 1; var fin = false
+    x.occupe = true; val derniere = x.i == x.etapes.size - 1; var fin = false; var mot = "fini"
     demanderVoix(if (derniere) "C'est réussi ?" else "La suite ?", GuideVoix.MOTS, casquesConnus(), { l ->
-        when (x.reponse(l)) { 'O' -> if (derniere) { fin = true; "Bien joué. Le guide est fini." } else { x.i++; x.etapes[x.i] }; 'R' -> x.etapes[x.i]; 'P' -> { x.i = (x.i - 1).coerceAtLeast(0); x.etapes[x.i] }; 'S' -> { fin = true; "D'accord, j'arrête le guide." }; 'N' -> "D'accord."; else -> "Je n'ai pas compris." }
-    }) { r, _, _ -> x.occupe = false; x.dit(System.currentTimeMillis()); if (r != "réponse dite") noterJournal("Guide", x.nom, r, false); if (fin) arreterGuide("fini") else if (auPremierPlan) rebuildKeepScroll() } }
+        when (x.reponse(l)) { 'O' -> if (derniere) { fin = true; "Bien joué. Le guide est fini." } else { x.i++; x.etapes[x.i] }; 'R' -> x.etapes[x.i]; 'P' -> { x.i = (x.i - 1).coerceAtLeast(0); x.etapes[x.i] }; 'S' -> { fin = true; mot = "arrêté"; "D'accord, j'arrête le guide." }; 'N' -> "D'accord."; else -> "Je n'ai pas compris." }
+    }) { r, _, _ -> x.occupe = false; x.dit(System.currentTimeMillis()); if (r != "réponse dite") noterJournal("Guide", x.nom, r, false); if (fin) arreterGuide(mot) else if (auPremierPlan) rebuildKeepScroll() } }
 
 private fun MainActivity.choisirGuide(jeu: String) { val l = guidesDe(jeu); if (l.isEmpty()) { toast("Aucun guide pour l'instant"); return }
     dialogue().setTitle("🧭 Quel guide ?").setItems(l.map { "${it.nom} (${it.etapes.size} étapes)" }.toTypedArray()) { _, i -> val g = l[i]
