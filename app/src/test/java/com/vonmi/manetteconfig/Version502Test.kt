@@ -4570,5 +4570,15 @@ class AstucesVoix2750Test {
     @Test
     fun jamaisParLeHautParleur() { val x = AstucesVoix; for (n in listOf("", "Bose QC35")) { assertFalse(x.permis(2, n, setOf("Bose QC35"))); assertFalse(x.permis(1, n, setOf("Bose QC35"))) }; assertTrue(x.permis(3, "", emptySet())); assertFalse(x.permis(8, "Enceinte", setOf("Bose QC35"))); assertTrue(x.permis(8, "Bose QC35", setOf("Bose QC35"))) }
     @Test
-    fun toutesLesAstucesPassentAvantDeRecommencer() { for (c in listOf(true, false)) { val l = AstucesHorizon.liste(c); var d = emptySet<Int>(); val s = ArrayList<Int>(); repeat(l.size) { val (i, e) = AstucesVoix.suivante(l, d) { n -> n / 2 }; s.add(i); d = e }; assertEquals(l.indices.toSet(), s.toSet()); assertEquals(1, AstucesVoix.suivante(l, d) { 0 }.second.size); assertTrue(l.all { it.length < 150 }) } }
+    fun toutesLesAstucesPassentAvantDeRecommencer() { for (c in listOf(true, false)) { val l = AstucesHorizon.liste(c); var d = emptySet<Int>(); val s = ArrayList<Int>(); repeat(l.size) { val (i, e) = AstucesVoix.suivante(l.indices.toList(), l.indices.toList(), d) { n -> n / 2 }; s.add(i); d = e }; assertEquals(l.indices.toSet(), s.toSet()); assertEquals(1, AstucesVoix.suivante(l.indices.toList(), l.indices.toList(), d) { 0 }.second.size); assertTrue(l.all { it.length < 150 }) } }
+}
+
+class AstucesAvancee2760Test {
+    private fun machines(l: List<Int>): Set<String> { val x = AstucesHorizon; val g = x.COMBAT.size - x.MACHINES.size; return l.filter { it >= g }.map { x.MACHINES[it - g].first }.toSet() }
+    @Test
+    fun lesMachinesSuiventLAvancee() { val x = AstucesHorizon; assertEquals(x.MACHINES.size, x.NIVEAUX.size); assertEquals(10, x.niveau(2, emptyList())); assertEquals(30, x.niveau(2, listOf("Reached Level 20", "Reached Level 30"))); assertEquals(50, x.niveau(JALONS.getValue("horizon").size - 1, emptyList()))
+        val debut = machines(x.choix(true, 10).second); assertEquals(setOf("Le Galop-griffe"), debut); assertFalse("Le Massacrépine" in machines(x.choix(true, 30).second)); assertEquals(x.MACHINES.size, machines(x.choix(true, 50).second).size); assertFalse("Le Galop-griffe" in machines(x.choix(true, 50).first))
+        assertEquals("compte non relié : tout", x.COMBAT.size, x.choix(true, null).second.size); assertEquals(x.EXPLORATION.size - 1, x.choix(false, 30, listOf("All Tallnecks Overridden")).second.size) }
+    @Test
+    fun lesMieuxPlaceesDAbord() { var d = emptySet<Int>(); val s = ArrayList<Int>(); repeat(4) { val (i, e) = AstucesVoix.suivante(listOf(3, 4), listOf(1, 2, 3, 4), d) { 0 }; s.add(i); d = e }; assertEquals(listOf(3, 4, 1, 2), s); assertEquals(3 to setOf(3), AstucesVoix.suivante(listOf(3, 4), listOf(1, 2, 3, 4), d) { 0 }) }
 }

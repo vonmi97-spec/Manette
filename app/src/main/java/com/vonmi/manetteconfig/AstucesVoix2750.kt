@@ -14,6 +14,7 @@ import android.view.View
  * 27.5 : des astuces dites à l'oreille pendant qu'il joue à Horizon, liées au moment et non à l'ennemi : la PS5 ne dit pas ce qu'il y a à l'écran.
  * Le moment vient de ses mains : plusieurs tirs en visant puis les mains posées, c'est la fin d'un combat ; une longue course sans viser, c'est l'exploration.
  * Rejoué sur ses 6 heures d'Horizon des 29 et 30 décembre : 71 combats ; à une astuce toutes les 10 minutes au plus, 32 astuces, 22 après un combat et 10 en exploration.
+ * 27.6 : les machines sont choisies selon son avancée, lue dans ses trophées : le niveau conseillé de la prochaine quête principale, ou les trophées de niveau 20, 30 et 50. Sans compte relié, toutes peuvent sortir.
  * Rien n'est écrit dans la manette. Jamais par le haut-parleur : il joue dans un salon. Sans casque ni écouteur relié au téléphone, l'appli se tait.
  */
 internal object AstucesHorizon {
@@ -24,6 +25,17 @@ internal object AstucesHorizon {
         Triple("Le Rampant", "au feu, au givre et au plasma", "au choc, à l'acide et à l'eau de purge"), Triple("La Carapeste", "au feu et à l'acide", "au givre et au plasma"), Triple("Le Massacrépine", "au givre et à l'eau de purge", "au feu, au choc, à l'acide et au plasma"),
         Triple("Le Brisevague", "au givre et au choc", "au feu et à l'eau de purge"), Triple("La Griffe de feu", "au givre et à l'eau de purge", "au feu"), Triple("La Griffe de gel", "au feu et au choc", "au givre"),
         Triple("La Grilleuse", "au givre et au choc", "au feu"), Triple("Le Galop-griffe", "au choc", "à l'acide"), Triple("L'Aile-d'hélion", "à l'eau de purge", "au plasma"), Triple("Le Brise-roc", "au givre et au choc", "au feu"))
+    /** Niveau de la version normale de chaque machine, dans le même ordre (guide eXputer). */
+    val NIVEAUX: List<Int> = listOf(18, 20, 30, 27, 25, 36, 28, 27, 45, 27, 42, 30, 30, 16, 20, 25)
+    /** Niveau conseillé de la quête principale qui suit chaque trophée d'histoire (JALONS de Horizon) ; en premier, aucun trophée. */
+    private val SUITE = listOf(4, 5, 7, 10, 17, 20, 22, 24, 26, 30, 35, 50)
+    /** Niveau probable du joueur (fonction pure, testée). [pos] : rang du dernier trophée d'histoire, −1 au début. */
+    fun niveau(pos: Int, acquis: Collection<String>): Int { val n = acquis.map { it.lowercase() }; return maxOf(SUITE[(pos + 1).coerceIn(0, SUITE.size - 1)], listOf(50, 30, 20).firstOrNull { "reached level $it" in n } ?: 0) }
+    /** Ce qu'il peut entendre, et d'abord ce qui va le mieux avec son avancée (fonction pure, testée). [niveau] null : inconnu, tout est permis. */
+    fun choix(combat: Boolean, niveau: Int?, acquis: Collection<String> = emptyList()): Pair<List<Int>, List<Int>> {
+        if (!combat) { val l = EXPLORATION.indices.filter { "Grand-cou" !in EXPLORATION[it] || acquis.none { n -> n.lowercase().startsWith("all tallnecks") } }; return l to l }
+        val g = COMBAT.size - MACHINES.size; val tout = COMBAT.indices.toList(); if (niveau == null) return tout to tout
+        val permis = tout.filter { it < g || NIVEAUX[it - g] <= niveau + 6 }; return permis.filter { it < g || NIVEAUX[it - g] >= niveau - 10 } to permis }
     val COMBAT: List<String> = listOf(
         "Avant d'attaquer, regarde la machine avec le Focus. Il montre ses points faibles et ce qu'elle craint.",
         "Vise d'abord les armes d'une machine. Une arme arrachée ne te tire plus dessus.",
@@ -69,8 +81,8 @@ internal object AstucesVoix {
     /** Un câble ou un casque USB n'est jamais une enceinte ; en Bluetooth, il faut que le joueur ait dit que c'est un casque (fonction pure, testée). */
     fun permis(type: Int, nom: String, connus: Set<String>): Boolean = type in setOf(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET) || bluetooth(type) && nom in connus
     fun bluetooth(type: Int) = type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == 26   // 26 : casque Bluetooth LE
-    /** La prochaine astuce : au hasard parmi celles pas encore dites, puis on recommence (fonction pure, testée). Rend l'astuce et les dites. */
-    fun suivante(liste: List<String>, dites: Set<Int>, hasard: (Int) -> Int): Pair<Int, Set<Int>> { val reste = liste.indices.filter { it !in dites }; val (l, d) = if (reste.isEmpty()) liste.indices.toList() to emptySet() else reste to dites; val i = l[hasard(l.size)]; return i to (d + i) }
+    /** La prochaine astuce : au hasard parmi les [mieux] pas encore dites, puis parmi les [permises], puis on recommence (fonction pure, testée). Rend l'astuce et les dites. */
+    fun suivante(mieux: List<Int>, permises: List<Int>, dites: Set<Int>, hasard: (Int) -> Int): Pair<Int, Set<Int>> { val a = mieux.filter { it !in dites }; val b = permises.filter { it !in dites }; val neuf = a.isEmpty() && b.isEmpty(); val l = if (neuf) mieux else a.ifEmpty { b }; val i = l[hasard(l.size)]; return i to ((if (neuf) dites - permises.toSet() else dites) + i) }
 }
 private fun MainActivity.avP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 private fun MainActivity.audio() = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -95,14 +107,16 @@ internal fun MainActivity.suiviAstuces() { if (astucesAgissent()) AstucesVoix.mo
 internal fun MainActivity.unTicAstuces() { val x = AstucesVoix; if (!x.actif) return; if (!astucesAgissent() || !scuf.ready) return
     val combat = x.moment.tic(System.currentTimeMillis(), stickAmplitude[0], stickAmplitude[1], gachetteVal[0], gachetteVal[1]) ?: return
     val nom = if (combat) "fin de combat" else "exploration"; if (!casquePret()) { noterJournal("Astuce", nom, "muette : pas de casque relié au téléphone", false); return }
-    noterJournal("Astuce", nom, direAstuce(combat), false) }
+    noterJournal("Astuce", nom + (niveauAstuces()?.let { ", niveau $it" } ?: ""), direAstuce(combat), false) }
+/** Null si les trophées ne sont pas lus : l'appli ne devine pas. */
+private fun MainActivity.niveauAstuces(): Int? { val l = lus(AstucesVoix.JEU) ?: return null; val p = positionDe(AstucesVoix.JEU, l) ?: return null; return AstucesHorizon.niveau(p.pos, l.filter { it.acquis }.map { it.nomEn }) }
 private fun MainActivity.direAstuce(combat: Boolean): String { val cle = "astucesDites_" + if (combat) "c" else "e"; val l = AstucesHorizon.liste(combat); val dites = avP().getStringSet(cle, null).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
-    val (i, d) = AstucesVoix.suivante(l, dites) { n -> (0 until n).random() }; avP().edit().putStringSet(cle, d.map { "$it" }.toSet()).apply(); crier(l[i]); return l[i] }
+    val tr = lus(AstucesVoix.JEU); val (m, p) = AstucesHorizon.choix(combat, niveauAstuces(), tr.orEmpty().filter { it.acquis }.map { it.nomEn }); val (i, d) = AstucesVoix.suivante(m, p, dites) { n -> (0 until n).random() }; avP().edit().putStringSet(cle, d.map { "$it" }.toSet()).apply(); crier(l[i]); return l[i] }
 private fun MainActivity.ecouterExemple() { val c = casquesConnus(); val s = sorties(); val inconnu = s.firstOrNull { AstucesVoix.bluetooth(it.type) && it.productName?.toString().orEmpty() !in c }?.productName?.toString()
     if (casquePret()) { ecouterDebranchement(); crier(AstucesHorizon.COMBAT[0]); return }
     if (!inconnu.isNullOrEmpty()) { dialogue().setTitle("🎧 « $inconnu »").setMessage("C'est un casque ou un écouteur que toi seul entends ?").setPositiveButton("Oui") { _, _ -> avP().edit().putStringSet(AstucesVoix.CASQUES, c + inconnu).apply(); ecouterExemple() }.setNegativeButton("Non, une enceinte", null).show(); return }
     dialogue().setTitle("🔇 Pas de casque").setMessage("Relie un casque ou un écouteur au téléphone. L'appli ne parle jamais par le haut-parleur.").setPositiveButton("OK", null).show() }
 /** Dans Jouer, pour Horizon seulement. */
 internal fun MainActivity.ligneAstucesVoix(): View { val on = AstucesVoix.actif
-    return ligne("🎧", "Astuces à l'oreille : ${if (on) "allumées" else "éteintes"}", if (on) "Une toutes les 10 minutes au plus, jamais par le haut-parleur" else "Une voix te conseille après un combat ou pendant l'exploration") {
+    return ligne("🎧", "Astuces à l'oreille : ${if (on) "allumées" else "éteintes"}", if (on) niveauAstuces()?.let { "Choisies selon tes trophées : niveau $it environ" } ?: "Une toutes les 10 minutes au plus. Relie ton compte PlayStation pour qu'elles suivent ton avancée" else "Une voix te conseille après un combat ou pendant l'exploration") {
         dialogue().setTitle("🎧 Astuces à l'oreille").setItems(arrayOf("Écouter un exemple", if (on) "Éteindre" else "Allumer")) { _, i -> if (i == 0) ecouterExemple() else choisirAstucesVoix(!on) }.setNegativeButton("Fermer", null).show() } }
