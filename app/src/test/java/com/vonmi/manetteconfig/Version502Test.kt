@@ -4618,5 +4618,5 @@ class ViseeSouple2800Test {
         val p = listOf(DeclicSeul.etages(6, 1f), x.courbe(1, 6, 1f), x.courbe(2, 6, 1f)).map { pente(it) }; assertTrue("$p", p.zipWithNext().all { (a, b) -> a > b * 1.2f }) }
     @Test
     fun seulsLesJeuxDAventure() { val x = ViseeSouple; val a = x.niveau; try { x.niveau = 0; val sans = listOf("nba2k26", "fc24", "kcd2", "horizon").map { DeclicSeul.courbeStick(it, 1) }; val g = DeclicSeul.courbeStick("horizon", 0); x.niveau = 2; val avec = listOf("nba2k26", "fc24", "kcd2", "horizon").map { DeclicSeul.courbeStick(it, 1) }
-            assertEquals(sans.take(3), avec.take(3)); assertNotEquals(sans[3], avec[3]); assertEquals(g, DeclicSeul.courbeStick("horizon", 0)) } finally { x.niveau = a } }
+            assertEquals(sans.take(3), avec.take(3)); assertTrue(sans[3] != avec[3]); assertEquals(g, DeclicSeul.courbeStick("horizon", 0)) } finally { x.niveau = a } }
 }
