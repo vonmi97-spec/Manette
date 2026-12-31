@@ -8,22 +8,27 @@ import android.view.View
  * Rejoué sur 657 visées : pouce presque immobile, la caméra saute de plus de 15 % dans 16 cas sur 100 avec le déclic, 6 en souple, 0 en très souple. Grands gestes : 106 ms, 113, 145.
  * En échange, sous 45 % de course, le souple bouge un peu plus sous le pouce (2,5 % au lieu de 1,4). Jeux d'aventure seulement ; 2K26 garde son tir, FC 24 ses gestes.
  */
-internal object ViseeSouple { const val CLE = "viseeSouple2800"; val NOMS = listOf("Déclic", "Souple", "Très souple"); val JEUX = TripleCamera.EXPLORATION
+internal object ViseeSouple { const val CLE = "viseeSouple2800"; val NOMS = listOf("Déclic", "Souple", "Très souple", "4 vitesses"); const val BOITE = 4
+    /** Ce que chaque bouton pose ; 3 est la courbe de la visée à part. */
+    val NIVEAUX = listOf(0, 1, 2, BOITE); val JEUX = TripleCamera.EXPLORATION
     @Volatile var niveau = 1
-    val AIDES = listOf("La caméra passe d'un coup de lente à rapide. Comme avant", "Moins de sauts de caméra en visant, grands gestes presque aussi rapides", "Aucun saut : le plus facile à doser, mais les grands gestes arrivent un peu plus tard")
+    val AIDES = listOf("La caméra passe d'un coup de lente à rapide. Comme avant", "Moins de sauts de caméra en visant, grands gestes presque aussi rapides", "Aucun saut : le plus facile à doser, mais les grands gestes arrivent un peu plus tard", "Quatre crans : viser, suivre doucement, suivre vite, tourner. Ton pouce peut trembler dans un cran, la vitesse bouge très peu")
     /** 28.1 : la visée à part : plus de course pour doser ; toute la force à 80 % au plus, là où l'anneau arrête son pouce. */
     private fun visee(lo: Int, part: Float): List<Pair<Int, Int>> { val k = part.coerceIn(0.5f, 1f); val x = listOf(8, 24, 42, 56, 66, 74, 80); val y = listOf(1, maxOf(2, Math.round(lo * 0.33f)), maxOf(3, Math.round(lo * 0.83f))) + listOf(0.11f, 0.366f, 0.707f, 1f).map { Math.round(lo + (100 - lo) * it) }
         val r = arrayListOf(0 to 0); for (i in x.indices) r.add(maxOf(Math.round(x[i] * k), r.last().first + 1) to y[i]); val d = r.last().first; for (i in 1..3) r.add(d + (100 - d) * i / 3 to 100); return r }
+    /** 28.5 : la boîte à quatre vitesses (son accord du 31/12). Rejouée sur ses visées d'Horizon : pouce tenu, vitesse constante 69 % du temps au lieu de 48 en souple ; la caméra bouge de 3,9 au lieu de 5,3 ; grand geste 132 ms, pareil. */
+    private fun boite(lo: Int, part: Float): List<Pair<Int, Int>> { val k = part.coerceIn(0.4f, 1.55f); val un = maxOf(2, Math.round(lo * 0.34f)); val deux = maxOf(un + 2, lo - 1); val trois = Math.round(deux + (100 - deux) * 0.30f)
+        val r = arrayListOf(0 to 0); for ((x, y) in listOf(5 to 1, 8 to un, 24 to un + 1, 27 to deux, 40 to deux + 1, 43 to trois, 56 to trois + 1, 60 to 100)) r.add(maxOf(Math.round(x * k), r.last().first + 1) to y); val d = r.last().first; for (i in 1..2) r.add(d + (100 - d) * i / 2 to 100); return r }
     /** Même force que le déclic à la fin de l'étage fin, puis une montée régulière au lieu d'un saut (fonction pure, testée). */
     fun courbe(niveau: Int, finesse: Int, part: Float, dur: Float = 1f): List<Pair<Int, Int>> { val lo = Math.round(DeclicSeul.FINESSES[finesse.coerceIn(1, 10) - 1] * dur).coerceIn(4, 60); val doux = niveau >= 2
-        if (niveau == 3) return visee(lo, part); val x = if (doux) listOf(8, 24, 40, 52, 62, 72, 80) else listOf(8, 22, 38, 46, 52, 58, 65); val k = part.coerceIn(0.4f, 95f / x.last()); val f = if (doux) listOf(0.146f, 0.415f, 0.756f, 1f) else listOf(0.195f, 0.44f, 0.73f, 1f)
+        if (niveau == 3) return visee(lo, part); if (niveau == BOITE) return boite(lo, part); val x = if (doux) listOf(8, 24, 40, 52, 62, 72, 80) else listOf(8, 22, 38, 46, 52, 58, 65); val k = part.coerceIn(0.4f, 95f / x.last()); val f = if (doux) listOf(0.146f, 0.415f, 0.756f, 1f) else listOf(0.195f, 0.44f, 0.73f, 1f)
         val y = listOf(1, maxOf(2, Math.round(lo * (if (doux) 0.45f else 0.4f))), lo) + f.map { Math.round(lo + (100 - lo) * it) }
         val r = arrayListOf(0 to 0); for (i in x.indices) r.add(maxOf(Math.round(x[i] * k), r.last().first + 1) to y[i]); val d = r.last().first; for (i in 1..3) r.add(d + (100 - d) * i / 3 to 100); return r } }
 private fun MainActivity.vsP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireViseeSouple() { ViseeSouple.niveau = vsP().getInt(ViseeSouple.CLE, 1).coerceIn(0, 2) }
+internal fun MainActivity.lireViseeSouple() { ViseeSouple.niveau = vsP().getInt(ViseeSouple.CLE, 1).let { if (it in ViseeSouple.NIVEAUX) it else 1 } }
 /** Dans Jouer, pour les jeux d'aventure ; rien quand une seule courbe ne tient pas le stick droit. */
 internal fun MainActivity.carteViseeSouple(jeu: String): View? { val x = ViseeSouple; if (jeu !in x.JEUX || !DeclicSeul.stick(jeu, 1)) return null
-    return card(title("🎯 Visée du stick droit"), chipRow(x.NOMS, x.niveau, ACCENT2) { choisirViseeSouple(it) }, body(x.AIDES[x.niveau] + ". Dans tous tes jeux d'aventure"),
+    return card(title("🎯 Visée du stick droit"), chipRow(x.NOMS, x.NIVEAUX.indexOf(x.niveau), ACCENT2) { choisirViseeSouple(x.NIVEAUX[it]) }, body(x.AIDES[x.NIVEAUX.indexOf(x.niveau).coerceAtLeast(0)] + ". Dans tous tes jeux d'aventure"),
         *(if (jeu !in ViseeAPart.JEUX) emptyArray() else arrayOf<View>(body("Visée à part, quand tu tiens ${if (TripleCamera.VISEE[jeu] == 1) "R2" else "L2"}"), chipRow(listOf("Éteinte", "Allumée"), if (ViseeAPart.actif) 1 else 0, ACCENT) { choisirViseeAPart(it == 1) }, body(if (ViseeAPart.actif) "Plus précise en visant ; les grands gestes y sont un peu plus lents. L'appli écrit cette courbe en jouant, stick au centre" else "Allume-la pour viser plus finement")))) }
 private fun MainActivity.choisirViseeSouple(n: Int) { val x = ViseeSouple; if (n == x.niveau) return; if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); return }
-    vsP().edit().putInt(x.CLE, n).apply(); x.niveau = n; oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L); noterJournal("Réglage", "visée du stick droit", x.NOMS[n], false); toast("🎯 Visée : ${x.NOMS[n]}"); rebuildKeepScroll() }
+    vsP().edit().putInt(x.CLE, n).apply(); x.niveau = n; oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L); noterJournal("Réglage", "visée du stick droit", x.NOMS[x.NIVEAUX.indexOf(n)], false); toast("🎯 Visée : ${x.NOMS[x.NIVEAUX.indexOf(n)]}"); rebuildKeepScroll() }

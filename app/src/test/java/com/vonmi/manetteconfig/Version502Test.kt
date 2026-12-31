@@ -4649,3 +4649,10 @@ class ViseeFootForce2840Test {
     fun leSprintRendLaCourse() { val x = ViseeFoot; try { x.vider(); x.sprint(0L, 0f); val t = 1_000_000L; x.l2(t, 1f); x.l2(t + 150, 0f); x.pose = true; x.sprint(t + 1000, 0f); assertNull(x.voulu(t + 1000, 0.6f, 56)); x.sprint(t + 1100, 1f); assertEquals(false, x.voulu(t + 1100, 0.6f, 56))
             x.vider(); x.l2(t + 5000, 1f); x.l2(t + 5150, 0f); x.pose = true; x.sprint(t + 6000, 1f); assertNull("R2 déjà tenue avant le coup", x.voulu(t + 6000, 0.6f, 56)) } finally { x.sprint(0L, 0f); x.vider() } }
 }
+
+class BoiteVitesses2850Test {
+    @Test
+    fun quatreVitessesDansTousLesReglages() { val x = ViseeSouple; assertEquals(x.NOMS.size, x.AIDES.size); assertEquals(x.NOMS.size, x.NIVEAUX.size); for (f in 1..10) for (v in Vitesses.MIN..Vitesses.MAX) for (d in listOf(1f, 0.6f, 1.4f)) { val c = x.courbe(x.BOITE, f, Vitesses.part(v) / Vitesses.part(2), d); assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertEquals(100 to 100, c.last()); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) } }
+    @Test
+    fun laVitesseTientDansUnCran() { val c = ViseeSouple.courbe(ViseeSouple.BOITE, 6, 1f); for ((a, b) in listOf(9 to 23, 28 to 39, 44 to 55, 61 to 99)) assertTrue("$c", CurvePoints.at(c, b) - CurvePoints.at(c, a) <= 2); assertTrue(CurvePoints.at(c, 16) in 5..8); assertTrue(CurvePoints.at(c, 34) in 16..19); assertTrue(CurvePoints.at(c, 50) in 38..46) }
+}
