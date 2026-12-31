@@ -96,7 +96,7 @@ internal fun MainActivity.lireAstucesVoix() { AstucesVoix.actif = avP().getBoole
 private fun MainActivity.demarrerAstuces() { val x = AstucesVoix; x.moment = MomentJeu(); main.removeCallbacks(ticAstuces); main.postDelayed(ticAstuces, 1000L); ecouterDebranchement() }
 /** Casque débranché ou éteint pendant une phrase : elle s'arrête, elle ne sort pas par le haut-parleur. */
 private fun MainActivity.ecouterDebranchement() { val x = AstucesVoix; if (x.recepteur != null) return
-    val r = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { taireVoix() } }; val f = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+    val r = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { taireVoix(); fermerAppelAstuce() } }; val f = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
     try { if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED) else registerReceiver(r, f); x.recepteur = r } catch (_: Throwable) { } }
 internal fun MainActivity.fermerAstucesVoix() { AstucesVoix.recepteur?.let { try { unregisterReceiver(it) } catch (_: Throwable) { } }; AstucesVoix.recepteur = null }
 private fun MainActivity.choisirAstucesVoix(on: Boolean) { val x = AstucesVoix; if (on == x.actif) return; x.actif = on; avP().edit().putBoolean(x.CLE, on).apply(); if (on) demarrerAstuces() else { main.removeCallbacks(ticAstuces); taireVoix() }
@@ -111,9 +111,12 @@ internal fun MainActivity.unTicAstuces() { val x = AstucesVoix; if (!x.actif) re
 /** Null si les trophées ne sont pas lus : l'appli ne devine pas. */
 private fun MainActivity.niveauAstuces(): Int? { val l = lus(AstucesVoix.JEU) ?: return null; val p = positionDe(AstucesVoix.JEU, l) ?: return null; return AstucesHorizon.niveau(p.pos, l.filter { it.acquis }.map { it.nomEn }) }
 private fun MainActivity.direAstuce(combat: Boolean): String { val cle = "astucesDites_" + if (combat) "c" else "e"; val l = AstucesHorizon.liste(combat); val dites = avP().getStringSet(cle, null).orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
-    val tr = lus(AstucesVoix.JEU); val (m, p) = AstucesHorizon.choix(combat, niveauAstuces(), tr.orEmpty().filter { it.acquis }.map { it.nomEn }); val (i, d) = AstucesVoix.suivante(m, p, dites) { n -> (0 until n).random() }; avP().edit().putStringSet(cle, d.map { "$it" }.toSet()).apply(); crier(l[i]); return l[i] }
+    val tr = lus(AstucesVoix.JEU); val (m, p) = AstucesHorizon.choix(combat, niveauAstuces(), tr.orEmpty().filter { it.acquis }.map { it.nomEn }); val (i, d) = AstucesVoix.suivante(m, p, dites) { n -> (0 until n).random() }; avP().edit().putStringSet(cle, d.map { "$it" }.toSet()).apply(); parlerAuCasque(l[i]); return l[i] }
+/** En Bluetooth, par le canal des appels, pour passer devant le son de la PS5 (27.7) ; par câble, normalement. */
+private fun MainActivity.parlerAuCasque(t: String, montrer: Boolean = false) { if (sorties().none { AstucesVoix.bluetooth(it.type) }) { crier(t); return }
+    direParAppel(t, casquesConnus()) { r -> noterJournal("Voix", "casque Bluetooth", r, false); if (montrer && !r.startsWith("dite")) dialogue().setTitle("🎧 La voix n'est pas partie").setMessage(r.replaceFirstChar { it.uppercase() } + ".").setPositiveButton("OK", null).show() } }
 private fun MainActivity.ecouterExemple() { val c = casquesConnus(); val s = sorties(); val inconnu = s.firstOrNull { AstucesVoix.bluetooth(it.type) && it.productName?.toString().orEmpty() !in c }?.productName?.toString()
-    if (casquePret()) { ecouterDebranchement(); crier(AstucesHorizon.COMBAT[0]); return }
+    if (casquePret()) { ecouterDebranchement(); toast("🎧 La voix arrive dans ton casque"); parlerAuCasque(AstucesHorizon.COMBAT[0], true); return }
     if (!inconnu.isNullOrEmpty()) { dialogue().setTitle("🎧 « $inconnu »").setMessage("C'est un casque ou un écouteur que toi seul entends ?").setPositiveButton("Oui") { _, _ -> avP().edit().putStringSet(AstucesVoix.CASQUES, c + inconnu).apply(); ecouterExemple() }.setNegativeButton("Non, une enceinte", null).show(); return }
     dialogue().setTitle("🔇 Pas de casque").setMessage("Relie un casque ou un écouteur au téléphone. L'appli ne parle jamais par le haut-parleur.").setPositiveButton("OK", null).show() }
 /** Dans Jouer, pour Horizon seulement. */

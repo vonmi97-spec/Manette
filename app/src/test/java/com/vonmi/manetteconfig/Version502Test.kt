@@ -4582,3 +4582,8 @@ class AstucesAvancee2760Test {
     @Test
     fun lesMieuxPlaceesDAbord() { var d = emptySet<Int>(); val s = ArrayList<Int>(); repeat(4) { val (i, e) = AstucesVoix.suivante(listOf(3, 4), listOf(1, 2, 3, 4), d) { 0 }; s.add(i); d = e }; assertEquals(listOf(3, 4, 1, 2), s); assertEquals(3 to setOf(3), AstucesVoix.suivante(listOf(3, 4), listOf(1, 2, 3, 4), d) { 0 }) }
 }
+
+class AppelAstuce2770Test {
+    @Test
+    fun seulementLeCasqueReconnu() { val x = AppelAstuce; val c = setOf("Bose QC35"); assertTrue(x.canal(7, "Bose QC35", c)); assertFalse(x.canal(7, "Voiture", c)); assertFalse("haut-parleur", x.canal(2, "Bose QC35", c)); assertFalse("écouteur du téléphone", x.canal(1, "Bose QC35", c)) }
+}

@@ -11,6 +11,14 @@ private var voixPrete = false
 internal fun taireVoix() { VoixNaturelle.taire(); try { voix?.stop() } catch (_: Throwable) { } }   // 27.5
 internal fun fermerVoix() { VoixNaturelle.taire(); try { voix?.shutdown() } catch (_: Throwable) { }; voix = null; voixPrete = false }
 
+/** 27.7 : la voix du téléphone, prête à parler ; null si elle manque ou se prépare encore. */
+internal fun MainActivity.avecVoix(f: (TextToSpeech?) -> Unit) {
+    voix?.let { f(if (voixPrete) it else null); return }
+    voix = TextToSpeech(applicationContext) { ok -> main.post { val x = voix ?: return@post
+        if (ok == TextToSpeech.SUCCESS && x.setLanguage(Locale.FRANCE) >= TextToSpeech.LANG_AVAILABLE) { voixPrete = true; VoixNaturelle.meilleure(x)?.let { m -> x.voice = m }; x.setSpeechRate(1.05f); f(x) }
+        else { fermerVoix(); toast("Pas de voix française sur ce téléphone : installe-la dans Réglages, Synthèse vocale"); f(null) } } }
+}
+
 /** Dit une phrase tout de suite : l'enregistrement s'il existe, sinon la voix du téléphone, préparée la première fois. */
 internal fun MainActivity.crier(t: String) {
     if (jouerVoix(t)) { try { voix?.stop() } catch (_: Throwable) { }; return }
