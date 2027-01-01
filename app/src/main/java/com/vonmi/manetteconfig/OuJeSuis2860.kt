@@ -82,11 +82,21 @@ internal fun MainActivity.ligneCeQuiReste(jeu: String): View? { val x = OuJeSuis
 /** Après un scan : la capture la plus récente du passage, si elle est fraîche. */
 internal fun MainActivity.repondreOuJeSuis(l: List<Triple<CapturePsn, List<LigneLue>, LecturePhoto>>) { val x = OuJeSuis; if (!x.actif) return; val t = System.currentTimeMillis()
     val (c, lignes, lu) = l.filter { !it.first.video && t - it.first.date in -300_000L..x.FRAICHE_MS && it.first.date > x.repondu }.maxByOrNull { it.first.date } ?: return; x.repondu = c.date
+    if (c.jeu == CarteIcones.JEU && Sos.quelle(lu) == null) { repondreCarte(c, lignes, t); return }   // 29.3
     val connus = avecNomsAppris(c.jeu, lieuxDe(c.jeu)); val p = Localiser.positions.remove(c.id); val quete = Sos.quelle(lu)?.let { it.first to it.third?.note }; if (quete == null) garderInconnus(c.jeu, lignes, connus, p ?: x.centre(lignes))
     val r = x.reponse(lignes, connus, quete, lieuxFaits(c.jeu), acquisDe(c.jeu), ficheLieux(c.jeu).second, p); x.derniere = r; x.derniereA = t
     x.lieu(lignes, connus, p)?.let { ojP().edit().putString("dernierLieu_${c.jeu}", it.nom).putLong("dernierLieuA_${c.jeu}", t).apply() }   // 28.8
     noterJournal("Où je suis", c.jeu, "répondu ${(t - c.date) / 1000} s après l'envoi par la PS5, ${if (p != null) "icône trouvée" else "au centre"} : ${r.take(90)}", false); 
     val q = p ?: x.centre(lignes); val ici = Localiser.vus(lignes, connus, q).firstOrNull()?.let { v -> x.reste(v.lieu.aFaire, lieuxFaits(c.jeu), acquisDe(c.jeu), ficheLieux(c.jeu).second).map { it to Localiser.bonCote(it, v, q) } }.orEmpty()
+    if (!proposerGuide(c.jeu, r, ici)) { if (casquePret()) parlerAuCasque(r) else if (auPremierPlan) toast(r) }; if (auPremierPlan) rebuildKeepScroll() }
+/** 29.3 : la réponse d'après les icônes : où je suis, ce qu'il y a autour, ce qui est vert coché, et le guide le plus proche. */
+private fun MainActivity.repondreCarte(c: CapturePsn, lignes: List<LigneLue>, t: Long) { val x = OuJeSuis; val k = CarteIcones; val l = k.lectures.remove(c.id)
+    if (l == null) { val carte = lignes.any { "centrer sur" in x.plat(it.texte) }; noterJournal("Où je suis", c.jeu, if (carte) "carte, mais flèche pas trouvée" else "pas la carte", false); if (carte && casquePret()) parlerAuCasque("Je ne trouve pas ta flèche sur la carte. Appuie sur triangle et refais la capture."); return }
+    val neufs = l.finis - lieuxFaits(c.jeu); if (neufs.isNotEmpty()) { ojP().edit().putStringSet("lieuxFaits_${c.jeu}", lieuxFaits(c.jeu) + neufs).apply(); noterJournal("Où je suis", "vert sur la carte, coché", neufs.joinToString(), false) }
+    val faits = lieuxFaits(c.jeu); val reste = x.reste(lieuxDe(c.jeu).flatMap { it.aFaire }.distinctBy { it.cle }, faits, acquisDe(c.jeu), ficheLieux(c.jeu).second).associateBy { it.cle }; val r = k.phrase(l, faits, reste.keys); x.derniere = k.phrase(l, faits, reste.keys, 30); x.derniereA = t
+    l.village?.takeIf { l.sure }?.let { v -> lieuxDe(c.jeu).firstOrNull { y -> (listOf(y.nom) + y.autres).any { v.repere.nom.endsWith(it) } } }?.let { ojP().edit().putString("dernierLieu_${c.jeu}", it.nom).putLong("dernierLieuA_${c.jeu}", t).apply() }
+    noterJournal("Où je suis", c.jeu, "répondu ${(t - c.date) / 1000} s après l'envoi par la PS5, ${l.calage?.let { "${it.accords} icônes reconnues, zoom ${"%.2f".format(it.echelle)}" } ?: "endroit pas reconnu"} : ${r.take(160)}", false)
+    val ici = if (l.sure) l.autour.filter { it.distance < 150f && !it.vert }.mapNotNull { a -> reste[a.repere.cle]?.let { it to "" } } else emptyList()
     if (!proposerGuide(c.jeu, r, ici)) { if (casquePret()) parlerAuCasque(r) else if (auPremierPlan) toast(r) }; if (auPremierPlan) rebuildKeepScroll() }
 /** 29.2 : « je te donne ma localisation ». Le joueur touche son lieu : pas de capture, pas de compte PlayStation. */
 internal fun MainActivity.ligneJeSuisIci(jeu: String): View? { val l = lieuxDe(jeu); if (l.isEmpty()) return null; val d = ojP().getString("dernierLieu_$jeu", null)

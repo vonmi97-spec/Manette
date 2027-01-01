@@ -4744,3 +4744,23 @@ class JeSuisIci2920Test {
     @Test
     fun auxCouards() { val x = OuJeSuis; val c = lieux.first { it.nom == "Les Couards" }; val r = x.phrase(c, setOf("R:couards"), emptyList()); assertTrue(r, r.startsWith("Tu es près des Couards. Il te reste la zone de chasse des Couards") && "ruine" !in r); assertFalse("Couards sauvés" in x.phrase(c, emptySet(), listOf("Couards sauvés"))); assertTrue(GuideVoix.lire(java.io.File("src/main/assets/guides/horizon.txt").readText()).second.any { "Z:couards" in it.cles }) }
 }
+
+class CarteIcones2930Test {
+    private val monde = CarteIcones.monde(java.io.File("src/main/assets/lieux/horizon_carte.txt").readText())
+    private val W = 1288; private val H = 724
+    /** Une carte vue au zoom [z], centrée sur ([cx], [cy]) : 3 icônes sur 10 manquent, quelques taches en trop, des places un peu fausses. */
+    private fun vue(z: Float, cx: Float, cy: Float, g: Long, vert: Set<String> = emptySet()): List<Tache> { val r = java.util.Random(g); val l = ArrayList<Tache>(); for (m in monde) { val x = (m.x - cx) * z + W / 2; val y = (m.y - cy) * z + H / 2; if (x < 10 || x > W - 10 || y < 65 || y > 665 || (r.nextFloat() < 0.3f && m.cle !in vert)) continue; l.add(Tache(if (m.cle.isNotEmpty() && m.cle in vert) 'v' else 'b', x + r.nextFloat() * 3 - 1.5f, y + r.nextFloat() * 3 - 1.5f, 22, 22, 100)) }
+        repeat(l.size / 5) { l.add(Tache('b', r.nextInt(1260) + 10f, r.nextInt(590) + 65f, 22, 22, 100)) }; return l }
+    private val moi = Tache('j', W / 2f, H / 2f, 21, 19, 130)
+    @Test
+    fun onRetrouveLEndroitATousLesZooms() { for (z in listOf(1f, 1.72f, 2.5f)) for (g in 1L..6L) { val c = CarteIcones.caler(vue(z, 535f, 295f, g), monde); assertNotNull("zoom $z $g", c); assertEquals(z, c!!.echelle, z * 0.03f); assertEquals(535f, (W / 2 - c.dx) / c.echelle, 6f); assertEquals(295f, (H / 2 - c.dy) / c.echelle, 6f) } }
+    @Test
+    fun auHasardRien() { val r = java.util.Random(5); repeat(15) { assertNull(CarteIcones.caler(List(8 + r.nextInt(40)) { Tache('b', r.nextInt(1260) + 10f, r.nextInt(590) + 65f, 22, 22, 100) }, monde)) } }
+    @Test
+    fun laPhrase() { val l = CarteIcones.lire(vue(1.72f, 535f, 295f, 2L, setOf("Z:melopee")) + moi, W, H, monde)!!; assertEquals(setOf("Z:melopee"), l.finis); val p = CarteIcones.phrase(l, l.finis, setOf("R:weald", "Z:melopee")); assertTrue(p, p.startsWith("Tu es au nord-est de Mélopée. Autour de toi : une boîte noire, tout près, au nord-est") && "un feu de camp, au nord-ouest" in p && p.endsWith("Pour tes trophées, le plus proche : la ruine Weald Tempétueuse, à l'ouest."))
+        val bord = CarteIcones.lire(vue(1.72f, 535f, 295f, 2L) + Tache('j', 1254f, 236f, 21, 19, 132), W, H, monde)!!; assertTrue("triangle" in CarteIcones.phrase(bord, emptySet(), emptySet())); assertNull(CarteIcones.lire(vue(1.72f, 535f, 295f, 2L), W, H, monde)) }
+    @Test
+    fun lesTaches() { val px = IntArray(W * H) { 0x303828 }; fun carre(x: Int, y: Int, c: Int) { for (j in 0 until 20) for (i in 0 until 20) px[(y + j) * W + x + i] = c }; carre(100, 200, 0xE6E6E6); carre(400, 300, 0x6BD467); carre(700, 300, 0x66C0E0); carre(900, 400, 0xE0C35A); carre(300, 20, 0xE6E6E6); carre(500, 500, 0xF0A030); assertEquals("bcjv", CarteIcones.taches(px, W, H).map { it.couleur }.sorted().joinToString("")) }
+    @Test
+    fun lesClesExistent() { val t = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText()).flatMap { it.aFaire }.map { it.cle }.toSet(); assertTrue(monde.size > 150); assertTrue(monde.filter { it.cle.isNotEmpty() }.all { it.cle in t && it.nom.isNotEmpty() }) }
+}

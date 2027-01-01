@@ -90,13 +90,18 @@ internal fun MainActivity.garderInconnus(jeu: String, l: List<LigneLue>, connus:
 
 /** Hors du fil de l'interface, avant que la copie de la capture soit effacée : cherche l'icône, et garde une petite image en mémoire pour la montrer. */
 internal fun MainActivity.regarderCarte(f: File, c: CapturePsn) { if (!OuJeSuis.actif || System.currentTimeMillis() - c.date > OuJeSuis.FRAICHE_MS) return; val x = Localiser
-    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o); if (o.outWidth < 600 || o.outHeight <= 0) return; var e = 1; while (o.outWidth / (e * 2) >= x.LARGEUR) e *= 2
+    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o); if (o.outWidth < 600 || o.outHeight <= 0) return; if (c.jeu == CarteIcones.JEU) { lireIcones(f, c, o.outWidth); return }; var e = 1; while (o.outWidth / (e * 2) >= x.LARGEUR) e *= 2
     val g = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = e }) ?: return; val b = Bitmap.createScaledBitmap(g, x.LARGEUR, g.height * x.LARGEUR / g.width, true); if (b !== g) g.recycle()
     val p = Empreinte.lire(loP().getString("icone_${c.jeu}", null))?.let { m -> val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height); val r = x.trouver(px, b.width, b.height, m); x.trouvee = r != null; r }
     if (p != null) x.positions[c.id] = p.first.toFloat() / b.width to p.second.toFloat() / b.width; x.image = b; x.imageJeu = c.jeu }
 
+/** 29.3 : la carte d'Horizon, lue par ses icônes. */
+private fun MainActivity.lireIcones(f: File, c: CapturePsn, large: Int) { val x = CarteIcones; var e = 1; while (large / (e * 2) >= x.LARGEUR) e *= 2; val g = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = e }) ?: return
+    val b = Bitmap.createScaledBitmap(g, x.LARGEUR, g.height * x.LARGEUR / g.width, true); if (b !== g) g.recycle(); val w = b.width; val h = b.height; val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h); b.recycle()
+    val monde = x.monde(assets.open("lieux/horizon_carte.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }); x.lire(x.taches(px, w, h), w, h, monde)?.let { x.lectures[c.id] = it } }
+
 /** Les deux choses à faire une fois, montrées seulement quand elles servent. */
-internal fun MainActivity.lignesLocaliser(jeu: String, connus: List<LieuConnu>): List<View> { val x = Localiser; if (!OuJeSuis.actif) return emptyList(); val v = ArrayList<View>(); val appris = loP().contains("icone_$jeu")
+internal fun MainActivity.lignesLocaliser(jeu: String, connus: List<LieuConnu>): List<View> { val x = Localiser; if (!OuJeSuis.actif || jeu == CarteIcones.JEU) return emptyList(); val v = ArrayList<View>(); val appris = loP().contains("icone_$jeu")
     if (x.image != null && x.imageJeu == jeu && (!appris || x.trouvee == false)) v.add(ligne("👆", "Montre-moi ton personnage", if (appris) "Je ne l'ai pas retrouvé sur ta dernière carte" else "Une seule fois : touche-le sur ta dernière carte") { montrerIcone(jeu) })
     val noms = inconnusDe(jeu).filter { !it.menu }.take(12); if (noms.isNotEmpty() && connus.isNotEmpty()) v.add(ligne("❓", "Noms à m'apprendre : ${noms.size}", noms.take(3).joinToString(", ") { it.texte }) { dialogue().setTitle("Quel nom je t'explique ?").setItems(noms.map { it.texte }.toTypedArray()) { _, i -> apprendreNom(jeu, noms[i], connus) }.setNegativeButton("Fermer", null).show() })
     return v }
