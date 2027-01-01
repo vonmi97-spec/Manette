@@ -9,7 +9,7 @@ import kotlin.math.hypot
  * 29.3 : la carte d'Horizon n'écrit aucun nom. L'appli lit donc les icônes : leurs places entre elles disent quelle partie de la carte c'est et à quel zoom, la flèche jaune dit où est le joueur, le vert dit ce qui est fini.
  * Places mesurées le 01/01/2027 sur les cartes du joueur (assets/lieux/horizon_carte.txt : x|y|type|clé|nom). Seules des positions sont gardées, aucune image du jeu.
  */
-internal class Tache(val couleur: Char, val x: Float, val y: Float, val l: Int, val h: Int, val aire: Int)
+internal class TacheCarte(val couleur: Char, val x: Float, val y: Float, val l: Int, val h: Int, val aire: Int)
 internal class Repere(val x: Float, val y: Float, val type: Char, val cle: String, val nom: String)
 /** image = echelle × monde + (dx, dy). */
 internal class Calage(val echelle: Float, val dx: Float, val dy: Float, val accords: Int)
@@ -25,16 +25,16 @@ internal object CarteIcones { const val LARGEUR = 1288; private const val TOL = 
     private fun couleur(c: Int): Char { val r = c shr 16 and 255; val g = c shr 8 and 255; val b = c and 255; val max = maxOf(r, g, b); val min = minOf(r, g, b)
         return if (min > 195 && max - min < 22) 'b' else if (g > 150 && g - r > 50 && g - b > 50) 'v' else if (b > 150 && b - r > 70 && g - r > 40) 'c' else if (r > 190 && g > 165 && b < 135 && r - g < 50 && g - b > 55) 'j' else ' ' }
     /** Les icônes : des taches blanches, vertes, bleues (c) ou jaunes de la bonne taille, hors des menus du haut et du bas (fonction pure, testée). */
-    fun taches(px: IntArray, w: Int, h: Int): List<Tache> { val k = CharArray(w * h) { ' ' }; for (y in (h * 0.085).toInt() until (h * 0.93).toInt()) for (x in 0 until w) k[y * w + x] = couleur(px[y * w + x]); val r = ArrayList<Tache>()
+    fun taches(px: IntArray, w: Int, h: Int): List<TacheCarte> { val k = CharArray(w * h) { ' ' }; for (y in (h * 0.085).toInt() until (h * 0.93).toInt()) for (x in 0 until w) k[y * w + x] = couleur(px[y * w + x]); val r = ArrayList<TacheCarte>()
         for (c in "bvcj") { var m = BooleanArray(w * h) { k[it] == c }; repeat(if (c == 'j') 1 else 2) { val n = m.copyOf(); for (y in 0 until h) for (x in 0 until w) if (m[y * w + x]) { val i = y * w + x; if (x > 0) n[i - 1] = true; if (x < w - 1) n[i + 1] = true; if (y > 0) n[i - w] = true; if (y < h - 1) n[i + w] = true }; m = n }
             val pile = IntArray(w * h); for (d in 0 until w * h) if (m[d]) { var n = 0; pile[n++] = d; m[d] = false; var x0 = w; var x1 = 0; var y0 = h; var y1 = 0; var aire = 0
                 while (n > 0) { val i = pile[--n]; val x = i % w; val y = i / w; if (k[i] == c) aire++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
                     if (x > 0 && m[i - 1]) { m[i - 1] = false; pile[n++] = i - 1 }; if (x < w - 1 && m[i + 1]) { m[i + 1] = false; pile[n++] = i + 1 }; if (y > 0 && m[i - w]) { m[i - w] = false; pile[n++] = i - w }; if (y < h - 1 && m[i + w]) { m[i + w] = false; pile[n++] = i + w } }
-                val l = x1 - x0 + 1; val t = y1 - y0 + 1; if (aire >= 28 && l in 8..75 && t in 8..75) r.add(Tache(c, (x0 + x1 + 1) / 2f, (y0 + y1 + 1) / 2f, l, t, aire)) } }
+                val l = x1 - x0 + 1; val t = y1 - y0 + 1; if (aire >= 28 && l in 8..75 && t in 8..75) r.add(TacheCarte(c, (x0 + x1 + 1) / 2f, (y0 + y1 + 1) / 2f, l, t, aire)) } }
         return r }
 
     /** Cherche le zoom et la place qui font tomber le plus d'icônes sur des repères. Sans assez d'accords : rien, plutôt qu'un faux endroit (fonction pure, testée). */
-    fun caler(p: List<Tache>, monde: List<Repere>): Calage? { val n = p.size; val q = monde.size; if (n < 6 || q < 6) return null
+    fun caler(p: List<TacheCarte>, monde: List<Repere>): Calage? { val n = p.size; val q = monde.size; if (n < 6 || q < 6) return null
         val cases = HashMap<Long, IntArray>(); fun cle(i: Int, j: Int) = i.toLong() * 100003L + j
         val cote = 10f
         for (i in 0 until q) { val k = cle(Math.floor(monde[i].x / cote.toDouble()).toInt(), Math.floor(monde[i].y / cote.toDouble()).toInt()); cases[k] = (cases[k] ?: IntArray(0)) + i }
@@ -55,7 +55,7 @@ internal object CarteIcones { const val LARGEUR = 1288; private const val TOL = 
 
     private fun dir(dx: Float, dy: Float) = Math.floorMod(Math.round(atan2(dy, dx) / (PI / 4)).toInt(), 8)
     /** Tout ce que la capture dit ; null si ce n'est pas la carte (fonction pure, testée). */
-    fun lire(t: List<Tache>, w: Int, h: Int, monde: List<Repere>): LectureCarte? { val moi = t.filter { it.couleur == 'j' && it.aire >= 90 && it.l in 14..30 && it.h in 14..30 }.maxByOrNull { it.aire } ?: return null; val icones = t.filter { it.couleur != 'j' }; val dedans = moi.x in w * 0.045f..w * 0.955f && moi.y in h * 0.13f..h * 0.9f
+    fun lire(t: List<TacheCarte>, w: Int, h: Int, monde: List<Repere>): LectureCarte? { val moi = t.filter { it.couleur == 'j' && it.aire >= 90 && it.l in 14..30 && it.h in 14..30 }.maxByOrNull { it.aire } ?: return null; val icones = t.filter { it.couleur != 'j' }; val dedans = moi.x in w * 0.045f..w * 0.955f && moi.y in h * 0.13f..h * 0.9f
         val c = caler(icones, monde) ?: return LectureCarte(null, dedans, null, emptyList(), emptySet()); val vus = HashMap<Repere, Char>()
         for (i in icones) if (i.couleur != 'b') { val x = (i.x - c.dx) / c.echelle; val y = (i.y - c.dy) / c.echelle; val m = monde.filter { it.type in GRANDS }.minByOrNull { hypot(it.x - x, it.y - y) } ?: continue; if (hypot(m.x - x, m.y - y) * c.echelle < 14f) vus[m] = i.couleur }
         val finis = vus.filter { it.value == 'v' && it.key.cle.isNotEmpty() }.keys.map { it.cle }.toSet(); if (!dedans) return LectureCarte(c, false, null, emptyList(), finis)
