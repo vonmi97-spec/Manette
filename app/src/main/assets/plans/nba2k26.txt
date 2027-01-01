@@ -1,0 +1,63 @@
+# 1|Contre l'IA
+? Commence par l'entraînement avancé : un guide y signale un bug, autant être fixé vite. Pour les 10 tirs à trois points, prends une équipe de bons shooteurs et des quart-temps longs. Pour les cinq titulaires à 10 points, fais d'abord marquer les moins forts.
+- verifier|⚠️ Regarder d'abord si 3 équipes All-Time et un match en noir et blanc MyTEAM sont encore possibles sur ton compte. Sinon, le platine ne l'est plus|
+- avance|Apprendre 2K : finir l'entraînement avancé|all star potential
+- debutant|Apprendre 2K : finir l'entraînement débutant|combine ready
+- intermediaire|Apprendre 2K : finir l'entraînement intermédiaire|league certified
+- minijeux|Apprendre 2K : finir tous les mini-jeux|arcade master
+- gagner|Gagner un match rapide|=winning
+- trois|10 tirs à trois points dans un match|keep your distance
+- cinq|Les cinq titulaires à 10 points ou plus dans un match|spreading the love
+- wnba|Gagner un match WNBA dans The W|it s all about the w
+# 2|Ce qui peut disparaître
+? Ces trophées dépendent d'offres et de récompenses qui s'arrêtent. D'après un guide mis à jour le 20 décembre 2026, la saison 9 est la dernière et le match en noir et blanc « Full Moon » ne serait plus proposé. Si l'un d'eux n'est plus possible, coche-le pour passer à la suite : tous les autres trophées restent gagnables, pas le platine.
+- alltime1|Débloquer 1 équipe All-Time|big timer
+- alltime3|Débloquer 3 équipes All-Time|all timer
+- noir|MyTEAM : jouer un match en noir et blanc|noir
+- house|MyTEAM : avoir une entrée à 5 joueurs dans un paquet|house party
+- gem|MyTEAM : obtenir une carte Hidden Gem|hide and seek
+- animation|MyTEAM : appliquer un Animation Breaker|animated
+- echange|MyTEAM : faire un échange basé sur la note générale|team exchange
+# 3|Ma Carrière
+? Connexion obligatoire. Garde un seul joueur et une seule équipe du début à la fin : changer d'équipe peut faire perdre la progression du classement Dynasty. Joue toi-même les matchs clés.
+- etoiles3|Out of Bounds : 3 étoiles dans un match. Lis les trois objectifs avant|a successful beginning
+- club|Out of Bounds : meilleur joueur de la finale du championnat des clubs|young and hungry
+- eba|Out of Bounds : gagner le championnat EBA|championship material
+- etoiles27|Out of Bounds : 27 étoiles en tout|prelude perfection
+- draft|Faire un essai et être drafté|proving myself
+- goat|Une compétence GOAT au niveau Hall of Fame|full potential
+- dynastie|Un badge Dynasty en or|establishing a dynasty
+- fiba|Finir premier des FIBA Games, après la deuxième saison|fiba finisher
+- merch|Toutes les récompenses de merchandising|cashing in
+- dynasty1|Numéro 1 de la liste Dynasty|the ultimate dynasty
+- goat1|Numéro 1 de la liste GOAT : le plus long|the g o a t
+# 4|Street Kings
+? Connexion obligatoire. Pour la série de 15 victoires, garde une soirée entière : une seule défaite remet tout à zéro. Protège bien le ballon au début des matchs de boss.
+- steal|Battre Sovereign of Steal à Pivot Point|steal worker
+- baron|Battre Baron Buckets à Jardin Jams|baron breaker
+- hardwood|Gagner le tournoi de Hardwood Hall|hardwood hero
+- trial|Réussir une épreuve de coéquipier|trial terror
+- coop|Battre 10 boss en coopération : seul, ça ne compte pas|co op completionist
+- serie15|15 victoires de suite au King of the Court|can t stop won t stop
+# 5|MyTEAM
+? Connexion obligatoire. Fais les petits d'abord : ils montent ta réputation, qui ouvre les enchères. Attention : verrouiller une collection peut empêcher de revendre ses cartes.
+- favori|Mettre une carte en favori|favorites
+- changer|Utiliser une carte Game Changer|hacks
+- w|Aligner une équipe 100 % WNBA en Domination, Salary Cap ou Showdown|=the w
+- victory|Obtenir une carte Victory|got em
+- domination|Gagner un blason en Domination (Pro)|dominated
+- collection|Verrouiller une collection|sealed
+- gauntlet|Gagner le dernier prix du Breakout Gauntlet|run it
+- zero|Gagner un match Breakout sans prendre un point|zer0
+- badge|Un badge d'entraînement Hall of Fame : il faut un coach de niveau 4|naismith
+- tot|Gagner une enchère dans les 5 minutes après sa mise en vente|early bird
+- tard|Gagner une enchère à moins de 10 secondes de la fin|bid snipe
+- streak|Casser une série au Triple Threat Park|busted
+- allstar|Gagner un match All-Star Team-Up|=all star
+- chaussures|Une chaussure Diamant de chaque marque|shoe head
+# 6|En ligne contre des joueurs
+? Le plus long : une victoire avec chacune des 30 équipes. Commence par les équipes fortes et note chaque équipe gagnée.
+- wligne|Gagner un match The W en ligne|watch me work
+- trente|Gagner en ligne avec les 30 équipes NBA|well traveled
+# 7|À savoir avant de viser le platine
+? C'est le platine le plus dur de tes jeux : environ 1 joueur sur 1 000 l'a. 8 trophées sur 48 seulement se font sans connexion. Le guide annonce les fonctions en ligne jusqu'au 31 décembre 2027, mais certaines récompenses s'arrêtent avant. Les noms anglais viennent du guide : le nom français peut être différent.
