@@ -4724,4 +4724,6 @@ class PlansSport2960Test {
     fun chaqueTropheeAUneSeuleLigne() { for ((j, s) in noms) { val c = MonPlan.lire(java.io.File("src/main/assets/plans/$j.txt").readText()).flatMap { it.choses }; assertEquals(c.size, c.map { it.id }.toSet().size); for (n in s.split("|")) assertEquals("$j $n", 1, c.count { MonPlan.gagne(it, listOf(CeQuiReste.plat(n))) }); assertEquals(j, s.split("|").size, c.count { it.trophees.isNotEmpty() }) } }
     @Test
     fun chaquePlanSeLit() { for (j in MonPlan.JEUX) { val l = MonPlan.lire(java.io.File("src/main/assets/plans/$j.txt").readText()); assertEquals(l.indices.map { "${it + 1}" }, l.map { it.id }); assertTrue(j, l.all { it.conseil.length > 40 }); assertTrue(j, l.dropLast(1).all { it.choses.isNotEmpty() }); assertTrue(j, l.last().choses.isEmpty()) } }
+    @Test
+    fun leJeuEnLigneEstAPart() { for ((j, n) in mapOf("nba2k26" to 40, "fc24" to 31, "f1" to 44)) { val l = MonPlan.lire(java.io.File("src/main/assets/plans/$j.txt").readText()); assertEquals(j, 1, l.count { it.enLigne }); val hors = l.filter { !it.enLigne }.flatMap { it.choses }; assertEquals(j, n, hors.size); assertNull(j, MonPlan.prochaine(l, hors.map { it.id }.toSet(), emptyList())) } }
 }

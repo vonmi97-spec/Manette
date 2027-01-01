@@ -9,7 +9,7 @@ import android.view.View
  * 29.6 : NBA 2K26 et F1 25 d'après Nerdburglars, FC 24 d'après FIFAUTeam, lus le 01/01/2027.
  */
 internal class ChosePlan(val id: String, val texte: String, val trophees: List<String>)
-internal class EtapePlan(val id: String, val nom: String, val conseil: String, val choses: List<ChosePlan>)
+internal class EtapePlan(val id: String, val nom: String, val conseil: String, val choses: List<ChosePlan>) { /** 29.7 : contre des joueurs ; à part, il ne joue pas en ligne. */ val enLigne get() = nom.startsWith("🌐") }
 internal object MonPlan {
     val JEUX = listOf("horizon", "nba2k26", "fc24", "f1")
     /** Les étapes du fichier (fonction pure, testée). */
@@ -29,7 +29,7 @@ internal object MonPlan {
     fun vise(t: String, nom: String) = if (t.startsWith("=")) nom == t.substring(1) else nom.startsWith(t)
     fun faite(c: ChosePlan, coches: Set<String>, acquis: Collection<String>) = c.id in coches || gagne(c, acquis)
     /** La première chose pas encore faite (fonction pure, testée). */
-    fun prochaine(l: List<EtapePlan>, coches: Set<String>, acquis: Collection<String>): ChosePlan? = l.flatMap { it.choses }.firstOrNull { !faite(it, coches, acquis) }
+    fun prochaine(l: List<EtapePlan>, coches: Set<String>, acquis: Collection<String>): ChosePlan? = l.filter { !it.enLigne }.flatMap { it.choses }.firstOrNull { !faite(it, coches, acquis) }
 }
 private fun MainActivity.planP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 private fun MainActivity.planCoches(jeu: String): Set<String> = planP().getStringSet("plan_$jeu", null).orEmpty().toSet()
@@ -38,19 +38,19 @@ private fun MainActivity.planDe(jeu: String): List<EtapePlan> = try { MonPlan.li
 /** 29.5 : la ligne sur l'écran du jeu, avec la prochaine chose à faire. */
 internal fun MainActivity.ligneMonPlan(jeu: String): View? {
     val l = planDe(jeu); if (l.isEmpty()) return null
-    val f = planCoches(jeu); val a = planAcquis(jeu); val tout = l.flatMap { it.choses }
-    return ligne("🗺️", "Mon plan jusqu'au platine : ${tout.count { MonPlan.faite(it, f, a) }} sur ${tout.size}", MonPlan.prochaine(l, f, a)?.let { "Ensuite : ${it.texte}" } ?: "Tout est fait") { ouvrirPlan(jeu) }
+    val f = planCoches(jeu); val a = planAcquis(jeu); val tout = l.filter { !it.enLigne }.flatMap { it.choses }; val nom = if (l.any { it.enLigne }) "Mon plan sans jouer en ligne" else "Mon plan jusqu'au platine"
+    return ligne("🗺️", "$nom : ${tout.count { MonPlan.faite(it, f, a) }} sur ${tout.size}", MonPlan.prochaine(l, f, a)?.let { "Ensuite : ${it.texte}" } ?: "Tout est fait") { ouvrirPlan(jeu) }
 }
 private fun MainActivity.ouvrirPlan(jeu: String) {
     val l = planDe(jeu); val f = planCoches(jeu); val a = planAcquis(jeu)
-    val noms = l.map { e -> if (e.choses.isEmpty()) e.nom else { val n = e.choses.count { MonPlan.faite(it, f, a) }; (if (n == e.choses.size) "✅ " else "") + "Étape ${e.id} : ${e.nom} ($n sur ${e.choses.size})" } }
-    dialogue().setTitle("🗺️ Mon plan jusqu'au platine").setItems(noms.toTypedArray()) { _, i -> if (l[i].choses.isEmpty()) conseilPlan(jeu, l[i]) else ouvrirEtape(jeu, l[i]) }.setNegativeButton("Fermer", null).show()
+    val noms = l.map { e -> if (e.choses.isEmpty()) e.nom else { val n = e.choses.count { MonPlan.faite(it, f, a) }; (if (n == e.choses.size) "✅ " else "") + (if (e.enLigne) e.nom else "Étape ${e.id} : ${e.nom}") + " ($n sur ${e.choses.size})" } }
+    dialogue().setTitle("🗺️ Mon plan").setItems(noms.toTypedArray()) { _, i -> if (l[i].choses.isEmpty()) conseilPlan(jeu, l[i]) else ouvrirEtape(jeu, l[i]) }.setNegativeButton("Fermer", null).show()
 }
 private fun MainActivity.conseilPlan(jeu: String, e: EtapePlan) { dialogue().setTitle(e.nom).setMessage(e.conseil).setPositiveButton("OK") { _, _ -> if (e.choses.isEmpty()) ouvrirPlan(jeu) else ouvrirEtape(jeu, e) }.show() }
 private fun MainActivity.ouvrirEtape(jeu: String, e: EtapePlan) {
     val a = planAcquis(jeu); val f = planCoches(jeu).toMutableSet(); val t = lus(jeu).orEmpty()
     fun garder() { planP().edit().putStringSet("plan_$jeu", f.toSet()).apply(); rebuildKeepScroll() }
     fun nom(c: ChosePlan): String { if (MonPlan.gagne(c, a)) return "🏆 ${c.texte}"; val p = t.firstOrNull { x -> x.but > 1 && c.trophees.any { MonPlan.vise(it, CeQuiReste.plat(x.nomEn)) } }; return c.texte + if (p == null) "" else " (${p.fait} sur ${p.but})" }
-    dialogue().setTitle("Étape ${e.id} : ${e.nom}").setMultiChoiceItems(e.choses.map { nom(it) }.toTypedArray(), BooleanArray(e.choses.size) { MonPlan.faite(e.choses[it], f, a) }) { _, i, oui -> if (oui) f.add(e.choses[i].id) else f.remove(e.choses[i].id) }
+    dialogue().setTitle(if (e.enLigne) e.nom else "Étape ${e.id} : ${e.nom}").setMultiChoiceItems(e.choses.map { nom(it) }.toTypedArray(), BooleanArray(e.choses.size) { MonPlan.faite(e.choses[it], f, a) }) { _, i, oui -> if (oui) f.add(e.choses[i].id) else f.remove(e.choses[i].id) }
         .setPositiveButton("OK") { _, _ -> garder(); ouvrirPlan(jeu) }.setNeutralButton("Conseils") { _, _ -> garder(); conseilPlan(jeu, e) }.setNegativeButton("Annuler", null).show()
 }

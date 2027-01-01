@@ -19,8 +19,8 @@
 - agent|Joueur : suivre deux fois l'équipe conseillée par ton agent|precious advice
 - personnalite|Joueur : une personnalité dominante au-dessus de 75 %|dazzling personality
 - ldcf|Joueuse : gagner la finale de la Ligue des champions féminine|winning in style
-# 3|Ultimate Team
-? Connexion obligatoire. À faire tôt : le jeu a plus de trois ans, et EA a coupé les FIFA 20, 21 et 22 entre trois et quatre ans après leur sortie. Mets toujours le même joueur dans l'équipe, dès le premier match : il lui faut 200 matchs. Je n'ai pas pu vérifier si les évolutions et les saisons sont encore proposées : regarde-les en premier.
+# 3|Ultimate Team, contre l'IA
+? Connexion obligatoire. Joue en Squad Battles et en Moments : tes adversaires sont l'IA. À faire tôt : le jeu a plus de trois ans, et EA a coupé les FIFA 20, 21 et 22 entre trois et quatre ans après leur sortie. Mets toujours le même joueur dans l'équipe, dès le premier match : il lui faut 200 matchs. Je n'ai pas pu vérifier si les évolutions et les saisons sont encore proposées : regarde-les en premier.
 - moment|Finir 1 Moment|one moment please
 - tactique|Créer une tactique personnalisée|trust me i m a manager
 - mixte|Jouer un match avec des joueurs et des joueuses dans l'équipe|we re in the game
@@ -30,23 +30,23 @@
 - dce|Finir 10 défis création d'équipe|squad building completionist
 - cages|10 matchs sans prendre de but en Squad Battles, contre l'IA|defensive masterclass
 - saison|Atteindre le dernier niveau des objectifs d'une saison|end of the line
+- deuxcents|200 matchs avec le même joueur : le plus long|record breaker
+# 4|Volta
+? Connexion obligatoire. Dépense tes pièces Volta dans la boutique pour avancer vers les 50 objets. Choisis les matchs contre l'IA quand le jeu les propose.
+- boutique|Acheter un objet dans la boutique Volta|shop till you drop
+- niveau7|Atteindre le niveau 7 d'une saison Volta ou Clubs|on the way up
+- avatar|Monter ton avatar à 90 de général|volta s best
+- objets|Débloquer 50 objets différents : le plus dur, d'après les guides|full wardrobe
+# 5|🌐 En ligne, si tu changes d'avis
+? Contre des joueurs, ou avec eux. Le platine les demande, mais rien ne t'oblige : ils ne comptent pas dans ton avancement. Volta Squads demande trois autres personnes.
 - rivals|Étape 3 d'une saison de Division Rivals, contre des joueurs|seasoned veteran
 - champions|Se qualifier pour les barrages de Champions, contre des joueurs|welcome to the big leagues
-- deuxcents|200 matchs avec le même joueur : le plus long|record breaker
-# 4|Clubs
-? Contre des joueurs. Le club monte mieux avec des amis ou des joueurs réguliers.
 - note|Note A à un défi technique de Clubs|make the grade
 - premiere|Gagner un premier match de ligue|first of many
 - montee|Gagner une promotion de ligue|we re going up
 - barrage|Gagner un premier match de barrage|walk the walk
 - campeones|Finir premier de sa poule de barrages|campeones
 - elite|Atteindre la division Élite|top of the pyramid
-# 5|Volta
-? Le mode Squads demande trois autres personnes : c'est le seul trophée impossible seul. Dépense tes pièces Volta dans la boutique pour avancer vers les 50 objets.
-- boutique|Acheter un objet dans la boutique Volta|shop till you drop
-- niveau7|Atteindre le niveau 7 d'une saison Volta ou Clubs|on the way up
-- avatar|Monter ton avatar à 90 de général|volta s best
 - squads|Gagner un match Volta Squads avec 3 amis|teamwork works
-- objets|Débloquer 50 objets différents : le plus dur, d'après les guides|full wardrobe
 # 6|À savoir avant de viser le platine
-? 17 trophées sur 40 se font sans jouer en ligne. Les 23 autres s'arrêteront le jour où EA coupera les serveurs. Ils étaient encore ouverts fin octobre 2026 et je n'ai trouvé aucune date d'arrêt. Le platine demande 80 à 100 heures d'après FIFAUTeam. Le mode de chaque trophée vient des guides : ta liste de trophées fait foi.
+? Sans jouer en ligne, le platine n'est pas possible : vise tout le reste. 17 trophées sur 40 se font sans aucune connexion. Les 23 autres s'arrêteront le jour où EA coupera les serveurs. Ils étaient encore ouverts fin octobre 2026 et je n'ai trouvé aucune date d'arrêt. Le platine demande 80 à 100 heures d'après FIFAUTeam. Le mode de chaque trophée vient des guides : ta liste de trophées fait foi.

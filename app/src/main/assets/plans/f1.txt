@@ -1,12 +1,4 @@
-# 1|F1 World, à lancer tout de suite
-? Connexion obligatoire. Certains choix ne sont ouverts qu'à certaines dates : regarde la Fanzone en premier. Les courses seul suffisent pour presque tout. Réclame bien tes objectifs, ce sont eux qui comptent. Pour le niveau technique, améliore toujours la pièce la plus faible.
-- fanzone|Valider ses choix de la Fanzone|in the zone
-- cinq|Finir 5 épreuves F1 World|hello world
-- objectifs|Réclamer 25 objectifs F1 World|goal digger
-- invitations|Finir 5 épreuves sur invitation|teamwork dream work
-- licence|Obtenir la licence A : courses propres, sans pénalité|license to drive
-- tech|Atteindre le niveau technique 250|tech milestone
-# 2|Mon Écurie
+# 1|Mon Écurie
 ? ⚠️ Crée une écurie personnalisée, pas Konnersport ni APXGP : sinon deux trophées de sponsors peuvent être bloqués. Choisis 2025 et une saison de 10 courses. IA basse, courses courtes, qualification en un tour. Laisse le sponsor principal arriver au maximum avant d'en changer.
 - equipe|Créer son écurie et finir la configuration|meet the new boss
 - accolade|Gagner sa première distinction : finir dans les dix|first steps
@@ -25,7 +17,7 @@
 - fans|Popularité de niveau 5|talk of the paddock
 - opinion|Opinion des fans au maximum : pole, victoire, meilleur tour, course propre|people s hero
 - saison|Finir une saison complète de 10 courses|seasoned strategist
-# 3|Carrière pilote
+# 2|Carrière pilote
 ? Une autre saison de 10 courses, avec un pilote expérimenté : il est plus proche de la note 99. Si la note affiche 99 sans le trophée, sauvegarde, recharge et finis un week-end de plus.
 - victoire|Gagner une première course|prepare to drive
 - distinction|Gagner une première distinction|first of many
@@ -35,17 +27,21 @@
 - ordres|Réussir 25 objectifs en course|following orders
 - saisonp|Finir une saison complète de 10 courses|circuit king
 - note99|Une note générale de 99|top driver
-# 4|Braking Point 3
+# 3|Braking Point 3
 ? Une seule partie suffit, dans la difficulté la plus facile. Suis l'objectif de chaque chapitre.
 - acte1|Choisir son pilote à l'acte 1 : les deux marchent|a matter of perspective
 - ch3|Finir le chapitre 3|highs and lows
 - ch11|Finir le chapitre 11|mending fences
 - ch15|Finir le chapitre 15|at long last
-# 5|En ligne contre des joueurs
-? PlayStation Plus obligatoire. Une course abandonnée peut ne pas compter : va jusqu'au bout.
-- enligne5|Finir 5 courses en ligne|net racer
-- podium|Finir sur le podium d'une course en ligne|online ovation
-# 6|Ce qui monte tout seul
+# 4|F1 World, seul
+? Connexion obligatoire. Pas besoin de courir contre des joueurs. Certains choix ne sont ouverts qu'à certaines dates : regarde la Fanzone en premier. Les courses seul suffisent pour presque tout. Réclame bien tes objectifs, ce sont eux qui comptent. Pour le niveau technique, améliore toujours la pièce la plus faible.
+- fanzone|Valider ses choix de la Fanzone|in the zone
+- cinq|Finir 5 épreuves F1 World|hello world
+- objectifs|Réclamer 25 objectifs F1 World|goal digger
+- invitations|Finir 5 épreuves sur invitation|teamwork dream work
+- licence|Obtenir la licence A : courses propres, sans pénalité|license to drive
+- tech|Atteindre le niveau technique 250|tech milestone
+# 5|Ce qui monte tout seul
 ? Ne t'en occupe pas avant la fin. Pour finir vite : l'Autriche, en Grand Prix court pour les courses, et en contre-la-montre pour les tours propres. Quitte avec « Terminer la session » pour garder tes tours.
 - decal|Poser un autocollant sur la voiture|art in motion
 - dix|10 courses finies|newcomer
@@ -56,5 +52,9 @@
 - constructeurs|Gagner le championnat des constructeurs|one for the team
 - tours25|25 tours propres en contre-la-montre|time lord
 - tours100|100 tours propres en tout|smooth driver
+# 6|🌐 En ligne, si tu changes d'avis
+? PlayStation Plus obligatoire. Ce sont les deux seuls trophées contre des joueurs : 5 courses, dont un podium. Ils ne comptent pas dans ton avancement. Va au bout de chaque course.
+- enligne5|Finir 5 courses en ligne|net racer
+- podium|Finir sur le podium d'une course en ligne|online ovation
 # 7|À savoir avant de viser le platine
-? Le plus facile de tes trois jeux de sport : difficulté 3 sur 10 et 40 à 50 heures d'après Nerdburglars. Aucun trophée ne dépend de la difficulté : la baisser fait gagner beaucoup de temps. Le Pack Saison 2026 n'ajoute aucun trophée à cette liste.
+? Il ne te manquera que deux trophées, et donc le platine, si tu ne joues pas en ligne. Le plus facile de tes trois jeux de sport : difficulté 3 sur 10 et 40 à 50 heures d'après Nerdburglars. Aucun trophée ne dépend de la difficulté : la baisser fait gagner beaucoup de temps. Le Pack Saison 2026 n'ajoute aucun trophée à cette liste.
