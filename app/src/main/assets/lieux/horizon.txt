@@ -9,4 +9,4 @@ Braise Cachée|Hidden Ember|K:etreinte:le camp rebelle de l'Étreinte du diable:
 Camp Paumé|Camp Nowhere|G:morisables:le Grand-cou des Morisables:au sud;A:morisablesnord:l'avant-poste rebelle Morisables nord:au sud-ouest;A:morisablessud:l'avant-poste rebelle Morisables sud:au sud
 Rempart|The Bulwark;Le Rempart;Bulwark|Z:monts:la zone de chasse des Monts Abrupts:à l'est;C:kappa:le creuset Kappa:à l'ouest;R:course:la ruine Course sauvage:au sud-est;A:faille:l'avant-poste rebelle de la Faille d'ivoire:à l'ouest
 Falaise|Fall's Edge|K:hautmarais:le camp rebelle de Haut-Marais:au sud-est;A:tracepluienord:l'avant-poste rebelle Tracepluie nord:au nord;A:tracepluieest:l'avant-poste rebelle Tracepluie est:au sud
-Chainscrape|Chainscrape|Z:couards:la zone de chasse des Couards:dans la même région;R:couards:la ruine Les Couards:au sud
+Les Couards|Chainscrape;The Daunt;Couards|Z:couards:la zone de chasse des Couards:à l'est de Cagnard;R:couards:la ruine Les Couards:au sud de la première ville;T:couards sauves:le trophée Couards sauvés:finis les quatre quêtes annexes de la région

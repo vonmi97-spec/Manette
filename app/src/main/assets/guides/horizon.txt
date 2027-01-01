@@ -189,3 +189,10 @@ Fais le plein de soins et de munitions. Près du camp, touche le feu de camp : �
 Battez tous les ennemis ensemble, puis ouvre la porte.
 Suis Asera et bats-la. Fouille-la : son arc est légendaire.
 Parle à Érend après la scène : tu as le trophée.
+# Zone de chasse : les Couards|Z:couards
+Elle est à l'est de Cagnard, un arc bleu sur la carte. Parle au gardien pour choisir une épreuve. Dix minutes suffisent pour le trophée : ne te presse pas.
+Épreuve déchirure. Scanne les Pillards et repère leur batterie, à l'arrière. Prends un arc à forte déchirure.
+Tire sur la batterie pour la faire tomber, puis ramasse-la. Il t'en faut deux.
+Épreuve électrocution. Attends qu'un Pillard soit tout près d'autres machines, puis tire une flèche électrique sur sa batterie.
+Épreuve électricité et pièges. Avant de commencer, repère les charges suspendues et les piles de rondins.
+Paralyse une machine sous un piège avec l'arc électrique, puis tire sur le piège pour le faire tomber dessus. Recommence jusqu'au compte demandé.

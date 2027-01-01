@@ -28,7 +28,7 @@ internal object OuJeSuis { const val CLE = "ouJeSuis2860"; const val PERIODE_MS 
     /** 28.7 : le trophée de chaque genre, nom anglais ; gagné, le genre n'est plus à faire. */
     val TROPHEES = linkedMapOf('G' to Regex("all tallnecks overrid|tous les grands cous pirates"), 'C' to Regex("all cores overrid|tous les noyaux pirates"), 'K' to Regex("defeated asera|asera vaincue"), 'Z' to Regex("all hunting grounds|toutes les zones de chasse"), 'R' to Regex("3 relic ruins|3 ruines de relique"),
         'U' to Regex("gauntlet run|courses? eclair"), 'D' to Regex("arena challenge|defis d arene"), 'S' to Regex("salvage contract|contrats de recuperation"), 'A' to Regex("rebel outposts|avant postes rebelles"))
-    val GENRES = mapOf('G' to "Grands-cous", 'C' to "Creusets", 'K' to "Camps", 'Z' to "Zones de chasse", 'R' to "Ruines", 'U' to "Courses", 'D' to "Arène", 'S' to "Contrats", 'A' to "Avant-postes")
+    val GENRES = mapOf('G' to "Grands-cous", 'C' to "Creusets", 'K' to "Camps", 'Z' to "Zones de chasse", 'R' to "Ruines", 'U' to "Courses", 'D' to "Arène", 'S' to "Contrats", 'A' to "Avant-postes", 'T' to "Autres trophées")
     val COMPLETS = setOf('G', 'C', 'K', 'Z'); val HORIZON: CarteJeu by lazy { CarteJeu(TROPHEES, GENRES, COMPLETS) }
     /** La voix en dit quatre au plus ; le reste est sur le téléphone. */
     const val MAX_DITS = 4; const val LIEU_MS = 3 * 3600_000L
@@ -88,6 +88,15 @@ internal fun MainActivity.repondreOuJeSuis(l: List<Triple<CapturePsn, List<Ligne
     noterJournal("Où je suis", c.jeu, "répondu ${(t - c.date) / 1000} s après l'envoi par la PS5, ${if (p != null) "icône trouvée" else "au centre"} : ${r.take(90)}", false); 
     val q = p ?: x.centre(lignes); val ici = Localiser.vus(lignes, connus, q).firstOrNull()?.let { v -> x.reste(v.lieu.aFaire, lieuxFaits(c.jeu), acquisDe(c.jeu), ficheLieux(c.jeu).second).map { it to Localiser.bonCote(it, v, q) } }.orEmpty()
     if (!proposerGuide(c.jeu, r, ici)) { if (casquePret()) parlerAuCasque(r) else if (auPremierPlan) toast(r) }; if (auPremierPlan) rebuildKeepScroll() }
+/** 29.2 : « je te donne ma localisation ». Le joueur touche son lieu : pas de capture, pas de compte PlayStation. */
+internal fun MainActivity.ligneJeSuisIci(jeu: String): View? { val l = lieuxDe(jeu); if (l.isEmpty()) return null; val d = ojP().getString("dernierLieu_$jeu", null)
+    return ligne("📌", "Je suis ici", if (d != null) "Dernier lieu : $d" else "Touche ta région : ce qui reste, et le guide") { dialogue().setTitle("📌 Où es-tu ?").setItems(l.map { it.nom }.toTypedArray()) { _, i -> arriver(jeu, l[i]) }.setNegativeButton("Fermer", null).show() } }
+private fun MainActivity.arriver(jeu: String, v: LieuConnu) { val x = OuJeSuis; val t = System.currentTimeMillis(); val carte = ficheLieux(jeu).second; val r = x.phrase(v, lieuxFaits(jeu), acquisDe(jeu), carte); val reste = x.reste(v.aFaire, lieuxFaits(jeu), acquisDe(jeu), carte).distinctBy { "${it.genre}:${it.serie}" }
+    x.derniere = r; x.derniereA = t; ojP().edit().putString("dernierLieu_$jeu", v.nom).putLong("dernierLieuA_$jeu", t).apply(); noterJournal("Où je suis", jeu, "choisi à la main : ${v.nom}", false); if (casquePret()) parlerAuCasque(r)
+    val g = guidesIci(jeu, reste.map { it.cle }); val m = if (reste.isEmpty()) "Ici, je ne vois plus rien à faire pour tes trophées." else reste.joinToString("\n\n") { "• ${it.nom.replaceFirstChar { c -> c.uppercase() }} : ${it.ou}" }
+    val d = dialogue().setTitle("📍 ${v.nom}").setMessage(m).setNegativeButton("Fermer", null)
+    if (g.size == 1) d.setPositiveButton("🧭 Lancer le guide") { _, _ -> lancerGuide(jeu, g[0]) } else if (g.size > 1) d.setPositiveButton("🧭 Choisir un guide") { _, _ -> dialogue().setTitle("🧭 Quel guide ?").setItems(g.map { it.nom }.toTypedArray()) { _, i -> lancerGuide(jeu, g[i]) }.setNegativeButton("Fermer", null).show() }
+    d.show(); rebuildKeepScroll() }
 internal fun MainActivity.lignesApprendre(jeu: String): List<View> = lignesLocaliser(jeu, lieuxDe(jeu))
 /** Dans Jouer, pour les jeux dont les captures sont lues. */
 internal fun MainActivity.ligneOuJeSuis(): View { val x = OuJeSuis; val lie = jetonsGardes() != null; val d = x.derniere?.takeIf { System.currentTimeMillis() - x.derniereA < 6 * 3600_000L }

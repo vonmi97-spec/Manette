@@ -88,7 +88,7 @@ internal fun MainActivity.buildJouer() {
     content.addView(ligneSansAide())   // 27.3
     if (g.id == AstucesVoix.JEU) content.addView(ligneAstucesVoix())   // 27.5
     if (g.id in GuideVoix.JEUX) content.addView(vueGuideVoix(g.id))   // 27.9
-    if (g.id in OuJeSuis.JEUX) { content.addView(ligneOuJeSuis()); for (v in lignesApprendre(g.id)) content.addView(v); ligneCeQuiReste(g.id)?.let { content.addView(it) } }   // 28.6, 28.7
+    if (g.id in OuJeSuis.JEUX) { ligneJeSuisIci(g.id)?.let { content.addView(it) }; content.addView(ligneOuJeSuis()); for (v in lignesApprendre(g.id)) content.addView(v); ligneCeQuiReste(g.id)?.let { content.addView(it) } }   // 28.6, 28.7
     if (g.id in GyroDur.JEUX) content.addView(ligneGyroDur(g.id))   // 26.2 : toujours visible
     if (g.id == TirAPart.JEU) content.addView(carteTirAnneau())   // 27.0
     // 24.7 : le jeu, les trois boutons, ce qui demande une réponse ; tout le reste est replié en trois rubriques

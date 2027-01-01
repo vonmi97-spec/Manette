@@ -4671,7 +4671,7 @@ class OuJeSuis2860Test {
 class CeQuiReste2870Test {
     private val lieux = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
     @Test
-    fun lesComptes() { val t = lieux.flatMap { it.aFaire }.distinctBy { it.cle }; assertEquals(6, t.count { it.genre == 'G' }); assertEquals(4, t.count { it.genre == 'C' }); assertEquals(8, t.count { it.genre == 'R' }); assertEquals(6, t.count { it.genre == 'K' }); assertEquals(4, t.count { it.genre == 'Z' }); assertTrue(t.all { it.genre in OuJeSuis.TROPHEES && it.genre in OuJeSuis.GENRES }); assertTrue(t.count { it.genre == 'A' } >= 4 && t.count { it.genre == 'U' } >= 2); assertTrue(lieux.all { it.aFaire.isNotEmpty() }) }
+    fun lesComptes() { val t = lieux.flatMap { it.aFaire }.distinctBy { it.cle }; assertEquals(6, t.count { it.genre == 'G' }); assertEquals(4, t.count { it.genre == 'C' }); assertEquals(8, t.count { it.genre == 'R' }); assertEquals(6, t.count { it.genre == 'K' }); assertEquals(4, t.count { it.genre == 'Z' }); assertTrue(t.all { (it.genre in OuJeSuis.TROPHEES || it.genre == 'T') && it.genre in OuJeSuis.GENRES }); assertTrue(t.count { it.genre == 'A' } >= 4 && t.count { it.genre == 'U' } >= 2); assertTrue(lieux.all { it.aFaire.isNotEmpty() }) }
     @Test
     fun seulementCeQuiManque() { val x = OuJeSuis; val m = lieux.first { it.nom == "Mélopée" }; assertTrue("Weald" in x.phrase(m, emptySet(), emptyList())); val p = x.phrase(m, setOf("C:mu", "Z:melopee", "A:melopee"), listOf("Completed 3 Relic Ruins")); assertEquals("Tu es près de Mélopée. Il te reste le Grand-cou des Sables du Cinabre, au sud-est.", p); assertTrue("plus rien" in x.phrase(m, m.aFaire.map { it.cle }.toSet(), emptyList())) }
     @Test
@@ -4737,4 +4737,10 @@ class GuidesSurPlace2910Test {
     @Test
     fun leGuideProposeEstDuBonCote() { val x = GuideVoix; val m = lieux.first { it.nom == "Mélopée" }.aFaire; fun p(cote: Map<String, String>, non: Set<String> = emptySet()) = x.aProposer(m.map { it to (cote[it.cle] ?: "") }, guides, non)?.second?.nom
         assertEquals("Grand-cou : Sables du Cinabre", p(emptyMap())); assertEquals("Creuset : Mu", p(mapOf("C:mu" to ", tu es du bon côté"))); assertEquals("Creuset : Mu", p(mapOf("G:cinabre" to ", tu es du côté opposé"))); assertEquals("Creuset : Mu", p(emptyMap(), setOf("G:cinabre"))); assertNull(x.aProposer(m.filter { it.genre == 'Z' }.map { it to "" }, guides, emptySet())) }
+}
+
+class JeSuisIci2920Test {
+    private val lieux = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
+    @Test
+    fun auxCouards() { val x = OuJeSuis; val c = lieux.first { it.nom == "Les Couards" }; val r = x.phrase(c, setOf("R:couards"), emptyList()); assertTrue(r, r.startsWith("Tu es près des Couards. Il te reste la zone de chasse des Couards") && "ruine" !in r); assertFalse("Couards sauvés" in x.phrase(c, emptySet(), listOf("Couards sauvés"))); assertTrue(GuideVoix.lire(java.io.File("src/main/assets/guides/horizon.txt").readText()).second.any { "Z:couards" in it.cles }) }
 }
