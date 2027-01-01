@@ -102,7 +102,7 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
         try { loadState() } catch (e: Throwable) { Erreurs.noter(e) }   // 6.0 : une seule valeur illisible effaçait tous les réglages
         try { lireSansAide() } catch (e: Throwable) { Erreurs.noter(e) }   // 27.3
         try { lireAstucesVoix() } catch (e: Throwable) { Erreurs.noter(e) }   // 27.5
-        try { lireOuJeSuis() } catch (e: Throwable) { Erreurs.noter(e) }   // 28.6
+        try { oublierLocalisation() } catch (e: Throwable) { Erreurs.noter(e) }   // 29.4
         try { lireEnLigne() } catch (e: Throwable) { Erreurs.noter(e) }   // 13.5
         try { lireAttente() } catch (e: Throwable) { Erreurs.noter(e) }   // 13.2
         try { creerPreReglagesGachettesUneFois() } catch (_: Throwable) { }
@@ -556,8 +556,6 @@ class MainActivity : Activity(), InputManager.InputDeviceListener, ScufBle.Liste
     internal val gachetteTenue = BooleanArray(2)
     internal val gachetteVal = FloatArray(2)
     /** 27.5 : un tic par seconde, seulement quand les astuces à l'oreille sont allumées. */
-    /** 28.6 : regarde les nouvelles captures, seulement quand « Où je suis » est allumé. */
-    internal val ticOuJeSuis: Runnable = object : Runnable { override fun run() { try { unTicOuJeSuis() } catch (e: Throwable) { Erreurs.noter(e) }; if (OuJeSuis.actif) main.postDelayed(this, OuJeSuis.PERIODE_MS) } }
     internal val finAppel = Runnable { fermerOreille(); taireVoix(); fermerAppelAstuce() }   // 27.7
     internal val ticAstuces: Runnable = object : Runnable { override fun run() { try { unTicAstuces() } catch (e: Throwable) { Erreurs.noter(e) }; if (AstucesVoix.actif || GuideVoix.actif) main.postDelayed(this, 1000L) } }
     internal var dernierAuto = 0L

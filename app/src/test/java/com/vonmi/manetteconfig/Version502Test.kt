@@ -4657,110 +4657,53 @@ class BoiteVitesses2850Test {
     fun laVitesseTientDansUnCran() { val c = ViseeSouple.courbe(ViseeSouple.BOITE, 6, 1f); for ((a, b) in listOf(9 to 23, 28 to 39, 44 to 55, 61 to 99)) assertTrue("$c", CurvePoints.at(c, b) - CurvePoints.at(c, a) <= 2); assertTrue(CurvePoints.at(c, 16) in 5..8); assertTrue(CurvePoints.at(c, 34) in 16..19); assertTrue(CurvePoints.at(c, 50) in 38..46) }
 }
 
-class OuJeSuis2860Test {
-    private fun l(t: String, x: Int, y: Int) = LigneLue(t, x, y, 30, 200, 1920, 1080)
-    private val connus = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
-    @Test
-    fun leLieuLePlusProcheDuCentre() { val x = OuJeSuis; assertEquals(12, connus.size); val r = x.reponse(listOf(l("Cagnard", 100, 100), l("Mélopée", 900, 560), l("Niveau 22", 1700, 40)), connus, "Une quête" to null); assertTrue(r, r.startsWith("Tu es près de Mélopée. ") && "Weald" in r); assertTrue(x.reponse(listOf(l("Lance Ardente", 800, 500)), connus, null).startsWith("Tu es près de Lance-Ardente")) }
-    @Test
-    fun sinonLaQuetePuisLEtiquette() { val x = OuJeSuis; assertEquals("Je vois la quête Le Pillard. Petite course.", x.reponse(listOf(l("Autre chose", 900, 540)), connus, "Le Pillard" to "Petite course.")); assertTrue("Toshara" in x.reponse(listOf(l("Toshara", 860, 520), l("12 450", 950, 545), l("Options", 1700, 1050)), emptyList(), null)); assertTrue(x.reponse(listOf(l("Options", 1700, 1050)), emptyList(), null).startsWith("J'ai reçu")) }
-    @Test
-    fun lesPhrasesRestentCourtes() { for (c in connus) assertTrue(c.nom, OuJeSuis.phrase(c, emptySet(), emptyList()).length < 420) }
-}
 
 class CeQuiReste2870Test {
-    private val lieux = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
+    private val lieux = CeQuiReste.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
     @Test
-    fun lesComptes() { val t = lieux.flatMap { it.aFaire }.distinctBy { it.cle }; assertEquals(6, t.count { it.genre == 'G' }); assertEquals(4, t.count { it.genre == 'C' }); assertEquals(8, t.count { it.genre == 'R' }); assertEquals(6, t.count { it.genre == 'K' }); assertEquals(4, t.count { it.genre == 'Z' }); assertTrue(t.all { (it.genre in OuJeSuis.TROPHEES || it.genre == 'T') && it.genre in OuJeSuis.GENRES }); assertTrue(t.count { it.genre == 'A' } >= 4 && t.count { it.genre == 'U' } >= 2); assertTrue(lieux.all { it.aFaire.isNotEmpty() }) }
+    fun lesComptes() { val t = lieux.flatMap { it.aFaire }.distinctBy { it.cle }; assertEquals(6, t.count { it.genre == 'G' }); assertEquals(4, t.count { it.genre == 'C' }); assertEquals(8, t.count { it.genre == 'R' }); assertEquals(6, t.count { it.genre == 'K' }); assertEquals(4, t.count { it.genre == 'Z' }); assertTrue(t.all { (it.genre in CeQuiReste.TROPHEES || it.genre == 'T') && it.genre in CeQuiReste.GENRES }); assertTrue(t.count { it.genre == 'A' } >= 4 && t.count { it.genre == 'U' } >= 2); assertTrue(lieux.all { it.aFaire.isNotEmpty() }) }
     @Test
-    fun seulementCeQuiManque() { val x = OuJeSuis; val m = lieux.first { it.nom == "Mélopée" }; assertTrue("Weald" in x.phrase(m, emptySet(), emptyList())); val p = x.phrase(m, setOf("C:mu", "Z:melopee", "A:melopee"), listOf("Completed 3 Relic Ruins")); assertEquals("Tu es près de Mélopée. Il te reste le Grand-cou des Sables du Cinabre, au sud-est.", p); assertTrue("plus rien" in x.phrase(m, m.aFaire.map { it.cle }.toSet(), emptyList())) }
+    fun seulementCeQuiManque() { val x = CeQuiReste; val t = lieux.flatMap { it.aFaire }.distinctBy { it.cle }; val r = x.reste(t, setOf("C:mu"), listOf("Completed 3 Relic Ruins", "Couards sauvés")).map { it.cle }; assertTrue("G:cinabre" in r && "Z:couards" in r); assertTrue(r.none { it == "C:mu" || it.startsWith("R:") || it.startsWith("T:") }); assertTrue(x.reste(t, t.map { it.cle }.toSet(), emptyList()).isEmpty()) }
     @Test
     fun chaqueRuineASonGuide() { val g = GuideVoix.lire(java.io.File("src/main/assets/guides/horizon.txt").readText()).second.map { it.nom.substringAfter(": ") }; for (r in lieux.flatMap { it.aFaire }.filter { it.genre == 'R' }) assertTrue(r.nom, g.any { r.nom.endsWith(it) }) }
 }
 
 class CochesSeules2880Test {
-    private val lieux = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
+    private val lieux = CeQuiReste.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
     private val tout = lieux.flatMap { it.aFaire }.distinctBy { it.cle }
-    private fun ici(n: String) = lieux.first { it.nom == n }.aFaire
     @Test
-    fun unCompteurQuiMonteCocheCeQuiEstPres() { val x = OuJeSuis; assertEquals(setOf("G:cinabre"), x.cochesSeules(tout, ici("Mélopée"), emptySet(), mapOf('G' to 1), false)); assertEquals(setOf("C:chi"), x.cochesSeules(tout, ici("Marépine"), emptySet(), mapOf('C' to 1), false)); assertEquals("la monture volante manque : c'est celui du creuset", setOf("G:iota"), x.cochesSeules(tout, ici("Lance-Ardente"), emptySet(), mapOf('G' to 1), false)) }
+    fun leDernierSeCoche() { val x = CeQuiReste; assertEquals(setOf("C:chi"), x.cochesSeules(tout, setOf("C:mu", "C:iota", "C:kappa"), mapOf('C' to 1), false)); assertEquals(setOf("G:etincelantes"), x.cochesSeules(tout, emptySet(), emptyMap(), true)) }
     @Test
-    fun dansLeDouteRien() { val x = OuJeSuis; assertTrue(x.cochesSeules(tout, emptyList(), emptySet(), mapOf('G' to 1), false).isEmpty()); assertTrue(x.cochesSeules(tout, ici("Braise Cachée"), emptySet(), mapOf('K' to 1), false).isEmpty()); assertTrue(x.cochesSeules(tout, ici("Mélopée"), emptySet(), emptyMap(), false).isEmpty()); assertEquals("le dernier creuset", setOf("C:chi"), x.cochesSeules(tout, emptyList(), setOf("C:mu", "C:iota", "C:kappa"), mapOf('C' to 1), false)) }
+    fun dansLeDouteRien() { val x = CeQuiReste; assertTrue(x.cochesSeules(tout, emptySet(), mapOf('G' to 1), false).isEmpty()); assertTrue(x.cochesSeules(tout, setOf("C:mu", "C:iota"), mapOf('C' to 1), false).isEmpty()) }
     @Test
-    fun lesTropheesDansLesDeuxLangues() { val x = OuJeSuis; for ((n, g) in listOf("All Tallnecks Overriden" to 'G', "Tous les Grands-cous piratés" to 'G', "Tous les noyaux piratés" to 'C', "Asera vaincue" to 'K', "3 galons gagnés dans toutes les zones de chasse" to 'Z', "3 ruines de relique terminées" to 'R', "2 courses éclairs remportées" to 'U', "Série de défis d'Arène terminée" to 'D', "Premier ensemble de contrats de récupération terminé" to 'S', "4 avant-postes rebelles terminés" to 'A')) assertEquals(n, g, x.genreDe(n)); for (n in listOf("Premier Grand-cou piraté", "Premier camp de rebelles terminé", "3 galons gagnés dans une zone de chasse", "Reached Level 20")) assertNull(n, x.genreDe(n)) }
+    fun lesTropheesDansLesDeuxLangues() { val x = CeQuiReste; for ((n, g) in listOf("All Tallnecks Overriden" to 'G', "Tous les Grands-cous piratés" to 'G', "Tous les noyaux piratés" to 'C', "Asera vaincue" to 'K', "3 galons gagnés dans toutes les zones de chasse" to 'Z', "3 ruines de relique terminées" to 'R', "2 courses éclairs remportées" to 'U', "Série de défis d'Arène terminée" to 'D', "Premier ensemble de contrats de récupération terminé" to 'S', "4 avant-postes rebelles terminés" to 'A')) assertEquals(n, g, x.genreDe(n)); for (n in listOf("Premier Grand-cou piraté", "Premier camp de rebelles terminé", "3 galons gagnés dans une zone de chasse", "Reached Level 20")) assertNull(n, x.genreDe(n)) }
 }
 
 class LieuxDesJeux2890Test {
     private fun texte(j: String) = java.io.File("src/main/assets/lieux/$j.txt").readText()
-    private fun tout(j: String) = OuJeSuis.lieux(texte(j)).flatMap { it.aFaire }.distinctBy { it.cle }
+    private fun tout(j: String) = CeQuiReste.lieux(texte(j)).flatMap { it.aFaire }.distinctBy { it.cle }
     @Test
-    fun chaqueJeuASaCarte() { for (j in OuJeSuis.JEUX) { val l = OuJeSuis.lieux(texte(j)); val c = OuJeSuis.carte(texte(j)); assertTrue(j, l.size >= 4); assertTrue(j, l.all { it.aFaire.isNotEmpty() && it.nom.length >= 3 }); assertTrue(j, l.flatMap { it.aFaire }.all { it.genre in c.noms && (it.genre == 'T' || it.genre in c.trophees) }); assertEquals(j, l.size, l.map { it.nom }.toSet().size); for (x in l) assertTrue("$j ${x.nom}", OuJeSuis.phrase(x, emptySet(), emptyList(), c).length < 520) } }
+    fun chaqueJeuASaCarte() { for (j in CeQuiReste.JEUX) { val l = CeQuiReste.lieux(texte(j)); val c = CeQuiReste.carte(texte(j)); assertTrue(j, l.size >= 4); assertTrue(j, l.all { it.aFaire.isNotEmpty() && it.nom.length >= 3 }); assertTrue(j, l.flatMap { it.aFaire }.all { it.genre in c.noms && (it.genre == 'T' || it.genre in c.trophees) }); assertEquals(j, l.size, l.map { it.nom }.toSet().size); } }
     @Test
     fun lesComptes() { fun n(j: String, g: Char) = tout(j).count { it.genre == g }
         assertEquals(20, n("cp2077", 'V')); assertEquals(7, n("cp2077", 'T')); assertEquals(8, n("got", 'P')); assertEquals(16, n("got", 'S')); assertEquals(11, n("w3", 'C')); assertEquals(19, n("swo", 'R')); assertEquals(15, n("swo", 'N')); assertEquals(4, n("swo", 'B')); assertEquals(23, n("wolong", 'P')); assertEquals(21, n("wolong", 'G'))
-        assertEquals(setOf('V'), OuJeSuis.carte(texte("cp2077")).complets); assertEquals(setOf('P', 'S'), OuJeSuis.carte(texte("got")).complets); assertTrue(OuJeSuis.carte(texte("dav")).complets.isEmpty()); assertTrue(OuJeSuis.carte(texte("banishers")).complets.isEmpty()) }
+        assertEquals(setOf('V'), CeQuiReste.carte(texte("cp2077")).complets); assertEquals(setOf('P', 'S'), CeQuiReste.carte(texte("got")).complets); assertTrue(CeQuiReste.carte(texte("dav")).complets.isEmpty()); assertTrue(CeQuiReste.carte(texte("banishers")).complets.isEmpty()) }
     @Test
-    fun unTropheeGagneRetireSaLigne() { val c = OuJeSuis.carte(texte("cp2077")); val p = OuJeSuis.lieux(texte("cp2077")).first { it.nom == "Pacifica" }; assertTrue("crimes" in OuJeSuis.phrase(p, emptySet(), emptyList(), c)); assertFalse("crimes" in OuJeSuis.phrase(p, emptySet(), listOf("Greetings from Pacifica!"), c)); assertTrue("plus rien" in OuJeSuis.phrase(p, emptySet(), listOf("Greetings from Pacifica!", "The Wandering Fool"), c))
-        val k = OuJeSuis.carte(texte("kcd2")); val t = tout("kcd2"); for (n in listOf("My Shoes!", "Hic-Hic-Boom", "A Knight's Word", "Rock and Stone!")) assertEquals(n, t.size - 1, OuJeSuis.reste(t, emptySet(), listOf(n), k).size) }
+    fun unTropheeGagneRetireSaLigne() { val c = CeQuiReste.carte(texte("cp2077")); val p = tout("cp2077"); assertEquals(p.size - 1, CeQuiReste.reste(p, emptySet(), listOf("Greetings from Pacifica!"), c).size); assertTrue(CeQuiReste.reste(p, emptySet(), listOf("The Wandering Fool"), c).none { it.genre == 'V' })
+        val k = CeQuiReste.carte(texte("kcd2")); val t = tout("kcd2"); for (n in listOf("My Shoes!", "Hic-Hic-Boom", "A Knight's Word", "Rock and Stone!")) assertEquals(n, t.size - 1, CeQuiReste.reste(t, emptySet(), listOf(n), k).size) }
     @Test
-    fun lesSeriesSeCochentDansLOrdre() { val t = tout("swo"); val c = OuJeSuis.carte(texte("swo")); val ici = OuJeSuis.lieux(texte("swo")).first { it.nom == "Mirogana" }.aFaire; assertEquals(setOf("N:toshara1"), OuJeSuis.cochesSeules(t, ici, emptySet(), mapOf('N' to 1), false, c.complets)); assertEquals(setOf("N:toshara2"), OuJeSuis.cochesSeules(t, ici, setOf("N:toshara1"), mapOf('N' to 1), false, c.complets)); assertEquals(1, Regex("trésor de Nix").findAll(OuJeSuis.phrase(OuJeSuis.lieux(texte("swo")).first { it.nom == "Mirogana" }, emptySet(), emptyList(), c)).count()) }
-    @Test
-    fun unGenreIncompletNeDevinePasLeDernier() { val t = tout("dav"); val c = OuJeSuis.carte(texte("dav")); val d = t.filter { it.genre == 'D' }.map { it.cle }; assertTrue(OuJeSuis.cochesSeules(t, emptyList(), d.drop(1).toSet(), mapOf('D' to 1), false, c.complets).isEmpty()) }
+    fun unGenreIncompletNeDevinePasLeDernier() { val t = tout("dav"); val c = CeQuiReste.carte(texte("dav")); val d = t.filter { it.genre == 'D' }.map { it.cle }; assertTrue(CeQuiReste.cochesSeules(t, d.drop(1).toSet(), mapOf('D' to 1), false, c.complets).isEmpty()) }
 }
 
-class Localiser2900Test {
-    private val w = 960; private val h = 540
-    private fun l(t: String, x: Int, y: Int) = LigneLue(t, x - 100, y, 30, 200, 1920, 1080)
-    private val connus = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
-    private fun fond(): IntArray { val r = java.util.Random(7); return IntArray(w * h) { val b = 60 + r.nextInt(50); (b shl 16) or ((b + 30) shl 8) or (b - 20) } }
-    /** Une flèche bleue au bord blanc, tournée de [a] degrés. */
-    private fun fleche(px: IntArray, cx: Int, cy: Int, a: Double) { val c = Math.cos(Math.toRadians(a)); val s = Math.sin(Math.toRadians(a)); for (y in -12..12) for (x in -12..12) { val u = x * c + y * s; val v = -x * s + y * c; val d = Math.abs(v) * 1.6 + Math.abs(u); if (d < 7) px[(cy + y) * w + cx + x] = 0x20C0F0 else if (d < 10) px[(cy + y) * w + cx + x] = 0xFFFFFF } }
-    @Test
-    fun liconeEstRetrouveeMemeTournee() { val x = Localiser; val a = fond(); fleche(a, 300, 200, 20.0); val e = x.apprendre(a, w, h, 303, 197)!!; val e2 = Empreinte.lire(e.texte())!!; for ((cx, cy, g) in listOf(Triple(700, 400, 0.0), Triple(120, 90, 75.0), Triple(480, 270, 200.0))) { val b = fond(); fleche(b, cx, cy, g); val t = x.trouver(b, w, h, e2); assertNotNull(t); assertTrue("$t", kotlin.math.abs(t!!.first - cx) <= 8 && kotlin.math.abs(t.second - cy) <= 8) } }
-    @Test
-    fun dansLeDouteLeCentre() { val x = Localiser; val a = fond(); fleche(a, 300, 200, 20.0); val e = x.apprendre(a, w, h, 300, 200)!!; assertNull("absente", x.trouver(fond(), w, h, e)); val b = fond(); fleche(b, 200, 200, 0.0); fleche(b, 700, 400, 0.0); assertNull("deux fois", x.trouver(b, w, h, e)); assertNull("rien de particulier", x.apprendre(fond(), w, h, 500, 300)) }
-    @Test
-    fun deQuelCote() { val x = OuJeSuis; fun dit(p: Pair<Float, Float>, vararg n: LigneLue) = x.reponse(n.toList(), connus, null, emptySet(), emptyList(), OuJeSuis.HORIZON, p)
-        val m = l("Mélopée", 960, 540); val r = dit(0.6f to 0.38125f, m); assertTrue(r, r.startsWith("Tu es au sud-est de Mélopée. ") && "au sud-est, tu es du bon côté" in r && "au nord-ouest, tu es du côté opposé" in r)
-        val c = l("Cagnard", 1728, 540); assertTrue(dit(0.7f to 0.28f, m, c).startsWith("Tu es entre Mélopée et Cagnard, à peu près au milieu.")); assertTrue(dit(0.8f to 0.29f, m, c).startsWith("Tu es entre Cagnard et Mélopée, plus près de Cagnard.")); assertTrue(dit(0.51f to 0.28f, m, c).startsWith("Tu es près de Mélopée.")) }
-    @Test
-    fun lesDirections() { val x = Localiser; assertEquals("au nord", x.cote(x.direction(0f, -1f))); assertEquals("à l'ouest", x.cote(x.direction(-1f, 0.1f))); assertEquals("au sud-est", x.cote(x.direction(1f, 1f))); assertEquals(2, x.directionDe("au sud, avec une monture volante")); assertNull(x.directionDe("au nord du Glen, à côté du restaurant Embers")); assertEquals("d'Azamo", x.de("Azamo")); assertEquals("des Docks", x.de("Les Docks")) }
-    @Test
-    fun lesNomsInconnus() { val x = Localiser; val p = 0.5f to 0.28f; val un = x.inconnus(emptyList(), listOf(l("Ferraille", 1000, 560), l("Légende", 700, 700), l("Mélopée", 900, 500)), connus, emptySet(), p); assertEquals(listOf("Ferraille", "Légende"), un.map { it.texte }); val deux = x.inconnus(un.mapNotNull { Localiser.Inconnu.lire(it.ecrire()) }, listOf(l("Ferraille", 800, 600), l("Légende", 700, 700)), connus, emptySet(), p); assertEquals(listOf("Ferraille"), deux.filter { !it.menu }.map { it.texte }); assertTrue(x.inconnus(emptyList(), listOf(l("Ferraille", 1000, 560)), connus, setOf("ferraille"), p).isEmpty()) }
-}
 
 class GuidesSurPlace2910Test {
     private val guides = GuideVoix.lire(java.io.File("src/main/assets/guides/horizon.txt").readText()).second
-    private val lieux = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
+    private val lieux = CeQuiReste.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
     @Test
     fun chaqueChoseASonGuide() { val tout = lieux.flatMap { it.aFaire }.distinctBy { it.cle }; val cles = guides.flatMap { it.cles }; assertEquals(cles.size, cles.toSet().size); assertTrue(cles.all { c -> tout.any { it.cle == c } }); for (a in tout.filter { it.genre in "GCKR" && it.cle != "G:etincelantes" }) assertTrue(a.cle, a.cle in cles); assertTrue(guides.none { "|" in it.nom }) }
-    @Test
-    fun leGuideProposeEstDuBonCote() { val x = GuideVoix; val m = lieux.first { it.nom == "Mélopée" }.aFaire; fun p(cote: Map<String, String>, non: Set<String> = emptySet()) = x.aProposer(m.map { it to (cote[it.cle] ?: "") }, guides, non)?.second?.nom
-        assertEquals("Grand-cou : Sables du Cinabre", p(emptyMap())); assertEquals("Creuset : Mu", p(mapOf("C:mu" to ", tu es du bon côté"))); assertEquals("Creuset : Mu", p(mapOf("G:cinabre" to ", tu es du côté opposé"))); assertEquals("Creuset : Mu", p(emptyMap(), setOf("G:cinabre"))); assertNull(x.aProposer(m.filter { it.genre == 'Z' }.map { it to "" }, guides, emptySet())) }
 }
 
-class JeSuisIci2920Test {
-    private val lieux = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
+class SansLocalisation2940Test {
     @Test
-    fun auxCouards() { val x = OuJeSuis; val c = lieux.first { it.nom == "Les Couards" }; val r = x.phrase(c, setOf("R:couards"), emptyList()); assertTrue(r, r.startsWith("Tu es près des Couards. Il te reste la zone de chasse des Couards") && "ruine" !in r); assertFalse("Couards sauvés" in x.phrase(c, emptySet(), listOf("Couards sauvés"))); assertTrue(GuideVoix.lire(java.io.File("src/main/assets/guides/horizon.txt").readText()).second.any { "Z:couards" in it.cles }) }
-}
-
-class CarteIcones2930Test {
-    private val monde = CarteIcones.monde(java.io.File("src/main/assets/lieux/horizon_carte.txt").readText())
-    private val W = 1288; private val H = 724
-    /** Une carte vue au zoom [z], centrée sur ([cx], [cy]) : 3 icônes sur 10 manquent, quelques taches en trop, des places un peu fausses. */
-    private fun vue(z: Float, cx: Float, cy: Float, g: Long, vert: Set<String> = emptySet()): List<TacheCarte> { val r = java.util.Random(g); val l = ArrayList<TacheCarte>(); for (m in monde) { val x = (m.x - cx) * z + W / 2; val y = (m.y - cy) * z + H / 2; if (x < 10 || x > W - 10 || y < 65 || y > 665 || (r.nextFloat() < 0.3f && m.cle !in vert)) continue; l.add(TacheCarte(if (m.cle.isNotEmpty() && m.cle in vert) 'v' else 'b', x + r.nextFloat() * 3 - 1.5f, y + r.nextFloat() * 3 - 1.5f, 22, 22, 100)) }
-        repeat(l.size / 5) { l.add(TacheCarte('b', r.nextInt(1260) + 10f, r.nextInt(590) + 65f, 22, 22, 100)) }; return l }
-    private val moi = TacheCarte('j', W / 2f, H / 2f, 21, 19, 130)
-    @Test
-    fun onRetrouveLEndroitATousLesZooms() { for (z in listOf(1f, 1.72f, 2.5f)) for (g in 1L..6L) { val c = CarteIcones.caler(vue(z, 535f, 295f, g), monde); assertNotNull("zoom $z $g", c); assertEquals(z, c!!.echelle, z * 0.03f); assertEquals(535f, (W / 2 - c.dx) / c.echelle, 6f); assertEquals(295f, (H / 2 - c.dy) / c.echelle, 6f) } }
-    @Test
-    fun auHasardRien() { val r = java.util.Random(5); repeat(15) { assertNull(CarteIcones.caler(List(8 + r.nextInt(40)) { TacheCarte('b', r.nextInt(1260) + 10f, r.nextInt(590) + 65f, 22, 22, 100) }, monde)) } }
-    @Test
-    fun laPhrase() { val l = CarteIcones.lire(vue(1.72f, 535f, 295f, 2L, setOf("Z:melopee")) + moi, W, H, monde)!!; assertEquals(setOf("Z:melopee"), l.finis); val p = CarteIcones.phrase(l, l.finis, setOf("R:weald", "Z:melopee")); assertTrue(p, p.startsWith("Tu es au nord-est de Mélopée. Autour de toi : une boîte noire, tout près, au nord-est") && "un feu de camp, au nord-ouest" in p && p.endsWith("Pour tes trophées, le plus proche : la ruine Weald Tempétueuse, à l'ouest."))
-        val bord = CarteIcones.lire(vue(1.72f, 535f, 295f, 2L) + TacheCarte('j', 1254f, 236f, 21, 19, 132), W, H, monde)!!; assertTrue("triangle" in CarteIcones.phrase(bord, emptySet(), emptySet())); assertNull(CarteIcones.lire(vue(1.72f, 535f, 295f, 2L), W, H, monde)) }
-    @Test
-    fun lesTaches() { val px = IntArray(W * H) { 0x303828 }; fun carre(x: Int, y: Int, c: Int) { for (j in 0 until 20) for (i in 0 until 20) px[(y + j) * W + x + i] = c }; carre(100, 200, 0xE6E6E6); carre(400, 300, 0x6BD467); carre(700, 300, 0x66C0E0); carre(900, 400, 0xE0C35A); carre(300, 20, 0xE6E6E6); carre(500, 500, 0xF0A030); assertEquals("bcjv", CarteIcones.taches(px, W, H).map { it.couleur }.sorted().joinToString("")) }
-    @Test
-    fun lesClesExistent() { val t = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText()).flatMap { it.aFaire }.map { it.cle }.toSet(); assertTrue(monde.size > 150); assertTrue(monde.filter { it.cle.isNotEmpty() }.all { it.cle in t && it.nom.isNotEmpty() }) }
+    fun plusDeLocalisation() { val l = java.io.File("src/main/java/com/vonmi/manetteconfig").listFiles()!!.filter { it.extension == "kt" }; for (f in l) { val s = f.readText(); for (m in listOf("Je suis ici", "Montre-moi ton personnage", "CarteIcones", "Localiser.")) assertFalse("${f.name} : $m", m in s) }; assertFalse(java.io.File("src/main/assets/lieux/horizon_carte.txt").exists()) }
 }
