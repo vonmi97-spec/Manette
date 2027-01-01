@@ -7,37 +7,49 @@ import android.view.View
  * 28.6 : « savoir où je me trouve dans les jeux ». La PS5 ne donne pas la position : le joueur ouvre la carte et appuie sur une palette réglée sur Créer. La PS5 envoie la capture, l'appli la lit (ScanPsn) et la voix répond dans le casque.
  * Le lieu connu le plus proche du centre de la carte, là où elle s'ouvre sur le personnage ; sinon la quête à l'écran ; sinon le nom écrit le plus près du centre. Un nom, jamais une position exacte.
  * Lieux d'Horizon recoupés le 31/12/2026 : GameActuality, PSTHC, Gamosaurus, JVFrance, Gameranx, PowerPyx, ProGameGuides. Éteint au départ.
+ * 28.9 : huit jeux de plus. Lieux relevés le 01/01/2027 : Etalongame (Cyberpunk), ActuGaming et Game Rant (Ghost of Tsushima), Millenium et PowerPyx (The Witcher 3), Game8 et Trophies.de (Dragon Age), PowerPyx et TheGamer (Star Wars Outlaws),
+ * PowerPyx (Kingdom Come 2, Wo Long), Dayngls (Banishers). Dans chaque fichier, « @genre|nom|trophée, noms séparés par /|total » ; le genre T : un trophée par chose à faire, son nom anglais est l'identifiant.
  */
 /** Une chose à faire près d'un lieu. [genre] R : ruine, C : creuset, G : Grand-cou, K : camp rebelle, A : avant-poste, Z : zone de chasse, U : course, D : arène, S : contrats de récupération. */
-internal class AFaire(val genre: Char, val id: String, val nom: String, val ou: String) { val cle get() = "$genre:$id" }
+internal class AFaire(val genre: Char, val id: String, val nom: String, val ou: String, val serie: String = id, val rang: String = "") { val cle get() = "$genre:$id" }
+/** 28.9 : les trophées d'un jeu. [complets] : genres dont l'appli connaît tous les lieux, les seuls où « le dernier qui reste » a un sens. */
+internal class CarteJeu(val trophees: Map<Char, Regex>, val noms: Map<Char, String>, val complets: Set<Char>) { fun genreDe(nom: String): Char? { val n = OuJeSuis.plat(nom); return trophees.entries.firstOrNull { it.value.containsMatchIn(n) }?.key } }
 internal class LieuConnu(val nom: String, val autres: List<String>, val aFaire: List<AFaire>)
 internal object OuJeSuis { const val CLE = "ouJeSuis2860"; const val PERIODE_MS = 45_000L; const val FRAICHE_MS = 10 * 60_000L; @Volatile var actif = false; var derniere: String? = null; var derniereA = 0L; var repondu = 0L
     /** Un lieu par ligne : nom, autres noms, ce que la voix ajoute (fonction pure, testée). */
-    fun lieux(texte: String): List<LieuConnu> = texte.lineSequence().map { it.trim().split("|") }.filter { it.size == 3 }.map { LieuConnu(it[0], it[1].split(";").filter { n -> n.isNotEmpty() }, it[2].split(";").map { e -> e.split(":") }.filter { e -> e.size == 4 }.map { e -> AFaire(e[0][0], e[1], e[2], e[3]) }) }.toList()
+    fun lieux(texte: String): List<LieuConnu> = texte.lineSequence().map { it.trim().split("|") }.filter { it.size == 3 }.map { LieuConnu(it[0], it[1].split(";").filter { n -> n.isNotEmpty() }, it[2].split(";").map { e -> e.split(":") }.filter { e -> e.size == 4 }.flatMap { e -> val n = e[1].substringAfter("*", "").toIntOrNull(); val s = e[1].substringBefore("*"); if (n == null) listOf(AFaire(e[0][0], s, e[2], e[3])) else (1..n).map { k -> AFaire(e[0][0], "$s$k", e[2], e[3], s, " ($k sur $n, ${nomSerie(e[3], s)})") } }) }.toList()
+    private fun nomSerie(ou: String, s: String) = if (" sur " in ou) ou.substringAfterLast(" sur ") else s
+    /** 28.9 : les jeux où l'appli sait lire la carte. */
+    val JEUX: List<String> get() = Quetes.JEUX + listOf("wolong", "banishers")
+    /** Les trophées déclarés en tête du fichier ; Horizon garde les siens (fonction pure, testée). */
+    fun carte(texte: String): CarteJeu { val l = texte.lineSequence().map { it.trim() }.filter { it.startsWith("@") }.map { it.substring(1).split("|") }.filter { it.size == 4 }.toList(); if (l.isEmpty()) return HORIZON
+        val n = lieux(texte).flatMap { it.aFaire }.distinctBy { it.cle }.groupingBy { it.genre }.eachCount()
+        return CarteJeu(l.filter { it[2].isNotEmpty() }.associate { it[0][0] to Regex(it[2].split("/").joinToString("|") { m -> "^${Regex.escape(m)}" }) }, l.associate { it[0][0] to it[1] }, l.filter { it[3].toInt() > 0 && n[it[0][0]] == it[3].toInt() }.map { it[0][0] }.toSet()) }
     /** 28.7 : le trophée de chaque genre, nom anglais ; gagné, le genre n'est plus à faire. */
     val TROPHEES = linkedMapOf('G' to Regex("all tallnecks overrid|tous les grands cous pirates"), 'C' to Regex("all cores overrid|tous les noyaux pirates"), 'K' to Regex("defeated asera|asera vaincue"), 'Z' to Regex("all hunting grounds|toutes les zones de chasse"), 'R' to Regex("3 relic ruins|3 ruines de relique"),
         'U' to Regex("gauntlet run|courses? eclair"), 'D' to Regex("arena challenge|defis d arene"), 'S' to Regex("salvage contract|contrats de recuperation"), 'A' to Regex("rebel outposts|avant postes rebelles"))
     val GENRES = mapOf('G' to "Grands-cous", 'C' to "Creusets", 'K' to "Camps", 'Z' to "Zones de chasse", 'R' to "Ruines", 'U' to "Courses", 'D' to "Arène", 'S' to "Contrats", 'A' to "Avant-postes")
+    val COMPLETS = setOf('G', 'C', 'K', 'Z'); val HORIZON: CarteJeu by lazy { CarteJeu(TROPHEES, GENRES, COMPLETS) }
     /** La voix en dit quatre au plus ; le reste est sur le téléphone. */
     const val MAX_DITS = 4; const val LIEU_MS = 3 * 3600_000L
     fun plat(s: String) = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").replace(Regex("[^a-z0-9]+"), " ").trim()
     fun genreDe(nom: String): Char? { val n = plat(nom); return TROPHEES.entries.firstOrNull { it.value.containsMatchIn(n) }?.key }
     /** 28.8 : ce qui se coche tout seul (fonction pure, testée). [gains] : combien de plus Sony compte par genre depuis la dernière lecture ; [ici] : ce qu'il y avait près du dernier lieu lu. Un doute : rien n'est coché. */
-    fun cochesSeules(tout: List<AFaire>, ici: List<AFaire>, faits: Set<String>, gains: Map<Char, Int>, ailes: Boolean): Set<String> { val r = HashSet<String>(); if (ailes) r.add("G:etincelantes")
+    fun cochesSeules(tout: List<AFaire>, ici: List<AFaire>, faits: Set<String>, gains: Map<Char, Int>, ailes: Boolean, complets: Set<Char> = COMPLETS): Set<String> { val r = HashSet<String>(); if (ailes) r.add("G:etincelantes")
         for ((g, n) in gains) { if (n <= 0) continue; val reste = tout.filter { it.genre == g && it.cle !in faits && it.cle !in r && (it.cle != "G:etincelantes" || ailes) }; val pres = reste.filter { a -> ici.any { it.cle == a.cle } }
-            if (reste.size <= n) r.addAll(reste.map { it.cle }) else if (n == 1 && pres.size == 1) r.add(pres[0].cle) }
+            if (g in complets && reste.size <= n) r.addAll(reste.map { it.cle }) else if (n <= pres.size && pres.map { it.serie }.distinct().size == 1) r.addAll(pres.take(n).map { it.cle }) }   // 28.9 : dans une série (trésors, abris), le suivant
         return r - faits }
     /** Ce qui manque encore pour les trophées (fonction pure, testée). [faits] : cochés par le joueur ; [acquis] : trophées gagnés, noms anglais. */
-    fun reste(l: List<AFaire>, faits: Set<String>, acquis: Collection<String>): List<AFaire> { val a = acquis.mapNotNull { genreDe(it) }.toSet(); return l.filter { it.cle !in faits && it.genre !in a } }
-    fun phrase(x: LieuConnu, faits: Set<String>, acquis: Collection<String>): String { val r = reste(x.aFaire, faits, acquis); return "Tu es près de ${x.nom}. " + if (r.isEmpty()) "Ici, je ne vois plus rien à faire pour tes trophées." else "Il te reste " + r.take(MAX_DITS).joinToString(" ; ") { "${it.nom}, ${it.ou}" } + "." + (if (r.size > MAX_DITS) " Et ${r.size - MAX_DITS} de plus, sur le téléphone." else "") }
+    fun reste(l: List<AFaire>, faits: Set<String>, acquis: Collection<String>, carte: CarteJeu = HORIZON): List<AFaire> { val a = acquis.mapNotNull { carte.genreDe(it) }.toSet(); val noms = acquis.map { plat(it) }.toSet(); return l.filter { it.cle !in faits && it.genre !in a && (it.genre != 'T' || it.id.split("/").none { n -> n in noms }) } }
+    fun phrase(x: LieuConnu, faits: Set<String>, acquis: Collection<String>, carte: CarteJeu = HORIZON): String { val r = reste(x.aFaire, faits, acquis, carte).distinctBy { "${it.genre}:${it.serie}" }; return "Tu es près de ${x.nom}. " + if (r.isEmpty()) "Ici, je ne vois plus rien à faire pour tes trophées." else "Il te reste " + r.take(MAX_DITS).joinToString(" ; ") { "${it.nom}, ${it.ou}" } + "." + (if (r.size > MAX_DITS) " Et ${r.size - MAX_DITS} de plus, sur le téléphone." else "") }
     /** Distance au centre de l'image, de 0 à 1 et plus. */
     private fun loin(l: LigneLue): Float = if (l.largeur <= 0 || l.hauteur <= 0) 1f else kotlin.math.hypot((l.x + l.w / 2f) / l.largeur - 0.5f, (l.y.toFloat() / l.hauteur - 0.5f) * l.hauteur / l.largeur) * 2f
     fun lieu(l: List<LigneLue>, connus: List<LieuConnu>): LieuConnu? = l.sortedBy { loin(it) }.firstNotNullOfOrNull { x -> connus.firstOrNull { c -> (listOf(c.nom) + c.autres).any { n -> PhotoJeu.estNom(x.texte, n) } } }
     /** Le nom écrit le plus près du centre : des lettres, quatre mots au plus, une majuscule au début (fonction pure, testée). */
     fun etiquette(l: List<LigneLue>): String? = l.filter { loin(it) < 0.55f }.sortedBy { loin(it) }.map { it.texte.trim() }.firstOrNull { t -> t.length in 5..32 && t[0].isUpperCase() && t.split(Regex("\\s+")).size <= 5 && t.count { it.isLetter() || it == ' ' || it == '\'' || it == '-' || it == '’' } == t.length }
     /** Ce que la voix dit (fonction pure, testée). */
-    fun reponse(l: List<LigneLue>, connus: List<LieuConnu>, quete: Pair<String, String?>?, faits: Set<String> = emptySet(), acquis: Collection<String> = emptyList()): String { val x = lieu(l, connus)
-        if (x != null) return phrase(x, faits, acquis)
+    fun reponse(l: List<LigneLue>, connus: List<LieuConnu>, quete: Pair<String, String?>?, faits: Set<String> = emptySet(), acquis: Collection<String> = emptyList(), carte: CarteJeu = HORIZON): String { val x = lieu(l, connus)
+        if (x != null) return phrase(x, faits, acquis, carte)
         if (quete != null) return "Je vois la quête ${quete.first}." + (quete.second?.takeIf { it.isNotEmpty() }?.let { " $it" } ?: "")
         return etiquette(l)?.let { "Au centre, je lis $it. Je ne connais pas encore cet endroit." } ?: "J'ai reçu ta capture, mais je n'y lis aucun lieu. Ouvre la carte, puis recommence." } }
 private fun MainActivity.ojP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
@@ -45,28 +57,30 @@ internal fun MainActivity.lireOuJeSuis() { OuJeSuis.actif = ojP().getBoolean(OuJ
 /** Toutes les 45 s, manette connectée : les captures arrivent plus vite que toutes les 2 minutes. */
 internal fun MainActivity.unTicOuJeSuis() { if (scuf.ready && jetonsGardes() != null && !ScanPsn.enCours && System.currentTimeMillis() - ScanPsn.vuA > 30_000L) scannerCaptures(false) }
 private fun MainActivity.choisirOuJeSuis(on: Boolean) { val x = OuJeSuis; x.actif = on; ojP().edit().putBoolean(x.CLE, on).apply(); main.removeCallbacks(ticOuJeSuis); if (on) main.postDelayed(ticOuJeSuis, 3000L); noterJournal("Réglage", "où je suis", if (on) "allumé" else "éteint", false); toast(if (on) "📍 Fais une capture de la carte, je te réponds" else "📍 Éteint"); rebuildKeepScroll() }
-private fun MainActivity.lieuxDe(jeu: String): List<LieuConnu> = try { OuJeSuis.lieux(assets.open("lieux/$jeu.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }) } catch (_: Throwable) { emptyList() }
+private val fichesLieux = HashMap<String, Pair<List<LieuConnu>, CarteJeu>>()
+private fun MainActivity.ficheLieux(jeu: String): Pair<List<LieuConnu>, CarteJeu> = synchronized(fichesLieux) { fichesLieux.getOrPut(jeu) { try { val t = assets.open("lieux/$jeu.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }; OuJeSuis.lieux(t) to OuJeSuis.carte(t) } catch (_: Throwable) { emptyList<LieuConnu>() to OuJeSuis.HORIZON } } }
+private fun MainActivity.lieuxDe(jeu: String): List<LieuConnu> = ficheLieux(jeu).first
 private fun MainActivity.lieuxFaits(jeu: String): Set<String> = ojP().getStringSet("lieuxFaits_$jeu", null).orEmpty().toSet()
 private fun MainActivity.acquisDe(jeu: String) = lus(jeu).orEmpty().filter { it.acquis }.flatMap { listOf(it.nomEn, it.nom) }
 /** Un guide à la voix fini : sa ruine est cochée toute seule. */
 internal fun MainActivity.guideDeLieuFini(jeu: String, nom: String) { val n = nom.substringAfter(": ", ""); if (n.isEmpty()) return; val a = lieuxDe(jeu).flatMap { it.aFaire }.firstOrNull { it.genre == 'R' && it.nom.endsWith(n) } ?: return; ojP().edit().putStringSet("lieuxFaits_$jeu", lieuxFaits(jeu) + a.cle).apply() }
 /** 28.8 : après chaque lecture des trophées, toutes les deux minutes en jeu : un compteur qui monte coche ce qui était près du dernier lieu lu. */
-internal fun MainActivity.cocherLieuxSeuls(jeu: String, avant: List<Trophee>, apres: List<Trophee>) { val x = OuJeSuis; val l = lieuxDe(jeu); if (l.isEmpty()) return; val tout = l.flatMap { it.aFaire }.distinctBy { it.cle }; val vieux = avant.associateBy { it.id }
-    val gains = HashMap<Char, Int>(); for (t in apres) { val g = x.genreDe(t.nomEn) ?: x.genreDe(t.nom) ?: continue; val v = vieux[t.id] ?: continue; if (t.fait > v.fait) gains[g] = t.fait - v.fait }
-    for (t in apres) if (t.acquis && vieux[t.id]?.acquis == false) { val n = x.plat(t.nomEn + " " + t.nom); val g = if ("first tallneck" in n || "premier grand cou" in n) 'G' else if ("first core" in n || "premier noyau" in n) 'C' else if ("first rebel camp" in n || "premier camp de rebelles" in n) 'K' else null; if (g != null && g !in gains) gains[g] = 1 }
+internal fun MainActivity.cocherLieuxSeuls(jeu: String, avant: List<Trophee>, apres: List<Trophee>) { val x = OuJeSuis; val (l, carte) = ficheLieux(jeu); if (l.isEmpty()) return; val tout = l.flatMap { it.aFaire }.distinctBy { it.cle }; val vieux = avant.associateBy { it.id }
+    val gains = HashMap<Char, Int>(); for (t in apres) { val g = carte.genreDe(t.nomEn) ?: carte.genreDe(t.nom) ?: continue; val v = vieux[t.id] ?: continue; if (t.fait > v.fait) gains[g] = t.fait - v.fait }
+    if (jeu == "horizon") for (t in apres) if (t.acquis && vieux[t.id]?.acquis == false) { val n = x.plat(t.nomEn + " " + t.nom); val g = if ("first tallneck" in n || "premier grand cou" in n) 'G' else if ("first core" in n || "premier noyau" in n) 'C' else if ("first rebel camp" in n || "premier camp de rebelles" in n) 'K' else null; if (g != null && g !in gains) gains[g] = 1 }
     val p = ojP(); val ici = if (System.currentTimeMillis() - p.getLong("dernierLieuA_$jeu", 0L) < x.LIEU_MS) l.firstOrNull { it.nom == p.getString("dernierLieu_$jeu", null) }?.aFaire.orEmpty() else emptyList()
-    val ailes = apres.any { it.acquis && "wings of the ten" in x.plat(it.nomEn) }; val n = x.cochesSeules(tout, ici, lieuxFaits(jeu), gains, ailes)
-    if (gains.isNotEmpty()) noterJournal("Où je suis", "compteurs", gains.entries.joinToString { "${x.GENRES[it.key]} +${it.value}" } + if (n.isEmpty()) " : rien coché, je ne sais pas lequel" else "", false)
+    val ailes = apres.any { it.acquis && "wings of the ten" in x.plat(it.nomEn) }; val n = x.cochesSeules(tout, ici, lieuxFaits(jeu), gains, ailes, carte.complets)
+    if (gains.isNotEmpty()) noterJournal("Où je suis", "compteurs", gains.entries.joinToString { "${carte.noms[it.key]} +${it.value}" } + if (n.isEmpty()) " : rien coché, je ne sais pas lequel" else "", false)
     if (n.isEmpty()) return; p.edit().putStringSet("lieuxFaits_$jeu", lieuxFaits(jeu) + n).apply(); noterJournal("Où je suis", "coché tout seul", n.joinToString(), false); if (auPremierPlan) rebuildKeepScroll() }
 /** 28.7 : ce qui reste, à cocher. */
-internal fun MainActivity.ligneCeQuiReste(jeu: String): View? { val x = OuJeSuis; val tout = lieuxDe(jeu).flatMap { it.aFaire }.distinctBy { it.cle }.sortedBy { x.TROPHEES.keys.indexOf(it.genre) }; if (tout.isEmpty()) return null; val a = acquisDe(jeu); val r = x.reste(tout, lieuxFaits(jeu), a); val t = lus(jeu)
-    fun compte(g: Char, nom: String): String? = if (x.reste(tout.filter { it.genre == g }, emptySet(), a).isEmpty()) "$nom ✅" else t?.firstOrNull { (x.genreDe(it.nomEn) ?: x.genreDe(it.nom)) == g }?.takeIf { it.but > 1 }?.let { "$nom ${it.fait} sur ${it.but}" }
-    return ligne("🏆", "Ce qui me reste ici : ${r.size}", x.GENRES.entries.mapNotNull { compte(it.key, it.value) }.joinToString(" · ").ifEmpty { "Coche ce que tu as déjà fait : la voix n'en parlera plus" }) { val v = x.reste(tout, emptySet(), a); if (v.isEmpty()) { toast("Tu as tous ces trophées"); return@ligne }
-        val f = lieuxFaits(jeu).toMutableSet(); dialogue().setTitle("🏆 Coche ce que tu as fait").setMultiChoiceItems(v.map { it.nom.replaceFirstChar { c -> c.uppercase() } }.toTypedArray(), BooleanArray(v.size) { v[it].cle in f }) { _, i, oui -> if (oui) f.add(v[i].cle) else f.remove(v[i].cle) }.setPositiveButton("OK") { _, _ -> ojP().edit().putStringSet("lieuxFaits_$jeu", f.toSet()).apply(); rebuildKeepScroll() }.setNegativeButton("Annuler", null).show() } }
+internal fun MainActivity.ligneCeQuiReste(jeu: String): View? { val x = OuJeSuis; val carte = ficheLieux(jeu).second; val tout = lieuxDe(jeu).flatMap { it.aFaire }.distinctBy { it.cle }.sortedBy { carte.noms.keys.indexOf(it.genre) }; if (tout.isEmpty()) return null; val a = acquisDe(jeu); val r = x.reste(tout, lieuxFaits(jeu), a, carte); val t = lus(jeu)
+    fun compte(g: Char, nom: String): String? = if (g == 'T') null else if (x.reste(tout.filter { it.genre == g }, emptySet(), a, carte).isEmpty()) "$nom ✅" else t?.firstOrNull { (carte.genreDe(it.nomEn) ?: carte.genreDe(it.nom)) == g }?.takeIf { it.but > 1 }?.let { "$nom ${it.fait} sur ${it.but}" }
+    return ligne("🏆", "Ce qui me reste ici : ${r.size}", carte.noms.entries.mapNotNull { compte(it.key, it.value) }.joinToString(" · ").ifEmpty { "Coche ce que tu as déjà fait : la voix n'en parlera plus" }) { val v = x.reste(tout, emptySet(), a, carte); if (v.isEmpty()) { toast("Tu as tous ces trophées"); return@ligne }
+        val f = lieuxFaits(jeu).toMutableSet(); dialogue().setTitle("🏆 Coche ce que tu as fait").setMultiChoiceItems(v.map { it.nom.replaceFirstChar { c -> c.uppercase() } + it.rang }.toTypedArray(), BooleanArray(v.size) { v[it].cle in f }) { _, i, oui -> if (oui) f.add(v[i].cle) else f.remove(v[i].cle) }.setPositiveButton("OK") { _, _ -> ojP().edit().putStringSet("lieuxFaits_$jeu", f.toSet()).apply(); rebuildKeepScroll() }.setNegativeButton("Annuler", null).show() } }
 /** Après un scan : la capture la plus récente du passage, si elle est fraîche. */
 internal fun MainActivity.repondreOuJeSuis(l: List<Triple<CapturePsn, List<LigneLue>, LecturePhoto>>) { val x = OuJeSuis; if (!x.actif) return; val t = System.currentTimeMillis()
     val (c, lignes, lu) = l.filter { !it.first.video && t - it.first.date in -300_000L..x.FRAICHE_MS && it.first.date > x.repondu }.maxByOrNull { it.first.date } ?: return; x.repondu = c.date
-    val r = x.reponse(lignes, lieuxDe(c.jeu), Sos.quelle(lu)?.let { it.first to it.third?.note }, lieuxFaits(c.jeu), acquisDe(c.jeu)); x.derniere = r; x.derniereA = t
+    val r = x.reponse(lignes, lieuxDe(c.jeu), Sos.quelle(lu)?.let { it.first to it.third?.note }, lieuxFaits(c.jeu), acquisDe(c.jeu), ficheLieux(c.jeu).second); x.derniere = r; x.derniereA = t
     x.lieu(lignes, lieuxDe(c.jeu))?.let { ojP().edit().putString("dernierLieu_${c.jeu}", it.nom).putLong("dernierLieuA_${c.jeu}", t).apply() }   // 28.8
     noterJournal("Où je suis", c.jeu, "répondu ${(t - c.date) / 1000} s après l'envoi par la PS5 : ${r.take(90)}", false); if (casquePret()) parlerAuCasque(r) else if (auPremierPlan) toast(r); if (auPremierPlan) rebuildKeepScroll() }
 /** Dans Jouer, pour les jeux dont les captures sont lues. */

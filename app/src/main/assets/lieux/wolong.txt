@@ -1,0 +1,27 @@
+@P|Pandas|how precious|23
+@G|Cigales dorées|ascension|21
+Two Chivalrous Heroes||G:twochivalroush1:une cigale dorée de Two Chivalrous Heroes:sur un toit, après le bureau du comté
+The Valley of Crying Wraiths||P:thevalleyofcry:le panda de The Valley of Crying Wraiths:sur la colline, après une échelle;G:thevalleyofcry1:une cigale dorée de The Valley of Crying Wraiths:sur la falaise, après un sorcier
+The Demon Fort of the Yellow Heaven||P:thedemonfortof:le panda de The Demon Fort of the Yellow Heaven:dans une maison d'angle du village;G:thedemonfortof1:une cigale dorée de The Demon Fort of the Yellow Heaven:sur un toit du village
+The Flying Swallow of Heishan||P:theflyingswall:le panda de The Flying Swallow of Heishan:près de la grande porte
+In Search of the Immortal Wizard||P:insearchofthei:le panda de In Search of the Immortal Wizard:près du drapeau, après le lac;G:insearchofthei1:une cigale dorée de In Search of the Immortal Wizard:dans la grotte rouge
+Shadow of the Sacred Mountain||P:shadowofthesac:le panda de Shadow of the Sacred Mountain:dans une niche en bois de l'escalier
+Fall of the Corrupted Eunuch||P:fallofthecorru:le panda de Fall of the Corrupted Eunuch:sur un toit, après le pont;G:fallofthecorru1:une cigale dorée de Fall of the Corrupted Eunuch:dans une cellule;G:fallofthecorru2:une cigale dorée de Fall of the Corrupted Eunuch:sur le toit au-dessus du drapeau
+Escape From the Capital||P:escapefromthec:le panda de Escape From the Capital:à l'étage de la bibliothèque
+The Battle of Hulaoguan Pass||P:thebattleofhul:le panda de The Battle of Hulaoguan Pass:dans le bâtiment face à Zhuyan;G:thebattleofhul1:une cigale dorée de The Battle of Hulaoguan Pass:au fond du gouffre, au bout du champ de bataille
+Centuries of Glory Burned Away||P:centuriesofglo:le panda de Centuries of Glory Burned Away:dans une impasse;G:centuriesofglo1:une cigale dorée de Centuries of Glory Burned Away:dans la rue après le feu;G:centuriesofglo2:une cigale dorée de Centuries of Glory Burned Away:dans une niche du canal
+The Lost Sacred Artifact||P:thelostsacreda:le panda de The Lost Sacred Artifact:dans l'eau, derrière un Shuigui
+Darkness Over the Hanshui River||P:darknessoverth:le panda de Darkness Over the Hanshui River:dans les bâtiments après la porte;G:darknessoverth1:une cigale dorée de Darkness Over the Hanshui River:sur une plateforme sous l'épave
+Tyrant's Final Banquet||P:tyrantsfinalba:le panda de Tyrant's Final Banquet:dans la grotte du Zhupolong;G:tyrantsfinalba1:une cigale dorée de Tyrant's Final Banquet:sur le toit du fort;G:tyrantsfinalba2:une cigale dorée de Tyrant's Final Banquet:en haut du toit près du Changgui
+Fate of the Entertainer||P:fateoftheenter:le panda de Fate of the Entertainer:dans les bambous, à gauche de la statue
+War's Flames Blaze Fiercely||P:warsflamesblaz:le panda de War's Flames Blaze Fiercely:dans la ruelle gardée par un soldat;G:warsflamesblaz1:une cigale dorée de War's Flames Blaze Fiercely:près du coffre après la fourche;G:warsflamesblaz2:une cigale dorée de War's Flames Blaze Fiercely:dans les égouts
+The Uninhibited Heart||P:theuninhibited:le panda de The Uninhibited Heart:dans une niche, après un sorcier de foudre
+The Way of the Warrior||P:thewayofthewar:le panda de The Way of the Warrior:sur un rebord du village;G:thewayofthewar1:une cigale dorée de The Way of the Warrior:à l'écart, près d'un arbre
+Lu Bu, Mightiest Among Men||P:lubumightiesta:le panda de Lu Bu, Mightiest Among Men:derrière la plateforme de la statue;G:lubumightiesta1:une cigale dorée de Lu Bu, Mightiest Among Men:derrière la structure en bois
+Behold the Glaive of Righteousness||P:beholdtheglaiv:le panda de Behold the Glaive of Righteousness:dans un bâtiment, sous le toit;G:beholdtheglaiv1:une cigale dorée de Behold the Glaive of Righteousness:sur une branche près de la tour;G:beholdtheglaiv2:une cigale dorée de Behold the Glaive of Righteousness:derrière un cristal rouge
+The Assault On Wuchao||P:theassaultonwu:le panda de The Assault On Wuchao:dans le couloir avant le drapeau
+Let's Make Our Armor Shine!||P:letsmakeourarm:le panda de Let's Make Our Armor Shine!:en haut du bateau
+Decisive Battle of Guandu||P:decisivebattle:le panda de Decisive Battle of Guandu:sous le dernier drapeau;G:decisivebattle1:une cigale dorée de Decisive Battle of Guandu:sur un rebord près des statues;G:decisivebattle2:une cigale dorée de Decisive Battle of Guandu:derrière le panda
+Heirloom Seal of the Realm||P:heirloomsealof:le panda de Heirloom Seal of the Realm:au bout de la rue, après un sorcier
+Let's Make Our Halberds Shine!||P:letsmakeourhal:le panda de Let's Make Our Halberds Shine!:au bout du village, près de trois chiens
+Mt. Tianzhushan Hidden Village||G:mttianzhushanh1:une cigale dorée de Mt. Tianzhushan Hidden Village:au pied de la plus haute tour

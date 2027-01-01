@@ -1,0 +1,12 @@
+@C|Courses de chevaux|fast and furious/a bride abattue|11
+@T|Autres trophées||0
+Perchefreux|Crow's Perch|C:perchefreux*3:une course de chevaux:à l'ouest, avant la fin de l'histoire de la famille du Baron;T:brawl master/champion des champions:les combats à mains nues de Velen:à l'auberge de la Croisée des chemins
+Croisée des chemins|Auberge de la Croisée des chemins;Inn at the Crossroads;Auberge du Carrefour|T:brawl master/champion des champions:les combats à mains nues de Velen:dans l'auberge
+Domaine Vegelbud|Résidence Vegelbud;Vegelbud Residence|C:vegelbud*4:une course de chevaux:au domaine, elles ne se refont pas
+Novigrad|Place du Hiérarque|C:vegelbud*4:une course de chevaux:au domaine Vegelbud, parle au coureur de la place du Hiérarque;T:gwent master:le tournoi de gwynt du Passiflora:sauvegarde avant chaque partie;T:shopaholic:la vente aux enchères Borsodi:achète les trois objets
+Kaer Trolde||C:trolde:la course de chevaux de Kaer Trolde:sur place
+Fayrlund||C:fayrlund:la course de chevaux de Fayrlund:sur place
+Fyresdal||C:fyresdal:la course de chevaux de Fyresdal:sur place
+Larvik|Hindarsfjall|C:deesse:la course Pour la gloire de la déesse:dans les environs
+Skellige|Ard Skellig|C:trolde:la course de chevaux de Kaer Trolde:à Kaer Trolde;C:fayrlund:la course de chevaux de Fayrlund:à Fayrlund;C:fyresdal:la course de chevaux de Fyresdal:à Fyresdal;T:pest control/nettoyeur:les nids de monstres de Skellige:5 en tout, dont 4 sur la grande île
+Blanchefleur|White Orchard|T:power overwhelming/volonte de puissance:les lieux de pouvoir:prends-les tous ici

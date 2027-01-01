@@ -1,0 +1,18 @@
+@P|Phares|light the way/vers la lumiere|8
+@S|Sanctuaires shinto|favor of the kami/grace aux kami|16
+Azamo|Préfecture d'Azamo;Point de vue de Sakimori|S:azamo:le sanctuaire shinto d'Azamo:juste au nord du point de vue de Sakimori
+Tsutsu|Préfecture de Tsutsu;Fort d'Ohira|P:tsutsu:le phare de Tsutsu:au Fort d'Ohira;S:tsutsu:le sanctuaire shinto de Tsutsu:au sud-est de la forge de Komatsu
+Ariake|Préfecture d'Ariake;Temple d'Or;Dojo d'Ogawa|P:ariake:le phare d'Ariake:à l'est du Dojo d'Ogawa, sur la côte;S:ariake:le sanctuaire shinto d'Ariake:au sud du Temple d'Or
+Komatsu|Préfecture de Komatsu;Forge de Komatsu|S:komatsu:le sanctuaire de la Fleur de Prunier:juste au nord de la forge
+Hiyoshi|Préfecture d'Hiyoshi;Préfecture de Hiyoshi|S:hiyoshi:le sanctuaire shinto d'Hiyoshi:au nord-est des sources, sur la côte
+Komoda|Préfecture de Komoda;Pointe de Saicho|P:komoda:le phare de Komoda:à la pointe de Saicho, au nord-ouest;S:komoda:le sanctuaire shinto de Komoda:en haut des chutes de Kukai
+Kashine|Préfecture de Kashine|S:kashine:le sanctuaire shinto de Kashine:sur une petite île de la côte ouest, au sud-ouest de Komoda
+Akashima|Préfecture d'Akashima;Village d'Akashima|P:akashima:le phare d'Akashima:à l'ouest des rizières du Vieux Togo;S:akashima:le sanctuaire shinto d'Akashima:au nord-est du village
+Umugi|Préfecture d'Umugi;Crique d'Umugi|S:umugi:le sanctuaire shinto d'Umugi:au nord-est de la crique
+Yarikawa|Préfecture de Yarikawa|S:yarikawa:le sanctuaire shinto de Yarikawa:sur une petite île, à l'est de la forteresse
+Kushi|Préfecture de Kushi;Village d'Urashima|S:kushinord:le sanctuaire shinto près d'Urashima:au nord du village;S:kushitoyotama:le sanctuaire shinto des collines du Vieux Toyotama:au nord des collines
+Otsuna|Préfecture d'Otsuna|S:otsuna:le sanctuaire shinto d'Otsuna:au bord de la côte ouest
+Kubara|Préfecture de Kubara;Fort de Koyasan|P:kubara:le phare de Kubara:à l'est du Fort de Koyasan
+Kin|Préfecture de Kin;Village d'Iwai|P:kin:le phare de Kin:sur la côte est, au sud-est du village d'Iwai;S:kin:le sanctuaire shinto de Kin:sur une petite île de la côte est
+Sago|Préfecture de Sago|P:sago:le phare de Sago:tout au sud-ouest de la région;S:sago:le sanctuaire shinto de Sago:au sud-est du moulin
+Jogaku|Préfecture de Jogaku;Village d'Izumi|P:jogaku:le phare de Jogaku:à l'est du village d'Izumi, après la fin de l'histoire;S:jogaku:le sanctuaire shinto de Jogaku:au nord-est du mont, tout au nord

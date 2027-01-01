@@ -1,0 +1,30 @@
+@R|Régions à traverser|adventure and excitement|19
+@N|Trésors de Nix|got you something|15
+@B|Plats de rue|galactic gourmet|4
+@T|Autres trophées||0
+Boulder Forest||R:boulderforest:la région Boulder Forest:traverse-la en speeder;N:toshara*6:un trésor de Nix:6 en tout sur Toshara
+Mirogana Valley|Vallée de Mirogana|R:miroganavalley:la région Mirogana Valley:traverse-la en speeder;N:toshara*6:un trésor de Nix:6 en tout sur Toshara
+Southern Falls||R:southernfalls:la région Southern Falls:traverse-la en speeder;N:toshara*6:un trésor de Nix:6 en tout sur Toshara
+The Grazing Fields||R:thegrazingfields:la région The Grazing Fields:traverse-la en speeder;N:toshara*6:un trésor de Nix:6 en tout sur Toshara
+The Lost Steppe||R:theloststeppe:la région The Lost Steppe:traverse-la en speeder;N:toshara*6:un trésor de Nix:6 en tout sur Toshara
+The Mirage||R:themirage:la région The Mirage:traverse-la en speeder;N:toshara*6:un trésor de Nix:6 en tout sur Toshara
+Mirogana||B:mosska:le plat Che Mosska:au quartier du marché;N:toshara*6:un trésor de Nix:6 en tout sur Toshara
+Toshara||N:toshara*6:un trésor de Nix:6 en tout sur Toshara;B:mosska:le plat Che Mosska:à Mirogana, au quartier du marché;T:good listener:le client bavard de la cantina:à Jaunta's Hope, à gauche du bar
+Hunter's Canopy||R:hunterscanopy:la région Hunter's Canopy:traverse-la en speeder;N:akiva*4:un trésor de Nix:4 en tout sur Akiva
+Karaba Foothills||R:karabafoothills:la région Karaba Foothills:traverse-la en speeder;N:akiva*4:un trésor de Nix:4 en tout sur Akiva
+Mount Selasa|Mont Selasa|R:mountselasa:la région Mount Selasa:traverse-la en speeder;N:akiva*4:un trésor de Nix:4 en tout sur Akiva
+Myrra Valley|Vallée de Myrra|R:myrravalley:la région Myrra Valley:traverse-la en speeder;N:akiva*4:un trésor de Nix:4 en tout sur Akiva
+Stormhollow||R:stormhollow:la région Stormhollow:traverse-la en speeder;N:akiva*4:un trésor de Nix:4 en tout sur Akiva
+The Great Basin|Le Grand Bassin|R:thegreatbasin:la région The Great Basin:traverse-la en speeder;N:akiva*4:un trésor de Nix:4 en tout sur Akiva
+Myrra||B:kurado:le plat Kurado:près de la piste d'atterrissage;N:akiva*4:un trésor de Nix:4 en tout sur Akiva;T:no such thing as luck:la partie de sabacc contre Lando:après sa quête
+Akiva||N:akiva*4:un trésor de Nix:4 en tout sur Akiva;B:kurado:le plat Kurado:à Myrra, près de la piste d'atterrissage
+Desert Valley||R:desertvalley:la région Desert Valley:traverse-la en speeder;N:tatooine*4:un trésor de Nix:4 en tout sur Tatooine
+Great Chtt Salt Flat|Great Chott Salt Flat|R:greatchttsaltflat:la région Great Chtt Salt Flat:traverse-la en speeder;N:tatooine*4:un trésor de Nix:4 en tout sur Tatooine
+Mos Eisley Outskirts||R:moseisleyoutskirts:la région Mos Eisley Outskirts:traverse-la en speeder;N:tatooine*4:un trésor de Nix:4 en tout sur Tatooine
+North Jutland Wastes||R:northjutlandwastes:la région North Jutland Wastes:traverse-la en speeder;N:tatooine*4:un trésor de Nix:4 en tout sur Tatooine
+South Jutland Wastes||R:southjutlandwastes:la région South Jutland Wastes:traverse-la en speeder;N:tatooine*4:un trésor de Nix:4 en tout sur Tatooine
+Western Dune Sea||R:westerndunesea:la région Western Dune Sea:traverse-la en speeder;N:tatooine*4:un trésor de Nix:4 en tout sur Tatooine
+Mos Eisley||B:sketto:le plat Sketto Chuga:au bazar;N:tatooine*4:un trésor de Nix:4 en tout sur Tatooine
+Tatooine||N:tatooine*4:un trésor de Nix:4 en tout sur Tatooine;B:sketto:le plat Sketto Chuga:à Mos Eisley, au bazar
+Jaunta's Hope||T:good listener:le client bavard de la cantina:à gauche du bar;N:toshara*6:un trésor de Nix:6 en tout sur Toshara
+Kijimi City|Kijimi|R:kijimi:la région Kijimi City:traverse-la;B:duradan:la soupe Duradan:près de la piste d'atterrissage;N:kijimi:le trésor de Nix de Kijimi:dans une ruelle à l'écart

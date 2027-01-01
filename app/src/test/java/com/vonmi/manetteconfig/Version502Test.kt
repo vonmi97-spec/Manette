@@ -4689,3 +4689,21 @@ class CochesSeules2880Test {
     @Test
     fun lesTropheesDansLesDeuxLangues() { val x = OuJeSuis; for ((n, g) in listOf("All Tallnecks Overriden" to 'G', "Tous les Grands-cous piratés" to 'G', "Tous les noyaux piratés" to 'C', "Asera vaincue" to 'K', "3 galons gagnés dans toutes les zones de chasse" to 'Z', "3 ruines de relique terminées" to 'R', "2 courses éclairs remportées" to 'U', "Série de défis d'Arène terminée" to 'D', "Premier ensemble de contrats de récupération terminé" to 'S', "4 avant-postes rebelles terminés" to 'A')) assertEquals(n, g, x.genreDe(n)); for (n in listOf("Premier Grand-cou piraté", "Premier camp de rebelles terminé", "3 galons gagnés dans une zone de chasse", "Reached Level 20")) assertNull(n, x.genreDe(n)) }
 }
+
+class LieuxDesJeux2890Test {
+    private fun texte(j: String) = java.io.File("src/main/assets/lieux/$j.txt").readText()
+    private fun tout(j: String) = OuJeSuis.lieux(texte(j)).flatMap { it.aFaire }.distinctBy { it.cle }
+    @Test
+    fun chaqueJeuASaCarte() { for (j in OuJeSuis.JEUX) { val l = OuJeSuis.lieux(texte(j)); val c = OuJeSuis.carte(texte(j)); assertTrue(j, l.size >= 4); assertTrue(j, l.all { it.aFaire.isNotEmpty() && it.nom.length >= 3 }); assertTrue(j, l.flatMap { it.aFaire }.all { it.genre in c.noms && (it.genre == 'T' || it.genre in c.trophees) }); assertEquals(j, l.size, l.map { it.nom }.toSet().size); for (x in l) assertTrue("$j ${x.nom}", OuJeSuis.phrase(x, emptySet(), emptyList(), c).length < 520) } }
+    @Test
+    fun lesComptes() { fun n(j: String, g: Char) = tout(j).count { it.genre == g }
+        assertEquals(20, n("cp2077", 'V')); assertEquals(7, n("cp2077", 'T')); assertEquals(8, n("got", 'P')); assertEquals(16, n("got", 'S')); assertEquals(11, n("w3", 'C')); assertEquals(19, n("swo", 'R')); assertEquals(15, n("swo", 'N')); assertEquals(4, n("swo", 'B')); assertEquals(23, n("wolong", 'P')); assertEquals(21, n("wolong", 'G'))
+        assertEquals(setOf('V'), OuJeSuis.carte(texte("cp2077")).complets); assertEquals(setOf('P', 'S'), OuJeSuis.carte(texte("got")).complets); assertTrue(OuJeSuis.carte(texte("dav")).complets.isEmpty()); assertTrue(OuJeSuis.carte(texte("banishers")).complets.isEmpty()) }
+    @Test
+    fun unTropheeGagneRetireSaLigne() { val c = OuJeSuis.carte(texte("cp2077")); val p = OuJeSuis.lieux(texte("cp2077")).first { it.nom == "Pacifica" }; assertTrue("crimes" in OuJeSuis.phrase(p, emptySet(), emptyList(), c)); assertFalse("crimes" in OuJeSuis.phrase(p, emptySet(), listOf("Greetings from Pacifica!"), c)); assertTrue("plus rien" in OuJeSuis.phrase(p, emptySet(), listOf("Greetings from Pacifica!", "The Wandering Fool"), c))
+        val k = OuJeSuis.carte(texte("kcd2")); val t = tout("kcd2"); for (n in listOf("My Shoes!", "Hic-Hic-Boom", "A Knight's Word", "Rock and Stone!")) assertEquals(n, t.size - 1, OuJeSuis.reste(t, emptySet(), listOf(n), k).size) }
+    @Test
+    fun lesSeriesSeCochentDansLOrdre() { val t = tout("swo"); val c = OuJeSuis.carte(texte("swo")); val ici = OuJeSuis.lieux(texte("swo")).first { it.nom == "Mirogana" }.aFaire; assertEquals(setOf("N:toshara1"), OuJeSuis.cochesSeules(t, ici, emptySet(), mapOf('N' to 1), false, c.complets)); assertEquals(setOf("N:toshara2"), OuJeSuis.cochesSeules(t, ici, setOf("N:toshara1"), mapOf('N' to 1), false, c.complets)); assertEquals(1, Regex("trésor de Nix").findAll(OuJeSuis.phrase(OuJeSuis.lieux(texte("swo")).first { it.nom == "Mirogana" }, emptySet(), emptyList(), c)).count()) }
+    @Test
+    fun unGenreIncompletNeDevinePasLeDernier() { val t = tout("dav"); val c = OuJeSuis.carte(texte("dav")); val d = t.filter { it.genre == 'D' }.map { it.cle }; assertTrue(OuJeSuis.cochesSeules(t, emptyList(), d.drop(1).toSet(), mapOf('D' to 1), false, c.complets).isEmpty()) }
+}

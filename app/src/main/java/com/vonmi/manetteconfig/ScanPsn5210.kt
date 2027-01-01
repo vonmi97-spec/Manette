@@ -25,7 +25,7 @@ internal object ScanPsn {
     /** Captures lisibles des jeux d'aventure, et la page suivante (testée). */
     fun captures(json: String): Pair<List<CapturePsn>, String?>? { val o = try { JSONObject(json) } catch (_: Exception) { return null }; val a = o.optJSONArray("ugcDocument") ?: return null
         val l = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.mapNotNull { x -> val v = x.optInt("ugcType") == 2; val u = x.optString(if (v) "downloadUrl" else "screenshotUrl"); val j = CorrespondanceJeu.jeuPour(x.optString("sceTitleName")); val id = x.optString("id")
-            if (id.isEmpty() || j == null || j !in Quetes.JEUX || !adresseSure(u) || v && x.optString("transcodeStatus", "complete") !in listOf("complete", "", "null")) null else CapturePsn(id, j, v, u, try { Instant.parse(x.optString("uploadDate")).toEpochMilli() } catch (_: Exception) { 0L }) }
+            if (id.isEmpty() || j == null || j !in OuJeSuis.JEUX || !adresseSure(u) || v && x.optString("transcodeStatus", "complete") !in listOf("complete", "", "null")) null else CapturePsn(id, j, v, u, try { Instant.parse(x.optString("uploadDate")).toEpochMilli() } catch (_: Exception) { 0L }) }
         val s = if (o.isNull("nextCursorMark")) "" else o.optString("nextCursorMark"); return l to s.takeIf { it.isNotEmpty() && it != "-1" } }
     /** Laissez-passer de Sony pour télécharger, tirés des en-têtes de la liste (fonction pure, testée). */
     fun laissezPasser(entetes: List<String>): Map<String, String> = entetes.mapNotNull { h -> val n = h.substringBefore("=").trim(); if (n.startsWith("CloudFront", true) && "=" in h) n to h.substringAfter("=").substringBefore(";").trim() else null }.toMap()

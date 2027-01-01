@@ -1,0 +1,13 @@
+@T|Trophées d'un lieu||0
+Troskowitz||T:slip the noose:le trophée Slip the Noose:fais-toi arrêter pour meurtre, puis parle pour éviter la corde, sauvegarde avant;T:my shoes:le trophée My Shoes:bois à l'auberge avec seulement tes chaussures, jusqu'à te les faire voler;T:hic hic boom:le trophée Hic-Hic-Boom:rate la poudre à canon à l'établi, presque ivre mort
+Château de Trosky|Trosky Castle;Trosky|T:penitent one:le trophée Penitent One:parle au père Nicodème, tour est, puis fais le pèlerinage
+Nebakov|Forteresse de Nebakov;Nebakov Fortress|T:old raven:le trophée Old Raven:trouve le vrai seigneur dans la cellule et promets de prévenir von Bergow;T:rock and stone:le trophée Rock and Stone:fais tomber un rocher sur un ennemi pendant la quête 11
+Semine|Semín|T:an old friend:le trophée An Old Friend:retrouve ta jument chez le marchand de chevaux
+Bozhena|Hutte de Bozhena;Bozhena's Hut|T:a knight s word:le trophée A Knight's Word:paie-lui 150 groschen avant la récompense de Hans
+Kuttenberg||T:under a brown flag:le trophée Under a Brown Flag:le soir, parle au contremaître Vlach, taverne du Cheval noir;T:original gunslinger:le trophée Original Gunslinger:ceinture à quatre armes au marché, et quatre armes à feu chargées;T:nimble fingers:le trophée Nimble Fingers:crochète une serrure très difficile, la nuit sur une boutique;T:groschen must flow:le trophée Groschen Must Flow:dépense 10 000 groschen dans les boutiques;T:true cardinal:le trophée True Cardinal:au concile, quête 25, sauvegarde avant
+Vieille Kutna|Old Kutna;Kutna|T:penitent one:le trophée Penitent One:parle au père Marian à l'église, puis fais le pèlerinage
+Devil's Den|Antre du diable;Tanière du diable|T:canny shooter:le trophée Canny Shooter:concours de tir avec Kubyenka, à l'arbalète
+Bylany||T:overkill:le trophée Overkill:entre Wysoka et Bylany, tire un lapin à l'arme à feu;T:shiny:le trophée Shiny:gagne aux dés contre Chernik, avec un insigne en or
+Suchdol||T:bohemian sniper:le trophée Bohemian Sniper:dans les bois au sud-est, un tir à la tête à l'arbalète, de loin
+Raborsch||T:die another day:le trophée Die Another Day:quête 19, garde le frère de Godwin en vie
+Maleshov||T:no good deed:le trophée No Good Deed:quête 23, gagne le duel et ouvre la porte sans être vu

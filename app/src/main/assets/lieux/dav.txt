@@ -1,0 +1,7 @@
+@D|Dragons|bringing down the sky|8
+@A|Autels|no real gods|29
+Forêt d'Arlathann|Forêt d'Arlathan;Arlathan Forest|D:crocs:le dragon Fangscorcher:dans le village abandonné, avec la quête de Taash;A:arlathann*7:un autel:trois de Fen'Harel et quatre des Évanuris dans cette forêt;D:informe:le dragon l'Informe:après trois esprits, un ici, un aux Docks, un à Hossberg
+Terres marécageuses d'Hossberg|Hossberg Wetlands;Marais de Hossberg|A:hossberg*4:un autel:deux de Fen'Harel et deux des Évanuris dans ces marais;D:informe:le dragon l'Informe:après trois esprits, un ici, un aux Docks, un à Arlathann
+Les Docks|Dock Town;Minrathie|D:informe:le dragon l'Informe:après trois esprits, un ici, un à Hossberg, un à Arlathann
+Côte du Riveïn|Rivain Coast;Côte de Rivain|D:kataranda:le dragon Kataranda:à la plage des Dragons
+Croisée des chemins|The Crossroads;La Croisée des chemins|D:revenant:le dragon revenant:derrière la porte corrompue, avec Le Cœur de la Corruption;D:mythal:Mythal:au bout des Regrets du loup implacable, la convaincre compte aussi
