@@ -64,7 +64,8 @@ private fun MainActivity.lieuxDe(jeu: String): List<LieuConnu> = ficheLieux(jeu)
 private fun MainActivity.lieuxFaits(jeu: String): Set<String> = ojP().getStringSet("lieuxFaits_$jeu", null).orEmpty().toSet()
 private fun MainActivity.acquisDe(jeu: String) = lus(jeu).orEmpty().filter { it.acquis }.flatMap { listOf(it.nomEn, it.nom) }
 /** Un guide à la voix fini : sa ruine est cochée toute seule. */
-internal fun MainActivity.guideDeLieuFini(jeu: String, nom: String) { val n = nom.substringAfter(": ", ""); if (n.isEmpty()) return; val a = lieuxDe(jeu).flatMap { it.aFaire }.firstOrNull { it.genre == 'R' && it.nom.endsWith(n) } ?: return; ojP().edit().putStringSet("lieuxFaits_$jeu", lieuxFaits(jeu) + a.cle).apply() }
+internal fun MainActivity.guideDeLieuFini(jeu: String, cles: List<String>) { if (cles.isNotEmpty()) ojP().edit().putStringSet("lieuxFaits_$jeu", lieuxFaits(jeu) + cles).apply() }
+internal fun MainActivity.lieuxCoches(jeu: String): Set<String> { val a = lieuxDe(jeu).flatMap { it.aFaire }; val r = OuJeSuis.reste(a, lieuxFaits(jeu), acquisDe(jeu), ficheLieux(jeu).second).map { it.cle }.toSet(); return a.map { it.cle }.filter { it !in r }.toSet() }
 /** 28.8 : après chaque lecture des trophées, toutes les deux minutes en jeu : un compteur qui monte coche ce qui était près du dernier lieu lu. */
 internal fun MainActivity.cocherLieuxSeuls(jeu: String, avant: List<Trophee>, apres: List<Trophee>) { val x = OuJeSuis; val (l, carte) = ficheLieux(jeu); if (l.isEmpty()) return; val tout = l.flatMap { it.aFaire }.distinctBy { it.cle }; val vieux = avant.associateBy { it.id }
     val gains = HashMap<Char, Int>(); for (t in apres) { val g = carte.genreDe(t.nomEn) ?: carte.genreDe(t.nom) ?: continue; val v = vieux[t.id] ?: continue; if (t.fait > v.fait) gains[g] = t.fait - v.fait }
@@ -84,7 +85,9 @@ internal fun MainActivity.repondreOuJeSuis(l: List<Triple<CapturePsn, List<Ligne
     val connus = avecNomsAppris(c.jeu, lieuxDe(c.jeu)); val p = Localiser.positions.remove(c.id); val quete = Sos.quelle(lu)?.let { it.first to it.third?.note }; if (quete == null) garderInconnus(c.jeu, lignes, connus, p ?: x.centre(lignes))
     val r = x.reponse(lignes, connus, quete, lieuxFaits(c.jeu), acquisDe(c.jeu), ficheLieux(c.jeu).second, p); x.derniere = r; x.derniereA = t
     x.lieu(lignes, connus, p)?.let { ojP().edit().putString("dernierLieu_${c.jeu}", it.nom).putLong("dernierLieuA_${c.jeu}", t).apply() }   // 28.8
-    noterJournal("Où je suis", c.jeu, "répondu ${(t - c.date) / 1000} s après l'envoi par la PS5, ${if (p != null) "icône trouvée" else "au centre"} : ${r.take(90)}", false); if (casquePret()) parlerAuCasque(r) else if (auPremierPlan) toast(r); if (auPremierPlan) rebuildKeepScroll() }
+    noterJournal("Où je suis", c.jeu, "répondu ${(t - c.date) / 1000} s après l'envoi par la PS5, ${if (p != null) "icône trouvée" else "au centre"} : ${r.take(90)}", false); 
+    val q = p ?: x.centre(lignes); val ici = Localiser.vus(lignes, connus, q).firstOrNull()?.let { v -> x.reste(v.lieu.aFaire, lieuxFaits(c.jeu), acquisDe(c.jeu), ficheLieux(c.jeu).second).map { it to Localiser.bonCote(it, v, q) } }.orEmpty()
+    if (!proposerGuide(c.jeu, r, ici)) { if (casquePret()) parlerAuCasque(r) else if (auPremierPlan) toast(r) }   // 29.1; if (auPremierPlan) rebuildKeepScroll() }
 internal fun MainActivity.lignesApprendre(jeu: String): List<View> = lignesLocaliser(jeu, lieuxDe(jeu))
 /** Dans Jouer, pour les jeux dont les captures sont lues. */
 internal fun MainActivity.ligneOuJeSuis(): View { val x = OuJeSuis; val lie = jetonsGardes() != null; val d = x.derniere?.takeIf { System.currentTimeMillis() - x.derniereA < 6 * 3600_000L }

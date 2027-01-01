@@ -4601,7 +4601,7 @@ class EcouteMachine2780Test {
 class GuideVoix2790Test {
     private fun guides() = GuideVoix.lire(java.io.File("src/main/assets/guides/horizon.txt").readText())
     @Test
-    fun lesNeufRuines() { val (lien, l) = guides(); assertTrue(lien!!.startsWith("https://guidejv.com/")); assertEquals(9, l.size); assertTrue(l.all { it.etapes.size in 4..10 && it.etapes.all { e -> e.length <= 210 } })
+    fun lesNeufRuines() { val (lien, l) = guides(); assertTrue(lien!!.startsWith("https://guidejv.com/")); assertEquals(9, l.count { it.nom.startsWith("Ruine") || it.nom.startsWith("Quête") }); assertTrue(l.all { it.etapes.size in 4..10 && it.etapes.all { e -> e.length <= 210 } })
         for ((n, c) in listOf("Couards" to "1, 7, 0, 5", "Nul Homme" to "2, 2, 0, 4", "Weald" to "1, 9, 2, 3", "aiguilles" to "2, 1, 0, 9, 1, 0, 9", "Stemmur" to "7, 3, 9, 1, 3, 5")) assertTrue(n, l.first { n in it.nom }.etapes.any { c in it }) }
     @Test
     fun lesReponses() { val x = GuideVoix; for ((t, r) in listOf("oui" to 'O', "La suite" to 'O', "vas-y" to 'O', "c'est fait" to 'O', "répète" to 'R', "encore" to 'R', "pas encore" to 'N', "non" to 'N', "retour" to 'P', "stop" to 'S', "arrête" to 'S')) assertEquals(t, r, x.reponse(listOf(t))); assertNull(x.reponse(listOf("passe le pain"))); assertEquals('O', x.reponse(listOf("huit", "oui"))) }
@@ -4727,4 +4727,14 @@ class Localiser2900Test {
     fun lesDirections() { val x = Localiser; assertEquals("au nord", x.cote(x.direction(0f, -1f))); assertEquals("à l'ouest", x.cote(x.direction(-1f, 0.1f))); assertEquals("au sud-est", x.cote(x.direction(1f, 1f))); assertEquals(2, x.directionDe("au sud, avec une monture volante")); assertNull(x.directionDe("au nord du Glen, à côté du restaurant Embers")); assertEquals("d'Azamo", x.de("Azamo")); assertEquals("des Docks", x.de("Les Docks")) }
     @Test
     fun lesNomsInconnus() { val x = Localiser; val p = 0.5f to 0.28f; val un = x.inconnus(emptyList(), listOf(l("Ferraille", 1000, 560), l("Légende", 700, 700), l("Mélopée", 900, 500)), connus, emptySet(), p); assertEquals(listOf("Ferraille", "Légende"), un.map { it.texte }); val deux = x.inconnus(un.mapNotNull { Localiser.Inconnu.lire(it.ecrire()) }, listOf(l("Ferraille", 800, 600), l("Légende", 700, 700)), connus, emptySet(), p); assertEquals(listOf("Ferraille"), deux.filter { !it.menu }.map { it.texte }); assertTrue(x.inconnus(emptyList(), listOf(l("Ferraille", 1000, 560)), connus, setOf("ferraille"), p).isEmpty()) }
+}
+
+class GuidesSurPlace2910Test {
+    private val guides = GuideVoix.lire(java.io.File("src/main/assets/guides/horizon.txt").readText()).second
+    private val lieux = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
+    @Test
+    fun chaqueChoseASonGuide() { val tout = lieux.flatMap { it.aFaire }.distinctBy { it.cle }; val cles = guides.flatMap { it.cles }; assertEquals(cles.size, cles.toSet().size); assertTrue(cles.all { c -> tout.any { it.cle == c } }); for (a in tout.filter { it.genre in "GCKR" && it.cle != "G:etincelantes" }) assertTrue(a.cle, a.cle in cles); assertTrue(guides.none { "|" in it.nom }) }
+    @Test
+    fun leGuideProposeEstDuBonCote() { val x = GuideVoix; val m = lieux.first { it.nom == "Mélopée" }.aFaire; fun p(cote: Map<String, String>, non: Set<String> = emptySet()) = x.aProposer(m.map { it to (cote[it.cle] ?: "") }, guides, non)?.second?.nom
+        assertEquals("Grand-cou : Sables du Cinabre", p(emptyMap())); assertEquals("Creuset : Mu", p(mapOf("C:mu" to ", tu es du bon côté"))); assertEquals("Creuset : Mu", p(mapOf("G:cinabre" to ", tu es du côté opposé"))); assertEquals("Creuset : Mu", p(emptyMap(), setOf("G:cinabre"))); assertNull(x.aProposer(m.filter { it.genre == 'Z' }.map { it to "" }, guides, emptySet())) }
 }

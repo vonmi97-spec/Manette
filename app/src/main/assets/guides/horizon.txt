@@ -1,5 +1,5 @@
 ! https://guidejv.com/horizon-forbidden-west-toutes-les-ruines-de-reliques-solution-emplacements-ornements/
-# Ruine : Les Couards
+# Ruine : Les Couards|R:couards
 Entre dans le bâtiment. Avec l'attracteur, tire la caisse et mets-la contre le mur à prises jaunes. Monte à l'étage.
 À l'étage, passe à gauche de la porte rouge, puis descends dans la pièce d'à côté.
 Fais tomber la caisse qui est en hauteur avec l'attracteur. Arrache aussi la grille du conduit et la poutre juste à côté.
@@ -8,7 +8,7 @@ Descends dans le trou et va au bout du couloir. Fais tomber le plafond avec l'at
 Remonte et pousse la caisse dans le trou. Amène-la au bout du couloir, contre le mur à prises jaunes.
 Grimpe jusqu'en haut et passe sur le balcon de gauche. La clé est là.
 Retourne à la porte rouge. Mets la clé et tape le code 1, 7, 0, 5. L'ornement est derrière.
-# Ruine : Terre de Nul Homme
+# Ruine : Terre de Nul Homme|R:nulhomme
 Il te faut l'igniteur, que donne l'histoire à la cinquième quête principale. Sans lui, reviens plus tard.
 Mets la caisse sous les prises jaunes et monte sur le toit. Brûle la flammegemme, puis descends dans la salle inondée.
 Casse le mur sous l'eau avec l'attracteur et passe. Brûle la deuxième flammegemme, sur la droite.
@@ -17,7 +17,7 @@ Monte au-dessus du chargeur. Fais tomber la caisse dans la salle avec l'attracte
 Pose la batterie sur la caisse et pousse la caisse de l'autre côté de l'eau. Mets la batterie dans la prise de la porte.
 Regarde à droite de cette prise : la clé doit être par là.
 Pousse la caisse sous les prises jaunes et grimpe à la porte rouge. Tape le code 2, 2, 0, 4. L'ornement est derrière.
-# Ruine : Weald Tempétueuse
+# Ruine : Weald Tempétueuse|R:weald
 Il te faut l'igniteur. Dehors, pousse le wagon jusqu'au bout des rails, loin du bâtiment.
 Change l'aiguillage avec le levier jaune. Ramène le wagon vers le bâtiment jusqu'à ce qu'il bloque.
 Monte sur le wagon, puis sur le bâtiment. Traverse la corde jaune : la clé est de l'autre côté.
@@ -26,7 +26,7 @@ Mets la clé et tape le code 1, 9, 2, 3.
 Prends la tyrolienne. Brûle la flammegemme sur le mur du fond : ça ouvre un passage.
 Ressors. Repousse le wagon au bout, change l'aiguillage, puis fais entrer le wagon par le nouveau passage.
 Monte sur le wagon et suis les prises. L'ornement est en haut.
-# Ruine : Séchegorge
+# Ruine : Séchegorge|R:sechegorge
 Il te faut le coupe-lianes et l'igniteur. Entre par l'est. La fleur de métal est à gauche : coupe-la, une caisse est cachée derrière.
 Tire la caisse, puis pousse-la jusqu'au fond, sous la plateforme. Monte dessus.
 Tourne la manivelle pour ouvrir la grande porte. Passe vite dessous avant qu'elle se referme.
@@ -35,7 +35,7 @@ Tire le wagon jusqu'à la grande porte. Monte dessus, grimpe, et saute de poutre
 Ouvre la porte rouge avec la clé, sans code. Arrache la grille du conduit, passe, et brûle la flammegemme.
 Tourne encore la manivelle. Cale vite la grande porte avec le wagon pour qu'elle reste ouverte.
 Grimpe sur la grande porte. En haut, casse le dernier mur avec l'attracteur et suis le chemin jusqu'à l'ornement.
-# Ruine : Les Morisables
+# Ruine : Les Morisables|R:morisables
 Il te faut le masque de plongée, que donne la quête principale du désert, et l'igniteur. Descends en rappel dans la ruine.
 Monte l'escalier et pousse la caisse en bas. Amène-la près de la flammegemme.
 Brûle la flammegemme et pousse la caisse par l'ouverture.
@@ -45,7 +45,7 @@ Nage jusqu'à l'escalier, hors de la petite salle. La clé est dessus.
 Ouvre la porte rouge avec la clé, sans code. Tire la nouvelle caisse dans l'eau.
 Amène cette caisse au mur sud, près de la lumière verte. Si elle ne passe pas, coupe l'eau avec la valve, déplace-la, puis remets l'eau.
 Monte sur la caisse et grimpe aux prises jaunes. L'ornement est tout en haut.
-# Ruine : Course sauvage
+# Ruine : Course sauvage|R:course
 Il te faut l'igniteur. Avec l'attracteur, casse le mur abîmé et fais descendre la caisse en hauteur. Monte aux prises jaunes.
 Brûle la flammegemme. Une autre caisse est derrière : amène-la.
 Casse le mur qui gêne avec l'attracteur. Pousse la caisse au bout du couloir et grimpe jusqu'au toit.
@@ -54,7 +54,7 @@ Empile une caisse sur l'autre. Si une caisse se coince, recharge ta dernière sa
 Pousse les deux caisses empilées sous l'arche, dans la tour. Grimpe : la clé est en haut.
 Ouvre la porte rouge avec la clé, sans code. À l'intérieur, casse le mur et fais passer la caisse du dessus.
 Pousse cette caisse en haut de la rampe, au pied de la tour. Grimpe jusqu'à l'ornement.
-# Ruine : La longue côte
+# Ruine : La longue côte|R:cote
 Il te faut l'igniteur. Suis les prises jaunes jusqu'à la flammegemme et brûle-la.
 Regarde dans le trou du mur abîmé. Tire le levier avec l'attracteur, puis rejoins la plateforme du dessus avec le grappin.
 Fais tomber la caisse dans l'eau. Amène-la jusqu'à l'ascenseur éteint et mets-la dedans.
@@ -64,7 +64,7 @@ Grimpe en haut de la tour. Plane jusqu'à une autre caisse, seule, plus bas.
 Brûle la flammegemme à côté. Pousse cette caisse dans le trou, jusqu'à la salle de l'ascenseur.
 Fais descendre l'ascenseur et mets la caisse dedans. Remonte à pied et pousse la première caisse sur le toit de l'ascenseur.
 Monte avec l'ascenseur et sors la caisse. Sers-t'en pour grimper sur le toit, puis sur l'autre caisse, jusqu'à l'ornement.
-# Ruine : Île aux aiguilles
+# Ruine : Île aux aiguilles|R:aiguilles
 Il te faut l'igniteur et le coupe-lianes. Grimpe sur le côté du bâtiment et entre. Passe devant les ascenseurs éteints.
 Cherche une grille au plafond avec le Focus. Arrache-la avec l'attracteur et rampe dans le conduit.
 Descends dans la pièce et brûle la flammegemme.
@@ -80,3 +80,112 @@ Parle à Stemmur, dans le désert, au-dessus des ruines souterraines. Prends l'a
 En bas, suis le repère de la quête jusqu'à la porte rouge. Un ennemi peut t'attendre.
 À la console, tape le code 7, 3, 9, 1, 3, 5. L'ornement est derrière.
 Rapporte-le à Stemmur.
+# Grand-cou : Sables du Cinabre|G:cinabre
+Il te faut l'Aile-bouclier, que donne l'histoire. Va à la grande parabole. Tire une flèche sur le verrou rouge de l'échelle jaune, puis monte.
+En haut, descends par l'autre échelle, puis grimpe vers la droite. Prends la batterie qui s'y trouve.
+Descends avec la batterie. Mets-la dans le générateur, au sol, sous la parabole.
+Remonte par la première échelle et active la console. La parabole tourne.
+De la console, pars à gauche et grimpe jusqu'à la plateforme du dessus.
+Scanne avec le Focus, puis tire sur les attaches qui retiennent la parabole. Elle se redresse.
+Grimpe tout en haut. Quand le Grand-cou passe près de toi, saute et plane jusqu'à lui.
+Accroche-toi à son cou, monte sur sa tête et pirate-le.
+# Grand-cou : Morisables|G:morisables
+Va à la machine détruite, au milieu du cercle que fait le Grand-cou. Scanne l'endroit et fouille les deux corps et l'objet en métal.
+Suis les traces jusqu'à la première baliste. Scanne le Grand-cou, puis tire sur un de ses points faibles. Un poids s'accroche.
+Des machines arrivent. Bats-les ou évite-les, puis va à la deuxième baliste, de l'autre côté du camp. Tire sur un autre point faible.
+Va vers l'est, jusqu'à la montagne. Grimpe les rochers jusqu'à la troisième baliste et tire encore.
+Avec trois poids, le Grand-cou tombe. Cours jusqu'à sa tête et pirate-le.
+# Grand-cou : Sentinelles|G:sentinelles
+Il te faut l'Aile-bouclier. En bas, des Traqueurs gardent la zone : bats-les d'abord, ou passe sans te faire voir.
+Monte dans les cabanes et suis les passerelles en bois vers la gauche.
+Plane jusqu'aux prises jaunes de l'arbre, puis grimpe jusqu'en haut. Fais tomber les échelles que tu croises : si tu tombes, tu remonteras plus vite.
+Attends le Grand-cou. Saute sur lui quand il passe, laisse-toi porter un peu, puis saute sur la plateforme en face.
+Suis le chemin et les cordes jusqu'au grand groupe de cabanes. Là, des ennemis lancent du feu : bats-les ou cours.
+Tire sur le verrou rouge de l'échelle et monte.
+Prends la corde qui descend, puis grimpe à l'arbre jusqu'au point le plus haut.
+Attends le Grand-cou, saute sur le bord de sa tête, hisse-toi et pirate-le.
+# Grand-cou : Viveterre|G:viveterre
+Ce Grand-cou est en panne, dans l'eau. Il te faut le masque de plongée. Plonge et scanne-le : il lui manque deux pièces.
+Va à la plateforme qu'il regarde. Tire sur le verrou rouge de l'échelle jaune et pousse la caisse dans l'eau.
+Amène la caisse sous l'échelle avec l'attracteur. Monte dessus et saute à l'échelle.
+Passe la corde jaune et va à droite. Fouille le nid : c'est la première pièce. Une machine volante le garde.
+Nage jusqu'à l'autre bâtiment. À l'intérieur, monte au grappin jusqu'au toit et fouille le nid : c'est la deuxième pièce.
+Retourne sous le Grand-cou, sous l'eau, et pose les deux pièces. Il repart et tourne autour des ruines.
+Nage jusqu'à ces ruines, trouve l'entrée sous l'eau, puis prends les escaliers jusqu'au toit.
+Mets-toi au bord, du côté où il passe. Saute sur son dos, grimpe à sa tête et pirate-le.
+# Creuset : Mu|C:mu
+Niveau conseillé : 18. Devant l'entrée, des machines montent la garde : bats-les, puis pirate la porte. Prépare des munitions avant d'entrer.
+Accroche-toi à une des aérations, à gauche ou à droite, et monte. Prends le couloir et laisse-toi glisser sur les câbles.
+Bats les deux Fouisseurs et pirate le nœud. Un pont s'ouvre. Traverse, va à droite et pirate le nœud suivant.
+Nettoie la salle. Traverse le vide en planant, puis pirate le nœud pour couper la barrière.
+Descends à gauche, monte par les aérations et plane de l'autre côté. Attends le bras mécanique, saute dessus, puis saute au perchoir suivant.
+Pirate la porte du creuset et nettoie la salle. Grimpe la pente au fond et pirate le nœud pour avoir le pont.
+Saute d'un bras mécanique à l'autre, toujours quand il est le plus près de toi. Puis saute sur la machine volante et laisse-toi porter.
+Encore des bras, puis une autre machine volante. Descends sur la plateforme et pirate la porte.
+Fais le plein de soins. Quand tu pirates ce nœud, deux Widemaws arrivent, de gros hippopotames. Bats-les une par une.
+Le cœur du creuset monte. Pirate-le : c'est fini.
+# Creuset : Iota|C:iota,G:iota
+Niveau conseillé : 22. La grande porte est bloquée. Descends dans la crevasse, au sud-ouest de l'entrée, et suis-la jusqu'à une grotte.
+Prends à gauche et pirate la porte. Bats les machines, puis traverse le vide avec l'attracteur.
+Pirate le nœud sur la droite : des prises apparaissent. Grimpe, puis saute d'une forge à l'autre quand leurs bras s'alignent.
+Quand les lumières clignotent vite, les prises vont se fermer : avance. Nettoie la salle au bout et monte.
+Prépare de l'acide. Pirate la porte, descends en rappel et pirate le nœud : un Rollerback arrive, une grosse machine qui roule en boule.
+Reste loin. Vise sa queue en premier : sans elle, il a une attaque de moins. Quand il roule, esquive jusqu'à ce qu'il s'arrête.
+Pirate le cœur. Puis descends sur la plateforme du dessous, suis le chemin et pirate la porte. Traverse par les poutres, puis par le pont.
+Va à droite, monte avec les plateformes et prends le grappin à droite. Saute sur la tête du Grand-cou et enlève ce qui la bloque avec triangle.
+Laisse-toi porter. Devant la barrière, saute à droite et pirate la porte.
+Prends la tyrolienne à gauche, grimpe le long du bras et pirate le Grand-cou. Tu gagnes le creuset et le Grand-cou.
+# Creuset : Chi|C:chi
+Niveau conseillé : 30. La grande porte est bloquée. Longe la falaise à droite : l'entrée est derrière une cascade.
+Descends en rappel et casse la vitre à droite. Dans la salle d'à côté, tire une prise du mur avec l'attracteur, grimpe et pirate la porte.
+Bats les deux machines. Casse la pièce de la machine éteinte pour libérer la caisse. Mets la caisse au milieu et tire les prises avec l'attracteur.
+Dans la grande salle, cache-toi dans les herbes. Élimine les petites machines sans bruit, puis frappe le grand ours de glace. Vise ses épaules et son ventre.
+Avec l'attracteur, tourne le bras mécanique vers la plateforme de gauche, puis monte au grappin.
+Pirate le nœud et descends. Il manque le régulateur : suis les traces avec le Focus. Pousse la caisse sous l'aération cassée et grimpe.
+Prends la tyrolienne et scanne pour trouver le bon régulateur. Une machine qui grimpe t'attaque : bats-la. Ouvre le pont et rapporte le régulateur.
+Pose le régulateur sur la caisse et tourne encore le bras. Deux machines attaquent pendant ce temps. Ensuite, monte et reprends le régulateur.
+Avant de le poser sur le socle rouge, fais le plein : un Slitherfang arrive, un grand serpent. Casse d'abord le capuchon de sa tête, il fait ses ondes de choc.
+Pirate le cœur : c'est fini.
+# Creuset : Kappa|C:kappa
+Niveau conseillé : 40. Il te faut le masque de plongée. L'entrée est sous l'eau. Ne te bats pas dehors, plonge tout de suite.
+Dans la première salle, reste caché, passe par l'ouverture du milieu et pirate la porte.
+Nage dans le couloir et remonte avant le courant. Tire la caisse dans l'eau avec l'attracteur. De la caisse, saute aux prises et plane au-dessus du vide.
+Monte avec le pilier et pirate la porte. Les prises d'après cassent et tu tombes à l'eau : c'est normal. Traverse les piliers et grimpe au fond à gauche.
+Bats les deux Fouisseurs, pirate le nœud et monte avec le pilier. Encore deux Fouisseurs, puis un nœud : l'eau monte.
+Nage tout droit et va à la caisse. Mène-la à l'aération, grimpe et pirate le nœud : l'eau monte encore. Tire la caisse dans le creux du mur.
+Plonge et pirate le nœud du bas : l'eau descend. Tire la caisse au creux suivant, puis refais monter l'eau avec le nœud du haut.
+De la caisse, attrape le rail et avance. Nettoie la salle, puis tire la caisse contre le mur et grimpe. Saute sur la machine volante.
+Pirate la porte. Un Tideripper, un grand monstre marin, nage en bas : ne te bats pas encore. Nage au nœud indiqué, pirate-le et passe par l'ouverture.
+Pirate le nœud qui vide l'eau, fais le plein, puis reviens battre le Tideripper. Pirate le cœur : c'est fini.
+# Camp : Région orientale|K:orientale
+Le portail se ferme quand tu arrives. Fais le tour par la colline, à droite du portail.
+Le chef est au nord-ouest du camp, en haut des rochers. Élimine les gardes sans bruit, puis bats-le.
+À l'endroit où il est tombé, scanne et regarde les trois indices en violet.
+Au coin nord-est, derrière le feu de camp, tire de loin sur les bidons de flamme. Le camp est fini.
+# Camp : la Ruche|K:ruche
+Scanne en entrant : quatre tas d'armes sont à détruire, avec une flèche ou en frappant. Les deux premiers sont en bas du bâtiment du milieu.
+Le troisième est à côté du feu de camp, à gauche de l'entrée.
+Près du feu, tire sur le verrou rouge de l'échelle et monte. Va tout droit, puis à droite : c'est le quatrième.
+Le chef est tout près, en haut de la colline, au sud-est. Bats-le.
+Là où il était, scanne et regarde les indices en violet. Le camp est fini.
+# Camp : l'Étreinte du diable|K:etreinte
+Va d'abord à l'ouest du camp. Scanne, puis détruis le gros transformateur.
+Va tout au sud. Le chef est en bas d'une fosse, avec deux autres. Tire d'abord d'en haut, puis descends.
+Fouille le chef.
+Regarde les indices au même endroit. Le camp est fini.
+# Camp : Haut-Marais|K:hautmarais
+Le chef est au sud du camp, avec plusieurs gros ennemis. Attire-les un par un, puis bats-le.
+Scanne les indices dans le poste de commandement, là où il était.
+Va au nord et bats les derniers rebelles. Des alliés viennent t'aider.
+Parle à leur chef d'escouade. Le camp est fini.
+# Camp : Rocher brisé|K:rocher
+Entre par l'entrée principale. Bats le gros ennemi au bouclier bleu et fouille-le : il a la clé du bunker.
+Descends dans la fosse au milieu et suis le chemin dans les ruines, derrière les barricades. Ouvre le bunker avec la clé.
+Dedans, bats le chef, puis scanne et regarde les indices.
+Active la console pour faire sauter le bunker. Le jeu te met dehors : le camp est fini.
+# Camp : Primeforge|K:primeforge
+Il faut avoir fini les cinq autres camps. Va à Braise Cachée et parle à Érend : il marque le camp, au nord-ouest de la carte.
+Fais le plein de soins et de munitions. Près du camp, touche le feu de camp : Érend te rejoint.
+Battez tous les ennemis ensemble, puis ouvre la porte.
+Suis Asera et bats-la. Fouille-la : son arc est légendaire.
+Parle à Érend après la scène : tu as le trophée.
