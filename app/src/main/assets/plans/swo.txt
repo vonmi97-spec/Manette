@@ -1,0 +1,54 @@
+# 1|L'histoire
+? Rien n'est ratable : joue tranquillement. Crochète chaque serrure et pirate chaque terminal que tu croises, ça monte tout seul.
+- histoire1|Toshara, puis les planètes ouvertes|made it somehow&tip the scales
+- histoire2|Kijimi, Tatooine et Akiva|one job at a time&making friends&rare friends&spiked&best of the best
+- histoire3|La fin de l'histoire|the director&eye on the score&calling in some favors
+- serrures|Crocheter 20 serrures|get rhythm
+- terminaux|Pirater 20 terminaux|slice like you
+- avances|Pirater 10 terminaux avancés, dans les bases de l'Empire|into the main frame
+# 2|Devenir trop fort
+? Les experts donnent les meilleures améliorations : fais-les tôt, le reste devient plus facile. Le vaisseau amélioré rend les combats spatiaux bien plus simples.
+- experts|Finir les 9 quêtes d'experts|experience outranks everything
+- blaster|Améliorer un module du blaster au maximum|no match for a good blaster
+- vaisseau|Voler avec le Trailblazer entièrement amélioré|might want to buckle up
+- kordo|La tenue du hors-la-loi : les coffres de « Jet Kordo's Legacy »|it s mine now
+- disrupteur|La tenue Disruptor|old school cool
+# 3|Les quatre clans
+? Le niveau Excellent suffit. Les contrats se prennent aussi depuis le terminal du Trailblazer. Garde la pire réputation pour la fin, avec le clan dont tu n'as plus besoin.
+- contrats|Finir 40 contrats|honest work
+- pyke|Réputation maximale avec les Pykes|cut throat politics
+- aube|Réputation maximale avec l'Aube écarlate|cloak and dagger
+- hutt|Réputation maximale avec les Hutts|what you see is what you get
+- ashiga|Réputation maximale avec le clan Ashiga|the queen s word is law
+- vip|Acheter un objet VIP à un clan|give me the good stuff
+- pire|La pire réputation avec un clan : attaque son territoire|think i had a choice
+# 4|Explorer
+? Les trésors de Nix, les plats et les régions sont à cocher un par un dans « Ce qui me reste ».
+- nix|Les 15 trésors de Nix|got you something
+- plats|Les 4 plats de rue|galactic gourmet
+- regions|Traverser toutes les régions en speeder|adventure and excitement
+- bar|Écouter l'histoire du client de la cantina, à Jaunta's Hope|good listener
+- poche|Voler un client de cantina sur chaque planète|easy pickings
+- indices|Finir une première chaîne d'indices|stay on target
+- course|Gagner une course truquée|against all odds
+- lando|Tricher et gagner au sabacc contre Lando|no such thing as luck
+- arcade|Battre le record d'une borne d'arcade : Raven 6, 27 800 points|there is no try
+# 5|Les coups à réussir
+? Le dernier est le plus dur : fais-le avec le vaisseau au maximum.
+- six|6 ennemis avec une seule montée d'adrénaline|shoot first
+- fetch|20 ennemis avec les armes rapportées par Nix|right back at you
+- aveugle|Aveugler 30 ennemis avec Nix|how rude
+- baratin|20 ennemis distraits par ton baratin : utilise le tir paralysant|i ll bet you have
+- alarme|Couper une alarme pendant qu'elle sonne|now you see me now you don t
+- corrompre|Payer un officier pour effacer le niveau de recherche 5|it wasn t me
+- troopers|Battre les Death Troopers au niveau de recherche 6|they live up to the name
+- saut|Un atterrissage parfait en speeder|like a bantha
+- glisse|Une glissade de 30 secondes : sur un terrain plat et vide|galaxy drift
+- speeder5|5 ennemis en speeder avec l'adrénaline|don t get cocky
+- boucle|Détruire un vaisseau après un looping : L1 et R1|sometimes i amaze even myself
+- percuter|Finir un vaisseau abîmé en lui rentrant dedans|never tell me the odds
+- nuages|10 vaisseaux dans les nuages de Kijimi|into darkness
+- raider|Battre un Raider au niveau de recherche 6 dans l'espace|the heavier they fall
+- capitaux|4 gros vaisseaux de clans sans abîmer ta coque|punching up
+# 6|À savoir avant de viser le platine
+? Le plus court de tes jeux d'aventure : 30 à 40 heures, difficulté 3 sur 10. Rien n'est ratable et la difficulté choisie ne compte pas. Mets le jeu à jour : un trophée en a besoin.

@@ -1,0 +1,46 @@
+# 1|L'histoire
+? ⚠️ Le serment, tenu ou rompu, et les choix dans les affaires de hantise décident de la fin. Garde une sauvegarde à part avant la fin.
+- debut|Le début de l'histoire|a promise made&no more beast&reunion
+- boss|Les boss de l'histoire|broken puppet&injustice for all&old moss head&nazuka no more
+- choix|Les trois grands jugements|rose s fate&burden of command&judged jury
+- final|La fin de l'histoire|final promise&the curse is lifted
+# 2|Les affaires et l'exploration
+? Les affaires, les abris et les coffres maudits sont à cocher un par un dans « Ce qui me reste ». Casse tout ce qui se casse en passant.
+- affaires|Résoudre toutes les affaires de hantise|cases closed
+- ombre|⚠️ Bannir un fantôme dans une affaire, puis battre son ombre dans le Vide|second death
+- abris|Activer tous les abris|gimme shelter
+- coffres|Ouvrir tous les coffres verrouillés|locksmith
+- maudits|Ouvrir tous les coffres maudits|cursed locksmith
+- terres|Finir toutes les terres hantées|raider
+- cartes|Finir toutes les cartes au trésor|prospector
+- collection|Tous les objets à collectionner|bookworm
+- bibles|15 bibles pour Hugh Batcheler|teacher s pet
+- ecrits|Les vieux écrits de la Confrérie de Saint-Paul|american vampyr
+- passage|Ouvrir le passage secret du manoir Bligh|hidden door
+- ames|50 attrape-âmes|the good hunter
+- casser|Casser 300 objets|demolition man
+- rituel|Refaire 10 fois le même rituel|a farmer s life
+# 3|Devenir trop fort
+? Améliore un seul objet jusqu'au bout avant de passer au suivant.
+- premier|Améliorer un objet|unlimited power
+- rang7|Un objet au rang 7|a perfect tool
+- huit|8 objets de rang 7 équipés en même temps|bring it on
+- pieces|10 000 pièces : sauvegarde, puis vends ton butin|round figure
+- tout|Les 88 équipements|catch em all
+- niveau|Atteindre le niveau 25|full potency
+# 4|Les coups à réussir
+? Prends un combat avec beaucoup d'ennemis et refais-le : plusieurs trophées tombent au même endroit.
+- parades|3 ennemis avec le coup qui suit une parade : L1, puis R1|counterattack
+- fusil|5 ennemis au fusil dans le point faible|right on target
+- explosion|3 ennemis avec une seule explosion d'Antea|outburst
+- piege|Immobiliser 5 ennemis avec le piège d'Antea|until a cure is found
+- duo|4 ennemis avec Red et 4 avec Antea|teamwork
+- intouche|8 ennemis sans être touché|float like a butterfly
+- bannir|50 ennemis avec le bannissement|banishing move
+- fusion|50 ennemis pendant la fusion|soulmates
+# 5|Les deux fins
+? ⚠️ Ces deux trophées s'excluent : il faut finir le jeu plus d'une fois. Choisis la première fin dès le début, et garde l'autre pour la deuxième partie.
+- retour|La fin où Antea revient : il faut sacrifier assez de vivants|death is a journey
+- depart|La fin où tu aides Antea à partir|farewell my love
+# 6|À savoir avant de viser le platine
+? Il faut au moins deux fins, donc plus d'une partie. La deuxième va plus vite : tout le reste est déjà fait. Les noms français des boss et des lieux peuvent être différents.

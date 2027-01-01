@@ -1,0 +1,44 @@
+# 1|L'histoire
+? Rien n'est ratable : chaque mission se rejoue. Donne les pandas à manger et ramasse les cigales dorées dès la première fois, tu n'auras pas à revenir. Ils sont à cocher dans « Ce qui me reste ».
+- hist1|L'histoire, première moitié|journey s beginning&vow of the stalwart&will of the loyal&ambition of the tiger&guardian of peace&awakening of the unscrupulous hero&mightiest of men
+- hist2|L'histoire, deuxième moitié|guidance of the constellations&succession&familial ties&the steadfast duo&fearless warrior&entrusted legacy&aspiration and amity&dreams of unity&annihilator of evil&open eyes
+- drapeau|Les premières fois : lever un drapeau, nourrir un panda|best flag forward&how cute
+# 2|Devenir trop fort
+? Garde tes aciers et tes cuirs de rang 9 pour une seule arme et une seule armure. À 20 de moral, une mission devient beaucoup plus facile : lève tous les drapeaux avant le boss.
+- premiers|Améliorer un équipement, poser un joyau, décorer un objet, apprendre un sort|craftsmanship&all that glitters&decor maketh the man&wizardry beginner
+- moral|Atteindre 20 de moral dans une mission|unstoppable
+- pot|Améliorer le pot de soin au maximum|pots and potions
+- arme9|Une arme à +9|keen edged
+- armure9|Une armure à +9|adamantine
+- ensemble|Porter un ensemble complet à 4 étoiles|fantastic form
+- sorts|Apprendre les 70 sorts|wizardry master
+- niveau|Atteindre les niveaux 15, puis 80|at fifteen i joined the army&only at eighty did i finally return
+# 3|À faire dans une mission précise
+? Rejoue la mission si tu l'as passée.
+- baliste|La passe de Hulaoguan : 5 ennemis avec la baliste|strung bow
+- sorciers|La vallée des spectres hurlants : battre tous les sorciers|staunching heresy
+- ermites|La chute de l'eunuque corrompu : sauver les ermites|dogged justice
+- xielong|La mission de la gloire brûlée : repousser Xielong|heroes will rise
+# 4|Tout ramasser
+? Porte les tablettes et les cigales à l'ermite du mont Tianzhushan. Si le trophée des pandas ne tombe pas, retourne en voir un.
+- pandas|Nourrir tous les pandas|how precious
+- cigales|Donner 20 cigales dorées à l'ermite|ascension
+- tablettes|Les 31 tablettes|well read
+- drapeaux|Lever tous les drapeaux|fly it high
+- annexes|15 missions secondaires|battle hardened
+- toutes|Les 46 missions|hunting the great deer
+# 5|Alliés et combat
+? Joue hors ligne pour les envahisseurs : ceux de l'IA comptent. Emmène toujours le même allié pour monter son serment à 10.
+- allies|Recruter les 17 alliés|great gatherings
+- dix|10 missions avec un allié|side by side
+- sceaux|Utiliser 10 sceaux du tigre|call to arms
+- serment|Un allié au niveau de serment 10|merit beyond measure
+- envahisseurs|Repousser 10 envahisseurs|eye for an eye
+- critiques|Dévier 10 coups critiques, ceux qui brillent en rouge|sharp reflexes
+- fatals|50 coups fatals|vulnerable moments
+- phases|Utiliser les cinq éléments pour contrer|first phase
+# 6|🌐 En ligne, si tu changes d'avis
+? Un seul trophée demande une connexion : venger 10 fois un joueur tombé. Tu ne combats aucun joueur, tu bats l'ennemi qui l'a tué. Sans lui, il manquera le platine.
+- venger|Venger 10 fois un autre joueur|righteous judgment
+# 7|À savoir avant de viser le platine
+? 40 heures ou plus, difficulté 5,5 sur 10. Il n'y a pas de difficulté à choisir, et la nouvelle partie « Rising Dragon » n'est pas demandée. Les noms français des missions peuvent être différents.

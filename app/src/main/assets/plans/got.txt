@@ -1,0 +1,52 @@
+# 1|L'histoire
+? Rien n'est ratable et la difficulté ne compte pour aucun trophée. Fais des sauvegardes à la main de temps en temps : le guide signale des bugs qui bloquent.
+- acte1|L'histoire, acte 1|gathering storm&point of no return&company of wolves&stoking the flame&family reunion
+- acte2|L'histoire, acte 2|den of thieves&leader of the people&birthright&dying embers&=the ghost
+- acte3|L'histoire, acte 3|the exiled alliance&sovereign end&mono no aware
+- postures|Les quatre postures : observe ou bats les chefs mongols|quick study
+- legende|Le titre de légende le plus haut : il vient avec le reste|the ghost of legend
+# 2|Devenir trop fort
+? Garde tes matériaux pour le katana d'abord, puis l'armure du clan Sakai. Les tanières de renard ouvrent les emplacements de charmes : fais-les dès que tu en vois.
+- katana|Améliorer le katana au maximum|the perfect storm
+- charmes|Remplir les 6 emplacements de charmes : suis les renards|a charming man
+- fantome|Débloquer les armes du Fantôme|every trick in the book
+- cadeaux|Ramasser 10 cadeaux aux autels|gifted
+# 3|Libérer l'île
+? Libérer les camps efface le brouillard et montre ce qui reste à trouver. Fouille bien chaque camp pour les matériaux.
+- izuhara|Libérer tout Izuhara|hero of the people&a fight for the isle
+- toyotama|Libérer tout Toyotama|good riddance&securing sanctuary
+- kamiagata|Libérer tout Kamiagata|mass eviction&a new safe haven
+- tsushima|Libérer toute l'île|master liberator
+# 4|Les récits
+? Deux récits ne sont pas sur la carte : « The Cost of Fear » et « A Debt Repaid ». Les récits mythiques donnent les meilleures techniques : commence par eux.
+- mythiques|Les 7 récits mythiques|teller of tales
+- norio|Les 9 récits de Norio|the warrior monk
+- masako|Les 9 récits de Masako|the vengeful warrior
+- ishikawa|Les 9 récits d'Ishikawa|the unbending archer
+- yuna|Les 4 récits de Yuna|the headstrong thief
+- recits|Les 61 récits annexes|helping sword hand
+- duels|Gagner tous les duels|there can be only one
+# 5|Explorer
+? Les phares et les sanctuaires shinto sont à cocher un par un dans « Ce qui me reste ».
+- corps|Toutes les sources chaudes, haïkus, sanctuaires d'Inari et bambous|body mind and spirit
+- shinto|Les 16 sanctuaires shinto|favor of the kami
+- phares|Les 8 phares|light the way
+- autels|S'incliner devant 10 autels cachés|honor the unseen
+- honneur|Trouver un pilier d'honneur|lost and found
+- parures|30 accessoires de tenue : haïkus et piliers d'honneur|slay
+- carnets|20 documents sur 40|avid reader
+- mongols|20 objets mongols sur 50|know your enemy
+- teinture|Acheter à un marchand de teintures|monochrome masters
+- tenue|Porter la tenue du voleur légendaire|cooper clan cosplayer
+- flute|Jouer la Complainte de la tempête devant une tombe, après l'acte 2|dirge of the fallen forge
+- photo|Personnaliser une scène en mode photo|a moment in time
+# 6|Les coups à réussir
+? Pour le face-à-face à 5, il faut l'armure du clan Sakai au maximum et les deux compétences de série.
+- parade|20 ennemis en contre-attaque après une parade parfaite|flash of steel
+- facea|5 ennemis dans un seul face-à-face|all in the wrist
+- garde|Briser la garde 50 fois : posture de l'Eau, Triangle|open for business
+- posture|20 ennemis en posture du Fantôme|haunting precision
+- fuite|Une flèche sur un ennemi terrifié qui s'enfuit|witness protection
+- vide|Pousser un ennemi dans le vide|have a nice fall
+# 7|À savoir avant de viser le platine
+? 40 à 60 heures, difficulté 3 sur 10. Une seule partie suffit, et tout se finit après l'histoire.

@@ -4727,3 +4727,13 @@ class PlansSport2960Test {
     @Test
     fun leJeuEnLigneEstAPart() { for ((j, n) in mapOf("nba2k26" to 40, "fc24" to 31, "f1" to 44)) { val l = MonPlan.lire(java.io.File("src/main/assets/plans/$j.txt").readText()); assertEquals(j, 1, l.count { it.enLigne }); val hors = l.filter { !it.enLigne }.flatMap { it.choses }; assertEquals(j, n, hors.size); assertNull(j, MonPlan.prochaine(l, hors.map { it.id }.toSet(), emptyList())) } }
 }
+
+class PlansAventure2980Test {
+    private fun lire(j: String) = MonPlan.lire(java.io.File("src/main/assets/plans/$j.txt").readText())
+    @Test
+    fun chaqueTropheeUneFois() { for ((j, n) in mapOf("cp2077" to 44, "swo" to 49, "got" to 51, "w3" to 52, "dav" to 52, "kcd2" to 48, "wolong" to 50, "banishers" to 42)) { val c = lire(j).flatMap { it.choses }; val t = c.flatMap { it.trophees }; assertEquals(j, n, t.size); assertEquals(j, c.size, c.map { it.id }.toSet().size); for (x in t) { val nom = x.removePrefix("="); assertEquals(nom, CeQuiReste.plat(nom)); assertEquals("$j $nom", 1, t.count { MonPlan.vise(it, nom) }) } } }
+    @Test
+    fun ilFautTousLesTrophees() { val c = lire("got").flatMap { it.choses }.first { it.id == "izuhara" }; assertFalse(MonPlan.gagne(c, listOf("hero of the people"))); assertEquals(1, MonPlan.combien(c, listOf("hero of the people"))); assertTrue(MonPlan.gagne(c, listOf("hero of the people", "a fight for the isle of tsushima"))) }
+    @Test
+    fun tousLesJeuxOntUnPlan() { assertEquals(12, MonPlan.JEUX.toSet().size); assertTrue(MonPlan.JEUX.all { j -> JEUX_REGLAGE.any { it.id == j } }) }
+}

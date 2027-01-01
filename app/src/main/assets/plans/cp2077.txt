@@ -1,0 +1,53 @@
+# 1|Avant de finir l'histoire
+? ⚠️ Fais les quêtes de Panam, Judy, River, Kerry et Johnny avant la dernière mission : ce sont elles les trophées ratables. Garde une sauvegarde à part avant « Search and Destroy » et une autre avant la dernière mission.
+- debut|Le début de l'histoire|the fool&the lovers
+- milieu|Le milieu de l'histoire|the hermit&the wheel of fortune&the high priestess
+- panam|⚠️ Finir toutes les quêtes de Panam|life of the road
+- judy|⚠️ Finir toutes les quêtes de Judy : dans le penthouse, refuse le plan de Maiko|judy vs night city
+- river|⚠️ Finir toutes les quêtes de River, et sauver Randy|to protect and serve
+- kerry|⚠️ Finir toutes les quêtes de Kerry|to bad decisions
+- rogue|⚠️ Finir toutes les quêtes de Rogue : sois gentil avec Johnny devant sa tombe|bushido and chill
+- johnny|⚠️ Trouver toutes les affaires de Johnny : le pantalon n'est que dans le contrat « Psychofan »|breathtaking
+- passe|⚠️ Choisir 10 réponses liées à ton passé dans les dialogues|stanislavski s method
+# 2|Les quatre fins
+? Une seule partie suffit. Recharge la sauvegarde d'avant la dernière mission et choisis une autre fin à chaque fois.
+- diable|⚠️ Sauver Takemura pendant « Search and Destroy », puis la fin avec Hanako|the devil
+- etoile|La fin avec Panam|the star
+- soleil|La fin avec Rogue|the sun
+- temperance|La fin où Johnny reste|temperance
+- monde|Finir l'histoire|the world
+# 3|La carte
+? Les contrats s'ouvrent avec la réputation de rue : plus tu en fais, plus il y en a. Les graffitis de tarot sont à cocher un par un dans « Ce qui me reste ». Garde ton argent pour les véhicules.
+- watson|Tous les contrats et crimes signalés de Watson|it s elementary
+- westbrook|Tous ceux de Westbrook|little tokyo
+- heywood|Tous ceux de Heywood|mean streets
+- domingo|Tous ceux de Santo Domingo|the jungle
+- centre|Tous ceux du Centre-ville|city lights
+- pacifica|Tous ceux de Pacifica|greetings from pacifica
+- badlands|Tous ceux des Badlands|the wasteland
+- psychos|Les 17 cyberpsychos|i am the law
+- tarot|Les 20 graffitis de tarot|the wandering fool
+- voyages|Tous les points de voyage rapide|frequent flyer
+- reputation|Réputation de rue au maximum, 50|legend of the afterlife
+- vehicules|Acheter tous les véhicules : le plus cher, à garder pour la fin|autojock
+# 4|Ton personnage
+? Décide tôt où mettre tes points. Le guide a été écrit avant la grosse mise à jour 2.0 : les nombres de points ont pu changer, lis bien le texte du trophée dans ta liste.
+- implants|Un implant dans chaque partie du corps : des pas chers suffisent|full body conversion
+- dix|⚠️ Monter une compétence au maximum|ten out of ten
+- artisan|⚠️ Fabriquer 3 objets légendaires : il faut beaucoup de points en Technique|master crafter
+- coeur|⚠️ Après un réveil grâce au Second Cœur, tuer en 5 secondes celui qui t'a tué|v for vendetta
+# 5|Les coups à réussir
+? Sauvegarde juste avant chaque essai. Ralentir le temps rend la grenade et le triple tir bien plus faciles.
+- gunfu|3 ennemis au pistolet en 3,5 secondes : plus facile dans les passages avec Johnny|gun fu
+- grenade|Toucher une grenade en l'air avec un revolver|gunslinger
+- deuxtetes|2 ennemis d'une seule balle de fusil de précision|two heads one bullet
+- atterrir|En mode Berserk, tuer 2 ennemis en atterrissant|rough landing
+- demon|3 ennemis avec un seul piratage de grenade|daemon in the shell
+- sapin|Une brèche avec 3 programmes|christmas tree attack
+- retour|Tuer un ennemi juste après qu'il t'a lancé une grenade|right back at ya
+- rats|Distraire des ennemis 30 fois sans être repéré|must be rats
+- ralenti|50 ennemis pendant que le temps est ralenti|the quick and the dead
+- distance|300 ennemis à distance|true soldier
+- melee|100 ennemis au corps à corps|true warrior
+# 6|À savoir avant de viser le platine
+? Aucun trophée ne dépend de la difficulté : le guide conseille de la baisser. 70 à 100 heures. L'extension Phantom Liberty n'est pas demandée.

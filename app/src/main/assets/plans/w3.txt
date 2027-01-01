@@ -1,0 +1,62 @@
+# 1|Dès le début
+? ⚠️ Il faut finir toute l'histoire en Marche de la mort, sans jamais baisser la difficulté. Si ta partie est dans une autre difficulté, ce trophée demandera une nouvelle partie. Le gwynt a sa propre difficulté : tu peux la baisser.
+- marche|⚠️ Jouer en Marche de la mort jusqu'à la fin|walked the path&ran the gauntlet&passed the trial
+- griffon|Une tenue de sorceleur complète : celle du Griffon se trouve tôt|armed and dangerous
+- contres|10 contres réussis de suite : à l'entraînement avec Vesemir, sur une sauvegarde à part|kaer morhen trained
+- poings|⚠️ Un combat à mains nues sans être touché : sauvegarde avant un des premiers|fist of the south star
+- yen|Retrouver Yennefer|lilac and gooseberries
+- pouvoir|Les cinq bonus des lieux de pouvoir en même temps : Blanchefleur suffit|power overwhelming
+# 2|Avant l'Île des brumes
+? ⚠️ Le jeu affiche un avertissement avant de partir pour l'Île des brumes. Finis toute cette étape avant d'accepter : après, c'est perdu. Garde une sauvegarde à part juste avant.
+- baron|Velen : retrouver la femme et la fille du baron|family counselor
+- keira|⚠️ Keira Metz : finir ses quêtes et lui proposer Kaer Morhen|friends with benefits
+- jaskier|Novigrad : libérer Jaskier|a friend in need
+- sosie|⚠️ Novigrad : attraper le doppler avant qu'il s'échappe|the doppler effect
+- radovid|⚠️ Novigrad : participer au complot contre Radovid|assassin of kings
+- skjall|Skellige : aider Yennefer avec Skjall|necromancer
+- roi|⚠️ Skellige : aider Cerys ou Hjalmar jusqu'au couronnement|kingmaker
+- allies|⚠️ Recruter tous les alliés possibles pour Kaer Morhen|full crew
+# 3|Gwynt, poings et courses
+? ⚠️ Ces quêtes se ratent. Sauvegarde avant le bal masqué de Triss, avant le tournoi du Passiflora et entre chaque partie. Le tournoi demande 1 000 couronnes. Chaque défaite peut fermer la quête.
+- tournoi|⚠️ Gagner le tournoi de gwynt du Passiflora|gwent master
+- cartes|⚠️ Toutes les cartes de gwynt du jeu de base|card collector
+- heros|Gagner une partie avec trois cartes de héros dans une manche|all in
+- neutres|Gagner une manche avec seulement des cartes neutres|geralt and friends
+- olaf|Battre Olaf|brawler
+- bagarres|⚠️ Tous les combats à mains nues des trois régions|brawl master
+- chevaux|⚠️ Toutes les courses de chevaux : celle de Vegelbud très tôt|fast and furious
+# 4|Les contrats
+? ⚠️ Garde deux contrats faciles pour les battre sans signe, potion, huile ni bombe. Sauvegarde avant de choisir un camp dans le contrat du léchi.
+- propres|⚠️ Deux monstres de contrat sans signe, potion, huile ni bombe|even odds
+- cocatrix|Le contrat du hurleur|shrieker
+- sarasti|⚠️ Le contrat de Sarasti : enquête à fond|fearless vampire slayer
+- lechi|⚠️ Le contrat du léchi|woodland spirit
+- morvudd|Le contrat de Morvudd|fiend or foe
+- therazane|Le contrat de Therazane|ashes to ashes
+- contrats|⚠️ Tous les contrats de sorceleur|geralt the professional
+# 5|Les coups à réussir
+? Presque tout s'additionne d'un combat à l'autre. Les pirates de Trottheim et de Faroe, à Skellige, servent pour les chutes et les tirs à la tête.
+- cinq10|5 ennemis en moins de 10 secondes : les rats des égouts|butcher of blaviken
+- intouche|5 ennemis dans un combat sans dégât ni signe Quen|can t touch this
+- trois|3 ennemis dans un combat, de 3 façons différentes|triple threat
+- combo|Attaque, contre, signe et bombe en 4 secondes|what was that
+- tetes|50 tirs à la tête à l'arbalète|master marksman
+- chutes|10 ennemis jetés dans le vide avec Aard|humpty dumpty
+- axii|20 ennemis tués par d'autres grâce à Axii|the enemy of my enemy
+- decor|50 ennemis avec le décor : gaz des marais, barils|environmentally unfriendly
+- reve|Enflammer 10 fois le gaz Rêve de dragon avec un ennemi en feu|that is the evilest thing
+- overkill|10 fois : saignement, poison et feu sur le même ennemi|overkill
+# 6|Le reste
+? Rien ne presse ici : tout se fait aussi après l'histoire.
+- potions|12 recettes de potions|let s cook
+- bombes|6 recettes de bombes différentes|bombardier
+- livres|Lire 30 livres ou documents|bookworm
+- nids|Tous les nids de Skellige : il n'y en a que cinq|pest control
+- nidsbombe|Détruire 10 nids à la bombe|fire in the hole
+- panneaux|Trouver 100 panneaux|globetrotter
+- arbre|Toutes les compétences d'un même arbre|dendrologist
+- mutagenes|Remplir les emplacements de mutagène : niveau 28|mutant
+- niveau|Atteindre le niveau 35|munchkin
+- fin|L'histoire, de l'Île des brumes à la fin|something more&xenonaut&the king is dead
+# 7|À savoir avant de viser le platine
+? Le plus piégeux de tes jeux : 100 à 150 heures, difficulté 7 sur 10, et une vingtaine de trophées ratables. C'est le seul où la difficulté compte. Les deux extensions ont leurs propres trophées, pas demandés pour le platine.

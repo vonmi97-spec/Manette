@@ -1,0 +1,48 @@
+# 1|Avant le point de non-retour
+? ⚠️ Le chapitre 11 est le point de non-retour : plusieurs lieux se ferment ensuite. Finis cette étape avant. Reparle souvent à tes compagnons au Phare pour faire apparaître leurs quêtes. Garde une sauvegarde à chaque début de chapitre.
+- debut|L'histoire, chapitres 1 à 5|part 1 the minrathous job&part 2 ruin s reach&part 3 awakening&part 4 tevinter nights&part 5 anvallenim
+- milieu|L'histoire, chapitres 6 à 10|part 6 old blood older oaths&part 7 fire feather and fade&part 8 no sacrifice greater&part 9 bonds and blackened wings&part 10 the blood of arlathan
+- bellara|Les 4 quêtes de Bellara|reflections
+- davrin|Les 6 quêtes de Davrin|a new calling
+- emmrich|Les 6 quêtes d'Emmrich|death becomes him
+- harding|Les 5 quêtes de Harding|a song from the stone
+- lucanis|Les 6 quêtes de Lucanis|blood ties
+- neve|Les 6 quêtes de Neve|city of shadows
+- taash|Les 6 quêtes de Taash|little dragon
+- souvenirs|Les six souvenirs de Fen'Harel|a memory of false gods&a memory of our mistake&a memory of blackened hearts&a memory of manifestation&a memory of tranquility&a memory of an old friend
+- regrets|⚠️ Finir « Regrets of the Dread Wolf » en paix : réponses calmes avec Mythal, pas de combat|clear minds and open hearts
+- cercles|⚠️ Trouver les 3 cercles mystérieux et l'essence de Mythal, pour la fin secrète|the storm quelled
+- equipement|⚠️ Une arme, une armure et une ceinture au maximum : plus de 140 souvenirs à ramasser avant|enhancements
+# 2|Les factions
+? Vends tes objets de valeur à la boutique de la faction dont tu as besoin. Si un de ces trophées reste bloqué, le guide conseille de monter la faction à 3 200 points.
+- rang|Monter d'un rang une boutique de faction|a faction s favor
+- corbeaux|2 quêtes des Corbeaux d'Antiva|the talons of vengeance
+- gardes|2 quêtes des Gardes des ombres|the light in the dark
+- dragons|Les quêtes des Dragons de l'ombre, dans le quartier des docks : défends-le au chapitre 6|the soul of a city
+- voile|3 étoiles avec les Sauteurs du Voile|annihilation in arlathan
+- fortune|3 étoiles avec les Seigneurs de la fortune|call for coin and company
+- deuil|6 quêtes de la Garde funéraire, puis le boss « Death »|the supernatural and the strange
+# 3|Explorer
+? Les dragons et les autels sont à cocher un par un dans « Ce qui me reste ».
+- dragonsh|Tous les grands dragons|bringing down the sky
+- autels|Tous les autels|no real gods
+- souv|Rapporter 20, puis 80 souvenirs au Gardien|a rook likes shiny things&a rook really likes shiny things
+- zones|Visiter toutes les zones|across the imperial highway
+- fleurs|Porter 3 fleurs des marais de Hossberg|in peace
+- emporium|La quête « The Black Emporium »|a most esteemed purveyor
+- sansforme|« Restless Spirits », puis « Pinnacle of its Kind »|the unbound
+- phare|Résoudre l'énigme du Phare et sauter du balcon|nostalgia trip
+# 4|Petits trophées rapides
+? Cinq minutes chacun, sauf les 52 compétences qui viennent avec les niveaux et les statues de loup.
+- apparence|Changer l'apparence d'un équipement à la garde-robe|a new look
+- rune|Équiper une rune|rune for improvement
+- mise|5 exécutions : sur des ennemis résistants|between a rook and a hard place
+- chute|Faire tomber un ennemi dans le vide : l'arène du Hall of Valor|falling for you
+- competences|52 compétences en même temps|stacking the deck
+# 5|La fin
+? Avant la dernière mission, donne à chaque compagnon le rôle où il est le meilleur et sauvegarde. Si quelqu'un meurt, recharge.
+- chap11|L'histoire, chapitres 11 à 13|part 11 as shadows fall&part 12 the best tales&part 13 the last gambit
+- meilleure|La meilleure fin : compagnons et chefs de faction en vie|the ones that last
+- fin|Finir l'histoire|part 14 the dread wolf rises
+# 6|À savoir avant de viser le platine
+? 50 à 80 heures, difficulté 3 sur 10. La difficulté choisie ne compte pas : le guide dit que tout se fait dans le mode le plus facile. Les noms français des factions et des quêtes peuvent être différents dans le jeu.

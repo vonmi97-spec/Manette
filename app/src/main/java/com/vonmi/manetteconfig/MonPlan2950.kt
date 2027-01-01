@@ -6,12 +6,12 @@ import android.view.View
 /*
  * 29.5 : le plan jusqu'au platine, étape par étape, à cocher. Horizon d'abord. Un trophée gagné coche sa ligne tout seul, d'après la dernière lecture des trophées.
  * Écrit le 01/01/2027 d'après PowerPyx (trophées, armes), Push Square (arène) et Game8 (quêtes). Fichier : « # numéro|étape », « ? conseil », « - identifiant|texte|début des noms anglais de trophées, séparés par / ; = devant un nom : le nom entier ».
- * 29.6 : NBA 2K26 et F1 25 d'après Nerdburglars, FC 24 d'après FIFAUTeam, lus le 01/01/2027.
+ * 29.6 : NBA 2K26 et F1 25 d'après Nerdburglars, FC 24 d'après FIFAUTeam, lus le 01/01/2027. 29.8 : les huit autres jeux d'aventure, d'après PowerPyx, Nerdburglars (The Witcher 3) et Gamepressure (Banishers). & entre deux trophées : il les faut tous.
  */
-internal class ChosePlan(val id: String, val texte: String, val trophees: List<String>)
+internal class ChosePlan(val id: String, val texte: String, val trophees: List<String>, val tous: Boolean = false)
 internal class EtapePlan(val id: String, val nom: String, val conseil: String, val choses: List<ChosePlan>) { /** 29.7 : contre des joueurs ; à part, il ne joue pas en ligne. */ val enLigne get() = nom.startsWith("🌐") }
 internal object MonPlan {
-    val JEUX = listOf("horizon", "nba2k26", "fc24", "f1")
+    val JEUX = listOf("horizon", "nba2k26", "fc24", "f1", "cp2077", "swo", "got", "w3", "dav", "kcd2", "wolong", "banishers")
     /** Les étapes du fichier (fonction pure, testée). */
     fun lire(texte: String): List<EtapePlan> {
         val r = ArrayList<EtapePlan>()
@@ -19,12 +19,13 @@ internal object MonPlan {
             if (l.startsWith("# ")) { val m = l.substring(2).split("|"); r.add(EtapePlan(m[0], m[1], "", emptyList())) }
             val e = r.lastOrNull() ?: continue
             if (l.startsWith("? ")) r[r.size - 1] = EtapePlan(e.id, e.nom, l.substring(2), e.choses)
-            if (l.startsWith("- ")) { val m = l.substring(2).split("|"); r[r.size - 1] = EtapePlan(e.id, e.nom, e.conseil, e.choses + ChosePlan(m[0], m[1], m[2].split("/").filter { it.isNotEmpty() })) }
+            if (l.startsWith("- ")) { val m = l.substring(2).split("|"); r[r.size - 1] = EtapePlan(e.id, e.nom, e.conseil, e.choses + ChosePlan(m[0], m[1], m[2].split("/", "&").filter { it.isNotEmpty() }, "&" in m[2])) }
         }
         return r
     }
     /** Le trophée de cette ligne est-il gagné (fonction pure, testée). [acquis] : noms anglais mis à plat. */
-    fun gagne(c: ChosePlan, acquis: Collection<String>) = c.trophees.any { t -> acquis.any { vise(t, it) } }
+    fun gagne(c: ChosePlan, acquis: Collection<String>) = if (c.tous) combien(c, acquis) == c.trophees.size else combien(c, acquis) > 0
+    fun combien(c: ChosePlan, acquis: Collection<String>) = c.trophees.count { t -> acquis.any { vise(t, it) } }
     /** [t] du fichier désigne-t-il le trophée [nom], mis à plat (fonction pure, testée). */
     fun vise(t: String, nom: String) = if (t.startsWith("=")) nom == t.substring(1) else nom.startsWith(t)
     fun faite(c: ChosePlan, coches: Set<String>, acquis: Collection<String>) = c.id in coches || gagne(c, acquis)
@@ -50,7 +51,7 @@ private fun MainActivity.conseilPlan(jeu: String, e: EtapePlan) { dialogue().set
 private fun MainActivity.ouvrirEtape(jeu: String, e: EtapePlan) {
     val a = planAcquis(jeu); val f = planCoches(jeu).toMutableSet(); val t = lus(jeu).orEmpty()
     fun garder() { planP().edit().putStringSet("plan_$jeu", f.toSet()).apply(); rebuildKeepScroll() }
-    fun nom(c: ChosePlan): String { if (MonPlan.gagne(c, a)) return "🏆 ${c.texte}"; val p = t.firstOrNull { x -> x.but > 1 && c.trophees.any { MonPlan.vise(it, CeQuiReste.plat(x.nomEn)) } }; return c.texte + if (p == null) "" else " (${p.fait} sur ${p.but})" }
+    fun nom(c: ChosePlan): String { if (MonPlan.gagne(c, a)) return "🏆 ${c.texte}"; if (c.tous) return "${c.texte} (${MonPlan.combien(c, a)} sur ${c.trophees.size})"; val p = t.firstOrNull { x -> x.but > 1 && c.trophees.any { MonPlan.vise(it, CeQuiReste.plat(x.nomEn)) } }; return c.texte + if (p == null) "" else " (${p.fait} sur ${p.but})" }
     dialogue().setTitle(if (e.enLigne) e.nom else "Étape ${e.id} : ${e.nom}").setMultiChoiceItems(e.choses.map { nom(it) }.toTypedArray(), BooleanArray(e.choses.size) { MonPlan.faite(e.choses[it], f, a) }) { _, i, oui -> if (oui) f.add(e.choses[i].id) else f.remove(e.choses[i].id) }
         .setPositiveButton("OK") { _, _ -> garder(); ouvrirPlan(jeu) }.setNeutralButton("Conseils") { _, _ -> garder(); conseilPlan(jeu, e) }.setNegativeButton("Annuler", null).show()
 }

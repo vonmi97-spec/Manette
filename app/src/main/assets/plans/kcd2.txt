@@ -1,0 +1,56 @@
+# 1|À surveiller dès le début
+? ⚠️ Deux trophées se jouent sur toute la partie. « Lent » : ni viande ni poisson, et aucun animal tué, jusqu'à la fin. « Been There, Done That » : environ 90 % des quêtes, dont les annexes. Finis les annexes de Trosky avant la quête principale 8, et celles de Kuttenberg avant la 24.
+- entrainement|⚠️ Tout au début : gagner l'entraînement à l'épée contre Capon|deja vu
+- careme|⚠️ Finir le jeu sans viande et sans tuer d'animal|lent
+- quetes|⚠️ Environ 90 % des quêtes|been there done that
+# 2|Région de Trosky
+? ⚠️ Sauvegarde avant chaque quête principale ici : les choix de dialogue comptent.
+- hist1|L'histoire, première région|this won t end well&a bird in the hand&vengeance
+- bozhena|⚠️ Payer 150 groschen à Bozhena avant que Hans te rembourse, quête 7|a knight s word
+- semine|⚠️ Dénoncer la cachette des bandits sans parler de Semine|silence is golden
+- nebak|⚠️ Trouver le vrai seigneur Nebak, dans la prison de Nebakov|old raven
+- rocher|⚠️ Lâcher un rocher sur un ennemi, depuis les remparts de Nebakov|rock and stone
+- grenouilles|⚠️ Arrêter la dispute des grenouilles et des souris : parle au bailli Thrush|truce
+- cheval|Retrouver Pebbles chez le marchand de chevaux de Semine|an old friend
+- chien|La quête du chien, Mutt|man s best friend
+# 3|Région de Kuttenberg
+? ⚠️ Même règle : une sauvegarde avant chaque quête principale, et les annexes dès qu'elles apparaissent.
+- hist2|L'histoire, deuxième région|new horizons&the dirty seven&martyr
+- rosa|⚠️ Finir le livre de Rosa pendant « Taking French Leave »|tales of kuttenberg
+- festin|⚠️ Le festin : protéger le frère de Godwin|die another day
+- sigismond|⚠️ Camp de Sigismond : tuer les trois commandants|the hydra s heads
+- malesov|⚠️ Gagner le duel avec Dry Devil pour sauver Maleshov|no good deed
+- concile|⚠️ Passer le concile sans te trahir : sauvegarde avant|true cardinal
+- markvart|⚠️ « Reckoning » : rencontrer Markvart dans la taverne|face to face
+- baril|⚠️ « The Spark » : mettre le baril de poudre dans le feu, puis recharger|remember remember
+- zavish|⚠️ Battre Zavish dans ses trois duels|master of masters
+- black|⚠️ « Hush, My Darling » : porter Black dans la forêt|henry the matchmaker
+- drapeau|⚠️ « Striped Tonies » : accrocher les sous-vêtements à la taverne|under a brown flag
+- potence|Éviter l'exécution en parlant : beaucoup d'éloquence|slip the noose
+- fin|Finir l'histoire|the end
+# 4|Les coups à réussir
+? Le lapin au fusil annule « Lent » : garde-le pour une sauvegarde à part, ou pour après la fin.
+- combo|Tuer avec le dernier coup d'un combo|fancy fighting
+- cherche|Tuer en discrétion un garde qui te cherche|lights out
+- bouclier|Casser un bouclier : à la hache|without protection
+- saigne|Gagner 3 combats en saignant, sans bandage|under pressure
+- arbalete|Une tête à l'arbalète, de loin, sur un bandit|bohemian sniper
+- canon|Abattre au fusil un ennemi qui a un fusil|high noon
+- armes|Tuer avec chaque type d'arme|weapon of choice
+- quatre|Charger quatre fusils en même temps|original gunslinger
+- lapin|⚠️ Pulvériser un lapin au fusil, après « Lent »|overkill
+- concours|Gagner un concours de tir sans rater : arbalète|canny shooter
+- bagarreur|Battre le meilleur bagarreur|henry the bruiser
+# 5|La vie de Henry
+? Presque tout vient en jouant. Pour les chaussures, recommence jusqu'à ce que ça arrive.
+- epee|Améliorer l'épée de Radzig : 3 aciers de Tolède|reforged
+- poudre|Fabriquer de la poudre en étant ivre|hic hic boom
+- des|Gagner aux dés avec un badge en or|shiny
+- jeux|Finir les sept mini-jeux|jack of all trades
+- serrure|Ouvrir une serrure très difficile|nimble fingers
+- pelerin|Faire un pèlerinage : demande à un prêtre|penitent one
+- depenser|Dépenser 10 000 groschen en tout|groschen must flow
+- amendes|Perdre environ 1 000 groschen en amendes|the lord taketh away
+- chaussures|Se faire voler ses chaussures en dormant ivre|my shoes
+# 6|À savoir avant de viser le platine
+? Le plus long de tes jeux : environ 200 heures, difficulté 5 sur 10. Aucun trophée du platine ne demande le mode Hardcore. Le fusil du jeu est le canon à main. Les noms de quêtes sont en anglais, comme dans les guides.
