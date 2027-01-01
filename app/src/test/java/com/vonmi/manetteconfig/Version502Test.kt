@@ -4707,3 +4707,24 @@ class LieuxDesJeux2890Test {
     @Test
     fun unGenreIncompletNeDevinePasLeDernier() { val t = tout("dav"); val c = OuJeSuis.carte(texte("dav")); val d = t.filter { it.genre == 'D' }.map { it.cle }; assertTrue(OuJeSuis.cochesSeules(t, emptyList(), d.drop(1).toSet(), mapOf('D' to 1), false, c.complets).isEmpty()) }
 }
+
+class Localiser2900Test {
+    private val w = 960; private val h = 540
+    private fun l(t: String, x: Int, y: Int) = LigneLue(t, x - 100, y, 30, 200, 1920, 1080)
+    private val connus = OuJeSuis.lieux(java.io.File("src/main/assets/lieux/horizon.txt").readText())
+    private fun fond(): IntArray { val r = java.util.Random(7); return IntArray(w * h) { val b = 60 + r.nextInt(50); (b shl 16) or ((b + 30) shl 8) or (b - 20) } }
+    /** Une flèche bleue au bord blanc, tournée de [a] degrés. */
+    private fun fleche(px: IntArray, cx: Int, cy: Int, a: Double) { val c = Math.cos(Math.toRadians(a)); val s = Math.sin(Math.toRadians(a)); for (y in -12..12) for (x in -12..12) { val u = x * c + y * s; val v = -x * s + y * c; val d = Math.abs(v) * 1.6 + Math.abs(u); if (d < 7) px[(cy + y) * w + cx + x] = 0x20C0F0 else if (d < 10) px[(cy + y) * w + cx + x] = 0xFFFFFF } }
+    @Test
+    fun liconeEstRetrouveeMemeTournee() { val x = Localiser; val a = fond(); fleche(a, 300, 200, 20.0); val e = x.apprendre(a, w, h, 303, 197)!!; val e2 = Empreinte.lire(e.texte())!!; for ((cx, cy, g) in listOf(Triple(700, 400, 0.0), Triple(120, 90, 75.0), Triple(480, 270, 200.0))) { val b = fond(); fleche(b, cx, cy, g); val t = x.trouver(b, w, h, e2); assertNotNull(t); assertTrue("$t", kotlin.math.abs(t!!.first - cx) <= 8 && kotlin.math.abs(t.second - cy) <= 8) } }
+    @Test
+    fun dansLeDouteLeCentre() { val x = Localiser; val a = fond(); fleche(a, 300, 200, 20.0); val e = x.apprendre(a, w, h, 300, 200)!!; assertNull("absente", x.trouver(fond(), w, h, e)); val b = fond(); fleche(b, 200, 200, 0.0); fleche(b, 700, 400, 0.0); assertNull("deux fois", x.trouver(b, w, h, e)); assertNull("rien de particulier", x.apprendre(fond(), w, h, 500, 300)) }
+    @Test
+    fun deQuelCote() { val x = OuJeSuis; fun dit(p: Pair<Float, Float>, vararg n: LigneLue) = x.reponse(n.toList(), connus, null, emptySet(), emptyList(), OuJeSuis.HORIZON, p)
+        val m = l("Mélopée", 960, 540); val r = dit(0.6f to 0.38125f, m); assertTrue(r, r.startsWith("Tu es au sud-est de Mélopée. ") && "au sud-est, tu es du bon côté" in r && "au nord-ouest, tu es du côté opposé" in r)
+        val c = l("Cagnard", 1728, 540); assertTrue(dit(0.7f to 0.28f, m, c).startsWith("Tu es entre Mélopée et Cagnard, à peu près au milieu.")); assertTrue(dit(0.8f to 0.29f, m, c).startsWith("Tu es entre Cagnard et Mélopée, plus près de Cagnard.")); assertTrue(dit(0.51f to 0.28f, m, c).startsWith("Tu es près de Mélopée.")) }
+    @Test
+    fun lesDirections() { val x = Localiser; assertEquals("au nord", x.cote(x.direction(0f, -1f))); assertEquals("à l'ouest", x.cote(x.direction(-1f, 0.1f))); assertEquals("au sud-est", x.cote(x.direction(1f, 1f))); assertEquals(2, x.directionDe("au sud, avec une monture volante")); assertNull(x.directionDe("au nord du Glen, à côté du restaurant Embers")); assertEquals("d'Azamo", x.de("Azamo")); assertEquals("des Docks", x.de("Les Docks")) }
+    @Test
+    fun lesNomsInconnus() { val x = Localiser; val p = 0.5f to 0.28f; val un = x.inconnus(emptyList(), listOf(l("Ferraille", 1000, 560), l("Légende", 700, 700), l("Mélopée", 900, 500)), connus, emptySet(), p); assertEquals(listOf("Ferraille", "Légende"), un.map { it.texte }); val deux = x.inconnus(un.mapNotNull { Localiser.Inconnu.lire(it.ecrire()) }, listOf(l("Ferraille", 800, 600), l("Légende", 700, 700)), connus, emptySet(), p); assertEquals(listOf("Ferraille"), deux.filter { !it.menu }.map { it.texte }); assertTrue(x.inconnus(emptyList(), listOf(l("Ferraille", 1000, 560)), connus, setOf("ferraille"), p).isEmpty()) }
+}

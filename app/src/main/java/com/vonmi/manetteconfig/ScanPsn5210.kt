@@ -60,7 +60,7 @@ internal fun MainActivity.scannerCaptures(demande: Boolean) {
                 try { for ((i, c) in nouvelles.distinctBy { it.id }.sortedBy { it.date }.withIndex()) {
                     if (c.video && !avecVideos) { videosSautees++; continue }   // sans Wi-Fi, une vidéo attend le prochain passage
                     if (demande) main.post { x.message = "Capture ${i + 1} sur ${nouvelles.size}…"; redessinerScan() }
-                    if (telecharger(c.url, passe, f, if (c.video) ScanPsn.VIDEO_MAX else ScanPsn.IMAGE_MAX)) { val m = mapOf(c.jeu to listes[c.jeu].orEmpty()); lireFichierJeu(f, lecteur, { _, _ -> }) { lignes -> val lu = PhotoJeu.lire(lignes, m, c.jeu); lues.add(c.jeu to lu); if (!c.video) { sos.add(Triple(c.jeu, lu, c.date)); brutes.add(Triple(c, lignes, lu)) } }; finies.add(c.id) }
+                    if (telecharger(c.url, passe, f, if (c.video) ScanPsn.VIDEO_MAX else ScanPsn.IMAGE_MAX)) { val m = mapOf(c.jeu to listes[c.jeu].orEmpty()); lireFichierJeu(f, lecteur, { _, _ -> }) { lignes -> val lu = PhotoJeu.lire(lignes, m, c.jeu); lues.add(c.jeu to lu); if (!c.video) { sos.add(Triple(c.jeu, lu, c.date)); brutes.add(Triple(c, lignes, lu)) } }; if (!c.video) try { regarderCarte(f, c) } catch (_: Throwable) { }; finies.add(c.id) }
                     f.delete() } } finally { lecteur.close() } }
         } catch (_: java.io.IOException) { erreur = "Pas de connexion à Sony." } catch (e: Throwable) { erreur = "Lecture impossible : ${e.message}" } finally { f.delete(); x.enCours = false }
         main.post { if (jetonsGardes() != null) { if (finies.isNotEmpty()) scP().edit().putStringSet("capVues", (vues.toList() + finies).takeLast(600).toSet()).apply()

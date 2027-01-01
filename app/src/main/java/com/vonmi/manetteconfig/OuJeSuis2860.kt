@@ -41,17 +41,18 @@ internal object OuJeSuis { const val CLE = "ouJeSuis2860"; const val PERIODE_MS 
         return r - faits }
     /** Ce qui manque encore pour les trophées (fonction pure, testée). [faits] : cochés par le joueur ; [acquis] : trophées gagnés, noms anglais. */
     fun reste(l: List<AFaire>, faits: Set<String>, acquis: Collection<String>, carte: CarteJeu = HORIZON): List<AFaire> { val a = acquis.mapNotNull { carte.genreDe(it) }.toSet(); val noms = acquis.map { plat(it) }.toSet(); return l.filter { it.cle !in faits && it.genre !in a && (it.genre != 'T' || it.id.split("/").none { n -> n in noms }) } }
-    fun phrase(x: LieuConnu, faits: Set<String>, acquis: Collection<String>, carte: CarteJeu = HORIZON): String { val r = reste(x.aFaire, faits, acquis, carte).distinctBy { "${it.genre}:${it.serie}" }; return "Tu es près de ${x.nom}. " + if (r.isEmpty()) "Ici, je ne vois plus rien à faire pour tes trophées." else "Il te reste " + r.take(MAX_DITS).joinToString(" ; ") { "${it.nom}, ${it.ou}" } + "." + (if (r.size > MAX_DITS) " Et ${r.size - MAX_DITS} de plus, sur le téléphone." else "") }
+    fun phrase(x: LieuConnu, faits: Set<String>, acquis: Collection<String>, carte: CarteJeu = HORIZON, debut: String? = null, cote: (AFaire) -> String = { "" }): String { val r = reste(x.aFaire, faits, acquis, carte).distinctBy { "${it.genre}:${it.serie}" }; return (debut ?: "Tu es près ${Localiser.de(x.nom)}.") + " " + if (r.isEmpty()) "Ici, je ne vois plus rien à faire pour tes trophées." else "Il te reste " + r.take(MAX_DITS).joinToString(" ; ") { "${it.nom}, ${it.ou}${cote(it)}" } + "." + (if (r.size > MAX_DITS) " Et ${r.size - MAX_DITS} de plus, sur le téléphone." else "") }
     /** Distance au centre de l'image, de 0 à 1 et plus. */
-    private fun loin(l: LigneLue): Float = if (l.largeur <= 0 || l.hauteur <= 0) 1f else kotlin.math.hypot((l.x + l.w / 2f) / l.largeur - 0.5f, (l.y.toFloat() / l.hauteur - 0.5f) * l.hauteur / l.largeur) * 2f
-    fun lieu(l: List<LigneLue>, connus: List<LieuConnu>): LieuConnu? = l.sortedBy { loin(it) }.firstNotNullOfOrNull { x -> connus.firstOrNull { c -> (listOf(c.nom) + c.autres).any { n -> PhotoJeu.estNom(x.texte, n) } } }
+    private fun loin(l: LigneLue, p: Pair<Float, Float>? = null): Float = if (l.largeur <= 0 || l.hauteur <= 0) 1f else kotlin.math.hypot((l.x + l.w / 2f) / l.largeur - (p?.first ?: 0.5f), l.y.toFloat() / l.largeur - (p?.second ?: (l.hauteur / 2f / l.largeur))) * 2f
+    fun centre(l: List<LigneLue>): Pair<Float, Float> = 0.5f to (l.firstOrNull { it.largeur > 0 }?.let { it.hauteur / 2f / it.largeur } ?: 0.28f)
+    fun lieu(l: List<LigneLue>, connus: List<LieuConnu>, p: Pair<Float, Float>? = null): LieuConnu? = l.sortedBy { loin(it, p) }.firstNotNullOfOrNull { x -> connus.firstOrNull { c -> (listOf(c.nom) + c.autres).any { n -> PhotoJeu.estNom(x.texte, n) } } }
     /** Le nom écrit le plus près du centre : des lettres, quatre mots au plus, une majuscule au début (fonction pure, testée). */
-    fun etiquette(l: List<LigneLue>): String? = l.filter { loin(it) < 0.55f }.sortedBy { loin(it) }.map { it.texte.trim() }.firstOrNull { t -> t.length in 5..32 && t[0].isUpperCase() && t.split(Regex("\\s+")).size <= 5 && t.count { it.isLetter() || it == ' ' || it == '\'' || it == '-' || it == '’' } == t.length }
+    fun etiquette(l: List<LigneLue>, p: Pair<Float, Float>? = null): String? = l.filter { loin(it, p) < 0.55f }.sortedBy { loin(it, p) }.map { it.texte.trim() }.firstOrNull { t -> t.length in 5..32 && t[0].isUpperCase() && t.split(Regex("\\s+")).size <= 5 && t.count { it.isLetter() || it == ' ' || it == '\'' || it == '-' || it == '’' } == t.length }
     /** Ce que la voix dit (fonction pure, testée). */
-    fun reponse(l: List<LigneLue>, connus: List<LieuConnu>, quete: Pair<String, String?>?, faits: Set<String> = emptySet(), acquis: Collection<String> = emptyList(), carte: CarteJeu = HORIZON): String { val x = lieu(l, connus)
-        if (x != null) return phrase(x, faits, acquis, carte)
+    fun reponse(l: List<LigneLue>, connus: List<LieuConnu>, quete: Pair<String, String?>?, faits: Set<String> = emptySet(), acquis: Collection<String> = emptyList(), carte: CarteJeu = HORIZON, p: Pair<Float, Float>? = null): String { val x = lieu(l, connus, p)
+        if (x != null) { val q = p ?: centre(l); val v = Localiser.vus(l, connus, q); val a = v.firstOrNull { it.lieu === x } ?: return phrase(x, faits, acquis, carte); return phrase(x, faits, acquis, carte, Localiser.debut(listOf(a) + v.filter { it !== a }, q)) { Localiser.bonCote(it, a, q) } }   // 29.0
         if (quete != null) return "Je vois la quête ${quete.first}." + (quete.second?.takeIf { it.isNotEmpty() }?.let { " $it" } ?: "")
-        return etiquette(l)?.let { "Au centre, je lis $it. Je ne connais pas encore cet endroit." } ?: "J'ai reçu ta capture, mais je n'y lis aucun lieu. Ouvre la carte, puis recommence." } }
+        return etiquette(l, p)?.let { "Près de toi, je lis $it. Je ne connais pas encore cet endroit : dis-le-moi dans Jouer." } ?: "J'ai reçu ta capture, mais je n'y lis aucun lieu. Ouvre la carte, puis recommence." } }
 private fun MainActivity.ojP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 internal fun MainActivity.lireOuJeSuis() { OuJeSuis.actif = ojP().getBoolean(OuJeSuis.CLE, false); if (OuJeSuis.actif) { main.removeCallbacks(ticOuJeSuis); main.postDelayed(ticOuJeSuis, 20_000L) } }
 /** Toutes les 45 s, manette connectée : les captures arrivent plus vite que toutes les 2 minutes. */
@@ -80,9 +81,11 @@ internal fun MainActivity.ligneCeQuiReste(jeu: String): View? { val x = OuJeSuis
 /** Après un scan : la capture la plus récente du passage, si elle est fraîche. */
 internal fun MainActivity.repondreOuJeSuis(l: List<Triple<CapturePsn, List<LigneLue>, LecturePhoto>>) { val x = OuJeSuis; if (!x.actif) return; val t = System.currentTimeMillis()
     val (c, lignes, lu) = l.filter { !it.first.video && t - it.first.date in -300_000L..x.FRAICHE_MS && it.first.date > x.repondu }.maxByOrNull { it.first.date } ?: return; x.repondu = c.date
-    val r = x.reponse(lignes, lieuxDe(c.jeu), Sos.quelle(lu)?.let { it.first to it.third?.note }, lieuxFaits(c.jeu), acquisDe(c.jeu), ficheLieux(c.jeu).second); x.derniere = r; x.derniereA = t
-    x.lieu(lignes, lieuxDe(c.jeu))?.let { ojP().edit().putString("dernierLieu_${c.jeu}", it.nom).putLong("dernierLieuA_${c.jeu}", t).apply() }   // 28.8
-    noterJournal("Où je suis", c.jeu, "répondu ${(t - c.date) / 1000} s après l'envoi par la PS5 : ${r.take(90)}", false); if (casquePret()) parlerAuCasque(r) else if (auPremierPlan) toast(r); if (auPremierPlan) rebuildKeepScroll() }
+    val connus = avecNomsAppris(c.jeu, lieuxDe(c.jeu)); val p = Localiser.positions.remove(c.id); val quete = Sos.quelle(lu)?.let { it.first to it.third?.note }; if (quete == null) garderInconnus(c.jeu, lignes, connus, p ?: x.centre(lignes))
+    val r = x.reponse(lignes, connus, quete, lieuxFaits(c.jeu), acquisDe(c.jeu), ficheLieux(c.jeu).second, p); x.derniere = r; x.derniereA = t
+    x.lieu(lignes, connus, p)?.let { ojP().edit().putString("dernierLieu_${c.jeu}", it.nom).putLong("dernierLieuA_${c.jeu}", t).apply() }   // 28.8
+    noterJournal("Où je suis", c.jeu, "répondu ${(t - c.date) / 1000} s après l'envoi par la PS5, ${if (p != null) "icône trouvée" else "au centre"} : ${r.take(90)}", false); if (casquePret()) parlerAuCasque(r) else if (auPremierPlan) toast(r); if (auPremierPlan) rebuildKeepScroll() }
+internal fun MainActivity.lignesApprendre(jeu: String): List<View> = lignesLocaliser(jeu, lieuxDe(jeu))
 /** Dans Jouer, pour les jeux dont les captures sont lues. */
 internal fun MainActivity.ligneOuJeSuis(): View { val x = OuJeSuis; val lie = jetonsGardes() != null; val d = x.derniere?.takeIf { System.currentTimeMillis() - x.derniereA < 6 * 3600_000L }
     return ligne("📍", "Où je suis : ${if (x.actif) "allumé" else "éteint"}", if (!lie) "Relie d'abord ton compte PlayStation" else if (x.actif && d != null) d else "Une capture de la carte, et la voix te répond") {
