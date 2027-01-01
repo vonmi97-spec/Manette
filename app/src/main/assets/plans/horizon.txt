@@ -1,0 +1,62 @@
+# 1|Ouvrir l'arène
+? Prends des soins avant le Kulrut : il finit contre un Slitherfang. À l'arène, prends l'arc d'abord pour aller plus vite, ou la tenue d'abord pour être plus solide. Baisse la difficulté si tu veux : elle ne compte pour aucun trophée du platine, et des joueurs disent recevoir autant de médailles.
+- arc|Acheter l'arc Sun-Touched à la zone de chasse de Mélopée : 632 éclats et 1 circulateur de Tracker Burrower|
+- ciel|Faire « Le ciel brisé » (niveau 17) : un arc de précision est offert en route|recovered aether
+- kulrut|Faire le Kulrut (niveau 18)|recovered aether
+- kalla|Parler à Kalla devant l'arène : 2 défenses de Bristleback et 1 tendon de Rollerback|completed arena challenge set
+- serie|Finir la première série de l'arène : 24 médailles|completed arena challenge set
+- tenue|54 médailles : la tenue Nora Thunder Warrior|
+- deathseeker|80 médailles de plus : l'arc légendaire Death-Seeker's Shadow|
+# 2|Devenir trop fort
+? Ces trophées te rendent aussi plus fort : fais-les tôt. À l'établi, « Créer une tâche » marque la machine à chasser. Arrache la pièce avant de tuer la machine. Garde les fils tressés et les noyaux de machine.
+- classes|Avoir une arme de chacune des 8 classes : une verte de chaque suffit|obtained all weapon classes
+- armes|Améliorer 3 armes au maximum : les moins chères, pas les légendaires|upgraded 3 weapons
+- tenues|Améliorer 3 tenues au maximum : les moins chères|upgraded 3 outfits
+- sacoches|Améliorer chaque type de sacoche une fois|upgraded every pouch type
+- bobines|Mettre 2 bobines dans une même arme|enhanced weapon with coils
+- techniques|Débloquer 3 techniques d'arme, pour 3 classes différentes|unlocked 3 weapon techniques
+- bravoure|Monter une poussée de bravoure au niveau 3|fully upgraded a valor surge
+- arbre|Apprendre tout un arbre de compétences : Trappeur est le moins cher, 40 points|skill tree learned
+# 3|Finir l'histoire
+? ⚠️ Scanne chaque nouvelle machine avant de la tuer : c'est le seul trophée qu'on peut rater. Les deux dernières, Specter et Specter Prime, sont dans la quête finale. Les noms anglais viennent des guides : le nom français peut être différent.
+- sables|La mer des sables (niveau 22)|recovered poseidon
+- graines|Les graines du passé (niveau 24)|recovered demeter
+- beta|Continuer jusqu'au retour de Beta à la Base|recovered beta
+- volante|Continuer jusqu'à la monture volante|flew on the wings of the ten
+- planer|Planer 60 secondes sans se poser|completed a long glide
+- vol|2 quêtes avec la monture volante|completed 2 flying mount quests
+- couards|Les Couards : 4 quêtes annexes|saved the daunt
+- desert|Le désert : 3 quêtes, jusqu'au choix du commandant|chose a desert commander
+- kotallo|Kotallo : « What Was Lost »|aided kotallo
+- alva|Alva : « Forbidden Legacy »|recovered alva
+- dieux|Les Dieux-terre : « The Second Verse »|healed the land gods
+- specter|⚠️ Quête finale « Singularity » : scanner le Specter, puis le Specter Prime|all machine types scanned
+- fin|Finir l'histoire|discovered nemesis
+# 4|La carte et les petits défis
+? Les lieux à cocher un par un sont dans « Ce qui me reste ». Aux zones de chasse, le quart de galon suffit à chaque épreuve. Une seule variante de chaque machine suffit.
+- grandscous|Les 6 Grands-cous|all tallnecks overrid
+- creusets|Les creusets, dont 2 pendant l'histoire|all cores overrid
+- chasse|Les 4 zones de chasse|obtained 3 stripes at all hunting grounds
+- camps|Les 6 camps rebelles|defeated asera
+- avantpostes|4 avant-postes sur 17|completed 4 rebel outposts
+- fosses|Les 4 fosses de mêlée, puis l'Endurant|defeated the enduring
+- ruines|3 ruines de reliques sur 9|completed 3 relic ruins
+- courses|Finir premier de 2 courses éclairs|won 2 gauntlet runs
+- contrats|Une série de contrats de récupération|completed a set of salvage contracts
+- collection|1 objet de chaque type : drone, boîte noire, point de vue, tour de signal, ruine|recovered 5 different collectables
+- frappe|Battre 2 adversaires à la Frappe|defeated machine strike challengers
+- teinture|Obtenir une teinture avec des fleurs|used dye flowers
+- acquisition|Tuer chaque machine de ressources|all acquisition machines killed
+- reconnaissance|Tuer chaque machine de reconnaissance|all recon machines killed
+- combat|Tuer chaque machine de combat|all combat machines killed
+- transport|Tuer chaque machine de transport|all transport machines killed
+- pirater|Pirater 10 types de machines|10 types of machine overrid
+- monter|Monter un Chargeur, un Bristleback et un Clawstrider|rode all regular mounts
+- etats|Infliger les 6 états élémentaires|used all elemental states
+- combos|Réussir 3 combos de mêlée différents|performed 3 melee combos
+- discret|Tuer 10 machines sans être vu|stealth killed 10 machines
+- pieces|Arracher 100 pièces|tore off 100 components
+- lourdes|Ramasser 5 armes lourdes différentes|picked up 5 heavy weapons
+- niveau|Atteindre le niveau 50|reached level 50
+# 5|À laisser de côté
+? Rien de tout ça ne compte pour le platine : les ruines après la troisième, les avant-postes après le quatrième, les autres boîtes noires, drones, points de vue et tours, les galons complets des zones de chasse, les séries difficiles de l'arène (sauf pour les médailles), et les variantes de machines comme les Alpha.

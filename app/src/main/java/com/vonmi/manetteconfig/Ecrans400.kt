@@ -88,6 +88,7 @@ internal fun MainActivity.buildJouer() {
     content.addView(ligneSansAide())   // 27.3
     if (g.id == AstucesVoix.JEU) content.addView(ligneAstucesVoix())   // 27.5
     if (g.id in GuideVoix.JEUX) content.addView(vueGuideVoix(g.id))   // 27.9
+    if (g.id in MonPlan.JEUX) ligneMonPlan(g.id)?.let { content.addView(it) }   // 29.5
     if (g.id in CeQuiReste.JEUX) ligneCeQuiReste(g.id)?.let { content.addView(it) }   // 28.7
     if (g.id in GyroDur.JEUX) content.addView(ligneGyroDur(g.id))   // 26.2 : toujours visible
     if (g.id == TirAPart.JEU) content.addView(carteTirAnneau())   // 27.0

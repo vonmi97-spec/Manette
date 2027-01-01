@@ -4707,3 +4707,13 @@ class SansLocalisation2940Test {
     @Test
     fun plusDeLocalisation() { val l = java.io.File("src/main/java/com/vonmi/manetteconfig").listFiles()!!.filter { it.extension == "kt" }; for (f in l) { val s = f.readText(); for (m in listOf("Je suis ici", "Montre-moi ton personnage", "CarteIcones", "Localiser.")) assertFalse("${f.name} : $m", m in s) }; assertFalse(java.io.File("src/main/assets/lieux/horizon_carte.txt").exists()) }
 }
+
+class MonPlan2950Test {
+    private val l = MonPlan.lire(java.io.File("src/main/assets/plans/horizon.txt").readText())
+    @Test
+    fun lePlanEstComplet() { assertEquals(listOf("1", "2", "3", "4", "5"), l.map { it.id }); assertTrue(l.all { it.conseil.length > 40 }); assertEquals(listOf(7, 8, 13, 24, 0), l.map { it.choses.size }); val ids = l.flatMap { it.choses }.map { it.id }; assertEquals(ids.size, ids.toSet().size); assertTrue(l.flatMap { it.choses }.flatMap { it.trophees }.all { it == CeQuiReste.plat(it) }) }
+    @Test
+    fun unTropheeGagneCocheSaLigne() { val c = l.flatMap { it.choses }; val a = listOf("Recovered AETHER", "All Tallnecks Overriden", "Healed the Land-gods", "Recovered Alva's Data").map { CeQuiReste.plat(it) }; assertEquals(setOf("ciel", "kulrut", "grandscous", "dieux", "alva"), c.filter { MonPlan.gagne(it, a) }.map { it.id }.toSet()); assertTrue(c.none { MonPlan.gagne(it, listOf("first tallneck overridden", "obtained 3 stripes at a hunting ground", "reached level 20")) }) }
+    @Test
+    fun laProchaineChose() { assertEquals("arc", MonPlan.prochaine(l, emptySet(), emptyList())?.id); assertEquals("kalla", MonPlan.prochaine(l, setOf("arc"), listOf("recovered aether"))?.id); assertNull(MonPlan.prochaine(l, l.flatMap { it.choses }.map { it.id }.toSet(), emptyList())) }
+}
