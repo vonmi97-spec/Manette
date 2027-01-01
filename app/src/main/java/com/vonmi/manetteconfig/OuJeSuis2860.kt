@@ -87,7 +87,7 @@ internal fun MainActivity.repondreOuJeSuis(l: List<Triple<CapturePsn, List<Ligne
     x.lieu(lignes, connus, p)?.let { ojP().edit().putString("dernierLieu_${c.jeu}", it.nom).putLong("dernierLieuA_${c.jeu}", t).apply() }   // 28.8
     noterJournal("Où je suis", c.jeu, "répondu ${(t - c.date) / 1000} s après l'envoi par la PS5, ${if (p != null) "icône trouvée" else "au centre"} : ${r.take(90)}", false); 
     val q = p ?: x.centre(lignes); val ici = Localiser.vus(lignes, connus, q).firstOrNull()?.let { v -> x.reste(v.lieu.aFaire, lieuxFaits(c.jeu), acquisDe(c.jeu), ficheLieux(c.jeu).second).map { it to Localiser.bonCote(it, v, q) } }.orEmpty()
-    if (!proposerGuide(c.jeu, r, ici)) { if (casquePret()) parlerAuCasque(r) else if (auPremierPlan) toast(r) }   // 29.1; if (auPremierPlan) rebuildKeepScroll() }
+    if (!proposerGuide(c.jeu, r, ici)) { if (casquePret()) parlerAuCasque(r) else if (auPremierPlan) toast(r) }; if (auPremierPlan) rebuildKeepScroll() }
 internal fun MainActivity.lignesApprendre(jeu: String): List<View> = lignesLocaliser(jeu, lieuxDe(jeu))
 /** Dans Jouer, pour les jeux dont les captures sont lues. */
 internal fun MainActivity.ligneOuJeSuis(): View { val x = OuJeSuis; val lie = jetonsGardes() != null; val d = x.derniere?.takeIf { System.currentTimeMillis() - x.derniereA < 6 * 3600_000L }
