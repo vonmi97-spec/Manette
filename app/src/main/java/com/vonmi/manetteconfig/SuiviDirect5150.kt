@@ -104,7 +104,7 @@ internal fun MainActivity.suiviDebutPartie(jeu: String) { val d = SuiviDirect; v
     val l = lus(jeu) ?: return; val p = positionDe(jeu, l); alerteMatch(jeu, l, true)?.let { notifierTrophee(jeu, it); return }   // 5.23 : une seule consigne
     SuiviDirect.debut(jeu, JEUX_REGLAGE.first { it.id == jeu }.nom, l, p)?.let { notifierTrophee(jeu, it) }; alerteQuetes(jeu)?.let { q -> main.postDelayed({ notifierTrophee(jeu, q) }, 12_000L) } }   // 5.18 : après la première, pour les laisser lire
 /** Après chaque lecture réussie, sur le fil de l'interface. */
-internal fun MainActivity.suiviApresLecture(jeu: String, avant: List<Trophee>, apres: List<Trophee>) { SuiviDirect.luA = System.currentTimeMillis(); val p = positionDe(jeu, apres); for (a in SuiviDirect.alertes(jeu, avant, apres, positionDe(jeu, avant), p)) notifierTrophee(jeu, a); try { suiteMatch(jeu, avant, apres) } catch (_: Throwable) { }; ligneDirecte(jeu, apres, p) }
+internal fun MainActivity.suiviApresLecture(jeu: String, avant: List<Trophee>, apres: List<Trophee>) { SuiviDirect.luA = System.currentTimeMillis(); val p = positionDe(jeu, apres); for (a in SuiviDirect.alertes(jeu, avant, apres, positionDe(jeu, avant), p)) notifierTrophee(jeu, a); try { suiteMatch(jeu, avant, apres) } catch (_: Throwable) { }; try { cocherLieuxSeuls(jeu, avant, apres) } catch (_: Throwable) { }; ligneDirecte(jeu, apres, p) }
 
 /** Quêtes secondaires : une alerte par partie, avec celles à faire à temps d'abord. */
 internal fun MainActivity.alerteQuetes(jeu: String): AlerteTrophee? { if (jeu !in Quetes.JEUX) return null; val chapitre = if (jeu == "dav") (positionDe(jeu, tropheesDe(jeu))?.pos ?: return null) + 2 else 0; return SuiviDirect.quetes(quetesUtiles(jeu), quetesFaites(jeu), chapitre) }

@@ -1,10 +1,12 @@
-Mélopée|Plainsong|R:weald:la ruine Weald Tempétueuse:au nord-ouest;C:mu:le creuset Mu:au sud;G:cinabre:le Grand-cou des Sables du Cinabre:au sud-est
-Cagnard|Barren Light|R:nulhomme:la ruine Terre de Nul Homme:au sud-ouest;G:cinabre:le Grand-cou des Sables du Cinabre:à l'ouest, près d'une grande parabole
-Lance-Ardente|Scalding Spear|R:sechegorge:la ruine Séchegorge:à l'est;C:iota:le creuset Iota:au nord;G:iota:le Grand-cou caché dans le creuset Iota:au nord;G:etincelantes:le Grand-cou des Terres étincelantes:au sud, avec une monture volante
-Marépine|Thornmarsh|R:cote:la ruine La longue côte:au nord;G:sentinelles:le Grand-cou des Sentinelles:au nord;C:chi:le creuset Chi:au sud-est
-Viveterre|Legacy's Landfall|R:aiguilles:la ruine Île aux aiguilles:à l'ouest, sur son île;G:viveterre:le Grand-cou de Viveterre:au sud
-Bosquet de la Mémoire|Memorial Grove|R:course:la ruine Course sauvage:au nord
-Cavidunes|Dunehollow;Hidden Ember;Cavidune|R:morisables:la ruine Les Morisables:au nord
-Camp Paumé|Camp Nowhere|G:morisables:le Grand-cou des Morisables:au sud
-The Bulwark|Bulwark|C:kappa:le creuset Kappa:à l'ouest;R:course:la ruine Course sauvage:au sud-est
-Chainscrape|Chainscrape|R:couards:la ruine Les Couards:au sud
+Mélopée|Plainsong|G:cinabre:le Grand-cou des Sables du Cinabre:au sud-est;C:mu:le creuset Mu:au sud;Z:melopee:la zone de chasse de Mélopée:au nord-ouest;R:weald:la ruine Weald Tempétueuse:au nord-ouest;A:melopee:l'avant-poste rebelle de Mélopée:au sud
+Cagnard|Barren Light|G:cinabre:le Grand-cou des Sables du Cinabre:à l'ouest, près d'une grande parabole;K:orientale:le camp rebelle de la Région orientale:à l'ouest;S:larend:les contrats de récupération de Larend:juste à l'ouest;R:nulhomme:la ruine Terre de Nul Homme:au sud-ouest
+Lance-Ardente|Scalding Spear|K:ruche:le camp rebelle de la Ruche:au sud;C:iota:le creuset Iota:au nord;G:iota:le Grand-cou caché dans le creuset Iota:au nord;G:etincelantes:le Grand-cou des Terres étincelantes:au sud, avec une monture volante;U:sechegorge:la course de Séchegorge:à l'est, en direction de la Base;R:sechegorge:la ruine Séchegorge:à l'est;A:etincelantesnord:l'avant-poste rebelle des Terres étincelantes:à l'ouest;A:sechegorge:l'avant-poste rebelle de Séchegorge:à l'est
+Marépine|Thornmarsh|G:sentinelles:le Grand-cou des Sentinelles:au nord;C:chi:le creuset Chi:au sud-est;Z:tracepluie:la zone de chasse de Tracepluie:à l'est;U:marepine:une course:à l'ouest, sur le rivage;R:cote:la ruine La longue côte:au nord;S:danur:les contrats de récupération de Danur:à l'est;A:tracepluieouest:l'avant-poste rebelle de Tracepluie ouest:au sud-est
+Viveterre|Legacy's Landfall|G:viveterre:le Grand-cou de Viveterre:au sud;R:aiguilles:la ruine Île aux aiguilles:à l'ouest, sur son île
+Bosquet de la Mémoire|Memorial Grove|D:arene:l'arène:juste à côté, après la quête du Kulrut;K:rocher:le camp rebelle du Rocher brisé:au nord-ouest;R:course:la ruine Course sauvage:au nord;A:etincelantessud:l'avant-poste rebelle des Terres étincelantes sud:au sud-est
+Cavidunes|Dunehollow;Cavidune|R:morisables:la ruine Les Morisables:au nord
+Braise Cachée|Hidden Ember|K:etreinte:le camp rebelle de l'Étreinte du diable:au sud-ouest;K:primeforge:le camp de Primeforge avec Érend:après les cinq autres camps;U:morisables:la course des Morisables:tout près;S:runda:les contrats de récupération de Runda:à l'ouest
+Camp Paumé|Camp Nowhere|G:morisables:le Grand-cou des Morisables:au sud;A:morisablesnord:l'avant-poste rebelle Morisables nord:au sud-ouest;A:morisablessud:l'avant-poste rebelle Morisables sud:au sud
+Rempart|The Bulwark;Le Rempart;Bulwark|Z:monts:la zone de chasse des Monts Abrupts:à l'est;C:kappa:le creuset Kappa:à l'ouest;R:course:la ruine Course sauvage:au sud-est;A:faille:l'avant-poste rebelle de la Faille d'ivoire:à l'ouest
+Falaise|Fall's Edge|K:hautmarais:le camp rebelle de Haut-Marais:au sud-est;A:tracepluienord:l'avant-poste rebelle Tracepluie nord:au nord;A:tracepluieest:l'avant-poste rebelle Tracepluie est:au sud
+Chainscrape|Chainscrape|Z:couards:la zone de chasse des Couards:dans la même région;R:couards:la ruine Les Couards:au sud
