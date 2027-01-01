@@ -14,7 +14,7 @@
 - sorts|Apprendre les 70 sorts|wizardry master
 - niveau|Atteindre les niveaux 15, puis 80|at fifteen i joined the army&only at eighty did i finally return
 # 3|À faire dans une mission précise
-? Rejoue la mission si tu l'as passée.
+? Si tu as déjà passé la mission, rejoue-la : ces trophées se gagnent aussi après l'histoire.
 - baliste|La passe de Hulaoguan : 5 ennemis avec la baliste|strung bow
 - sorciers|La vallée des spectres hurlants : battre tous les sorciers|staunching heresy
 - ermites|La chute de l'eunuque corrompu : sauver les ermites|dogged justice
