@@ -4832,3 +4832,14 @@ class HuitLignes3170Test {
     @Test
     fun chaqueLigneAUnNomEtUneAide() { assertEquals(8, (0..7).map { x.nomLigne(it) }.toSet().size); for (c in listOf(true, false)) assertEquals(8, (0..7).map { x.aideLigne(it, c) }.toSet().size); assertEquals(-1, x.longueur) }
 }
+
+class LigneGachette3180Test {
+    private val x = LigneGachette
+    @Test
+    fun lesHuitSontBonnes() { for (l in 0..7) { val c = x.courbe(l); assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals("R2 à fond n'envoie que 95 %", 100, CurvePoints.at(c, 95)); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))) }
+        assertEquals(8, (0..7).map { x.courbe(it) }.toSet().size); assertEquals(9, (-1..7).map { x.nom(it) }.toSet().size); assertEquals(100, CurvePoints.at(x.courbe(7), 77)) }
+    @Test
+    fun seulementCelleQuIlChoisit() { val a = x.choix.toMap(); try { x.choix.clear(); val av = JEUX_REGLAGE.flatMap { g -> (0..1).map { s -> Triple(g.id, s, DeclicSeul.signatureGachette(g.id, s, true)) } }; x.choix[x.cle("f1", 1)] = 7
+        for ((g, s, v) in av) { val n = DeclicSeul.signatureGachette(g, s, true); if (g == "f1" && s == 1) { assertNull(v); assertNotNull(n); assertEquals(x.courbe(7), DeclicSeul.courbeGachette(g, s)) } else assertEquals("$g $s", v, n) }
+        assertNull("interrupteur court : rien", DeclicSeul.signatureGachette("f1", 1, false)) } finally { x.choix.clear(); x.choix.putAll(a) } }
+}

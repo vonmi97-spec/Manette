@@ -88,6 +88,7 @@ internal fun MainActivity.buildJouer() {
     carteViseeSouple(g.id)?.let { content.addView(it) }   // 28.0
     carteSouris(g.id)?.let { content.addView(it) }   // 30.6
     content.addView(carteReaction(g))   // 31.3
+    content.addView(carteLigneGachette(g))   // 31.8
     content.addView(ligneSansAide())   // 27.3
     if (g.id == AstucesVoix.JEU) content.addView(ligneAstucesVoix())   // 27.5
     if (g.id in GuideVoix.JEUX) content.addView(vueGuideVoix(g.id))   // 27.9
