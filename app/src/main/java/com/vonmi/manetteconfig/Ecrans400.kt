@@ -91,6 +91,7 @@ internal fun MainActivity.buildJouer() {
     if (g.id in MonPlan.JEUX) ligneMonPlan(g.id)?.let { content.addView(it) }   // 29.5
     if (g.id == "fc24") ligneMonPlan(MonPlan.TITRES)?.let { content.addView(it) }   // 29.9
     if (g.id == "nba2k26") ligneMonPlan(MonPlan.AILIER)?.let { content.addView(it) }   // 30.0
+    if (g.id == "w3") ligneMonPlan(MonPlan.GERALT)?.let { content.addView(it) }   // 30.1
     if (g.id in CeQuiReste.JEUX) ligneCeQuiReste(g.id)?.let { content.addView(it) }   // 28.7
     if (g.id in GyroDur.JEUX) content.addView(ligneGyroDur(g.id))   // 26.2 : toujours visible
     if (g.id == TirAPart.JEU) content.addView(carteTirAnneau())   // 27.0

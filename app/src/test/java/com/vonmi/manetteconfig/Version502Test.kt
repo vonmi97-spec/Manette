@@ -4751,3 +4751,9 @@ class Ailier3000Test {
     @Test
     fun laFicheDeLAilier() { assertEquals(listOf(5, 4, 4, 5, 2, 7, 0), l.map { it.choses.size }); val c = l.flatMap { it.choses }; assertEquals(c.size, c.map { it.id }.toSet().size); assertTrue(c.all { it.trophees.isEmpty() }); assertEquals("corps", MonPlan.prochaine(l, emptySet(), emptyList())?.id); assertTrue(MonPlan.FICHES.keys.none { it in MonPlan.JEUX }) }
 }
+
+class Geralt3010Test {
+    private val l = MonPlan.lire(java.io.File("src/main/assets/plans/${MonPlan.GERALT}.txt").readText())
+    @Test
+    fun laFicheDeGeralt() { assertEquals(listOf(4, 7, 6, 8, 6, 0), l.map { it.choses.size }); val c = l.flatMap { it.choses }; assertEquals(c.size, c.map { it.id }.toSet().size); assertTrue(c.all { it.trophees.isEmpty() }); assertEquals("pouvoir", MonPlan.prochaine(l, emptySet(), emptyList())?.id) }
+}

@@ -1,0 +1,43 @@
+# 1|Les premiers points
+? Attaque rapide et bouclier Quen : le plus sûr au début en Marche de la mort. Chaque compétence a trois rangs et s'ouvre quand celle d'avant a au moins un rang. Une compétence ne marche que si elle est placée dans un emplacement actif. Tes points sont déjà dépensés ailleurs ? Continue d'ici, sans recommencer.
+- pouvoir|Les 6 lieux de pouvoir de Blanchefleur : 1 point chacun. Reviens-y si tu en as oublié|
+- muscle|Attaque rapide (Muscle Memory), rang 3 : plus de dégâts à chaque coup|
+- explosif|Quen (Exploding Shield), rang 3 : le bouclier repousse l'ennemi quand il casse|
+- axii1|Axii (Delusion), rang 1 : de nouvelles réponses dans les dialogues|
+# 2|Jusqu'au niveau 10
+? Un point à la fois, dans cet ordre. Ne monte pas l'attaque rapide et l'attaque puissante en même temps : tu n'aurais pas assez de points.
+- gourmand|La nourriture (Gourmand), rang 1 : manger soigne bien plus longtemps|
+- trois|Three Strikes, rang 1 : il ouvre le suivant|
+- rasoir|Razor Focus, rang 3|
+- fleche|Arrow Deflection, rang 1 : il ouvre Resolve|
+- resolve|Resolve, rang 1 : garder son adrénaline quand on prend un coup|
+- axii2|Axii (Delusion), rang 2, avant Novigrad|
+- actif|Quen (Active Shield), rang 1 : le bouclier qu'on garde en main|
+# 3|L'équipement
+? Au début, achète peu : tu changes vite d'armure. Répare avant chaque contrat. Les schémas du Griffon sont à Velen.
+- vipere|Les deux épées de la Vipère : schémas à Blanchefleur, forge au camp nilfgaardien|
+- sacoches|Des sacoches pour Ablette : chez l'intendant de Perchefreux|
+- mutagene|Un mutagène dans chaque emplacement ouvert|
+- griffona|Niveau 11 : l'armure du Griffon|
+- griffone|Niveau 11 : les deux épées du Griffon|
+- technique|Armure du Griffon portée : Griffin School Techniques, rang 3|
+# 4|Potions et huiles
+? Fabrique-les une fois : elles se remplissent ensuite quand tu médites, avec un alcool fort. L'huile se met avant chaque combat : regarde le monstre dans le bestiaire.
+- hirondelle|Hirondelle : se soigner|
+- tonnerre|Tonnerre : frapper plus fort|
+- chouette|Chouette hulotte : relancer Quen plus souvent|
+- chat|Chat : voir dans les grottes|
+- hnecro|Huile contre les nécrophages : noyeurs et goules|
+- hspectre|Huile contre les spectres|
+- hbete|Huile contre les bêtes : loups et ours|
+- grappe|Bombe Grappe : détruire les nids|
+# 5|Les réflexes en combat
+? Coche quand c'est devenu une habitude.
+- quen|Quen avant de s'approcher, et le relancer dès qu'il casse|
+- deux|Deux ou trois coups rapides, puis reculer|
+- cote|Contre un monstre : petite esquive sur le côté|
+- parer|Contre un humain : parer, puis contrer|
+- yrden|Contre un spectre : le piège Yrden, même sans point dedans|
+- niveau|Laisser un ennemi trop haut de niveau et revenir plus tard|
+# 6|À savoir
+? Cette fiche va jusqu'au niveau 15 environ. Elle suit la version Remastered, mise à jour 5.02 de novembre 2026 : ses compétences ont changé, et les anciens guides ne sont plus bons. L'ordre est mon conseil, pas testé dans ta partie. Je donne le nom anglais des compétences, car le nom français peut être différent : fie-toi à la description. ⚠️ Ne baisse jamais la difficulté avant la fin de l'histoire.

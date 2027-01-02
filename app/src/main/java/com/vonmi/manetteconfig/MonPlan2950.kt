@@ -16,8 +16,10 @@ internal object MonPlan {
     const val TITRES = "fc24_titres"
     /** 30.0 : NBA 2K26, son ailier et l'ordre des améliorations. Même fiche, sans trophée. */
     const val AILIER = "nba2k26_ailier"
+    /** 30.1 : The Witcher 3, compétences et équipement du début en Marche de la mort (Remastered 5.02, d'après ConsolePulse et Witcher Hour). */
+    const val GERALT = "w3_geralt"
     /** Icône et nom des fiches qui ne sont pas des plans de trophées. */
-    val FICHES = mapOf(TITRES to ("⚽" to "Mes championnats gagnés"), AILIER to ("🏀" to "Mon ailier"))
+    val FICHES = mapOf(TITRES to ("⚽" to "Mes championnats gagnés"), AILIER to ("🏀" to "Mon ailier"), GERALT to ("⚔️" to "Mon Geralt"))
     /** Les étapes du fichier (fonction pure, testée). */
     fun lire(texte: String): List<EtapePlan> {
         val r = ArrayList<EtapePlan>()
