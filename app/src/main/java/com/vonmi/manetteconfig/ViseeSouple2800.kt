@@ -22,8 +22,9 @@ internal object ViseeSouple { const val CLE = "viseeSouple2800"; val NOMS = list
     /**
      * 30.4 : « peut-être un déclic souris, fais un test ». Un début en ligne droite jusqu'à la moitié de la course, puis le déclic. Rejouée sur 1164 visées d'Horizon, contre la souple :
      * pouce tenu, la caméra bouge de 2,4 au lieu de 5,3 ; sauts de plus de 10 % : 5 cas sur 100 au lieu de 18 ; elle glisse pareil au lâcher ; grand geste 149 ms au lieu de 130. Caméra : 2,3 au lieu de 4,6, grand geste 94 ms au lieu de 89.
+     * 30.5 : « tu oublies que j'ai des anneaux ». Toute la force à 64 % au lieu de 70 : avec ses anneaux, 31 grands gestes de visée sur 100 n'arrivaient pas à 80 %, 18 maintenant, 15 en souple. Visées avec anneau : la caméra bouge de 3,5 au lieu de 5,4 en souple, grand geste 90 ms, pareil.
      */
-    private fun souris(lo: Int, part: Float): List<Pair<Int, Int>> { val k = part.coerceIn(0.4f, 95f / 70f); val x = listOf(6, 21, 37, 52, 57, 62, 66, 70); val y = listOf(1, Math.round(1 + (lo - 1) * 15 / 46f), Math.round(1 + (lo - 1) * 31 / 46f), lo) + listOf(0.24f, 0.54f, 0.8f, 1f).map { Math.round(lo + (100 - lo) * it) }
+    private fun souris(lo: Int, part: Float): List<Pair<Int, Int>> { val k = part.coerceIn(0.4f, 95f / 64f); val x = listOf(6, 20, 34, 48, 52, 57, 60, 64); val y = listOf(1, Math.round(1 + (lo - 1) * 14 / 42f), Math.round(1 + (lo - 1) * 28 / 42f), lo) + listOf(0.24f, 0.54f, 0.8f, 1f).map { Math.round(lo + (100 - lo) * it) }
         val r = arrayListOf(0 to 0); for (i in x.indices) r.add(maxOf(Math.round(x[i] * k), r.last().first + 1) to y[i]); val d = r.last().first; for (i in 1..2) r.add(d + (100 - d) * i / 2 to 100); return r }
     /** Même force que le déclic à la fin de l'étage fin, puis une montée régulière au lieu d'un saut (fonction pure, testée). */
     fun courbe(niveau: Int, finesse: Int, part: Float, dur: Float = 1f): List<Pair<Int, Int>> { val lo = Math.round(DeclicSeul.FINESSES[finesse.coerceIn(1, 10) - 1] * dur).coerceIn(4, 60); val doux = niveau >= 2
