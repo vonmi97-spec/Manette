@@ -22,7 +22,7 @@ internal object ViseeFoot { const val CLE = "viseeFoot2820"; const val JEU = "fc
      * Stick à fond, la même force qu'avant ; un peu moins poussé, il dose : 50 à 70 au lieu de toujours 70.
      * 30.8 : « allonge-la au maximum » : 90 % avec son anneau, le plus loin qu'il atteint en poussant fort ; bloquée au maximum 7 % du temps (fonction pure, testée).
      */
-    fun fondSouris(niveau: Int) = if (niveau == 0) 100 else (niveau + 25).coerceIn(80, 96)
+    fun fondSouris(niveau: Int) = if (niveau == 0) 96 else (niveau + 25).coerceIn(80, 96)
     /** Une montée régulière sur toute la course (fonction pure, testée). */
     fun courbe(fond: Int, force: Int = 100, droite: Boolean = false): List<Pair<Int, Int>> { val r = arrayListOf(0 to 0); for ((u, y) in listOf(0.12f to 2, 0.27f to 10, 0.42f to 22, 0.57f to 38, 0.72f to 58, 0.86f to 80, 1f to 100)) r.add(maxOf(Math.round(fond * u), r.last().first + 1) to (if (droite) Math.round(100 * u) else y)); for (i in 1..3) r.add(fond + (100 - fond) * i / 3 to 100); return r.map { (x, y) -> x to if (y == 0) 0 else maxOf(1, Math.round(y * force / 100f)) } }
     /** R2 enfoncée pendant la visée : il sprinte, on rend la course tout de suite (fonction testée). */

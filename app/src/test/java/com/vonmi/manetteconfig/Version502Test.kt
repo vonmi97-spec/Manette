@@ -4795,6 +4795,6 @@ class SourisStick3060Test {
 
 class SourisFoot3070Test {
     @Test
-    fun laForceSeDoseJusquALAnneau() { val x = ViseeFoot; assertEquals(90, x.fondSouris(65)); assertEquals(100, x.fondSouris(0)); for (n in listOf(0) + (50..85)) for (f in x.FORCES) { val c = x.courbe(x.fondSouris(n), f, true); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(f, CurvePoints.at(c, 100)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }
+    fun laForceSeDoseJusquALAnneau() { val x = ViseeFoot; assertEquals(90, x.fondSouris(65)); assertEquals(96, x.fondSouris(0)); for (n in listOf(0) + (50..85)) for (f in x.FORCES) { val c = x.courbe(x.fondSouris(n), f, true); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(f, CurvePoints.at(c, 100)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }
         val c = x.courbe(x.fondSouris(65), 70, true); for ((p, y) in listOf(45 to 35, 60 to 47, 75 to 58, 90 to 70)) assertEquals("$p $c", y.toDouble(), CurvePoints.at(c, p).toDouble(), 1.5) }
 }
