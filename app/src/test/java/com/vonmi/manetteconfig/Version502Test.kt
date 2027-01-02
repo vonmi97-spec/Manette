@@ -4814,3 +4814,11 @@ class ForceVisee3150Test {
     @Test
     fun ilDoseEtCourtAFond() { val x = SourisStick; assertEquals(100, x.force); for (n in listOf(0) + (50..85)) { assertEquals(x.coude(x.finVisee(n)), x.visee(n, 100)); for (f in x.FORCES.dropLast(1)) { val c = x.visee(n, f); val b = if (n == 0) 94 else n - 5; assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(100, CurvePoints.at(c, b)); assertTrue("$c", CurvePoints.at(c, b - 8) <= f + 1); assertEquals(100 to 100, c.last()); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))) } } }
 }
+
+class SourisPro3160Test {
+    private val x = SourisPro
+    @Test
+    fun sesReglagesReviennentPareils() { val st = setOf("fc24_0", "f1_volant"); val re = x.reactions().associateWith { 0 } + (x.reactions().first() to 3); for (p in listOf(true, false)) { val a = x.lire(x.noter(4, 2, p, st, re))!!; assertEquals(4, a.visee); assertEquals(2, a.ligne); assertEquals(p, a.aPart); assertEquals(st, a.sticks); assertEquals(re, a.reactions) }; val b = x.lire(x.noter(1, 0, false, emptySet(), emptyMap()))!!; assertTrue(b.sticks.isEmpty()); assertNull(x.lire(null)); assertNull(x.lire("1|2")) }
+    @Test
+    fun ceQuiEstPose() { assertEquals(1, x.ligne(0)); assertEquals(0, x.ligne(65)); val s = x.sticks(setOf("f1_volant", "horizon_0")); assertEquals(setOf("horizon_0", "nba2k26_0", "nba2k26_1", "fc24_visee"), s); assertEquals(s, x.sticks(s)); assertFalse(x.reactions().any { "cp2077" in it || "nba2k26" in it || "fc24" in it || "f1" in it || "kcd2" in it }); assertTrue(x.reactions().any { "horizon" in it }) }
+}
