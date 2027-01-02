@@ -58,8 +58,10 @@ internal fun MainActivity.ligneMonPlan(jeu: String): View? {
 private fun MainActivity.ouvrirPlan(jeu: String) {
     val l = planDe(jeu); val f = planCoches(jeu); val a = planAcquis(jeu)
     val noms = l.map { e -> if (e.choses.isEmpty()) e.nom else { val n = e.choses.count { MonPlan.faite(it, f, a) }; (if (n == e.choses.size) "✅ " else "") + (if (e.enLigne) e.nom else "Étape ${e.id} : ${e.nom}") + " ($n sur ${e.choses.size})" } }
-    dialogue().setTitle(MonPlan.FICHES[jeu]?.let { "${it.first} ${it.second}" } ?: "🗺️ Mon plan").setItems(noms.toTypedArray()) { _, i -> if (l[i].choses.isEmpty()) conseilPlan(jeu, l[i]) else ouvrirEtape(jeu, l[i]) }.setNegativeButton("Fermer", null).show()
+    dialogue().setTitle(MonPlan.FICHES[jeu]?.let { "${it.first} ${it.second}" } ?: "🗺️ Mon plan").setItems(noms.toTypedArray()) { _, i -> if (l[i].choses.isEmpty()) conseilPlan(jeu, l[i]) else ouvrirEtape(jeu, l[i]) }.setNegativeButton("Fermer", null).apply { if (jeu in MonPlan.FICHES && f.isNotEmpty()) setNeutralButton("Tout décocher") { _, _ -> toutDecocher(jeu) } }.show()
 }
+/** 30.3 : repartir de zéro sur une fiche, après accord. Les trophées gagnés restent cochés. */
+private fun MainActivity.toutDecocher(jeu: String) { dialogue().setTitle("Tout décocher ?").setMessage("« ${MonPlan.FICHES[jeu]?.second} » repart de zéro. Les trophées déjà gagnés restent cochés, et tes autres fiches ne changent pas.").setPositiveButton("Décocher") { _, _ -> planP().edit().remove("plan_$jeu").apply(); rebuildKeepScroll(); ouvrirPlan(jeu) }.setNegativeButton("Annuler", null).show() }
 private fun MainActivity.conseilPlan(jeu: String, e: EtapePlan) { dialogue().setTitle(e.nom).setMessage(e.conseil).setPositiveButton("OK") { _, _ -> if (e.choses.isEmpty()) ouvrirPlan(jeu) else ouvrirEtape(jeu, e) }.show() }
 private fun MainActivity.ouvrirEtape(jeu: String, e: EtapePlan) {
     val a = planAcquis(jeu); val f = planCoches(jeu).toMutableSet(); val t = lus(MonPlan.jeuDe(jeu)).orEmpty()

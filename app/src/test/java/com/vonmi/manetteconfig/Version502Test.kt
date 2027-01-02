@@ -4761,7 +4761,7 @@ class Geralt3010Test {
 class Suivi3020Test {
     private fun lire(j: String) = MonPlan.lire(java.io.File("src/main/assets/plans/$j.txt").readText())
     @Test
-    fun lesFichesSeLisent() { assertEquals(listOf(10, 13, 11, 10, 5, 4, 0), lire(MonPlan.SUIVI_W3).map { it.choses.size }); assertEquals(listOf(5, 6, 5, 4, 4, 3, 0), lire(MonPlan.BUTEUR).map { it.choses.size }); for (f in listOf(MonPlan.SUIVI_W3, MonPlan.BUTEUR)) { val ids = lire(f).flatMap { it.choses }.map { it.id }; assertEquals(f, ids.size, ids.toSet().size) } }
+    fun lesFichesSeLisent() { assertEquals(listOf(11, 9, 13, 11, 10, 5, 4, 0), lire(MonPlan.SUIVI_W3).map { it.choses.size }); assertEquals(listOf(5, 6, 5, 4, 4, 3, 0), lire(MonPlan.BUTEUR).map { it.choses.size }); for (f in listOf(MonPlan.SUIVI_W3, MonPlan.BUTEUR)) { val ids = lire(f).flatMap { it.choses }.map { it.id }; assertEquals(f, ids.size, ids.toSet().size) } }
     @Test
     fun lesTropheesSontCeuxDuPlan() { for (f in MonPlan.FICHES.keys) { val plan = lire(MonPlan.jeuDe(f)).flatMap { it.choses }.flatMap { it.trophees }.map { it.removePrefix("=") }; assertTrue(f, MonPlan.jeuDe(f) in MonPlan.JEUX); for (t in lire(f).flatMap { it.choses }.flatMap { it.trophees }) assertEquals("$f $t", 1, plan.count { MonPlan.vise(t, it) }) } }
 }
