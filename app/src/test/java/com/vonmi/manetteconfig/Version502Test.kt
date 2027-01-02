@@ -4789,3 +4789,13 @@ class ViseeSourisSansL23120Test {
     fun seulementLeStickGaucheDeFc24() { val a = x.actifs.toSet(); val n = AnneauGauche.niveau; try { AnneauGauche.niveau = 0; x.actifs.clear(); val avant = DeclicSeul.JEUX.flatMap { g -> listOf(0, 1).map { s -> Triple(g, s, DeclicSeul.courbeStick(g, s)) } }; x.actifs.add(x.VISEE_FOOT)
         for ((g, s, c) in avant) { val d = DeclicSeul.courbeStick(g, s); if (g == "fc24" && s == 0) { assertEquals(x.droite(90), d); assertTrue(c != d) } else assertEquals("$g $s", c, d) } } finally { AnneauGauche.niveau = n; x.actifs.clear(); x.actifs.addAll(a) } }
 }
+
+class Reaction3130Test {
+    private val x = Reaction
+    private fun ok(c: List<Pair<Int, Int>>, p: List<Pair<Int, Int>>, z: Int) { assertEquals("$p $c", 11, c.size); assertTrue("$p $c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertEquals(0, CurvePoints.at(c, 5)); assertTrue("$c", CurvePoints.at(c, 6) >= z); assertEquals(100, c.last().second); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))) }
+    @Test
+    fun toutesLesCourbesPassent() { val a = SourisStick.actifs.toSet(); val n = ViseeSouple.niveau; try { for (souris in listOf(false, true)) for (v in ViseeSouple.NIVEAUX) { ViseeSouple.niveau = v; SourisStick.actifs.clear(); if (souris) { SourisStick.actifs.add(SourisStick.VISEE_FOOT); for (g in DeclicSeul.JEUX) for (s in 0..1) SourisStick.actifs.add(SourisStick.cle(g, s)) }
+        for (g in DeclicSeul.JEUX) for (s in 0..1) for (z in x.ZONES.drop(1)) { val p = DeclicSeul.courbeStick(g, s); val c = x.sauter(p, z); ok(c, p, z); for (k in 6..100) assertEquals("$g $s $z $k $p $c", NeutreJeu.sortie(p, z, k.toDouble()), CurvePoints.at(c, k).toDouble(), 9.0) } } } finally { ViseeSouple.niveau = n; SourisStick.actifs.clear(); SourisStick.actifs.addAll(a) } }
+    @Test
+    fun eteinteRienNeChange() { val p = (0..10).map { it * 10 to it * 10 }; assertEquals(p, x.sauter(p, 0)); for (z in x.ZONES.drop(1)) ok(x.sauter(p, z), p, z); assertEquals(x.NOMS.size, x.ZONES.size); assertEquals(listOf(0), x.sticks("f1")); for (g in JEUX_REGLAGE) if (g.id != "f1") assertEquals(listOf(0, 1), x.sticks(g.id)) }
+}

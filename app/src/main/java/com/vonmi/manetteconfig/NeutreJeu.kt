@@ -154,6 +154,7 @@ internal fun MainActivity.jeuDeNeutre(pr: Int): JeuReglage? {
  */
 internal fun MainActivity.compenseZoneJeu(pr: Int, side: Int, curve: List<Pair<Int, Int>>?): List<Pair<Int, Int>>? {
     val g = jeuDeNeutre(pr) ?: return curve
+    if (zoneJeuPossible(g.id, side)) niveauReaction(g.id, side).let { if (it > 0) return Reaction.sauter(curve ?: CurvePoints.EVEN.map { e -> e to e }, Reaction.ZONES[it]) }   // 31.3
     if (!neutreJeuActif(g.id) || !zoneJeuPossible(g.id, side)) return curve
     val zone = zoneJeu(g.id, side)
     if (zone <= 0) return curve
