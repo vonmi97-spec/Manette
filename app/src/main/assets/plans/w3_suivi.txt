@@ -1,0 +1,67 @@
+# 1|Velen, maintenant
+? Fais une sauvegarde à part avant chaque combat à mains nues, chaque course et chaque choix important. Ne finis pas tous les contrats : gardes-en deux faciles pour « Even Odds ».
+- gwbaron|⚠️ Perchefreux : jouer au gwynt contre le baron, avant d'avancer dans son histoire|
+- gwvelen|Gwynt : tous les joueurs de Velen, et acheter les cartes des marchands|
+- keira1|Suivre Keira Metz dans les ruines elfiques, puis accepter son invitation|
+- keira2|⚠️ Île de Fyke : sauvegarder, ne pas se battre, et convaincre Keira d'aller à Kaer Morhen|friends with benefits
+- baron|L'histoire du baron : retrouver sa femme et sa fille|family counselor
+- coursesv|⚠️ Les 3 courses de Perchefreux|
+- poingsv|⚠️ Les combats à mains nues de Velen|
+- intact|⚠️ Gagner un de ces combats sans être touché : recharger au premier coup reçu|fist of the south star
+- griffon|La tenue du Griffon complète, niveau 11|armed and dangerous
+- propres|⚠️ Deux contrats à l'épée seule : ni signe, ni potion, ni huile, ni bombe. Enlever les mutagènes et l'huile automatique|even odds
+# 2|Novigrad
+? ⚠️ N'avance pas « Following the Thread » avant d'avoir fini « Flesh for Sale ». Et fais le bal masqué de Triss seulement quand ton paquet de gwynt est bon : trois parties à gagner avant de la suivre.
+- vegelbud|⚠️ Les 3 courses de Vegelbud, dès que possible|
+- doppler|⚠️ « An Elusive Thief », place du Hiérarque : sauvegarder avant la poursuite et attraper le doppler|the doppler effect
+- jaskier|Retrouver et libérer Jaskier|a friend in need
+- ves|⚠️ « An Eye for an Eye » : aider Roche et garder Ves en vie|
+- redania|⚠️ « Redania's Most Wanted »|
+- complot|⚠️ « A Deadly Plot »|
+- gwnovi|Gwynt : les grands joueurs de Novigrad|
+- danger|⚠️ « A Dangerous Game » : prendre les trois cartes, pas l'argent|
+- bal|⚠️ Le bal masqué : gagner les 3 parties de gwynt avant de suivre Triss|
+- triss|⚠️ Aider Triss à faire partir les mages : il la faut pour Kaer Morhen|
+- poingsn|⚠️ Les combats à mains nues de Novigrad|
+- palio|⚠️ La course de Cleaver : une défaite est définitive, sauvegarder avant|
+- passiflora|⚠️ Le tournoi du Passiflora : 1 000 couronnes, 4 parties, recharger à la moindre défaite|gwent master
+# 3|Skellige
+? ⚠️ L'ordre compte : finis d'abord les trois premières quêtes de cette liste, puis le choix du roi.
+- possession|⚠️ « Possession », avec Cerys|
+- undvik|⚠️ « The Lord of Undvik », avec Hjalmar|
+- reves|⚠️ « The Cave of Dreams »|
+- roi|⚠️ « King's Gambit » : sauvegarder, aider Cerys ou Hjalmar après le massacre, puis aller jusqu'au couronnement|kingmaker
+- skjall|Aider Yennefer avec Skjall|necromancer
+- lechi|⚠️ Fayrlund : choisir le camp de Sven et tuer le vieux léchi, pas le rituel|woodland spirit
+- gwskel|Gwynt : les joueurs de Skellige|
+- poings3|⚠️ Les combats de Skellige. À Hov, laisser gagner le spectre, puis revenir pour le dernier combat|brawl master
+- courses3|⚠️ Les 4 courses de Skellige|fast and furious
+- olaf|Battre Olaf|brawler
+- nids|Les 5 nids de monstres de Skellige|pest control
+# 4|Dernier contrôle avant l'Île des brumes
+? ⚠️ Monter dans le bateau fait échouer 25 quêtes. Coche tout ici, puis fais une sauvegarde que tu n'écraseras jamais.
+- lambert|⚠️ La carte de Lambert, avant de commencer « Ugly Baby »|
+- akeira|Alliée : Keira|
+- aroche|Alliés : Roche et Ves|
+- azoltan|Allié : Zoltan|
+- atriss|Alliée : Triss|
+- ahjalmar|Allié : Hjalmar|
+- aermion|Allié : Ermion|
+- neutres|Gagner une manche de gwynt avec seulement des cartes neutres|geralt and friends
+- cartes|⚠️ Vérifier qu'il ne manque aucune carte de gwynt|card collector
+- sauve|⚠️ La sauvegarde à part, juste avant le bateau|
+# 5|Après l'Île des brumes
+? Le complot contre Radovid se termine seulement ici. ⚠️ Fais « Reason of State » dès qu'elle apparaît, avant la suite de l'histoire.
+- allies|La bataille de Kaer Morhen avec les sept alliés|full crew
+- dijkstra|⚠️ « Blindingly Obvious », aux bains : négocier avec Dijkstra, ne pas lui casser la jambe|
+- radovid|⚠️ « Reason of State » : aller jusqu'au bout du complot|assassin of kings
+- avantfin|⚠️ Une sauvegarde à part avant la dernière bataille|
+- fin|Finir l'histoire en Marche de la mort|walked the path
+# 6|Après la fin
+? Plus rien ne presse. Le détail de chaque trophée est dans « Mon plan jusqu'au platine » : étape 4 pour les contrats, 5 pour les coups à réussir, 6 pour le reste.
+- contrats|Tous les contrats de sorceleur|geralt the professional
+- panneaux|Trouver 100 panneaux|globetrotter
+- niveau|Atteindre le niveau 35|munchkin
+- arbre|Toutes les compétences d'un même arbre|dendrologist
+# 7|À savoir
+? L'ordre vient de trois guides, lus le 2 janvier 2027. Certaines quêtes demandent un niveau : le détail est dans la liste des quêtes de l'application. Il te manque une carte de Blanchefleur ? Cherche le livre « A Miraculous Guide to Gwent » : il dit combien de cartes il te manque et où. Les noms de quêtes sont en anglais, comme dans les guides.

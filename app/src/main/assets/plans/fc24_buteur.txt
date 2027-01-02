@@ -1,0 +1,41 @@
+# 1|Créer le joueur
+? Plus léger, il va plus vite. Plus lourd, il résiste mieux. Regarde les statistiques bouger à l'écran avant de valider.
+- poste|Buteur, avec ton pied préféré|
+- corps|Environ 1,80 m et 73 kg|
+- age|L'âge le plus jeune possible|
+- club|Un club où tu es titulaire tout de suite|
+- perso|Un masque et un tatouage|fashion icon
+# 2|Les points, dans l'ordre
+? Finis une ligne avant de passer à la suivante. Un buteur qui va vite et qui cadre marque déjà beaucoup.
+- acc|Accélération et vitesse|
+- fini|Finition|
+- place|Placement|
+- drib|Dribble, agilité et contrôle du ballon|
+- puis|Puissance de tir|
+- phys|Endurance et force|
+# 3|Personnalité : Maverick
+? Mets tout sur une seule personnalité. Maverick va avec la vitesse et le tir. Les points viennent des buts, des objectifs, des entraînements et des achats.
+- mav|Choisir Maverick et ne plus changer|
+- ps1|Premier PlayStyle : Rapide|
+- ps2|Deuxième PlayStyle : Tir en finesse|
+- ps3|Troisième PlayStyle : Technique ou Premier contact|
+- p75|Dépasser 75 % sur Maverick|dazzling personality
+# 4|Chaque semaine
+? Coche quand c'est devenu une habitude.
+- entr|Faire tous les entraînements, et refaire ceux qui ne sont pas notés A|
+- plan|Activer le plan d'entraînement avant le match|
+- obj|Remplir les objectifs obligatoires du club, puis les autres|
+- argent|Dépenser l'argent dans ce qui donne des points Maverick|
+# 5|En match
+? Coche quand c'est devenu une habitude. Ta note de match compte beaucoup : une passe simple réussie vaut mieux qu'un dribble perdu.
+- appel|Partir dans le dos du défenseur quand ton milieu lève la tête|
+- jeu|Rester en jeu : regarder la ligne des défenseurs|
+- cadre|Tirer du côté opposé, en finesse, à l'entrée de la surface|
+- passe|Passer quand deux défenseurs arrivent|
+# 6|Ta carrière
+? Ton chemin d'un pays à l'autre est dans « Mes championnats gagnés ».
+- agent|Suivre deux fois le club conseillé par ton agent|precious advice
+- cible|Choisir le prochain club comme équipe cible et remplir ses objectifs|
+- titre|Gagner un premier championnat|
+# 7|À savoir
+? La taille, le poids et l'ordre des points sont mon avis, pas testés dans le jeu. Je n'ai pas trouvé la liste complète des PlayStyles de chaque personnalité : si l'un d'eux n'est pas proposé, prends le suivant.

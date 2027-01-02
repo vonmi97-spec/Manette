@@ -12,7 +12,7 @@
 - keira|⚠️ Keira Metz : finir ses quêtes et lui proposer Kaer Morhen|friends with benefits
 - jaskier|Novigrad : libérer Jaskier|a friend in need
 - sosie|⚠️ Novigrad : attraper le doppler avant qu'il s'échappe|the doppler effect
-- radovid|⚠️ Novigrad : participer au complot contre Radovid|assassin of kings
+- radovid|⚠️ Novigrad : le complot contre Radovid. Trois quêtes avant l'Île des brumes, la fin juste après|assassin of kings
 - skjall|Skellige : aider Yennefer avec Skjall|necromancer
 - roi|⚠️ Skellige : aider Cerys ou Hjalmar jusqu'au couronnement|kingmaker
 - allies|⚠️ Recruter tous les alliés possibles pour Kaer Morhen|full crew
@@ -27,10 +27,10 @@
 - chevaux|⚠️ Toutes les courses de chevaux : celle de Vegelbud très tôt|fast and furious
 # 4|Les contrats
 ? ⚠️ Garde deux contrats faciles pour les battre sans signe, potion, huile ni bombe. Sauvegarde avant de choisir un camp dans le contrat du léchi.
-- propres|⚠️ Deux monstres de contrat sans signe, potion, huile ni bombe|even odds
+- propres|⚠️ Deux monstres de contrat sans signe, potion, huile ni bombe, et sans mutagène|even odds
 - cocatrix|Le contrat du hurleur|shrieker
 - sarasti|⚠️ Le contrat de Sarasti : enquête à fond|fearless vampire slayer
-- lechi|⚠️ Le contrat du léchi|woodland spirit
+- lechi|⚠️ Le contrat du léchi : choisir le camp de Sven et le tuer, pas le rituel|woodland spirit
 - morvudd|Le contrat de Morvudd|fiend or foe
 - therazane|Le contrat de Therazane|ashes to ashes
 - contrats|⚠️ Tous les contrats de sorceleur|geralt the professional

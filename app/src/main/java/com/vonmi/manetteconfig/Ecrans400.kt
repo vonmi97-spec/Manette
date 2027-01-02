@@ -89,8 +89,10 @@ internal fun MainActivity.buildJouer() {
     if (g.id == AstucesVoix.JEU) content.addView(ligneAstucesVoix())   // 27.5
     if (g.id in GuideVoix.JEUX) content.addView(vueGuideVoix(g.id))   // 27.9
     if (g.id in MonPlan.JEUX) ligneMonPlan(g.id)?.let { content.addView(it) }   // 29.5
+    if (g.id == "fc24") ligneMonPlan(MonPlan.BUTEUR)?.let { content.addView(it) }   // 30.2
     if (g.id == "fc24") ligneMonPlan(MonPlan.TITRES)?.let { content.addView(it) }   // 29.9
     if (g.id == "nba2k26") ligneMonPlan(MonPlan.AILIER)?.let { content.addView(it) }   // 30.0
+    if (g.id == "w3") ligneMonPlan(MonPlan.SUIVI_W3)?.let { content.addView(it) }   // 30.2
     if (g.id == "w3") ligneMonPlan(MonPlan.GERALT)?.let { content.addView(it) }   // 30.1
     if (g.id in CeQuiReste.JEUX) ligneCeQuiReste(g.id)?.let { content.addView(it) }   // 28.7
     if (g.id in GyroDur.JEUX) content.addView(ligneGyroDur(g.id))   // 26.2 : toujours visible

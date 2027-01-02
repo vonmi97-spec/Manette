@@ -18,8 +18,13 @@ internal object MonPlan {
     const val AILIER = "nba2k26_ailier"
     /** 30.1 : The Witcher 3, compétences et équipement du début en Marche de la mort (Remastered 5.02, d'après ConsolePulse et Witcher Hour). */
     const val GERALT = "w3_geralt"
+    /** 30.2 : The Witcher 3, le suivi des trophées dans l'ordre de l'histoire ; FC 24, son buteur. */
+    const val SUIVI_W3 = "w3_suivi"
+    const val BUTEUR = "fc24_buteur"
     /** Icône et nom des fiches qui ne sont pas des plans de trophées. */
-    val FICHES = mapOf(TITRES to ("⚽" to "Mes championnats gagnés"), AILIER to ("🏀" to "Mon ailier"), GERALT to ("⚔️" to "Mon Geralt"))
+    val FICHES = mapOf(TITRES to ("⚽" to "Mes championnats gagnés"), AILIER to ("🏀" to "Mon ailier"), GERALT to ("⚔️" to "Mon Geralt"), SUIVI_W3 to ("📍" to "Mon suivi des trophées"), BUTEUR to ("🎯" to "Mon buteur"))
+    /** Le jeu dont une fiche lit les trophées (fonction pure, testée). */
+    fun jeuDe(fiche: String) = fiche.substringBefore("_")
     /** Les étapes du fichier (fonction pure, testée). */
     fun lire(texte: String): List<EtapePlan> {
         val r = ArrayList<EtapePlan>()
@@ -42,7 +47,7 @@ internal object MonPlan {
 }
 private fun MainActivity.planP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
 private fun MainActivity.planCoches(jeu: String): Set<String> = planP().getStringSet("plan_$jeu", null).orEmpty().toSet()
-private fun MainActivity.planAcquis(jeu: String): List<String> = lus(jeu).orEmpty().filter { it.acquis }.map { CeQuiReste.plat(it.nomEn) }
+private fun MainActivity.planAcquis(jeu: String): List<String> = lus(MonPlan.jeuDe(jeu)).orEmpty().filter { it.acquis }.map { CeQuiReste.plat(it.nomEn) }
 private fun MainActivity.planDe(jeu: String): List<EtapePlan> = try { MonPlan.lire(assets.open("plans/$jeu.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }) } catch (_: Throwable) { emptyList() }
 /** 29.5 : la ligne sur l'écran du jeu, avec la prochaine chose à faire. */
 internal fun MainActivity.ligneMonPlan(jeu: String): View? {
@@ -57,7 +62,7 @@ private fun MainActivity.ouvrirPlan(jeu: String) {
 }
 private fun MainActivity.conseilPlan(jeu: String, e: EtapePlan) { dialogue().setTitle(e.nom).setMessage(e.conseil).setPositiveButton("OK") { _, _ -> if (e.choses.isEmpty()) ouvrirPlan(jeu) else ouvrirEtape(jeu, e) }.show() }
 private fun MainActivity.ouvrirEtape(jeu: String, e: EtapePlan) {
-    val a = planAcquis(jeu); val f = planCoches(jeu).toMutableSet(); val t = lus(jeu).orEmpty()
+    val a = planAcquis(jeu); val f = planCoches(jeu).toMutableSet(); val t = lus(MonPlan.jeuDe(jeu)).orEmpty()
     fun garder() { planP().edit().putStringSet("plan_$jeu", f.toSet()).apply(); rebuildKeepScroll() }
     fun nom(c: ChosePlan): String { if (MonPlan.gagne(c, a)) return "🏆 ${c.texte}"; if (c.tous) return "${c.texte} (${MonPlan.combien(c, a)} sur ${c.trophees.size})"; val p = t.firstOrNull { x -> x.but > 1 && c.trophees.any { MonPlan.vise(it, CeQuiReste.plat(x.nomEn)) } }; return c.texte + if (p == null) "" else " (${p.fait} sur ${p.but})" }
     dialogue().setTitle(if (e.enLigne) e.nom else "Étape ${e.id} : ${e.nom}").setMultiChoiceItems(e.choses.map { nom(it) }.toTypedArray(), BooleanArray(e.choses.size) { MonPlan.faite(e.choses[it], f, a) }) { _, i, oui -> if (oui) f.add(e.choses[i].id) else f.remove(e.choses[i].id) }
