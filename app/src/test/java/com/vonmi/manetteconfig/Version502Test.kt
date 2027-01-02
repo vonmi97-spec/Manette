@@ -4781,7 +4781,11 @@ class LigneSouris3090Test {
             val c = x.courbe(x.SOURIS, 6, 1f); val (a, b) = x.LIGNES[l]; for (p in 6..a) assertEquals("$p $c", 1 + 17 * (p - 6) / (a - 6.0), CurvePoints.at(c, p).toDouble(), 1.1); assertEquals(100, CurvePoints.at(c, b)); assertTrue(a > bout); bout = a } } finally { x.ligne = avant } }
 }
 
-class SansViseeL23110Test {
+class ViseeSourisSansL23120Test {
+    private val x = SourisStick
     @Test
-    fun laCourseDeFc24NeDependPlusDeL2() { val x = SourisStick; val a = x.actifs.toSet(); try { x.actifs.clear(); val base = DeclicSeul.courbeStick("fc24", 0); x.actifs.add("fc24_visee"); assertEquals("un ancien choix ne change rien", base, DeclicSeul.courbeStick("fc24", 0)); assertEquals(100, CurvePoints.at(base, 100)) } finally { x.actifs.clear(); x.actifs.addAll(a) } }
+    fun laLigneEstDroiteEtFinitAFond() { for (n in listOf(0) + (50..85)) { val f = x.finVisee(n); val c = x.droite(f); assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(100 to 100, c.last()); assertEquals(100, CurvePoints.at(c, f)); assertEquals(50.0, CurvePoints.at(c, f / 2).toDouble(), 2.0); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))) }; assertEquals(90, x.finVisee(0)); assertEquals(65, x.finVisee(65)) }
+    @Test
+    fun seulementLeStickGaucheDeFc24() { val a = x.actifs.toSet(); val n = AnneauGauche.niveau; try { AnneauGauche.niveau = 0; x.actifs.clear(); val avant = DeclicSeul.JEUX.flatMap { g -> listOf(0, 1).map { s -> Triple(g, s, DeclicSeul.courbeStick(g, s)) } }; x.actifs.add(x.VISEE_FOOT)
+        for ((g, s, c) in avant) { val d = DeclicSeul.courbeStick(g, s); if (g == "fc24" && s == 0) { assertEquals(x.droite(90), d); assertTrue(c != d) } else assertEquals("$g $s", c, d) } } finally { AnneauGauche.niveau = n; x.actifs.clear(); x.actifs.addAll(a) } }
 }
