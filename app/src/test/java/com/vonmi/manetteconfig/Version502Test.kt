@@ -4763,7 +4763,7 @@ class SourisStick3060Test {
     private fun ok(c: List<Pair<Int, Int>>) { assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }
     private fun force(c: List<Pair<Int, Int>>, y: Int) = (0..100).first { CurvePoints.at(c, it) >= y }
     @Test
-    fun leDeclicNeBougePas() { for (g in DeclicSeul.JEUX) for (s in x.sticks(g)) { avec { assertFalse(x.agit(g, s)) }; var a = emptyList<Pair<Int, Int>>(); avec { a = DeclicSeul.courbeStick(g, s) }; avec(x.cle(g, s)) { val b = DeclicSeul.courbeStick(g, s); ok(b); if (g != "nba2k26" || s == 1) assertEquals("$g $s $a $b", force(a, 51), force(b, 51)); assertEquals("$g $s", force(a, 98), force(b, 98)) } } }
+    fun leDeclicNeBougePas() { for (g in DeclicSeul.JEUX) for (s in x.sticks(g)) { avec { assertFalse(x.agit(g, s)) }; var a = emptyList<Pair<Int, Int>>(); avec { a = DeclicSeul.courbeStick(g, s) }; avec(x.cle(g, s)) { val b = DeclicSeul.courbeStick(g, s); ok(b); if (g == "nba2k26" && s == 0) assertEquals("$g $a $b", force(a, 100), force(b, 100)) else { assertEquals("$g $s $a $b", force(a, 51), force(b, 51)); assertEquals("$g $s", force(a, 98), force(b, 98)) } } } }
     @Test
     fun toutesLesVitessesPassent() { for (n in 0..6) for (d in listOf(1.25f, 1f, 0.5f, 0.3f)) for (t in listOf(true, false)) ok(x.redresser(DeclicSeul.dribbleEtTir(VitesseTir.coupe(n), t, d))); for (v in Vitesses.MIN..Vitesses.MAX) for (l in listOf(1.6f, 1.3f, 1f, 0.6f)) { ok(x.redresser(DeclicSeul.etages(6, 0.6f * Vitesses.part(v) / Vitesses.part(0), l))); for (g in listOf("fc24", "horizon")) ok(x.redresser(DeclicTechnique.gauche(g, v))) } }
     @Test
