@@ -17,6 +17,11 @@ internal object ViseeFoot { const val CLE = "viseeFoot2820"; const val JEU = "fc
     @Volatile var actif = false; @Volatile var pose = false; private var presse = 0L; private var tenue = false; private var arme = 0L; var dernier = 0L; var attend = false
     /** Où toute la force arrive : avant la butée de l'anneau (fonction pure, testée). */
     fun fond(niveau: Int) = if (niveau == 0) 60 else (niveau - 9).coerceIn(44, 60)
+    /**
+     * 30.7 : « il faut améliorer la souris ». La ligne droite va jusqu'à l'endroit où son pouce pousse vraiment. Rejouée sur ses 17 visées du 2 janvier : à 56 %, la force était bloquée au maximum 92 % du temps ; à 78 %, 41.
+     * Stick à fond, la même force qu'avant ; un peu moins poussé, il dose : 50 à 70 au lieu de toujours 70 (fonction pure, testée).
+     */
+    fun fondSouris(niveau: Int) = if (niveau == 0) 90 else (niveau + 13).coerceIn(70, 84)
     /** Une montée régulière sur toute la course (fonction pure, testée). */
     fun courbe(fond: Int, force: Int = 100, droite: Boolean = false): List<Pair<Int, Int>> { val r = arrayListOf(0 to 0); for ((u, y) in listOf(0.12f to 2, 0.27f to 10, 0.42f to 22, 0.57f to 38, 0.72f to 58, 0.86f to 80, 1f to 100)) r.add(maxOf(Math.round(fond * u), r.last().first + 1) to (if (droite) Math.round(100 * u) else y)); for (i in 1..3) r.add(fond + (100 - fond) * i / 3 to 100); return r.map { (x, y) -> x to if (y == 0) 0 else maxOf(1, Math.round(y * force / 100f)) } }
     /** R2 enfoncée pendant la visée : il sprinte, on rend la course tout de suite (fonction testée). */

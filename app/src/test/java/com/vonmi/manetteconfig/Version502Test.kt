@@ -4792,3 +4792,9 @@ class SourisStick3060Test {
     @Test
     fun chaqueJeuASaSouris() { assertEquals(listOf(0, 1), x.sticks("nba2k26")); assertEquals(listOf(0, 1), x.sticks("fc24")); assertEquals(listOf(0, 1), x.sticks("kcd2")); assertEquals(listOf(0), x.sticks("horizon")); assertTrue(x.sticks("f1").isEmpty()); assertTrue(x.actifs.isEmpty()) }
 }
+
+class SourisFoot3070Test {
+    @Test
+    fun laForceSeDoseJusquALAnneau() { val x = ViseeFoot; assertEquals(78, x.fondSouris(65)); for (n in listOf(0) + (50..85)) for (f in x.FORCES) { val c = x.courbe(x.fondSouris(n), f, true); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(f, CurvePoints.at(c, 100)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }
+        val c = x.courbe(x.fondSouris(65), 70, true); for ((p, y) in listOf(39 to 35, 57 to 51, 67 to 60, 78 to 70)) assertEquals("$p $c", y.toDouble(), CurvePoints.at(c, p).toDouble(), 1.5) }
+}
