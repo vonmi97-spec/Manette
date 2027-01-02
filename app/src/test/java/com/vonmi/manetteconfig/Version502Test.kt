@@ -4775,3 +4775,20 @@ class DeclicSouris3040Test {
     @Test
     fun ilNeChangeRienSansSonChoix() { assertEquals(1, ViseeSouple.NIVEAUX[1]); assertEquals(x.NOMS.size, x.NIVEAUX.size); assertEquals(x.NOMS.size, x.AIDES.size); assertEquals("Souris", x.NOMS[x.NIVEAUX.indexOf(x.SOURIS)]) }
 }
+
+class SourisStick3060Test {
+    private val x = SourisStick
+    private fun avec(vararg k: String, f: () -> Unit) { val a = x.actifs.toSet(); try { x.actifs.clear(); x.actifs.addAll(k); f() } finally { x.actifs.clear(); x.actifs.addAll(a) } }
+    private fun ok(c: List<Pair<Int, Int>>) { assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }
+    private fun force(c: List<Pair<Int, Int>>, y: Int) = (0..100).first { CurvePoints.at(c, it) >= y }
+    @Test
+    fun leDeclicNeBougePas() { for (g in DeclicSeul.JEUX) for (s in x.sticks(g)) { avec { assertFalse(x.agit(g, s)) }; var a = emptyList<Pair<Int, Int>>(); avec { a = DeclicSeul.courbeStick(g, s) }; avec(x.cle(g, s)) { val b = DeclicSeul.courbeStick(g, s); ok(b); assertEquals("$g $s $a $b", force(a, 51), force(b, 51)); assertEquals("$g $s", force(a, 98), force(b, 98)) } } }
+    @Test
+    fun toutesLesVitessesPassent() { for (n in 0..6) for (d in listOf(1.25f, 1f, 0.5f, 0.3f)) for (t in listOf(true, false)) ok(x.redresser(DeclicSeul.dribbleEtTir(VitesseTir.coupe(n), t, d))); for (v in Vitesses.MIN..Vitesses.MAX) for (l in listOf(1.6f, 1.3f, 1f, 0.6f)) { ok(x.redresser(DeclicSeul.etages(6, 0.6f * Vitesses.part(v) / Vitesses.part(0), l))); for (g in listOf("fc24", "horizon")) ok(x.redresser(DeclicTechnique.gauche(g, v))) } }
+    @Test
+    fun leDebutEstDroit() { val c = x.redresser(DeclicSeul.dribbleEtTir(VitesseTir.coupe(2), true)); val (xa, ya) = c.last { it.second <= 44 }; for (p in 6..xa) assertEquals("$p $c", 1 + (ya - 1) * (p - 6) / (xa - 6.0), CurvePoints.at(c, p).toDouble(), 1.6) }
+    @Test
+    fun laViseeDeFc24EtLeVolant() { for (f in 44..60) for (k in ViseeFoot.FORCES) { val c = ViseeFoot.courbe(f, k, true); ok(c); assertEquals(k / 2.0, CurvePoints.at(c, f / 2).toDouble(), 2.5) }; val v = Curve.VOLANT; avec { assertEquals(volantTroisZones(0.5f), v.apply(0.5f), 0.001f) }; avec(x.VOLANT) { assertEquals(0.5f, v.apply(0.5f), 0.001f) } }
+    @Test
+    fun chaqueJeuASaSouris() { assertEquals(listOf(0, 1), x.sticks("nba2k26")); assertEquals(listOf(0, 1), x.sticks("fc24")); assertEquals(listOf(0, 1), x.sticks("kcd2")); assertEquals(listOf(0), x.sticks("horizon")); assertTrue(x.sticks("f1").isEmpty()); assertTrue(x.actifs.isEmpty()) }
+}

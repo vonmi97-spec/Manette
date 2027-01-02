@@ -175,7 +175,7 @@ enum class Curve(val label: String) {
         CAMERA_NETTE -> cameraNette(x)
         DEPART_NET -> departNet(x)
         CONDUITE -> conduite(x)
-        VOLANT -> volantTroisZones(x)
+        VOLANT -> if (SourisStick.volant) x.coerceIn(0f, 1f) else volantTroisZones(x)   // 30.6
         CAMERA_LARGE -> CAMERA_EXPLORATION.y(x)
         VISEE_LARGE -> CAMERA_VISEE.y(x)
         FREIN_LARGE -> PEDALE_FREIN.y(x)
