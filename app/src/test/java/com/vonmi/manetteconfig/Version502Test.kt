@@ -4822,3 +4822,13 @@ class SourisPro3160Test {
     @Test
     fun ceQuiEstPose() { assertEquals(1, x.ligne(0)); assertEquals(0, x.ligne(65)); val s = x.sticks(setOf("f1_volant", "horizon_0")); assertEquals(setOf("horizon_0", "nba2k26_0", "nba2k26_1", "fc24_visee"), s); assertEquals(s, x.sticks(s)); assertFalse(x.reactions().any { "cp2077" in it || "nba2k26" in it || "fc24" in it || "f1" in it || "kcd2" in it }); assertTrue(x.reactions().any { "horizon" in it }) }
 }
+
+class HuitLignes3170Test {
+    private val x = SourisStick
+    private fun ok(c: List<Pair<Int, Int>>) { assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(100, c.last().second); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))) }
+    @Test
+    fun lesHuitPartout() { val v = ViseeSouple; val a = listOf(v.ligne, AnneauGauche.niveau, x.longueur, x.force); try { for (n in listOf(0, 50, 65, 85)) { AnneauGauche.niveau = n; val cam = (0..7).map { l -> v.ligne = l; v.courbe(v.SOURIS, 6, 1f) }; val foot = (0..7).map { l -> if (l < 4) x.longueur = l else { x.longueur = -1; x.force = x.FORCES[l - 4] }; assertEquals(l, x.rang); x.foot() }
+        for (c in cam + foot) ok(c); assertEquals("les mêmes huit aux deux endroits", cam, foot); assertEquals(8, cam.toSet().size); for (l in 0..7) for (z in Reaction.ZONES.drop(1)) ok(Reaction.sauter(cam[l], z)) } } finally { v.ligne = a[0]; AnneauGauche.niveau = a[1]; x.longueur = a[2]; x.force = a[3] } }
+    @Test
+    fun chaqueLigneAUnNomEtUneAide() { assertEquals(8, (0..7).map { x.nomLigne(it) }.toSet().size); for (c in listOf(true, false)) assertEquals(8, (0..7).map { x.aideLigne(it, c) }.toSet().size); assertEquals(-1, x.longueur) }
+}
