@@ -4737,3 +4737,11 @@ class PlansAventure2980Test {
     @Test
     fun tousLesJeuxOntUnPlan() { assertEquals(12, MonPlan.JEUX.toSet().size); assertTrue(MonPlan.JEUX.all { j -> JEUX_REGLAGE.any { it.id == j } }) }
 }
+
+class Championnats2990Test {
+    private val l = MonPlan.lire(java.io.File("src/main/assets/plans/${MonPlan.TITRES}.txt").readText())
+    @Test
+    fun lesChampionnats() { assertEquals(listOf(7, 5, 3, 5, 5, 9, 5, 0), l.map { it.choses.size }); val t = l.filter { !it.enLigne }.flatMap { it.choses }; assertEquals(25, t.size); val ids = l.flatMap { it.choses }.map { it.id }; assertEquals(ids.size, ids.toSet().size); assertTrue(l.flatMap { it.choses }.all { it.trophees.isEmpty() && !MonPlan.gagne(it, listOf("bullseye")) }) }
+    @Test
+    fun leProchain() { assertEquals("irlande", MonPlan.prochaine(l, emptySet(), emptyList())?.id); assertNull(MonPlan.prochaine(l, l.filter { !it.enLigne }.flatMap { it.choses }.map { it.id }.toSet(), emptyList())) }
+}

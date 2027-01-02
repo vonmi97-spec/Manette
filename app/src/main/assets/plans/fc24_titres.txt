@@ -1,0 +1,55 @@
+# 1|Lancer ton joueur
+? Une saison, un titre, un nouveau pays. Prends le meilleur club du pays où tu es titulaire tout de suite : sur le banc, tu progresses moins. Sauvegarde avant chaque transfert.
+- irlande|Irlande : Premier Division|
+- inde|Inde : Indian Super League|
+- australie|Australie : A-League|
+- roumanie|Roumanie : Superliga|
+- pologne|Pologne : Ekstraklasa|
+- norvege|Norvège : Eliteserien|
+- suede|Suède : Allsvenskan|
+# 2|Passer un cap
+? Tu dois être le meilleur joueur de ton équipe. Joue toi-même les matchs contre les rivaux, et simule les plus faciles.
+- danemark|Danemark : Superliga|
+- autriche|Autriche : Bundesliga|
+- suisse|Suisse : Super League|
+- ecosse|Écosse : Premiership|
+- belgique|Belgique : Pro League|
+# 3|Les portes des grands clubs
+? Vise un des trois plus gros clubs du pays. Tu peux aussi jouer la Ligue des champions.
+- turquie|Turquie : Süper Lig|
+- paysbas|Pays-Bas : Eredivisie|
+- portugal|Portugal : Liga Portugal|
+# 4|Les cinq grands
+? Garde l'Angleterre pour la fin : c'est souvent la plus dure. Prends un club qui joue le titre, pas seulement un club connu.
+- france|France : Ligue 1|
+- allemagne|Allemagne : Bundesliga|
+- italie|Italie : Serie A|
+- espagne|Espagne : LaLiga|
+- angleterre|Angleterre : Premier League|
+# 5|Finir ailleurs
+? Ton joueur est au sommet : presque chaque club est à ta portée. Regarde le calendrier avant de signer, il peut être différent de celui de l'Europe.
+- arabie|Arabie saoudite : Pro League|
+- etatsunis|États-Unis : MLS|
+- argentine|Argentine : Liga Profesional|
+- coree|Corée du Sud : K League 1|
+- chine|Chine : Super League|
+# 6|➕ En plus : les divisions du dessous
+? Elles ne comptent pas dans ton avancement. Fais-les avec une autre carrière, au tout début, quand ton joueur est encore faible.
+- angleterre2|Angleterre : Championship|
+- angleterre3|Angleterre : League One|
+- angleterre4|Angleterre : League Two|
+- france2|France : Ligue 2|
+- allemagne2|Allemagne : 2. Bundesliga|
+- allemagne3|Allemagne : 3. Liga|
+- italie2|Italie : Serie B|
+- espagne2|Espagne : LaLiga 2|
+- coree2|Corée du Sud : K League 2|
+# 7|➕ En plus : les championnats féminins
+? Il faut créer une joueuse, dans une autre carrière. Gagne la finale de la Ligue des champions avec elle : c'est un trophée du platine, « Winning in Style ».
+- angleterref|Angleterre : Women's Super League|
+- francef|France : D1 Arkema|
+- allemagnef|Allemagne : Frauen-Bundesliga|
+- espagnef|Espagne : Liga F|
+- etatsunisf|États-Unis : NWSL|
+# 8|À savoir
+? L'ordre est mon conseil, du plus facile au plus dur : tu peux cocher dans l'ordre que tu veux. Ton joueur prendra sa retraite un jour, donc il faudra sans doute plusieurs carrières pour les 25 pays. Aucun trophée ne demande de tous les gagner : c'est ton défi.

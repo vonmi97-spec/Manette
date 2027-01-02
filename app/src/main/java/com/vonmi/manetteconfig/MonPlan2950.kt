@@ -9,9 +9,11 @@ import android.view.View
  * 29.6 : NBA 2K26 et F1 25 d'après Nerdburglars, FC 24 d'après FIFAUTeam, lus le 01/01/2027. 29.8 : les huit autres jeux d'aventure, d'après PowerPyx, Nerdburglars (The Witcher 3) et Gamepressure (Banishers). & entre deux trophées : il les faut tous.
  */
 internal class ChosePlan(val id: String, val texte: String, val trophees: List<String>, val tous: Boolean = false)
-internal class EtapePlan(val id: String, val nom: String, val conseil: String, val choses: List<ChosePlan>) { /** 29.7 : contre des joueurs ; à part, il ne joue pas en ligne. */ val enLigne get() = nom.startsWith("🌐") }
+internal class EtapePlan(val id: String, val nom: String, val conseil: String, val choses: List<ChosePlan>) { /** 29.7 : contre des joueurs ; à part, il ne joue pas en ligne. */ val enLigne get() = nom.startsWith("🌐") || nom.startsWith("➕") }
 internal object MonPlan {
     val JEUX = listOf("horizon", "nba2k26", "fc24", "f1", "cp2077", "swo", "got", "w3", "dav", "kcd2", "wolong", "banishers")
+    /** 29.9 : FC 24, gagner chaque championnat en carrière de joueur. Même fiche, sans trophée. Liste d'après FIFAUTeam. */
+    const val TITRES = "fc24_titres"
     /** Les étapes du fichier (fonction pure, testée). */
     fun lire(texte: String): List<EtapePlan> {
         val r = ArrayList<EtapePlan>()
@@ -39,13 +41,13 @@ private fun MainActivity.planDe(jeu: String): List<EtapePlan> = try { MonPlan.li
 /** 29.5 : la ligne sur l'écran du jeu, avec la prochaine chose à faire. */
 internal fun MainActivity.ligneMonPlan(jeu: String): View? {
     val l = planDe(jeu); if (l.isEmpty()) return null
-    val f = planCoches(jeu); val a = planAcquis(jeu); val tout = l.filter { !it.enLigne }.flatMap { it.choses }; val nom = if (l.any { it.enLigne }) "Mon plan sans jouer en ligne" else "Mon plan jusqu'au platine"
-    return ligne("🗺️", "$nom : ${tout.count { MonPlan.faite(it, f, a) }} sur ${tout.size}", MonPlan.prochaine(l, f, a)?.let { "Ensuite : ${it.texte}" } ?: "Tout est fait") { ouvrirPlan(jeu) }
+    val f = planCoches(jeu); val a = planAcquis(jeu); val tout = l.filter { !it.enLigne }.flatMap { it.choses }; val nom = if (jeu == MonPlan.TITRES) "Mes championnats gagnés" else if (l.any { it.enLigne }) "Mon plan sans jouer en ligne" else "Mon plan jusqu'au platine"
+    return ligne(if (jeu == MonPlan.TITRES) "⚽" else "🗺️", "$nom : ${tout.count { MonPlan.faite(it, f, a) }} sur ${tout.size}", MonPlan.prochaine(l, f, a)?.let { "Ensuite : ${it.texte}" } ?: "Tout est fait") { ouvrirPlan(jeu) }
 }
 private fun MainActivity.ouvrirPlan(jeu: String) {
     val l = planDe(jeu); val f = planCoches(jeu); val a = planAcquis(jeu)
     val noms = l.map { e -> if (e.choses.isEmpty()) e.nom else { val n = e.choses.count { MonPlan.faite(it, f, a) }; (if (n == e.choses.size) "✅ " else "") + (if (e.enLigne) e.nom else "Étape ${e.id} : ${e.nom}") + " ($n sur ${e.choses.size})" } }
-    dialogue().setTitle("🗺️ Mon plan").setItems(noms.toTypedArray()) { _, i -> if (l[i].choses.isEmpty()) conseilPlan(jeu, l[i]) else ouvrirEtape(jeu, l[i]) }.setNegativeButton("Fermer", null).show()
+    dialogue().setTitle(if (jeu == MonPlan.TITRES) "⚽ Mes championnats" else "🗺️ Mon plan").setItems(noms.toTypedArray()) { _, i -> if (l[i].choses.isEmpty()) conseilPlan(jeu, l[i]) else ouvrirEtape(jeu, l[i]) }.setNegativeButton("Fermer", null).show()
 }
 private fun MainActivity.conseilPlan(jeu: String, e: EtapePlan) { dialogue().setTitle(e.nom).setMessage(e.conseil).setPositiveButton("OK") { _, _ -> if (e.choses.isEmpty()) ouvrirPlan(jeu) else ouvrirEtape(jeu, e) }.show() }
 private fun MainActivity.ouvrirEtape(jeu: String, e: EtapePlan) {
