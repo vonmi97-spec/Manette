@@ -4763,7 +4763,7 @@ class SourisStick3060Test {
     private fun ok(c: List<Pair<Int, Int>>) { assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }
     private fun force(c: List<Pair<Int, Int>>, y: Int) = (0..100).first { CurvePoints.at(c, it) >= y }
     @Test
-    fun leDeclicNeBougePas() { for (g in DeclicSeul.JEUX) for (s in x.sticks(g)) { avec { assertFalse(x.agit(g, s)) }; var a = emptyList<Pair<Int, Int>>(); avec { a = DeclicSeul.courbeStick(g, s) }; avec(x.cle(g, s)) { val b = DeclicSeul.courbeStick(g, s); ok(b); assertEquals("$g $s $a $b", force(a, 51), force(b, 51)); assertEquals("$g $s", force(a, 98), force(b, 98)) } } }
+    fun leDeclicNeBougePas() { for (g in DeclicSeul.JEUX) for (s in x.sticks(g)) { avec { assertFalse(x.agit(g, s)) }; var a = emptyList<Pair<Int, Int>>(); avec { a = DeclicSeul.courbeStick(g, s) }; avec(x.cle(g, s)) { val b = DeclicSeul.courbeStick(g, s); ok(b); if (g != "nba2k26" || s == 1) assertEquals("$g $s $a $b", force(a, 51), force(b, 51)); assertEquals("$g $s", force(a, 98), force(b, 98)) } } }
     @Test
     fun toutesLesVitessesPassent() { for (n in 0..6) for (d in listOf(1.25f, 1f, 0.5f, 0.3f)) for (t in listOf(true, false)) ok(x.redresser(DeclicSeul.dribbleEtTir(VitesseTir.coupe(n), t, d))); for (v in Vitesses.MIN..Vitesses.MAX) for (l in listOf(1.6f, 1.3f, 1f, 0.6f)) { ok(x.redresser(DeclicSeul.etages(6, 0.6f * Vitesses.part(v) / Vitesses.part(0), l))); for (g in listOf("fc24", "horizon")) ok(x.redresser(DeclicTechnique.gauche(g, v))) } }
     @Test
@@ -4784,10 +4784,10 @@ class LigneSouris3090Test {
 class ViseeSourisSansL23120Test {
     private val x = SourisStick
     @Test
-    fun laLigneEstDroiteEtFinitAFond() { for (n in listOf(0) + (50..85)) { val f = x.finVisee(n); val c = x.droite(f); assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(100 to 100, c.last()); assertEquals(100, CurvePoints.at(c, f)); assertEquals(50.0, CurvePoints.at(c, f / 2).toDouble(), 2.0); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))) }; assertEquals(90, x.finVisee(0)); assertEquals(65, x.finVisee(65)) }
+    fun laLigneFinitAFond() { for (n in listOf(0) + (50..85)) { val f = x.finVisee(n); val c = x.coude(f); assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(100 to 100, c.last()); assertEquals(100, CurvePoints.at(c, Math.round(0.85f * f))); assertEquals(65.0, CurvePoints.at(c, Math.round(0.55f * f)).toDouble(), 1.0); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))) }; assertEquals(90, x.finVisee(0)); assertEquals(65, x.finVisee(65)) }
     @Test
     fun seulementLeStickGaucheDeFc24() { val a = x.actifs.toSet(); val n = AnneauGauche.niveau; try { AnneauGauche.niveau = 0; x.actifs.clear(); val avant = DeclicSeul.JEUX.flatMap { g -> listOf(0, 1).map { s -> Triple(g, s, DeclicSeul.courbeStick(g, s)) } }; x.actifs.add(x.VISEE_FOOT)
-        for ((g, s, c) in avant) { val d = DeclicSeul.courbeStick(g, s); if (g == "fc24" && s == 0) { assertEquals(x.droite(90), d); assertTrue(c != d) } else assertEquals("$g $s", c, d) } } finally { AnneauGauche.niveau = n; x.actifs.clear(); x.actifs.addAll(a) } }
+        for ((g, s, c) in avant) { val d = DeclicSeul.courbeStick(g, s); if (g == "fc24" && s == 0) { assertEquals(x.coude(90), d); assertTrue(c != d) } else assertEquals("$g $s", c, d) } } finally { AnneauGauche.niveau = n; x.actifs.clear(); x.actifs.addAll(a) } }
 }
 
 class Reaction3130Test {
@@ -4798,4 +4798,14 @@ class Reaction3130Test {
         for (g in DeclicSeul.JEUX) for (s in 0..1) for (z in x.ZONES.drop(1)) { val p = DeclicSeul.courbeStick(g, s); val c = x.sauter(p, z); ok(c, p, z); for (k in 6..100) assertEquals("$g $s $z $k $p $c", NeutreJeu.sortie(p, z, k.toDouble()), CurvePoints.at(c, k).toDouble(), 9.0) } } } finally { ViseeSouple.niveau = n; SourisStick.actifs.clear(); SourisStick.actifs.addAll(a) } }
     @Test
     fun eteinteRienNeChange() { val p = (0..10).map { it * 10 to it * 10 }; assertEquals(p, x.sauter(p, 0)); for (z in x.ZONES.drop(1)) ok(x.sauter(p, z), p, z); assertEquals(x.NOMS.size, x.ZONES.size); assertEquals(listOf(0), x.sticks("f1")); for (g in JEUX_REGLAGE) if (g.id != "f1") assertEquals(listOf(0, 1), x.sticks(g.id)) }
+}
+
+class SourisVive3140Test {
+    private val x = SourisStick
+    private fun ok(c: List<Pair<Int, Int>>) { assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))) }
+    private fun force(c: List<Pair<Int, Int>>, y: Int) = (0..100).first { CurvePoints.at(c, it) >= y }
+    @Test
+    fun laCoursePartTout() { for (v in Vitesses.MIN..Vitesses.MAX) { val a = DeclicTechnique.gauche("nba2k26", v); val b = x.courseVive(a); ok(b); assertEquals(force(a, 100), force(b, 100)); assertTrue("$a $b", force(b, 10) < force(a, 10)); assertTrue(CurvePoints.at(b, 1) < 5) } }
+    @Test
+    fun leTirNeBougePas() { for (n in 0..6) for (d in listOf(1.25f, 1f, 0.75f, 0.5f, 0.3f)) for (l in listOf(1f, 0.6f, 1.3f, 1.6f)) { val a = DeclicSeul.dribbleEtTir(DeclicsEnsemble.resserrer(VitesseTir.coupe(n), l), true, d); val b = x.dribbleVif(a); ok(b); for (y in listOf(51, 79, 98)) assertEquals("$a $b", force(a, y), force(b, y)); assertTrue("$a $b", CurvePoints.at(b, a[1].first) >= 20) } }
 }
