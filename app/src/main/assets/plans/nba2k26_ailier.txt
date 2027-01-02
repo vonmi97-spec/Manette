@@ -1,0 +1,41 @@
+# 1|Créer le joueur
+? ⚠️ La taille, le poids, l'envergure et les maximums ne se changent plus après. Si le créateur bloque, baisse d'abord le tir de près, puis la défense intérieure. Le dunk reste au minimum.
+- corps|Ailier, 2,01 m, 95 kg, envergure 2,13 m|
+- maxdef|Maximums en défense : extérieure 92, interception 85, intérieure 65 à 70|
+- maxatt|Maximums en attaque : layup 88, dribble et vitesse avec ballon 78 à 80, tir de près 75, trois points 78 à 80|
+- maxphy|Maximum de vitesse : 85|
+- essai|L'essayer dans le créateur, si le jeu le propose, puis valider|
+# 2|Les premiers points
+? Chaque point coûte plus cher à mesure que la statistique monte. Ne dépense rien en vêtements avant d'avoir fini cette étape.
+- layup80|Layup en pénétration à 80|
+- def80|Défense extérieure à 80|
+- vit75|Vitesse à 75|
+- dri70|Dribble et vitesse avec ballon à 70|
+# 3|Voler et tirer
+? Chaque ballon volé devient un layup facile en contre-attaque. Le tir à trois points oblige le défenseur à sortir sur toi.
+- vit85|Vitesse à 85|
+- int75|Interception à 75|
+- trois75|Trois points à 75|
+- def85|Défense extérieure à 85|
+# 4|Pousser tes points forts
+? Passe et défends aussi : la note de coéquipier fait gagner plus de VC.
+- def92|Défense extérieure à 92|
+- int85|Interception à 85|
+- layup88|Layup en pénétration à 88|
+- trois80|Trois points à 78 ou 80|
+- dri80|Dribble et vitesse avec ballon à 78 ou 80|
+# 5|Finir
+? Tout le reste vient après : lancers francs, passe et rebonds.
+- pres75|Tir de près à 75|
+- inter70|Défense intérieure à 65 ou 70|
+# 6|Les badges
+? Ils montent quand tu fais le geste : euro steps, hop steps et tirs lobés à chaque match. Les seuils exacts sont dans le créateur.
+- mix|Layup Mixmaster : euro step et hop step|
+- physique|Physical Finisher : layup malgré le contact|
+- lobe|Float Game : tir lobé devant le pivot|
+- challenger|Challenger : gêner les tirs, main levée|
+- menace|On-Ball Menace : rester devant le porteur|
+- interceptor|Interceptor : couper les passes|
+- glove|Glove : voler le ballon au dribbleur|
+# 7|Comment le jouer
+? Un ou deux tirs à trois points au début du match, pour faire sortir le défenseur. Dès qu'il colle, pars au panier. Un grand seul dessous : euro step ou tir lobé. S'il saute sur ta feinte : step through. Deux défenseurs sur toi : passe. En défense, prends le meilleur joueur adverse. Ces chiffres sont un avis, pas testés dans le jeu : adapte-les à ce que tu sens. Garde ce joueur jusqu'au bout, pour les trophées Dynasty et GOAT.

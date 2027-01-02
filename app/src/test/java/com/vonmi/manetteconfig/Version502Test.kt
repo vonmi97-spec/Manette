@@ -4745,3 +4745,9 @@ class Championnats2990Test {
     @Test
     fun leProchain() { assertEquals("irlande", MonPlan.prochaine(l, emptySet(), emptyList())?.id); assertNull(MonPlan.prochaine(l, l.filter { !it.enLigne }.flatMap { it.choses }.map { it.id }.toSet(), emptyList())) }
 }
+
+class Ailier3000Test {
+    private val l = MonPlan.lire(java.io.File("src/main/assets/plans/${MonPlan.AILIER}.txt").readText())
+    @Test
+    fun laFicheDeLAilier() { assertEquals(listOf(5, 4, 4, 5, 2, 7, 0), l.map { it.choses.size }); val c = l.flatMap { it.choses }; assertEquals(c.size, c.map { it.id }.toSet().size); assertTrue(c.all { it.trophees.isEmpty() }); assertEquals("corps", MonPlan.prochaine(l, emptySet(), emptyList())?.id); assertTrue(MonPlan.FICHES.keys.none { it in MonPlan.JEUX }) }
+}
