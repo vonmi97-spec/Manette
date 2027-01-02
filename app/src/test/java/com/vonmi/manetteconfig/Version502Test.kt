@@ -4805,3 +4805,15 @@ class LigneSouris3090Test {
         for (l in 0..3) { x.ligne = l; for (f in 1..10) for (v in Vitesses.MIN..Vitesses.MAX) for (d in listOf(1f, 0.3f, 0.6f, 1.25f)) { val c = x.courbe(x.SOURIS, f, Vitesses.part(v) / Vitesses.part(2), d); assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(c))) }
             val c = x.courbe(x.SOURIS, 6, 1f); val (a, b) = x.LIGNES[l]; for (p in 6..a) assertEquals("$p $c", 1 + 17 * (p - 6) / (a - 6.0), CurvePoints.at(c, p).toDouble(), 1.1); assertEquals(100, CurvePoints.at(c, b)); assertTrue(a > bout); bout = a } } finally { x.ligne = avant } }
 }
+
+class LacherVisee3100Test {
+    private val x = ViseeFoot
+    private fun visee(f: (Long) -> Unit) { try { x.vider(); x.sprint(0L, 0f); val t = 1_000_000L; x.l2(t, 1f); x.l2(t + 150, 0f); x.pose = true; x.relache(t + 160, 0f); f(t + 160) } finally { x.vider() } }
+    private fun tenir(t: Long, ms: Long, r: Float): Long { var u = t; while (u < t + ms) { u += 30; x.relache(u, r) }; return u }
+    @Test
+    fun lacherLeStickArreteLaVisee() = visee { t -> val a = tenir(t, 600, 0.9f); assertNull(x.voulu(a, 0.9f, 60)); val b = tenir(a, 240, 0.02f); assertEquals(false, x.voulu(b, 0.02f, 60)) }
+    @Test
+    fun unPetitTrouNArretePas() = visee { t -> val a = tenir(t, 600, 0.9f); val b = tenir(a, 90, 0.02f); val c = tenir(b, 300, 0.8f); assertNull(x.voulu(c, 0.8f, 60)) }
+    @Test
+    fun lacherAvantDeViserNArretePas() = visee { t -> val a = tenir(t, 120, 0.9f); val b = tenir(a, 900, 0f); assertNull(x.voulu(b, 0f, 60)) }
+}
