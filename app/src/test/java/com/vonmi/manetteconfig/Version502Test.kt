@@ -4631,25 +4631,6 @@ class ViseeAPart2810Test {
     fun laCameraRevientPareille() { val x = ViseeAPart; try { val base = DeclicSeul.courbeStick("horizon", 1); x.enVisee = true; assertEquals("éteinte : rien", base, DeclicSeul.courbeStick("horizon", 1)); x.actif = true; assertTrue(base != DeclicSeul.courbeStick("horizon", 1)); assertEquals(DeclicSeul.courbeStick("nba2k26", 1), run { x.enVisee = false; DeclicSeul.courbeStick("nba2k26", 1) }); assertEquals(base, DeclicSeul.courbeStick("horizon", 1)) } finally { x.actif = false; x.enVisee = false } }
 }
 
-class ViseeFoot2820Test {
-    @Test
-    fun unPetitCoupSeulement() { val x = ViseeFoot; for (s in x.DUREES) try { x.duree = s; val u = s * 1000L; x.vider(); var t = 1_000_000L; x.l2(t, 1f); x.l2(t + 900, 0f); assertNull("protection de balle", x.voulu(t + 950, 0.6f, 56)); t += 5000; x.l2(t, 1f); x.l2(t + 180, 0f); assertEquals(true, x.voulu(t + 200, 0.6f, 56)); x.pose = true
-            assertNull(x.voulu(t + u - 500, 0f, 56)); assertNull("il place le viseur", x.voulu(t + u + 500, 0.3f, 56)); assertEquals(false, x.voulu(t + u + 500, 0.6f, 56)); assertEquals(false, x.voulu(t + u + 500, 0f, 56)); assertEquals(false, x.voulu(t + u + 2300, 0.3f, 56))
-            x.l2(t + 2000, 1f); x.l2(t + 2150, 0f); assertNull("un autre coup repart de zéro", x.voulu(t + u + 1000, 0f, 56)) } finally { x.vider(); x.duree = 4 } }
-    @Test
-    fun aFondIlCourtPareil() { val x = ViseeFoot; for (n in listOf(0, 50, 55, 65, 75, 85)) { val f = x.fond(n); val c = x.courbe(f); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))); if (n > 0) assertTrue(f < n); assertEquals(100, CurvePoints.at(c, f)) } }
-    @Test
-    fun laCourseRevientPareille() { val x = ViseeFoot; try { x.vider(); val base = DeclicSeul.courbeStick("fc24", 0); x.pose = true; assertEquals(base, DeclicSeul.courbeStick("fc24", 0)); x.actif = true; assertTrue(base != DeclicSeul.courbeStick("fc24", 0)); val h = DeclicSeul.courbeStick("horizon", 0); x.vider(); assertEquals(h, DeclicSeul.courbeStick("horizon", 0)); assertEquals(base, DeclicSeul.courbeStick("fc24", 0)) } finally { x.actif = false; x.vider() } }
-}
-
-class ViseeFootForce2840Test {
-    @Test
-    fun laForceEstLimiteeMemeAFond() { val x = ViseeFoot; for (n in listOf(0, 55, 65, 85)) for (p in x.FORCES) { val c = x.courbe(x.fond(n), p); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertEquals(p, c.maxOf { it.second }); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))) } }
-    @Test
-    fun leSprintRendLaCourse() { val x = ViseeFoot; try { x.vider(); x.sprint(0L, 0f); val t = 1_000_000L; x.l2(t, 1f); x.l2(t + 150, 0f); x.pose = true; x.sprint(t + 1000, 0f); assertNull(x.voulu(t + 1000, 0.6f, 56)); x.sprint(t + 1100, 1f); assertEquals(false, x.voulu(t + 1100, 0.6f, 56))
-            x.vider(); x.l2(t + 5000, 1f); x.l2(t + 5150, 0f); x.pose = true; x.sprint(t + 6000, 1f); assertNull("R2 déjà tenue avant le coup", x.voulu(t + 6000, 0.6f, 56)) } finally { x.sprint(0L, 0f); x.vider() } }
-}
-
 class BoiteVitesses2850Test {
     @Test
     fun quatreVitessesDansTousLesReglages() { val x = ViseeSouple; assertEquals(x.NOMS.size, x.AIDES.size); assertEquals(x.NOMS.size, x.NIVEAUX.size); for (f in 1..10) for (v in Vitesses.MIN..Vitesses.MAX) for (d in listOf(1f, 0.6f, 1.4f)) { val c = x.courbe(x.BOITE, f, Vitesses.part(v) / Vitesses.part(2), d); assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (a, b) -> a.first < b.first && a.second <= b.second }); assertEquals(100 to 100, c.last()); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) } }
@@ -4788,15 +4769,9 @@ class SourisStick3060Test {
     @Test
     fun leDebutEstDroit() { val c = x.redresser(DeclicSeul.dribbleEtTir(VitesseTir.coupe(2), true)); val (xa, ya) = c.last { it.second <= 44 }; for (p in 6..xa) assertEquals("$p $c", 1 + (ya - 1) * (p - 6) / (xa - 6.0), CurvePoints.at(c, p).toDouble(), 1.6) }
     @Test
-    fun laViseeDeFc24EtLeVolant() { for (f in 44..60) for (k in ViseeFoot.FORCES) { val c = ViseeFoot.courbe(f, k, true); ok(c); assertEquals(k / 2.0, CurvePoints.at(c, f / 2).toDouble(), 2.5) }; val v = Curve.VOLANT; avec { assertEquals(volantTroisZones(0.5f), v.apply(0.5f), 0.001f) }; avec(x.VOLANT) { assertEquals(0.5f, v.apply(0.5f), 0.001f) } }
+    fun leVolantEstDroit() { val v = Curve.VOLANT; avec { assertEquals(volantTroisZones(0.5f), v.apply(0.5f), 0.001f) }; avec(x.VOLANT) { assertEquals(0.5f, v.apply(0.5f), 0.001f) } }
     @Test
     fun chaqueJeuASaSouris() { assertEquals(listOf(0, 1), x.sticks("nba2k26")); assertEquals(listOf(0, 1), x.sticks("fc24")); assertEquals(listOf(0, 1), x.sticks("kcd2")); assertEquals(listOf(0), x.sticks("horizon")); assertTrue(x.sticks("f1").isEmpty()); assertTrue(x.actifs.isEmpty()) }
-}
-
-class SourisFoot3070Test {
-    @Test
-    fun laForceSeDoseJusquALAnneau() { val x = ViseeFoot; assertEquals(90, x.fondSouris(65)); assertEquals(96, x.fondSouris(0)); for (n in listOf(0) + (50..85)) for (f in x.FORCES) { val c = x.courbe(x.fondSouris(n), f, true); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(f, CurvePoints.at(c, 100)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }
-        val c = x.courbe(x.fondSouris(65), 70, true); for ((p, y) in listOf(45 to 35, 60 to 47, 75 to 58, 90 to 70)) assertEquals("$p $c", y.toDouble(), CurvePoints.at(c, p).toDouble(), 1.5) }
 }
 
 class LigneSouris3090Test {
@@ -4806,14 +4781,7 @@ class LigneSouris3090Test {
             val c = x.courbe(x.SOURIS, 6, 1f); val (a, b) = x.LIGNES[l]; for (p in 6..a) assertEquals("$p $c", 1 + 17 * (p - 6) / (a - 6.0), CurvePoints.at(c, p).toDouble(), 1.1); assertEquals(100, CurvePoints.at(c, b)); assertTrue(a > bout); bout = a } } finally { x.ligne = avant } }
 }
 
-class LacherVisee3100Test {
-    private val x = ViseeFoot
-    private fun visee(f: (Long) -> Unit) { try { x.vider(); x.sprint(0L, 0f); val t = 1_000_000L; x.l2(t, 1f); x.l2(t + 150, 0f); x.pose = true; x.relache(t + 160, 0f); f(t + 160) } finally { x.vider() } }
-    private fun tenir(t: Long, ms: Long, r: Float): Long { var u = t; while (u < t + ms) { u += 30; x.relache(u, r) }; return u }
+class SansViseeL23110Test {
     @Test
-    fun lacherLeStickArreteLaVisee() = visee { t -> val a = tenir(t, 600, 0.9f); assertNull(x.voulu(a, 0.9f, 60)); val b = tenir(a, 240, 0.02f); assertEquals(false, x.voulu(b, 0.02f, 60)) }
-    @Test
-    fun unPetitTrouNArretePas() = visee { t -> val a = tenir(t, 600, 0.9f); val b = tenir(a, 90, 0.02f); val c = tenir(b, 300, 0.8f); assertNull(x.voulu(c, 0.8f, 60)) }
-    @Test
-    fun lacherAvantDeViserNArretePas() = visee { t -> val a = tenir(t, 120, 0.9f); val b = tenir(a, 900, 0f); assertNull(x.voulu(b, 0f, 60)) }
+    fun laCourseDeFc24NeDependPlusDeL2() { val x = SourisStick; val a = x.actifs.toSet(); try { x.actifs.clear(); val base = DeclicSeul.courbeStick("fc24", 0); x.actifs.add("fc24_visee"); assertEquals("un ancien choix ne change rien", base, DeclicSeul.courbeStick("fc24", 0)); assertEquals(100, CurvePoints.at(base, 100)) } finally { x.actifs.clear(); x.actifs.addAll(a) } }
 }
