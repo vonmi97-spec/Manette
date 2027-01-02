@@ -4765,3 +4765,13 @@ class Suivi3020Test {
     @Test
     fun lesTropheesSontCeuxDuPlan() { for (f in MonPlan.FICHES.keys) { val plan = lire(MonPlan.jeuDe(f)).flatMap { it.choses }.flatMap { it.trophees }.map { it.removePrefix("=") }; assertTrue(f, MonPlan.jeuDe(f) in MonPlan.JEUX); for (t in lire(f).flatMap { it.choses }.flatMap { it.trophees }) assertEquals("$f $t", 1, plan.count { MonPlan.vise(t, it) }) } }
 }
+
+class DeclicSouris3040Test {
+    private val x = ViseeSouple
+    @Test
+    fun laCourbePasseDansTousLesReglages() { for (f in 1..10) for (v in Vitesses.MIN..Vitesses.MAX) for (d in listOf(1f, 0.3f, 0.6f, 1.25f, 1.4f)) { val c = x.courbe(x.SOURIS, f, Vitesses.part(v) / Vitesses.part(2), d); assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(100 to 100, c.last()); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(c))) } }
+    @Test
+    fun leDebutEstDroitPuisLeDeclic() { val c = x.courbe(x.SOURIS, 6, 1f); for (p in 6..52) assertEquals("$p $c", 1 + 17 * (p - 6) / 46.0, CurvePoints.at(c, p).toDouble(), 1.1); assertEquals(18, CurvePoints.at(c, 52)); assertEquals(100, CurvePoints.at(c, 70)); assertTrue(CurvePoints.at(c, 45) < CurvePoints.at(x.courbe(1, 6, 1f), 45)) }
+    @Test
+    fun ilNeChangeRienSansSonChoix() { assertEquals(1, ViseeSouple.NIVEAUX[1]); assertEquals(x.NOMS.size, x.NIVEAUX.size); assertEquals(x.NOMS.size, x.AIDES.size); assertEquals("Souris", x.NOMS[x.NIVEAUX.indexOf(x.SOURIS)]) }
+}
