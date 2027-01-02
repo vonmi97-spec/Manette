@@ -4809,3 +4809,8 @@ class SourisVive3140Test {
     @Test
     fun leTirNeBougePas() { for (n in 0..6) for (d in listOf(1.25f, 1f, 0.75f, 0.5f, 0.3f)) for (l in listOf(1f, 0.6f, 1.3f, 1.6f)) { val a = DeclicSeul.dribbleEtTir(DeclicsEnsemble.resserrer(VitesseTir.coupe(n), l), true, d); val b = x.dribbleVif(a); ok(b); for (y in listOf(51, 79, 98)) assertEquals("$a $b", force(a, y), force(b, y)); assertTrue("$a $b", CurvePoints.at(b, a[1].first) >= 20) } }
 }
+
+class ForceVisee3150Test {
+    @Test
+    fun ilDoseEtCourtAFond() { val x = SourisStick; assertEquals(100, x.force); for (n in listOf(0) + (50..85)) { assertEquals(x.coude(x.finVisee(n)), x.visee(n, 100)); for (f in x.FORCES.dropLast(1)) { val c = x.visee(n, f); val b = if (n == 0) 94 else n - 5; assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(100, CurvePoints.at(c, b)); assertTrue("$c", CurvePoints.at(c, b - 8) <= f + 1); assertEquals(100 to 100, c.last()); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))) } } }
+}

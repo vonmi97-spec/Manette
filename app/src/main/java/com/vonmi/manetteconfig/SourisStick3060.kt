@@ -31,12 +31,19 @@ internal object SourisStick { val actifs: MutableSet<String> = java.util.concurr
     fun dribbleVif(c: List<Pair<Int, Int>>): List<Pair<Int, Int>> { val a = palier(c) ?: return c; val x1 = c[1].first; val l = (c[a].first - x1).coerceAtLeast(1); var d = 0
         return c.mapIndexed { i, (x, y) -> if (i == 0 || i > a) x to y else { d = maxOf(d, y, Math.round(20 + 10f * (x - x1) / l)).coerceAtMost(c[a + 1].second); x to d } } }
     private fun palier(c: List<Pair<Int, Int>>) = (2 until c.size - 1).lastOrNull { c[it].second <= 44 && c[it].second - c[it - 1].second <= 2 * (c[it].first - c[it - 1].first) }
+    /**
+     * 31.5 : « le réglage n'est pas là » : le choix de la force revient, sans L2. Sous 100, la force monte jusqu'à [force], y reste, et toute la force n'arrive que stick à fond : il peut doser ses passes et courir à fond quand même.
+     * Sans anneau, toute la force à 94 % : son pouce y est neuf fois sur dix quand il sprinte ; avec l'anneau, 5 points avant l'anneau (fonction pure, testée).
+     */
+    val FORCES = listOf(35, 50, 70, 100); const val CLE_FORCE = "forceFoot3150"; @Volatile var force = 100
+    fun visee(niveau: Int, force: Int): List<Pair<Int, Int>> { if (force >= 100) return coude(finVisee(niveau)); val b = if (niveau == 0) 94 else niveau.coerceIn(50, 85) - 5; val a = Math.round(0.6f * b); val p = b - 7
+        return (0..5).map { Math.round(a * it / 5f) to Math.round(force * it / 5f) } + listOf(p to force + 1, b to 100) + (1..3).map { b + (100 - b) * it / 3 to 100 } }
     fun poser(jeu: String, side: Int, c: List<Pair<Int, Int>>) = if (jeu != TirAPart.JEU) redresser(c) else if (side == 0) courseVive(c) else dribbleVif(c)
     /** Le début de la courbe, jusqu'au déclic, devient une ligne droite ; le reste ne bouge pas (fonction pure, testée). */
     fun redresser(c: List<Pair<Int, Int>>): List<Pair<Int, Int>> { val a = palier(c) ?: return c; val x0 = minOf(6, c[1].first); val (xa, ya) = c[a]
         return c.mapIndexed { i, p -> if (i == 0 || i >= a) p else { val x = if (i == 1) x0 else p.first; x to Math.round(1 + (ya - 1) * (x - x0) / (xa - x0).toFloat()) } } } }
 private fun MainActivity.soP() = getSharedPreferences("etat", Context.MODE_PRIVATE)
-internal fun MainActivity.lireSourisStick() { val x = SourisStick; x.actifs.clear(); x.actifs.addAll(soP().getStringSet("souris3060", null).orEmpty()) }
+internal fun MainActivity.lireSourisStick() { val x = SourisStick; x.actifs.clear(); x.force = soP().getInt(x.CLE_FORCE, 100).let { if (it in x.FORCES) it else 100 }; x.actifs.addAll(soP().getStringSet("souris3060", null).orEmpty()) }
 private fun MainActivity.choisirSouris(cle: String, nom: String, on: Boolean) { val x = SourisStick; if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); rebuildKeepScroll(); return }
     if (on) x.actifs.add(cle) else x.actifs.remove(cle); soP().edit().putStringSet("souris3060", x.actifs.toSet()).apply(); noterJournal("Réglage", "souris, $nom", if (on) "allumée" else "éteinte", false)
     if (cle == x.VOLANT) { val g = JEUX_REGLAGE.first { it.id == "f1" }; if (jeuReglageActif(g, scufProfile)) jeuReglageAvecPack(g, packChoisi(g)) } else { oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L) }
@@ -46,7 +53,14 @@ internal fun MainActivity.carteSouris(jeu: String): View? { val x = SourisStick;
     fun ligne(cle: String, nom: String, label: String, aide: String) { v.add(switchRow(label, cle in x.actifs) { choisirSouris(cle, nom, it) }); v.add(body(aide)) }
     if (jeu == "f1") ligne(x.VOLANT, "volant", "Volant", "Le volant suit ton pouce en ligne droite. Il tourne plus vite, mais il est moins stable. Demande le volant en trois zones allumé")
     for (s in x.sticks(jeu)) if (s == 0) ligne(x.cle(jeu, 0), "stick gauche", "Stick gauche", if (jeu in ViseeSouple.JEUX || jeu == "kcd2") "La marche suit ton pouce, puis la course au déclic" else if (jeu == TirAPart.JEU) "Le joueur part dès que ton pouce bouge. Il s'arrête un tout petit peu plus tard" else "Le début de la course suit ton pouce. Très peu de différence") else ligne(x.cle(jeu, 1), "stick droit", "Stick droit", if (jeu == TirAPart.JEU) "Les dribbles partent tout de suite, même avec un gyroscope dur. Le tir se lâche au même moment" else if (jeu == "kcd2") "Le début suit ton pouce. Éteins-la si tes coups partent dans la mauvaise direction" else "Le début des gestes suit ton pouce. Peu de différence")
-    if (jeu == "fc24") ligne(x.VISEE_FOOT, "visée au stick gauche", "Visée au stick gauche", "La force suit ton pouce tout le temps, sans L2, et la pleine vitesse arrive vite. Pousse un peu moins pour envoyer moins fort ; à fond, tu cours à fond. Elle remplace « Stick gauche » juste au-dessus")
+    if (jeu == "fc24") v.add(body("La visée des passes et des tirs a sa carte, juste au-dessus"))
     if (jeu in ViseeSouple.JEUX) v.add(body("Stick droit : choisis « Souris » dans « Visée du stick droit », juste au-dessus"))
     if (x.sticks(jeu).any { !DeclicSeul.stick(jeu, it) }) v.add(body("⚠ N'agit que si le déclic est allumé dans ce jeu : choisis Nerveux ou Éclair"))
     return if (v.size < 2) null else card(*v.toTypedArray()) }
+private fun MainActivity.choisirForceVisee(n: Int) { val x = SourisStick; if (n == x.force) return; if (gachetteTenue[0] || gachetteTenue[1] || jeuTousEnCours) { toast("Lâche L2 et R2, puis recommence"); rebuildKeepScroll(); return }
+    x.force = n; soP().edit().putInt(x.CLE_FORCE, n).apply(); noterJournal("Réglage", "force de la visée FC 24", "$n %", false); oublierTramesPretes(); main.removeCallbacks(courseAEcrire); main.postDelayed(courseAEcrire, 300L); toast("🎯 Force : $n %"); rebuildKeepScroll() }
+/** Dans Jouer, pour FC 24 : la visée souris du stick gauche, sans L2. */
+internal fun MainActivity.carteViseeGauche(): View { val x = SourisStick; val on = x.VISEE_FOOT in x.actifs; val v = arrayListOf<View>(title("🎯 Visée souris, stick gauche"), chipRow(listOf("Éteinte", "Allumée"), if (on) 1 else 0, ACCENT2) { if ((it == 1) != on) choisirSouris(x.VISEE_FOOT, "visée au stick gauche", it == 1) },
+        body("Pour tes passes et tes tirs. Elle est là tout le temps, sans L2 : rien ne change pendant le match"), body("Force quand tu ne pousses pas à fond"), chipRow(x.FORCES.map { "$it %" }, x.FORCES.indexOf(x.force), ACCENT) { choisirForceVisee(x.FORCES[it]) },
+        body(if (x.force == 100) "La force suit ton pouce jusqu'au bout" else "Il envoie à ${x.force} % au plus tant que le stick n'est pas à fond. À fond, toute la force part et tu cours à fond"))
+    if (!on) v.add(body("Allume-la pour que la force agisse")); if (!DeclicSeul.stick("fc24", 0)) v.add(body("⚠ N'agit que si le déclic est allumé dans ce jeu : choisis Nerveux ou Éclair")); return card(*v.toTypedArray()) }
