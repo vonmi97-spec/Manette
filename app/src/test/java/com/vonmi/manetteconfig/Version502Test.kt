@@ -4798,3 +4798,10 @@ class SourisFoot3070Test {
     fun laForceSeDoseJusquALAnneau() { val x = ViseeFoot; assertEquals(90, x.fondSouris(65)); assertEquals(96, x.fondSouris(0)); for (n in listOf(0) + (50..85)) for (f in x.FORCES) { val c = x.courbe(x.fondSouris(n), f, true); assertEquals(11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertEquals(f, CurvePoints.at(c, 100)); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 0) + EnLigne.octets(c))) }
         val c = x.courbe(x.fondSouris(65), 70, true); for ((p, y) in listOf(45 to 35, 60 to 47, 75 to 58, 90 to 70)) assertEquals("$p $c", y.toDouble(), CurvePoints.at(c, p).toDouble(), 1.5) }
 }
+
+class LigneSouris3090Test {
+    @Test
+    fun laLigneSAllonge() { val x = ViseeSouple; val avant = x.ligne; try { assertEquals(4, x.NOMS_LIGNES.size); assertEquals(4, x.AIDES_LIGNES.size); var bout = 0
+        for (l in 0..3) { x.ligne = l; for (f in 1..10) for (v in Vitesses.MIN..Vitesses.MAX) for (d in listOf(1f, 0.3f, 0.6f, 1.25f)) { val c = x.courbe(x.SOURIS, f, Vitesses.part(v) / Vitesses.part(2), d); assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); assertNull(ScufProtocol.refusCourbe(byteArrayOf(0x64, 0, 0, 1) + EnLigne.octets(c))) }
+            val c = x.courbe(x.SOURIS, 6, 1f); val (a, b) = x.LIGNES[l]; for (p in 6..a) assertEquals("$p $c", 1 + 17 * (p - 6) / (a - 6.0), CurvePoints.at(c, p).toDouble(), 1.1); assertEquals(100, CurvePoints.at(c, b)); assertTrue(a > bout); bout = a } } finally { x.ligne = avant } }
+}
