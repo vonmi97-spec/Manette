@@ -4843,3 +4843,11 @@ class LigneGachette3180Test {
         for ((g, s, v) in av) { val n = DeclicSeul.signatureGachette(g, s, true); if (g == "f1" && s == 1) { assertNull(v); assertNotNull(n); assertEquals(x.courbe(7), DeclicSeul.courbeGachette(g, s)) } else assertEquals("$g $s", v, n) }
         assertNull("interrupteur court : rien", DeclicSeul.signatureGachette("f1", 1, false)) } finally { x.choix.clear(); x.choix.putAll(a) } }
 }
+
+class TouteDroite3190Test {
+    private val x = SourisStick
+    @Test
+    fun droiteDuDebutAuBord() { for (n in listOf(0) + (50..85)) for (m in x.DROITES) { val c = x.touteDroite(n, m); val b = if (n == 0) 94 else n - 5; val h = if (m == 100) 95 else m; assertEquals("$c", 11, c.size); assertTrue("$c", c.zipWithNext().all { (p, q) -> p.first < q.first && p.second <= q.second }); for (p in 0..b - 5) assertEquals("$p $c", h * p / (b - 5.0), CurvePoints.at(c, p).toDouble(), 1.6); assertEquals(100, CurvePoints.at(c, b)); assertEquals(c, CurvePoints.clean(c)); assertNull("$c", ScufProtocol.refusCourbe(byteArrayOf(0x63, 0, 0, 0) + EnLigne.octets(c))); for (z in Reaction.ZONES.drop(1)) assertEquals(11, Reaction.sauter(c, z).size) } }
+    @Test
+    fun auxDeuxEndroits() { val v = ViseeSouple; val a = listOf(v.ligne, AnneauGauche.niveau, x.longueur); try { AnneauGauche.niveau = 0; for (i in 0..2) { v.ligne = 8 + i; x.longueur = 8 + i; assertEquals(8 + i, x.rang); assertEquals(x.touteDroite(0, x.DROITES[i]), x.foot()); assertEquals(x.foot(), v.courbe(v.SOURIS, 6, 1f)) }; assertEquals(11, (0..10).map { x.nomLigne(it) }.toSet().size); for (c in listOf(true, false)) assertEquals(11, (0..10).map { x.aideLigne(it, c) }.toSet().size) } finally { v.ligne = a[0]; AnneauGauche.niveau = a[1]; x.longueur = a[2] } }
+}
